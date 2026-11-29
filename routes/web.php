@@ -27,8 +27,6 @@ use App\Http\Controllers\Forecast\ForecastAccountSettingController;
 use App\Http\Controllers\Forecast\ForecastEstimateController;
 use App\Http\Controllers\Forecast\ForecastItemController;
 use App\Http\Controllers\Forecast\ForecastItemDriftController;
-use App\Http\Controllers\Forecast\ForecastRecurringDropController;
-use App\Http\Controllers\Forecast\ForecastRecurringKeepController;
 use App\Http\Controllers\Forecast\ForecastRecurringKindController;
 use App\Http\Controllers\Forecast\ForecastReviewController;
 use App\Http\Controllers\Forecast\ForecastSpikeController;
@@ -69,7 +67,6 @@ use App\Http\Controllers\UncategorizedPromptController;
 use App\Http\Controllers\Widgets\WidgetDataController;
 use App\Http\Controllers\Widgets\WidgetErrorController;
 use App\Http\Controllers\Widgets\WidgetRevisionController;
-use App\Http\Middleware\EnsureAnyFeatureIsActive;
 use App\Models\Bank;
 use App\Support\Marketing\ComparisonPages;
 use App\Support\Marketing\IntegrationsPage;
@@ -369,16 +366,10 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
         Route::post('forecast/start-over', [ForecastStartOverController::class, 'store'])->name('forecast.start-over');
         Route::post('forecast/alerts/{alert}/snooze', [ForecastAlertSnoozeController::class, 'store'])->name('forecast.alerts.snooze');
     });
-    // Keeping, dropping and classifying a recurring charge: the forecast's
-    // recurring-charges card and the Transactions page's panel both do it, so
-    // either flag opens them.
-    Route::middleware(EnsureAnyFeatureIsActive::using(Forecast::class, RecurringChargesInTransactions::class))->group(function () {
-        Route::post('forecast/recurring-charges/drops', [ForecastRecurringDropController::class, 'store'])->name('forecast.recurring-charges.drops.store');
-        Route::delete('forecast/recurring-charges/drops/{drop}', [ForecastRecurringDropController::class, 'destroy'])->name('forecast.recurring-charges.drops.destroy');
-        Route::post('forecast/recurring-charges/keeps', [ForecastRecurringKeepController::class, 'store'])->name('forecast.recurring-charges.keeps.store');
-        Route::delete('forecast/recurring-charges/keeps', [ForecastRecurringKeepController::class, 'destroy'])->name('forecast.recurring-charges.keeps.destroy');
-        Route::put('forecast/recurring-charges/kinds', [ForecastRecurringKindController::class, 'update'])->name('forecast.recurring-charges.kinds.update');
-    });
+    // Classifying a recurring charge: the Transactions page's panel does it.
+    Route::put('forecast/recurring-charges/kinds', [ForecastRecurringKindController::class, 'update'])
+        ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
+        ->name('forecast.recurring-charges.kinds.update');
 
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.list');
     Route::patch('accounts/reorder', [AccountController::class, 'reorder'])->name('accounts.reorder');

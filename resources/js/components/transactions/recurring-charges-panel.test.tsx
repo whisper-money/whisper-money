@@ -44,7 +44,7 @@ function charge(
     });
 }
 
-const fixed = { canDrop: false, kind: 'fixed' } as const;
+const fixed = { kind: 'fixed' } as const;
 
 function data(charges: ForecastRecurringCharge[]): ForecastRecurringCharges {
     return {
@@ -87,7 +87,7 @@ function tab(value: string): HTMLElement {
 function renderPanel(
     recurringCharges: ForecastRecurringCharges | undefined,
     highlightedKey: string | null = null,
-    hasForecast = true,
+    onOpenCharge?: (charge: ForecastRecurringCharge) => void,
 ) {
     return render(
         <RecurringChargesPanel
@@ -95,7 +95,7 @@ function renderPanel(
             onOpenChange={() => {}}
             recurringCharges={recurringCharges}
             highlightedKey={highlightedKey}
-            hasForecast={hasForecast}
+            onOpenCharge={onOpenCharge}
         />,
     );
 }
@@ -105,10 +105,7 @@ const charges = [
     charge({ key: 'Spotify', transactionIds: ['tx-spotify'] }),
     charge({ key: 'Home insurance', ...fixed }),
     charge({ key: 'iCloud' }),
-    charge({
-        key: 'Gym',
-        drop: { id: 'drop-1', month: '2026-12', reduction: 1199 },
-    }),
+    charge({ key: 'Gym' }),
 ];
 
 beforeEach(() => {
@@ -129,18 +126,15 @@ describe('RecurringChargesPanel', () => {
         expect(rows()).toHaveLength(0);
     });
 
-    it('mentions the forecast only to a user who has it', () => {
-        const { unmount } = renderPanel(data([]));
+    it('says a charge opens to what it has cost, with no word of the forecast', () => {
+        renderPanel(data([]));
 
         expect(
-            screen.getByText(/the forecast stops counting them/),
+            screen.getByText(
+                'The charges that repeat in your accounts. Open one to see what it has cost you month by month.',
+            ),
         ).toBeTruthy();
-        unmount();
-
-        renderPanel(data([]), null, false);
-
         expect(screen.queryByText(/forecast/i)).toBeNull();
-        expect(screen.getByText(/Keep the ones you still pay/)).toBeTruthy();
     });
 
     it('says when nothing repeats', () => {
@@ -197,115 +191,17 @@ describe('RecurringChargesPanel', () => {
         expect(kindOf('Loan')).toBeUndefined();
     });
 
-    it('offers to drop only subscriptions, and keeps for every charge', () => {
+    it('offers no keep, drop, undo or menu on a charge', () => {
         renderPanel(data(charges));
 
         expect(
-            within(rowOf('Spotify')).getByRole('button', {
-                name: 'I’m dropping Spotify',
-            }),
-        ).toBeTruthy();
-        expect(
-            within(rowOf('Loan')).queryByRole('button', {
-                name: /I’m dropping/,
+            screen.queryByRole('button', {
+                name: /Keep|dropping|Undo|More for/,
             }),
         ).toBe(null);
-        expect(
-            within(rowOf('Loan')).getByRole('button', { name: 'Keep Loan' }),
-        ).toBeTruthy();
     });
 
-    it('reads what a dropped charge is with an Undo', () => {
-        renderPanel(data(charges));
-
-        const gym = rowOf('Gym');
-
-        expect(
-            within(gym).getByText(/^Dropped from/, { selector: 'span' }),
-        ).toBeTruthy();
-        fireEvent.click(
-            within(gym).getByRole('button', { name: 'Undo for Gym' }),
-        );
-
-        expect(router.visit).toHaveBeenCalledWith(
-            '/forecast/recurring-charges/drops/drop-1',
-            expect.objectContaining({
-                method: 'delete',
-                only: ['recurringCharges'],
-            }),
-        );
-    });
-
-    it('says how much the forecast had left of a drop only to a user who has it', () => {
-        const partly = data([
-            charge({
-                key: 'Gym',
-                drop: { id: 'drop-1', month: '2026-12', reduction: 500 },
-            }),
-        ]);
-        const { unmount } = renderPanel(partly);
-
-        expect(
-            within(rowOf('Gym')).getByText(/the forecast only had EUR 5 left/),
-        ).toBeTruthy();
-        unmount();
-
-        renderPanel(partly, null, false);
-
-        expect(rowOf('Gym').textContent).toContain('Dropped from');
-        expect(rowOf('Gym').textContent).not.toMatch(/forecast/i);
-    });
-
-    it('drops a charge reloading only the charges', () => {
-        renderPanel(data(charges));
-
-        fireEvent.click(
-            within(rowOf('Spotify')).getByRole('button', {
-                name: 'I’m dropping Spotify',
-            }),
-        );
-
-        const [url, options] = router.visit.mock.calls.at(-1)!;
-
-        expect(url).toBe('/forecast/recurring-charges/drops');
-        expect(options).toMatchObject({
-            method: 'post',
-            data: { key: 'Spotify' },
-            only: ['recurringCharges'],
-            preserveScroll: true,
-            preserveState: true,
-        });
-    });
-
-    it('moves a charge to the other tab', async () => {
-        renderPanel(data(charges));
-
-        for (const [name, kind, label] of [
-            ['Spotify', 'fixed', 'Move to Fixed'],
-            ['Loan', 'subscription', 'Move to Subscriptions'],
-        ] as const) {
-            fireEvent.pointerDown(
-                within(rowOf(name)).getByRole('button', {
-                    name: `More for ${name}`,
-                }),
-                { button: 0, ctrlKey: false },
-            );
-            fireEvent.click(
-                await screen.findByRole('menuitem', { name: label }),
-            );
-
-            const [url, options] = router.visit.mock.calls.at(-1)!;
-
-            expect(url).toBe('/forecast/recurring-charges/kinds');
-            expect(options).toMatchObject({
-                method: 'put',
-                data: { key: name, kind },
-                only: ['recurringCharges'],
-            });
-        }
-    });
-
-    it('lists an unclassified charge on All only, offering both tabs', async () => {
+    it('asks what an unclassified charge is, and files it with one tap', () => {
         renderPanel(
             data([
                 charge({ key: 'Gym', kind: null, kindSource: null }),
@@ -319,22 +215,62 @@ describe('RecurringChargesPanel', () => {
             gym.querySelector('[data-test="recurring-kind-unclassified"]')
                 ?.textContent,
         ).toBe('Unclassified (charge)');
-        expect(
-            within(gym).getByRole('button', { name: 'I’m dropping Gym' }),
-        ).toBeTruthy();
+        expect(within(gym).getByText('What is it?')).toBeTruthy();
+        expect(within(rowOf('Spotify')).queryByText('What is it?')).toBe(null);
         expect(tab('subscription').textContent).toBe('Subscriptions · 1');
         expect(tab('fixed').textContent).toBe('Fixed (charges) · 0');
 
-        fireEvent.pointerDown(
-            within(gym).getByRole('button', { name: 'More for Gym' }),
-            { button: 0, ctrlKey: false },
+        for (const [label, kind] of [
+            ['Subscription (charge)', 'subscription'],
+            ['Fixed (charge)', 'fixed'],
+        ] as const) {
+            fireEvent.click(within(gym).getByRole('button', { name: label }));
+
+            const [url, options] = router.visit.mock.calls.at(-1)!;
+
+            expect(url).toBe('/forecast/recurring-charges/kinds');
+            expect(options).toMatchObject({
+                method: 'put',
+                data: { key: 'Gym', kind },
+                only: ['recurringCharges'],
+                preserveScroll: true,
+                preserveState: true,
+            });
+        }
+    });
+
+    it('opens a charge from its row, its pills apart from it', () => {
+        const onOpenCharge = vi.fn();
+        renderPanel(
+            data([charge({ key: 'Gym', kind: null, kindSource: null })]),
+            null,
+            onOpenCharge,
         );
 
+        const open = within(rowOf('Gym')).getByRole('button', {
+            name: /^Gym/,
+        });
+
         expect(
-            (await screen.findAllByRole('menuitem')).map(
-                (item) => item.textContent,
-            ),
-        ).toEqual(['Move to Subscriptions', 'Move to Fixed']);
+            within(open).queryByRole('button', { name: 'Fixed (charge)' }),
+        ).toBe(null);
+        fireEvent.click(open);
+        expect(onOpenCharge).toHaveBeenCalledWith(
+            expect.objectContaining({ key: 'Gym' }),
+        );
+
+        fireEvent.click(
+            within(rowOf('Gym')).getByRole('button', {
+                name: 'Fixed (charge)',
+            }),
+        );
+        expect(onOpenCharge).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws rows that open nothing as plain rows', () => {
+        renderPanel(data([charge({ key: 'Spotify' })]));
+
+        expect(within(rowOf('Spotify')).queryByRole('button')).toBe(null);
     });
 
     it('marks the charges the AI classified, on every tab', () => {
@@ -364,21 +300,6 @@ describe('RecurringChargesPanel', () => {
         ).toBe('');
     });
 
-    it('offers no drop for a charge the user moved to fixed', () => {
-        renderPanel(
-            data([charge({ key: 'Rent', canDrop: true, kind: 'fixed' })]),
-        );
-
-        expect(
-            within(rowOf('Rent')).queryByRole('button', {
-                name: /I’m dropping/,
-            }),
-        ).toBe(null);
-        expect(
-            within(rowOf('Rent')).getByRole('button', { name: 'Keep Rent' }),
-        ).toBeTruthy();
-    });
-
     it('says when a charge is next, or when it was expected if late', () => {
         renderPanel(
             data([
@@ -403,7 +324,6 @@ describe('RecurringChargesPanel', () => {
                 onOpenChange={() => {}}
                 recurringCharges={data(charges)}
                 highlightedKey="Spotify"
-                hasForecast
             />,
         );
 

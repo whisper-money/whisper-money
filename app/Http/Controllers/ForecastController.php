@@ -8,7 +8,6 @@ use App\Models\ForecastReviewCompletion;
 use App\Services\Forecast\ForecastPresenter;
 use App\Services\Forecast\ForecastReviewPresenter;
 use App\Services\Forecast\ForecastSuggestionCount;
-use App\Services\Forecast\RecurringChargesPresenter;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,13 +22,11 @@ use Inertia\Response;
  * (`newSuggestionCount`) comes right after the page, since working it out
  * when it is not cached reads 18 months of history; the review itself
  * (`review`), always of every included account whichever one the page
- * shows, is only sent when the page asks for it. The "Recurring
- * transactions" card (`recurringCharges`) runs the recurring detector live,
- * so it comes after the page too, on its own.
+ * shows, is only sent when the page asks for it.
  */
 class ForecastController extends Controller
 {
-    public function index(ShowForecastRequest $request, ForecastPresenter $presenter, ForecastReviewPresenter $review, ForecastSuggestionCount $count, RecurringChargesPresenter $recurring): Response
+    public function index(ShowForecastRequest $request, ForecastPresenter $presenter, ForecastReviewPresenter $review, ForecastSuggestionCount $count): Response
     {
         $user = $request->user();
         $spaceId = $user->activeSpace()->id;
@@ -43,7 +40,6 @@ class ForecastController extends Controller
                 'reviewed' => ForecastReviewCompletion::query()->where('user_id', $user->id)->forSpace($spaceId)->exists(),
             ],
             'newSuggestionCount' => Inertia::defer(fn (): int => $count->for($user, $spaceId)),
-            'recurringCharges' => Inertia::defer(fn (): array => $recurring->present($user, $spaceId), 'recurring-charges'),
             'review' => Inertia::optional(fn (): array => $review->present($user, $spaceId)),
         ]);
     }

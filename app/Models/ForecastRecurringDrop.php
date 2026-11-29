@@ -14,8 +14,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * RecurringCharge::$key). It lowered `adjustment` by `reduction`, from the
  * month after it was dropped on, and `adjustment_amount` is what the drops
  * left it at, so a figure the user set by hand since is told apart;
- * `created_adjustment` says the adjustment exists for the drops alone, so
- * it goes when the last of them is undone.
+ * `created_adjustment` says the adjustment exists for the drops alone.
+ *
+ * No longer written: "I'm dropping it" is gone. The rows stay as a record of
+ * the drops users made, and the adjustments they made keep shaping the
+ * forecast like any other; "Start over" still clears both.
  *
  * @property string $id
  * @property string $user_id
