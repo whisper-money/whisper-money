@@ -17,5 +17,6 @@
     "Fixed (charges)": "Fixed",
     "Recurring (charges)": "Recurring",
     "Subscription (charge)": "Subscription",
-    "Fixed (charge)": "Fixed"
+    "Fixed (charge)": "Fixed",
+    "Unclassified (charge)": "Unclassified"
 }

@@ -3,7 +3,6 @@
 namespace App\Services\Forecast;
 
 use App\Enums\ForecastSuggestionKind;
-use App\Enums\RecurringChargeKind;
 use App\Models\Account;
 use App\Models\ForecastDismissal;
 use App\Models\ForecastRecurringDrop;
@@ -22,10 +21,11 @@ use App\Services\Forecast\Data\RecurringCharge;
  * mark its rows, and `unreviewedCount` (charges neither kept nor dropped)
  * is what its header button counts.
  *
- * A charge's `kind` is the one the user moved it to (see
- * ForecastRecurringKindController); until they do, `subscription` when it
- * can be dropped (no category, or an expense one: spend the user could
- * cancel) and `fixed` otherwise.
+ * A charge's `kind` (`subscription` or `fixed`) is the one the user moved it
+ * to (see ForecastRecurringKindController) or, for Pro users with AI
+ * consent, the one the AI gave it (`kindSource` says which); null until
+ * either does. `kindSource` is null for a charge nobody looked at yet, which
+ * is what sends the AI to classify it (see ClassifyRecurringChargesJob).
  */
 class RecurringChargesPresenter
 {
@@ -44,13 +44,8 @@ class RecurringChargesPresenter
         $expenseCategoryIds = $this->drops->expenseCategoryIds($user);
         $drops = ForecastRecurringDrop::query()->where('user_id', $user->id)->forSpace($spaceId)->with('adjustment')->get()->keyBy('charge_key');
         $kept = ForecastDismissal::query()->where('user_id', $user->id)->forSpace($spaceId)->where('kind', ForecastSuggestionKind::Kept)->pluck('fingerprint')->flip();
-        $kinds = ForecastRecurringKind::query()->where('user_id', $user->id)->forSpace($spaceId)->pluck('kind', 'charge_key');
-        $presented = array_map(function (RecurringCharge $charge) use ($accounts, $expenseCategoryIds, $drops, $kept, $kinds): array {
-            $canDrop = $this->drops->canDrop($charge, $expenseCategoryIds);
-            $kind = $kinds->get($charge->key) ?? ($canDrop ? RecurringChargeKind::Subscription : RecurringChargeKind::Fixed);
-
-            return $this->chargeOf($charge, $accounts->get($charge->accountId), $canDrop, $kind, $drops->get($charge->key), $kept->has($charge->key));
-        }, $charges);
+        $kinds = ForecastRecurringKind::query()->where('user_id', $user->id)->forSpace($spaceId)->get()->keyBy('charge_key');
+        $presented = array_map(fn (RecurringCharge $charge): array => $this->chargeOf($charge, $accounts->get($charge->accountId), $this->drops->canDrop($charge, $expenseCategoryIds), $kinds->get($charge->key), $drops->get($charge->key), $kept->has($charge->key)), $charges);
 
         return [
             'charges' => $presented,
@@ -62,7 +57,7 @@ class RecurringChargesPresenter
     /**
      * @return array<string, mixed>
      */
-    private function chargeOf(RecurringCharge $charge, ?string $accountName, bool $canDrop, RecurringChargeKind $kind, ?ForecastRecurringDrop $drop, bool $kept): array
+    private function chargeOf(RecurringCharge $charge, ?string $accountName, bool $canDrop, ?ForecastRecurringKind $kind, ?ForecastRecurringDrop $drop, bool $kept): array
     {
         return [
             'key' => $charge->key,
@@ -78,7 +73,8 @@ class RecurringChargesPresenter
             'nextChargeOn' => $charge->nextChargeOn,
             'transactionIds' => $charge->transactionIds,
             'canDrop' => $canDrop,
-            'kind' => $kind->value,
+            'kind' => $kind?->kind?->value,
+            'kindSource' => $kind?->source->value,
             'drop' => $this->dropOf($drop),
             'kept' => $kept,
         ];

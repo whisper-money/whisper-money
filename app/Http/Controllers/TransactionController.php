@@ -8,6 +8,7 @@ use App\Http\Requests\BulkUpdateTransactionsRequest;
 use App\Http\Requests\IndexTransactionRequest;
 use App\Http\Requests\StoreTransactionRequest;
 use App\Http\Requests\UpdateTransactionRequest;
+use App\Jobs\ClassifyRecurringChargesJob;
 use App\Jobs\ReassignTransactionsToBudgets;
 use App\Jobs\RecalculateHistoricalBalancesJob;
 use App\Models\Account;
@@ -16,6 +17,8 @@ use App\Models\Bank;
 use App\Models\Category;
 use App\Models\Label;
 use App\Models\Transaction;
+use App\Models\User;
+use App\Services\Ai\AiCategorizationGate;
 use App\Services\Ai\CategoryOverrideHandler;
 use App\Services\Banking\BalanceSyncService;
 use App\Services\Forecast\RecurringChargesPresenter;
@@ -33,7 +36,7 @@ class TransactionController extends Controller
 {
     use AuthorizesRequests;
 
-    public function index(IndexTransactionRequest $request, TransactionDayTotals $dayTotals, TransactionFilterSummary $filterSummary, RecurringChargesPresenter $recurring): Response
+    public function index(IndexTransactionRequest $request, TransactionDayTotals $dayTotals, TransactionFilterSummary $filterSummary, RecurringChargesPresenter $recurring, AiCategorizationGate $aiGate): Response
     {
         $user = $request->user();
         $validated = $request->validated();
@@ -135,7 +138,7 @@ class TransactionController extends Controller
         // since changing the filters does not change the charges (a reload
         // asking for it by name refreshes it). Absent with the flag off.
         if (RecurringChargesInTransactions::activeFor($user)) {
-            $page->with('recurringCharges', Inertia::defer(fn (): array => $recurring->present($user, $user->activeSpace()->id), 'recurring-charges')->once());
+            $page->with('recurringCharges', Inertia::defer(fn (): array => $this->recurringCharges($user, $recurring, $aiGate), 'recurring-charges')->once());
         }
 
         return $page;
@@ -225,6 +228,26 @@ class TransactionController extends Controller
      * that means an import: the flow posts one row at a time, and the job is
      * unique per account, so months of rows collapse into a single run.
      */
+    /**
+     * The "Recurring charges" panel's charges. For a user the AI may work for,
+     * charges nobody classified yet are sent to it to tell subscriptions from
+     * fixed costs, which the next visit shows.
+     *
+     * @return array<string, mixed>
+     */
+    private function recurringCharges(User $user, RecurringChargesPresenter $recurring, AiCategorizationGate $aiGate): array
+    {
+        $spaceId = $user->activeSpace()->id;
+        $charges = $recurring->present($user, $spaceId);
+        $unclassified = array_filter($charges['charges'], fn (array $charge): bool => $charge['kindSource'] === null);
+
+        if ($unclassified !== [] && $aiGate->allows($user)) {
+            ClassifyRecurringChargesJob::dispatch($user, $spaceId);
+        }
+
+        return $charges;
+    }
+
     private function recalculateBalanceHistoryIfBackdated(Transaction $transaction): void
     {
         $account = $transaction->account;

@@ -269,6 +269,65 @@ describe('RecurringChargesPanel', () => {
         }
     });
 
+    it('lists an unclassified charge on All only, offering both tabs', async () => {
+        renderPanel(
+            data([
+                charge({ key: 'Gym', kind: null, kindSource: null }),
+                charge({ key: 'Spotify' }),
+            ]),
+        );
+
+        const gym = rowOf('Gym');
+
+        expect(
+            gym.querySelector('[data-test="recurring-kind-unclassified"]')
+                ?.textContent,
+        ).toBe('Unclassified (charge)');
+        expect(
+            within(gym).getByRole('button', { name: 'I’m dropping Gym' }),
+        ).toBeTruthy();
+        expect(tab('subscription').textContent).toBe('Subscriptions · 1');
+        expect(tab('fixed').textContent).toBe('Fixed (charges) · 0');
+
+        fireEvent.pointerDown(
+            within(gym).getByRole('button', { name: 'More for Gym' }),
+            { button: 0, ctrlKey: false },
+        );
+
+        expect(
+            (await screen.findAllByRole('menuitem')).map(
+                (item) => item.textContent,
+            ),
+        ).toEqual(['Move to Subscriptions', 'Move to Fixed']);
+    });
+
+    it('marks the charges the AI classified, on every tab', () => {
+        renderPanel(
+            data([
+                charge({ key: 'Netflix', kindSource: 'ai' }),
+                charge({ key: 'Spotify' }),
+                charge({ key: 'Unsure', kind: null, kindSource: 'ai' }),
+            ]),
+        );
+
+        const aiMark = (name: string) =>
+            rowOf(name).querySelector('[data-test="recurring-kind-ai"]');
+
+        expect(aiMark('Netflix')?.getAttribute('aria-label')).toBe(
+            'Classified by AI',
+        );
+        expect(aiMark('Spotify')).toBe(null);
+        expect(aiMark('Unsure')).toBe(null);
+
+        fireEvent.click(tab('subscription'));
+        expect(aiMark('Netflix')).not.toBe(null);
+        expect(
+            rowOf('Netflix').querySelector(
+                '[data-test="recurring-kind-subscription"]',
+            )?.textContent,
+        ).toBe('');
+    });
+
     it('offers no drop for a charge the user moved to fixed', () => {
         renderPanel(
             data([charge({ key: 'Rent', canDrop: true, kind: 'fixed' })]),

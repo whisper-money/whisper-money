@@ -4568,5 +4568,8 @@
     "Move to Subscriptions": "Mover a Suscripciones",
     "More for :name": "Más opciones de :name",
     "Subscription (charge)": "Suscripción",
-    "Fixed (charge)": "Fijo"
+    "Fixed (charge)": "Fijo",
+    "Smart recurring charge detection": "Detección inteligente de cargos recurrentes",
+    "Unclassified (charge)": "Sin clasificar",
+    "Classified by AI": "Clasificado por IA"
 }
