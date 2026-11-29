@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CategorySource;
+use App\Features\RecurringChargesInTransactions;
 use App\Http\Requests\BulkUpdateTransactionsRequest;
 use App\Http\Requests\IndexTransactionRequest;
 use App\Http\Requests\StoreTransactionRequest;
@@ -17,6 +18,7 @@ use App\Models\Label;
 use App\Models\Transaction;
 use App\Services\Ai\CategoryOverrideHandler;
 use App\Services\Banking\BalanceSyncService;
+use App\Services\Forecast\RecurringChargesPresenter;
 use App\Services\ManualBalanceAdjuster;
 use App\Services\TransactionDayTotals;
 use App\Services\TransactionFilterSummary;
@@ -31,7 +33,7 @@ class TransactionController extends Controller
 {
     use AuthorizesRequests;
 
-    public function index(IndexTransactionRequest $request, TransactionDayTotals $dayTotals, TransactionFilterSummary $filterSummary): Response
+    public function index(IndexTransactionRequest $request, TransactionDayTotals $dayTotals, TransactionFilterSummary $filterSummary, RecurringChargesPresenter $recurring): Response
     {
         $user = $request->user();
         $validated = $request->validated();
@@ -103,7 +105,7 @@ class TransactionController extends Controller
             ->orderBy('priority')
             ->get();
 
-        return Inertia::render('transactions/index', [
+        $page = Inertia::render('transactions/index', [
             'transactions' => $transactions,
             // Asked for beside `transactions` on every page load, it covers
             // the days that page touches.
@@ -127,6 +129,16 @@ class TransactionController extends Controller
             'aiConsentPromptDismissed' => $user->hasDismissedAiConsentPrompt(),
             'lastVisitAt' => $lastVisitAt?->toISOString(),
         ]);
+
+        // The "Recurring charges" panel, after the rows: it runs the
+        // forecast's recurring detector live, and once per visit to the page,
+        // since changing the filters does not change the charges (a reload
+        // asking for it by name refreshes it). Absent with the flag off.
+        if (RecurringChargesInTransactions::activeFor($user)) {
+            $page->with('recurringCharges', Inertia::defer(fn (): array => $recurring->present($user, $user->activeSpace()->id), 'recurring-charges')->once());
+        }
+
+        return $page;
     }
 
     public function categorize(Request $request): Response

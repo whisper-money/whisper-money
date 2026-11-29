@@ -88,6 +88,8 @@ class RecurringCharges
             monthly: (int) round($yearly / 12),
             yearly: $yearly,
             lastChargedOn: $candidate->lastChargedOn,
+            nextChargeOn: $candidate->nextDate,
+            transactionIds: $candidate->transactionIds,
         );
     }
 }

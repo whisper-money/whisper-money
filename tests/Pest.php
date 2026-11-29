@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AccountType;
 use App\Enums\BankingConnectionStatus;
 use App\Enums\CategoryCashflowDirection;
 use App\Enums\CategoryType;
@@ -886,4 +887,39 @@ function forecastCategory(User $user, CategoryType $type, ?Category $parent = nu
         'type' => $type,
         'name' => $name ?? Str::random(10),
     ]);
+}
+
+/**
+ * A recurring-charges history on 26 Nov 2026: a checking account paying a
+ * gym (45.00) and Netflix (14.99, then 15.99) every month in "Leisure", a
+ * home insurance (300.00) every quarter, and transferring 500 to savings
+ * every month; it is also paid a salary.
+ *
+ * @return array{0: Account, 1: Category}
+ */
+function recurringChargesHistory(User $user): array
+{
+    $checking = Account::factory()->create(['user_id' => $user->id, 'name' => 'Checking', 'type' => AccountType::Checking, 'currency_code' => 'EUR']);
+    $savings = Account::factory()->create(['user_id' => $user->id, 'name' => 'Savings', 'type' => AccountType::Savings, 'currency_code' => 'EUR']);
+    AccountBalance::factory()->create(['account_id' => $checking->id, 'balance_date' => '2026-11-25', 'balance' => 500000]);
+
+    $leisure = forecastExpenseCategory($user, name: 'Leisure');
+    $streaming = forecastExpenseCategory($user, $leisure, 'Streaming');
+    $insurance = forecastExpenseCategory($user, name: 'Insurance');
+    $salary = forecastIncomeCategory($user, name: 'Salary');
+    $transfer = forecastCategory($user, CategoryType::Transfer, name: 'Transfer');
+
+    foreach (['2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] as $month) {
+        forecastCharge($checking, "{$month}-02", -4500, 'GYM', $leisure, ['creditor_name' => 'Basic Fit']);
+        forecastCharge($checking, "{$month}-05", $month < '2026-10' ? -1499 : -1599, 'NETFLIX.COM', $streaming, ['creditor_name' => 'Netflix']);
+        forecastCharge($checking, "{$month}-01", 250000, 'NOMINA', $salary, ['debtor_name' => 'ACME']);
+        forecastCharge($checking, "{$month}-10", -50000, 'TO SAVINGS', $transfer, ['creditor_name' => 'Me']);
+        forecastCharge($savings, "{$month}-10", 50000, 'FROM CHECKING', $transfer, ['debtor_name' => 'Me']);
+    }
+
+    foreach (['2026-02-12', '2026-05-12', '2026-08-12', '2026-11-12'] as $date) {
+        forecastCharge($checking, $date, -30000, 'MAPFRE HOGAR', $insurance, ['creditor_name' => 'Mapfre']);
+    }
+
+    return [$checking, $leisure];
 }

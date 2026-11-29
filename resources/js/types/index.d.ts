@@ -74,6 +74,11 @@ export interface Features {
     brokerImports: boolean;
     /** The cash-flow forecast and the reorganised user menu that ships with it. */
     forecast: boolean;
+    /**
+     * The Transactions page shows the "Recurring charges" button, panel and
+     * row marks. Only true when `forecast` is too.
+     */
+    recurringInTransactions: boolean;
 }
 
 /** A bank connection that stopped syncing until the user reconnects it. */
