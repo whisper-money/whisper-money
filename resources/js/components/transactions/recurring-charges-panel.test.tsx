@@ -167,6 +167,20 @@ describe('RecurringChargesPanel', () => {
         expect(rows()).toHaveLength(3);
     });
 
+    it('tells subscriptions from fixed charges on the All tab only', () => {
+        renderPanel(data(charges));
+
+        const kindOf = (name: string) =>
+            rowOf(name).querySelector('[data-test^="recurring-kind-"]')
+                ?.textContent;
+
+        expect(kindOf('Spotify')).toBe('Subscription (charge)');
+        expect(kindOf('Loan')).toBe('Fixed (charge)');
+
+        fireEvent.click(tab('fixed'));
+        expect(kindOf('Loan')).toBeUndefined();
+    });
+
     it('offers to drop only subscriptions, and keeps for every charge', () => {
         renderPanel(data(charges));
 

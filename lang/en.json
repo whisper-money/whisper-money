@@ -15,5 +15,7 @@
     "Yearly income": "Income",
     "All (charges)": "All",
     "Fixed (charges)": "Fixed",
-    "Recurring (charges)": "Recurring"
+    "Recurring (charges)": "Recurring",
+    "Subscription (charge)": "Subscription",
+    "Fixed (charge)": "Fixed"
 }

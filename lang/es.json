@@ -4566,5 +4566,7 @@
     "The change could not be saved.": "No se ha podido guardar el cambio.",
     "Move to Fixed": "Mover a Fijos",
     "Move to Subscriptions": "Mover a Suscripciones",
-    "More for :name": "Más opciones de :name"
+    "More for :name": "Más opciones de :name",
+    "Subscription (charge)": "Suscripción",
+    "Fixed (charge)": "Fijo"
 }
