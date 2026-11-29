@@ -162,8 +162,7 @@ export function ImportTransactionsDrawer({
     initialAccountId = null,
     onImportComplete,
 }: ImportTransactionsDrawerProps) {
-    const { locale, currencies, features } = usePage<SharedData>().props;
-    const brokerImportsEnabled = features?.brokerImports === true;
+    const { locale, currencies } = usePage<SharedData>().props;
     const supportedCurrencies = useMemo(
         () => currencies.accounts.map((currency) => currency.code),
         [currencies],
@@ -179,8 +178,7 @@ export function ImportTransactionsDrawer({
         null,
     );
     const [state, setState] = useState<ImportState>(EMPTY_STATE);
-    // A recognised broker file, imported through its own step. Only ever set
-    // with the broker imports flag on.
+    // A recognised broker file, imported through its own step.
     const [broker, setBroker] = useState<BrokerImport | null>(null);
     // MyInvestor's orders list was picked: it cannot be imported, so the
     // upload step says which file to download instead.
@@ -390,7 +388,7 @@ export function ImportTransactionsDrawer({
             return;
         }
 
-        if (brokerImportsEnabled && (await handleBrokerFile(file))) {
+        if (await handleBrokerFile(file)) {
             return;
         }
 
@@ -853,11 +851,7 @@ export function ImportTransactionsDrawer({
                             setError(null);
                             moveToStep(ImportStep.UploadFile);
                         }}
-                        onImportWithoutAccount={
-                            brokerImportsEnabled
-                                ? handleImportWithoutAccount
-                                : undefined
-                        }
+                        onImportWithoutAccount={handleImportWithoutAccount}
                     />
                 );
 

@@ -70,8 +70,6 @@ export interface Features {
     fullImport: boolean;
     /** Settings shows the import page: eligible, or an import can still be undone. */
     fullImportSettings: boolean;
-    /** The header import drawer recognises Trade Republic and MyInvestor files. */
-    brokerImports: boolean;
     /** The cash-flow forecast and the reorganised user menu that ships with it. */
     forecast: boolean;
     /**

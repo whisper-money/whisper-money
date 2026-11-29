@@ -109,8 +109,7 @@ export function ImportBalancesDrawer({
     accountId,
     onSuccess,
 }: ImportBalancesDrawerProps) {
-    const { locale, features } = usePage<SharedData>().props;
-    const brokerImportsEnabled = features?.brokerImports === true;
+    const { locale } = usePage<SharedData>().props;
     const [isImporting, setIsImporting] = useState(false);
     // MyInvestor's orders list was picked: it holds orders, not balances, and
     // the broker import cannot read it either, so the upload step says which
@@ -326,7 +325,7 @@ export function ImportBalancesDrawer({
             return;
         }
 
-        if (brokerImportsEnabled && (await isMyInvestorOrdersFile(file))) {
+        if (await isMyInvestorOrdersFile(file)) {
             if (read === fileRead.current) {
                 setPickedOrdersList(true);
                 // A file picked before it would otherwise stay on to import.

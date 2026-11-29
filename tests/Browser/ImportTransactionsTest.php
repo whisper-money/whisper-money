@@ -5,7 +5,7 @@ use App\Models\User;
 
 use function Pest\Laravel\actingAs;
 
-it('shows no accounts message when none exist', function () {
+it('offers to import without an account when none exist', function () {
     $user = User::factory()->onboarded()->create();
     Category::factory()->create(['user_id' => $user->id]);
 
@@ -15,6 +15,7 @@ it('shows no accounts message when none exist', function () {
 
     $page->assertSee('Transactions')
         ->click('button[aria-label="Import transactions"]')
-        ->assertSee('No accounts found')
+        ->assertSee("Upload the file and we'll create it")
+        ->assertDontSee('No accounts found')
         ->assertNoJavascriptErrors();
 });
