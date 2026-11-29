@@ -13,6 +13,7 @@ use Firebase\JWT\JWT;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -41,12 +42,10 @@ class EnableBankingProvider implements BankingProviderInterface
 
     public function getInstitutions(string $countryCode): array
     {
-        $response = $this->client()->get('/aspsps', [
+        $response = $this->translateOutage('institutions', fn (): Response => $this->client()->get('/aspsps', [
             'country' => $countryCode,
             'psu_type' => 'personal',
-        ]);
-
-        $response->throw();
+        ])->throw());
 
         return collect($response->json('aspsps', []))
             ->map(fn (array $aspsp) => [
@@ -63,7 +62,7 @@ class EnableBankingProvider implements BankingProviderInterface
 
     public function startAuthorization(string $aspspName, string $countryCode, string $redirectUrl, string $state): array
     {
-        $response = $this->client()->post('/auth', [
+        $response = $this->translateOutage('authorization', fn (): Response => $this->client()->post('/auth', [
             'access' => [
                 'valid_until' => now()->addDays(90)->toIso8601String(),
                 'balances' => true,
@@ -76,9 +75,7 @@ class EnableBankingProvider implements BankingProviderInterface
             'state' => $state,
             'redirect_url' => $redirectUrl,
             'psu_type' => 'personal',
-        ]);
-
-        $response->throw();
+        ])->throw());
 
         $data = $response->json();
 
@@ -197,6 +194,44 @@ class EnableBankingProvider implements BankingProviderInterface
     }
 
     /**
+     * Run a request a user is waiting on, reclassifying a provider outage as
+     * transient.
+     *
+     * The bank picker and the authorization flow have nothing to retry with, so
+     * a timeout or a 5xx is the provider being down rather than a defect of
+     * ours: it leaves as a TransientBankingProviderException, which the
+     * controllers answer with a "try again in a moment" and Sentry never sees.
+     * Every other failure is left as it is.
+     *
+     * @param  callable(): Response  $request
+     */
+    private function translateOutage(string $operation, callable $request): Response
+    {
+        try {
+            return $request();
+        } catch (ConnectionException $e) {
+            throw new TransientBankingProviderException(
+                "EnableBanking did not respond while fetching {$operation}.",
+                provider: 'enablebanking',
+                operation: $operation,
+                previous: $e,
+            );
+        } catch (RequestException $e) {
+            if (! $this->isTransientServerError($e)) {
+                throw $e;
+            }
+
+            throw new TransientBankingProviderException(
+                "EnableBanking could not serve {$operation} right now.",
+                provider: 'enablebanking',
+                statusCode: $e->response->status(),
+                operation: $operation,
+                previous: $e,
+            );
+        }
+    }
+
+    /**
      * Re-raise a failed EnableBanking request as the classified exception the
      * caller expects, tagged with the operation it came from.
      *
@@ -273,7 +308,8 @@ class EnableBankingProvider implements BankingProviderInterface
      *
      * Note this also covers the interactive paths - the bank picker and the
      * authorization flow - where nothing parks anything and a user is watching.
-     * Those let the exception escape unwrapped, so it still reaches Sentry.
+     * Those let a 4xx escape unwrapped, so it still reaches Sentry; only an
+     * outage (a timeout or a 5xx) is translated, by `translateOutage`.
      */
     private function isExpectedProviderOutcome(RequestException $e): bool
     {

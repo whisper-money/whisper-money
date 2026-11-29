@@ -488,3 +488,38 @@ test('startAuthorization leaves an https authorization url untouched', function 
 
     expect($result['url'])->toBe('https://tilisy.enablebanking.com/ais/start?redirect=http://localhost/callback');
 });
+
+/**
+ * The two calls a user sits and waits on while connecting a bank.
+ */
+dataset('enable banking interactive endpoints', [
+    'getInstitutions' => ['aspsps*', 'institutions', fn ($provider) => $provider->getInstitutions('ES')],
+    'startAuthorization' => ['auth', 'authorization', fn ($provider) => $provider->startAuthorization('CaixaBank', 'ES', 'https://example.com/callback', 'state-3')],
+]);
+
+test('a provider outage on the connect flow is wrapped as a non-reportable transient error', function (string $path, string $operation, Closure $call, Closure $response, string $previous, ?int $statusCode) {
+    Http::fake(["api.enablebanking.com/{$path}" => $response()]);
+
+    try {
+        $call(enableBankingProviderForTest());
+    } catch (TransientBankingProviderException $e) {
+        expect($e)->toBeInstanceOf(ShouldntReport::class)
+            ->and($e->getPrevious())->toBeInstanceOf($previous)
+            ->and($e->provider)->toBe('enablebanking')
+            ->and($e->operation)->toBe($operation)
+            ->and($e->statusCode)->toBe($statusCode);
+
+        return;
+    }
+
+    test()->fail('Expected a TransientBankingProviderException.');
+})->with('enable banking interactive endpoints')->with([
+    'a timeout' => [fn () => Http::failedConnection(), ConnectionException::class, null],
+    'a 5xx' => [fn () => Http::response(['message' => 'Internal error'], 502), RequestException::class, 502],
+]);
+
+test('a client error on the connect flow is left as a reportable request failure', function (string $path, string $operation, Closure $call) {
+    Http::fake(["api.enablebanking.com/{$path}" => Http::response(['message' => 'Bad request'], 400)]);
+
+    expect(fn () => $call(enableBankingProviderForTest()))->toThrow(RequestException::class);
+})->with('enable banking interactive endpoints');

@@ -7,6 +7,8 @@ use App\Jobs\SyncBankingConnectionJob;
 use App\Models\Account;
 use App\Models\BankingConnection;
 use App\Models\User;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
@@ -1838,4 +1840,62 @@ test('an iban the session lists twice is no evidence for repointing a sibling', 
 
     expect($sibling->refresh()->session_id)->toBe('other-session');
     expect($siblingAccount->refresh()->external_account_id)->toBe('old-uid-'.$sibling->id);
+});
+
+dataset('enable banking outages', [
+    'a timeout' => [fn () => fn () => Http::failedConnection()],
+    'a 5xx' => [fn () => fn () => Http::response(['message' => 'Internal error'], 503)],
+]);
+
+test('a provider outage answers bank authorization with a 503 and creates no connection', function (Closure $outage) {
+    Exceptions::fake();
+    Http::fake(['api.enablebanking.com/auth' => $outage()]);
+    $this->app->instance(BankingProviderInterface::class, enableBankingProviderForTest());
+    $user = User::factory()->onboarded()->create();
+
+    $response = $this->actingAs($user)->postJson('/open-banking/authorize', [
+        'aspsp_name' => 'Test Bank',
+        'country' => 'ES',
+    ]);
+
+    $response->assertServiceUnavailable()
+        ->assertExactJson(['message' => "The bank connection service isn't responding right now. Please try again in a moment."]);
+    $this->assertDatabaseMissing('banking_connections', ['user_id' => $user->id]);
+    Exceptions::assertNothingReported();
+})->with('enable banking outages');
+
+test('a provider outage answers reauthorize with a 503 and leaves the connection untouched', function (Closure $outage) {
+    Exceptions::fake();
+    Http::fake(['api.enablebanking.com/auth' => $outage()]);
+    $this->app->instance(BankingProviderInterface::class, enableBankingProviderForTest());
+    $user = User::factory()->onboarded()->create();
+    $connection = BankingConnection::factory()->expired()->create([
+        'user_id' => $user->id,
+        'authorization_id' => 'old-auth-id',
+    ]);
+
+    $response = $this->actingAs($user)->postJson("/open-banking/connections/{$connection->id}/reauthorize");
+
+    // `error`, not `message`: the connections screen reads this endpoint's errors from there.
+    $response->assertServiceUnavailable()
+        ->assertExactJson(['error' => "The bank connection service isn't responding right now. Please try again in a moment."]);
+    $connection->refresh();
+    expect($connection->status)->toBe(BankingConnectionStatus::Expired)
+        ->and($connection->authorization_id)->toBe('old-auth-id');
+    Exceptions::assertNothingReported();
+})->with('enable banking outages');
+
+test('a provider outage sends the reconnect link back to the connections screen with a message', function () {
+    Exceptions::fake();
+    Http::fake(['api.enablebanking.com/auth' => Http::failedConnection()]);
+    $this->app->instance(BankingProviderInterface::class, enableBankingProviderForTest());
+    $user = User::factory()->onboarded()->create();
+    $connection = BankingConnection::factory()->expired()->create(['user_id' => $user->id]);
+
+    $response = $this->actingAs($user)->get(route('open-banking.reconnect', $connection));
+
+    $response->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('error', "The bank connection service isn't responding right now. Please try again in a moment.");
+    expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Expired);
+    Exceptions::assertNothingReported();
 });

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\OpenBanking;
 
 use App\Contracts\BankingProviderInterface;
+use App\Exceptions\Banking\TransientBankingProviderException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\OpenBanking\ListInstitutionsRequest;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,11 @@ class InstitutionController extends Controller
             return response()->json([]);
         }
 
-        $institutions = $provider->getInstitutions($request->validated('country'));
+        try {
+            $institutions = $provider->getInstitutions($request->validated('country'));
+        } catch (TransientBankingProviderException $e) {
+            return response()->json(['message' => $e->userMessage()], 503);
+        }
 
         return response()->json($institutions);
     }
