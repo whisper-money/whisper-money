@@ -1,3 +1,4 @@
+import { store as markSeen } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringViewController';
 import { RecurringChargeMark } from '@/components/transactions/recurring-charge-mark';
 import { chargesByTransactionId } from '@/lib/recurring-charges';
 import {
@@ -5,13 +6,26 @@ import {
     type ForecastRecurringCharges,
 } from '@/types/forecast';
 import { type ServerTransaction } from '@/types/transaction';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { router } from '@inertiajs/react';
+import {
+    type ReactNode,
+    useCallback,
+    useEffect,
+    useMemo,
+    useState,
+} from 'react';
 
 export interface RecurringChargesPanelState {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     /** The charge a transaction's mark opened the panel on. */
     highlightedKey: string | null;
+    /**
+     * The charges that were new when the panel opened: their rows keep a
+     * dot until it closes, though opening it marked them seen. Null until
+     * the charges are there.
+     */
+    newKeys: ReadonlySet<string> | null;
     /**
      * The mark after the description of a row that makes up a charge;
      * undefined with the flag off, so the table draws its rows as ever.
@@ -25,8 +39,60 @@ export interface RecurringChargesPanelState {
 }
 
 /**
+ * Marks the charges the panel showed as new as seen, then reloads the
+ * charges alone, so the header's count drops. Async: it neither waits for
+ * nor cancels the page's own visits, and a failure only leaves them new.
+ */
+function sendSeen(keys: string[]): void {
+    router.visit(markSeen.url(), {
+        method: markSeen().method,
+        data: { keys },
+        only: ['recurringCharges'],
+        preserveScroll: true,
+        preserveState: true,
+        async: true,
+    });
+}
+
+/**
+ * The charges new to the user when the panel opened (or when their data
+ * came, if it opened first), captured once per opening and sent as seen.
+ */
+function useNewOnOpen(
+    open: boolean,
+    recurringCharges: ForecastRecurringCharges | undefined,
+): ReadonlySet<string> | null {
+    const [newKeys, setNewKeys] = useState<ReadonlySet<string> | null>(null);
+
+    useEffect(() => {
+        if (!open) {
+            setNewKeys(null);
+
+            return;
+        }
+
+        if (newKeys !== null || recurringCharges === undefined) {
+            return;
+        }
+
+        const keys = recurringCharges.charges
+            .filter((charge) => charge.isNew)
+            .map((charge) => charge.key);
+
+        setNewKeys(new Set(keys));
+
+        if (keys.length > 0) {
+            sendSeen(keys);
+        }
+    }, [open, recurringCharges, newKeys]);
+
+    return newKeys;
+}
+
+/**
  * The Transactions page's "Recurring charges" panel: whether it is open, on
- * which charge, and the mark that opens it from the rows. The charges are
+ * which charge, which charges were new when it opened, and the mark that
+ * opens it from the rows. The charges are
  * looked up by transaction id from one map, built when they change; rows the
  * charges do not name (other spaces', or older than the detector looked at)
  * get no mark.
@@ -37,6 +103,7 @@ export function useRecurringChargesPanel(
 ): RecurringChargesPanelState {
     const [open, setOpen] = useState(false);
     const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+    const newKeys = useNewOnOpen(open && enabled, recurringCharges);
 
     const byTransactionId = useMemo(
         () => chargesByTransactionId(recurringCharges?.charges ?? []),
@@ -63,6 +130,7 @@ export function useRecurringChargesPanel(
         open,
         onOpenChange: setOpen,
         highlightedKey,
+        newKeys,
         markOf: enabled ? markOf : undefined,
         headerButton: enabled
             ? {

@@ -5,7 +5,7 @@ import { Repeat } from 'lucide-react';
 
 /**
  * "Recurring" beside the Transactions page's title: opens the recurring
- * charges panel, with how many the user has not kept or dropped yet. A
+ * charges panel, with how many are new or still unclassified. A
  * 44px icon button on a phone, the count on its corner.
  */
 export function RecurringChargesButton({

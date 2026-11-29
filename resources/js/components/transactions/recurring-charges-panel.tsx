@@ -152,10 +152,12 @@ function ChargeTabs({
 function PanelBody({
     recurringCharges,
     highlightedKey,
+    newKeys,
     onOpenCharge,
 }: {
     recurringCharges: ForecastRecurringCharges | undefined;
     highlightedKey: string | null;
+    newKeys?: ReadonlySet<string> | null;
     onOpenCharge?: (charge: ForecastRecurringCharge) => void;
 }) {
     const data = useLastCharges(recurringCharges);
@@ -223,6 +225,7 @@ function PanelBody({
                             highlighted={highlighted}
                             showKind={tab === 'all'}
                             onOpen={onOpenCharge}
+                            isNew={newKeys?.has(charge.key) ?? charge.isNew}
                         />
                     );
                 })}
@@ -238,6 +241,11 @@ interface RecurringChargesPanelProps {
     recurringCharges: ForecastRecurringCharges | undefined;
     /** The charge a transaction's mark opened the panel on. */
     highlightedKey: string | null;
+    /**
+     * The charges new when it opened, which keep their dot while it stays
+     * open; without it, each charge's own `isNew` decides.
+     */
+    newKeys?: ReadonlySet<string> | null;
     /** Opens a charge; without it, its row is not interactive. */
     onOpenCharge?: (charge: ForecastRecurringCharge) => void;
 }
@@ -253,6 +261,7 @@ export function RecurringChargesPanel({
     onOpenChange,
     recurringCharges,
     highlightedKey,
+    newKeys,
     onOpenCharge,
 }: RecurringChargesPanelProps) {
     const isMobile = useIsMobile();
@@ -264,6 +273,7 @@ export function RecurringChargesPanel({
         <PanelBody
             recurringCharges={recurringCharges}
             highlightedKey={highlightedKey}
+            newKeys={newKeys}
             onOpenCharge={onOpenCharge}
         />
     );

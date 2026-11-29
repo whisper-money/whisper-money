@@ -22,6 +22,7 @@ export function recurringCharge(
         transactionIds: [],
         kind: 'subscription',
         kindSource: 'user',
+        isNew: false,
         ...overrides,
     };
 }

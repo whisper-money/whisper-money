@@ -341,4 +341,42 @@ describe('RecurringChargesPanel', () => {
         );
         expect(rows()).toHaveLength(5);
     });
+
+    it('dots the charges that were new when it opened, though the reload says they are seen', () => {
+        render(
+            <RecurringChargesPanel
+                open
+                onOpenChange={() => {}}
+                recurringCharges={data([
+                    charge({ key: 'Netflix', isNew: false }),
+                    charge({ key: 'Gym', isNew: false }),
+                ])}
+                highlightedKey={null}
+                newKeys={new Set(['Netflix'])}
+            />,
+        );
+
+        expect(
+            within(rowOf('Netflix')).getByRole('img', { name: 'New' }),
+        ).toBeTruthy();
+        expect(within(rowOf('Gym')).queryByRole('img', { name: 'New' })).toBe(
+            null,
+        );
+    });
+
+    it('dots the charges new to the user when nobody captured them on opening', () => {
+        renderPanel(
+            data([
+                charge({ key: 'Netflix', isNew: true }),
+                charge({ key: 'Gym' }),
+            ]),
+        );
+
+        expect(
+            document.querySelectorAll('[data-test="recurring-charge-new"]'),
+        ).toHaveLength(1);
+        expect(
+            within(rowOf('Netflix')).getByRole('img', { name: 'New' }),
+        ).toBeTruthy();
+    });
 });
