@@ -12,10 +12,16 @@ export interface RecurringChargesPanelState {
     onOpenChange: (open: boolean) => void;
     /** The charge a transaction's mark opened the panel on. */
     highlightedKey: string | null;
-    /** Opens the panel on its first tab, with nothing picked. */
-    openPanel: () => void;
-    /** The mark after the description of a row that makes up a charge. */
-    markOf: (transaction: ServerTransaction) => ReactNode;
+    /**
+     * The mark after the description of a row that makes up a charge;
+     * undefined with the flag off, so the table draws its rows as ever.
+     */
+    markOf?: (transaction: ServerTransaction) => ReactNode;
+    /** The header's "Recurring" button; undefined with the flag off. */
+    headerButton?: {
+        unreviewedCount: number | undefined;
+        onOpen: () => void;
+    };
 }
 
 /**
@@ -27,6 +33,7 @@ export interface RecurringChargesPanelState {
  */
 export function useRecurringChargesPanel(
     recurringCharges: ForecastRecurringCharges | undefined,
+    enabled: boolean,
 ): RecurringChargesPanelState {
     const [open, setOpen] = useState(false);
     const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
@@ -56,10 +63,15 @@ export function useRecurringChargesPanel(
         open,
         onOpenChange: setOpen,
         highlightedKey,
-        openPanel: () => {
-            setHighlightedKey(null);
-            setOpen(true);
-        },
-        markOf,
+        markOf: enabled ? markOf : undefined,
+        headerButton: enabled
+            ? {
+                  unreviewedCount: recurringCharges?.unreviewedCount,
+                  onOpen: () => {
+                      setHighlightedKey(null);
+                      setOpen(true);
+                  },
+              }
+            : undefined,
     };
 }

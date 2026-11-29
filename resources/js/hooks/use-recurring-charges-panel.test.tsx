@@ -43,22 +43,25 @@ function transaction(id: string): ServerTransaction {
 function renderMarks(
     ids: string[],
     charges: ForecastRecurringCharge[] | null = [spotify],
+    enabled = true,
 ) {
     const onRowClick = vi.fn();
 
     function Rows() {
         const panel = useRecurringChargesPanel(
             charges ? { charges, totals: [], unreviewedCount: 1 } : undefined,
+            enabled,
         );
 
         return (
             <>
                 <div
                     data-testid="panel"
+                    data-header-count={panel.headerButton?.unreviewedCount}
                     data-open={String(panel.open)}
                     data-highlighted={panel.highlightedKey ?? ''}
                 />
-                <button type="button" onClick={panel.openPanel}>
+                <button type="button" onClick={panel.headerButton?.onOpen}>
                     Open panel
                 </button>
                 <button type="button" onClick={() => panel.onOpenChange(false)}>
@@ -71,7 +74,7 @@ function renderMarks(
                             data-testid={`row-${id}`}
                             onClick={onRowClick}
                         >
-                            {panel.markOf(transaction(id))}
+                            {panel.markOf?.(transaction(id))}
                         </li>
                     ))}
                 </ul>
@@ -159,5 +162,37 @@ describe('useRecurringChargesPanel', () => {
 
         expect(panel().open).toBe('true');
         expect(panel().highlighted).toBe('');
+    });
+
+    it('gives the table and the header nothing with the flag off', () => {
+        renderMarks(['tx-1'], [spotify], false);
+
+        expect(screen.queryByTestId('recurring-charge-mark')).toBe(null);
+        expect(panel().headerCount).toBeUndefined();
+    });
+
+    it('hands the header the count of charges left to review', () => {
+        renderMarks(['tx-1']);
+
+        expect(panel().headerCount).toBe('1');
+    });
+
+    it('says a dropped charge is being dropped, not when it is next', () => {
+        renderMarks(
+            ['tx-1'],
+            [
+                {
+                    ...spotify,
+                    drop: { id: 'drop-1', month: '2026-12', reduction: 1199 },
+                },
+            ],
+        );
+
+        const label = screen
+            .getByTestId('recurring-charge-mark')
+            .getAttribute('aria-label');
+
+        expect(label).toContain('Dropped from');
+        expect(label).not.toContain('next on');
     });
 });

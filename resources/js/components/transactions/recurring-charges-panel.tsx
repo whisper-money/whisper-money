@@ -67,7 +67,7 @@ function useRecurringChargeActions(): {
             onError: (errors) => {
                 toast.error(
                     Object.values(errors)[0] ??
-                        __('The forecast could not be saved.'),
+                        __('The change could not be saved.'),
                 );
             },
         });
@@ -106,7 +106,7 @@ function Totals({ totals }: { totals: ForecastRecurringCharges['totals'] }) {
     );
 }
 
-function Tabs({
+function ChargeTabs({
     charges,
     tab,
     onTabChange,
@@ -171,9 +171,10 @@ function PanelBody({
         }
     }, [highlightedKey]);
 
+    // Once, when it is picked (or its data comes): not again on every tab.
     useEffect(() => {
         highlightedRow.current?.scrollIntoView?.({ block: 'center' });
-    }, [highlightedKey, hasData, tab]);
+    }, [highlightedKey, hasData]);
 
     if (data === undefined) {
         return <RecurringChargesSkeleton className="px-6" />;
@@ -191,7 +192,11 @@ function PanelBody({
         <div className="flex min-h-0 flex-1 flex-col gap-4">
             <div className="flex flex-col gap-4 px-6">
                 <Totals totals={data.totals} />
-                <Tabs charges={data.charges} tab={tab} onTabChange={setTab} />
+                <ChargeTabs
+                    charges={data.charges}
+                    tab={tab}
+                    onTabChange={setTab}
+                />
             </div>
             <ul
                 className="min-h-0 flex-1 divide-y overflow-y-auto border-t pb-[env(safe-area-inset-bottom)]"

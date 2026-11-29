@@ -104,7 +104,10 @@ export default function Transactions({
     const isMobile = useIsMobile();
     const { features } = usePage<SharedData>().props;
     const showsRecurring = features.recurringInTransactions === true;
-    const recurring = useRecurringChargesPanel(recurringCharges);
+    const recurring = useRecurringChargesPanel(
+        recurringCharges,
+        showsRecurring,
+    );
     const source = useServerTransactionSource({
         transactions: serverTransactions,
         dayTotals: initialDayTotals,
@@ -166,7 +169,7 @@ export default function Transactions({
                         enableSavedFilters
                         categorizingIds={ai.categorizingIds}
                         isNewRow={isNewRow}
-                        markOf={showsRecurring ? recurring.markOf : undefined}
+                        markOf={recurring.markOf}
                         rowCellClassName="pt-2.5 pb-2"
                         confirmBulkByTyping
                         announceBulkOutcome
@@ -190,15 +193,7 @@ export default function Transactions({
                                             labels,
                                         )}
                                         compact={isMobile}
-                                        recurring={
-                                            showsRecurring
-                                                ? {
-                                                      unreviewedCount:
-                                                          recurringCharges?.unreviewedCount,
-                                                      onOpen: recurring.openPanel,
-                                                  }
-                                                : undefined
-                                        }
+                                        recurring={recurring.headerButton}
                                     />
                                 }
                             />

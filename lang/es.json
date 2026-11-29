@@ -4562,5 +4562,6 @@
     ":heading, :cost. See it in Recurring": ":heading, :cost. Verlo en Recurrentes",
     "Click to see it in Recurring": "Clic para verlo en Recurrentes",
     "Recurring (charges)": "Recurrentes",
-    "Recurring, :count to review": "Recurrentes, :count por revisar"
+    "Recurring, :count to review": "Recurrentes, :count por revisar",
+    "The change could not be saved.": "No se ha podido guardar el cambio."
 }
