@@ -1,4 +1,5 @@
 import { BankLogo } from '@/components/bank-logo';
+import { cn } from '@/lib/utils';
 import { __ } from '@/utils/i18n';
 import { Fragment } from 'react';
 
@@ -11,8 +12,9 @@ const BRANDS = {
 type BrandKey = keyof typeof BRANDS;
 
 // The ring takes the FeatureCard background so overlapping logos read as cut out.
+// Earlier logos sit on top, so the TR monogram is never covered.
 const LOGO_CLASS =
-    'size-6 shrink-0 rounded-full bg-white ring-2 ring-[#FDFDFC] dark:ring-[#161615]';
+    'relative size-6 shrink-0 rounded-full ring-2 ring-[#FDFDFC] dark:ring-[#161615]';
 
 /**
  * Splits the translated sentence on its brand placeholders so each brand
@@ -42,20 +44,25 @@ export function BrokerLogosLine() {
         >
             <div className="flex shrink-0 -space-x-1.5" aria-hidden="true">
                 <span
-                    className={`${LOGO_CLASS} flex items-center justify-center bg-[#1b1b18] text-[10px] font-bold text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]`}
+                    className={cn(
+                        LOGO_CLASS,
+                        'z-30 flex items-center justify-center bg-[#1b1b18] text-[10px] font-bold text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]',
+                    )}
                 >
                     TR
                 </span>
                 <BankLogo
                     src="/images/banks/logos/myinvestor.png"
-                    className={LOGO_CLASS}
+                    className={cn(LOGO_CLASS, 'z-20 bg-white')}
+                    fallback="empty"
                 />
                 <BankLogo
                     src="/images/banks/logos/indexa-capital.jpg"
-                    className={LOGO_CLASS}
+                    className={cn(LOGO_CLASS, 'z-10 bg-white')}
+                    fallback="empty"
                 />
             </div>
-            <p className="text-[13px] text-[#706f6c] dark:text-[#A1A09A]">
+            <p className="text-[13px] text-pretty text-[#706f6c] dark:text-[#A1A09A]">
                 {sentenceParts(sentence).map((part, index) =>
                     isBrandKey(part) ? (
                         <span
