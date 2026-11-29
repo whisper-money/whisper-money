@@ -29,7 +29,7 @@ class WidgetSdkReference
      * The first rule, and the start of the widget paragraph of the server
      * instructions: agents forget the phone unless it comes first.
      */
-    public const string MobileFirstRule = 'Every widget is drawn twice: in its cell of the desktop grid (1/3, 1/2 or 1/1 of a row) and on a phone, one column '.WidgetRenderer::PHONE_CELL_WIDTH.'px wide on a typical phone (narrower on small ones) where useWidgetEnv().isCompact is true (also true at 1/3). Design for both from the start: lay it out for the phone\'s narrow column and widen it with container variants (@sm:, @md:, @xl:…, see classes.container_variants), never viewport ones; let rows wrap or stack (flex-wrap, flex-col, then @xl:flex-row), give no element a fixed width or min-width wider than the phone\'s cell, and show less where isCompact is true. responsive_example is the pattern. render_widget draws both: review each.';
+    private const string MobileFirstRule = 'Every widget is drawn twice: in its cell of the desktop grid (1/3, 1/2 or 1/1 of a row) and on a phone, one column '.WidgetRenderer::PHONE_CELL_WIDTH.'px wide on a typical phone (narrower on small ones) where useWidgetEnv().isCompact is true (also true at 1/3). Design for both from the start: lay it out for the phone\'s narrow column and widen it with container variants (@sm:, @md:, @xl:…, see classes.container_variants), never viewport ones; let rows wrap or stack (flex-wrap, flex-col, then @xl:flex-row), give no element a fixed width or min-width wider than the phone\'s cell, and show less where isCompact is true. responsive_example is the pattern. render_widget draws both: review each.';
 
     /**
      * How a widget must be written, beyond what the lists say. The server
