@@ -3,6 +3,7 @@
 namespace App\Features;
 
 use App\Models\User;
+use Laravel\Pennant\Feature;
 
 /**
  * Gates the "Recurring charges" panel on the Transactions page: a header
@@ -27,5 +28,15 @@ class RecurringChargesInTransactions
     public function resolve(?User $user): bool
     {
         return false;
+    }
+
+    /**
+     * Whether the user gets the panel: this flag and the Forecast flag on.
+     * The shared `features.recurringInTransactions` and the Transactions
+     * page's `recurringCharges` prop both read it, so they never disagree.
+     */
+    public static function activeFor(User $user): bool
+    {
+        return Feature::for($user)->allAreActive([Forecast::class, self::class]);
     }
 }

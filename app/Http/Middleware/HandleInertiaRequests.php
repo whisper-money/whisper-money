@@ -571,9 +571,7 @@ class HandleInertiaRequests extends Middleware
                 && $user->canSeeFullImportSettings(),
             'brokerImports' => Feature::for($user)->active(BrokerImports::class),
             'forecast' => Feature::for($user)->active(Forecast::class),
-            // Only with the forecast on too: its charges and their keep/drop
-            // endpoints belong to the forecast.
-            'recurringInTransactions' => Feature::for($user)->allAreActive([Forecast::class, RecurringChargesInTransactions::class]),
+            'recurringInTransactions' => RecurringChargesInTransactions::activeFor($user),
         ];
     }
 

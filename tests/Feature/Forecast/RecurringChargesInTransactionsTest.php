@@ -73,6 +73,15 @@ it('sends the recurring charges after the rows, with their transactions, next ch
                 ->where('recurringCharges.unreviewedCount', 3)));
 });
 
+it('sends the charges once per visit, not again when the filters change', function () {
+    activateRecurringInTransactions($this->user);
+
+    $page = $this->actingAs($this->user)->get(route('transactions.index'))->viewData('page');
+
+    expect($page['deferredProps']['recurring-charges'])->toBe(['recurringCharges'])
+        ->and($page['onceProps'])->toHaveKey('recurringCharges');
+});
+
 it('counts as unreviewed only the charges neither kept nor dropped', function () {
     activateRecurringInTransactions($this->user);
     $charges = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id);
