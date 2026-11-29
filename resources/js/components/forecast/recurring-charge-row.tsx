@@ -6,9 +6,16 @@ import {
     store as keep,
     destroy as undoKeep,
 } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringKeepController';
+import { update as moveKind } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringKindController';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     EmptyState,
     EmptyStateDescription,
@@ -24,11 +31,13 @@ import {
     type ForecastRecurringCharges,
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
+import { ArrowRightLeft, Ellipsis } from 'lucide-react';
 import { type ComponentProps, useEffect, useState } from 'react';
 
 /*
  * A recurring charge as a row, and what the user can do about it: keep it,
- * drop it, or undo either. The Forecast page's "Recurring transactions" card
+ * drop it (a subscription only), undo either, or move it between
+ * Subscriptions and Fixed when the kind worked out for it is wrong. The Forecast page's "Recurring transactions" card
  * and the Transactions page's "Recurring charges" panel both list them so.
  */
 
@@ -193,7 +202,7 @@ function ChargeActions({
 
     return (
         <div className="flex items-center gap-2">
-            {charge.canDrop && (
+            {charge.canDrop && charge.kind === 'subscription' && (
                 <Button
                     variant="outline"
                     size="sm"
@@ -221,6 +230,47 @@ function ChargeActions({
     );
 }
 
+/** "⋯" on a charge: move it to the other kind. */
+function ChargeKindMenu({
+    charge,
+    busy,
+    run,
+}: {
+    charge: ForecastRecurringCharge;
+    busy: boolean;
+    run: RunRecurringAction;
+}) {
+    const kind = charge.kind === 'subscription' ? 'fixed' : 'subscription';
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8"
+                    disabled={busy}
+                    aria-label={__('More for :name', { name: charge.name })}
+                    data-test="recurring-charge-menu"
+                >
+                    <Ellipsis className="size-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                    onSelect={() => run(moveKind(), { key: charge.key, kind })}
+                    data-test="recurring-move-kind"
+                >
+                    <ArrowRightLeft className="mr-2 size-4" />
+                    {kind === 'fixed'
+                        ? __('Move to Fixed')
+                        : __('Move to Subscriptions')}
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
 interface RecurringChargeRowProps extends Omit<
     ComponentProps<'li'>,
     'children'
@@ -232,6 +282,8 @@ interface RecurringChargeRowProps extends Omit<
     run: RunRecurringAction;
     /** Picked from somewhere else (a transaction's mark): drawn on a fill. */
     highlighted?: boolean;
+    /** Offers to move it between Subscriptions and Fixed. */
+    movable?: boolean;
 }
 
 /** A charge: its name and amount, a line of details, and its actions. */
@@ -241,6 +293,7 @@ export function RecurringChargeRow({
     busy,
     run,
     highlighted = false,
+    movable = false,
     className,
     ...props
 }: RecurringChargeRowProps) {
@@ -266,7 +319,12 @@ export function RecurringChargeRow({
                 </div>
                 <p className="text-xs text-muted-foreground">{details}</p>
             </div>
-            <ChargeActions charge={charge} busy={busy} run={run} />
+            <div className="flex items-center gap-1">
+                <ChargeActions charge={charge} busy={busy} run={run} />
+                {movable && (
+                    <ChargeKindMenu charge={charge} busy={busy} run={run} />
+                )}
+            </div>
         </li>
     );
 }
