@@ -21,8 +21,7 @@ const {
     readBrokerGrid: vi.fn(),
 }));
 
-// With the broker imports flag off (these tests' shared props carry no
-// flags), the drawer must not read a file a second time to look for a broker.
+// Every picked file is read once more to look for a broker export.
 vi.mock('@/lib/broker-imports/read', () => ({ readBrokerGrid }));
 
 vi.mock('@/services/transaction-sync', () => ({
@@ -317,69 +316,33 @@ describe('ImportTransactionsDrawer', () => {
         });
     });
 
-    describe('with the broker imports flag off', () => {
-        it('keeps the account step as it was: no way on without an account', async () => {
-            render(
-                <ImportTransactionsDrawer
-                    open
-                    onOpenChange={vi.fn()}
-                    accounts={[account]}
-                />,
-            );
-
-            await screen.findByRole('radio');
-
-            expect(
-                screen.queryByText("Upload the file and we'll create it"),
-            ).toBeNull();
+    it('maps the columns of a file that is no broker export', async () => {
+        readBrokerGrid.mockResolvedValue([['Date']]);
+        parseFile.mockResolvedValue({
+            headers: ['Date'],
+            data: [],
+            rowNumbers: [],
+            columns: [[]],
+            headerRowIndex: 0,
         });
 
-        it('still dead-ends with no accounts at all', async () => {
-            render(
-                <ImportTransactionsDrawer
-                    open
-                    onOpenChange={vi.fn()}
-                    accounts={[]}
-                />,
-            );
+        render(
+            <ImportTransactionsDrawer
+                open
+                onOpenChange={vi.fn()}
+                accounts={[account]}
+            />,
+        );
 
-            expect(
-                await screen.findByText(
-                    'No accounts found. Please create an account first.',
-                ),
-            ).not.toBeNull();
-            expect(
-                screen.queryByText("Upload the file and we'll create it"),
-            ).toBeNull();
-        });
+        fireEvent.click(await screen.findByRole('radio'));
+        fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+        fireEvent.click(await screen.findByText('pick file'));
 
-        it('reads a picked file only once and maps its columns', async () => {
-            parseFile.mockResolvedValue({
-                headers: ['Date'],
-                data: [],
-                rowNumbers: [],
-                columns: [[]],
-                headerRowIndex: 0,
-            });
+        await waitFor(() => expect(parseFile).toHaveBeenCalledTimes(1));
 
-            render(
-                <ImportTransactionsDrawer
-                    open
-                    onOpenChange={vi.fn()}
-                    accounts={[account]}
-                />,
-            );
+        fireEvent.click(screen.getByText('leave upload'));
 
-            fireEvent.click(await screen.findByRole('radio'));
-            fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-            fireEvent.click(await screen.findByText('pick file'));
-
-            await waitFor(() => expect(parseFile).toHaveBeenCalledTimes(1));
-
-            fireEvent.click(screen.getByText('leave upload'));
-
-            expect(await screen.findByText('leave mapping')).not.toBeNull();
-            expect(readBrokerGrid).not.toHaveBeenCalled();
-        });
+        expect(await screen.findByText('leave mapping')).not.toBeNull();
+        expect(readBrokerGrid).toHaveBeenCalledTimes(1);
     });
 });
