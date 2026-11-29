@@ -3415,5 +3415,6 @@
     "Fixed (charge)": "Fixe",
     "Smart recurring charge detection": "Détection intelligente des paiements récurrents",
     "Unclassified (charge)": "Non classé",
-    "Classified by AI": "Classé par l’IA"
+    "Classified by AI": "Classé par l’IA",
+    "The charges that repeat in your accounts. Keep the ones you still pay and mark the ones you are dropping.": "Les prélèvements qui reviennent sur vos comptes. Gardez ceux que vous payez encore et indiquez ceux que vous arrêtez."
 }

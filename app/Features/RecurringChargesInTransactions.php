@@ -11,10 +11,12 @@ use Laravel\Pennant\Feature;
  * lists them, and a mark on the rows that make each one up. Off for everyone
  * until activated per user.
  *
- * It only takes effect alongside the Forecast flag: the charges are the ones
- * the forecast detects over the accounts it includes, and keeping or dropping
- * one goes through the forecast's endpoints, which that flag guards. With
- * either off, the Transactions page does not change.
+ * It works on its own, without the Forecast flag: the charges are the ones
+ * the forecast's recurring detector finds over the accounts the forecast
+ * includes (the defaults by account type when the user never set them), and
+ * keeping, dropping or classifying one goes through the recurring-charges
+ * endpoints, which either flag opens. A drop still writes the forecast's
+ * estimate adjustment, which only shows once the Forecast flag is on.
  *
  * Guests never see it, so they read it as off without a lookup.
  *
@@ -31,12 +33,12 @@ class RecurringChargesInTransactions
     }
 
     /**
-     * Whether the user gets the panel: this flag and the Forecast flag on.
-     * The shared `features.recurringInTransactions` and the Transactions
-     * page's `recurringCharges` prop both read it, so they never disagree.
+     * Whether the user gets the panel. The shared
+     * `features.recurringInTransactions` and the Transactions page's
+     * `recurringCharges` prop both read it, so they never disagree.
      */
     public static function activeFor(User $user): bool
     {
-        return Feature::for($user)->allAreActive([Forecast::class, self::class]);
+        return Feature::for($user)->active(self::class);
     }
 }

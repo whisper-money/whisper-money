@@ -159,10 +159,12 @@ function ChargeActions({
     charge,
     busy,
     run,
+    hasForecast,
 }: {
     charge: ForecastRecurringCharge;
     busy: boolean;
     run: RunRecurringAction;
+    hasForecast: boolean;
 }) {
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
@@ -178,7 +180,7 @@ function ChargeActions({
             <MarkedCharge
                 charge={charge}
                 label={
-                    reduction < charge.monthly
+                    hasForecast && reduction < charge.monthly
                         ? __(':dropped · the forecast only had :amount left', {
                               dropped,
                               amount: formatAmount(
@@ -371,6 +373,11 @@ interface RecurringChargeRowProps extends Omit<
     movable?: boolean;
     /** Says which tab it sits in: where all of them are listed. */
     showKind?: boolean;
+    /**
+     * Whether the user has the forecast: without it, a dropped charge does
+     * not say how much of it the forecast had left.
+     */
+    hasForecast?: boolean;
 }
 
 /** A charge: its name and amount, a line of details, and its actions. */
@@ -382,6 +389,7 @@ export function RecurringChargeRow({
     highlighted = false,
     movable = false,
     showKind = false,
+    hasForecast = true,
     className,
     ...props
 }: RecurringChargeRowProps) {
@@ -413,7 +421,12 @@ export function RecurringChargeRow({
                 </p>
             </div>
             <div className="flex items-center gap-1">
-                <ChargeActions charge={charge} busy={busy} run={run} />
+                <ChargeActions
+                    charge={charge}
+                    busy={busy}
+                    run={run}
+                    hasForecast={hasForecast}
+                />
                 {movable && (
                     <ChargeKindMenu charge={charge} busy={busy} run={run} />
                 )}

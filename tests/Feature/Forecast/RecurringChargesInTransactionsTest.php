@@ -7,6 +7,7 @@ use App\Features\Forecast;
 use App\Features\RecurringChargesInTransactions;
 use App\Jobs\ClassifyRecurringChargesJob;
 use App\Models\ForecastDismissal;
+use App\Models\ForecastRecurringDrop;
 use App\Models\ForecastRecurringKind;
 use App\Models\Transaction;
 use App\Models\User;
@@ -27,9 +28,12 @@ beforeEach(function () {
     [$this->checking, $this->leisure] = recurringChargesHistory($this->user);
 });
 
+/**
+ * The panel's flag alone: it does not need the Forecast flag.
+ */
 function activateRecurringInTransactions(User $user): void
 {
-    Feature::for($user)->activate([Forecast::class, RecurringChargesInTransactions::class]);
+    Feature::for($user)->activate(RecurringChargesInTransactions::class);
 }
 
 it('leaves the Transactions page alone with the flag off', function (bool $forecast) {
@@ -46,15 +50,21 @@ it('leaves the Transactions page alone with the flag off', function (bool $forec
     expect(data_get($response->viewData('page'), 'deferredProps.recurring-charges'))->toBeNull();
 })->with(['forecast off' => false, 'forecast on' => true]);
 
-it('needs the forecast too, since its charges and their keep/drop endpoints belong to it', function () {
-    Feature::for($this->user)->activate(RecurringChargesInTransactions::class);
+it('shows the panel with or without the forecast', function (bool $forecast) {
+    activateRecurringInTransactions($this->user);
+
+    if ($forecast) {
+        Feature::for($this->user)->activate(Forecast::class);
+    }
 
     $this->actingAs($this->user)->get(route('transactions.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->missing('recurringCharges')
-            ->where('features.recurringInTransactions', false));
-});
+            ->where('features.recurringInTransactions', true)
+            ->where('features.forecast', $forecast)
+            ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
+                ->has('recurringCharges.charges', 3)));
+})->with(['forecast off' => false, 'forecast on' => true]);
 
 it('sends the recurring charges after the rows, with their transactions, next charge, kind and totals', function () {
     activateRecurringInTransactions($this->user);
@@ -225,10 +235,36 @@ it('keeps one user\'s kinds away from another\'s', function () {
                 ->where('recurringCharges.charges.2.kind', null)));
 });
 
-it('needs the forecast to move a charge', function () {
-    $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
+it('opens keep, drop and kind to a user with either flag', function (string $flag) {
+    Feature::for($this->user)->activate($flag);
+    $charges = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id);
+    [$mapfre, $netflix] = [$charges[0], $charges[2]];
 
-    $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'fixed'])->assertNotFound();
+    $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'fixed'])->assertRedirect();
+    $this->actingAs($this->user)->post(route('forecast.recurring-charges.keeps.store'), ['key' => $mapfre->key])->assertRedirect();
+    $this->actingAs($this->user)->delete(route('forecast.recurring-charges.keeps.destroy'), ['key' => $mapfre->key])->assertRedirect();
+    $this->actingAs($this->user)->post(route('forecast.recurring-charges.drops.store'), ['key' => $mapfre->key])->assertRedirect();
+    $drop = ForecastRecurringDrop::query()->where('user_id', $this->user->id)->sole();
+    $this->actingAs($this->user)->delete(route('forecast.recurring-charges.drops.destroy', $drop))->assertRedirect();
+
+    expect(ForecastRecurringKind::query()->where('user_id', $this->user->id)->sole()->kind)->toBe(RecurringChargeKind::Fixed)
+        ->and(ForecastDismissal::query()->where('user_id', $this->user->id)->exists())->toBeFalse()
+        ->and(ForecastRecurringDrop::query()->where('user_id', $this->user->id)->exists())->toBeFalse();
+})->with(['recurring charges in transactions' => RecurringChargesInTransactions::class, 'forecast' => Forecast::class]);
+
+it('hides keep, drop and kind from a user with neither flag', function () {
+    $charges = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id);
+    $key = ['key' => $charges[2]->key];
+    $drop = ForecastRecurringDrop::factory()->create(['user_id' => $this->user->id, 'charge_key' => $charges[2]->key]);
+
+    $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), [...$key, 'kind' => 'fixed'])->assertNotFound();
+    $this->actingAs($this->user)->post(route('forecast.recurring-charges.keeps.store'), $key)->assertNotFound();
+    $this->actingAs($this->user)->delete(route('forecast.recurring-charges.keeps.destroy'), $key)->assertNotFound();
+    $this->actingAs($this->user)->post(route('forecast.recurring-charges.drops.store'), $key)->assertNotFound();
+    $this->actingAs($this->user)->delete(route('forecast.recurring-charges.drops.destroy', $drop))->assertNotFound();
+    $this->actingAs($this->user)->get(route('forecast.index'))->assertNotFound();
+
+    expect(ForecastRecurringKind::query()->exists())->toBeFalse();
 });
 
 it('shares the flag as off with guests', function () {

@@ -152,9 +152,11 @@ function ChargeTabs({
 function PanelBody({
     recurringCharges,
     highlightedKey,
+    hasForecast,
 }: {
     recurringCharges: ForecastRecurringCharges | undefined;
     highlightedKey: string | null;
+    hasForecast: boolean;
 }) {
     const data = useLastCharges(recurringCharges);
     const locale = useLocale();
@@ -221,6 +223,7 @@ function PanelBody({
                             highlighted={highlighted}
                             movable
                             showKind={tab === 'all'}
+                            hasForecast={hasForecast}
                             className="px-6"
                         />
                     );
@@ -237,6 +240,12 @@ interface RecurringChargesPanelProps {
     recurringCharges: ForecastRecurringCharges | undefined;
     /** The charge a transaction's mark opened the panel on. */
     highlightedKey: string | null;
+    /**
+     * Whether the user has the forecast: only then does dropping a charge
+     * change anything they can see beyond this list, so only then do the
+     * description and a dropped charge's line mention it.
+     */
+    hasForecast: boolean;
 }
 
 /**
@@ -250,16 +259,22 @@ export function RecurringChargesPanel({
     onOpenChange,
     recurringCharges,
     highlightedKey,
+    hasForecast,
 }: RecurringChargesPanelProps) {
     const isMobile = useIsMobile();
     const title = __('Recurring charges');
-    const description = __(
-        'The charges that repeat in your accounts. Mark the ones you are dropping and the forecast stops counting them from next month.',
-    );
+    const description = hasForecast
+        ? __(
+              'The charges that repeat in your accounts. Mark the ones you are dropping and the forecast stops counting them from next month.',
+          )
+        : __(
+              'The charges that repeat in your accounts. Keep the ones you still pay and mark the ones you are dropping.',
+          );
     const body = (
         <PanelBody
             recurringCharges={recurringCharges}
             highlightedKey={highlightedKey}
+            hasForecast={hasForecast}
         />
     );
 

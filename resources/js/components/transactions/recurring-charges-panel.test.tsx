@@ -87,6 +87,7 @@ function tab(value: string): HTMLElement {
 function renderPanel(
     recurringCharges: ForecastRecurringCharges | undefined,
     highlightedKey: string | null = null,
+    hasForecast = true,
 ) {
     return render(
         <RecurringChargesPanel
@@ -94,6 +95,7 @@ function renderPanel(
             onOpenChange={() => {}}
             recurringCharges={recurringCharges}
             highlightedKey={highlightedKey}
+            hasForecast={hasForecast}
         />,
     );
 }
@@ -125,6 +127,20 @@ describe('RecurringChargesPanel', () => {
             document.querySelector('[data-test="recurring-loading"]'),
         ).not.toBe(null);
         expect(rows()).toHaveLength(0);
+    });
+
+    it('mentions the forecast only to a user who has it', () => {
+        const { unmount } = renderPanel(data([]));
+
+        expect(
+            screen.getByText(/the forecast stops counting them/),
+        ).toBeTruthy();
+        unmount();
+
+        renderPanel(data([]), null, false);
+
+        expect(screen.queryByText(/forecast/i)).toBeNull();
+        expect(screen.getByText(/Keep the ones you still pay/)).toBeTruthy();
     });
 
     it('says when nothing repeats', () => {
@@ -218,6 +234,26 @@ describe('RecurringChargesPanel', () => {
                 only: ['recurringCharges'],
             }),
         );
+    });
+
+    it('says how much the forecast had left of a drop only to a user who has it', () => {
+        const partly = data([
+            charge({
+                key: 'Gym',
+                drop: { id: 'drop-1', month: '2026-12', reduction: 500 },
+            }),
+        ]);
+        const { unmount } = renderPanel(partly);
+
+        expect(
+            within(rowOf('Gym')).getByText(/the forecast only had EUR 5 left/),
+        ).toBeTruthy();
+        unmount();
+
+        renderPanel(partly, null, false);
+
+        expect(rowOf('Gym').textContent).toContain('Dropped from');
+        expect(rowOf('Gym').textContent).not.toMatch(/forecast/i);
     });
 
     it('drops a charge reloading only the charges', () => {
@@ -367,6 +403,7 @@ describe('RecurringChargesPanel', () => {
                 onOpenChange={() => {}}
                 recurringCharges={data(charges)}
                 highlightedKey="Spotify"
+                hasForecast
             />,
         );
 
