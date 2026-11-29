@@ -26,11 +26,8 @@ const spotify: ForecastRecurringCharge = {
     lastChargedOn: '2026-11-24',
     nextChargeOn: '2099-12-24',
     transactionIds: ['tx-1', 'tx-2'],
-    canDrop: true,
     kind: 'subscription',
     kindSource: 'user',
-    drop: null,
-    kept: false,
 };
 
 function transaction(id: string): ServerTransaction {
@@ -176,24 +173,5 @@ describe('useRecurringChargesPanel', () => {
         renderMarks(['tx-1']);
 
         expect(panel().headerCount).toBe('1');
-    });
-
-    it('says a dropped charge is being dropped, not when it is next', () => {
-        renderMarks(
-            ['tx-1'],
-            [
-                {
-                    ...spotify,
-                    drop: { id: 'drop-1', month: '2026-12', reduction: 1199 },
-                },
-            ],
-        );
-
-        const label = screen
-            .getByTestId('recurring-charge-mark')
-            .getAttribute('aria-label');
-
-        expect(label).toContain('Dropped from');
-        expect(label).not.toContain('next on');
     });
 });

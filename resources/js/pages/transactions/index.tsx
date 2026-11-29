@@ -239,7 +239,6 @@ export default function Transactions({
                     onOpenChange={recurring.onOpenChange}
                     recurringCharges={recurringCharges}
                     highlightedKey={recurring.highlightedKey}
-                    hasForecast={features.forecast === true}
                 />
             )}
         </AppSidebarLayout>

@@ -4,8 +4,9 @@ namespace App\Enums;
 
 /**
  * The kind of forecast suggestion a user dismissed, so it is not proposed
- * again. `Kept` is a recurring charge the user said they keep on the "What
- * you pay every month" card, so it stops asking; it never hides a suggestion.
+ * again. `Kept` was a recurring charge the user said they keep; it is no
+ * longer written or read, and stays for the rows already stored. It never
+ * hides a suggestion.
  */
 enum ForecastSuggestionKind: string
 {

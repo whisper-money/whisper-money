@@ -5,7 +5,7 @@ import {
     RecurringChargesSkeleton,
     type RunRecurringAction,
     useLastCharges,
-} from '@/components/forecast/recurring-charge-row';
+} from '@/components/transactions/recurring-charge-row';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import {
     Drawer,
@@ -45,7 +45,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 /**
- * Keep, drop, undo and moving a charge to the other tab from the panel: the request redirects back to the
+ * Classifying a charge from the panel: the request redirects back to the
  * Transactions page, which answers with the charges alone, so the panel and
  * the header's count move together while the rows stay as they are.
  */
@@ -152,11 +152,11 @@ function ChargeTabs({
 function PanelBody({
     recurringCharges,
     highlightedKey,
-    hasForecast,
+    onOpenCharge,
 }: {
     recurringCharges: ForecastRecurringCharges | undefined;
     highlightedKey: string | null;
-    hasForecast: boolean;
+    onOpenCharge?: (charge: ForecastRecurringCharge) => void;
 }) {
     const data = useLastCharges(recurringCharges);
     const locale = useLocale();
@@ -221,10 +221,8 @@ function PanelBody({
                             busy={busy}
                             run={run}
                             highlighted={highlighted}
-                            movable
                             showKind={tab === 'all'}
-                            hasForecast={hasForecast}
-                            className="px-6"
+                            onOpen={onOpenCharge}
                         />
                     );
                 })}
@@ -240,41 +238,33 @@ interface RecurringChargesPanelProps {
     recurringCharges: ForecastRecurringCharges | undefined;
     /** The charge a transaction's mark opened the panel on. */
     highlightedKey: string | null;
-    /**
-     * Whether the user has the forecast: only then does dropping a charge
-     * change anything they can see beyond this list, so only then do the
-     * description and a dropped charge's line mention it.
-     */
-    hasForecast: boolean;
+    /** Opens a charge; without it, its row is not interactive. */
+    onOpenCharge?: (charge: ForecastRecurringCharge) => void;
 }
 
 /**
  * "Recurring charges" on the Transactions page: what repeats in the user's
- * accounts, what it costs a month and a year, and keep / drop / undo for
- * each, as the Forecast page's card offers. A side sheet on desktop, a
- * bottom drawer on the phone.
+ * accounts and what it costs a month and a year, each charge a row that
+ * opens it, with "What is it?" on the ones nobody classified yet. A side
+ * sheet on desktop, a bottom drawer on the phone.
  */
 export function RecurringChargesPanel({
     open,
     onOpenChange,
     recurringCharges,
     highlightedKey,
-    hasForecast,
+    onOpenCharge,
 }: RecurringChargesPanelProps) {
     const isMobile = useIsMobile();
     const title = __('Recurring charges');
-    const description = hasForecast
-        ? __(
-              'The charges that repeat in your accounts. Mark the ones you are dropping and the forecast stops counting them from next month.',
-          )
-        : __(
-              'The charges that repeat in your accounts. Keep the ones you still pay and mark the ones you are dropping.',
-          );
+    const description = __(
+        'The charges that repeat in your accounts. Open one to see what it has cost you month by month.',
+    );
     const body = (
         <PanelBody
             recurringCharges={recurringCharges}
             highlightedKey={highlightedKey}
-            hasForecast={hasForecast}
+            onOpenCharge={onOpenCharge}
         />
     );
 

@@ -407,13 +407,11 @@ export interface ForecastPageProps {
     newSuggestionCount?: number;
     /** Only sent when the page asks for it (`only: ['review']`). */
     review?: ForecastReview;
-    /** The "Recurring transactions" card; deferred, so undefined at first. */
-    recurringCharges?: ForecastRecurringCharges;
 }
 
-/** A charge that repeats, on the "Recurring transactions" card. */
+/** A charge that repeats, on the Transactions page's "Recurring charges" panel. */
 export interface ForecastRecurringCharge {
-    /** Names the charge across visits, for "I'm dropping it" and "Keep". */
+    /** Names the charge across visits, for moving it to a kind. */
     key: string;
     name: string;
     accountId: string;
@@ -434,23 +432,13 @@ export interface ForecastRecurringCharge {
     nextChargeOn: string;
     /** The transactions it was detected from, oldest first. */
     transactionIds: string[];
-    /** False when its category is not spend the forecast counts. */
-    canDrop: boolean;
     /**
      * The tab the user moved it to or, for Pro users with AI consent, the
-     * one the AI put it in; null until either does. A fixed cost offers no
-     * "I'm dropping it".
+     * one the AI put it in; null until either does.
      */
     kind: 'subscription' | 'fixed' | null;
     /** Who set `kind`; null for a charge nobody looked at yet. */
     kindSource: 'user' | 'ai' | null;
-    /**
-     * Set once the user is dropping it: from which `YYYY-MM` month, and how
-     * much that took off the forecast a month (less than `monthly` when its
-     * category had less left).
-     */
-    drop: { id: string; month: string; reduction: number } | null;
-    kept: boolean;
 }
 
 export interface ForecastRecurringCharges {
@@ -458,6 +446,6 @@ export interface ForecastRecurringCharges {
     charges: ForecastRecurringCharge[];
     /** What they all cost a month and a year, per currency. */
     totals: { currencyCode: string; monthly: number; yearly: number }[];
-    /** The charges neither kept nor dropped yet. */
+    /** The charges nobody classified yet (`kind` null). */
     unreviewedCount: number;
 }
