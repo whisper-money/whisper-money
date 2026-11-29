@@ -3392,5 +3392,19 @@
     "Projection only": "Projection seule",
     "Alert": "Alerte",
     "Choose which accounts go into the forecast": "Choisir les comptes inclus dans la prévision",
-    "Your accounts": "Vos comptes"
+    "Your accounts": "Vos comptes",
+    "Recurring charges": "Paiements récurrents",
+    "Per month": "Par mois",
+    "Per year": "Par an",
+    ":label · :count": ":label · :count",
+    "All (charges)": "Tous",
+    "Fixed (charges)": "Fixes",
+    "Charges to show": "Paiements à afficher",
+    "expected on :date": "attendu le :date",
+    "next on :date": "prochain le :date",
+    "Recurring charge · :frequency": "Paiement récurrent · :frequency",
+    ":heading, :cost. See it in Recurring": ":heading, :cost. Le voir dans Récurrents",
+    "Click to see it in Recurring": "Cliquez pour le voir dans Récurrents",
+    "Recurring (charges)": "Récurrents",
+    "Recurring, :count to review": "Récurrents, :count à vérifier"
 }

@@ -18,7 +18,7 @@ import { getLabelColorClasses, type Label } from '@/types/label';
 import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
 import { Check, HelpCircle } from 'lucide-react';
-import { type ComponentProps, type MouseEvent } from 'react';
+import { type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 
 interface TransactionListRowProps extends Omit<
     ComponentProps<'div'>,
@@ -40,6 +40,8 @@ interface TransactionListRowProps extends Omit<
     onUnsplit: (transaction: ServerTransaction) => void;
     /** A short tag after the description, e.g. a widget's "Purchase". */
     badge?: string;
+    /** Something to click right after the description (an icon button). */
+    mark?: ReactNode;
     /** AI is currently categorizing this transaction in the background. */
     isCategorizing?: boolean;
     /** A label every row already carries, so showing it would say nothing. */
@@ -67,6 +69,7 @@ export function TransactionListRow({
     hiddenLabelId,
     statementPayment,
     badge,
+    mark,
     className,
     ...props
 }: TransactionListRowProps) {
@@ -150,20 +153,31 @@ export function TransactionListRow({
                             />
                         </span>
                     )}
-                    {onOpen ? (
-                        // The row's keyboard entry point: the click bubbles
-                        // to the row, which opens it.
-                        <button
-                            type="button"
-                            className="min-w-0 flex-1 truncate rounded-sm text-left text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            {description}
-                        </button>
-                    ) : (
-                        <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
-                            {description}
-                        </span>
-                    )}
+                    <span
+                        className={cn(
+                            'min-w-0 flex-1',
+                            mark && 'flex items-center gap-1',
+                        )}
+                    >
+                        {onOpen ? (
+                            // The row's keyboard entry point: the click
+                            // bubbles to the row, which opens it.
+                            <button
+                                type="button"
+                                className={cn(
+                                    'block min-w-0 truncate rounded-sm text-left text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                    !mark && 'w-full',
+                                )}
+                            >
+                                {description}
+                            </button>
+                        ) : (
+                            <span className="block min-w-0 truncate text-[15px] font-medium">
+                                {description}
+                            </span>
+                        )}
+                        {mark}
+                    </span>
                     {badge && <TransactionBadge text={badge} />}
                     <AmountDisplay
                         amountInCents={transaction.amount}

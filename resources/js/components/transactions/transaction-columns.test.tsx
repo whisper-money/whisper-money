@@ -250,3 +250,54 @@ describe('createTransactionColumns select checkboxes', () => {
         expect(header.className).toBe(row.className);
     });
 });
+
+describe('createTransactionColumns description mark', () => {
+    function renderDescription(
+        markOf?: (transaction: ServerTransaction) => React.ReactNode,
+    ) {
+        const description = createTransactionColumns({
+            ...buildColumnsOptions(),
+            markOf,
+        }).find(
+            (column) =>
+                'accessorKey' in column && column.accessorKey === 'description',
+        );
+
+        render(
+            <PrivacyModeProvider>
+                {(
+                    description?.cell as (
+                        context: CellContext<ServerTransaction, unknown>,
+                    ) => React.ReactNode
+                )?.({
+                    row: {
+                        original: {
+                            id: 'tx-1',
+                            description: 'Spotify',
+                            label_ids: [],
+                            notes: null,
+                        },
+                    },
+                    table: { getState: () => ({ columnVisibility: {} }) },
+                } as unknown as CellContext<ServerTransaction, unknown>)}
+            </PrivacyModeProvider>,
+        );
+    }
+
+    it('draws the mark right after the description', () => {
+        renderDescription((transaction) => (
+            <button type="button" aria-label={`Mark ${transaction.id}`} />
+        ));
+
+        const mark = screen.getByRole('button', { name: 'Mark tx-1' });
+
+        expect(mark.previousElementSibling).toHaveTextContent('Spotify');
+    });
+
+    it('draws nothing more without one', () => {
+        renderDescription();
+
+        expect(screen.getByText('Spotify')).toBeInTheDocument();
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+});

@@ -1,4 +1,5 @@
 import { AddTransactionButton } from '@/components/transactions/add-transaction-button';
+import { RecurringChargesButton } from '@/components/transactions/recurring-charges-button';
 import {
     CategorizeButton,
     CategorizeMenuItem,
@@ -30,10 +31,19 @@ interface TransactionsHeaderActionsProps {
      * "⋯" with the rest.
      */
     compact?: boolean;
+    /**
+     * The "Recurring" button, with the flag on: how many charges are left
+     * to review (undefined while they load) and what opening it does.
+     */
+    recurring?: {
+        unreviewedCount: number | undefined;
+        onOpen: () => void;
+    };
 }
 
 /**
- * The transactions page's actions beside its title: Categorize, "⋯" for the
+ * The transactions page's actions beside its title: Recurring (behind its
+ * flag), Categorize, "⋯" for the
  * rest (updating categories by the rules, exporting), and adding a
  * transaction as the main one.
  */
@@ -43,6 +53,7 @@ export function TransactionsHeaderActions({
     onReEvaluateComplete,
     exportOptions,
     compact = false,
+    recurring,
 }: TransactionsHeaderActionsProps) {
     const { reEvaluate, isReEvaluating } =
         useReEvaluateRules(onReEvaluateComplete);
@@ -53,6 +64,14 @@ export function TransactionsHeaderActions({
             className="flex items-center gap-2"
             data-testid="transactions-header-actions"
         >
+            {recurring && (
+                <RecurringChargesButton
+                    unreviewedCount={recurring.unreviewedCount}
+                    onClick={recurring.onOpen}
+                    compact={compact}
+                />
+            )}
+
             {!compact && <CategorizeButton transactions={transactions} />}
 
             <DropdownMenu>

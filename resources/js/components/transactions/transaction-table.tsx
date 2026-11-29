@@ -87,6 +87,11 @@ interface TransactionTableProps {
     displayRow?: DisplayRow;
     /** A short tag after a row's description, or nothing. */
     badgeOf?: (transaction: ServerTransaction) => string | null | undefined;
+    /**
+     * Something to click right after a row's description (an icon button),
+     * or nothing.
+     */
+    markOf?: (transaction: ServerTransaction) => ReactNode;
     /** False leaves every day header without its total. Default true. */
     showDayTotals?: boolean;
     /** See `useTransactionRowEditing`: the row a dialog opens on. */
@@ -164,6 +169,7 @@ export function TransactionTable({
     hideFilters = false,
     displayRow,
     badgeOf,
+    markOf,
     showDayTotals = true,
     resolveRow,
     onSplitChanged,
@@ -270,6 +276,7 @@ export function TransactionTable({
             categorizingIds,
             displayRow,
             badgeOf,
+            markOf,
         });
 
         if (hideColumns.length === 0) {
@@ -295,6 +302,7 @@ export function TransactionTable({
         categorizingIds,
         displayRow,
         badgeOf,
+        markOf,
     ]);
 
     const table = useReactTable({
@@ -411,6 +419,7 @@ export function TransactionTable({
                                 statementPayments,
                                 displayRow,
                                 badgeOf,
+                                markOf,
                             }}
                             rowActions={rowActions}
                             topRow={topRow}
