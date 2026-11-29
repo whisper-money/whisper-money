@@ -51,7 +51,6 @@ vi.mock('@inertiajs/react', () => ({
         props: {
             locale: 'en',
             currencies: { accounts: [{ code: 'EUR' }] },
-            features: { brokerImports: true },
         },
     }),
 }));

@@ -87,7 +87,6 @@ function seedFeatures() {
         `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
          Laravel\\Pennant\\Feature::for($user)->activate(App\\Features\\SplitTransactions::class);
          Laravel\\Pennant\\Feature::for($user)->activate(App\\Features\\SavingsGoals::class);
-         Laravel\\Pennant\\Feature::for($user)->activate(App\\Features\\BrokerImports::class);
 
          // demo:reset clears labels but not goals, so a re-run would otherwise
          // pile up goals whose label no longer exists.

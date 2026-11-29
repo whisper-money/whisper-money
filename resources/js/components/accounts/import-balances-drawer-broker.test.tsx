@@ -4,8 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ImportBalancesDrawer } from './import-balances-drawer';
 
-const { brokerImports, fetchColumnSuggestions } = vi.hoisted(() => ({
-    brokerImports: { enabled: true },
+const { fetchColumnSuggestions } = vi.hoisted(() => ({
     fetchColumnSuggestions: vi.fn(),
 }));
 
@@ -29,7 +28,6 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         props: {
             locale: 'es',
-            features: { brokerImports: brokerImports.enabled },
         },
     }),
 }));
@@ -61,7 +59,6 @@ function uploadOrdersList() {
 describe("ImportBalancesDrawer with MyInvestor's orders list", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        brokerImports.enabled = true;
         fetchColumnSuggestions.mockResolvedValue({ cached: true, fields: {} });
     });
 
@@ -123,14 +120,30 @@ describe("ImportBalancesDrawer with MyInvestor's orders list", () => {
         ).toBe(true);
     });
 
-    it('leaves the file to the balance mapping with broker imports off', async () => {
-        brokerImports.enabled = false;
+    it('leaves a regular balances file to the balance mapping', async () => {
+        render(
+            <ImportBalancesDrawer
+                open
+                onOpenChange={vi.fn()}
+                account={portfolio}
+                accountId={portfolio.id}
+            />,
+        );
+        fireEvent.change(
+            document.querySelector('input[type="file"]') as HTMLInputElement,
+            {
+                target: {
+                    files: [
+                        new File(
+                            ['Date,Balance\n2026-01-01,10\n'],
+                            'balances.csv',
+                        ),
+                    ],
+                },
+            },
+        );
 
-        uploadOrdersList();
-
-        expect(
-            await screen.findByText('myinvestor-orders.xlsx'),
-        ).not.toBeNull();
+        expect(await screen.findByText('balances.csv')).not.toBeNull();
         expect(
             screen.queryByText(/This is MyInvestor's orders list/),
         ).toBeNull();

@@ -162,8 +162,7 @@ export function ImportTransactionsDrawer({
     initialAccountId = null,
     onImportComplete,
 }: ImportTransactionsDrawerProps) {
-    const { locale, currencies, features } = usePage<SharedData>().props;
-    const brokerImportsEnabled = features?.brokerImports === true;
+    const { locale, currencies } = usePage<SharedData>().props;
     const supportedCurrencies = useMemo(
         () => currencies.accounts.map((currency) => currency.code),
         [currencies],
@@ -390,7 +389,7 @@ export function ImportTransactionsDrawer({
             return;
         }
 
-        if (brokerImportsEnabled && (await handleBrokerFile(file))) {
+        if (await handleBrokerFile(file)) {
             return;
         }
 
@@ -853,11 +852,7 @@ export function ImportTransactionsDrawer({
                             setError(null);
                             moveToStep(ImportStep.UploadFile);
                         }}
-                        onImportWithoutAccount={
-                            brokerImportsEnabled
-                                ? handleImportWithoutAccount
-                                : undefined
-                        }
+                        onImportWithoutAccount={handleImportWithoutAccount}
                     />
                 );
 

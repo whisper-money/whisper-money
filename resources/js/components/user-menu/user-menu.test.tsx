@@ -125,7 +125,6 @@ function setPage({
             cashflow: true,
             fullImport: false,
             fullImportSettings: false,
-            brokerImports: false,
             forecast,
         },
         auth: {
