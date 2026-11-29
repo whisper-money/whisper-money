@@ -22,6 +22,9 @@ use Laravel\Mcp\ResponseFactory;
  */
 trait PresentsWidgets
 {
+    /** What to do after every save: look at the widget where users will. */
+    private const string ReviewRenders = 'Call render_widget (device "both", the default) and review both the desktop and the phone render: fix what either reports, and any data_failures, with update_widget, and render again.';
+
     protected function dashboardOfUser(Request $request, User $user, string $key = 'dashboard_id'): Dashboard
     {
         $id = $request->string($key)->toString();
@@ -69,8 +72,8 @@ trait PresentsWidgets
         return $this->widgetResponse($user, $widget, [
             'saved' => true,
             'next' => $widget->placements()->exists()
-                ? 'The dashboards it is on now draw this revision. Call render_widget to see how it looks and fix what it reports, and any data_failures, with update_widget.'
-                : 'Call render_widget to see how it looks and fix what it reports, and any data_failures, with update_widget. Then place it on a dashboard with place_widget (list_dashboards gives the ids, create_dashboard makes one).',
+                ? 'The dashboards it is on now draw this revision, on desktops and phones. '.self::ReviewRenders
+                : self::ReviewRenders.' Only then place it on a dashboard with place_widget (list_dashboards gives the ids, create_dashboard makes one).',
         ]);
     }
 

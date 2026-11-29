@@ -13,15 +13,24 @@
 // file is refused, other files on this disk included. (The widget validator
 // already refuses network code; this holds even if something slipped past it.)
 //
+// One browser draws every device asked for at once, each in a context of
+// its own: the desktop cell, and the phone's, in a phone-wide viewport.
+//
 // Usage:
 //   node scripts/render-widget.mjs <job.json>
 //
 // Job: { "html": "preview.html", "payload": {…}, "theme": "light",
-//        "cell": { "width": 395, "height": 256 }, "max_html_length": 30000,
-//        "timeout_ms": 20000 }
+//        "renders": [
+//          { "device": "desktop", "cell": { "width": 395, "height": 256 },
+//            "viewport": { "width": 395, "height": 256 } },
+//          { "device": "phone", "cell": { "width": 342, "height": null,
+//            "min_height": 256 }, "viewport": { "width": 390, "height": 844 } }
+//        ],
+//        "max_html_length": 15000, "timeout_ms": 20000 }
 //
-// Prints one JSON object: what window.__whisperMoneyInspect() returns, plus
-// `console` (the errors and warnings the page logged) and `timed_out`.
+// Prints one JSON object, `renders`: for each device, in the job's order,
+// what window.__whisperMoneyInspect() returns plus `device`, `console` (the
+// errors and warnings its page logged) and `timed_out`.
 
 import { readFile } from 'node:fs/promises';
 import process from 'node:process';
@@ -40,30 +49,28 @@ const job = JSON.parse(await readFile(jobPath, 'utf8'));
 /** The one URL the page may load: itself. Any other file on this disk is refused too. */
 const pageUrl = pathToFileURL(job.html).href;
 
-/** An `a` cell is as tall as its content: give it room to grow into. */
-const AUTO_VIEWPORT_HEIGHT = 2000;
-
 /** Charts that ignore reduced motion still animate: wait for the DOM to rest. */
 const QUIET_MS = 300;
 const MAX_SETTLE_MS = 3000;
 
 const MAX_CONSOLE_MESSAGES = 10;
 
-const consoleMessages = [];
-
-function logged(type, text) {
-    if (consoleMessages.length < MAX_CONSOLE_MESSAGES) {
-        consoleMessages.push({ type, text: String(text).slice(0, 500) });
-    }
-}
-
 /** Past the widget's own timeout, time to close the browser and answer. */
 const DEADLINE_MARGIN_MS = 5000;
 
-function answer(result) {
-    process.stdout.write(
-        JSON.stringify({ ...result, console: consoleMessages }),
-    );
+/** What each device answered, or will once it is done: its own console. */
+const results = job.renders.map(({ device }) => ({
+    device,
+    timed_out: true,
+    console: [],
+}));
+
+function logger(result) {
+    return (type, text) => {
+        if (result.console.length < MAX_CONSOLE_MESSAGES) {
+            result.console.push({ type, text: String(text).slice(0, 500) });
+        }
+    };
 }
 
 const browser = await launchChromium([
@@ -72,22 +79,20 @@ const browser = await launchChromium([
 ]);
 
 // A widget stuck in a loop blocks the page, and page.evaluate() has no
-// timeout of its own: past the deadline, answer with what is known. Exits
-// once stdout is flushed, or PHP would read half an answer.
+// timeout of its own: past the deadline, answer with what is known (a device
+// that finished keeps its answer). Exits once stdout is flushed, or PHP would
+// read half an answer.
 const deadline = setTimeout(() => {
-    process.stdout.write(
-        JSON.stringify({ timed_out: true, console: consoleMessages }),
-        () => process.exit(0),
+    process.stdout.write(JSON.stringify({ renders: results }), () =>
+        process.exit(0),
     );
     browser.close().catch(() => undefined);
 }, job.timeout_ms + DEADLINE_MARGIN_MS);
 
-try {
+async function draw(render, result) {
+    const logged = logger(result);
     const context = await browser.newContext({
-        viewport: {
-            width: job.cell.width,
-            height: job.cell.height ?? AUTO_VIEWPORT_HEIGHT,
-        },
+        viewport: render.viewport,
         deviceScaleFactor: 1,
         colorScheme: job.theme,
         // Recharts skips its animations then, so the chart is drawn at once.
@@ -114,62 +119,78 @@ try {
         (request) => {
             window.__whisperMoneyRender = request;
         },
-        { payload: job.payload, theme: job.theme, cell: job.cell },
-    );
-
-    await page.goto(pageUrl, { waitUntil: 'load' });
-    await page.waitForFunction(
-        () => {
-            const status = document
-                .querySelector('[data-render-status]')
-                ?.getAttribute('data-render-status');
-
-            return (
-                status !== undefined && status !== null && status !== 'loading'
-            );
+        {
+            payload: job.payload,
+            theme: job.theme,
+            device: render.device,
+            cell: render.cell,
         },
-        null,
-        { timeout: job.timeout_ms },
-    );
-    await page.evaluate(
-        ([quietMs, maxMs]) =>
-            new Promise((resolve) => {
-                let quiet = setTimeout(done, quietMs);
-                const cap = setTimeout(done, maxMs);
-                const observer = new MutationObserver(() => {
-                    clearTimeout(quiet);
-                    quiet = setTimeout(done, quietMs);
-                });
-
-                function done() {
-                    observer.disconnect();
-                    clearTimeout(quiet);
-                    clearTimeout(cap);
-                    resolve();
-                }
-
-                observer.observe(document.body, {
-                    subtree: true,
-                    childList: true,
-                    attributes: true,
-                    characterData: true,
-                });
-            }),
-        [QUIET_MS, MAX_SETTLE_MS],
     );
 
-    const inspection = await page.evaluate(
-        (maxLength) => window.__whisperMoneyInspect(maxLength),
-        job.max_html_length,
-    );
+    try {
+        await page.goto(pageUrl, { waitUntil: 'load' });
+        await page.waitForFunction(
+            () => {
+                const status = document
+                    .querySelector('[data-render-status]')
+                    ?.getAttribute('data-render-status');
 
-    answer({ ...inspection, timed_out: false });
-} catch (error) {
-    if (error?.name === 'TimeoutError') {
-        answer({ timed_out: true });
-    } else {
-        throw error;
+                return (
+                    status !== undefined &&
+                    status !== null &&
+                    status !== 'loading'
+                );
+            },
+            null,
+            { timeout: job.timeout_ms },
+        );
+        await page.evaluate(
+            ([quietMs, maxMs]) =>
+                new Promise((resolve) => {
+                    let quiet = setTimeout(done, quietMs);
+                    const cap = setTimeout(done, maxMs);
+                    const observer = new MutationObserver(() => {
+                        clearTimeout(quiet);
+                        quiet = setTimeout(done, quietMs);
+                    });
+
+                    function done() {
+                        observer.disconnect();
+                        clearTimeout(quiet);
+                        clearTimeout(cap);
+                        resolve();
+                    }
+
+                    observer.observe(document.body, {
+                        subtree: true,
+                        childList: true,
+                        attributes: true,
+                        characterData: true,
+                    });
+                }),
+            [QUIET_MS, MAX_SETTLE_MS],
+        );
+
+        const inspection = await page.evaluate(
+            (maxLength) => window.__whisperMoneyInspect(maxLength),
+            job.max_html_length,
+        );
+
+        Object.assign(result, inspection, { timed_out: false });
+    } catch (error) {
+        // A timeout leaves the result as it started: timed out.
+        if (error?.name !== 'TimeoutError') {
+            throw error;
+        }
     }
+}
+
+try {
+    await Promise.all(
+        job.renders.map((render, index) => draw(render, results[index])),
+    );
+
+    process.stdout.write(JSON.stringify({ renders: results }));
 } finally {
     clearTimeout(deadline);
     await browser.close();

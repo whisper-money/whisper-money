@@ -6,7 +6,10 @@
  * `window.__whisperMoneyInspect`.
  *
  * The cell is drawn alone at the pixel size the dashboard's grid gives it,
- * with the same SDK, error boundary and stylesheet as the chat preview.
+ * with the same SDK, error boundary and stylesheet as the chat preview. On a
+ * phone it is a grid item with a minimum height, as there (grid-layout.ts):
+ * the row grows with the content and stretches the cell to it, so a widget
+ * that fills it with h-full still gets a height.
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -19,8 +22,12 @@ import { WidgetPreviewCell, type WidgetPreviewPayload } from './widget-preview';
 export interface RenderRequest {
     payload: WidgetPreviewPayload;
     theme: 'light' | 'dark';
-    /** In CSS pixels; a null height is an `a` cell, as tall as its content. */
-    cell: { width: number; height: number | null };
+    device: 'desktop' | 'phone';
+    /**
+     * In CSS pixels. A null height grows with the content: an `a` cell, or
+     * any cell on a phone, which never gets shorter than `min_height`.
+     */
+    cell: { width: number; height: number | null; min_height?: number | null };
 }
 
 export type RenderInspection = CompactHtml &
@@ -58,21 +65,26 @@ export function renderForInspection(
         };
     };
 
+    const { width, height, min_height: minHeight } = request.cell;
+    const onPhone = request.device === 'phone';
+    const cell = (
+        <WidgetPreviewCell
+            payload={request.payload}
+            theme={request.theme}
+            privacyMode={false}
+            onError={(error) => errors.push(error)}
+            onPhone={onPhone}
+            style={{
+                width: `${width}px`,
+                height: height === null ? undefined : `${height}px`,
+                minHeight: minHeight ? `${minHeight}px` : undefined,
+            }}
+        />
+    );
+
     createRoot(container).render(
         <StrictMode>
-            <WidgetPreviewCell
-                payload={request.payload}
-                theme={request.theme}
-                privacyMode={false}
-                onError={(error) => errors.push(error)}
-                style={{
-                    width: `${request.cell.width}px`,
-                    height:
-                        request.cell.height === null
-                            ? undefined
-                            : `${request.cell.height}px`,
-                }}
-            />
+            {onPhone ? <div style={{ display: 'grid' }}>{cell}</div> : cell}
         </StrictMode>,
     );
 }

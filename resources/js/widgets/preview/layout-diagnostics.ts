@@ -1,13 +1,20 @@
 /**
  * What a drawn widget gets wrong that its markup does not show, measured in
- * the browser that drew it: text cut short, content the cell clips, charts
- * with no size or no series, a cell left mostly empty. render_widget answers
- * with them (scripts/render-widget.mjs) so the agent can fix the layout.
+ * the browser that drew it: text cut short, content the cell clips, content
+ * wider than the cell, charts with no size or no series, a cell left mostly
+ * empty. render_widget answers with them (scripts/render-widget.mjs) so the
+ * agent can fix the layout.
+ *
+ * A cell with a fixed height (a desktop `m` or `l`) clips what does not fit
+ * below it. One without (an `a` cell, every cell on a phone) grows with its
+ * content, so nothing is cut at its bottom; its width is fixed everywhere,
+ * and on a phone's narrow cell content that is too wide is the usual fault.
  */
 
 export type LayoutDiagnosticKind =
     | 'cell_overflow'
     | 'clipped_by_cell'
+    | 'too_wide'
     | 'text_truncated'
     | 'scrolls'
     | 'chart_no_size'
@@ -52,9 +59,14 @@ export function layoutDiagnostics(cell: HTMLElement): LayoutReport {
     const found: LayoutDiagnostic[] = [];
     const cellBox = cell.getBoundingClientRect();
     const fixedHeight = cell.style.height !== '';
+    // A phone's cell grows with its content but never below its height.
+    const hasHeightFloor = fixedHeight || cell.style.minHeight !== '';
 
-    cellOverflow(cell, found);
-    clippedByCell(cell, cellBox, found);
+    if (fixedHeight) {
+        cellOverflow(cell, found);
+    }
+    tooWide(cell, found);
+    clippedByCell(cell, cellBox, fixedHeight, found);
     truncatedText(cell, found);
     scrollContainers(cell, found);
     charts(cell, found);
@@ -67,10 +79,10 @@ export function layoutDiagnostics(cell: HTMLElement): LayoutReport {
             message:
                 'The widget drew no visible text or graphics: check its data and that it does not return null.',
         });
-    } else if (fixedHeight && contentHeight < cellBox.height * MIN_FILL) {
+    } else if (hasHeightFloor && contentHeight < cellBox.height * MIN_FILL) {
         found.push({
             kind: 'mostly_empty',
-            message: `The content ends ${Math.round(contentHeight)}px down a ${Math.round(cellBox.height)}px tall cell: grow it to fill the cell (h-full, flex-1) or use a smaller height.`,
+            message: `The content ends ${Math.round(contentHeight)}px down a ${Math.round(cellBox.height)}px tall cell${fixedHeight ? '' : ' (a phone draws it at least as tall as its height)'}: grow it to fill the cell (h-full, flex-1) or use a smaller height.`,
         });
     }
 
@@ -95,7 +107,6 @@ function capped(found: LayoutDiagnostic[]): LayoutDiagnostic[] {
 
 function cellOverflow(cell: HTMLElement, found: LayoutDiagnostic[]): void {
     const hiddenBelow = cell.scrollHeight - cell.clientHeight;
-    const hiddenRight = cell.scrollWidth - cell.clientWidth;
 
     if (hiddenBelow > TOLERANCE_PX) {
         found.push({
@@ -103,22 +114,68 @@ function cellOverflow(cell: HTMLElement, found: LayoutDiagnostic[]): void {
             message: `The content is ${cell.scrollHeight}px tall but the cell shows ${cell.clientHeight}px: the bottom ${hiddenBelow}px is cut off.`,
         });
     }
+}
+
+const TOO_WIDE_FIX =
+    'unless that is intended, give nothing a fixed width or min-width wider than the cell, and let it wrap or stack in the base classes (flex-wrap, flex-col, min-w-0, w-full), widening it with @xl:.';
+
+/**
+ * Content wider than the cell: cut off on its right, or scrolling sideways
+ * inside it. Which elements reach past its edges is clippedByCell's.
+ */
+function tooWide(cell: HTMLElement, found: LayoutDiagnostic[]): void {
+    const hiddenRight = cell.scrollWidth - cell.clientWidth;
 
     if (hiddenRight > TOLERANCE_PX) {
         found.push({
-            kind: 'cell_overflow',
-            message: `The content is ${cell.scrollWidth}px wide but the cell shows ${cell.clientWidth}px: the right ${hiddenRight}px is cut off.`,
+            kind: 'too_wide',
+            message: `The content is ${cell.scrollWidth}px wide but the cell is ${cell.clientWidth}px: the right ${hiddenRight}px is cut off; ${TOO_WIDE_FIX}`,
         });
     }
+
+    for (const element of cell.querySelectorAll<HTMLElement>('*')) {
+        if (
+            isIgnored(element) ||
+            !['auto', 'scroll'].includes(getComputedStyle(element).overflowX)
+        ) {
+            continue;
+        }
+
+        if (element.scrollWidth - element.clientWidth > TOLERANCE_PX) {
+            found.push({
+                kind: 'too_wide',
+                message: `Scrolls sideways: shows ${element.clientWidth}px of its ${element.scrollWidth}px of content; ${TOO_WIDE_FIX}`,
+                element: describe(element),
+            });
+        }
+    }
+}
+
+/** What makes an element wider than the cell, when its own style does. */
+function widthCause(element: Element, cellWidth: number): string {
+    const style = getComputedStyle(element);
+    const minWidth = Number.parseFloat(style.minWidth);
+
+    if (minWidth > cellWidth + TOLERANCE_PX) {
+        return ` Its min-width of ${Math.round(minWidth)}px is wider than the cell.`;
+    }
+
+    if (style.whiteSpace === 'nowrap' && ownText(element) !== '') {
+        return ' Its text does not wrap (whitespace-nowrap).';
+    }
+
+    return '';
 }
 
 /**
  * The outermost elements that reach past the cell's edges: the cell clips
- * them. What sits in a scroll container of its own scrolls instead.
+ * them. What sits in a scroll container of its own scrolls instead. Past the
+ * bottom of a cell that grows with its content nothing is cut.
  */
 function clippedByCell(
     cell: HTMLElement,
     cellBox: DOMRect,
+    fixedHeight: boolean,
     found: LayoutDiagnostic[],
 ): void {
     const reported: Element[] = [];
@@ -127,7 +184,7 @@ function clippedByCell(
         if (
             reported.some((outer) => outer.contains(element)) ||
             isIgnored(element) ||
-            scrollsInside(element, cell)
+            clipsInside(element, cell)
         ) {
             continue;
         }
@@ -143,7 +200,7 @@ function clippedByCell(
         }
 
         const past = [
-            ['bottom', box.bottom - cellBox.bottom],
+            ['bottom', fixedHeight ? box.bottom - cellBox.bottom : 0],
             ['right', box.right - cellBox.right],
             ['top', cellBox.top - box.top],
             ['left', cellBox.left - box.left],
@@ -151,10 +208,12 @@ function clippedByCell(
         const edge = past.find(([, distance]) => distance > TOLERANCE_PX);
 
         if (edge) {
+            const sideways = edge[0] === 'right' || edge[0] === 'left';
+
             reported.push(element);
             found.push({
-                kind: 'clipped_by_cell',
-                message: `Reaches ${Math.round(edge[1])}px past the cell's ${edge[0]} edge and is cut off.`,
+                kind: sideways ? 'too_wide' : 'clipped_by_cell',
+                message: `Reaches ${Math.round(edge[1])}px past the cell's ${edge[0]} edge and is cut off.${sideways ? widthCause(element, cellBox.width) : ''}`,
                 element: describe(element),
             });
         }
@@ -337,19 +396,33 @@ function isScrollContainer(element: Element): boolean {
     );
 }
 
-/** Inside a scroll container below the cell, so out of sight by design. */
-function scrollsInside(element: Element, cell: HTMLElement): boolean {
+/**
+ * Inside an element below the cell that scrolls (out of sight by design) or
+ * truncates its text with an ellipsis or a line clamp: that one decides what
+ * shows, and truncatedText or scrollContainers report what it cuts. A plain
+ * overflow-hidden does not count: what it cuts the user simply loses.
+ */
+function clipsInside(element: Element, cell: HTMLElement): boolean {
     for (
         let ancestor = element.parentElement;
         ancestor !== null && ancestor !== cell;
         ancestor = ancestor.parentElement
     ) {
-        if (isScrollContainer(ancestor)) {
+        if (isScrollContainer(ancestor) || truncates(ancestor)) {
             return true;
         }
     }
 
     return false;
+}
+
+function truncates(element: Element): boolean {
+    const style = getComputedStyle(element);
+    const clamp = style.getPropertyValue('-webkit-line-clamp');
+
+    return (
+        style.textOverflow === 'ellipsis' || (clamp !== '' && clamp !== 'none')
+    );
 }
 
 function ownText(element: Element): string {

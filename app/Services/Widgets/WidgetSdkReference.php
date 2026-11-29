@@ -26,15 +26,21 @@ class WidgetSdkReference
     private const string CLASSES = 'resources/js/widgets/widget-classes.json';
 
     /**
+     * The first rule, and the start of the widget paragraph of the server
+     * instructions: agents forget the phone unless it comes first.
+     */
+    private const string MobileFirstRule = 'Every widget is drawn twice: in its cell of the desktop grid (1/3, 1/2 or 1/1 of a row) and on a phone, one column '.WidgetRenderer::PHONE_CELL_WIDTH.'px wide on a typical phone (narrower on small ones) where useWidgetEnv().isCompact is true (also true at 1/3). Design for both from the start: lay it out for the phone\'s narrow column and widen it with container variants (@sm:, @md:, @xl:…, see classes.container_variants), never viewport ones; let rows wrap or stack (flex-wrap, flex-col, then @xl:flex-row), give no element a fixed width or min-width wider than the phone\'s cell, and show less where isCompact is true. responsive_example is the pattern. render_widget draws both: review each.';
+
+    /**
      * How a widget must be written, beyond what the lists say. The server
      * instructions point here.
      */
     private const array Rules = [
+        self::MobileFirstRule,
         'Write every visible text in the language the user is talking to you in. There is no i18n.',
         'Amounts arrive as integers in the minor units of their currency (100 per EUR or USD, 1 per JPY or CLP, 1000 per KWD); read each row\'s currency, never assume cents. Render every amount with <Amount amount currency /> from the SDK, which formats it and blurs it in privacy mode; use formatMoney only where a component cannot go (chart ticks, tooltips) and hide those figures when useWidgetEnv().privacyMode is true.',
         'Look right in light and dark mode: use theme tokens (text-muted-foreground, bg-card, border) or pair every color with its dark: variant. useWidgetEnv().theme says which one is on.',
-        'Be responsive with container variants (@sm:, @md:, @xl:…), not viewport ones: the same widget is drawn at 1/3, 1/2 and 1/1 and on a phone. useWidgetEnv().isCompact is true on a phone and at 1/3 width.',
-        'Fill the cell (h-full) and let ResponsiveContainer size charts. At m or l the cell has a fixed height on a wider dashboard and clips what does not fit, so fit the content to it (cap a list to its top items); on a phone it grows with the widget, never below that height. At a the cell takes the height of the content, everywhere. Do not pin the widget to a fixed height or wrap it all in an inner scroll to fit.',
+        'Fill the cell (h-full) and let ResponsiveContainer size charts. At m or l the cell has a fixed height on the desktop grid and clips what does not fit, so fit the content to it (cap a list to its top items); on a phone it grows with the widget, never below that height. At a the cell takes the height of the content, everywhere. Do not pin the widget to a fixed height or wrap it all in an inner scroll to fit.',
         'Pick the height by what the widget draws. a (auto) is for content with a height of its own: a row of KPI tiles, a few lines of text, a short list; it leaves no empty space under them. A chart has no height of its own (ResponsiveContainer takes the cell\'s), so a chart, or a widget whose main part is one, needs m or l, never a. On a wider dashboard every widget in a row is as tall as the tallest one, so an a widget beside an m one is at least 16rem tall.',
         'No network, no links and no browser APIs: the data comes only from the manifest through useWidgetData(), and the environment from useWidgetEnv(). Two SDK calls lead out of the widget, and both only work from a click (an onClick on a <Button>, a row or any element; called from render, an effect or a timer they do nothing): wm.download(filename, content) hands data to the user as a CSV, and wm.open(destination) takes the user to one of the app\'s pages or opens one of its dialogs.',
         'wm.open(destination) takes exactly one of: { account: accountId } (the account\'s page), { budget: budgetId } (the budget\'s page), { newTransaction: { accountId? } } (the app\'s new-transaction dialog, over the dashboard), { import: { accountId? } } (the app\'s importer drawer, over the dashboard), or { transactions: { categoryIds, categoryTypes, accountIds, labelIds, dateFrom, dateTo, cashflowBlock, amountMin, amountMax, currency, creditorName, debtorName, categorySource, search } } (the transactions list with those filters active, each optional and combinable; categoryIds and labelIds widen each other, a row in one of the categories or with one of the labels, as on the page, while every other filter narrows the list). ids are lists of the ids the API answers, "uncategorized" stands for transactions without a category; categoryTypes is a list of "income", "expense", "transfer", "savings", "investment"; dates are YYYY-MM-DD; cashflowBlock is one of "fixed", "variable", "general", "saved", "invested" (the rows behind that block of the cashflow screen) and needs both dateFrom and dateTo, or nothing opens; amountMin and amountMax are signed integers in minor units like every amount (expenses are negative: { amountMin: -5000, amountMax: 0, currency: \'EUR\' } is spending up to 50 €) and need currency, the code of the currency they are written in, since the list compares the same figure against each transaction in its own currency; creditorName and debtorName match part of the name (up to 255 characters), search up to 200; categorySource: "ai" keeps only what the AI categorized. A category has no page of its own: link it as { transactions: { categoryIds: [categoryId] } }; a block of the cashflow screen as { transactions: { cashflowBlock: \'fixed\', dateFrom: \'2026-11-01\', dateTo: \'2026-11-30\' } }. Never a URL. Take the ids from useWidgetData(), never a name. Prefer a <Button variant="ghost"> (keyboard and screen reader users reach it), e.g. <Button variant="ghost" size="sm" onClick={() => wm.open({ budget: budget.id })}>{budget.name}</Button>; a whole row (<li onClick>) also works, with a cursor-pointer and a hover state so the user sees it is clickable, but never put one clickable thing inside another. The two dialogs are the app\'s own: they only fill in, and nothing is saved or imported until the user confirms there; once they do, the dashboard reloads and the widget gets fresh data. accountId is optional and starts the dialog on that account, e.g. a "+" next to a cash account is <Button variant="ghost" size="sm" onClick={() => wm.open({ newTransaction: { accountId: account.id } })}>+ Add</Button>, an "Import" on a card is wm.open({ import: { accountId: card.id } }); an account the user cannot file transactions in (an investment or archived account, or an id that is not theirs) is ignored and the dialog opens on its usual default. It returns true once the page visit starts or the dialog is asked for, false (logging why) for anything else, and does nothing while the dashboard is being edited.',
@@ -114,6 +120,72 @@ class WidgetSdkReference
     ];
 
     /**
+     * The pattern the first rule points at: one widget laid out for the
+     * phone's column and widened with a container variant. A test compiles
+     * it through the validator.
+     */
+    private const array ResponsiveExample = [
+        'summary' => 'A chart with its legend: stacked in a narrow cell (a phone, where isCompact is true, or a tablet) and side by side from @xl (1/2 and 1/1 on a desktop). The base classes are the narrow layout; @xl: classes widen it, and show the rows that only fit side by side. On the phone the cell grows with the stack; at m the stack and the two halves both fit its height.',
+        'manifest' => [
+            'name' => 'Gasto por categoría',
+            'size' => ['width' => '1/2', 'height' => 'm', 'allowed_widths' => ['1/2', '1/1']],
+            'data' => ['spending' => ['endpoint' => 'GET /analytics/spending-by-category', 'params' => ['from' => '{{range.from}}', 'to' => '{{range.to}}']]],
+        ],
+        'source' => <<<'TSX'
+                    import { Amount, ChartTooltip, cn, EmptyState, formatMoney, useWidgetData, useWidgetEnv } from '@whisper-money/widget-sdk';
+                    import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
+
+                    const COLORS = ['var(--color-chart-1)', 'var(--color-chart-2)', 'var(--color-chart-3)', 'var(--color-chart-4)', 'var(--color-chart-5)'];
+
+                    export default function SpendingByCategory() {
+                        // A resource answers inside data: { total, currency, categories }.
+                        const { total, currency, categories } = useWidgetData().spending.data;
+                        const { isCompact, privacyMode } = useWidgetEnv();
+                        // A phone shows fewer rows: its cell grows, but the user scrolls past it.
+                        const top = categories.slice(0, isCompact ? 3 : 5);
+
+                        return (
+                            <div className="flex h-full flex-col gap-3 p-4">
+                                <div className="flex items-baseline justify-between gap-2">
+                                    <h3 className="text-sm font-medium text-muted-foreground">Gasto por categoría</h3>
+                                    <Amount amount={total} currency={currency} className="text-sm font-medium" />
+                                </div>
+                                {top.length === 0 ? (
+                                    <EmptyState title="Sin gastos en este periodo" />
+                                ) : (
+                                    // Stacked in a narrow cell (a phone, a tablet); side by side from @xl (1/2 and 1/1 on a desktop).
+                                    <div className="flex min-h-0 flex-1 flex-col gap-4 @xl:flex-row @xl:items-center">
+                                        <div className="h-24 min-w-0 @xl:w-1/2">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <PieChart>
+                                                    <Pie data={top} dataKey="amount" nameKey="name" innerRadius="60%" outerRadius="90%" paddingAngle={2}>
+                                                        {top.map((category, index) => (
+                                                            <Cell key={category.category_id} fill={COLORS.at(index % COLORS.length)} />
+                                                        ))}
+                                                    </Pie>
+                                                    <ChartTooltip valueFormatter={(value) => (privacyMode ? '•••' : formatMoney(value, currency))} />
+                                                </PieChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                        <ul className="flex min-w-0 flex-col gap-2 @xl:w-1/2">
+                                            {top.map((category, index) => (
+                                                // Past the third row only side by side: stacked, they would not fit an m cell.
+                                                <li key={category.category_id} className={cn('items-center gap-2 text-sm', index < 3 ? 'flex' : 'hidden @xl:flex')}>
+                                                    <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: COLORS.at(index % COLORS.length) }} />
+                                                    <span className="min-w-0 flex-1 truncate">{category.name}</span>
+                                                    <Amount amount={category.amount} currency={currency} className="shrink-0 tabular-nums" />
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    }
+                    TSX,
+    ];
+
+    /**
      * Container variants the widget stylesheet defines, smallest first.
      */
     private const array CONTAINER_VARIANTS = ['@sm:', '@md:', '@lg:', '@xl:', '@3xl:'];
@@ -134,6 +206,7 @@ class WidgetSdkReference
             ],
             ...$this->validatorLists(),
             'component_docs' => self::ComponentDocs,
+            'responsive_example' => self::ResponsiveExample,
             'classes' => $this->classes(),
             'endpoints' => $this->endpointList(),
             'limits' => [

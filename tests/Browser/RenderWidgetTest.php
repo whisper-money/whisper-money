@@ -96,24 +96,32 @@ function groceriesChartSource(string $dataKey = 'total'): string
         TSX;
 }
 
-it('draws a chart widget with the user\'s data at its dashboard cell size', function () {
+it('draws a chart widget with the user\'s data in its desktop cell and on a phone', function () {
     $user = userWithGroceries();
     $widget = renderedWidget($user, groceriesChartSource());
 
     $json = renderWidgetForReal($user, $widget);
+    ['desktop' => $desktop, 'phone' => $phone] = $json['renders'];
 
     expect($json['rendered'])->toBeTrue()
-        ->and($json['status'])->toBe('ready')
-        ->and($json['size'])->toMatchArray(['width' => '1/2', 'height' => 'm', 'width_px' => 604, 'height_px' => 256])
-        ->and($json['errors'])->toBe([])
-        ->and($json['html'])->toContain('Supermercado por mes')
-        ->and($json['html'])->toContain('recharts-bar-rectangle')
+        ->and($desktop['status'])->toBe('ready')
+        ->and($desktop['size'])->toMatchArray(['width' => '1/2', 'height' => 'm', 'width_px' => 604, 'height_px' => 256])
+        ->and($desktop['errors'])->toBe([])
+        ->and($desktop['html'])->toContain('Supermercado por mes')
+        ->and($desktop['html'])->toContain('recharts-bar-rectangle')
         // Its three months, as the axis ticks show them.
-        ->and($json['html'])->toContain('2026-08')
-        ->and($json['html'])->toContain('2026-10')
+        ->and($desktop['html'])->toContain('2026-08')
+        ->and($desktop['html'])->toContain('2026-10')
         // Long geometry is left out; the browser's business.
-        ->and($json['html'])->not->toMatch('/ d="M[^"]{80,}"/')
-        ->and(array_column($json['diagnostics'], 'kind'))->not->toContain('chart_empty', 'chart_no_size');
+        ->and($desktop['html'])->not->toMatch('/ d="M[^"]{80,}"/')
+        ->and($desktop['diagnostics'])->toBe([])
+        // On the phone the cell has only a minimum height, and the chart
+        // that fills it with h-full still gets one, as on the dashboard.
+        ->and($phone['status'])->toBe('ready')
+        ->and($phone['size'])->toMatchArray(['width_px' => 342, 'height_px' => null, 'min_height_px' => 256])
+        ->and($phone['size']['content_height_px'])->toBeGreaterThan(200)
+        ->and($phone['html'])->toContain('recharts-bar-rectangle')
+        ->and($phone['diagnostics'])->toBe([]);
 });
 
 it('says when a chart draws no series', function () {
@@ -123,16 +131,18 @@ it('says when a chart draws no series', function () {
     $json = renderWidgetForReal($user, $widget, ['theme' => 'dark']);
 
     expect($json['rendered'])->toBeTrue()
-        ->and(array_column($json['diagnostics'], 'kind'))->toContain('chart_empty');
+        ->and(array_column($json['renders']['desktop']['diagnostics'], 'kind'))->toContain('chart_empty')
+        ->and(array_column($json['renders']['phone']['diagnostics'], 'kind'))->toContain('chart_empty');
 });
 
 it('says when a chart has no height to draw in', function () {
     $user = userWithGroceries();
     $widget = renderedWidget($user, str_replace('<div className="min-h-0 flex-1">', '<div>', groceriesChartSource()));
 
-    $json = renderWidgetForReal($user, $widget);
+    $json = renderWidgetForReal($user, $widget, ['device' => 'desktop']);
 
-    expect(array_column($json['diagnostics'], 'kind'))->toContain('chart_no_size');
+    expect(array_keys($json['renders']))->toBe(['desktop'])
+        ->and(array_column($json['renders']['desktop']['diagnostics'], 'kind'))->toContain('chart_no_size');
 });
 
 it('reports text cut short and content the cell clips', function () {
@@ -151,10 +161,66 @@ it('reports text cut short and content the cell clips', function () {
         TSX, width: '1/3');
 
     $json = renderWidgetForReal($user, $widget);
-    $kinds = array_column($json['diagnostics'], 'kind');
+    $desktop = array_column($json['renders']['desktop']['diagnostics'], 'kind');
+    $phone = array_column($json['renders']['phone']['diagnostics'], 'kind');
 
-    expect($json['size']['width_px'])->toBe(395)
-        ->and($kinds)->toContain('text_truncated', 'cell_overflow', 'clipped_by_cell');
+    expect($json['renders']['desktop']['size']['width_px'])->toBe(395)
+        ->and($desktop)->toContain('text_truncated', 'cell_overflow', 'clipped_by_cell')
+        // The phone's cell grows with the rows instead of cutting them.
+        ->and($phone)->toContain('text_truncated')
+        ->not->toContain('cell_overflow', 'clipped_by_cell')
+        ->and($json['renders']['phone']['size']['content_height_px'])->toBeGreaterThan(256);
+});
+
+it('says when a widget that fits the desktop is too wide for the phone', function () {
+    $user = userWithGroceries();
+    $widget = renderedWidget($user, <<<'TSX'
+        export default function Tiles() {
+            return (
+                <div className="flex h-full gap-4 p-4">
+                    {['Agosto', 'Septiembre', 'Octubre'].map((month) => (
+                        <div key={month} className="w-32 shrink-0 rounded-md bg-muted p-2 text-sm">{month}</div>
+                    ))}
+                </div>
+            );
+        }
+        TSX, height: 'a');
+
+    $json = renderWidgetForReal($user, $widget);
+    $phone = $json['renders']['phone']['diagnostics'];
+
+    expect($json['renders']['desktop']['diagnostics'])->toBe([])
+        ->and(array_column($phone, 'kind'))->toContain('too_wide')
+        ->and(collect($phone)->pluck('element')->filter()->implode(' '))->toContain('Octubre')
+        ->and($json['next'])->toContain('On the phone');
+});
+
+it('draws a responsive widget clean on both, compact only on the phone', function () {
+    $user = userWithGroceries();
+    $widget = renderedWidget($user, <<<'TSX'
+        import { useWidgetEnv } from '@whisper-money/widget-sdk';
+
+        export default function Responsive() {
+            const { isCompact } = useWidgetEnv();
+
+            return (
+                <div className="flex h-full flex-col gap-4 p-4 @xl:flex-row">
+                    <p className="text-sm">compact: {isCompact ? 'yes' : 'no'}</p>
+                    {['Agosto', 'Septiembre', 'Octubre'].map((month) => (
+                        <div key={month} className="min-w-0 flex-1 rounded-md bg-muted p-2 text-sm">{month}</div>
+                    ))}
+                </div>
+            );
+        }
+        TSX, height: 'a');
+
+    $json = renderWidgetForReal($user, $widget);
+
+    expect($json['renders']['desktop']['diagnostics'])->toBe([])
+        ->and($json['renders']['phone']['diagnostics'])->toBe([])
+        ->and($json['renders']['desktop']['html'])->toContain('compact: no')
+        ->and($json['renders']['phone']['html'])->toContain('compact: yes')
+        ->and($json['next'])->toContain('No layout problems found on desktop or phone');
 });
 
 it('answers with the error a widget throws while rendering', function () {
@@ -171,10 +237,13 @@ it('answers with the error a widget throws while rendering', function () {
 
     $json = renderWidgetForReal($user, $widget);
 
-    expect($json['rendered'])->toBeFalse()
-        ->and($json['status'])->toBe('crashed')
-        ->and($json['errors'][0]['phase'])->toBe('render')
-        ->and($json['errors'][0]['message'])->toContain('length');
+    expect($json['rendered'])->toBeFalse();
+
+    foreach ($json['renders'] as $render) {
+        expect($render['status'])->toBe('crashed')
+            ->and($render['errors'][0]['phase'])->toBe('render')
+            ->and($render['errors'][0]['message'])->toContain('length');
+    }
 });
 
 it('refuses every request but the page itself, local files included', function () {
@@ -198,7 +267,9 @@ it('refuses every request but the page itself, local files included', function (
         @unlink($image);
     }
 
-    expect($json['status'])->toBe('ready')
-        ->and($json['html'])->toContain('local file: refused')
-        ->not->toContain('local file: loaded');
+    foreach ($json['renders'] as $render) {
+        expect($render['status'])->toBe('ready')
+            ->and($render['html'])->toContain('local file: refused')
+            ->not->toContain('local file: loaded');
+    }
 });

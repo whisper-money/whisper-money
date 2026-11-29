@@ -23,10 +23,12 @@ use App\Models\User;
 use App\Models\WidgetDefinition;
 use App\Services\Widgets\WidgetCompiler;
 use App\Services\Widgets\WidgetDefinitionService;
+use App\Services\Widgets\WidgetRenderer;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Process;
+use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Testing\TestResponse;
 
 /**
@@ -202,6 +204,28 @@ describe('widget reference', function () {
         );
     });
 
+    it('puts the phone first: every widget is drawn on the desktop grid and on a phone', function () {
+        $json = dashboardToolJson(callDashboardTool(User::factory()->create(), GetWidgetSdk::class)->assertOk());
+        $instructions = (new ReflectionClass(WhisperMoneyServer::class))->getAttributes(Instructions::class)[0]->getArguments()[0];
+
+        expect($json['rules'][0])->toContain('drawn twice', '1/3, 1/2 or 1/1', 'on a phone', WidgetRenderer::PHONE_CELL_WIDTH.'px', 'isCompact is true', 'container variants', 'never viewport ones', 'responsive_example', 'render_widget draws both')
+            // Said once, up front: no other rule repeats it.
+            ->and(collect($json['rules'])->slice(1)->filter(fn (string $rule): bool => str_contains($rule, 'viewport')))->toBeEmpty()
+            ->and($instructions)->toContain('Every widget is', 'on a phone (one', WidgetRenderer::PHONE_CELL_WIDTH.'px wide', 'review both the desktop and the phone render')
+            ->not->toContain('phones are not drawn');
+    });
+
+    it('shows a responsive widget that compiles: stacked on a phone, side by side from @xl', function () {
+        $example = dashboardToolJson(callDashboardTool(User::factory()->create(), GetWidgetSdk::class)->assertOk())['responsive_example'];
+
+        expect($example['source'])->toContain('@xl:flex-row', 'flex-col', 'isCompact')
+            ->and($example['manifest']['data']['spending']['endpoint'])->toBe('GET /analytics/spending-by-category');
+
+        $compilation = app(WidgetCompiler::class)->compile($example['source']);
+
+        expect($compilation->ok)->toBeTrue(json_encode($compilation->errors) ?: '');
+    });
+
     it('documents <TransactionList>: every prop it takes, and an example that compiles', function () {
         $json = dashboardToolJson(callDashboardTool(User::factory()->create(), GetWidgetSdk::class)->assertOk());
         $docs = $json['component_docs']['TransactionList'];
@@ -230,6 +254,7 @@ describe('widgets', function () {
         $widget = $user->widgetDefinitions()->sole();
 
         expect($json['saved'])->toBeTrue()
+            ->and($json['next'])->toContain('render_widget', 'review both the desktop and the phone render', 'place_widget')
             ->and($json['widget'])->toMatchArray(['id' => $widget->id, 'name' => 'Supermercado por mes', 'revision' => 1, 'created_via' => 'mcp', 'source' => mcpWidgetSource()])
             ->and($json['widget'])->not->toHaveKey('compiled_js')
             ->and($json['data_failures'])->toBe([])
@@ -285,6 +310,7 @@ describe('widgets', function () {
         $json = dashboardToolJson(callDashboardTool($user, UpdateWidget::class, ['widget_id' => $widget->id, 'source' => $fixed])->assertOk());
 
         expect($json['widget'])->toMatchArray(['revision' => 2, 'source' => $fixed, 'last_error' => null])
+            ->and($json['next'])->toContain('render_widget', 'review both the desktop and the phone render', 'Only then place it')
             ->and($json['widget']['manifest'])->toEqual($widget->manifest)
             ->and(collect($json['widget']['revisions'])->pluck('number')->all())->toBe([2, 1]);
     });
@@ -451,16 +477,24 @@ describe('render_widget', function () {
     });
 
     /**
-     * Answer every render with $output, keeping the job each one was given.
+     * Answer every render with what each device drew ($output, or
+     * $byDevice[device] over it), keeping the job each one was given.
      *
      * @param  array<string, mixed>  $output
+     * @param  array<string, array<string, mixed>>  $byDevice
      */
-    function fakeRenderBrowser(object $test, array $output, int $exitCode = 0, string $errorOutput = ''): void
+    function fakeRenderBrowser(object $test, array $output, int $exitCode = 0, string $errorOutput = '', array $byDevice = []): void
     {
-        Process::fake(function (PendingProcess $process) use ($test, $output, $exitCode, $errorOutput) {
-            $test->jobs[] = json_decode((string) file_get_contents((string) last($process->command)), true);
+        Process::fake(function (PendingProcess $process) use ($test, $output, $exitCode, $errorOutput, $byDevice) {
+            $job = json_decode((string) file_get_contents((string) last($process->command)), true);
+            $test->jobs[] = $job;
+            $renders = array_map(fn (array $render): array => [
+                'device' => $render['device'],
+                ...$output,
+                ...($byDevice[$render['device']] ?? []),
+            ], $job['renders']);
 
-            return Process::result((string) json_encode($output), $errorOutput, $exitCode);
+            return Process::result((string) json_encode(['renders' => $renders]), $errorOutput, $exitCode);
         });
     }
 
@@ -482,11 +516,11 @@ describe('render_widget', function () {
         ];
     }
 
-    it('draws the user\'s widget at its dashboard cell and answers with what came out', function () {
+    it('draws the user\'s widget on the desktop dashboard and on a phone by default, and answers with each', function () {
         $user = User::factory()->create();
         Account::factory()->for($user)->create();
         $widget = savedMcpWidget($user);
-        fakeRenderBrowser($this, drawnWidgetOutput());
+        fakeRenderBrowser($this, drawnWidgetOutput(), byDevice: ['phone' => ['content_height' => 300, 'cell_width' => 342]]);
 
         $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id])->assertOk());
 
@@ -494,23 +528,49 @@ describe('render_widget', function () {
             'rendered' => true,
             'widget_id' => $widget->id,
             'revision' => 1,
-            'status' => 'ready',
-            'size' => ['width' => '1/2', 'height' => 'm', 'width_px' => 604, 'height_px' => 256, 'content_height_px' => 120],
-            'diagnostics' => [],
-            'errors' => [],
             'data_failures' => [],
-            'html_truncated' => false,
-            'html' => '<div class="wm-widget"><p>Cuentas: 1</p></div>',
-        ])->and($json['next'])->toContain('No layout problems found');
+        ])->and(array_keys($json['renders']))->toBe(['desktop', 'phone'])
+            ->and($json['renders']['desktop'])->toMatchArray([
+                'rendered' => true,
+                'status' => 'ready',
+                'size' => ['width' => '1/2', 'height' => 'm', 'width_px' => 604, 'height_px' => 256, 'content_height_px' => 120],
+                'diagnostics' => [],
+                'errors' => [],
+                'html_truncated' => false,
+                'html' => '<div class="wm-widget"><p>Cuentas: 1</p></div>',
+            ])
+            // A phone's cell spans the row and grows past its height.
+            ->and($json['renders']['phone']['size'])->toBe(['width' => '1/2', 'height' => 'm', 'width_px' => 342, 'height_px' => null, 'min_height_px' => 256, 'content_height_px' => 300])
+            ->and($json['next'])->toContain('No layout problems found on desktop or phone');
 
-        // The browser gets the preview's own page and payload, with the data.
+        // One browser, both devices: the preview's own page and payload, with the data.
+        expect($this->jobs)->toHaveCount(1);
         [$job] = $this->jobs;
         expect($job['theme'])->toBe('light')
-            ->and($job['cell'])->toBe(['width' => 604, 'height' => 256])
+            ->and($job['renders'])->toBe([
+                ['device' => 'desktop', 'cell' => ['width' => 604, 'height' => 256], 'viewport' => ['width' => 604, 'height' => 256]],
+                ['device' => 'phone', 'cell' => ['width' => 342, 'height' => null, 'min_height' => 256], 'viewport' => ['width' => 390, 'height' => 844]],
+            ])
+            // The markup budget is shared between the two.
+            ->and($job['max_html_length'])->toBe(15_000)
             ->and($job['payload']['widget_id'])->toBe($widget->id)
             ->and($job['payload']['data']['accounts']['data'])->toHaveCount(1)
             ->and($job['html'])->toEndWith('.html');
     });
+
+    it('draws only the device asked for, with the whole markup budget', function (string $device) {
+        $user = User::factory()->create();
+        $widget = savedMcpWidget($user);
+        fakeRenderBrowser($this, drawnWidgetOutput());
+
+        $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id, 'device' => $device])->assertOk());
+
+        expect(array_keys($json['renders']))->toBe([$device])
+            ->and(array_column($this->jobs[0]['renders'], 'device'))->toBe([$device])
+            ->and($this->jobs[0]['max_html_length'])->toBe(30_000)
+            // Not done until both were looked at.
+            ->and($json['next'])->toContain('device "both"');
+    })->with(['desktop', 'phone']);
 
     it('draws it in another size and theme when asked, and tells the widget so', function () {
         $user = User::factory()->create();
@@ -521,22 +581,28 @@ describe('render_widget', function () {
             'widget_id' => $widget->id, 'theme' => 'dark', 'width' => '1/1', 'height' => 'a',
         ])->assertOk());
 
-        expect($json['size'])->toMatchArray(['width' => '1/1', 'height' => 'a', 'width_px' => 1232, 'height_px' => null])
+        expect($json['renders']['desktop']['size'])->toMatchArray(['width' => '1/1', 'height' => 'a', 'width_px' => 1232, 'height_px' => null])
+            ->and($json['renders']['phone']['size'])->toMatchArray(['width' => '1/1', 'height' => 'a', 'width_px' => 342, 'height_px' => null, 'min_height_px' => null])
             ->and($this->jobs[0]['theme'])->toBe('dark')
-            ->and($this->jobs[0]['cell'])->toBe(['width' => 1232, 'height' => null])
+            ->and($this->jobs[0]['renders'][0]['cell'])->toBe(['width' => 1232, 'height' => null])
+            ->and($this->jobs[0]['renders'][0]['viewport'])->toBe(['width' => 1232, 'height' => 2000])
             ->and($this->jobs[0]['payload']['size'])->toBe(['width' => '1/1', 'height' => 'a']);
     });
 
-    it('refuses a size or theme that does not exist', function () {
+    it('refuses a size, theme or device that does not exist', function (array $arguments) {
         $user = User::factory()->create();
         $widget = savedMcpWidget($user);
         fakeRenderBrowser($this, drawnWidgetOutput());
 
-        callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id, 'width' => '2/3'])
+        callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id, ...$arguments])
             ->assertHasErrors();
 
         Process::assertNothingRan();
-    });
+    })->with([
+        'width' => [['width' => '2/3']],
+        'theme' => [['theme' => 'sepia']],
+        'device' => [['device' => 'tablet']],
+    ]);
 
     it('passes on what is wrong with the layout and how to go on', function () {
         $user = User::factory()->create();
@@ -547,12 +613,30 @@ describe('render_widget', function () {
             'truncated' => true,
         ]));
 
-        $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id])->assertOk());
+        $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id, 'device' => 'desktop'])->assertOk());
 
         expect($json['rendered'])->toBeTrue()
-            ->and($json['diagnostics'][0]['kind'])->toBe('text_truncated')
-            ->and($json['html_truncated'])->toBeTrue()
-            ->and($json['next'])->toContain('Fix the diagnostics');
+            ->and($json['renders']['desktop']['diagnostics'][0]['kind'])->toBe('text_truncated')
+            ->and($json['renders']['desktop']['html_truncated'])->toBeTrue()
+            ->and($json['next'])->toContain('Fix the diagnostics on desktop', 'The html of desktop was cut short')
+            ->not->toContain('On the phone');
+    });
+
+    it('keeps each device\'s diagnostics apart and points at the phone\'s', function () {
+        $user = User::factory()->create();
+        $widget = savedMcpWidget($user);
+        fakeRenderBrowser($this, drawnWidgetOutput(), byDevice: ['phone' => [
+            'diagnostics' => [['kind' => 'too_wide', 'message' => 'The content is 420px wide but the cell is 342px: the right 78px is cut off.']],
+            'console' => [['type' => 'warning', 'text' => 'phone only']],
+        ]]);
+
+        $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id])->assertOk());
+
+        expect($json['renders']['desktop']['diagnostics'])->toBe([])
+            ->and($json['renders']['desktop']['console'])->toBe([])
+            ->and(array_column($json['renders']['phone']['diagnostics'], 'kind'))->toBe(['too_wide'])
+            ->and($json['renders']['phone']['console'][0]['text'])->toBe('phone only')
+            ->and($json['next'])->toContain('Fix the diagnostics on phone', 'On the phone the widget is one narrow column');
     });
 
     it('answers with the error the widget threw, its stack readable', function () {
@@ -571,22 +655,30 @@ describe('render_widget', function () {
         $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id])->assertOk());
 
         expect($json['rendered'])->toBeFalse()
-            ->and($json['status'])->toBe('crashed')
-            ->and($json['errors'][0]['stack'])->toContain('at B (widget.js:3:15)')
-            ->and($json['next'])->toContain('did not draw');
+            ->and($json['renders']['phone']['status'])->toBe('crashed')
+            ->and($json['renders']['phone']['errors'][0]['stack'])->toContain('at B (widget.js:3:15)')
+            ->and($json['next'])->toContain('did not draw on desktop and phone');
     });
 
     it('says the widget never finished drawing when the browser gave up waiting', function () {
         $user = User::factory()->create();
         $widget = savedMcpWidget($user);
-        fakeRenderBrowser($this, ['timed_out' => true, 'console' => []]);
+        // The phone finished; the desktop never did.
+        Process::fake(function (PendingProcess $process) {
+            return Process::result((string) json_encode(['renders' => [
+                ['device' => 'desktop', 'timed_out' => true, 'console' => []],
+                ['device' => 'phone', ...drawnWidgetOutput()],
+            ]]));
+        });
 
         $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id])->assertOk());
 
         expect($json['rendered'])->toBeFalse()
-            ->and($json['status'])->toBe('timeout')
-            ->and($json['html'])->toBeNull()
-            ->and($json['errors'][0]['phase'])->toBe('timeout');
+            ->and($json['renders']['desktop']['status'])->toBe('timeout')
+            ->and($json['renders']['desktop']['html'])->toBeNull()
+            ->and($json['renders']['desktop']['errors'][0]['phase'])->toBe('timeout')
+            ->and($json['renders']['phone']['rendered'])->toBeTrue()
+            ->and($json['next'])->toContain('did not draw on desktop:');
     });
 
     it('reports a broken browser to us and tells the agent it is on our side', function () {

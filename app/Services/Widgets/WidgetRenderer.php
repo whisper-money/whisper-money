@@ -2,6 +2,7 @@
 
 namespace App\Services\Widgets;
 
+use App\Enums\WidgetDevice;
 use App\Enums\WidgetHeight;
 use App\Enums\WidgetWidth;
 use App\Mcp\Resources\WidgetPreview;
@@ -16,10 +17,11 @@ use RuntimeException;
 
 /**
  * Draws one of the user's widgets in headless Chromium, with their data, as
- * the desktop dashboard would, and says what came out: its markup, compacted,
- * and what is wrong with its layout, measured in the browser
- * (resources/js/widgets/preview/layout-diagnostics.ts). render_widget answers
- * with it, so the agent that wrote the widget can see the result.
+ * the desktop dashboard and the phone one would, and says what came out on
+ * each: its markup, compacted, and what is wrong with its layout, measured in
+ * the browser (resources/js/widgets/preview/layout-diagnostics.ts).
+ * render_widget answers with it, so the agent that wrote the widget can see
+ * the result.
  *
  * The page is the widget preview MCP App's own HTML ({@see WidgetPreview}) fed
  * with {@see WidgetPreviewPayload}, opened by scripts/render-widget.mjs. The
@@ -50,10 +52,26 @@ class WidgetRenderer
     /** `m` is 16rem and `l` 33.5rem; `a` is as tall as its content. */
     private const array HEIGHTS = ['m' => 256, 'l' => 536, 'a' => null];
 
+    /**
+     * A typical phone, in CSS pixels. Under the 768px breakpoint
+     * (use-mobile.tsx) the dashboard keeps its 1.5rem padding (`p-6`) and
+     * every widget spans the whole grid, whatever its width: the grid is
+     * under `@2xl`, so `col-span-12` (grid-layout.ts).
+     */
+    private const array PHONE_VIEWPORT = ['width' => 390, 'height' => 844];
+
+    private const int PHONE_PADDING = 24;
+
+    /** How wide every widget is on that phone. */
+    public const int PHONE_CELL_WIDTH = self::PHONE_VIEWPORT['width'] - 2 * self::PHONE_PADDING;
+
     /** A render holds a browser and a web worker: one per user at a time. */
     private const int LOCK_SECONDS_PAST_TIMEOUT = 30;
 
-    /** Past this the markup is cut, and the answer says so. */
+    /**
+     * Past this the markup is cut, and the answer says so. It is shared by
+     * the devices drawn, each getting an equal part.
+     */
     private const int MAX_HTML_LENGTH = 30_000;
 
     public function __construct(
@@ -63,11 +81,12 @@ class WidgetRenderer
     ) {}
 
     /**
-     * @return array{status: string, html: ?string, html_truncated: bool, diagnostics: list<array{kind: string, message: string, element?: string}>, errors: list<array<string, mixed>>, console: list<array{type: string, text: string}>, data_failures: list<array{key: string, status: int, message: string}>, size: array{width: string, height: string, width_px: int, height_px: ?int, content_height_px: ?int}}
+     * @param  non-empty-list<WidgetDevice>  $devices
+     * @return array{data_failures: list<array{key: string, status: int, message: string}>, renders: array<string, array{status: string, html: ?string, html_truncated: bool, diagnostics: list<array{kind: string, message: string, element?: string}>, errors: list<array<string, mixed>>, console: list<array{type: string, text: string}>, size: array<string, mixed>}>}
      *
      * @throws WidgetRenderUnavailable when the browser broke or is busy, not the widget
      */
-    public function render(User $user, WidgetDefinition $widget, string $theme, ?WidgetWidth $width = null, ?WidgetHeight $height = null): array
+    public function render(User $user, WidgetDefinition $widget, string $theme, array $devices, ?WidgetWidth $width = null, ?WidgetHeight $height = null): array
     {
         $payload = $this->payloads->for($user, $widget);
         $size = [
@@ -75,30 +94,89 @@ class WidgetRenderer
             'height' => $height->value ?? $payload['size']['height'],
         ];
         $payload['size'] = $size;
-        $cell = $this->cellSize(WidgetWidth::from($size['width']), WidgetHeight::from($size['height']));
+        $jobs = array_map(fn (WidgetDevice $device): array => $this->renderJob(
+            $device,
+            WidgetWidth::from($size['width']),
+            WidgetHeight::from($size['height']),
+        ), $devices);
 
         $page = $this->preview->document()
             ?? throw $this->unavailable('the widget preview is not built (public/build/widget-preview); run `bun run build`');
 
-        $output = $this->withBrowserSlot($user, fn (): array => $this->draw($page, $payload, $theme, $cell));
+        $outputs = $this->withBrowserSlot($user, fn (): array => $this->draw($page, $payload, $theme, $jobs));
 
+        $renders = [];
+
+        foreach ($jobs as $index => $job) {
+            $renders[$job['device']] = $this->presentRender($outputs[$index], $size, $job['cell']);
+        }
+
+        return ['data_failures' => $payload['failures'], 'renders' => $renders];
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     * @param  array{width: string, height: string}  $size
+     * @param  array{width: int, height: ?int, min_height?: ?int}  $cell
+     * @return array{status: string, html: ?string, html_truncated: bool, diagnostics: list<array{kind: string, message: string, element?: string}>, errors: list<array<string, mixed>>, console: list<array{type: string, text: string}>, size: array<string, mixed>}
+     */
+    private function presentRender(array $output, array $size, array $cell): array
+    {
         return [
             'status' => $output['timed_out'] ? 'timeout' : (string) $output['status'],
-            'html' => $output['html'] ?? null,
-            'html_truncated' => (bool) ($output['truncated'] ?? false),
+            'size' => [
+                ...$size,
+                'width_px' => $cell['width'],
+                'height_px' => $cell['height'],
+                ...(array_key_exists('min_height', $cell) ? ['min_height_px' => $cell['min_height']] : []),
+                'content_height_px' => $output['content_height'] ?? null,
+            ],
             'diagnostics' => $output['diagnostics'] ?? [],
             'errors' => $output['timed_out'] ? [[
                 'phase' => 'timeout',
                 'message' => 'The widget did not finish drawing in time. Look for a loop that never ends or a render that never settles.',
             ]] : $output['errors'],
             'console' => $output['console'] ?? [],
-            'data_failures' => $payload['failures'],
-            'size' => [
-                ...$size,
-                'width_px' => $cell['width'],
-                'height_px' => $cell['height'],
-                'content_height_px' => $output['content_height'] ?? null,
-            ],
+            'html_truncated' => (bool) ($output['truncated'] ?? false),
+            'html' => $output['html'] ?? null,
+        ];
+    }
+
+    /**
+     * What the browser is given to draw the widget on $device: its cell and
+     * the viewport around it.
+     *
+     * @return array{device: string, cell: array{width: int, height: ?int, min_height?: ?int}, viewport: array{width: int, height: int}}
+     */
+    private function renderJob(WidgetDevice $device, WidgetWidth $width, WidgetHeight $height): array
+    {
+        if ($device === WidgetDevice::Phone) {
+            return ['device' => $device->value, 'cell' => $this->phoneCellSize($height), 'viewport' => self::PHONE_VIEWPORT];
+        }
+
+        $cell = $this->cellSize($width, $height);
+
+        return [
+            'device' => $device->value,
+            'cell' => $cell,
+            // An `a` cell is as tall as its content: give it room to grow into.
+            'viewport' => ['width' => $cell['width'], 'height' => $cell['height'] ?? 2000],
+        ];
+    }
+
+    /**
+     * The cell the phone dashboard gives a widget of this height, in CSS
+     * pixels, whatever its width: the whole row, as tall as its content but
+     * never shorter than its desktop height (grid-layout.ts).
+     *
+     * @return array{width: int, height: null, min_height: ?int}
+     */
+    public function phoneCellSize(WidgetHeight $height): array
+    {
+        return [
+            'width' => self::PHONE_CELL_WIDTH,
+            'height' => null,
+            'min_height' => self::HEIGHTS[$height->value],
         ];
     }
 
@@ -160,36 +238,36 @@ class WidgetRenderer
 
     /**
      * @param  array<string, mixed>  $payload
-     * @param  array{width: int, height: ?int}  $cell
-     * @return array<string, mixed>
+     * @param  list<array{device: string, cell: array<string, ?int>, viewport: array{width: int, height: int}}>  $jobs
+     * @return list<array<string, mixed>> what the browser answered for each job, in order
      */
-    private function draw(string $page, array $payload, string $theme, array $cell): array
+    private function draw(string $page, array $payload, string $theme, array $jobs): array
     {
         $timeoutSeconds = config()->integer('widgets.renderer.timeout');
-        $job = tempnam(sys_get_temp_dir(), 'wm-widget-')
+        $jobFile = tempnam(sys_get_temp_dir(), 'wm-widget-')
             ?: throw $this->unavailable('no temporary file could be created');
-        $html = $job.'.html';
+        $html = $jobFile.'.html';
 
         try {
             file_put_contents($html, $page);
-            file_put_contents($job, json_encode([
+            file_put_contents($jobFile, json_encode([
                 'html' => $html,
                 'payload' => $payload,
                 'theme' => $theme,
-                'cell' => $cell,
-                'max_html_length' => self::MAX_HTML_LENGTH,
+                'renders' => $jobs,
+                'max_html_length' => intdiv(self::MAX_HTML_LENGTH, count($jobs)),
                 // The browser answers with what it has before PHP gives up on it.
                 'timeout_ms' => $timeoutSeconds * 1000,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
-            $result = $this->chromium->run(self::SCRIPT, $job, $timeoutSeconds + 15);
+            $result = $this->chromium->run(self::SCRIPT, $jobFile, $timeoutSeconds + 15);
         } catch (ProcessTimedOutException) {
             throw $this->unavailable("the browser did not answer within {$timeoutSeconds}s");
         } catch (JsonException $exception) {
             throw $this->unavailable('the payload could not be encoded: '.$exception->getMessage());
         } finally {
             @unlink($html);
-            @unlink($job);
+            @unlink($jobFile);
         }
 
         if ($result->failed()) {
@@ -199,13 +277,14 @@ class WidgetRenderer
         }
 
         // Stacks name the page by its scratch path, which means nothing to the agent.
-        return $this->parse(str_replace("file://{$html}", 'widget-preview', $result->output()));
+        return $this->parse(str_replace("file://{$html}", 'widget-preview', $result->output()), $jobs);
     }
 
     /**
-     * @return array<string, mixed>
+     * @param  list<array{device: string}>  $jobs
+     * @return list<array<string, mixed>>
      */
-    private function parse(string $output): array
+    private function parse(string $output, array $jobs): array
     {
         try {
             $parsed = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
@@ -213,15 +292,24 @@ class WidgetRenderer
             throw $this->unavailable('unreadable output: '.$exception->getMessage());
         }
 
-        if (! is_array($parsed) || ! is_bool($parsed['timed_out'] ?? null) || ! $this->wellFormed($parsed)) {
+        $renders = is_array($parsed) ? ($parsed['renders'] ?? null) : null;
+
+        if (! is_array($renders) || array_column($renders, 'device') !== array_column($jobs, 'device')) {
             throw $this->unavailable('unexpected output shape');
         }
 
-        return $parsed;
+        foreach ($renders as $render) {
+            if (! is_array($render) || ! is_bool($render['timed_out'] ?? null) || ! $this->wellFormed($render)) {
+                throw $this->unavailable('unexpected output shape');
+            }
+        }
+
+        return array_values($renders);
     }
 
     /**
-     * What render-mode.tsx's inspection answers; a timeout carries none of it.
+     * What render-mode.tsx's inspection answers for one device; a timeout
+     * carries none of it.
      *
      * @param  array<mixed>  $parsed
      */
