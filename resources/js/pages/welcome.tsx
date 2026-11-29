@@ -1,4 +1,5 @@
 import { BankLogo } from '@/components/bank-logo';
+import { BrokerLogosLine } from '@/components/landing/broker-logos-line';
 import { CustomDashboardsSection } from '@/components/landing/custom-dashboards-section';
 import { HeroVideo } from '@/components/landing/hero-video';
 import InstallAppButton from '@/components/landing/install-app-button';
@@ -3067,6 +3068,7 @@ export default function Welcome({
                                         )}
                                     </p>
                                 </div>
+                                <BrokerLogosLine />
                             </FeatureCard>
 
                             {/* Row 2: All Your Accounts, Every Transaction, Your Data Your Rules */}
