@@ -76,6 +76,14 @@ return [
     'rule_confidence' => (float) env('AI_CATEGORIZATION_RULE_CONFIDENCE', 0.85),
 
     /*
+    | The minimum confidence for the AI to call a recurring charge a
+    | subscription or a fixed cost (RecurringChargeKindClassifier). Below it
+    | the charge is left unclassified, for the user to move by hand.
+    */
+
+    'recurring_kind_confidence' => (float) env('AI_CATEGORIZATION_RECURRING_KIND_CONFIDENCE', 0.7),
+
+    /*
     |--------------------------------------------------------------------------
     | Backfill batching
     |--------------------------------------------------------------------------

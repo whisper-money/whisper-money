@@ -22,6 +22,7 @@ export function recurringCharge(
         transactionIds: [],
         canDrop: true,
         kind: 'subscription',
+        kindSource: 'user',
         drop: null,
         kept: false,
         ...overrides,

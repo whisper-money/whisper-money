@@ -3412,5 +3412,8 @@
     "Move to Subscriptions": "Déplacer vers Abonnements",
     "More for :name": "Plus d’options pour :name",
     "Subscription (charge)": "Abonnement",
-    "Fixed (charge)": "Fixe"
+    "Fixed (charge)": "Fixe",
+    "Smart recurring charge detection": "Détection intelligente des paiements récurrents",
+    "Unclassified (charge)": "Non classé",
+    "Classified by AI": "Classé par l’IA"
 }

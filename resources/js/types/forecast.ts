@@ -437,11 +437,13 @@ export interface ForecastRecurringCharge {
     /** False when its category is not spend the forecast counts. */
     canDrop: boolean;
     /**
-     * The kind the user moved it to; until they do, `subscription` when it
-     * can be dropped (no category or an expense one) and `fixed` otherwise.
-     * Only a subscription offers "I'm dropping it".
+     * The tab the user moved it to or, for Pro users with AI consent, the
+     * one the AI put it in; null until either does. A fixed cost offers no
+     * "I'm dropping it".
      */
-    kind: 'subscription' | 'fixed';
+    kind: 'subscription' | 'fixed' | null;
+    /** Who set `kind`; null for a charge nobody looked at yet. */
+    kindSource: 'user' | 'ai' | null;
     /**
      * Set once the user is dropping it: from which `YYYY-MM` month, and how
      * much that took off the forecast a month (less than `monthly` when its

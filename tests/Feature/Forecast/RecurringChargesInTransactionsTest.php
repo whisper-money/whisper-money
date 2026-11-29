@@ -2,13 +2,16 @@
 
 use App\Enums\ForecastSuggestionKind;
 use App\Enums\RecurringChargeKind;
+use App\Enums\RecurringChargeKindSource;
 use App\Features\Forecast;
 use App\Features\RecurringChargesInTransactions;
+use App\Jobs\ClassifyRecurringChargesJob;
 use App\Models\ForecastDismissal;
 use App\Models\ForecastRecurringKind;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Forecast\RecurringCharges;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 
@@ -70,7 +73,8 @@ it('sends the recurring charges after the rows, with their transactions, next ch
                 ->where('recurringCharges.charges.2.transactionIds', $netflixIds)
                 ->where('recurringCharges.charges.2.lastChargedOn', '2026-11-05')
                 ->where('recurringCharges.charges.2.nextChargeOn', '2026-12-05')
-                ->where('recurringCharges.charges.2.kind', 'subscription')
+                ->where('recurringCharges.charges.2.kind', null)
+                ->where('recurringCharges.charges.2.kindSource', null)
                 ->where('recurringCharges.totals', [['currencyCode' => 'EUR', 'monthly' => 16099, 'yearly' => 193188]])
                 ->where('recurringCharges.unreviewedCount', 3)));
 });
@@ -98,7 +102,7 @@ it('counts as unreviewed only the charges neither kept nor dropped', function ()
                 ->where('recurringCharges.unreviewedCount', 1)));
 });
 
-it('calls a charge outside the expense categories fixed, following canDrop', function () {
+it('leaves every charge unclassified until the user or the AI classifies it', function () {
     activateRecurringInTransactions($this->user);
     $refunds = forecastIncomeCategory($this->user, name: 'Refunds');
     foreach (['2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] as $month) {
@@ -110,10 +114,41 @@ it('calls a charge outside the expense categories fixed, following canDrop', fun
             ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
                 ->where('recurringCharges.charges.0.name', 'Mapfre')
                 ->where('recurringCharges.charges.0.canDrop', true)
-                ->where('recurringCharges.charges.0.kind', 'subscription')
+                ->where('recurringCharges.charges.0.kind', null)
                 ->where('recurringCharges.charges.1.name', 'Pension Fund')
                 ->where('recurringCharges.charges.1.canDrop', false)
-                ->where('recurringCharges.charges.1.kind', 'fixed')));
+                ->where('recurringCharges.charges.1.kind', null)));
+});
+
+it('sends the unclassified charges of a Pro user with AI consent to the AI, and no one else\'s', function (bool $consent, bool $dispatched) {
+    Queue::fake();
+    activateRecurringInTransactions($this->user);
+
+    if ($consent) {
+        $this->user->recordAiConsent();
+    }
+
+    $this->actingAs($this->user)->get(route('transactions.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload->has('recurringCharges.charges', 3)));
+
+    Queue::assertPushedTimes(ClassifyRecurringChargesJob::class, $dispatched ? 1 : 0);
+})->with([
+    'with consent' => [true, true],
+    'without consent' => [false, false],
+]);
+
+it('does not send the AI charges someone already classified', function () {
+    Queue::fake();
+    activateRecurringInTransactions($this->user);
+    $this->user->recordAiConsent();
+    foreach (app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id) as $charge) {
+        ForecastRecurringKind::query()->create(['user_id' => $this->user->id, 'charge_key' => $charge->key, 'kind' => null, 'source' => RecurringChargeKindSource::Ai]);
+    }
+
+    $this->actingAs($this->user)->get(route('transactions.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload->where('recurringCharges.charges.0.kindSource', 'ai')));
+
+    Queue::assertNotPushed(ClassifyRecurringChargesJob::class);
 });
 
 it('lets the user move a charge to fixed and back, overriding the kind worked out for it', function () {
@@ -126,14 +161,16 @@ it('lets the user move a charge to fixed and back, overriding the kind worked ou
     expect(ForecastRecurringKind::query()->sole())
         ->charge_key->toBe($netflix->key)
         ->kind->toBe(RecurringChargeKind::Fixed)
+        ->source->toBe(RecurringChargeKindSource::User)
         ->space_id->toBe($this->user->activeSpace()->id);
 
     $this->actingAs($this->user)->get(route('transactions.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
                 ->where('recurringCharges.charges.2.kind', 'fixed')
+                ->where('recurringCharges.charges.2.kindSource', 'user')
                 ->where('recurringCharges.charges.2.canDrop', true)
-                ->where('recurringCharges.charges.1.kind', 'subscription')));
+                ->where('recurringCharges.charges.1.kind', null)));
 
     $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'subscription'])->assertRedirect();
 
@@ -185,7 +222,7 @@ it('keeps one user\'s kinds away from another\'s', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
                 ->where('recurringCharges.charges.2.name', 'Netflix')
-                ->where('recurringCharges.charges.2.kind', 'subscription')));
+                ->where('recurringCharges.charges.2.kind', null)));
 });
 
 it('needs the forecast to move a charge', function () {

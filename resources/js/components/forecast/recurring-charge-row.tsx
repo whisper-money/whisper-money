@@ -7,6 +7,7 @@ import {
     destroy as undoKeep,
 } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringKeepController';
 import { update as moveKind } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringKindController';
+import { AiSparkleIcon } from '@/components/ui/ai-sparkle-icon';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,13 +32,19 @@ import {
     type ForecastRecurringCharges,
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
-import { ArrowRightLeft, CalendarSync, Ellipsis, Lock } from 'lucide-react';
+import {
+    ArrowRightLeft,
+    CalendarSync,
+    CircleDashed,
+    Ellipsis,
+    Lock,
+} from 'lucide-react';
 import { type ComponentProps, useEffect, useState } from 'react';
 
 /*
  * A recurring charge as a row, and what the user can do about it: keep it,
- * drop it (a subscription only), undo either, or move it between
- * Subscriptions and Fixed when the kind worked out for it is wrong. The Forecast page's "Recurring transactions" card
+ * drop it (unless it is a fixed cost), undo either, or move it to
+ * Subscriptions or Fixed (by hand, or over what the AI said). The Forecast page's "Recurring transactions" card
  * and the Transactions page's "Recurring charges" panel both list them so.
  */
 
@@ -202,7 +209,7 @@ function ChargeActions({
 
     return (
         <div className="flex items-center gap-2">
-            {charge.canDrop && charge.kind === 'subscription' && (
+            {charge.canDrop && charge.kind !== 'fixed' && (
                 <Button
                     variant="outline"
                     size="sm"
@@ -230,24 +237,78 @@ function ChargeActions({
     );
 }
 
-/** Which tab a charge sits in, ahead of its details where both are listed. */
-function ChargeKind({ kind }: { kind: ForecastRecurringCharge['kind'] }) {
-    const Icon = kind === 'subscription' ? CalendarSync : Lock;
+const kindLabels = {
+    subscription: {
+        icon: CalendarSync,
+        label: () => __('Subscription (charge)'),
+    },
+    fixed: { icon: Lock, label: () => __('Fixed (charge)') },
+    unclassified: {
+        icon: CircleDashed,
+        label: () => __('Unclassified (charge)'),
+    },
+} as const;
 
+/** The AI's mark on a charge it classified, as on an AI-guessed category. */
+function ClassifiedByAi() {
     return (
         <span
-            className="font-medium text-foreground/80"
-            data-test={`recurring-kind-${kind}`}
+            className="mr-1 inline-flex align-[-0.125em]"
+            aria-label={__('Classified by AI')}
+            title={__('Classified by AI')}
+            data-test="recurring-kind-ai"
         >
-            <Icon className="mr-1 inline size-3 align-[-0.125em]" aria-hidden />
-            {kind === 'subscription'
-                ? __('Subscription (charge)')
-                : __('Fixed (charge)')}
+            <AiSparkleIcon className="size-3" />
         </span>
     );
 }
 
-/** "⋯" on a charge: move it to the other kind. */
+/**
+ * Ahead of a charge's details: which tab it sits in (where both are listed,
+ * `withLabel`), and the AI's mark when the AI put it there.
+ */
+function ChargeKind({
+    charge,
+    withLabel,
+}: {
+    charge: ForecastRecurringCharge;
+    withLabel: boolean;
+}) {
+    const byAi = charge.kindSource === 'ai' && charge.kind !== null;
+
+    if (!withLabel && !byAi) {
+        return null;
+    }
+
+    const { icon: Icon, label } = kindLabels[charge.kind ?? 'unclassified'];
+
+    return (
+        <>
+            <span
+                className={cn(
+                    charge.kind === null
+                        ? 'text-muted-foreground'
+                        : 'font-medium text-foreground/80',
+                )}
+                data-test={`recurring-kind-${charge.kind ?? 'unclassified'}`}
+            >
+                {byAi && <ClassifiedByAi />}
+                {withLabel && (
+                    <>
+                        <Icon
+                            className="mr-1 inline size-3 align-[-0.125em]"
+                            aria-hidden
+                        />
+                        {label()}
+                    </>
+                )}
+            </span>
+            {withLabel && ' · '}
+        </>
+    );
+}
+
+/** "⋯" on a charge: move it to a tab it is not in. */
 function ChargeKindMenu({
     charge,
     busy,
@@ -257,7 +318,9 @@ function ChargeKindMenu({
     busy: boolean;
     run: RunRecurringAction;
 }) {
-    const kind = charge.kind === 'subscription' ? 'fixed' : 'subscription';
+    const targets = (['subscription', 'fixed'] as const).filter(
+        (kind) => kind !== charge.kind,
+    );
 
     return (
         <DropdownMenu>
@@ -274,15 +337,20 @@ function ChargeKindMenu({
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                    onSelect={() => run(moveKind(), { key: charge.key, kind })}
-                    data-test="recurring-move-kind"
-                >
-                    <ArrowRightLeft className="mr-2 size-4" />
-                    {kind === 'fixed'
-                        ? __('Move to Fixed')
-                        : __('Move to Subscriptions')}
-                </DropdownMenuItem>
+                {targets.map((kind) => (
+                    <DropdownMenuItem
+                        key={kind}
+                        onSelect={() =>
+                            run(moveKind(), { key: charge.key, kind })
+                        }
+                        data-test="recurring-move-kind"
+                    >
+                        <ArrowRightLeft className="mr-2 size-4" />
+                        {kind === 'fixed'
+                            ? __('Move to Fixed')
+                            : __('Move to Subscriptions')}
+                    </DropdownMenuItem>
+                ))}
             </DropdownMenuContent>
         </DropdownMenu>
     );
@@ -301,7 +369,7 @@ interface RecurringChargeRowProps extends Omit<
     highlighted?: boolean;
     /** Offers to move it between Subscriptions and Fixed. */
     movable?: boolean;
-    /** Says whether it is a subscription or fixed: where both are listed. */
+    /** Says which tab it sits in: where all of them are listed. */
     showKind?: boolean;
 }
 
@@ -338,11 +406,8 @@ export function RecurringChargeRow({
                     />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                    {showKind && (
-                        <>
-                            <ChargeKind kind={charge.kind} />
-                            {' · '}
-                        </>
+                    {movable && (
+                        <ChargeKind charge={charge} withLabel={showKind} />
                     )}
                     {details}
                 </p>
