@@ -211,8 +211,8 @@ class EnableBankingProvider implements BankingProviderInterface
             return $request();
         } catch (ConnectionException $e) {
             throw new TransientBankingProviderException(
-                "EnableBanking did not respond while fetching {$operation}.",
-                provider: 'enablebanking',
+                "EnableBanking did not respond to the {$operation} request.",
+                provider: BankingProvider::EnableBanking->value,
                 operation: $operation,
                 previous: $e,
             );
@@ -222,8 +222,8 @@ class EnableBankingProvider implements BankingProviderInterface
             }
 
             throw new TransientBankingProviderException(
-                "EnableBanking could not serve {$operation} right now.",
-                provider: 'enablebanking',
+                "EnableBanking could not serve the {$operation} request right now.",
+                provider: BankingProvider::EnableBanking->value,
                 statusCode: $e->response->status(),
                 operation: $operation,
                 previous: $e,
