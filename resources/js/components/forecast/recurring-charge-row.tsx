@@ -31,7 +31,7 @@ import {
     type ForecastRecurringCharges,
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
-import { ArrowRightLeft, Ellipsis } from 'lucide-react';
+import { ArrowRightLeft, CalendarSync, Ellipsis, Lock } from 'lucide-react';
 import { type ComponentProps, useEffect, useState } from 'react';
 
 /*
@@ -230,6 +230,23 @@ function ChargeActions({
     );
 }
 
+/** Which tab a charge sits in, ahead of its details where both are listed. */
+function ChargeKind({ kind }: { kind: ForecastRecurringCharge['kind'] }) {
+    const Icon = kind === 'subscription' ? CalendarSync : Lock;
+
+    return (
+        <span
+            className="font-medium text-foreground/80"
+            data-test={`recurring-kind-${kind}`}
+        >
+            <Icon className="mr-1 inline size-3 align-[-0.125em]" aria-hidden />
+            {kind === 'subscription'
+                ? __('Subscription (charge)')
+                : __('Fixed (charge)')}
+        </span>
+    );
+}
+
 /** "⋯" on a charge: move it to the other kind. */
 function ChargeKindMenu({
     charge,
@@ -284,6 +301,8 @@ interface RecurringChargeRowProps extends Omit<
     highlighted?: boolean;
     /** Offers to move it between Subscriptions and Fixed. */
     movable?: boolean;
+    /** Says whether it is a subscription or fixed: where both are listed. */
+    showKind?: boolean;
 }
 
 /** A charge: its name and amount, a line of details, and its actions. */
@@ -294,6 +313,7 @@ export function RecurringChargeRow({
     run,
     highlighted = false,
     movable = false,
+    showKind = false,
     className,
     ...props
 }: RecurringChargeRowProps) {
@@ -317,7 +337,15 @@ export function RecurringChargeRow({
                         className="shrink-0 tabular-nums"
                     />
                 </div>
-                <p className="text-xs text-muted-foreground">{details}</p>
+                <p className="text-xs text-muted-foreground">
+                    {showKind && (
+                        <>
+                            <ChargeKind kind={charge.kind} />
+                            {' · '}
+                        </>
+                    )}
+                    {details}
+                </p>
             </div>
             <div className="flex items-center gap-1">
                 <ChargeActions charge={charge} busy={busy} run={run} />

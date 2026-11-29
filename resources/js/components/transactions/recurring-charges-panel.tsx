@@ -220,6 +220,7 @@ function PanelBody({
                             run={run}
                             highlighted={highlighted}
                             movable
+                            showKind={tab === 'all'}
                             className="px-6"
                         />
                     );
