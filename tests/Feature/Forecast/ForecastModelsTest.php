@@ -2,6 +2,8 @@
 
 use App\Enums\ForecastFrequency;
 use App\Features\Forecast;
+use App\Features\RecurringChargesInTransactions;
+use App\Http\Middleware\EnsureAnyFeatureIsActive;
 use App\Models\Account;
 use App\Models\ForecastAccountSetting;
 use App\Models\ForecastAlert;
@@ -128,11 +130,15 @@ it('defaults the forecast email preference to on', function () {
     expect($user->setting()->first()->forecast_notify_email)->toBeTrue();
 });
 
-it('keeps every forecast route behind the Forecast flag (ForecastPageTest, ForecastEditingTest)', function () {
-    $forecastRoutes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route): bool => str_contains($route->uri(), 'forecast') || str_starts_with((string) $route->getName(), 'forecast'));
+it('keeps every forecast route behind the Forecast flag, and the recurring-charges ones behind it or the panel\'s (ForecastPageTest, ForecastEditingTest, RecurringChargesInTransactionsTest)', function () {
+    [$recurringRoutes, $forecastRoutes] = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route): bool => str_contains($route->uri(), 'forecast') || str_starts_with((string) $route->getName(), 'forecast'))
+        ->partition(fn ($route): bool => str_starts_with((string) $route->getName(), 'forecast.recurring-charges.'));
+    $eitherFlag = EnsureAnyFeatureIsActive::using(Forecast::class, RecurringChargesInTransactions::class);
 
     expect($forecastRoutes)->not->toBeEmpty()
+        ->and($recurringRoutes)->toHaveCount(5)
         ->and($forecastRoutes->every(fn ($route): bool => in_array(EnsureFeaturesAreActive::class.':'.Forecast::class, $route->gatherMiddleware(), true)))->toBeTrue()
+        ->and($recurringRoutes->every(fn ($route): bool => in_array($eitherFlag, $route->gatherMiddleware(), true)))->toBeTrue()
         ->and(Account::factory()->create()->exists)->toBeTrue();
 });

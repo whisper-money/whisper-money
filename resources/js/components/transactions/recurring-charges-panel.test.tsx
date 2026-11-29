@@ -87,6 +87,7 @@ function tab(value: string): HTMLElement {
 function renderPanel(
     recurringCharges: ForecastRecurringCharges | undefined,
     highlightedKey: string | null = null,
+    hasForecast = true,
 ) {
     return render(
         <RecurringChargesPanel
@@ -94,6 +95,7 @@ function renderPanel(
             onOpenChange={() => {}}
             recurringCharges={recurringCharges}
             highlightedKey={highlightedKey}
+            hasForecast={hasForecast}
         />,
     );
 }
@@ -125,6 +127,20 @@ describe('RecurringChargesPanel', () => {
             document.querySelector('[data-test="recurring-loading"]'),
         ).not.toBe(null);
         expect(rows()).toHaveLength(0);
+    });
+
+    it('mentions the forecast only to a user who has it', () => {
+        const { unmount } = renderPanel(data([]));
+
+        expect(
+            screen.getByText(/the forecast stops counting them/),
+        ).toBeTruthy();
+        unmount();
+
+        renderPanel(data([]), null, false);
+
+        expect(screen.queryByText(/forecast/i)).toBeNull();
+        expect(screen.getByText(/Keep the ones you still pay/)).toBeTruthy();
     });
 
     it('says when nothing repeats', () => {
@@ -367,6 +383,7 @@ describe('RecurringChargesPanel', () => {
                 onOpenChange={() => {}}
                 recurringCharges={data(charges)}
                 highlightedKey="Spotify"
+                hasForecast
             />,
         );
 
