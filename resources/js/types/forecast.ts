@@ -437,8 +437,9 @@ export interface ForecastRecurringCharge {
     /** False when its category is not spend the forecast counts. */
     canDrop: boolean;
     /**
-     * `subscription` when it can be dropped (no category or an expense one),
-     * `fixed` otherwise: it follows `canDrop`.
+     * The kind the user moved it to; until they do, `subscription` when it
+     * can be dropped (no category or an expense one) and `fixed` otherwise.
+     * Only a subscription offers "I'm dropping it".
      */
     kind: 'subscription' | 'fixed';
     /**

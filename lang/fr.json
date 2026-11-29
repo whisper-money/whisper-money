@@ -3407,5 +3407,8 @@
     "Click to see it in Recurring": "Cliquez pour le voir dans Récurrents",
     "Recurring (charges)": "Récurrents",
     "Recurring, :count to review": "Récurrents, :count à vérifier",
-    "The change could not be saved.": "La modification n'a pas pu être enregistrée."
+    "The change could not be saved.": "La modification n'a pas pu être enregistrée.",
+    "Move to Fixed": "Déplacer vers Fixes",
+    "Move to Subscriptions": "Déplacer vers Abonnements",
+    "More for :name": "Plus d’options pour :name"
 }

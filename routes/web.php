@@ -28,6 +28,7 @@ use App\Http\Controllers\Forecast\ForecastItemController;
 use App\Http\Controllers\Forecast\ForecastItemDriftController;
 use App\Http\Controllers\Forecast\ForecastRecurringDropController;
 use App\Http\Controllers\Forecast\ForecastRecurringKeepController;
+use App\Http\Controllers\Forecast\ForecastRecurringKindController;
 use App\Http\Controllers\Forecast\ForecastReviewController;
 use App\Http\Controllers\Forecast\ForecastSpikeController;
 use App\Http\Controllers\Forecast\ForecastStartOverController;
@@ -369,6 +370,7 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
         Route::delete('forecast/recurring-charges/drops/{drop}', [ForecastRecurringDropController::class, 'destroy'])->name('forecast.recurring-charges.drops.destroy');
         Route::post('forecast/recurring-charges/keeps', [ForecastRecurringKeepController::class, 'store'])->name('forecast.recurring-charges.keeps.store');
         Route::delete('forecast/recurring-charges/keeps', [ForecastRecurringKeepController::class, 'destroy'])->name('forecast.recurring-charges.keeps.destroy');
+        Route::put('forecast/recurring-charges/kinds', [ForecastRecurringKindController::class, 'update'])->name('forecast.recurring-charges.kinds.update');
     });
 
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.list');

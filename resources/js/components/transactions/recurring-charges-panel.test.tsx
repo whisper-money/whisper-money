@@ -227,6 +227,49 @@ describe('RecurringChargesPanel', () => {
         });
     });
 
+    it('moves a charge to the other tab', async () => {
+        renderPanel(data(charges));
+
+        for (const [name, kind, label] of [
+            ['Spotify', 'fixed', 'Move to Fixed'],
+            ['Loan', 'subscription', 'Move to Subscriptions'],
+        ] as const) {
+            fireEvent.pointerDown(
+                within(rowOf(name)).getByRole('button', {
+                    name: `More for ${name}`,
+                }),
+                { button: 0, ctrlKey: false },
+            );
+            fireEvent.click(
+                await screen.findByRole('menuitem', { name: label }),
+            );
+
+            const [url, options] = router.visit.mock.calls.at(-1)!;
+
+            expect(url).toBe('/forecast/recurring-charges/kinds');
+            expect(options).toMatchObject({
+                method: 'put',
+                data: { key: name, kind },
+                only: ['recurringCharges'],
+            });
+        }
+    });
+
+    it('offers no drop for a charge the user moved to fixed', () => {
+        renderPanel(
+            data([charge({ key: 'Rent', canDrop: true, kind: 'fixed' })]),
+        );
+
+        expect(
+            within(rowOf('Rent')).queryByRole('button', {
+                name: /I’m dropping/,
+            }),
+        ).toBe(null);
+        expect(
+            within(rowOf('Rent')).getByRole('button', { name: 'Keep Rent' }),
+        ).toBeTruthy();
+    });
+
     it('says when a charge is next, or when it was expected if late', () => {
         renderPanel(
             data([

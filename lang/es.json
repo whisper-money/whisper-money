@@ -4563,5 +4563,8 @@
     "Click to see it in Recurring": "Clic para verlo en Recurrentes",
     "Recurring (charges)": "Recurrentes",
     "Recurring, :count to review": "Recurrentes, :count por revisar",
-    "The change could not be saved.": "No se ha podido guardar el cambio."
+    "The change could not be saved.": "No se ha podido guardar el cambio.",
+    "Move to Fixed": "Mover a Fijos",
+    "Move to Subscriptions": "Mover a Suscripciones",
+    "More for :name": "Más opciones de :name"
 }

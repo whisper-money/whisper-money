@@ -229,6 +229,16 @@ describe('ForecastRecurringCard', () => {
         expect(getByTest('recurring-keep')).toBeTruthy();
     });
 
+    it('leaves moving a charge between kinds to the Transactions panel', () => {
+        render(
+            <ForecastRecurringCard
+                recurringCharges={data([charge({ key: 'netflix' })])}
+            />,
+        );
+
+        expect(byTest('recurring-charge-menu')).toBeNull();
+    });
+
     it('marks a dropped charge, and undoes it', () => {
         render(
             <ForecastRecurringCard

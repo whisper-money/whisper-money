@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\ForecastSuggestionKind;
+use App\Enums\RecurringChargeKind;
 use App\Features\Forecast;
 use App\Features\RecurringChargesInTransactions;
 use App\Models\ForecastDismissal;
+use App\Models\ForecastRecurringKind;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Forecast\RecurringCharges;
@@ -112,6 +114,84 @@ it('calls a charge outside the expense categories fixed, following canDrop', fun
                 ->where('recurringCharges.charges.1.name', 'Pension Fund')
                 ->where('recurringCharges.charges.1.canDrop', false)
                 ->where('recurringCharges.charges.1.kind', 'fixed')));
+});
+
+it('lets the user move a charge to fixed and back, overriding the kind worked out for it', function () {
+    activateRecurringInTransactions($this->user);
+    $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
+    $this->actingAs($this->user)->from(route('transactions.index'))
+        ->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'fixed'])
+        ->assertRedirect(route('transactions.index'));
+
+    expect(ForecastRecurringKind::query()->sole())
+        ->charge_key->toBe($netflix->key)
+        ->kind->toBe(RecurringChargeKind::Fixed)
+        ->space_id->toBe($this->user->activeSpace()->id);
+
+    $this->actingAs($this->user)->get(route('transactions.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
+                ->where('recurringCharges.charges.2.kind', 'fixed')
+                ->where('recurringCharges.charges.2.canDrop', true)
+                ->where('recurringCharges.charges.1.kind', 'subscription')));
+
+    $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'subscription'])->assertRedirect();
+
+    expect(ForecastRecurringKind::query()->sole()->kind)->toBe(RecurringChargeKind::Subscription);
+});
+
+it('moves a charge outside the expense categories to subscriptions', function () {
+    activateRecurringInTransactions($this->user);
+    $refunds = forecastIncomeCategory($this->user, name: 'Refunds');
+    foreach (['2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] as $month) {
+        forecastCharge($this->checking, "{$month}-20", -10000, 'DEVOLUCION', $refunds, ['creditor_name' => 'Pension Fund']);
+    }
+    $pension = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[1];
+
+    $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $pension->key, 'kind' => 'subscription'])->assertRedirect();
+
+    $this->actingAs($this->user)->get(route('transactions.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
+                ->where('recurringCharges.charges.1.name', 'Pension Fund')
+                ->where('recurringCharges.charges.1.kind', 'subscription')
+                ->where('recurringCharges.charges.1.canDrop', false)));
+});
+
+it('refuses a kind it does not know, and a charge the user does not pay', function (array $payload, int $status) {
+    activateRecurringInTransactions($this->user);
+    $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
+
+    $this->actingAs($this->user)
+        ->putJson(route('forecast.recurring-charges.kinds.update'), [...['key' => $netflix->key, 'kind' => 'fixed'], ...$payload])
+        ->assertStatus($status);
+
+    expect(ForecastRecurringKind::query()->count())->toBe(0);
+})->with([
+    'unknown kind' => [['kind' => 'loan'], 422],
+    'unknown charge' => [['key' => str_repeat('a', 40)], 404],
+]);
+
+it('keeps one user\'s kinds away from another\'s', function () {
+    activateRecurringInTransactions($this->user);
+    $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
+    $other = User::factory()->onboarded()->paywallSeen()->subscribed()->create(['currency_code' => 'EUR']);
+    activateRecurringInTransactions($other);
+    recurringChargesHistory($other);
+
+    $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'fixed'])->assertRedirect();
+
+    $this->actingAs($other)->get(route('transactions.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
+                ->where('recurringCharges.charges.2.name', 'Netflix')
+                ->where('recurringCharges.charges.2.kind', 'subscription')));
+});
+
+it('needs the forecast to move a charge', function () {
+    $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
+
+    $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'fixed'])->assertNotFound();
 });
 
 it('shares the flag as off with guests', function () {

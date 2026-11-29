@@ -45,7 +45,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 /**
- * Keep, drop and undo from the panel: the request redirects back to the
+ * Keep, drop, undo and moving a charge to the other tab from the panel: the request redirects back to the
  * Transactions page, which answers with the charges alone, so the panel and
  * the header's count move together while the rows stay as they are.
  */
@@ -198,8 +198,9 @@ function PanelBody({
                     onTabChange={setTab}
                 />
             </div>
+            {/* The room of about two more rows under the last, so it can scroll clear of the bottom edge. */}
             <ul
-                className="min-h-0 flex-1 divide-y overflow-y-auto border-t pb-[env(safe-area-inset-bottom)]"
+                className="min-h-0 flex-1 divide-y overflow-y-auto border-t pb-[calc(env(safe-area-inset-bottom)+12rem)] md:pb-32"
                 data-test="recurring-charges-list"
             >
                 {chargesOfTab(data.charges, tab).map((charge) => {
@@ -218,6 +219,7 @@ function PanelBody({
                             busy={busy}
                             run={run}
                             highlighted={highlighted}
+                            movable
                             className="px-6"
                         />
                     );
@@ -264,7 +266,7 @@ export function RecurringChargesPanel({
         return (
             <Drawer open={open} onOpenChange={onOpenChange}>
                 <DrawerContent
-                    className="flex max-h-[90dvh] flex-col gap-0"
+                    className="flex h-[90dvh] flex-col gap-0 data-[vaul-drawer-direction=bottom]:max-h-[90dvh]"
                     data-test="recurring-charges-panel"
                 >
                     <DrawerHeader className="px-6 text-left">
