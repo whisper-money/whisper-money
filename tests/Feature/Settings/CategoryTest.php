@@ -592,6 +592,15 @@ test('category names are unique per user', function () {
     ]);
 });
 
+test('factory categories never take a name the user already has', function () {
+    $user = User::factory()->create();
+    Category::factory()->create(['user_id' => $user->id, 'name' => 'Insurance']);
+
+    Category::factory()->count(20)->create(['user_id' => $user->id]);
+
+    expect($user->categories()->where('name', 'Insurance')->count())->toBe(1);
+});
+
 test('categories index returns the standard category field set without internal columns', function () {
     $user = User::factory()->create();
     Category::factory()->create(['user_id' => $user->id]);
