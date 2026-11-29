@@ -16,7 +16,7 @@ return new class extends Migration
         Schema::create('forecast_recurring_views', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
-            $table->uuid('space_id')->nullable()->index();
+            $table->foreignUuid('space_id')->constrained()->cascadeOnDelete();
             $table->string('charge_key', 64);
             $table->timestamp('seen_at');
 

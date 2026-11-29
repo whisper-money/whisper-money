@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRecurringChargesPanel } from './use-recurring-charges-panel';
 
-const router = vi.hoisted(() => ({ visit: vi.fn() }));
+const router = vi.hoisted(() => ({ post: vi.fn() }));
 
 vi.mock('@inertiajs/react', () => ({ router }));
 
@@ -184,7 +184,7 @@ describe('useRecurringChargesPanel', () => {
     });
 
     describe('new charges', () => {
-        beforeEach(() => router.visit.mockReset());
+        beforeEach(() => router.post.mockReset());
 
         const netflix: ForecastRecurringCharge = {
             ...spotify,
@@ -232,17 +232,16 @@ describe('useRecurringChargesPanel', () => {
         it('marks the new charges seen once, on opening, and reloads only the charges', () => {
             const view = render(<Probe data={charges([spotify, netflix])} />);
 
-            expect(router.visit).not.toHaveBeenCalled();
+            expect(router.post).not.toHaveBeenCalled();
             expect(panel().new).toBe('none');
 
             fireEvent.click(screen.getByRole('button', { name: 'Open panel' }));
 
-            expect(router.visit).toHaveBeenCalledTimes(1);
-            const [url, options] = router.visit.mock.calls[0];
+            expect(router.post).toHaveBeenCalledTimes(1);
+            const [url, data, options] = router.post.mock.calls[0];
             expect(url).toBe('/forecast/recurring-charges/views');
+            expect(data).toEqual({ keys: ['netflix'] });
             expect(options).toMatchObject({
-                method: 'post',
-                data: { keys: ['netflix'] },
                 only: ['recurringCharges'],
                 async: true,
             });
@@ -255,10 +254,10 @@ describe('useRecurringChargesPanel', () => {
             );
 
             expect(panel().new).toBe('netflix');
-            expect(router.visit).toHaveBeenCalledTimes(1);
+            expect(router.post).toHaveBeenCalledTimes(1);
         });
 
-        it('forgets the dots once it closes, and sends nothing when nothing is new', () => {
+        it('keeps the dots through the closing, captures again on the next opening, and sends nothing when nothing is new', () => {
             const view = render(<Probe data={charges([netflix])} />);
 
             fireEvent.click(screen.getByRole('button', { name: 'Open panel' }));
@@ -269,12 +268,12 @@ describe('useRecurringChargesPanel', () => {
                 screen.getByRole('button', { name: 'Close panel' }),
             );
 
-            expect(panel().new).toBe('none');
+            expect(panel().new).toBe('netflix');
 
             fireEvent.click(screen.getByRole('button', { name: 'Open panel' }));
 
             expect(panel().new).toBe('');
-            expect(router.visit).toHaveBeenCalledTimes(1);
+            expect(router.post).toHaveBeenCalledTimes(1);
         });
 
         it('waits for the charges when it opens before they come', () => {
@@ -282,12 +281,12 @@ describe('useRecurringChargesPanel', () => {
 
             fireEvent.click(screen.getByRole('button', { name: 'Open panel' }));
 
-            expect(router.visit).not.toHaveBeenCalled();
+            expect(router.post).not.toHaveBeenCalled();
 
             view.rerender(<Probe data={charges([netflix])} />);
 
             expect(panel().new).toBe('netflix');
-            expect(router.visit).toHaveBeenCalledTimes(1);
+            expect(router.post).toHaveBeenCalledTimes(1);
         });
     });
 });

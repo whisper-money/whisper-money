@@ -20,6 +20,7 @@ class ForecastRecurringViewFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
+            'space_id' => fn (array $attributes): string => User::query()->findOrFail($attributes['user_id'])->activeSpace()->id,
             'charge_key' => sha1(fake()->unique()->uuid()),
             'seen_at' => now(),
         ];

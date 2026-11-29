@@ -12,6 +12,7 @@ import {
     useCallback,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from 'react';
 
@@ -44,36 +45,43 @@ export interface RecurringChargesPanelState {
  * nor cancels the page's own visits, and a failure only leaves them new.
  */
 function sendSeen(keys: string[]): void {
-    router.visit(markSeen.url(), {
-        method: markSeen().method,
-        data: { keys },
-        only: ['recurringCharges'],
-        preserveScroll: true,
-        preserveState: true,
-        async: true,
-    });
+    router.post(
+        markSeen.url(),
+        { keys },
+        {
+            only: ['recurringCharges'],
+            preserveScroll: true,
+            preserveState: true,
+            async: true,
+        },
+    );
 }
 
 /**
  * The charges new to the user when the panel opened (or when their data
  * came, if it opened first), captured once per opening and sent as seen.
+ * They outlive the closing, so the dots stay through its exit animation;
+ * the next opening captures them again.
  */
 function useNewOnOpen(
     open: boolean,
     recurringCharges: ForecastRecurringCharges | undefined,
 ): ReadonlySet<string> | null {
     const [newKeys, setNewKeys] = useState<ReadonlySet<string> | null>(null);
+    const capturedThisOpening = useRef(false);
 
     useEffect(() => {
         if (!open) {
-            setNewKeys(null);
+            capturedThisOpening.current = false;
 
             return;
         }
 
-        if (newKeys !== null || recurringCharges === undefined) {
+        if (capturedThisOpening.current || recurringCharges === undefined) {
             return;
         }
+
+        capturedThisOpening.current = true;
 
         const keys = recurringCharges.charges
             .filter((charge) => charge.isNew)
@@ -84,7 +92,7 @@ function useNewOnOpen(
         if (keys.length > 0) {
             sendSeen(keys);
         }
-    }, [open, recurringCharges, newKeys]);
+    }, [open, recurringCharges]);
 
     return newKeys;
 }
