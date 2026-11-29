@@ -136,7 +136,7 @@ function ChargeTabs({
                 <ToggleGroupItem
                     key={value}
                     value={value}
-                    className="flex-1 cursor-pointer aria-checked:bg-primary/10"
+                    className="flex-1 cursor-pointer px-2 text-xs whitespace-nowrap aria-checked:bg-primary/10 sm:text-sm"
                     data-test={`recurring-tab-${value}`}
                 >
                     {__(':label · :count', {
