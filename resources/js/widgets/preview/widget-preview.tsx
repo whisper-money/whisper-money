@@ -239,7 +239,8 @@ export function WidgetPreview({
 /**
  * The widget's cell alone, as the dashboard's grid holds it: what the chat
  * preview frames with its caption and render_widget photographs at the
- * cell's real size.
+ * cell's real size. `onPhone` draws it as the phone dashboard does, where
+ * every widget is compact (user-widget-frame.tsx).
  */
 export function WidgetPreviewCell({
     payload,
@@ -247,12 +248,14 @@ export function WidgetPreviewCell({
     privacyMode,
     onError,
     style,
+    onPhone = false,
 }: {
     payload: WidgetPreviewPayload;
     theme: 'light' | 'dark';
     privacyMode: boolean;
     onError: (error: WidgetRuntimeError) => void;
     style: CSSProperties;
+    onPhone?: boolean;
 }) {
     const state = useWidgetComponent(payload.js, onError);
     const [failure] = payload.failures;
@@ -322,7 +325,7 @@ export function WidgetPreviewCell({
                             theme,
                             width: payload.size.width,
                             height: payload.size.height,
-                            isCompact: payload.size.width === '1/3',
+                            isCompact: onPhone || payload.size.width === '1/3',
                             privacyMode,
                             currency: payload.currency,
                             locale: payload.locale,

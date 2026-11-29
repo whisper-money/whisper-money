@@ -232,6 +232,105 @@ describe('layoutDiagnostics', () => {
         expect(kinds(cell)).toEqual([]);
     });
 
+    it('says when the content is wider than the cell, which element and why', () => {
+        const cell = makeCell(
+            '<div class="row"><p class="tile" style="min-width: 400px; white-space: nowrap">Supermercado</p></div>',
+            { width: 342, height: 256 },
+        );
+        scrollSize(cell, { scrollWidth: 400 });
+        place(cell.querySelector('.row')!, { width: 342, height: 200 });
+        place(cell.querySelector('.tile')!, { width: 400, height: 200 });
+
+        const { diagnostics } = layoutDiagnostics(cell);
+
+        expect(diagnostics.map(({ kind }) => kind)).toEqual([
+            'too_wide',
+            'too_wide',
+        ]);
+        expect(diagnostics[0].message).toContain(
+            'The content is 400px wide but the cell is 342px: the right 58px is cut off',
+        );
+        expect(diagnostics[1]).toEqual({
+            kind: 'too_wide',
+            message:
+                "Reaches 58px past the cell's right edge and is cut off. Its min-width of 400px is wider than the cell.",
+            element: 'p.tile "Supermercado"',
+        });
+    });
+
+    it('leaves what a truncated ancestor cuts to it, but not what a plain overflow-hidden cuts', () => {
+        const cell = makeCell(
+            '<span class="title" style="overflow: hidden; text-overflow: ellipsis"><span class="inner">Pago en Supermercado</span></span>' +
+                '<div class="clip" style="overflow: hidden"><p class="tile">Octubre</p></div>',
+            { width: 342, height: 256 },
+        );
+        place(cell.querySelector('.title')!, { width: 300, height: 20 });
+        place(cell.querySelector('.inner')!, { width: 500, height: 20 });
+        place(cell.querySelector('.clip')!, {
+            top: 40,
+            width: 342,
+            height: 200,
+        });
+        place(cell.querySelector('.tile')!, {
+            top: 40,
+            width: 450,
+            height: 200,
+        });
+
+        expect(
+            layoutDiagnostics(cell).diagnostics.map(({ kind, element }) => [
+                kind,
+                element,
+            ]),
+        ).toEqual([['too_wide', 'p.tile "Octubre"']]);
+    });
+
+    it('says when something scrolls sideways inside the cell', () => {
+        const cell = makeCell(
+            '<div class="strip" style="overflow-x: auto"><p>Uno</p></div>',
+        );
+        const strip = place(cell.querySelector<HTMLElement>('.strip')!, {
+            width: 400,
+            height: 200,
+        });
+        scrollSize(strip, { scrollWidth: 700, clientWidth: 400 });
+        place(cell.querySelector('p')!, { width: 700, height: 200 });
+
+        expect(layoutDiagnostics(cell).diagnostics).toEqual([
+            {
+                kind: 'too_wide',
+                message: expect.stringContaining(
+                    'Scrolls sideways: shows 400px of its 700px of content',
+                ),
+                element: 'div.strip "Uno"',
+            },
+        ]);
+    });
+
+    it('cuts nothing below a cell that grows with its content, as on a phone', () => {
+        const cell = makeCell('<p class="tall">Fila</p>', {
+            width: 342,
+            height: 256,
+        });
+        cell.style.height = '';
+        cell.style.minHeight = '256px';
+        // A stretched grid item reports its content's height; the text is
+        // laid out past where a fixed cell would end only if it overflowed.
+        scrollSize(cell, { scrollHeight: 300 });
+        place(cell.querySelector('p')!, { top: 200, width: 342, height: 100 });
+
+        expect(kinds(cell)).toEqual([]);
+    });
+
+    it('still calls a phone cell mostly empty under its minimum height', () => {
+        const cell = makeCell('<p>Hola</p>', { width: 342, height: 256 });
+        cell.style.height = '';
+        cell.style.minHeight = '256px';
+        place(cell.querySelector('p')!, { width: 100, height: 40 });
+
+        expect(kinds(cell)).toEqual(['mostly_empty']);
+    });
+
     it('ignores the tooltip recharts keeps hidden in the DOM', () => {
         const cell = makeCell(
             '<p>Hola</p><div class="recharts-tooltip-wrapper"><p>€ 42</p></div>',

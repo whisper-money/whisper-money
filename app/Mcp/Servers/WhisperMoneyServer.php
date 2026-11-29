@@ -216,7 +216,11 @@ app is kept in their books.
   (`saved` against `target`, a partial first month left out) and gives
   `last_month`: how many goals met their target of how many were judged.
 - Custom dashboards: the user can build their own dashboards from widgets you
-  write as React components (TSX), drawn with their live data. They are part of
+  write as React components (TSX), drawn with their live data. Every widget is
+  drawn on the desktop grid (1/3, 1/2 or 1/1 of a row) and on a phone (one
+  column, about 342px wide, `useWidgetEnv().isCompact` true): design for both
+  from the start, with container variants (`@sm:`, `@xl:`…), never viewport
+  ones, as the first of the SDK's `rules` says. Dashboards are part of
   the paid Standard plan; when a dashboard tool says the user is not on it, pass
   that on with the upgrade link instead of retrying. To build one: call
   `get_widget_sdk` first and follow its `rules` — the code is checked against
@@ -228,8 +232,8 @@ app is kept in their books.
   their own cards, as the SDK's `rules` say) and the TSX, and `place_widget`
   it on a dashboard (`list_dashboards`, `create_dashboard`). A refused save answers with every error, each with a
   `path` (`manifest.data.x.params.y`, `source:12:5`) and a `message`: fix them
-  all and save again. Write texts in the user's language, make it responsive
-  with container variants and right in light and dark mode, show every amount
+  all and save again. Write texts in the user's language, make it right in
+  light and dark mode, show every amount
   with the SDK's `<Amount>` (minor units, per currency) and hide figures in
   charts when `privacyMode` is on; a widget never touches the network. A widget
   that throws on the dashboard keeps that error: `get_widget` returns it as
@@ -237,11 +241,13 @@ app is kept in their books.
   revision. Clients that show MCP Apps draw a live preview of the widget under
   `create_widget`, `update_widget` and `get_widget`. Whatever the client,
   `render_widget` lets you see it yourself: it draws the widget with the user's
-  data at its desktop dashboard cell's size (or another `width`/`height`, in
-  `light` or `dark`; phones are not drawn) and answers with its `html`,
-  compacted, and `diagnostics` measured in the browser: text cut off, content
-  the cell clips, charts with no size or no series, a cell left mostly empty. Call it after every save, fix what it
-  finds with `update_widget`, and render again.
+  data in its desktop dashboard cell and on a phone (`device` `both`, the
+  default; or another `width`/`height`, in `light` or `dark`) and answers, for
+  each device, with its `html`, compacted, and `diagnostics` measured in the
+  browser: text cut off, content the cell clips or that is wider than it,
+  charts with no size or no series, a cell left mostly empty. Call it after
+  every save, review both the desktop and the phone render, fix what they
+  find with `update_widget`, and render again.
 
 Write tools (create_account, update_account, create_transaction,
 update_transaction, delete_transaction, split_transaction,

@@ -363,7 +363,7 @@
     "render_widget": {
       "annotations": { "readOnlyHint": true, "openWorldHint": false, "destructiveHint": false },
       "justifications": {
-        "read_only_justification": "Draws one of the user's own widgets in a sandboxed browser on Whisper Money's servers and returns what it looks like. It writes nothing.",
+        "read_only_justification": "Draws one of the user's own widgets in a sandboxed browser on Whisper Money's servers, as the desktop dashboard and a phone show it, and returns what it looks like. It writes nothing.",
         "open_world_justification": "Reads only a widget and the data it shows inside the authenticated user's own Whisper Money account, a closed system. The browser that draws it is blocked from the network.",
         "destructive_justification": "Read-only, so nothing can be changed or lost."
       }
