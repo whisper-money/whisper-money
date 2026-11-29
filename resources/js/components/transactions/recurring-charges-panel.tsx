@@ -152,9 +152,11 @@ function ChargeTabs({
 function PanelBody({
     recurringCharges,
     highlightedKey,
+    hasForecast,
 }: {
     recurringCharges: ForecastRecurringCharges | undefined;
     highlightedKey: string | null;
+    hasForecast: boolean;
 }) {
     const data = useLastCharges(recurringCharges);
     const locale = useLocale();
@@ -221,6 +223,7 @@ function PanelBody({
                             highlighted={highlighted}
                             movable
                             showKind={tab === 'all'}
+                            hasForecast={hasForecast}
                             className="px-6"
                         />
                     );
@@ -239,8 +242,8 @@ interface RecurringChargesPanelProps {
     highlightedKey: string | null;
     /**
      * Whether the user has the forecast: only then does dropping a charge
-     * change anything they can see beyond this list, so only then does the
-     * description say so.
+     * change anything they can see beyond this list, so only then do the
+     * description and a dropped charge's line mention it.
      */
     hasForecast: boolean;
 }
@@ -271,6 +274,7 @@ export function RecurringChargesPanel({
         <PanelBody
             recurringCharges={recurringCharges}
             highlightedKey={highlightedKey}
+            hasForecast={hasForecast}
         />
     );
 

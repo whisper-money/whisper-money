@@ -236,6 +236,26 @@ describe('RecurringChargesPanel', () => {
         );
     });
 
+    it('says how much the forecast had left of a drop only to a user who has it', () => {
+        const partly = data([
+            charge({
+                key: 'Gym',
+                drop: { id: 'drop-1', month: '2026-12', reduction: 500 },
+            }),
+        ]);
+        const { unmount } = renderPanel(partly);
+
+        expect(
+            within(rowOf('Gym')).getByText(/the forecast only had EUR 5 left/),
+        ).toBeTruthy();
+        unmount();
+
+        renderPanel(partly, null, false);
+
+        expect(rowOf('Gym').textContent).toContain('Dropped from');
+        expect(rowOf('Gym').textContent).not.toMatch(/forecast/i);
+    });
+
     it('drops a charge reloading only the charges', () => {
         renderPanel(data(charges));
 
