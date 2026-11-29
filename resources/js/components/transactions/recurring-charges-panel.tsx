@@ -1,4 +1,9 @@
 import {
+    RecurringChargeBack,
+    RecurringChargeDetail,
+    RecurringChargeHeading,
+} from '@/components/transactions/recurring-charge-detail';
+import {
     chargeDetails,
     RecurringChargeRow,
     RecurringChargesEmpty,
@@ -35,13 +40,14 @@ import {
     nextChargeLabel,
     type RecurringChargeTab,
 } from '@/lib/recurring-charges';
+import { cn } from '@/lib/utils';
 import {
     type ForecastRecurringCharge,
     type ForecastRecurringCharges,
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
 import { router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 /**
@@ -154,11 +160,14 @@ function PanelBody({
     highlightedKey,
     newKeys,
     onOpenCharge,
+    hidden,
 }: {
     recurringCharges: ForecastRecurringCharges | undefined;
     highlightedKey: string | null;
     newKeys?: ReadonlySet<string> | null;
-    onOpenCharge?: (charge: ForecastRecurringCharge) => void;
+    onOpenCharge: (charge: ForecastRecurringCharge) => void;
+    /** A charge is open in its place. */
+    hidden: boolean;
 }) {
     const data = useLastCharges(recurringCharges);
     const locale = useLocale();
@@ -166,7 +175,34 @@ function PanelBody({
     const { run, busy } = useRecurringChargeActions();
     const [tab, setTab] = useState<RecurringChargeTab>('all');
     const highlightedRow = useRef<HTMLLIElement>(null);
+    const list = useRef<HTMLUListElement>(null);
+    const scrollTop = useRef(0);
+    const opener = useRef<HTMLElement | null>(null);
     const hasData = data !== undefined;
+
+    const openCharge = (charge: ForecastRecurringCharge) => {
+        scrollTop.current = list.current?.scrollTop ?? 0;
+        opener.current =
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+        onOpenCharge(charge);
+    };
+
+    // Back from a charge: the list where it was (hiding it loses its
+    // scroll), with focus on the row that opened it.
+    useLayoutEffect(() => {
+        if (hidden) {
+            return;
+        }
+
+        if (list.current) {
+            list.current.scrollTop = scrollTop.current;
+        }
+
+        opener.current?.focus();
+        opener.current = null;
+    }, [hidden]);
 
     // A charge picked from a transaction's mark shows wherever the list was.
     useEffect(() => {
@@ -204,6 +240,7 @@ function PanelBody({
             </div>
             {/* The room of about two more rows under the last, so it can scroll clear of the bottom edge. */}
             <ul
+                ref={list}
                 className="min-h-0 flex-1 divide-y overflow-y-auto border-t pb-[calc(env(safe-area-inset-bottom)+12rem)] md:pb-32"
                 data-test="recurring-charges-list"
             >
@@ -224,7 +261,7 @@ function PanelBody({
                             run={run}
                             highlighted={highlighted}
                             showKind={tab === 'all'}
-                            onOpen={onOpenCharge}
+                            onOpen={openCharge}
                             isNew={newKeys?.has(charge.key) ?? charge.isNew}
                         />
                     );
@@ -246,15 +283,54 @@ interface RecurringChargesPanelProps {
      * open; without it, each charge's own `isNew` decides.
      */
     newKeys?: ReadonlySet<string> | null;
-    /** Opens a charge; without it, its row is not interactive. */
-    onOpenCharge?: (charge: ForecastRecurringCharge) => void;
+}
+
+/**
+ * The charge open in the panel, by key: read from the charges as they are
+ * now, so moving it to another kind shows at once, and from the row it was
+ * opened from while they reload. Closing the panel goes back to the list.
+ */
+function useOpenedCharge(
+    open: boolean,
+    recurringCharges: ForecastRecurringCharges | undefined,
+): {
+    charge: ForecastRecurringCharge | null;
+    openCharge: (charge: ForecastRecurringCharge) => void;
+    back: () => void;
+} {
+    const latest = useLastCharges(recurringCharges);
+    const [opened, setOpened] = useState<ForecastRecurringCharge | null>(null);
+
+    useEffect(() => {
+        if (!open) {
+            setOpened(null);
+        }
+    }, [open]);
+
+    return {
+        charge:
+            opened === null
+                ? null
+                : (latest?.charges.find(
+                      (charge) => charge.key === opened.key,
+                  ) ?? opened),
+        openCharge: setOpened,
+        back: () => setOpened(null),
+    };
+}
+
+/** One opened charge, with the actions that move it to another kind. */
+function ChargeDetailBody({ charge }: { charge: ForecastRecurringCharge }) {
+    const { run, busy } = useRecurringChargeActions();
+
+    return <RecurringChargeDetail charge={charge} busy={busy} run={run} />;
 }
 
 /**
  * "Recurring charges" on the Transactions page: what repeats in the user's
  * accounts and what it costs a month and a year, each charge a row that
- * opens it, with "What is it?" on the ones nobody classified yet. A side
- * sheet on desktop, a bottom drawer on the phone.
+ * opens it in place, with "What is it?" on the ones nobody classified yet.
+ * A side sheet on desktop, a bottom drawer on the phone.
  */
 export function RecurringChargesPanel({
     open,
@@ -262,20 +338,37 @@ export function RecurringChargesPanel({
     recurringCharges,
     highlightedKey,
     newKeys,
-    onOpenCharge,
 }: RecurringChargesPanelProps) {
     const isMobile = useIsMobile();
+    const { charge, openCharge, back } = useOpenedCharge(
+        open,
+        recurringCharges,
+    );
     const title = __('Recurring charges');
     const description = __(
         'The charges that repeat in your accounts. Open one to see what it has cost you month by month.',
     );
     const body = (
-        <PanelBody
-            recurringCharges={recurringCharges}
-            highlightedKey={highlightedKey}
-            newKeys={newKeys}
-            onOpenCharge={onOpenCharge}
-        />
+        <>
+            {/* Kept mounted under an open charge, so its tab and scroll stay. */}
+            <div
+                className={cn(
+                    'flex min-h-0 flex-1 flex-col',
+                    charge !== null && 'hidden',
+                )}
+            >
+                <PanelBody
+                    recurringCharges={recurringCharges}
+                    highlightedKey={highlightedKey}
+                    newKeys={newKeys}
+                    onOpenCharge={openCharge}
+                    hidden={charge !== null}
+                />
+            </div>
+            {charge !== null && (
+                <ChargeDetailBody key={charge.key} charge={charge} />
+            )}
+        </>
     );
 
     if (isMobile) {
@@ -285,12 +378,31 @@ export function RecurringChargesPanel({
                     className="flex h-[90dvh] flex-col gap-0 data-[vaul-drawer-direction=bottom]:max-h-[90dvh]"
                     data-test="recurring-charges-panel"
                 >
-                    <DrawerHeader className="px-6 text-left">
-                        <DrawerTitle className="text-xl">{title}</DrawerTitle>
-                        <DrawerDescription className="text-pretty">
-                            {description}
-                        </DrawerDescription>
-                    </DrawerHeader>
+                    {charge === null ? (
+                        <DrawerHeader className="px-6 text-left">
+                            <DrawerTitle className="text-xl">
+                                {title}
+                            </DrawerTitle>
+                            <DrawerDescription className="text-pretty">
+                                {description}
+                            </DrawerDescription>
+                        </DrawerHeader>
+                    ) : (
+                        <DrawerHeader className="gap-1 px-6 pt-1 pb-4 text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
+                            <RecurringChargeBack onBack={back} />
+                            <RecurringChargeHeading
+                                charge={charge}
+                                title={(name) => (
+                                    <DrawerTitle className="text-[19px] leading-snug font-semibold">
+                                        {name}
+                                    </DrawerTitle>
+                                )}
+                            />
+                            <DrawerDescription className="sr-only">
+                                {description}
+                            </DrawerDescription>
+                        </DrawerHeader>
+                    )}
                     {body}
                 </DrawerContent>
             </Drawer>
@@ -304,10 +416,27 @@ export function RecurringChargesPanel({
                 className="flex w-full flex-col gap-0 sm:max-w-[560px]"
                 data-test="recurring-charges-panel"
             >
-                <SheetHeader className="gap-1 px-6 pt-6 pb-4">
-                    <SheetTitle className="text-xl">{title}</SheetTitle>
-                    <SheetDescription>{description}</SheetDescription>
-                </SheetHeader>
+                {charge === null ? (
+                    <SheetHeader className="gap-1 px-6 pt-6 pb-4">
+                        <SheetTitle className="text-xl">{title}</SheetTitle>
+                        <SheetDescription>{description}</SheetDescription>
+                    </SheetHeader>
+                ) : (
+                    <SheetHeader className="gap-1 px-6 pt-3 pb-4">
+                        <RecurringChargeBack onBack={back} />
+                        <RecurringChargeHeading
+                            charge={charge}
+                            title={(name) => (
+                                <SheetTitle className="text-xl leading-snug">
+                                    {name}
+                                </SheetTitle>
+                            )}
+                        />
+                        <SheetDescription className="sr-only">
+                            {description}
+                        </SheetDescription>
+                    </SheetHeader>
+                )}
                 {body}
             </SheetContent>
         </Sheet>

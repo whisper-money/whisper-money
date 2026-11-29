@@ -3401,5 +3401,17 @@
     "Unclassified (charge)": "Non classé",
     "Classified by AI": "Classé par l’IA",
     "The charges that repeat in your accounts. Open one to see what it has cost you month by month.": "Les prélèvements qui reviennent sur vos comptes. Ouvrez-en un pour voir ce qu’il vous a coûté mois par mois.",
-    "What is :name?": "Qu’est-ce que :name ?"
+    "What is :name?": "Qu’est-ce que :name ?",
+    "What kind of charge is it?": "Quel type de paiement est-ce ?",
+    "So you know how much goes to subscriptions and how much to fixed costs.": "Pour savoir combien part en abonnements et combien en charges fixes.",
+    "Charge type": "Type de paiement",
+    "Last charge": "Dernier paiement",
+    "Last 12 months": "12 derniers mois",
+    "Spend per month": "Dépenses par mois",
+    "Transactions · :count": "Transactions · :count",
+    "No charges in the last 12 months.": "Aucun paiement ces 12 derniers mois.",
+    "No charges": "Aucun paiement",
+    "1 charge": "1 paiement",
+    ":count charges": ":count paiements",
+    "Could not load this charge.": "Impossible de charger ce paiement."
 }

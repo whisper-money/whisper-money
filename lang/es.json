@@ -4557,5 +4557,16 @@
     "Unclassified (charge)": "Sin clasificar",
     "Classified by AI": "Clasificado por IA",
     "The charges that repeat in your accounts. Open one to see what it has cost you month by month.": "Los cargos que se repiten en tus cuentas. Abre uno para ver cuánto te ha costado mes a mes.",
-    "What is :name?": "¿Qué es :name?"
+    "What is :name?": "¿Qué es :name?",
+    "What kind of charge is it?": "¿Qué tipo de cargo es?",
+    "So you know how much goes to subscriptions and how much to fixed costs.": "Así sabrás cuánto se te va en suscripciones y cuánto en gastos fijos.",
+    "Charge type": "Tipo de cargo",
+    "Last charge": "Último cargo",
+    "Spend per month": "Gasto por mes",
+    "Transactions · :count": "Transacciones · :count",
+    "No charges in the last 12 months.": "Sin cargos en los últimos 12 meses.",
+    "No charges": "Sin cargos",
+    "1 charge": "1 cargo",
+    ":count charges": ":count cargos",
+    "Could not load this charge.": "No se ha podido cargar este cargo."
 }

@@ -457,3 +457,42 @@ export interface ForecastRecurringCharges {
      */
     unreviewedCount: number;
 }
+
+/** One calendar month of a charge's history: what it took, and how many times. */
+export interface RecurringChargeMonth {
+    /** `YYYY-MM`. */
+    month: string;
+    /** Positive, in minor units; 0 for a month it took nothing. */
+    amount: number;
+    count: number;
+}
+
+/** One of the transactions a charge was detected from. */
+export interface RecurringChargeTransaction {
+    id: string;
+    /** `YYYY-MM-DD`. */
+    date: string;
+    description: string;
+    accountName: string | null;
+    categoryName: string | null;
+    /** Signed, in minor units. */
+    amount: number;
+    currencyCode: string;
+}
+
+/**
+ * One charge opened from the "Recurring charges" panel, as
+ * App\Services\Forecast\RecurringChargeHistory builds it: the last 12
+ * months, the current one included.
+ */
+export interface RecurringChargeHistory {
+    /** Oldest first, always 12. */
+    months: RecurringChargeMonth[];
+    /** Newest first. */
+    transactions: RecurringChargeTransaction[];
+    /** Positive; null when it took nothing in the window. */
+    lastCharge: number | null;
+    total: number;
+    /** Over the months since it first shows up in the window. */
+    average: number;
+}
