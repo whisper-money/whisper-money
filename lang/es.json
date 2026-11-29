@@ -4548,5 +4548,20 @@
     ":count with a warning": ":count con aviso",
     "Projection only": "Solo proyección",
     "Alert": "Aviso",
-    "Choose which accounts go into the forecast": "Elegir qué cuentas entran en la previsión"
+    "Choose which accounts go into the forecast": "Elegir qué cuentas entran en la previsión",
+    "Recurring charges": "Cargos recurrentes",
+    "Per month": "Al mes",
+    "Per year": "Al año",
+    ":label · :count": ":label · :count",
+    "All (charges)": "Todos",
+    "Fixed (charges)": "Fijos",
+    "Charges to show": "Cargos que mostrar",
+    "expected on :date": "esperado el :date",
+    "next on :date": "próximo el :date",
+    "Recurring charge · :frequency": "Cargo recurrente · :frequency",
+    ":heading, :cost. See it in Recurring": ":heading, :cost. Verlo en Recurrentes",
+    "Click to see it in Recurring": "Clic para verlo en Recurrentes",
+    "Recurring (charges)": "Recurrentes",
+    "Recurring, :count to review": "Recurrentes, :count por revisar",
+    "The change could not be saved.": "No se ha podido guardar el cambio."
 }

@@ -261,4 +261,28 @@ describe('TransactionListRow', () => {
 
         expect(row()).toHaveTextContent('MercadonaCompra-€42.50');
     });
+
+    it('draws a mark right after the description, its clicks its own', () => {
+        const onMark = vi.fn();
+        const { onOpen } = renderRow({
+            mark: (
+                <button
+                    type="button"
+                    aria-label="Recurring mark"
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        onMark();
+                    }}
+                />
+            ),
+        });
+
+        const mark = screen.getByRole('button', { name: 'Recurring mark' });
+
+        expect(mark.previousElementSibling).toHaveTextContent('Mercadona');
+
+        fireEvent.click(mark);
+        expect(onMark).toHaveBeenCalledOnce();
+        expect(onOpen).not.toHaveBeenCalled();
+    });
 });

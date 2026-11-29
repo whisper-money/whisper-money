@@ -1,5 +1,6 @@
 import { PageHeader } from '@/components/page-header';
 import { AiConsentBanner } from '@/components/transactions/ai-consent-banner';
+import { RecurringChargesPanel } from '@/components/transactions/recurring-charges-panel';
 import { TransactionTable } from '@/components/transactions/transaction-table';
 import { useAiCategorizationConsent } from '@/hooks/use-ai-categorization-consent';
 import { useLocale } from '@/hooks/use-locale';
@@ -9,12 +10,13 @@ import {
     type AppliedFilters,
 } from '@/hooks/use-server-transaction-source';
 import { __ } from '@/utils/i18n';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { index as transactionsIndex } from '@/actions/App/Http/Controllers/TransactionController';
 import { TransactionFilterSummary } from '@/components/transactions/transaction-filter-summary';
 import { TransactionsHeaderActions } from '@/components/transactions/transactions-header-actions';
+import { useRecurringChargesPanel } from '@/hooks/use-recurring-charges-panel';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { type CursorPaginatedResponse } from '@/lib/cursor-pagination';
 import { isNewSince } from '@/lib/new-transactions';
@@ -22,7 +24,7 @@ import { type ServerDayTotal } from '@/lib/transaction-day-groups';
 import { describeActiveFilters } from '@/lib/transaction-filter-chips';
 import { facetChips } from '@/lib/transaction-filter-facets';
 import { hasActiveFilters } from '@/lib/transaction-filter-serialization';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type SharedData } from '@/types';
 import {
     filterTransactionalAccounts,
     type Account,
@@ -30,6 +32,7 @@ import {
 } from '@/types/account';
 import { type AutomationRule } from '@/types/automation-rule';
 import { type Category } from '@/types/category';
+import { type ForecastRecurringCharges } from '@/types/forecast';
 import { type Label } from '@/types/label';
 import {
     type TransactionFilterSummary as FilterSummary,
@@ -75,6 +78,11 @@ interface Props {
     hasAiConsent: boolean;
     aiConsentPromptDismissed: boolean;
     lastVisitAt: string | null;
+    /**
+     * Deferred, and only sent with `features.recurringInTransactions` on:
+     * the charges the "Recurring charges" panel lists and the rows it marks.
+     */
+    recurringCharges?: ForecastRecurringCharges;
 }
 
 export default function Transactions({
@@ -90,9 +98,16 @@ export default function Transactions({
     hasAiConsent,
     aiConsentPromptDismissed,
     lastVisitAt,
+    recurringCharges,
 }: Props) {
     const locale = useLocale();
     const isMobile = useIsMobile();
+    const { features } = usePage<SharedData>().props;
+    const showsRecurring = features.recurringInTransactions === true;
+    const recurring = useRecurringChargesPanel(
+        recurringCharges,
+        showsRecurring,
+    );
     const source = useServerTransactionSource({
         transactions: serverTransactions,
         dayTotals: initialDayTotals,
@@ -154,6 +169,7 @@ export default function Transactions({
                         enableSavedFilters
                         categorizingIds={ai.categorizingIds}
                         isNewRow={isNewRow}
+                        markOf={recurring.markOf}
                         rowCellClassName="pt-2.5 pb-2"
                         confirmBulkByTyping
                         announceBulkOutcome
@@ -177,6 +193,7 @@ export default function Transactions({
                                             labels,
                                         )}
                                         compact={isMobile}
+                                        recurring={recurring.headerButton}
                                     />
                                 }
                             />
@@ -215,6 +232,15 @@ export default function Transactions({
                     />
                 </div>
             </div>
+
+            {showsRecurring && (
+                <RecurringChargesPanel
+                    open={recurring.open}
+                    onOpenChange={recurring.onOpenChange}
+                    recurringCharges={recurringCharges}
+                    highlightedKey={recurring.highlightedKey}
+                />
+            )}
         </AppSidebarLayout>
     );
 }

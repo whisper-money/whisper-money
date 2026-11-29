@@ -12,5 +12,8 @@
     "Amount (cashflow)": "Amount",
     "Add yearly payment": "Add",
     "Other payment": "Other",
-    "Yearly income": "Income"
+    "Yearly income": "Income",
+    "All (charges)": "All",
+    "Fixed (charges)": "Fixed",
+    "Recurring (charges)": "Recurring"
 }

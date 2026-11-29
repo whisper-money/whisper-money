@@ -58,6 +58,11 @@ export interface TransactionListRowOptions {
     displayRow?: DisplayRow;
     /** A short tag after a row's description, or nothing. */
     badgeOf?: (transaction: ServerTransaction) => string | null | undefined;
+    /**
+     * Something to click right after a row's description (an icon button),
+     * or nothing.
+     */
+    markOf?: (transaction: ServerTransaction) => React.ReactNode;
 }
 
 interface ResponsiveTransactionTableProps {
@@ -343,6 +348,7 @@ function TransactionListRowItem({
                     onOpen={() => rowActions.onEdit(transaction)}
                     onUnsplit={() => rowActions.onUnsplit(transaction)}
                     badge={listRow.badgeOf?.(transaction) ?? undefined}
+                    mark={listRow.markOf?.(transaction)}
                     isCategorizing={listRow.categorizingIds?.has(
                         transaction.id,
                     )}

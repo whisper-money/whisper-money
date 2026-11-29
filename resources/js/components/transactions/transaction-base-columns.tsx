@@ -10,6 +10,7 @@ import {
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { resolveTransactionLabels } from '@/lib/transaction-labels';
 import { isSplitPart } from '@/lib/transaction-splits';
+import { cn } from '@/lib/utils';
 import { type CreditCardPayment } from '@/types/account';
 import { type Category } from '@/types/category';
 import { type Label } from '@/types/label';
@@ -93,6 +94,11 @@ export interface DescriptionColumnOptions {
     onUnsplit?: (transaction: ServerTransaction) => void;
     /** A short tag after a row's description, or nothing. */
     badgeOf?: (transaction: ServerTransaction) => string | null | undefined;
+    /**
+     * Something to click right after a row's description (an icon button),
+     * or nothing.
+     */
+    markOf?: (transaction: ServerTransaction) => ReactNode;
     displayRow?: DisplayRow;
 }
 
@@ -103,6 +109,7 @@ export function descriptionColumn({
     statementPayments,
     onUnsplit,
     badgeOf,
+    markOf,
     displayRow = asHeld,
 }: DescriptionColumnOptions): TransactionColumn {
     return {
@@ -130,6 +137,7 @@ export function descriptionColumn({
             const hasNotes = !!transaction.notes;
             const statementPayment = statementPayments?.get(transaction.id);
             const badge = badgeOf?.(row.original);
+            const mark = markOf?.(row.original);
 
             return (
                 // The split mark sits in its own gutter, so everything
@@ -145,10 +153,21 @@ export function descriptionColumn({
                     )}
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <div className="flex flex-row justify-between gap-1">
-                            <div className="flex-grow truncate">
+                            <div
+                                className={cn(
+                                    'flex-grow',
+                                    mark
+                                        ? 'flex min-w-0 items-center gap-1'
+                                        : 'truncate',
+                                )}
+                            >
                                 <TransactionDescription
                                     text={transaction.description}
+                                    className={
+                                        mark ? 'min-w-0 truncate' : undefined
+                                    }
                                 />
+                                {mark}
                             </div>
                             {badge && <TransactionBadge text={badge} />}
                             {showLabels && hasLabels && (

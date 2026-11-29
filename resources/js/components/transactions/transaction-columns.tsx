@@ -27,6 +27,7 @@ import {
 import { type Category } from '@/types/category';
 import { type Label } from '@/types/label';
 import { type ServerTransaction } from '@/types/transaction';
+import { type ReactNode } from 'react';
 
 interface CreateColumnsOptions {
     categories: Category[];
@@ -59,6 +60,11 @@ interface CreateColumnsOptions {
     displayRow?: DisplayRow;
     /** A short tag after a row's description, or nothing. */
     badgeOf?: (transaction: ServerTransaction) => string | null | undefined;
+    /**
+     * Something to click right after a row's description (an icon button),
+     * or nothing.
+     */
+    markOf?: (transaction: ServerTransaction) => ReactNode;
 }
 
 export function createTransactionColumns({
@@ -80,6 +86,7 @@ export function createTransactionColumns({
     statementPayments,
     displayRow,
     badgeOf,
+    markOf,
 }: CreateColumnsOptions): ColumnDef<ServerTransaction>[] {
     return [
         {
@@ -132,6 +139,7 @@ export function createTransactionColumns({
             onUnsplit,
             displayRow,
             badgeOf,
+            markOf,
         }),
         {
             accessorKey: 'creditor_name',
