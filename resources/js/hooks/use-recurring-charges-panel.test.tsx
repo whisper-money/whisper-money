@@ -1,8 +1,15 @@
-import { type ForecastRecurringCharge } from '@/types/forecast';
+import {
+    type ForecastRecurringCharge,
+    type ForecastRecurringCharges,
+} from '@/types/forecast';
 import { type ServerTransaction } from '@/types/transaction';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRecurringChargesPanel } from './use-recurring-charges-panel';
+
+const router = vi.hoisted(() => ({ post: vi.fn() }));
+
+vi.mock('@inertiajs/react', () => ({ router }));
 
 vi.mock('@/hooks/use-locale', () => ({ useLocale: () => 'en' }));
 
@@ -28,6 +35,7 @@ const spotify: ForecastRecurringCharge = {
     transactionIds: ['tx-1', 'tx-2'],
     kind: 'subscription',
     kindSource: 'user',
+    isNew: false,
 };
 
 function transaction(id: string): ServerTransaction {
@@ -173,5 +181,112 @@ describe('useRecurringChargesPanel', () => {
         renderMarks(['tx-1']);
 
         expect(panel().headerCount).toBe('1');
+    });
+
+    describe('new charges', () => {
+        beforeEach(() => router.post.mockReset());
+
+        const netflix: ForecastRecurringCharge = {
+            ...spotify,
+            key: 'netflix',
+            name: 'Netflix',
+            isNew: true,
+        };
+
+        function charges(
+            list: ForecastRecurringCharge[],
+        ): ForecastRecurringCharges {
+            return { charges: list, totals: [], unreviewedCount: 0 };
+        }
+
+        function Probe({
+            data,
+        }: {
+            data: ForecastRecurringCharges | undefined;
+        }) {
+            const panel = useRecurringChargesPanel(data, true);
+
+            return (
+                <>
+                    <div
+                        data-testid="panel"
+                        data-new={
+                            panel.newKeys === null
+                                ? 'none'
+                                : [...panel.newKeys].join(',')
+                        }
+                    />
+                    <button type="button" onClick={panel.headerButton?.onOpen}>
+                        Open panel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => panel.onOpenChange(false)}
+                    >
+                        Close panel
+                    </button>
+                </>
+            );
+        }
+
+        it('marks the new charges seen once, on opening, and reloads only the charges', () => {
+            const view = render(<Probe data={charges([spotify, netflix])} />);
+
+            expect(router.post).not.toHaveBeenCalled();
+            expect(panel().new).toBe('none');
+
+            fireEvent.click(screen.getByRole('button', { name: 'Open panel' }));
+
+            expect(router.post).toHaveBeenCalledTimes(1);
+            const [url, data, options] = router.post.mock.calls[0];
+            expect(url).toBe('/forecast/recurring-charges/views');
+            expect(data).toEqual({ keys: ['netflix'] });
+            expect(options).toMatchObject({
+                only: ['recurringCharges'],
+                async: true,
+            });
+
+            // The reload says they are seen now: the dots stay while it is open.
+            view.rerender(
+                <Probe
+                    data={charges([spotify, { ...netflix, isNew: false }])}
+                />,
+            );
+
+            expect(panel().new).toBe('netflix');
+            expect(router.post).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps the dots through the closing, captures again on the next opening, and sends nothing when nothing is new', () => {
+            const view = render(<Probe data={charges([netflix])} />);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Open panel' }));
+            view.rerender(
+                <Probe data={charges([{ ...netflix, isNew: false }])} />,
+            );
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Close panel' }),
+            );
+
+            expect(panel().new).toBe('netflix');
+
+            fireEvent.click(screen.getByRole('button', { name: 'Open panel' }));
+
+            expect(panel().new).toBe('');
+            expect(router.post).toHaveBeenCalledTimes(1);
+        });
+
+        it('waits for the charges when it opens before they come', () => {
+            const view = render(<Probe data={undefined} />);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Open panel' }));
+
+            expect(router.post).not.toHaveBeenCalled();
+
+            view.rerender(<Probe data={charges([netflix])} />);
+
+            expect(panel().new).toBe('netflix');
+            expect(router.post).toHaveBeenCalledTimes(1);
+        });
     });
 });

@@ -28,6 +28,7 @@ use App\Http\Controllers\Forecast\ForecastEstimateController;
 use App\Http\Controllers\Forecast\ForecastItemController;
 use App\Http\Controllers\Forecast\ForecastItemDriftController;
 use App\Http\Controllers\Forecast\ForecastRecurringKindController;
+use App\Http\Controllers\Forecast\ForecastRecurringViewController;
 use App\Http\Controllers\Forecast\ForecastReviewController;
 use App\Http\Controllers\Forecast\ForecastSpikeController;
 use App\Http\Controllers\Forecast\ForecastStartOverController;
@@ -370,6 +371,11 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
     Route::put('forecast/recurring-charges/kinds', [ForecastRecurringKindController::class, 'update'])
         ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
         ->name('forecast.recurring-charges.kinds.update');
+
+    // Opening the Transactions page's panel: the charges it shows are seen.
+    Route::post('forecast/recurring-charges/views', [ForecastRecurringViewController::class, 'store'])
+        ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
+        ->name('forecast.recurring-charges.views.store');
 
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.list');
     Route::patch('accounts/reorder', [AccountController::class, 'reorder'])->name('accounts.reorder');

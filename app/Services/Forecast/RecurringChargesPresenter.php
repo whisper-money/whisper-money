@@ -4,6 +4,7 @@ namespace App\Services\Forecast;
 
 use App\Models\Account;
 use App\Models\ForecastRecurringKind;
+use App\Models\ForecastRecurringView;
 use App\Models\User;
 use App\Services\Forecast\Data\RecurringCharge;
 
@@ -11,8 +12,10 @@ use App\Services\Forecast\Data\RecurringCharge;
  * The Transactions page's "Recurring charges" panel of one space: each
  * recurring charge (see RecurringCharges) with its account, and what they
  * all cost a month and a year, per currency. The transactions each charge
- * was detected from mark its rows, and `unreviewedCount` (the charges not
- * classified yet) is what its header button counts.
+ * was detected from mark its rows, and `unreviewedCount` is what its header
+ * button counts: the charges not classified yet or new to the user, each
+ * once. A charge is new (`isNew`) until the user opens the panel with it in
+ * it (see ForecastRecurringViewController).
  *
  * A charge's `kind` (`subscription` or `fixed`) is the one the user moved it
  * to (see ForecastRecurringKindController) or, for Pro users with AI
@@ -32,19 +35,20 @@ class RecurringChargesPresenter
         $charges = $this->charges->for($user, $spaceId);
         $accounts = Account::query()->whereKey(array_unique(array_map(fn (RecurringCharge $charge): string => $charge->accountId, $charges)))->pluck('name', 'id');
         $kinds = ForecastRecurringKind::query()->where('user_id', $user->id)->forSpace($spaceId)->get()->keyBy('charge_key');
-        $presented = array_map(fn (RecurringCharge $charge): array => $this->chargeOf($charge, $accounts->get($charge->accountId), $kinds->get($charge->key)), $charges);
+        $seen = $this->seenKeys($user, $spaceId, $charges);
+        $presented = array_map(fn (RecurringCharge $charge): array => $this->chargeOf($charge, $accounts->get($charge->accountId), $kinds->get($charge->key), ! isset($seen[$charge->key])), $charges);
 
         return [
             'charges' => $presented,
             'totals' => $this->totals($charges),
-            'unreviewedCount' => count(array_filter($presented, fn (array $charge): bool => $charge['kind'] === null)),
+            'unreviewedCount' => count(array_filter($presented, fn (array $charge): bool => $charge['kind'] === null || $charge['isNew'])),
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function chargeOf(RecurringCharge $charge, ?string $accountName, ?ForecastRecurringKind $kind): array
+    private function chargeOf(RecurringCharge $charge, ?string $accountName, ?ForecastRecurringKind $kind, bool $isNew): array
     {
         return [
             'key' => $charge->key,
@@ -61,7 +65,29 @@ class RecurringChargesPresenter
             'transactionIds' => $charge->transactionIds,
             'kind' => $kind?->kind?->value,
             'kindSource' => $kind?->source->value,
+            'isNew' => $isNew,
         ];
+    }
+
+    /**
+     * The keys of `$charges` the user has seen in the space, as array keys.
+     *
+     * @param  list<RecurringCharge>  $charges
+     * @return array<string, int>
+     */
+    private function seenKeys(User $user, string $spaceId, array $charges): array
+    {
+        if ($charges === []) {
+            return [];
+        }
+
+        return ForecastRecurringView::query()
+            ->where('user_id', $user->id)
+            ->forSpace($spaceId)
+            ->whereIn('charge_key', array_map(fn (RecurringCharge $charge): string => $charge->key, $charges))
+            ->pluck('charge_key')
+            ->flip()
+            ->all();
     }
 
     /**

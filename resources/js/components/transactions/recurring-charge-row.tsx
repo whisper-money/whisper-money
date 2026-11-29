@@ -182,6 +182,8 @@ interface RecurringChargeRowProps extends Omit<
     showKind?: boolean;
     /** Opens the charge; without it, the row is not interactive. */
     onOpen?: (charge: ForecastRecurringCharge) => void;
+    /** New to the user when the panel opened: a dot before its name. */
+    isNew?: boolean;
 }
 
 /** "What is it?": the pills that classify a charge nobody classified yet. */
@@ -230,16 +232,29 @@ function ChargeSummary({
     charge,
     details,
     showKind,
+    isNew,
 }: {
     charge: ForecastRecurringCharge;
     details: string;
     showKind: boolean;
+    isNew: boolean;
 }) {
     return (
         <>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-[15px] font-medium">
-                    {charge.name}
+                <span className="flex min-w-0 items-center gap-2">
+                    {isNew && (
+                        <span
+                            role="img"
+                            aria-label={__('New')}
+                            title={__('New')}
+                            className="size-2 shrink-0 rounded-full bg-foreground"
+                            data-test="recurring-charge-new"
+                        />
+                    )}
+                    <span className="truncate text-[15px] font-medium">
+                        {charge.name}
+                    </span>
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
                     <ChargeKind charge={charge} withLabel={showKind} />
@@ -268,13 +283,19 @@ export function RecurringChargeRow({
     highlighted = false,
     showKind = false,
     onOpen,
+    isNew = false,
     className,
     ...props
 }: RecurringChargeRowProps) {
     const lineClassName =
         'flex min-h-11 w-full min-w-0 items-center gap-3 px-6 py-3 text-left';
     const summary = (
-        <ChargeSummary charge={charge} details={details} showKind={showKind} />
+        <ChargeSummary
+            charge={charge}
+            details={details}
+            showKind={showKind}
+            isNew={isNew}
+        />
     );
 
     return (
