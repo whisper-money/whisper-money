@@ -109,3 +109,17 @@ it('shows every guest the custom dashboards block right after the starred-by str
         ->assertScript("document.querySelector('main').children[2].getAttribute('aria-labelledby')", 'custom-dashboards-heading')
         ->assertNoJavascriptErrors();
 });
+
+it('mentions Trade Republic, MyInvestor and Indexa Capital in the import card', function () {
+    visit('/?lang=en')
+        ->assertSee('Also Trade Republic, MyInvestor and Indexa Capital')
+        ->assertPresent('img[src="/images/banks/logos/myinvestor.png"]')
+        ->assertPresent('img[src="/images/banks/logos/indexa-capital.jpg"]')
+        ->assertNoJavascriptErrors();
+});
+
+it('mentions the brokers in Spanish', function () {
+    visit('/?lang=es')
+        ->assertSee('También Trade Republic, MyInvestor e Indexa Capital')
+        ->assertNoJavascriptErrors();
+});

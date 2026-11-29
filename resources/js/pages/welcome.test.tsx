@@ -158,3 +158,18 @@ describe('landing free plan card', () => {
         ).toHaveClass('opacity-40');
     });
 });
+
+describe('landing import card', () => {
+    it('mentions Trade Republic, MyInvestor and Indexa Capital', () => {
+        renderWithTier('standard');
+
+        const card = screen.getByRole('heading', {
+            level: 3,
+            name: 'Import in Seconds',
+        }).parentElement?.parentElement as HTMLElement;
+
+        expect(within(card).getByTestId('broker-logos-line')).toHaveTextContent(
+            'Also Trade Republic, MyInvestor and Indexa Capital',
+        );
+    });
+});
