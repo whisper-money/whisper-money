@@ -41,7 +41,10 @@ function charge(
         monthly: 1599,
         yearly: 19188,
         lastChargedOn: '2026-11-05',
+        nextChargeOn: '2026-12-05',
+        transactionIds: [],
         canDrop: true,
+        kind: 'subscription',
         drop: null,
         kept: false,
         ...overrides,
@@ -50,9 +53,9 @@ function charge(
 
 function data(
     charges: ForecastRecurringCharge[],
-    totals = [{ currencyCode: 'EUR', monthly: 16099 }],
+    totals = [{ currencyCode: 'EUR', monthly: 16099, yearly: 193188 }],
 ): ForecastRecurringCharges {
-    return { charges, totals };
+    return { charges, totals, unreviewedCount: charges.length };
 }
 
 /** The last request sent: its url, method and data. */
@@ -118,8 +121,8 @@ describe('ForecastRecurringCard', () => {
                 recurringCharges={data(
                     [charge({ key: 'netflix' })],
                     [
-                        { currencyCode: 'EUR', monthly: 16099 },
-                        { currencyCode: 'USD', monthly: 1000 },
+                        { currencyCode: 'EUR', monthly: 16099, yearly: 193188 },
+                        { currencyCode: 'USD', monthly: 1000, yearly: 12000 },
                     ],
                 )}
             />,

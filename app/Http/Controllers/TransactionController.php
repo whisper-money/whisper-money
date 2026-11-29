@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CategorySource;
+use App\Features\Forecast;
+use App\Features\RecurringChargesInTransactions;
 use App\Http\Requests\BulkUpdateTransactionsRequest;
 use App\Http\Requests\IndexTransactionRequest;
 use App\Http\Requests\StoreTransactionRequest;
@@ -17,6 +19,7 @@ use App\Models\Label;
 use App\Models\Transaction;
 use App\Services\Ai\CategoryOverrideHandler;
 use App\Services\Banking\BalanceSyncService;
+use App\Services\Forecast\RecurringChargesPresenter;
 use App\Services\ManualBalanceAdjuster;
 use App\Services\TransactionDayTotals;
 use App\Services\TransactionFilterSummary;
@@ -26,12 +29,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Pennant\Feature;
 
 class TransactionController extends Controller
 {
     use AuthorizesRequests;
 
-    public function index(IndexTransactionRequest $request, TransactionDayTotals $dayTotals, TransactionFilterSummary $filterSummary): Response
+    public function index(IndexTransactionRequest $request, TransactionDayTotals $dayTotals, TransactionFilterSummary $filterSummary, RecurringChargesPresenter $recurring): Response
     {
         $user = $request->user();
         $validated = $request->validated();
@@ -126,6 +130,11 @@ class TransactionController extends Controller
             'hasAiConsent' => $user->hasActiveAiConsent(),
             'aiConsentPromptDismissed' => $user->hasDismissedAiConsentPrompt(),
             'lastVisitAt' => $lastVisitAt?->toISOString(),
+            // The "Recurring charges" panel, after the rows: it runs the
+            // forecast's recurring detector live. Absent with either flag off.
+            ...(Feature::for($user)->allAreActive([Forecast::class, RecurringChargesInTransactions::class])
+                ? ['recurringCharges' => Inertia::defer(fn (): array => $recurring->present($user, $user->activeSpace()->id), 'recurring-charges')]
+                : []),
         ]);
     }
 

@@ -427,8 +427,20 @@ export interface ForecastRecurringCharge {
     yearly: number;
     /** `YYYY-MM-DD`. */
     lastChargedOn: string;
+    /**
+     * `YYYY-MM-DD`: when the next charge is due, one period after the one
+     * `lastChargedOn` paid. Already past when the charge is late or stopped.
+     */
+    nextChargeOn: string;
+    /** The transactions it was detected from, oldest first. */
+    transactionIds: string[];
     /** False when its category is not spend the forecast counts. */
     canDrop: boolean;
+    /**
+     * `subscription` when it can be dropped (no category or an expense one),
+     * `fixed` otherwise: it follows `canDrop`.
+     */
+    kind: 'subscription' | 'fixed';
     /**
      * Set once the user is dropping it: from which `YYYY-MM` month, and how
      * much that took off the forecast a month (less than `monthly` when its
@@ -441,6 +453,8 @@ export interface ForecastRecurringCharge {
 export interface ForecastRecurringCharges {
     /** The most expensive a month first. */
     charges: ForecastRecurringCharge[];
-    /** What they all cost a month, per currency. */
-    totals: { currencyCode: string; monthly: number }[];
+    /** What they all cost a month and a year, per currency. */
+    totals: { currencyCode: string; monthly: number; yearly: number }[];
+    /** The charges neither kept nor dropped yet. */
+    unreviewedCount: number;
 }
