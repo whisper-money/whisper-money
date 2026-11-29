@@ -95,7 +95,7 @@ export function chargeDetails(
         .join(' · ');
 }
 
-const kindLabels = {
+export const kindLabels = {
     subscription: {
         icon: CalendarSync,
         label: () => __('Subscription (charge)'),
@@ -108,10 +108,10 @@ const kindLabels = {
 } as const;
 
 /** The AI's mark on a charge it classified, as on an AI-guessed category. */
-function ClassifiedByAi() {
+export function ClassifiedByAi({ className }: { className?: string }) {
     return (
         <span
-            className="mr-1 inline-flex align-[-0.125em]"
+            className={cn('mr-1 inline-flex align-[-0.125em]', className)}
             role="img"
             aria-label={__('Classified by AI')}
             title={__('Classified by AI')}

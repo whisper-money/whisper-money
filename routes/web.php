@@ -27,6 +27,7 @@ use App\Http\Controllers\Forecast\ForecastAccountSettingController;
 use App\Http\Controllers\Forecast\ForecastEstimateController;
 use App\Http\Controllers\Forecast\ForecastItemController;
 use App\Http\Controllers\Forecast\ForecastItemDriftController;
+use App\Http\Controllers\Forecast\ForecastRecurringChargeController;
 use App\Http\Controllers\Forecast\ForecastRecurringKindController;
 use App\Http\Controllers\Forecast\ForecastRecurringViewController;
 use App\Http\Controllers\Forecast\ForecastReviewController;
@@ -371,6 +372,11 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
     Route::put('forecast/recurring-charges/kinds', [ForecastRecurringKindController::class, 'update'])
         ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
         ->name('forecast.recurring-charges.kinds.update');
+    // One charge's last 12 months, loaded when the panel opens it.
+    Route::get('forecast/recurring-charges/{key}', [ForecastRecurringChargeController::class, 'show'])
+        ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
+        ->where('key', '[0-9a-f]{40}')
+        ->name('forecast.recurring-charges.show');
 
     // Opening the Transactions page's panel: the charges it shows are seen.
     Route::post('forecast/recurring-charges/views', [ForecastRecurringViewController::class, 'store'])

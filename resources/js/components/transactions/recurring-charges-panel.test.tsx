@@ -2,8 +2,16 @@ import { recurringCharge } from '@/lib/forecast/recurring-charge-fixtures';
 import {
     type ForecastRecurringCharge,
     type ForecastRecurringCharges,
+    type RecurringChargeHistory,
 } from '@/types/forecast';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecurringChargesPanel } from './recurring-charges-panel';
 
@@ -87,16 +95,76 @@ function tab(value: string): HTMLElement {
 function renderPanel(
     recurringCharges: ForecastRecurringCharges | undefined,
     highlightedKey: string | null = null,
-    onOpenCharge?: (charge: ForecastRecurringCharge) => void,
+    open = true,
 ) {
     return render(
         <RecurringChargesPanel
-            open
+            open={open}
             onOpenChange={() => {}}
             recurringCharges={recurringCharges}
             highlightedKey={highlightedKey}
-            onOpenCharge={onOpenCharge}
         />,
+    );
+}
+
+/** Gym's last 12 months: nothing until September, then €45 a month. */
+const gymHistory: RecurringChargeHistory = {
+    months: [
+        '2025-12',
+        '2026-01',
+        '2026-02',
+        '2026-03',
+        '2026-04',
+        '2026-05',
+        '2026-06',
+        '2026-07',
+        '2026-08',
+        '2026-09',
+        '2026-10',
+        '2026-11',
+    ].map((month) => ({
+        month,
+        amount: month >= '2026-09' ? 4500 : 0,
+        count: month >= '2026-09' ? 1 : 0,
+    })),
+    transactions: ['2026-11-02', '2026-10-02', '2026-09-02'].map((date) => ({
+        id: `gym-${date}`,
+        date,
+        description: 'GYM BASIC FIT',
+        accountName: 'Checking',
+        categoryName: 'Leisure',
+        amount: -4500,
+        currencyCode: 'EUR',
+    })),
+    lastCharge: 4500,
+    total: 13500,
+    average: 4500,
+};
+
+function answerHistory(history: RecurringChargeHistory | null) {
+    const fetchMock = vi.fn(() =>
+        Promise.resolve(
+            history === null
+                ? new Response('', { status: 500 })
+                : new Response(JSON.stringify(history), { status: 200 }),
+        ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    return fetchMock;
+}
+
+function detail(): HTMLElement | null {
+    return document.querySelector<HTMLElement>(
+        '[data-test="recurring-charge-detail"]',
+    );
+}
+
+function openRow(name: string) {
+    fireEvent.click(
+        within(rowOf(name)).getByRole('button', {
+            name: new RegExp(`^${name}`),
+        }),
     );
 }
 
@@ -110,6 +178,8 @@ const charges = [
 
 beforeEach(() => {
     router.visit.mockReset();
+    vi.mocked(toast.error).mockReset();
+    vi.unstubAllGlobals();
     mobile.value = false;
 });
 
@@ -239,12 +309,10 @@ describe('RecurringChargesPanel', () => {
         }
     });
 
-    it('opens a charge from its row, its pills apart from it', () => {
-        const onOpenCharge = vi.fn();
+    it("classifies from a row's pills without opening the charge", () => {
+        answerHistory(gymHistory);
         renderPanel(
             data([charge({ key: 'Gym', kind: null, kindSource: null })]),
-            null,
-            onOpenCharge,
         );
 
         const open = within(rowOf('Gym')).getByRole('button', {
@@ -254,23 +322,181 @@ describe('RecurringChargesPanel', () => {
         expect(
             within(open).queryByRole('button', { name: 'Fixed (charge)' }),
         ).toBe(null);
-        fireEvent.click(open);
-        expect(onOpenCharge).toHaveBeenCalledWith(
-            expect.objectContaining({ key: 'Gym' }),
-        );
-
         fireEvent.click(
             within(rowOf('Gym')).getByRole('button', {
                 name: 'Fixed (charge)',
             }),
         );
-        expect(onOpenCharge).toHaveBeenCalledTimes(1);
+        expect(detail()).toBe(null);
     });
 
-    it('draws rows that open nothing as plain rows', () => {
-        renderPanel(data([charge({ key: 'Spotify' })]));
+    it('opens a charge in place of the list, and goes back to it', async () => {
+        const fetchMock = answerHistory(gymHistory);
+        renderPanel(data(charges));
 
-        expect(within(rowOf('Spotify')).queryByRole('button')).toBe(null);
+        fireEvent.click(tab('subscription'));
+        const opener = within(rowOf('Gym')).getByRole('button', {
+            name: /^Gym/,
+        });
+        opener.focus();
+        openRow('Gym');
+
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Recurring charges' }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/forecast/recurring-charges/Gym',
+            expect.anything(),
+        );
+        expect(detail()).not.toBe(null);
+        expect(
+            document.querySelector('[data-test="recurring-detail-loading"]'),
+        ).not.toBe(null);
+        expect(screen.getByRole('heading', { name: 'Gym' })).toBeTruthy();
+        expect(
+            screen.getByText('Monthly · Checking · next on Dec 24'),
+        ).toBeTruthy();
+        expect(
+            document.querySelector('[data-test="recurring-charges-list"]')
+                ?.parentElement?.parentElement?.className,
+        ).toContain('hidden');
+
+        await screen.findAllByText('GYM BASIC FIT');
+        const value = (test: string) =>
+            document.querySelector(`[data-test="recurring-detail-${test}"]`)
+                ?.lastElementChild?.textContent;
+
+        expect(value('last')).toBe('-4500');
+        expect(value('average')).toBe('-4500');
+        expect(value('total')).toBe('-13500');
+        expect(screen.getByText('Transactions · 3')).toBeTruthy();
+        expect(
+            document.querySelectorAll(
+                '[data-test="recurring-detail-transaction"]',
+            ),
+        ).toHaveLength(3);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Recurring charges' }),
+        );
+
+        expect(detail()).toBe(null);
+        expect(
+            screen.getByRole('heading', { name: 'Recurring charges' }),
+        ).toBeTruthy();
+        // Back on the tab it was on, on the row that opened the charge.
+        expect(tab('subscription').getAttribute('aria-checked')).toBe('true');
+        expect(document.activeElement).toBe(opener);
+    });
+
+    it("asks an unclassified charge's kind with two big buttons", async () => {
+        answerHistory(gymHistory);
+        renderPanel(
+            data([charge({ key: 'Gym', kind: null, kindSource: null })]),
+        );
+        openRow('Gym');
+
+        expect(
+            document.querySelector(
+                '[data-test="recurring-detail-kind-unclassified"]',
+            )?.textContent,
+        ).toBe('Unclassified (charge)');
+        expect(screen.getByText('What kind of charge is it?')).toBeTruthy();
+        expect(
+            document.querySelector(
+                '[data-test="recurring-detail-switch-kind"]',
+            ),
+        ).toBe(null);
+
+        fireEvent.click(
+            document.querySelector<HTMLElement>(
+                '[data-test="recurring-detail-classify-subscription"]',
+            )!,
+        );
+
+        const [url, options] = router.visit.mock.calls.at(-1)!;
+
+        expect(url).toBe('/forecast/recurring-charges/kinds');
+        expect(options).toMatchObject({
+            method: 'put',
+            data: { key: 'Gym', kind: 'subscription' },
+            only: ['recurringCharges'],
+        });
+        await screen.findAllByText('GYM BASIC FIT');
+    });
+
+    it("moves a classified charge to the other kind, and shows the AI's mark", async () => {
+        answerHistory(gymHistory);
+        const { rerender } = renderPanel(
+            data([charge({ key: 'Gym', kindSource: 'ai' })]),
+        );
+        openRow('Gym');
+
+        expect(
+            document.querySelector(
+                '[data-test="recurring-detail-kind-subscription"] [data-test="recurring-kind-ai"]',
+            ),
+        ).not.toBe(null);
+        expect(screen.queryByText('What kind of charge is it?')).toBe(null);
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Fixed (charge)' }));
+
+        expect(router.visit.mock.calls.at(-1)![1]).toMatchObject({
+            data: { key: 'Gym', kind: 'fixed' },
+        });
+
+        // The reload brings it back fixed: the detail follows it.
+        rerender(
+            <RecurringChargesPanel
+                open
+                onOpenChange={() => {}}
+                recurringCharges={data([
+                    charge({ key: 'Gym', kind: 'fixed', kindSource: 'user' }),
+                ])}
+                highlightedKey={null}
+            />,
+        );
+
+        expect(
+            document.querySelector('[data-test="recurring-detail-kind-fixed"]'),
+        ).not.toBe(null);
+        await screen.findAllByText('GYM BASIC FIT');
+    });
+
+    it('says so when the charge cannot be loaded', async () => {
+        answerHistory(null);
+        renderPanel(data(charges));
+        openRow('Gym');
+
+        await waitFor(() => expect(toast.error).toHaveBeenCalled());
+        expect(screen.getByText('Could not load this charge.')).toBeTruthy();
+
+        answerHistory(gymHistory);
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+        await screen.findAllByText('GYM BASIC FIT');
+    });
+
+    it('goes back to the list when it closes', () => {
+        answerHistory(gymHistory);
+        const { rerender } = renderPanel(data(charges));
+        openRow('Gym');
+
+        expect(detail()).not.toBe(null);
+
+        const panel = (open: boolean) => (
+            <RecurringChargesPanel
+                open={open}
+                onOpenChange={() => {}}
+                recurringCharges={data(charges)}
+                highlightedKey={null}
+            />
+        );
+        rerender(panel(false));
+        rerender(panel(true));
+
+        expect(detail()).toBe(null);
+        expect(rows()).toHaveLength(5);
     });
 
     it('marks the charges the AI classified, on every tab', () => {
