@@ -367,9 +367,9 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
         Route::post('forecast/alerts/{alert}/snooze', [ForecastAlertSnoozeController::class, 'store'])->name('forecast.alerts.snooze');
     });
     // Classifying a recurring charge: the Transactions page's panel does it.
-    Route::middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))->group(function () {
-        Route::put('forecast/recurring-charges/kinds', [ForecastRecurringKindController::class, 'update'])->name('forecast.recurring-charges.kinds.update');
-    });
+    Route::put('forecast/recurring-charges/kinds', [ForecastRecurringKindController::class, 'update'])
+        ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
+        ->name('forecast.recurring-charges.kinds.update');
 
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.list');
     Route::patch('accounts/reorder', [AccountController::class, 'reorder'])->name('accounts.reorder');

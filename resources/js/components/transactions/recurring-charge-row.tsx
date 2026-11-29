@@ -112,6 +112,7 @@ function ClassifiedByAi() {
     return (
         <span
             className="mr-1 inline-flex align-[-0.125em]"
+            role="img"
             aria-label={__('Classified by AI')}
             title={__('Classified by AI')}
             data-test="recurring-kind-ai"
@@ -211,8 +212,8 @@ function ClassifyCharge({
                     key={kind}
                     variant="outline"
                     size="sm"
-                    // 36px drawn, 44px to a fingertip on the phone.
-                    className="relative h-9 rounded-full px-3.5 text-[13px] font-normal after:absolute after:-inset-1 md:h-7 md:px-3 md:after:inset-0"
+                    // 36px drawn, 46px to a fingertip on the phone (the inset counts from inside the border).
+                    className="relative h-9 rounded-full px-3.5 text-[13px] font-normal after:absolute after:-inset-1.5 md:h-7 md:px-3 md:after:inset-0"
                     disabled={busy}
                     onClick={() => run(moveKind(), { key: charge.key, kind })}
                     data-test={`recurring-classify-${kind}`}
