@@ -22,9 +22,9 @@ export interface RecurringChargesPanelState {
     /** The charge a transaction's mark opened the panel on. */
     highlightedKey: string | null;
     /**
-     * The charges that were new when the panel opened: their rows keep a
-     * dot until it closes, though opening it marked them seen. Null until
-     * the charges are there.
+     * The charges that were new when the panel last opened: their rows
+     * keep a dot while it is open, though opening it marked them seen.
+     * Null until the charges are there.
      */
     newKeys: ReadonlySet<string> | null;
     /**
