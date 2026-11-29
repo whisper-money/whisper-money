@@ -2260,6 +2260,7 @@
     "You will not be able to edit it or link more transactions to it, but you can still open it to look at what you saved.": "No podrás editarlo ni vincularle más transacciones, pero podrás seguir abriéndolo para ver lo que ahorraste.",
     "This cannot be undone: there is no way to bring it back.": "Esto no se puede deshacer: no hay forma de recuperarlo.",
     "Any automation rule that adds that label stops adding it.": "Cualquier regla de automatización que añada esa etiqueta deja de añadirla.",
+    "The bank connection service isn't responding right now. Please try again in a moment.": "El servicio de conexión con los bancos no responde ahora mismo. Inténtalo de nuevo en un momento.",
     "The budget could not be archived.": "No se pudo archivar el presupuesto.",
     "The goal could not be archived.": "No se pudo archivar el objetivo.",
     "Split Transactions": "Dividir transacciones",

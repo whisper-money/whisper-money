@@ -18,4 +18,13 @@ class TransientBankingProviderException extends Exception implements CarriesBank
     ) {
         parent::__construct($message, 0, $previous);
     }
+
+    /**
+     * What to tell a user who was waiting on the provider when it failed: the
+     * outage is not theirs to fix, only to wait out.
+     */
+    public function userMessage(): string
+    {
+        return __("The bank connection service isn't responding right now. Please try again in a moment.");
+    }
 }

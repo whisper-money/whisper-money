@@ -1855,6 +1855,7 @@
     "You will not be able to edit it or link more transactions to it, but you can still open it to look at what you saved.": "Vous ne pourrez plus le modifier ni y lier de nouvelles transactions, mais vous pourrez toujours l'ouvrir pour voir ce que vous avez épargné.",
     "This cannot be undone: there is no way to bring it back.": "Cette action est irréversible : il n'y a aucun moyen de le récupérer.",
     "Any automation rule that adds that label stops adding it.": "Toute règle d'automatisation qui ajoute cette étiquette cesse de l'ajouter.",
+    "The bank connection service isn't responding right now. Please try again in a moment.": "Le service de connexion bancaire ne répond pas pour le moment. Veuillez réessayer dans un instant.",
     "The budget could not be archived.": "Le budget n'a pas pu être archivé.",
     "The goal could not be archived.": "L'objectif n'a pas pu être archivé.",
     "Split Transactions": "Diviser les transactions",
