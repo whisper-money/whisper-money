@@ -119,7 +119,7 @@ export function SavingsGoalProgressChart({
     currencyCode,
 }: Props) {
     const locale = useLocale();
-    const { formatAmount, formatCompactAmount } = useFormatAmount();
+    const { formatAmount } = useFormatAmount();
     // Before the first month is over a flat projection would only say "never".
     const showProjection =
         stats.status !== 'starting' && stats.rate_per_day > 0;
@@ -243,6 +243,20 @@ export function SavingsGoalProgressChart({
 
     const targetAmount = savingsGoal.target_amount;
 
+    // Zero, halfway and the top: the target, or whatever the lines reach past
+    // it. Compact ticks rounded a $5,000 target's quarters to uneven thousands.
+    const yTicks = useMemo(() => {
+        const values = chartData.flatMap((point) =>
+            [point.saved, point.projected, point.ideal].filter(
+                (value): value is number => value !== null,
+            ),
+        );
+        const top = Math.max(targetAmount, ...values);
+        const bottom = Math.min(0, ...values);
+
+        return bottom < 0 ? [bottom, 0, top] : [0, Math.round(top / 2), top];
+    }, [chartData, targetAmount]);
+
     const chartConfig = {
         saved: { label: __('Saved'), color: 'var(--spent)' },
         // Only in the legend while its line is drawn.
@@ -256,7 +270,7 @@ export function SavingsGoalProgressChart({
             : {}),
         ideal: {
             label:
-                planPerMonth !== null
+                planPerMonth !== null && planPerMonth > 0
                     ? __('Plan: :amount a month', {
                           amount: formatAmount(planPerMonth, currencyCode),
                       })
@@ -332,11 +346,12 @@ export function SavingsGoalProgressChart({
                         <YAxis
                             tickLine={false}
                             axisLine={false}
-                            width={64}
-                            domain={[(min: number) => Math.min(0, min), 'auto']}
+                            width={72}
+                            domain={[yTicks[0], yTicks[yTicks.length - 1]]}
+                            ticks={yTicks}
                             tickFormatter={(value: number) =>
-                                formatCompactAmount(value, currencyCode, {
-                                    withSymbol: true,
+                                formatAmount(value, currencyCode, {
+                                    fractionDigits: 0,
                                 })
                             }
                         />
