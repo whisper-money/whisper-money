@@ -157,7 +157,7 @@ export function SavingsGoalCountingFields({
                     description={
                         hasFreeAccount
                             ? __(
-                                  'Best if you keep this money apart. We follow the account’s growth.',
+                                  'Best if you keep this money apart. We count what comes into the account.',
                               )
                             : savingsAccounts === undefined
                               ? __('Loading your savings accounts…')
@@ -176,49 +176,56 @@ export function SavingsGoalCountingFields({
                                     onChange({ ...value, accountId })
                                 }
                                 savingsAccounts={accounts}
-                                balanceCurrencyCode={currencyCode}
+                                showBalance
                             />
                             <p className="text-sm text-muted-foreground">
                                 {__(
-                                    'From now on, what this account grows counts towards :goal. Today’s balance does not, unless you say so.',
+                                    'From now on, what comes into this account counts towards :goal. Today’s balance does not, unless you say so.',
                                     { goal: goalName },
                                 )}
                             </p>
-                            <div className="flex items-start gap-3">
-                                <Checkbox
-                                    id="goal-count-balance"
-                                    checked={value.countBalance}
-                                    onCheckedChange={(state) =>
-                                        onChange({
-                                            ...value,
-                                            countBalance: state === true,
-                                        })
-                                    }
-                                    className="mt-0.5"
-                                />
-                                <UILabel
-                                    htmlFor="goal-count-balance"
-                                    className="font-normal"
-                                >
-                                    <span>
-                                        {__(
-                                            'Count today’s balance as already saved',
-                                        )}
-                                        {selectedAccount && (
-                                            <>
-                                                {' ('}
-                                                <AmountDisplay
-                                                    amountInCents={
-                                                        selectedAccount.balance
-                                                    }
-                                                    currencyCode={currencyCode}
-                                                />
-                                                {')'}
-                                            </>
-                                        )}
-                                    </span>
-                                </UILabel>
-                            </div>
+                            {/* A balance in another currency cannot
+                            be taken as saved in the goal's. */}
+                            {selectedAccount?.currency_code ===
+                                currencyCode && (
+                                <div className="flex items-start gap-3">
+                                    <Checkbox
+                                        id="goal-count-balance"
+                                        checked={value.countBalance}
+                                        onCheckedChange={(state) =>
+                                            onChange({
+                                                ...value,
+                                                countBalance: state === true,
+                                            })
+                                        }
+                                        className="mt-0.5"
+                                    />
+                                    <UILabel
+                                        htmlFor="goal-count-balance"
+                                        className="font-normal"
+                                    >
+                                        <span>
+                                            {__(
+                                                'Count today’s balance as already saved',
+                                            )}
+                                            {selectedAccount && (
+                                                <>
+                                                    {' ('}
+                                                    <AmountDisplay
+                                                        amountInCents={
+                                                            selectedAccount.balance
+                                                        }
+                                                        currencyCode={
+                                                            selectedAccount.currency_code
+                                                        }
+                                                    />
+                                                    {')'}
+                                                </>
+                                            )}
+                                        </span>
+                                    </UILabel>
+                                </div>
+                            )}
                         </>
                     )}
                 </CountingOption>

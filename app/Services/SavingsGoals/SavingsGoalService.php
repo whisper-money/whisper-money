@@ -56,7 +56,7 @@ class SavingsGoalService
                     'name' => $input['name'],
                     'target_amount' => $input['target_amount'],
                     // Nullable input coerced to 0 cents: the column is NOT NULL.
-                    'initial_amount' => $account !== null && ($input['count_current_balance'] ?? false)
+                    'initial_amount' => $account !== null && ($input['count_current_balance'] ?? false) && $this->countsInGoalCurrency($user, $account)
                         ? $account->currentBalance()
                         : (int) ($input['initial_amount'] ?? 0),
                     'target_date' => $input['target_date'] ?? null,
@@ -84,11 +84,15 @@ class SavingsGoalService
      * Change how a one-off goal counts what is saved: follow $account from now
      * on, or, with null, only the transactions tagged by hand. The rule that
      * watched the previous account goes; what it already tagged stays, since
-     * that money was set aside. With $countBalance the account's balance today
-     * becomes what was already saved.
+     * that money was set aside. With $countBalance what the goal has saved
+     * becomes the account's balance today.
      */
-    public function changeCounting(SavingsGoal $goal, ?Account $account, bool $countBalance): SavingsGoal
+    public function changeCounting(SavingsGoal $goal, ?string $accountId, bool $countBalance): SavingsGoal
     {
+        $account = $accountId !== null
+            ? app(SpaceResolver::class)->ownedInSpace(Account::query(), $goal->user, $goal->space)->findOrFail($accountId)
+            : null;
+
         DB::transaction(function () use ($goal, $account, $countBalance): void {
             if ($goal->auto_tag_account_id !== $account?->id) {
                 $this->retireAutoTagRule($goal);
@@ -98,8 +102,12 @@ class SavingsGoalService
                 }
             }
 
-            if ($account !== null && $countBalance) {
-                $goal->update(['initial_amount' => $account->currentBalance()]);
+            // Saved becomes the balance today: what the goal already counts
+            // from tagged transactions is in that balance, so it comes off the
+            // starting amount rather than being counted twice.
+            if ($account !== null && $countBalance && $this->countsInGoalCurrency($goal->user, $account)) {
+                $tagged = $goal->savedAmountInCents() - $goal->initial_amount;
+                $goal->update(['initial_amount' => $account->currentBalance() - $tagged]);
             }
         });
 
@@ -107,11 +115,21 @@ class SavingsGoalService
     }
 
     /**
+     * Whether $account's balance is in the money the user's goals are kept
+     * in. One in another currency cannot be taken as already saved: its
+     * figure would be read in the wrong currency.
+     */
+    private function countsInGoalCurrency(User $user, Account $account): bool
+    {
+        return $account->currency_code === ($user->currency_code ?? 'USD');
+    }
+
+    /**
      * The savings accounts of $space a goal's auto-tag rule can watch, each
      * with its balance today and the running goal it already feeds, other
      * than $except. The same set the forms validate the choice against.
      *
-     * @return list<array{id: string, name: string, bank: array{name: string}|null, balance: int, used_by: string|null}>
+     * @return list<array{id: string, name: string, bank: array{name: string}|null, balance: int, currency_code: string, used_by: string|null}>
      */
     public function autoTagAccounts(User $user, Space $space, ?SavingsGoal $except = null): array
     {
@@ -128,12 +146,13 @@ class SavingsGoalService
             ->whereNull('archived_at')
             ->with('bank:id,name')
             ->orderBy('name')
-            ->get(['id', 'name', 'bank_id', 'user_id'])
+            ->get(['id', 'name', 'bank_id', 'user_id', 'currency_code'])
             ->map(fn (Account $account): array => [
                 'id' => $account->id,
                 'name' => $account->name,
                 'bank' => $account->bank ? ['name' => $account->bank->name] : null,
                 'balance' => $account->setRelation('user', $user)->currentBalance(),
+                'currency_code' => $account->currency_code,
                 'used_by' => $usedBy->get($account->id),
             ])
             ->all();
@@ -324,6 +343,8 @@ class SavingsGoalService
      */
     private function takeLabelOffRule(AutomationRule $rule, string $labelId): void
     {
+        // Counted before the detach: the label being taken off is one of them.
+        $rule->loadMissing('labels');
         $rule->labels()->detach($labelId);
 
         if ($rule->labels->count() === 1 && $rule->action_category_id === null && blank($rule->action_note)) {

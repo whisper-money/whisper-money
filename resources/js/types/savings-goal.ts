@@ -88,8 +88,9 @@ export interface AutoTagAccount {
     id: UUID;
     name: string;
     bank: { name: string } | null;
-    /** The account's balance today, in minor units. */
+    /** The account's balance today, in minor units of its own currency. */
     balance: number;
+    currency_code: string;
     /** The running goal this account already feeds, if any. */
     used_by: string | null;
 }

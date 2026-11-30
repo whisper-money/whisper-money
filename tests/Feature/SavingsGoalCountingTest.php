@@ -226,7 +226,8 @@ test('a fresh goal starts this month rather than reading on track', function () 
     $this->actingAs($user)->get("/savings-goals/{$goal->id}")
         ->assertInertia(fn (Assert $page) => $page
             ->where('stats.status', 'starting')
-            ->where('stats.first_check', '2026-11-30'));
+            // Created in the month's last days: the first verdict waits for December.
+            ->where('stats.first_check', '2026-12-31'));
 });
 
 test('nothing is late during the first month', function () {
@@ -241,6 +242,38 @@ test('nothing is late during the first month', function () {
         ->and(SavingsGoal::project(200000, 500000, $start, $target, Carbon::parse('2026-11-29'))['status'])->toBe('ahead')
         // Once the first month is over, nothing saved is behind.
         ->and(SavingsGoal::project(0, 500000, $start, $target, Carbon::parse('2026-12-02'))['status'])->toBe('behind');
+});
+
+test('a target inside the first month gets its verdict right away', function () {
+    $stats = SavingsGoal::project(0, 500000, Carbon::parse('2026-11-02'), Carbon::parse('2026-11-20'), Carbon::parse('2026-11-10'));
+
+    expect($stats['status'])->toBe('behind');
+});
+
+test('counting an account\'s balance does not count twice what the goal already tagged', function () {
+    $user = countingUser();
+    $savings = countingAccount($user, balance: 300000);
+    $goal = createOneOffGoal($user, ['initial_amount' => 1000]);
+    $tagged = Transaction::factory()->create(['user_id' => $user->id, 'account_id' => $savings->id, 'amount' => 50000, 'transaction_date' => '2026-11-30']);
+    $tagged->labels()->attach($goal->label_id);
+
+    $this->actingAs($user)->put("/savings-goals/{$goal->id}/counting", [
+        'auto_tag_account_id' => $savings->id,
+        'count_current_balance' => true,
+    ])->assertSessionHasNoErrors();
+
+    expect($goal->fresh()->savedAmountInCents())->toBe(300000);
+});
+
+test('a balance in another currency is not taken as saved', function () {
+    $user = countingUser();
+    $savings = countingAccount($user, balance: 300000);
+    $savings->update(['currency_code' => 'EUR']);
+
+    $goal = createOneOffGoal($user, ['auto_tag_account_id' => $savings->id, 'count_current_balance' => true]);
+
+    expect($goal->initial_amount)->toBe(0)
+        ->and($goal->auto_tag_account_id)->toBe($savings->id);
 });
 
 test('a goal with money added on pace during its first month reads on track', function () {

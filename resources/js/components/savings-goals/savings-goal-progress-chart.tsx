@@ -241,14 +241,19 @@ export function SavingsGoalProgressChart({
             : null;
     }, [chartData]);
 
-    const target = savingsGoal.target_amount;
+    const targetAmount = savingsGoal.target_amount;
 
     const chartConfig = {
         saved: { label: __('Saved'), color: 'var(--spent)' },
-        projected: {
-            label: __('At your current pace'),
-            color: 'var(--spent)',
-        },
+        // Only in the legend while its line is drawn.
+        ...(showProjection
+            ? {
+                  projected: {
+                      label: __('At your current pace'),
+                      color: 'var(--spent)',
+                  },
+              }
+            : {}),
         ideal: {
             label:
                 planPerMonth !== null
@@ -260,7 +265,7 @@ export function SavingsGoalProgressChart({
         },
         target: {
             label: __('Target :amount', {
-                amount: formatAmount(target, currencyCode),
+                amount: formatAmount(targetAmount, currencyCode),
             }),
             color: 'var(--color-muted-foreground)',
         },
@@ -274,7 +279,7 @@ export function SavingsGoalProgressChart({
                 <CardTitle>{__('Progress')}</CardTitle>
                 <CardDescription>
                     {__('Your plan to reach :amount, and what you have saved', {
-                        amount: formatAmount(target, currencyCode),
+                        amount: formatAmount(targetAmount, currencyCode),
                     })}
                 </CardDescription>
             </CardHeader>
@@ -285,7 +290,8 @@ export function SavingsGoalProgressChart({
                 >
                     <AreaChart
                         data={chartData}
-                        margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+                        // Room for half of the last date, centred on the chart's edge.
+                        margin={{ top: 8, right: 40, bottom: 0, left: 0 }}
                     >
                         <defs>
                             <linearGradient

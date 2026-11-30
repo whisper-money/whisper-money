@@ -73,7 +73,12 @@ export function ChangeCountingDialog({
             {
                 preserveScroll: true,
                 onSuccess: () => onOpenChange(false),
-                onError: (errors) => setError(errors.auto_tag_account_id),
+                onError: (errors) =>
+                    setError(
+                        errors.auto_tag_account_id ??
+                            Object.values(errors)[0] ??
+                            __('Something went wrong.'),
+                    ),
                 onFinish: () => setIsSubmitting(false),
             },
         );

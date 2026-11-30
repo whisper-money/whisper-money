@@ -14,8 +14,8 @@ interface Props {
     value: string;
     onChange: (accountId: string) => void;
     savingsAccounts: AutoTagAccount[];
-    /** Shows each account's balance today, in this currency. */
-    balanceCurrencyCode?: string;
+    /** Shows each account's balance today. */
+    showBalance?: boolean;
 }
 
 export function autoTagAccountName(account: AutoTagAccount): string {
@@ -34,7 +34,7 @@ export function AutoTagAccountSelect({
     value,
     onChange,
     savingsAccounts,
-    balanceCurrencyCode,
+    showBalance = false,
 }: Props) {
     return (
         <Select value={value} onValueChange={onChange}>
@@ -49,12 +49,12 @@ export function AutoTagAccountSelect({
                         disabled={account.used_by !== null}
                     >
                         {autoTagAccountName(account)}
-                        {balanceCurrencyCode && (
+                        {showBalance && (
                             <>
                                 {' · '}
                                 <AmountDisplay
                                     amountInCents={account.balance}
-                                    currencyCode={balanceCurrencyCode}
+                                    currencyCode={account.currency_code}
                                 />
                             </>
                         )}

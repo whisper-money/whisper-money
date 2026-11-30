@@ -171,6 +171,7 @@ describe('CreateSavingsGoalDialog', () => {
                 name: 'Rainy day',
                 bank: null,
                 balance: 100,
+                currency_code: 'USD',
                 used_by: 'Fund',
             },
             {
@@ -178,6 +179,7 @@ describe('CreateSavingsGoalDialog', () => {
                 name: 'High-yield savings',
                 bank: { name: 'Ally' },
                 balance: 2496000,
+                currency_code: 'USD',
                 used_by: null,
             },
         ];

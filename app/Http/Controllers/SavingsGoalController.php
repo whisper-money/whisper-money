@@ -202,11 +202,9 @@ class SavingsGoalController extends Controller
      */
     public function updateCounting(UpdateSavingsGoalCountingRequest $request, SavingsGoal $savingsGoal): RedirectResponse
     {
-        $accountId = $request->validated('auto_tag_account_id');
-
         $this->goals->changeCounting(
             $savingsGoal,
-            $accountId !== null ? Account::query()->where('user_id', $request->user()->id)->findOrFail($accountId) : null,
+            $request->validated('auto_tag_account_id'),
             $request->boolean('count_current_balance'),
         );
 

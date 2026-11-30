@@ -415,9 +415,24 @@ class SavingsGoal extends Model
     }
 
     /**
+     * The day the goal gets its first verdict: the end of its first month. A
+     * goal started in that month's last LATE_START_DAYS days gets the next
+     * one too, as a monthly goal does, so it is never judged after a day.
+     */
+    private static function firstCheck(Carbon $start): Carbon
+    {
+        $endOfMonth = $start->copy()->endOfMonth()->startOfDay();
+
+        return $start->diffInDays($endOfMonth) < self::LATE_START_DAYS
+            ? $start->copy()->addMonthNoOverflow()->endOfMonth()->startOfDay()
+            : $endOfMonth;
+    }
+
+    /**
      * The status during the goal's first month: nothing is late until it is
-     * over, and with nothing added yet there is no pace to be on. Either way
-     * the goal reads as `starting` rather than behind or on track.
+     * over, and with nothing added yet there is no pace to be on. So `behind`
+     * always, and `on_track` with nothing added, read as `starting`; a goal
+     * ahead or completed keeps that verdict.
      */
     private static function firstMonthStatus(string $status, bool $nothingAdded): string
     {
@@ -469,8 +484,7 @@ class SavingsGoal extends Model
         $requiredPerMonth = null;
 
         if ($targetDate !== null) {
-            // The first verdict comes at the end of the goal's first month.
-            $firstCheck = $start->copy()->endOfMonth()->startOfDay();
+            $firstCheck = self::firstCheck($start);
             $targetDate = $targetDate->copy()->startOfDay();
             $totalDays = max(1, $start->diffInDays($targetDate));
             // The ideal pace runs from the starting balance to the target, not from zero.
@@ -478,7 +492,8 @@ class SavingsGoal extends Model
 
             $status = self::status($saved, $target, $expectedToday);
 
-            if ($today->lte($firstCheck)) {
+            // A target inside the first month gets its verdict right away.
+            if ($today->lte($firstCheck) && $targetDate->gt($firstCheck)) {
                 $status = self::firstMonthStatus($status, nothingAdded: $saved === $initialAmount);
             }
 
