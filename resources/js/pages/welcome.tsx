@@ -161,7 +161,7 @@ const TRANSACTION_PREVIEW_ROWS: ReadonlyArray<TransactionPreviewRow> = [
         date: 'Mar 3',
         description: 'Rent Payment',
         category: {
-            name: 'Rent and maintanence',
+            name: 'Rent and maintenance',
             color: 'orange',
             icon: WrenchIcon,
         },

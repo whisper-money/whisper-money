@@ -2,11 +2,11 @@ import { AutomationRulesDialog } from '@/components/automation-rules/automation-
 import { PostSaveApplyRulePrompt } from '@/components/automation-rules/post-save-apply-rule-prompt';
 import { StepButton } from '@/components/onboarding/step-button';
 import { StepNote, StepScreen } from '@/components/onboarding/step-screen';
+import { ShortcutKbd } from '@/components/shortcuts/shortcut-kbd';
 import { CategorizerCard } from '@/components/transactions/categorizer-card';
 import { CategorizerCommand } from '@/components/transactions/categorizer-command';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Kbd } from '@/components/ui/kbd';
 import {
     Popover,
     PopoverContent,
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCategorizeTransactions } from '@/hooks/use-categorize-transactions';
+import { useShortcut, useShortcutHint } from '@/hooks/use-shortcut';
 import { type Account, type Bank } from '@/types/account';
 import { type Category } from '@/types/category';
 import { type Transaction } from '@/types/transaction';
@@ -127,33 +128,13 @@ export function StepCategorizeTransactions({
         [handleRulesDialogClose],
     );
 
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.ctrlKey && e.key === 'r') {
-                e.preventDefault();
-                handleRulesButtonClick();
-            }
-            if (e.ctrlKey && e.key === 'n') {
-                e.preventDefault();
-                if (
-                    animationState === 'idle' &&
-                    currentTransaction &&
-                    !showRulesHint
-                ) {
-                    handleSkip();
-                }
-            }
-        };
+    const canSkip =
+        animationState === 'idle' && !!currentTransaction && !showRulesHint;
+    const rulesHint = useShortcutHint('categorizer.rules');
+    const skipHint = useShortcutHint('categorizer.skip');
 
-        document.addEventListener('keydown', handleKeyDown);
-        return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [
-        animationState,
-        currentTransaction,
-        handleSkip,
-        handleRulesButtonClick,
-        showRulesHint,
-    ]);
+    useShortcut('categorizer.rules', handleRulesButtonClick);
+    useShortcut('categorizer.skip', handleSkip, { enabled: canSkip });
 
     if (isLoading || nothingToFile) {
         return (
@@ -215,13 +196,10 @@ export function StepCategorizeTransactions({
                             text={__('Skip')}
                             variant="outline"
                             icon={SkipForward}
-                            trailing={<Kbd>{__('Ctrl+N')}</Kbd>}
+                            trailing={<ShortcutKbd id="categorizer.skip" />}
+                            aria-keyshortcuts={skipHint?.ariaKeyShortcuts}
                             onClick={handleSkip}
-                            disabled={
-                                animationState !== 'idle' ||
-                                !currentTransaction ||
-                                showRulesHint
-                            }
+                            disabled={!canSkip}
                         />
                         <StepButton
                             text={__('Continue')}
@@ -246,10 +224,11 @@ export function StepCategorizeTransactions({
                                 size="sm"
                                 onClick={handleRulesButtonClick}
                                 className="gap-2 pr-2"
+                                aria-keyshortcuts={rulesHint?.ariaKeyShortcuts}
                             >
                                 <Settings2 className="size-4" />
                                 {__('Rules')}
-                                <Kbd>{__('Ctrl+R')}</Kbd>
+                                <ShortcutKbd id="categorizer.rules" />
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent

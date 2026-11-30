@@ -781,9 +781,6 @@
     "Creditor": "Acreedor",
     "Creditor Name": "Nombre del acreedor",
     "Creditor name": "Nombre del acreedor",
-    "Ctrl+B": "Ctrl+B",
-    "Ctrl+N": "Ctrl+N",
-    "Ctrl+R": "Ctrl+R",
     "Currency": "Moneda",
     "Current Balance": "Saldo Actual",
     "Current password": "Contraseña actual",
@@ -1340,7 +1337,7 @@
     "Reminders when no bank is connected": "Recordatorios cuando no tienes un banco conectado",
     "Remove all labels": "Eliminar todas las etiquetas",
     "Rent Payment": "Pago de Alquiler",
-    "Rent and maintanence": "Alquiler y mantenimiento",
+    "Rent and maintenance": "Alquiler y mantenimiento",
     "Resend verification email": "Reenviar correo de verificación",
     "Reset password": "Restablecer contraseña",
     "Reset/Pool": "Reiniciar/Fondo",
@@ -4601,5 +4598,9 @@
     "Balances and net worth": "Saldos y patrimonio neto",
     "Spending limits and savings goals": "Límites de gasto y objetivos de ahorro",
     "Money": "Dinero",
-    "Preferences": "Preferencias"
+    "Preferences": "Preferencias",
+    "Open the rules": "Abrir las reglas",
+    "Skip the transaction": "Saltar la transacción",
+    "Back to the previous transaction": "Volver a la transacción anterior",
+    "Other categories": "Otras categorías"
 }

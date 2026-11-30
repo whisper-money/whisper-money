@@ -101,6 +101,50 @@ export function getDescendantIds(
     return result;
 }
 
+export interface CategoryGroup<T extends CategoryNode> {
+    /** The parent heading the group, or null for the group of loose categories. */
+    parent: T | null;
+    /** The rows under it in display order, the parent itself first. */
+    categories: T[];
+}
+
+/**
+ * Split rows already in display order (see {@link flattenCategoryTree}) into
+ * one group per top-level category that has subcategories, then one last group
+ * of the top-level categories that have none. A parent counts as one by its
+ * full tree, so a search that leaves it alone still files it under its own
+ * heading.
+ */
+export function groupCategoryTree<T extends CategoryNode>(
+    rows: T[],
+): CategoryGroup<T>[] {
+    const groups: CategoryGroup<T>[] = [];
+    const loose: T[] = [];
+    let current: CategoryGroup<T> | null = null;
+
+    for (const row of rows) {
+        if (row.depth > 0 && current) {
+            current.categories.push(row);
+            continue;
+        }
+
+        if (row.children.length === 0) {
+            current = null;
+            loose.push(row);
+            continue;
+        }
+
+        current = { parent: row, categories: [row] };
+        groups.push(current);
+    }
+
+    if (loose.length > 0) {
+        groups.push({ parent: null, categories: loose });
+    }
+
+    return groups;
+}
+
 export type CategorySelectionState = 'checked' | 'indeterminate' | 'unchecked';
 
 /**

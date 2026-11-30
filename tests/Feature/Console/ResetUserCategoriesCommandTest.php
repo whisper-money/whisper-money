@@ -14,11 +14,11 @@ test('command resets the categories of a user', function (string $identifiedBy, 
     $this->artisan('categories:reset', ['user' => $user->{$identifiedBy}])
         ->expectsOutput("Resetting categories for user: {$user->name} (test@example.com)")
         ->expectsOutput($deletedLine)
-        ->expectsOutput('Created 64 default categories.')
+        ->expectsOutput('Created 65 default categories.')
         ->expectsOutput('✓ Categories reset successfully!')
         ->assertSuccessful();
 
-    expect($user->fresh()->categories()->count())->toBe(64);
+    expect($user->fresh()->categories()->count())->toBe(65);
 
     $categoryNames = $user->categories->pluck('name')->toArray();
     expect($categoryNames)->toContain('Food', 'Transportation', 'Salary', 'Insurance');

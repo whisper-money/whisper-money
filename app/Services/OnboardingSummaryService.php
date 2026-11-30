@@ -50,9 +50,13 @@ class OnboardingSummaryService
                 ->count(),
             'transactions' => $ledger['transactions'],
             'months' => $ledger['months'],
-            // What sorts everything arriving from now on, which is the only
-            // reason the closing screen may claim that it does.
-            'rules' => $user->automationRules()->count(),
+            // The rules that filed at least one of these movements, which is
+            // what the closing screen's ":count rules filing them" claims:
+            // one that never matched, or only tags, has filed nothing yet.
+            'rules' => $user->transactions()
+                ->whereNotNull('categorized_by_rule_id')
+                ->distinct()
+                ->count('categorized_by_rule_id'),
             'monthly_spending' => $spending['spent'] ?? null,
             // A month made only of the figures the user typed in, which the
             // closing steps call theirs rather than what left the account.

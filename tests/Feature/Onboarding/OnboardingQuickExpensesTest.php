@@ -63,13 +63,31 @@ it('stores each expense as a categorized estimate dated last month', function ()
         ->and($rent->currency_code)->toBe('EUR')
         ->and($rent->transaction_date->toDateString())->toBe('2026-10-01')
         ->and($rent->source)->toBe(TransactionSource::ManuallyCreated)
-        ->and($rent->category->name)->toBe('Rent and maintanence')
+        ->and($rent->category->name)->toBe('Rent and maintenance')
         ->and($rent->labels->pluck('name')->all())->toBe(['Estimate'])
         ->and($rent->labels->first()->source)->toBe(LabelSource::Estimate);
 
     expect($transactions->firstWhere('description', 'Groceries')->category->name)->toBe('Groceries');
     expect(Label::query()->where('user_id', $user->id)->count())->toBe(1);
 });
+
+it('files rent under the category older accounts were seeded with, typo included', function (string $locale, string $legacyName) {
+    $user = quickExpensesUser(['locale' => $locale]);
+    Category::query()->where('user_id', $user->id)->where('name', CreateDefaultCategories::localizedCategoryName('Rent and maintenance', $locale))->update(['name' => $legacyName]);
+    $account = manualAccount($user);
+
+    $this->actingAs($user)
+        ->postJson('/onboarding/quick-expenses', [
+            'account_id' => $account->id,
+            'expenses' => [['kind' => 'rent', 'amount' => 90000]],
+        ])
+        ->assertCreated();
+
+    expect(Transaction::query()->where('account_id', $account->id)->sole()->category->name)->toBe($legacyName);
+})->with([
+    'english, misspelt' => ['en', 'Rent and maintanence'],
+    'spanish' => ['es', 'Alquiler y mantenimiento'],
+]);
 
 it('dates the estimates in the month before the user’s own today', function () {
     // Still October in New York while it is already November in UTC.

@@ -65,7 +65,11 @@ it('reports what the user has to show for the flow', function () {
     $user = closingUser();
     $account = spendingAccount($user);
     spentEachMonth($account, RECURRING_CHARGES, months: 3);
-    AutomationRule::factory()->count(2)->for($user)->create();
+    [$groceries, $delivery] = AutomationRule::factory()->count(2)->for($user)->create();
+    // A rule that never matched files nothing, so it is not one of them.
+    AutomationRule::factory()->for($user)->create();
+    Transaction::query()->where('creditor_name', 'MERCADONA')->update(['categorized_by_rule_id' => $groceries->id]);
+    Transaction::query()->where('creditor_name', 'GLOVO')->limit(1)->update(['categorized_by_rule_id' => $delivery->id]);
 
     $this->actingAs($user)
         ->getJson('/onboarding/summary')

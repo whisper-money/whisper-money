@@ -27,7 +27,7 @@ enum QuickExpense: string
     public function defaultCategory(): string
     {
         return match ($this) {
-            self::Rent => 'Rent and maintanence',
+            self::Rent => 'Rent and maintenance',
             self::Mortgage => 'Mortgage',
             self::Groceries => 'Groceries',
             self::Utilities => 'Utility services',
@@ -35,6 +35,21 @@ enum QuickExpense: string
             self::Transport => 'Transportation',
             self::EatingOut => 'Cafes, restaurants, bars',
             self::Insurance => 'Insurance',
+        };
+    }
+
+    /**
+     * Every canonical English name its default category may carry: the current
+     * one first, then the names it was seeded under before a rename, so an
+     * account created earlier still files the estimate.
+     *
+     * @return list<string>
+     */
+    public function defaultCategoryNames(): array
+    {
+        return match ($this) {
+            self::Rent => [$this->defaultCategory(), 'Rent and maintanence'],
+            default => [$this->defaultCategory()],
         };
     }
 

@@ -201,11 +201,11 @@ class EstimateTransactions
      */
     private function categoryNames(QuickExpense $expense): array
     {
-        $name = $expense->defaultCategory();
-
-        return array_values(array_unique(array_map(
-            fn (string $locale): string => CreateDefaultCategories::localizedCategoryName($name, $locale),
-            self::LOCALES,
-        )));
+        return collect($expense->defaultCategoryNames())
+            ->crossJoin(self::LOCALES)
+            ->map(fn (array $pair): string => CreateDefaultCategories::localizedCategoryName(...$pair))
+            ->unique()
+            ->values()
+            ->all();
     }
 }

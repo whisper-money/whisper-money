@@ -20,7 +20,8 @@ export type ShortcutScope =
     | 'global'
     | 'transaction-dialog'
     | 'transaction-selection'
-    | 'transaction-filters';
+    | 'transaction-filters'
+    | 'categorizer';
 
 export interface ShortcutDefinition {
     /** `mod+enter`, `shift+mod+k`, `n`… see `parseCombo`. */
@@ -92,6 +93,26 @@ export const SHORTCUTS = {
         keys: '/',
         scope: 'transaction-filters',
         description: () => __('Search transactions'),
+    },
+    // The categorizer keeps focus in its search field, so its actions take a
+    // modifier. ⌥/Alt, because Ctrl+R, Ctrl+N and the like are the browser's.
+    'categorizer.rules': {
+        keys: 'alt+r',
+        scope: 'categorizer',
+        description: () => __('Open the rules'),
+        allowInEditable: true,
+    },
+    'categorizer.skip': {
+        keys: 'alt+n',
+        scope: 'categorizer',
+        description: () => __('Skip the transaction'),
+        allowInEditable: true,
+    },
+    'categorizer.previous': {
+        keys: 'alt+b',
+        scope: 'categorizer',
+        description: () => __('Back to the previous transaction'),
+        allowInEditable: true,
     },
 } satisfies Record<string, ShortcutDefinition>;
 

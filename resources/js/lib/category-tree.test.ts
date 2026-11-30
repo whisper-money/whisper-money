@@ -6,6 +6,7 @@ import {
     canHaveSubcategories,
     categorySelectionState,
     flattenCategoryTree,
+    groupCategoryTree,
     searchCategoryTree,
     searchTree,
     toggleCategorySelection,
@@ -197,5 +198,29 @@ describe('canHaveSubcategories', () => {
             coffee: false,
             restaurants: true,
         });
+    });
+});
+
+describe('groupCategoryTree', () => {
+    const rows = flattenCategoryTree(
+        buildCategoryTree([...categories, category('bills', null)]),
+    );
+    const idsOf = (groups: ReturnType<typeof groupCategoryTree>) =>
+        groups.map((group) => [
+            group.parent?.id ?? null,
+            group.categories.map((row) => row.id),
+        ]);
+
+    it('heads each parent with its subtree and gathers the loose roots last', () => {
+        expect(idsOf(groupCategoryTree(rows))).toEqual([
+            ['food', ['food', 'groceries', 'coffee', 'restaurants']],
+            [null, ['bills', 'drinks']],
+        ]);
+    });
+
+    it('keeps a parent under its own heading when a search narrows its children', () => {
+        expect(
+            idsOf(groupCategoryTree(searchCategoryTree(rows, 'coffee'))),
+        ).toEqual([['food', ['food', 'groceries', 'coffee']]]);
     });
 });

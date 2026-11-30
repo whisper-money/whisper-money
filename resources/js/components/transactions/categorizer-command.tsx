@@ -11,8 +11,10 @@ import { Kbd } from '@/components/ui/kbd';
 import { type AnimationState } from '@/hooks/use-categorize-transactions';
 import {
     buildCategoryTree,
+    type CategoryNode,
     flattenCategoryTree,
     getCategoryPath,
+    groupCategoryTree,
     searchCategoryTree,
 } from '@/lib/category-tree';
 import { cn } from '@/lib/utils';
@@ -20,7 +22,16 @@ import { type Category, getCategoryColorClasses } from '@/types/category';
 import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { type RefObject, useMemo } from 'react';
+import {
+    type KeyboardEvent,
+    type PointerEvent,
+    type RefObject,
+    useMemo,
+    useState,
+} from 'react';
+
+/** Keys cmdk moves the highlight with. */
+const NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End']);
 
 interface CategorizerCommandProps {
     sortedCategories: Category[];
@@ -52,6 +63,37 @@ export function CategorizerCommand({
         () => searchCategoryTree(treeCategories, searchValue),
         [treeCategories, searchValue],
     );
+
+    const groups = useMemo(
+        () => groupCategoryTree(visibleCategories),
+        [visibleCategories],
+    );
+
+    // cmdk highlights the first row on its own, so Enter would file the
+    // transaction under whatever sorts first. Nothing is highlighted until the
+    // user types, moves with the arrows or points at a row, and that starts
+    // over with every transaction.
+    const [highlighted, setHighlighted] = useState('');
+    const [navigatedFor, setNavigatedFor] = useState<string | null>(null);
+    const hasChosenRow =
+        searchValue.trim() !== '' ||
+        (currentTransaction != null && navigatedFor === currentTransaction.id);
+    const markNavigated = () => setNavigatedFor(currentTransaction?.id ?? null);
+    const handleKeyDown = (event: KeyboardEvent) => {
+        if (NAVIGATION_KEYS.has(event.key) && !hasChosenRow) {
+            // Runs before cmdk moves: drop the row it picked on its own, so
+            // the first ArrowDown lands on the first row, not the second.
+            setHighlighted('');
+            markNavigated();
+        }
+    };
+    // The list moves under a resting cursor as it animates in, which fires
+    // pointermove too: only a pointer that really moved points at a row.
+    const handlePointerMove = (event: PointerEvent) => {
+        if (event.movementX !== 0 || event.movementY !== 0) {
+            markNavigated();
+        }
+    };
 
     if (animationState === 'success' || !currentTransaction) {
         return null;
@@ -85,6 +127,9 @@ export function CategorizerCommand({
             <Command
                 className="rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
                 shouldFilter={false}
+                value={hasChosenRow ? highlighted : ''}
+                onValueChange={setHighlighted}
+                onKeyDown={handleKeyDown}
             >
                 <CommandInput
                     ref={commandInputRef}
@@ -94,7 +139,10 @@ export function CategorizerCommand({
                     disabled={animationState !== 'idle' || disabled}
                 />
 
-                <CommandList className="max-h-64">
+                <CommandList
+                    className="max-h-64"
+                    onPointerMove={handlePointerMove}
+                >
                     {visibleCategories.length === 0 && (
                         <EmptyState size="inline">
                             <EmptyStateDescription>
@@ -102,14 +150,18 @@ export function CategorizerCommand({
                             </EmptyStateDescription>
                         </EmptyState>
                     )}
-                    <CommandGroup>
-                        {visibleCategories.map((category) => {
-                            const colorClasses = getCategoryColorClasses(
-                                category.color,
-                            );
-                            return (
-                                <CommandItem
+                    {groups.map((group) => (
+                        <CommandGroup
+                            key={group.parent?.id ?? 'other'}
+                            heading={
+                                group.parent?.name ?? __('Other categories')
+                            }
+                        >
+                            {group.categories.map((category) => (
+                                <CategorizerCommandItem
                                     key={category.id}
+                                    category={category}
+                                    indent={group.parent ? category.depth : 0}
                                     value={getCategoryPath(
                                         category.id,
                                         sortedCategories,
@@ -118,26 +170,10 @@ export function CategorizerCommand({
                                     disabled={
                                         animationState !== 'idle' || disabled
                                     }
-                                    className="group cursor-pointer gap-3 p-2"
-                                    style={{
-                                        paddingLeft: `${0.5 + category.depth * 1.25}rem`,
-                                    }}
-                                >
-                                    <div
-                                        className={cn(
-                                            'flex size-5 shrink-0 items-center justify-center rounded-full transition-transform duration-200 group-data-[selected=true]:scale-110',
-                                            colorClasses.bg,
-                                        )}
-                                    >
-                                        <CategoryIcon category={category} />
-                                    </div>
-                                    <span className="flex-1 truncate font-medium">
-                                        {category.name}
-                                    </span>
-                                </CommandItem>
-                            );
-                        })}
-                    </CommandGroup>
+                                />
+                            ))}
+                        </CommandGroup>
+                    ))}
                 </CommandList>
             </Command>
 
@@ -159,5 +195,42 @@ export function CategorizerCommand({
                 }
             `}</style>
         </div>
+    );
+}
+
+function CategorizerCommandItem({
+    category,
+    indent,
+    value,
+    onSelect,
+    disabled,
+}: {
+    category: CategoryNode;
+    /** Levels below the group's heading: the parent row itself sits at 0. */
+    indent: number;
+    value: string;
+    onSelect: () => void;
+    disabled: boolean;
+}) {
+    const colorClasses = getCategoryColorClasses(category.color);
+
+    return (
+        <CommandItem
+            value={value}
+            onSelect={onSelect}
+            disabled={disabled}
+            className="group cursor-pointer gap-3 p-2"
+            style={{ paddingLeft: `${0.5 + indent * 1.25}rem` }}
+        >
+            <div
+                className={cn(
+                    'flex size-5 shrink-0 items-center justify-center rounded-full transition-transform duration-200 group-data-[selected=true]:scale-110',
+                    colorClasses.bg,
+                )}
+            >
+                <CategoryIcon category={category} />
+            </div>
+            <span className="flex-1 truncate font-medium">{category.name}</span>
+        </CommandItem>
     );
 }
