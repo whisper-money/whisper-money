@@ -101,4 +101,23 @@ export interface TransactionFilterSummary {
     currency: string;
     /** The same filters month by month, oldest first, ending in the filter's last month. */
     trend: { month: string; total: number | null }[];
+    /**
+     * The same figures over the period of the same length just before the
+     * filter's date range, or null without a range with both ends.
+     */
+    previous: TransactionFilterPreviousPeriod | null;
+}
+
+/**
+ * The period a date-range filter is compared with: as many whole months back
+ * when the range is whole months (`months` set), as many days back otherwise.
+ */
+export interface TransactionFilterPreviousPeriod {
+    date_from: string;
+    date_to: string;
+    months: number | null;
+    days: number;
+    count: number;
+    total: number | null;
+    average: number | null;
 }

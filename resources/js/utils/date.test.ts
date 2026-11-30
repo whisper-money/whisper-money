@@ -4,6 +4,7 @@ import {
     formatDateLong,
     formatDateMedium,
     formatDayFromDate,
+    formatDayRange,
     formatMonthFromYearMonth,
     formatMonthYear,
     todayDateString,
@@ -159,4 +160,20 @@ describe.each([
             vi.useRealTimers();
         },
     );
+});
+
+describe('formatDayRange', () => {
+    it('drops the year when both days are in the current one', () => {
+        const thisYear = new Date().getFullYear();
+
+        expect(
+            formatDayRange(`${thisYear}-06-01`, `${thisYear}-08-31`, 'en-US'),
+        ).toMatch(/^Jun 1\s–\sAug 31$/);
+    });
+
+    it('writes the year when a day is outside the current one', () => {
+        expect(formatDayRange('2025-12-20', '2026-01-02', 'en-US')).toMatch(
+            /^Dec 20, 2025\s–\sJan 2, 2026$/,
+        );
+    });
 });
