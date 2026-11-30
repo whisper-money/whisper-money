@@ -3495,5 +3495,7 @@
     "This period": "Cette période",
     "Difference": "Différence",
     "Isolated": "Isolée",
-    "Only :category, month by month": "Uniquement :category, mois par mois"
+    "Only :category, month by month": "Uniquement :category, mois par mois",
+    "Only :category": "Uniquement :category",
+    "Pick a range of up to :years years.": "Choisissez une période de :years ans maximum."
 }

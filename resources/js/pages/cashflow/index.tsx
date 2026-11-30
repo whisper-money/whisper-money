@@ -14,7 +14,13 @@ import { CashflowTrendChart, SankeyChart } from '@/components/charts';
 import { PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useIsolatedCategory } from '@/hooks/use-cashflow-comparison';
@@ -133,6 +139,14 @@ export default function CashflowPage() {
         categoryId: isolatedCategoryId,
     });
     const isolated = useIsolatedCategory(period, isolatedCategoryId);
+    // Only once the answer is about the category isolated now, not the last one.
+    const isolatedName =
+        isolated.data?.category_id === isolatedCategoryId
+            ? isolated.data.name
+            : null;
+    const isolationNote = isolatedName
+        ? __('Only :category, month by month', { category: isolatedName })
+        : undefined;
 
     // The figures in state after a failed load are either zeros or the period the
     // user navigated away from, so every card below stays in its placeholder while
@@ -330,21 +344,22 @@ export default function CashflowPage() {
                     loading={showPlaceholders}
                     currency={auth.user.currency_code}
                     periodType={periodType}
-                    description={
-                        isolated.data
-                            ? __('Only :category, month by month', {
-                                  category: isolated.data.name,
-                              })
-                            : undefined
-                    }
+                    description={isolationNote}
                 />
 
                 {/* Sankey Diagram */}
                 <Card>
-                    <CardHeader className="pb-4">
+                    <CardHeader className="gap-1 pb-4">
                         <CardTitle className="text-base">
                             {__('Money Flow')}
                         </CardTitle>
+                        {isolatedName && (
+                            <CardDescription>
+                                {__('Only :category', {
+                                    category: isolatedName,
+                                })}
+                            </CardDescription>
+                        )}
                     </CardHeader>
                     <CardContent>
                         {showPlaceholders ? (

@@ -19,7 +19,8 @@ class CashflowController extends Controller
         return Inertia::render('cashflow/index', [
             ...$this->periodProps($request),
             'compare' => $request->boolean('compare'),
-            'category' => $this->isolatedCategory($request),
+            // Isolating lives in the comparison, as the page's URL writes it.
+            'category' => $request->boolean('compare') ? $this->isolatedCategory($request) : null,
             ...$this->forecastProps($request, $forecastAudience),
         ]);
     }

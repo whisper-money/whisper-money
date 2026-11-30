@@ -75,6 +75,14 @@ export interface BreakdownItem {
     is_direct?: boolean;
 }
 
+/**
+ * A breakdown row's identity: a parent's "direct" row shares its category id
+ * with the parent. CashflowAnalyticsService::onlyIn() keys rows the same way.
+ */
+export function breakdownRowKey(item: BreakdownItem): string {
+    return `${item.category_id ?? 'uncategorized'}:${item.is_direct ? 'direct' : 'node'}`;
+}
+
 export interface BreakdownData {
     data: BreakdownItem[];
     total: number;

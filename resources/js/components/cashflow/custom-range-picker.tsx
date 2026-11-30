@@ -9,8 +9,16 @@ import {
 import { type DateRange } from '@/lib/cashflow-view';
 import { formatLocalDate, toLocalDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
+import { addYears } from 'date-fns';
 import { CalendarDays } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+
+/** The longest range the server keeps in the URL (CustomDateRange::MAX_YEARS). */
+const MAX_RANGE_YEARS = 10;
+
+function isTooLong(from: string, to: string): boolean {
+    return addYears(toLocalDate(from), MAX_RANGE_YEARS) < toLocalDate(to);
+}
 
 interface CustomRangePickerProps {
     range: DateRange;
@@ -31,7 +39,8 @@ export function CustomRangePicker({
     const [open, setOpen] = useState(false);
     const [from, setFrom] = useState(formatLocalDate(range.from));
     const [to, setTo] = useState(formatLocalDate(range.to));
-    const isValid = from !== '' && to !== '' && from <= to;
+    const isValid =
+        from !== '' && to !== '' && from <= to && !isTooLong(from, to);
 
     const handleOpenChange = (next: boolean) => {
         if (next) {
@@ -91,6 +100,13 @@ export function CustomRangePicker({
                             />
                         </div>
                     </div>
+                    {from !== '' && to !== '' && isTooLong(from, to) && (
+                        <p className="text-xs text-muted-foreground">
+                            {__('Pick a range of up to :years years.', {
+                                years: MAX_RANGE_YEARS,
+                            })}
+                        </p>
+                    )}
                     <Button type="submit" size="sm" disabled={!isValid}>
                         {__('Apply')}
                     </Button>

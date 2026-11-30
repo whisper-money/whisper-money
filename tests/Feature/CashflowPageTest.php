@@ -58,7 +58,11 @@ test('the comparison and the isolated category are read from the query', functio
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('compare', true)->where('category', $categoryId));
 
-    $this->get(route('cashflow', ['category' => 'not-a-uuid']))
+    $this->get(route('cashflow', ['category' => $categoryId]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('compare', false)->where('category', null));
+
+    $this->get(route('cashflow', ['compare' => 1, 'category' => 'not-a-uuid']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('compare', true)->where('category', null));
 });

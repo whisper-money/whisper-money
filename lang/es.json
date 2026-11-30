@@ -4640,5 +4640,7 @@
     "No expenses in either period": "Sin gastos en ninguno de los dos períodos",
     "This period": "Este período",
     "Isolated": "Aislada",
-    "Only :category, month by month": "Solo :category, mes a mes"
+    "Only :category, month by month": "Solo :category, mes a mes",
+    "Only :category": "Solo :category",
+    "Pick a range of up to :years years.": "Elige un rango de hasta :years años."
 }

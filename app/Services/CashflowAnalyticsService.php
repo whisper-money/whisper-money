@@ -137,20 +137,20 @@ class CashflowAnalyticsService
 
     /**
      * One side's categories in the period, each with its share and its amount
-     * in the previous period, largest first. With $withPreviousOnly, the
+     * in the previous period, largest first. With $includePreviousOnlyCategories, the
      * categories that only had money in the previous period are listed too,
      * at zero, so a comparison does not lose what stopped.
      *
      * @return array{data: list<array<string, mixed>>, total: int, previous_total: int, previous_period: array{from: string, to: string}}
      */
-    public function breakdown(User $user, PeriodComparator $period, CategoryType $categoryType, ?string $drillParentId, bool $withPreviousOnly = false): array
+    public function breakdown(User $user, PeriodComparator $period, CategoryType $categoryType, ?string $drillParentId, bool $includePreviousOnlyCategories = false): array
     {
         $previousPeriod = $period->previous();
 
         $current = $this->getCategoryBreakdown($user->id, $user->currency_code, $period->from, $period->to, $categoryType, $drillParentId);
         $previous = $this->getCategoryBreakdown($user->id, $user->currency_code, $previousPeriod->from, $previousPeriod->to, $categoryType, $drillParentId);
 
-        if ($withPreviousOnly) {
+        if ($includePreviousOnlyCategories) {
             $current = $current->concat($this->onlyIn($previous, $current)->map(fn (array $item): array => [...$item, 'amount' => 0]));
         }
 
@@ -210,7 +210,8 @@ class CashflowAnalyticsService
     }
 
     /**
-     * The breakdown rows of $rows that $others has no row for.
+     * The breakdown rows of $rows that $others has no row for, keyed like the
+     * frontend's breakdownRowKey(): a parent's direct row shares its id.
      *
      * @param  Collection<int, BreakdownRow>  $rows
      * @param  Collection<int, BreakdownRow>  $others

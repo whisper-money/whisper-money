@@ -21,7 +21,11 @@ import {
     fetchComparedChildren,
     useComparedBreakdown,
 } from '@/hooks/use-cashflow-comparison';
-import { type BreakdownItem, CashflowSummary } from '@/hooks/use-cashflow-data';
+import {
+    type BreakdownItem,
+    CashflowSummary,
+    breakdownRowKey as rowKey,
+} from '@/hooks/use-cashflow-data';
 import {
     type ExpandableCategories,
     useExpandableCategories,
@@ -149,10 +153,6 @@ function ComparedTotals({
 
 const ROW_GRID =
     'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 md:grid-cols-[minmax(9rem,1.3fr)_minmax(6rem,2fr)_6rem_6rem_10rem]';
-
-function rowKey(item: BreakdownItem): string {
-    return `${item.category_id ?? 'uncategorized'}:${item.is_direct ? 'direct' : 'node'}`;
-}
 
 function ComparedCategories({
     range,
@@ -375,6 +375,22 @@ function ComparedCategoryRows({
                     )}
                 </div>
                 <ComparedBars row={row} scale={scale} />
+                <div
+                    role="cell"
+                    className="order-4 col-span-2 text-xs text-muted-foreground tabular-nums md:hidden"
+                >
+                    <WholeAmount
+                        amountInCents={row.amount}
+                        currencyCode={currency}
+                        className="text-foreground"
+                    />
+                    <span aria-hidden="true"> · </span>
+                    {__('Previous period')}:{' '}
+                    <WholeAmount
+                        amountInCents={row.previous_amount}
+                        currencyCode={currency}
+                    />
+                </div>
                 <div
                     role="cell"
                     className="hidden text-right text-sm tabular-nums md:block"
