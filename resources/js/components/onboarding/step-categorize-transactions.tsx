@@ -133,9 +133,7 @@ export function StepCategorizeTransactions({
     const rulesHint = useShortcutHint('categorizer.rules');
     const skipHint = useShortcutHint('categorizer.skip');
 
-    useShortcut('categorizer.rules', handleRulesButtonClick, {
-        enabled: !rulesDialogOpen,
-    });
+    useShortcut('categorizer.rules', handleRulesButtonClick);
     useShortcut('categorizer.skip', handleSkip, { enabled: canSkip });
 
     if (isLoading || nothingToFile) {

@@ -22,7 +22,13 @@ import { type Category, getCategoryColorClasses } from '@/types/category';
 import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { type KeyboardEvent, type RefObject, useMemo, useState } from 'react';
+import {
+    type KeyboardEvent,
+    type PointerEvent,
+    type RefObject,
+    useMemo,
+    useState,
+} from 'react';
 
 /** Keys cmdk moves the highlight with. */
 const NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End']);
@@ -74,7 +80,17 @@ export function CategorizerCommand({
         (currentTransaction != null && navigatedFor === currentTransaction.id);
     const markNavigated = () => setNavigatedFor(currentTransaction?.id ?? null);
     const handleKeyDown = (event: KeyboardEvent) => {
-        if (NAVIGATION_KEYS.has(event.key)) {
+        if (NAVIGATION_KEYS.has(event.key) && !hasChosenRow) {
+            // Runs before cmdk moves: drop the row it picked on its own, so
+            // the first ArrowDown lands on the first row, not the second.
+            setHighlighted('');
+            markNavigated();
+        }
+    };
+    // The list moves under a resting cursor as it animates in, which fires
+    // pointermove too: only a pointer that really moved points at a row.
+    const handlePointerMove = (event: PointerEvent) => {
+        if (event.movementX !== 0 || event.movementY !== 0) {
             markNavigated();
         }
     };
@@ -123,7 +139,10 @@ export function CategorizerCommand({
                     disabled={animationState !== 'idle' || disabled}
                 />
 
-                <CommandList className="max-h-64" onPointerMove={markNavigated}>
+                <CommandList
+                    className="max-h-64"
+                    onPointerMove={handlePointerMove}
+                >
                     {visibleCategories.length === 0 && (
                         <EmptyState size="inline">
                             <EmptyStateDescription>

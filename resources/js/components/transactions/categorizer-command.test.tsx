@@ -85,4 +85,26 @@ describe('CategorizerCommand list', () => {
             expect.objectContaining({ id: 'food' }),
         );
     });
+
+    it('starts over with nothing highlighted for the next transaction', async () => {
+        const { rerender } = renderCommand();
+        fireEvent.keyDown(searchInput(), { key: 'ArrowDown' });
+        await act(async () => {});
+        expect(screen.getByRole('option', { selected: true })).toBeTruthy();
+
+        rerender(
+            <CategorizerCommand
+                sortedCategories={searchableCategories}
+                animationState="idle"
+                currentTransaction={{ id: 'tx-2' } as ServerTransaction}
+                searchValue=""
+                onSearchChange={vi.fn()}
+                onCategorySelect={vi.fn()}
+                commandInputRef={createRef<HTMLInputElement>()}
+            />,
+        );
+        await act(async () => {});
+
+        expect(screen.queryByRole('option', { selected: true })).toBeNull();
+    });
 });
