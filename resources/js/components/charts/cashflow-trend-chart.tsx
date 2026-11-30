@@ -32,6 +32,8 @@ interface CashflowTrendChartProps {
     className?: string;
     currency?: string;
     periodType?: CashflowPeriodType;
+    /** Replaces the description, e.g. to say the chart shows one category. */
+    description?: string;
 }
 
 interface TooltipPayloadItem {
@@ -129,6 +131,7 @@ export function CashflowTrendChart({
     className,
     currency = 'USD',
     periodType = 'month',
+    description,
 }: CashflowTrendChartProps) {
     const locale = useLocale();
     const { formatCompactAmount } = useFormatAmount();
@@ -180,13 +183,14 @@ export function CashflowTrendChart({
                     {__('Cashflow Trend')}
                 </CardTitle>
                 <CardDescription>
-                    {periodType === 'month'
-                        ? __(
-                              'Monthly income, expenses, and net cashflow over the last 12 months',
-                          )
-                        : __(
-                              'Monthly income, expenses, and net cashflow for the selected period',
-                          )}
+                    {description ??
+                        (periodType === 'month'
+                            ? __(
+                                  'Monthly income, expenses, and net cashflow over the last 12 months',
+                              )
+                            : __(
+                                  'Monthly income, expenses, and net cashflow for the selected period',
+                              ))}
                 </CardDescription>
             </CardHeader>
             <CardContent>

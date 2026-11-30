@@ -14,7 +14,11 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
-import { BreakdownData, BreakdownItem } from '@/hooks/use-cashflow-data';
+import {
+    BreakdownData,
+    BreakdownItem,
+    breakdownRowKey as rowKey,
+} from '@/hooks/use-cashflow-data';
 import { useExpandableCategories } from '@/hooks/use-expandable-categories';
 import { categoryChartColor } from '@/lib/chart-colors';
 import { fetchJson } from '@/lib/fetch-json';
@@ -43,10 +47,6 @@ const fallbackCategory = {
     icon: 'HelpCircle' as CategoryIcon,
     color: 'gray' as CategoryColor,
 };
-
-function rowKey(item: BreakdownItem): string {
-    return `${item.category_id ?? 'uncategorized'}:${item.is_direct ? 'direct' : 'node'}`;
-}
 
 export function BreakdownCard({
     type,

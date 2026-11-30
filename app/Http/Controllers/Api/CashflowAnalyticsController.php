@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\CategoryType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\CashflowCategoryComparisonRequest;
 use App\Http\Requests\Api\MonthlySavingsTotalsRequest;
 use App\Services\CashflowAnalyticsService;
 use App\Services\PeriodComparator;
@@ -32,6 +33,7 @@ class CashflowAnalyticsController extends Controller
             'from' => 'required|date',
             'to' => 'required|date',
             'parent' => 'nullable|uuid',
+            'category_id' => 'nullable|uuid',
         ]);
 
         return $this->cashflowJson($this->cashflow->sankey(
@@ -39,6 +41,7 @@ class CashflowAnalyticsController extends Controller
             Carbon::parse($validated['from']),
             Carbon::parse($validated['to']),
             $validated['parent'] ?? null,
+            $validated['category_id'] ?? null,
         ));
     }
 
@@ -48,6 +51,7 @@ class CashflowAnalyticsController extends Controller
             'months' => 'nullable|integer|min:1|max:'.CashflowAnalyticsService::MAX_TREND_MONTHS,
             'from' => 'nullable|date',
             'to' => 'nullable|date',
+            'category_id' => 'nullable|uuid',
         ]);
 
         if (isset($validated['from'], $validated['to'])) {
@@ -62,7 +66,7 @@ class CashflowAnalyticsController extends Controller
         }
 
         return $this->cashflowJson([
-            'data' => $this->cashflow->trend($request->user(), $start, $end),
+            'data' => $this->cashflow->trend($request->user(), $start, $end, $validated['category_id'] ?? null),
         ]);
     }
 
@@ -73,6 +77,7 @@ class CashflowAnalyticsController extends Controller
             'to' => 'required|date',
             'type' => 'required|in:income,expense',
             'parent' => 'nullable|uuid',
+            'compare' => 'nullable|boolean',
         ]);
 
         return $this->cashflowJson($this->cashflow->breakdown(
@@ -80,6 +85,20 @@ class CashflowAnalyticsController extends Controller
             PeriodComparator::fromRequest($validated),
             $validated['type'] === 'income' ? CategoryType::Income : CategoryType::Expense,
             $validated['parent'] ?? null,
+            $request->boolean('compare'),
+        ));
+    }
+
+    /**
+     * One category, subcategories included, in the period against the one
+     * before it: the figures behind the page's answer when it is isolated.
+     */
+    public function category(CashflowCategoryComparisonRequest $request): JsonResponse
+    {
+        return $this->cashflowJson($this->cashflow->categoryComparison(
+            $request->user(),
+            PeriodComparator::fromRequest($request->validated()),
+            $request->category(),
         ));
     }
 

@@ -31,7 +31,6 @@ import {
 } from '@/components/ui/stat-tile';
 import {
     CashflowBudgetMargin,
-    CashflowPeriodType,
     CashflowSummary,
 } from '@/hooks/use-cashflow-data';
 import { useLocale } from '@/hooks/use-locale';
@@ -42,6 +41,7 @@ import {
     hasPeriodData,
 } from '@/lib/cashflow-available';
 import { CASHFLOW_BLOCKS, isExpenseBlock } from '@/lib/cashflow-block';
+import { type PeriodType } from '@/lib/period-param';
 import { cn } from '@/lib/utils';
 import { type CashflowBlock } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
@@ -55,7 +55,8 @@ interface CashflowDetailsDrawerProps {
     current: CashflowSummary;
     previous: CashflowSummary;
     currency: string;
-    periodType: CashflowPeriodType;
+    /** The calendar view whose budgets the reserve counts (a custom range reads as the closest one). */
+    periodType: PeriodType;
     periodLabel: string;
     hrefs?: CashflowBlockHrefs;
 }
@@ -514,7 +515,7 @@ export function CashflowDetailsDrawer({
  * Where the budgets this view leaves out of reserved are reserved instead.
  * Mirrors CashflowBudgetReserveService::periodTypesFor().
  */
-function otherViewsReserveHint(periodType: CashflowPeriodType): string {
+function otherViewsReserveHint(periodType: PeriodType): string {
     switch (periodType) {
         case 'month':
             return __(

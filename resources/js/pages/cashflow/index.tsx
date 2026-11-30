@@ -1,44 +1,55 @@
 import { AvailableCard } from '@/components/cashflow/available-card';
 import { BreakdownCard } from '@/components/cashflow/breakdown-card';
 import { type CashflowBlockHrefs } from '@/components/cashflow/cashflow-blocks';
+import { CashflowComparison } from '@/components/cashflow/cashflow-comparison';
 import { CashflowDetailsDrawer } from '@/components/cashflow/cashflow-details-drawer';
 import { ExpensesCard } from '@/components/cashflow/expenses-card';
 import { ForecastRestOfMonthCard } from '@/components/cashflow/forecast-rest-of-month-card';
+import { IsolatedCategoryAnswer } from '@/components/cashflow/isolated-category-answer';
 import { MonthlySavingsCashflowCard } from '@/components/cashflow/monthly-savings-cashflow-card';
 import { NetCashflowCard } from '@/components/cashflow/net-cashflow-card';
-import {
-    formatPeriodLabel,
-    PeriodNavigation,
-} from '@/components/cashflow/period-navigation';
+import { PeriodNavigation } from '@/components/cashflow/period-navigation';
 import { SavedInvestedCard } from '@/components/cashflow/saved-invested-card';
 import { CashflowTrendChart, SankeyChart } from '@/components/charts';
 import { PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CashflowPeriodType, useCashflowData } from '@/hooks/use-cashflow-data';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { useIsolatedCategory } from '@/hooks/use-cashflow-comparison';
+import { useCashflowData } from '@/hooks/use-cashflow-data';
+import { useCashflowUrlSync } from '@/hooks/use-cashflow-url-sync';
 import { useLocale } from '@/hooks/use-locale';
-import { usePeriodUrlSync } from '@/hooks/use-period-url-sync';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import {
     CASHFLOW_BLOCKS,
     cashflowBlockTransactionsUrl,
 } from '@/lib/cashflow-block';
+import {
+    budgetReserveView,
+    calendarPeriodRange,
+    type CashflowPeriodType,
+    type CashflowUrlState,
+    type DateRange,
+    previousRange,
+    rangeQuery,
+} from '@/lib/cashflow-view';
 import { monthKey } from '@/lib/monthly-savings';
-import { parsePeriodParam } from '@/lib/period-param';
+import { formatPeriodParam, parsePeriodParam } from '@/lib/period-param';
+import { periodLabel } from '@/lib/transaction-period';
 import { cashflow } from '@/routes';
 import { BreadcrumbItem } from '@/types';
 import { type ForecastRestOfMonthData } from '@/types/forecast-entry';
+import { toLocalDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Head, usePage } from '@inertiajs/react';
-import {
-    endOfMonth,
-    endOfQuarter,
-    endOfYear,
-    startOfMonth,
-    startOfQuarter,
-    startOfYear,
-} from 'date-fns';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -49,28 +60,19 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-function getPeriodRange(
-    currentDate: Date,
-    periodType: CashflowPeriodType,
-): { from: Date; to: Date } {
-    if (periodType === 'quarter') {
-        return {
-            from: startOfQuarter(currentDate),
-            to: endOfQuarter(currentDate),
-        };
+type CashflowPageProps = CashflowUrlState & {
+    auth: { user: { currency_code: string } };
+    /** Behind the Forecast flag: absent without it, null with no line. */
+    forecastRestOfMonth?: ForecastRestOfMonthData | null;
+};
+
+/** The custom range the page opens on: the URL's, or the calendar period's. */
+function initialCustomRange(props: CashflowPageProps): DateRange {
+    if (props.periodType === 'custom' && props.from && props.to) {
+        return { from: toLocalDate(props.from), to: toLocalDate(props.to) };
     }
 
-    if (periodType === 'year') {
-        return {
-            from: startOfYear(currentDate),
-            to: endOfYear(currentDate),
-        };
-    }
-
-    return {
-        from: startOfMonth(currentDate),
-        to: endOfMonth(currentDate),
-    };
+    return calendarPeriodRange(new Date(), 'month');
 }
 
 /**
@@ -90,32 +92,37 @@ function blockTransactionsHrefs(period: {
 }
 
 export default function CashflowPage() {
-    const {
-        auth,
-        period: initialPeriod,
-        periodType: initialPeriodType,
-        forecastRestOfMonth,
-    } = usePage<{
-        auth: { user: { currency_code: string } };
-        period: string | null;
-        periodType: CashflowPeriodType;
-        /** Behind the Forecast flag: absent without it, null with no line. */
-        forecastRestOfMonth?: ForecastRestOfMonthData | null;
-    }>().props;
+    const pageProps = usePage<CashflowPageProps>().props;
+    const { auth, forecastRestOfMonth } = pageProps;
 
-    const [periodType, setPeriodType] =
-        useState<CashflowPeriodType>(initialPeriodType);
+    const [periodType, setPeriodType] = useState<CashflowPeriodType>(
+        pageProps.periodType,
+    );
 
     const [currentDate, setCurrentDate] = useState<Date>(() =>
-        parsePeriodParam(initialPeriod, initialPeriodType),
+        parsePeriodParam(
+            pageProps.period,
+            pageProps.periodType === 'custom' ? 'month' : pageProps.periodType,
+        ),
+    );
+    const [customRange, setCustomRange] = useState<DateRange>(() =>
+        initialCustomRange(pageProps),
+    );
+    const [compare, setCompare] = useState(Boolean(pageProps.compare));
+    const [isolatedCategoryId, setIsolatedCategoryId] = useState<string | null>(
+        pageProps.compare ? (pageProps.category ?? null) : null,
     );
 
     // Memoized so children (e.g. the Sankey drill-down fetch) don't see a new
     // object identity on every render.
     const period = useMemo(
-        () => getPeriodRange(currentDate, periodType),
-        [currentDate, periodType],
+        () =>
+            periodType === 'custom'
+                ? customRange
+                : calendarPeriodRange(currentDate, periodType),
+        [currentDate, customRange, periodType],
     );
+    const previousPeriod = useMemo(() => previousRange(period), [period]);
 
     const {
         summary,
@@ -129,7 +136,17 @@ export default function CashflowPage() {
     } = useCashflowData({
         ...period,
         periodType,
+        categoryId: isolatedCategoryId,
     });
+    const isolated = useIsolatedCategory(period, isolatedCategoryId);
+    // Only once the answer is about the category isolated now, not the last one.
+    const isolatedName =
+        isolated.data?.category_id === isolatedCategoryId
+            ? isolated.data.name
+            : null;
+    const isolationNote = isolatedName
+        ? __('Only :category, month by month', { category: isolatedName })
+        : undefined;
 
     // The figures in state after a failed load are either zeros or the period the
     // user navigated away from, so every card below stays in its placeholder while
@@ -139,8 +156,48 @@ export default function CashflowPage() {
     const [detailsOpen, setDetailsOpen] = useState(false);
     const locale = useLocale();
     const blockHrefs = useMemo(() => blockTransactionsHrefs(period), [period]);
+    const rangeLabel = periodLabel(period.from, period.to, locale);
+    const previousLabel = periodLabel(
+        previousPeriod.from,
+        previousPeriod.to,
+        locale,
+    );
 
-    usePeriodUrlSync(currentDate, periodType, initialPeriod, initialPeriodType);
+    useCashflowUrlSync(
+        {
+            periodType,
+            period:
+                periodType === 'custom'
+                    ? null
+                    : formatPeriodParam(currentDate, periodType),
+            ...(periodType === 'custom'
+                ? rangeQuery(customRange)
+                : { from: null, to: null }),
+            compare,
+            category: isolatedCategoryId,
+        },
+        pageProps,
+    );
+
+    const handlePeriodTypeChange = (next: CashflowPeriodType) => {
+        if (next === 'custom' && periodType !== 'custom') {
+            // Custom opens on what is on screen, ready to be stretched.
+            setCustomRange(period);
+        } else if (next !== 'custom' && periodType === 'custom') {
+            setCurrentDate(customRange.to);
+        }
+
+        setPeriodType(next);
+    };
+
+    const handleCompareChange = (next: boolean) => {
+        setCompare(next);
+
+        // Isolating lives in the comparison: turning it off shows everything.
+        if (!next) {
+            setIsolatedCategoryId(null);
+        }
+    };
 
     return (
         <AppSidebarLayout breadcrumbs={breadcrumbs}>
@@ -152,12 +209,29 @@ export default function CashflowPage() {
                     description={__('Track your income, expenses, and savings')}
                     actionsClassName="w-full sm:w-auto"
                     actions={
-                        <PeriodNavigation
-                            currentDate={currentDate}
-                            periodType={periodType}
-                            onDateChange={setCurrentDate}
-                            onPeriodTypeChange={setPeriodType}
-                        />
+                        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+                            <PeriodNavigation
+                                currentDate={currentDate}
+                                periodType={periodType}
+                                onDateChange={setCurrentDate}
+                                onPeriodTypeChange={handlePeriodTypeChange}
+                                customRange={customRange}
+                                onCustomRangeChange={setCustomRange}
+                            />
+                            <div className="flex items-center gap-2">
+                                <Switch
+                                    id="cashflow-compare"
+                                    checked={compare}
+                                    onCheckedChange={handleCompareChange}
+                                />
+                                <Label
+                                    htmlFor="cashflow-compare"
+                                    className="font-normal"
+                                >
+                                    {__('Compare with previous period')}
+                                </Label>
+                            </div>
+                        </div>
                     }
                 />
 
@@ -179,6 +253,32 @@ export default function CashflowPage() {
                             </Button>
                         </AlertDescription>
                     </Alert>
+                )}
+
+                {compare && (
+                    <CashflowComparison
+                        range={period}
+                        rangeLabel={rangeLabel}
+                        previousLabel={previousLabel}
+                        summary={summary}
+                        summaryLoading={showPlaceholders}
+                        currency={auth.user.currency_code}
+                        isolatedCategoryId={isolatedCategoryId}
+                        onIsolate={setIsolatedCategoryId}
+                        answer={
+                            isolatedCategoryId && (
+                                <IsolatedCategoryAnswer
+                                    comparison={isolated.data}
+                                    loading={isolated.isLoading}
+                                    hasError={isolated.hasError}
+                                    range={period}
+                                    rangeLabel={rangeLabel}
+                                    currency={auth.user.currency_code}
+                                    onClear={() => setIsolatedCategoryId(null)}
+                                />
+                            )
+                        }
+                    />
                 )}
 
                 {/* Summary Cards */}
@@ -220,13 +320,13 @@ export default function CashflowPage() {
                     current={summary.current}
                     previous={summary.previous}
                     currency={auth.user.currency_code}
-                    periodType={periodType}
+                    periodType={
+                        periodType === 'custom'
+                            ? budgetReserveView(period)
+                            : periodType
+                    }
                     hrefs={blockHrefs}
-                    periodLabel={formatPeriodLabel(
-                        currentDate,
-                        periodType,
-                        locale,
-                    )}
+                    periodLabel={rangeLabel}
                 />
 
                 {/* Only a month lines up with a monthly goal's target. */}
@@ -244,14 +344,22 @@ export default function CashflowPage() {
                     loading={showPlaceholders}
                     currency={auth.user.currency_code}
                     periodType={periodType}
+                    description={isolationNote}
                 />
 
                 {/* Sankey Diagram */}
                 <Card>
-                    <CardHeader className="pb-4">
+                    <CardHeader className="gap-1 pb-4">
                         <CardTitle className="text-base">
                             {__('Money Flow')}
                         </CardTitle>
+                        {isolatedName && (
+                            <CardDescription>
+                                {__('Only :category', {
+                                    category: isolatedName,
+                                })}
+                            </CardDescription>
+                        )}
                     </CardHeader>
                     <CardContent>
                         {showPlaceholders ? (
@@ -263,6 +371,7 @@ export default function CashflowPage() {
                                 currency={auth.user.currency_code}
                                 period={period}
                                 centerLabel={__('Available')}
+                                categoryId={isolatedCategoryId}
                             />
                         )}
                     </CardContent>

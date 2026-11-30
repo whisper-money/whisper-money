@@ -6,8 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CashflowPage from './index';
 
 type PageProps = {
-    period?: string;
-    periodType?: 'month' | 'quarter' | 'year';
+    period?: string | null;
+    periodType?: 'month' | 'quarter' | 'year' | 'custom';
+    from?: string | null;
+    to?: string | null;
+    compare?: boolean;
+    category?: string | null;
 };
 
 const pageProps = vi.hoisted(() => ({
@@ -79,8 +83,37 @@ vi.mock('@/hooks/use-locale', () => ({
     useLocale: () => 'en',
 }));
 
-vi.mock('@/hooks/use-period-url-sync', () => ({
-    usePeriodUrlSync: () => undefined,
+vi.mock('@/contexts/privacy-mode-context', () => ({
+    usePrivacyMode: () => ({ isPrivacyModeEnabled: false }),
+}));
+
+vi.mock('@/hooks/use-cashflow-url-sync', () => ({
+    useCashflowUrlSync: () => undefined,
+}));
+
+vi.mock('@/hooks/use-cashflow-comparison', () => ({
+    useIsolatedCategory: () => ({
+        data: null,
+        isLoading: false,
+        hasError: false,
+    }),
+}));
+
+vi.mock('@/components/cashflow/cashflow-comparison', () => ({
+    CashflowComparison: ({
+        rangeLabel,
+        previousLabel,
+        answer,
+    }: {
+        rangeLabel: string;
+        previousLabel: string;
+        answer?: ReactNode;
+    }) => (
+        <div data-testid="comparison">
+            {rangeLabel} vs {previousLabel}
+            {answer}
+        </div>
+    ),
 }));
 
 vi.mock('@/hooks/use-cashflow-data', () => {
@@ -143,6 +176,48 @@ function expectBlockLinks(
 describe('CashflowPage', () => {
     beforeEach(() => {
         pageProps.current = {};
+    });
+
+    it('opens on a custom range from the URL', () => {
+        pageProps.current = {
+            period: null,
+            periodType: 'custom',
+            from: '2026-09-01',
+            to: '2026-11-30',
+        };
+        render(<CashflowPage />);
+
+        expectBlockLinks(
+            ['fixed', 'variable', 'general'],
+            '2026-09-01',
+            '2026-11-30',
+        );
+        expect(screen.queryByTestId('comparison')).toBeNull();
+    });
+
+    it('compares with the same length right before, and toggles it off', () => {
+        pageProps.current = {
+            period: null,
+            periodType: 'custom',
+            from: '2026-09-01',
+            to: '2026-11-30',
+            compare: true,
+            category: 'restaurants',
+        };
+        render(<CashflowPage />);
+
+        expect(screen.getByTestId('comparison').textContent).toContain(
+            'Sep 1, 2026 – Nov 30, 2026 vs Jun 1, 2026 – Aug 31, 2026',
+        );
+        expect(screen.getByTestId('isolated-category-answer')).toBeTruthy();
+
+        fireEvent.click(
+            screen.getByRole('switch', {
+                name: 'Compare with previous period',
+            }),
+        );
+
+        expect(screen.queryByTestId('comparison')).toBeNull();
     });
 
     it('shows the free highlight but no income distribution', () => {

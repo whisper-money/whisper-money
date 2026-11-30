@@ -33,6 +33,8 @@ interface SankeyChartProps {
     period?: { from: Date; to: Date };
     /** Name of the hub node; "Net" unless the caller reads it differently. */
     centerLabel?: string;
+    /** Narrows the drill-downs to this category, as the page's data already is. */
+    categoryId?: string | null;
 }
 
 type FlowKind = 'income' | 'center' | 'expense';
@@ -105,6 +107,7 @@ export function SankeyChart({
     groupingThreshold = 0.03,
     period,
     centerLabel,
+    categoryId = null,
 }: SankeyChartProps) {
     const [containerWidth, setContainerWidth] = useState(600);
     // A category id can appear on both sides (in- and outflows), so the open
@@ -120,7 +123,7 @@ export function SankeyChart({
     const { cashflowIncomeColor, cashflowExpenseColor } = chartRoleColors;
 
     const periodKey = period
-        ? `${period.from.getTime()}-${period.to.getTime()}`
+        ? `${period.from.getTime()}-${period.to.getTime()}-${categoryId ?? ''}`
         : '';
 
     const expandedId = expanded?.id ?? null;
@@ -177,8 +180,10 @@ export function SankeyChart({
         const to = format(period.to, 'yyyy-MM-dd');
         let cancelled = false;
 
+        const isolation = categoryId ? `&category_id=${categoryId}` : '';
+
         fetchJson<SankeyData>(
-            `/api/cashflow/sankey?from=${from}&to=${to}&parent=${expandedId}`,
+            `/api/cashflow/sankey?from=${from}&to=${to}&parent=${expandedId}${isolation}`,
         )
             .then((json) => {
                 if (!cancelled) {
@@ -202,7 +207,7 @@ export function SankeyChart({
         return () => {
             cancelled = true;
         };
-    }, [expandedId, childrenById, period, periodKey]);
+    }, [expandedId, childrenById, period, periodKey, categoryId]);
 
     const { chartData, isEmpty, nodeRows, subcatRows } = useMemo(() => {
         const {
