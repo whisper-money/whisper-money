@@ -79,11 +79,13 @@ class CashflowAnalyticsService
      * nets positive and crosses over to the income side rather than dropping
      * out of the chart.
      *
+     * With $isolatedCategoryId, only that category and its subcategories.
+     *
      * @return array{income_categories: array<int, BreakdownRow>, expense_categories: array<int, BreakdownRow>, total_income: int, total_expense: int}
      */
-    public function sankey(User $user, Carbon $from, Carbon $to, ?string $drillParentId): array
+    public function sankey(User $user, Carbon $from, Carbon $to, ?string $drillParentId, ?string $isolatedCategoryId = null): array
     {
-        [$incomeCategories, $expenseCategories] = $this->sankeyColumns($user->id, $user->currency_code, $from, $to, $drillParentId);
+        [$incomeCategories, $expenseCategories] = $this->sankeyColumns($user->id, $user->currency_code, $from, $to, $drillParentId, $this->isolatedIds($user->id, $isolatedCategoryId));
 
         return [
             'income_categories' => $incomeCategories,
@@ -96,11 +98,12 @@ class CashflowAnalyticsService
     /**
      * Income, expense and net per month from $start's month to $end's, at most
      * the last MAX_TREND_MONTHS of them: an unbounded range would otherwise
-     * make the month loop exhaust the request timeout.
+     * make the month loop exhaust the request timeout. With
+     * $isolatedCategoryId, only that category and its subcategories.
      *
      * @return list<array{month: string, income: int, expense: int, net: int}>
      */
-    public function trend(User $user, Carbon $start, Carbon $end): array
+    public function trend(User $user, Carbon $start, Carbon $end, ?string $isolatedCategoryId = null): array
     {
         $earliestStart = $end->copy()->subMonthsNoOverflow(self::MAX_TREND_MONTHS - 1)->startOfMonth();
 
@@ -108,7 +111,7 @@ class CashflowAnalyticsService
             $start = $earliestStart;
         }
 
-        $monthlyTotals = $this->getMonthlyTrendTotals($user->id, $user->currency_code, $start, $end);
+        $monthlyTotals = $this->getMonthlyTrendTotals($user->id, $user->currency_code, $start, $end, $this->isolatedIds($user->id, $isolatedCategoryId));
 
         $data = [];
         $current = $start->copy();
@@ -134,16 +137,22 @@ class CashflowAnalyticsService
 
     /**
      * One side's categories in the period, each with its share and its amount
-     * in the previous period, largest first.
+     * in the previous period, largest first. With $withPreviousOnly, the
+     * categories that only had money in the previous period are listed too,
+     * at zero, so a comparison does not lose what stopped.
      *
-     * @return array{data: list<array<string, mixed>>, total: int, previous_total: int}
+     * @return array{data: list<array<string, mixed>>, total: int, previous_total: int, previous_period: array{from: string, to: string}}
      */
-    public function breakdown(User $user, PeriodComparator $period, CategoryType $categoryType, ?string $drillParentId): array
+    public function breakdown(User $user, PeriodComparator $period, CategoryType $categoryType, ?string $drillParentId, bool $withPreviousOnly = false): array
     {
         $previousPeriod = $period->previous();
 
         $current = $this->getCategoryBreakdown($user->id, $user->currency_code, $period->from, $period->to, $categoryType, $drillParentId);
         $previous = $this->getCategoryBreakdown($user->id, $user->currency_code, $previousPeriod->from, $previousPeriod->to, $categoryType, $drillParentId);
+
+        if ($withPreviousOnly) {
+            $current = $current->concat($this->onlyIn($previous, $current)->map(fn (array $item): array => [...$item, 'amount' => 0]));
+        }
 
         $currentTotal = $current->sum('amount');
         $previousTotal = $previous->sum('amount');
@@ -167,7 +176,52 @@ class CashflowAnalyticsService
             'data' => $currentWithPercentage,
             'total' => $currentTotal,
             'previous_total' => $previousTotal,
+            'previous_period' => $previousPeriod->toDateStrings(),
         ];
+    }
+
+    /**
+     * One category with its subcategories in a period against the one before
+     * it: what it added up to on its own cashflow side, how many
+     * transactions it holds (the ones the transactions list shows for it),
+     * and which range "before" was.
+     *
+     * @return array{category_id: string, name: string, amount: int, previous_amount: int, transactions_count: int, previous_period: array{from: string, to: string}}
+     */
+    public function categoryComparison(User $user, PeriodComparator $period, Category $category): array
+    {
+        $previousPeriod = $period->previous();
+        $ids = $this->tree->expand($user->id, [$category->id]);
+        $side = $this->cashflowSideOf($category) ?? CategoryType::Expense;
+
+        $amountIn = fn (PeriodComparator $range): int => $this->orientToSide(
+            CashflowAggregate::total($this->aggregatesForPeriod($user->id, $user->currency_code, $range->from, $range->to, $ids)),
+            $side,
+        );
+
+        return [
+            'category_id' => $category->id,
+            'name' => $category->name,
+            'amount' => $amountIn($period),
+            'previous_amount' => $amountIn($previousPeriod),
+            'transactions_count' => $this->ownedWithin($user->id, $period->from, $period->to, $ids)->count(),
+            'previous_period' => $previousPeriod->toDateStrings(),
+        ];
+    }
+
+    /**
+     * The breakdown rows of $rows that $others has no row for.
+     *
+     * @param  Collection<int, BreakdownRow>  $rows
+     * @param  Collection<int, BreakdownRow>  $others
+     * @return Collection<int, BreakdownRow>
+     */
+    private function onlyIn(Collection $rows, Collection $others): Collection
+    {
+        $keyOf = fn (array $row): string => ($row['category_id'] ?? 'uncategorized').':'.(($row['is_direct'] ?? false) ? 'direct' : 'node');
+        $otherKeys = $others->map($keyOf)->flip();
+
+        return $rows->reject(fn (array $row): bool => $otherKeys->has($keyOf($row)))->values();
     }
 
     /**
@@ -177,9 +231,9 @@ class CashflowAnalyticsService
      *
      * @return array{0: array<int, BreakdownRow>, 1: array<int, BreakdownRow>}
      */
-    private function sankeyColumns(string $userId, string $userCurrency, Carbon $from, Carbon $to, ?string $drillParentId): array
+    private function sankeyColumns(string $userId, string $userCurrency, Carbon $from, Carbon $to, ?string $drillParentId, ?array $categoryIds): array
     {
-        $aggregates = $this->aggregatesForPeriod($userId, $userCurrency, $from, $to);
+        $aggregates = $this->aggregatesForPeriod($userId, $userCurrency, $from, $to, $categoryIds);
 
         $netted = $this->netAmountsByCategory(
             $aggregates,
@@ -230,10 +284,10 @@ class CashflowAnalyticsService
      *
      * @return Collection<string, array{income: int, expense: int}>
      */
-    private function getMonthlyTrendTotals(string $userId, string $userCurrency, Carbon $from, Carbon $to): Collection
+    private function getMonthlyTrendTotals(string $userId, string $userCurrency, Carbon $from, Carbon $to, ?array $categoryIds): Collection
     {
         return $this->aggregates
-            ->aggregateByMonth($this->ownedWithin($userId, $from, $to), $userCurrency)
+            ->aggregateByMonth($this->ownedWithin($userId, $from, $to, $categoryIds), $userCurrency)
             ->map(fn (Collection $aggregates): array => [
                 'income' => $this->trendTotal($aggregates, CategoryType::Income),
                 'expense' => $this->trendTotal($aggregates, CategoryType::Expense),
@@ -293,24 +347,38 @@ class CashflowAnalyticsService
      * investment or retirement account are left out: the leg on the other
      * account already counts that money.
      *
+     * @param  array<int, string>|null  $categoryIds  only these categories, when given
      * @return Collection<int, CashflowAggregate>
      */
-    private function aggregatesForPeriod(string $userId, string $userCurrency, Carbon $from, Carbon $to): Collection
+    private function aggregatesForPeriod(string $userId, string $userCurrency, Carbon $from, Carbon $to, ?array $categoryIds = null): Collection
     {
         return $this->aggregates
-            ->aggregate($this->ownedWithin($userId, $from, $to), $userCurrency)
+            ->aggregate($this->ownedWithin($userId, $from, $to, $categoryIds), $userCurrency)
             ->reject(fn (CashflowAggregate $aggregate): bool => $aggregate->transaction->isSetAsideAccountLeg())
             ->values();
     }
 
     /**
+     * @param  array<int, string>|null  $categoryIds  only these categories, when given
      * @return Builder<Transaction>
      */
-    private function ownedWithin(string $userId, Carbon $from, Carbon $to): Builder
+    private function ownedWithin(string $userId, Carbon $from, Carbon $to, ?array $categoryIds = null): Builder
     {
         return Transaction::query()
             ->where('transactions.user_id', $userId)
-            ->whereBetween('transactions.transaction_date', [$from, $to]);
+            ->whereBetween('transactions.transaction_date', [$from, $to])
+            ->when($categoryIds !== null, fn (Builder $query) => $query->whereIn('transactions.category_id', $categoryIds));
+    }
+
+    /**
+     * The category a page isolates with its subcategories, or null when it
+     * isolates nothing.
+     *
+     * @return array<int, string>|null
+     */
+    private function isolatedIds(string $userId, ?string $categoryId): ?array
+    {
+        return $categoryId === null ? null : $this->tree->expand($userId, [$categoryId]);
     }
 
     /**

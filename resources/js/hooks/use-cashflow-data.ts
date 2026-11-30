@@ -4,13 +4,13 @@ import {
     summary as cashflowSummary,
     trend as cashflowTrend,
 } from '@/actions/App/Http/Controllers/Api/CashflowAnalyticsController';
+import { type CashflowPeriodType } from '@/lib/cashflow-view';
 import { fetchJson } from '@/lib/fetch-json';
-import { type PeriodType } from '@/lib/period-param';
 import { Category } from '@/types/category';
 import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type CashflowPeriodType = PeriodType;
+export type { CashflowPeriodType };
 
 export interface CashflowSummary {
     income: number;
@@ -98,6 +98,8 @@ interface UseCashflowDataOptions {
     from: Date;
     to: Date;
     periodType: CashflowPeriodType;
+    /** Narrows the trend and the sankey to this category and its subcategories. */
+    categoryId?: string | null;
 }
 
 const emptyBreakdown: BreakdownData = {
@@ -119,6 +121,7 @@ export function useCashflowData({
     from,
     to,
     periodType,
+    categoryId = null,
 }: UseCashflowDataOptions): CashflowData & { refetch: () => void } {
     const [data, setData] = useState<
         Omit<CashflowData, 'isLoading' | 'hasError'>
@@ -151,10 +154,11 @@ export function useCashflowData({
             const toStr = format(to, 'yyyy-MM-dd');
 
             const periodQuery = { from: fromStr, to: toStr };
+            const isolation = categoryId ? { category_id: categoryId } : {};
             const trendQuery =
                 periodType === 'month'
-                    ? { months: 12, to: toStr }
-                    : periodQuery;
+                    ? { months: 12, to: toStr, ...isolation }
+                    : { ...periodQuery, ...isolation };
 
             const [summary, sankey, trend, incomeBreakdown, expenseBreakdown] =
                 await Promise.all([
@@ -162,7 +166,9 @@ export function useCashflowData({
                         cashflowSummary.url({ query: periodQuery }),
                     ),
                     fetchJson<CashflowData['sankey']>(
-                        cashflowSankey.url({ query: periodQuery }),
+                        cashflowSankey.url({
+                            query: { ...periodQuery, ...isolation },
+                        }),
                     ),
                     fetchJson<{ data: CashflowData['trend'] }>(
                         cashflowTrend.url({ query: trendQuery }),
@@ -207,7 +213,7 @@ export function useCashflowData({
                 setIsLoading(false);
             }
         }
-    }, [from, periodType, to]);
+    }, [categoryId, from, periodType, to]);
 
     useEffect(() => {
         fetchData();
