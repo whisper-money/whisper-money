@@ -396,11 +396,12 @@ it('completes entire onboarding flow with account creation, transaction import, 
 
     // The rules hint opens over the category list after the first one, and
     // holds it disabled until it is acknowledged.
-    $page->click('Food')
+    // The row, not the "Food" heading of its group.
+    $page->click('[cmdk-item][data-value="Food"]')
         ->click('Got it');
 
     foreach (range(1, 4) as $filed) {
-        $page->click('Food');
+        $page->click('[cmdk-item][data-value="Food"]');
 
         // The counter is what proves the movement was filed before the next click.
         if ($filed < 4) {

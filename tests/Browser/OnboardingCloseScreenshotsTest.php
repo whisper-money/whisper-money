@@ -107,7 +107,11 @@ it('closes on everything the user who did all of it has', function () {
         closeAccount($user, $name, connected: true);
     }
 
-    AutomationRule::factory()->count(28)->for($user)->create();
+    // The closing screen counts the rules that filed something, so each of
+    // the 28 has filed one of the year's movements.
+    $rules = AutomationRule::factory()->count(28)->for($user)->create();
+    Transaction::query()->where('user_id', $user->id)->orderBy('id')->limit($rules->count())->pluck('id')
+        ->each(fn (string $id, int $index) => Transaction::query()->whereKey($id)->update(['categorized_by_rule_id' => $rules[$index]->id]));
     $user->update(['onboarding_answers' => [...$user->onboarding_answers, 'target' => 20000]]);
     // The budget the target became: €1,847 spent, less the €200 target.
     app(BudgetService::class)->create($user, [
