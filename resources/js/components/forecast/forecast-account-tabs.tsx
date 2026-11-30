@@ -11,7 +11,8 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useFormatAmount } from '@/hooks/use-format-amount';
-import { trendLabel } from '@/lib/forecast/format';
+import { useLocale } from '@/hooks/use-locale';
+import { listOf, trendLabel } from '@/lib/forecast/format';
 import { cn } from '@/lib/utils';
 import { formatAccountType } from '@/types/account';
 import {
@@ -32,16 +33,17 @@ const GROUP_LABEL =
 
 interface ForecastAccountTabsProps {
     accounts: ForecastAccountTab[];
-    /** The account shown, or null for "All accounts". */
-    selectedId: string | null;
+    /** The account shown, or `mine` for "My accounts" and `all` for "All accounts". */
+    selectedId: string;
     horizon: ForecastHorizon;
     /** Sizes the trigger where it sits, as the phone's row with the horizon. */
     className?: string;
 }
 
 /**
- * The account filter, on a computer and on a phone: a menu with "All accounts", then the accounts
- * the forecast covers (the ones it warns about, then the projection-only
+ * The account filter, on a computer and on a phone: a menu with "My accounts"
+ * (the day-to-day money, without the projection-only accounts) and "All
+ * accounts", then the accounts the forecast covers (the ones it warns about, then the projection-only
  * ones), each with its type, trend and warning, and the way to choose the
  * accounts. Picking one shows it, as the URL says.
  */
@@ -57,6 +59,10 @@ export function ForecastAccountTabs({
     const alertCount = accounts.filter((account) => account.hasAlert).length;
     const spending = accounts.filter((account) => !account.projectionOnly);
     const projectionOnly = accounts.filter((account) => account.projectionOnly);
+    const spendingNames = spending.map((account) => account.name).join(', ');
+    const triggerLabel =
+        selected?.name ??
+        (selectedId === 'mine' ? __('My accounts') : __('All accounts'));
     const show = (account: string) =>
         router.visit(forecastIndex({ query: { account, horizon } }).url, {
             preserveScroll: true,
@@ -100,13 +106,18 @@ export function ForecastAccountTabs({
                     data-test="forecast-account-filter"
                 >
                     <CreditCardIcon className="text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate text-left font-medium">
-                        {selected?.name ?? __('All accounts')}
+                    <span className="min-w-0 flex-1 truncate text-left">
+                        <span className="font-medium">{triggerLabel}</span>
+                        {selectedId === 'mine' && spendingNames !== '' && (
+                            <span className="hidden font-normal text-muted-foreground sm:inline">
+                                {` · ${spendingNames}`}
+                            </span>
+                        )}
                     </span>
                     {selected?.hasAlert && <AlertDot />}
                     {!selected && alertCount > 0 && (
                         <span
-                            className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-destructive dark:bg-destructive/20"
+                            className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-warning dark:bg-warning/20"
                             data-test="forecast-account-filter-alerts"
                         >
                             {alertCount === 1
@@ -126,10 +137,21 @@ export function ForecastAccountTabs({
                 data-test="forecast-account-menu"
             >
                 <div className="flex min-h-0 flex-col overflow-y-auto">
+                    {(selectedId === 'mine' ||
+                        (spending.length > 0 && projectionOnly.length > 0)) && (
+                        <AccountOption
+                            name={__('My accounts')}
+                            hint={spendingNames}
+                            selected={selectedId === 'mine'}
+                            hasAlert={false}
+                            onSelect={() => show('mine')}
+                            dataTest="forecast-tab-mine"
+                        />
+                    )}
                     <AccountOption
                         name={__('All accounts')}
                         hint={allAccountsHint(accounts.length, alertCount)}
-                        selected={selectedId === null}
+                        selected={selectedId === 'all'}
                         hasAlert={false}
                         onSelect={() => show('all')}
                         dataTest="forecast-tab-all"
@@ -193,7 +215,7 @@ function AlertDot() {
         <span
             role="img"
             aria-label={__('has a warning')}
-            className="size-2 shrink-0 rounded-full bg-destructive"
+            className="size-2 shrink-0 rounded-full bg-warning"
         />
     );
 }
@@ -240,11 +262,50 @@ function AccountOption({
                 <span className="text-xs text-muted-foreground">{hint}</span>
             </span>
             {hasAlert && (
-                <span className="flex shrink-0 items-center gap-1.5 text-xs text-destructive">
+                <span className="flex shrink-0 items-center gap-1.5 text-xs text-warning">
                     <AlertDot />
                     {__('Alert')}
                 </span>
             )}
         </DropdownMenuItem>
+    );
+}
+
+/**
+ * Under the filter on "My accounts": which accounts it leaves out and why,
+ * "401(k) and Crypto are projection-only and not counted as money you can
+ * spend". Nothing when none is left out.
+ */
+export function ProjectionOnlyNote({
+    accounts,
+    className,
+}: {
+    accounts: ForecastAccountTab[];
+    className?: string;
+}) {
+    const locale = useLocale();
+    const names = accounts
+        .filter((account) => account.projectionOnly)
+        .map((account) => account.name);
+
+    if (names.length === 0) {
+        return null;
+    }
+
+    return (
+        <p
+            className={cn('text-xs text-muted-foreground', className)}
+            data-test="forecast-projection-only-note"
+        >
+            {names.length === 1
+                ? __(
+                      ':accounts is projection-only and not counted as money you can spend.',
+                      { accounts: names[0] },
+                  )
+                : __(
+                      ':accounts are projection-only and not counted as money you can spend.',
+                      { accounts: listOf(names, locale) },
+                  )}
+        </p>
     );
 }

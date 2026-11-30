@@ -33,6 +33,30 @@ final readonly class ForecastContext
     ) {}
 
     /**
+     * The same forecast over fewer of its accounts, as the "My accounts"
+     * view reads it: each account keeps its projection, only what is
+     * counted together changes.
+     *
+     * @param  Collection<int, Account>  $accounts  Some of the included accounts.
+     */
+    public function narrowedTo(Collection $accounts): self
+    {
+        $ids = array_flip($accounts->modelKeys());
+
+        return new self(
+            user: $this->user,
+            spaceId: $this->spaceId,
+            today: $this->today,
+            included: $accounts,
+            plan: $this->plan,
+            projected: $this->projected,
+            visibleCount: $this->visibleCount,
+            thresholds: $this->thresholds,
+            alerts: array_intersect_key($this->alerts, $ids),
+        );
+    }
+
+    /**
      * @return list<array<string, int|string|null>>
      */
     public function visibleMonths(string $accountId): array

@@ -381,8 +381,12 @@ export interface ForecastAllPlan {
     transferEffect: Record<string, number>;
 }
 
+/**
+ * Several accounts together: `all` of them, or `mine`, the day-to-day money
+ * (every account but the projection-only ones), which the page opens on.
+ */
 export interface ForecastAllData extends ForecastBase {
-    scope: 'all';
+    scope: 'all' | 'mine';
     currencyCode: string;
     account: null;
     accounts: ForecastAccountTab[];

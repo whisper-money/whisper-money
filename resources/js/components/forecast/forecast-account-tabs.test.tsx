@@ -1,7 +1,10 @@
 import { type ForecastAccountTab } from '@/types/forecast';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ForecastAccountTabs } from './forecast-account-tabs';
+import {
+    ForecastAccountTabs,
+    ProjectionOnlyNote,
+} from './forecast-account-tabs';
 
 const { router, editor } = vi.hoisted(() => ({
     router: { visit: vi.fn() },
@@ -13,6 +16,8 @@ vi.mock('@inertiajs/react', () => ({ router }));
 vi.mock('@/components/forecast/forecast-editor', () => ({
     useForecastEditor: () => editor.current,
 }));
+
+vi.mock('@/hooks/use-locale', () => ({ useLocale: () => 'en' }));
 
 vi.mock('@/hooks/use-format-amount', () => ({
     useFormatAmount: () => ({
@@ -75,7 +80,7 @@ describe('ForecastAccountTabs', () => {
         render(
             <ForecastAccountTabs
                 accounts={ACCOUNTS}
-                selectedId={null}
+                selectedId="all"
                 horizon={12}
             />,
         );
@@ -83,6 +88,10 @@ describe('ForecastAccountTabs', () => {
         expect(trigger()).toHaveTextContent('All accounts1 warning');
 
         const menu = openMenu();
+        expect(option('mine')).toHaveTextContent(
+            'My accountsPayroll, Daily, Savings box',
+        );
+        expect(option('mine')).toHaveAttribute('aria-checked', 'false');
         expect(option('all')).toHaveTextContent(
             'All accounts4 accounts · 1 with a warning',
         );
@@ -137,7 +146,7 @@ describe('ForecastAccountTabs', () => {
         render(
             <ForecastAccountTabs
                 accounts={ACCOUNTS}
-                selectedId={null}
+                selectedId="all"
                 horizon={3}
             />,
         );
@@ -173,5 +182,52 @@ describe('ForecastAccountTabs', () => {
 
         expect(editor.current.open).toHaveBeenCalledWith({ kind: 'accounts' });
         expect(router.visit).not.toHaveBeenCalled();
+    });
+});
+
+describe('"My accounts" in the filter', () => {
+    it('names the accounts it counts and leads to them', () => {
+        render(
+            <ForecastAccountTabs
+                accounts={ACCOUNTS}
+                selectedId="mine"
+                horizon={12}
+            />,
+        );
+
+        expect(trigger()).toHaveTextContent(
+            'My accounts · Payroll, Daily, Savings box',
+        );
+
+        openMenu();
+        expect(option('mine')).toHaveAttribute('aria-checked', 'true');
+
+        fireEvent.click(option('all'));
+        expect(router.visit.mock.calls.at(-1)?.[0]).toBe(
+            '/forecast?account=all&horizon=12',
+        );
+    });
+
+    it('is not offered when it would be the same as "All accounts"', () => {
+        render(
+            <ForecastAccountTabs
+                accounts={ACCOUNTS.filter((account) => !account.projectionOnly)}
+                selectedId="all"
+                horizon={12}
+            />,
+        );
+
+        openMenu();
+        expect(option('mine')).toBeNull();
+    });
+
+    it('says which accounts it leaves out and why', () => {
+        render(<ProjectionOnlyNote accounts={ACCOUNTS} />);
+
+        expect(
+            screen.getByText(
+                'Index funds is projection-only and not counted as money you can spend.',
+            ),
+        ).toBeInTheDocument();
     });
 });

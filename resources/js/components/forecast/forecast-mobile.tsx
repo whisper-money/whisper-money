@@ -1,5 +1,8 @@
 import { index as forecastIndex } from '@/actions/App/Http/Controllers/ForecastController';
-import { ForecastAccountTabs } from '@/components/forecast/forecast-account-tabs';
+import {
+    ForecastAccountTabs,
+    ProjectionOnlyNote,
+} from '@/components/forecast/forecast-account-tabs';
 import { ForecastAlerts } from '@/components/forecast/forecast-alerts';
 import { ForecastAllAlerts } from '@/components/forecast/forecast-all-alerts';
 import { useForecastEditor } from '@/components/forecast/forecast-editor';
@@ -28,6 +31,7 @@ import {
     allMonthGroups,
 } from '@/lib/forecast/mobile-month';
 import { initiallyExpandedGroups } from '@/lib/forecast/plan-rows';
+import { forecastView } from '@/lib/forecast/scope';
 import { cn } from '@/lib/utils';
 import {
     type ForecastAllData,
@@ -44,20 +48,19 @@ const HORIZONS: ForecastHorizon[] = [12, 6, 3];
 const SELECT =
     'min-h-10 rounded-md border border-input bg-background px-2.5 text-sm text-foreground shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
 
-/** The header's round "+", which opens the add sheet once there is an account. */
+/** The header's "Simulate expense", which opens the add sheet once there is an account. */
 export function ForecastMobileAddButton() {
     const editor = useForecastEditor();
 
     return (
         <Button
-            size="icon"
-            className="size-10 rounded-full"
+            className="h-10 rounded-full"
             disabled={editor === null}
             onClick={() => editor?.open({ kind: 'add' })}
-            aria-label={__('Add to the forecast')}
             data-test="forecast-add"
         >
-            <PlusIcon className="size-[18px]" strokeWidth={2.5} />
+            <PlusIcon className="size-4" strokeWidth={2.5} />
+            {__('Simulate expense')}
         </Button>
     );
 }
@@ -69,7 +72,7 @@ function MobileControls({
     forecast: ForecastData | ForecastAllData;
 }) {
     const id = useId();
-    const accountId = forecast.scope === 'all' ? 'all' : forecast.account.id;
+    const accountId = forecastView(forecast);
     const visit = (account: string, horizon: ForecastHorizon) =>
         router.visit(forecastIndex({ query: { account, horizon } }).url, {
             preserveScroll: true,
@@ -79,7 +82,7 @@ function MobileControls({
         <div className="flex gap-2">
             <ForecastAccountTabs
                 accounts={forecast.accounts}
-                selectedId={accountId === 'all' ? null : accountId}
+                selectedId={accountId}
                 horizon={forecast.horizon}
                 className="min-w-0 flex-1"
             />
@@ -167,7 +170,7 @@ function MobileKpis({
 
 /** What the bars and the chips read against: the account's threshold, zero for the total. */
 function thresholdOf(forecast: ForecastData | ForecastAllData): number | null {
-    return forecast.scope === 'all' ? 0 : forecast.account.alertThreshold;
+    return forecast.scope !== 'account' ? 0 : forecast.account.alertThreshold;
 }
 
 interface ForecastMobileViewProps {
@@ -205,7 +208,7 @@ export function ForecastMobileView({
             return [];
         }
 
-        return forecast.scope === 'all'
+        return forecast.scope !== 'account'
             ? allMonthGroups(forecast, column)
             : accountMonthGroups(forecast, column);
     }, [forecast, column]);
@@ -216,7 +219,7 @@ export function ForecastMobileView({
             return false;
         }
 
-        return forecast.scope === 'all'
+        return forecast.scope !== 'account'
             ? shortAccountCount(forecast, month) > 0 ||
                   isShort(projected.min, threshold)
             : isShort(projected.min, threshold);
@@ -225,7 +228,10 @@ export function ForecastMobileView({
     return (
         <div className="flex flex-col gap-3.5" data-test="forecast-mobile">
             <MobileControls forecast={forecast} />
-            {forecast.scope === 'all' ? (
+            {forecast.scope === 'mine' && (
+                <ProjectionOnlyNote accounts={forecast.accounts} />
+            )}
+            {forecast.scope !== 'account' ? (
                 <ForecastAllAlerts forecast={forecast} />
             ) : (
                 <ForecastAlerts
@@ -260,7 +266,7 @@ export function ForecastMobileView({
                         currencyCode={forecast.currencyCode}
                         groups={groups}
                         initiallyOpen={
-                            forecast.scope === 'all'
+                            forecast.scope !== 'account'
                                 ? []
                                 : initiallyExpandedGroups(
                                       forecast.plan,

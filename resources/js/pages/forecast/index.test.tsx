@@ -71,6 +71,7 @@ vi.mock('@/hooks/use-format-amount', () => ({
     useFormatAmount: () => ({
         formatAmount: (amount: number) => `€${amount / 100}`,
         formatAmountNumber: (amount: number) => String(amount / 100),
+        formatCompactAmount: (amount: number) => `€${amount / 100000}k`,
     }),
 }));
 
@@ -200,7 +201,7 @@ describe('the forecast page', () => {
         )!;
         fireEvent.click(
             within(alert).getByRole('button', {
-                name: 'See April in the plan',
+                name: 'See April 2027 in the plan',
             }),
         );
         expect(selectedColumn()).toBe('2027-04');
@@ -307,6 +308,36 @@ describe('the forecast page', () => {
         expect(screen.getByText('arrives on the 28')).toBeInTheDocument();
     });
 
+    it('warns against the minimum the user set, drawn on the chart', () => {
+        const base = forecast();
+        renderPage(
+            forecast({
+                account: { ...base.account, alertThreshold: 1000000 },
+            }),
+        );
+
+        expect(
+            document.querySelector('[data-test="forecast-alert-strong"]'),
+        ).toHaveTextContent(
+            'Around Apr 10, 2027 you could go below your €10000 minimum',
+        );
+        expect(
+            document.querySelector('[data-test="forecast-chart"]'),
+        ).toHaveTextContent('Your minimum (€10000)');
+    });
+
+    it('simulates an expense from the chart', () => {
+        renderPage(forecast());
+
+        expect(
+            within(
+                document.querySelector<HTMLElement>(
+                    '[data-test="forecast-chart"]',
+                )!,
+            ).getByRole('button', { name: 'Simulate an expense' }),
+        ).toBeInTheDocument();
+    });
+
     it('marks the account with a problem and says it in a strong alert', () => {
         renderPage(forecast());
 
@@ -319,7 +350,10 @@ describe('the forecast page', () => {
         ).toBeInTheDocument();
         expect(
             document.querySelector('[data-test="forecast-alert-strong"]'),
-        ).toHaveTextContent('You will drop to €-500 around 10 April');
+        ).toHaveTextContent('Around Apr 10, 2027 you could go below zero');
+        expect(
+            document.querySelector('[data-test="forecast-alert-strong"]'),
+        ).toHaveTextContent('Most likely low: €-500.');
         expect(
             document.querySelector('[data-test="forecast-free-banner"]'),
         ).toBeNull();
@@ -843,7 +877,10 @@ describe('editing the forecast', () => {
             '[data-test="forecast-cell-group:income:other-2027-01"]',
         )!;
         expect(cell).toHaveTextContent('≈ +200');
-        expect(cell.firstElementChild).toHaveAttribute('title', 'Likely ± 20');
+        expect(cell.firstElementChild).toHaveAttribute(
+            'title',
+            'Can vary by 20',
+        );
 
         fireEvent.click(cell);
         const estimate = sheet('forecast-estimate-sheet');
@@ -1012,16 +1049,25 @@ describe('the review on the forecast page', () => {
         window.localStorage.clear();
     });
 
-    it('opens on its own for a user with no line yet, and asks for it', () => {
+    it('invites a user with no line yet to the review instead of opening it', () => {
         renderPage(forecast(), null, { hasLines: false, reviewed: false }, 3);
 
         expect(
             document.querySelector('[data-test="forecast-review"]'),
-        ).not.toBeNull();
-        expect(reload).toHaveBeenCalledWith({ only: ['review'] });
+        ).toBeNull();
         expect(
             document.querySelector('[data-test="forecast-no-lines"]'),
-        ).toHaveTextContent('Review your forecast');
+        ).toHaveTextContent(
+            'Your forecast is an estimate from your last 3 months',
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Review in 2 minutes' }),
+        );
+        expect(
+            document.querySelector('[data-test="forecast-review"]'),
+        ).not.toBeNull();
+        expect(reload).toHaveBeenCalledWith({ only: ['review'] });
     });
 
     it('neither opens nor asks for it again once it was answered', () => {
@@ -1038,21 +1084,27 @@ describe('the review on the forecast page', () => {
         ).toHaveTextContent('Yearly payments found (2 new)');
     });
 
-    it('does not open on its own again once skipped', () => {
-        window.localStorage.setItem('forecast-review-skipped:guest', '1');
-
-        renderPage(forecast(), null, { hasLines: false, reviewed: false }, 3);
-
-        expect(
-            document.querySelector('[data-test="forecast-review"]'),
-        ).toBeNull();
-
-        fireEvent.click(
-            document.querySelector('[data-test="forecast-start-review"]')!,
+    it('hides the invitation for good once dismissed', () => {
+        const { unmount } = renderPage(
+            forecast(),
+            null,
+            { hasLines: false, reviewed: false },
+            3,
         );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
         expect(
-            document.querySelector('[data-test="forecast-review"]'),
-        ).not.toBeNull();
+            document.querySelector('[data-test="forecast-no-lines"]'),
+        ).toBeNull();
+        expect(
+            window.localStorage.getItem('forecast-review-skipped:guest'),
+        ).toBe('1');
+
+        unmount();
+        renderPage(forecast(), null, { hasLines: false, reviewed: false }, 3);
+        expect(
+            document.querySelector('[data-test="forecast-no-lines"]'),
+        ).toBeNull();
     });
 
     it('links the new suggestions from the plan once there are lines', () => {
@@ -1074,18 +1126,6 @@ describe('the review on the forecast page', () => {
         expect(
             document.querySelector('[data-test="forecast-review"]'),
         ).not.toBeNull();
-    });
-
-    it('remembers the review was skipped when closed without saving', () => {
-        renderPage(forecast(), null, { hasLines: false, reviewed: false }, 3);
-
-        fireEvent.keyDown(document.activeElement ?? document.body, {
-            key: 'Escape',
-        });
-
-        expect(
-            window.localStorage.getItem('forecast-review-skipped:guest'),
-        ).toBe('1');
     });
 
     it('starts the forecast over after asking, and opens the review again', async () => {
@@ -1152,6 +1192,48 @@ describe('the "All accounts" view', () => {
         ) as HTMLElement;
     }
 
+    it('opens "My accounts" with the projection-only accounts left out and said why', () => {
+        const base = all();
+        renderPage(
+            all({
+                scope: 'mine',
+                accounts: [
+                    ...base.accounts,
+                    {
+                        id: 'broker',
+                        name: '401(k)',
+                        type: 'retirement',
+                        currencyCode: 'EUR',
+                        projectionOnly: true,
+                        trend: null,
+                        hasAlert: false,
+                    },
+                ],
+            }),
+        );
+
+        expect(
+            document.querySelector('[data-test="forecast-account-filter"]'),
+        ).toHaveTextContent('My accounts · Checking, Savings');
+        expect(
+            document.querySelector(
+                '[data-test="forecast-projection-only-note"]',
+            ),
+        ).toHaveTextContent(
+            '401(k) is projection-only and not counted as money you can spend.',
+        );
+    });
+
+    it('says nothing about projection-only accounts on "All accounts"', () => {
+        renderPage(all());
+
+        expect(
+            document.querySelector(
+                '[data-test="forecast-projection-only-note"]',
+            ),
+        ).toBeNull();
+    });
+
     it('selects "All accounts" in the filter and says the money is in the wrong account', () => {
         renderPage(all());
 
@@ -1166,7 +1248,7 @@ describe('the "All accounts" view', () => {
             'Together you are doing fine, but the money is not where you need it',
         );
         expect(alert).toHaveTextContent(
-            'Your total holds in April, but Checking drops to €-500. You have enough in Savings to cover it with a transfer.',
+            'Your total holds in April 2027, but Checking drops to €-500. You have enough in Savings to cover it with a transfer.',
         );
         expect(
             within(alert as HTMLElement).getByRole('link', {
@@ -1250,7 +1332,7 @@ describe('the "All accounts" view', () => {
             'Savings · Added by you',
         );
         expect(row('estimate:home:savings')).toHaveTextContent(
-            'Savings · Median of 3 months',
+            'Savings · Based on your last 3 months',
         );
     });
 
@@ -1282,7 +1364,9 @@ describe('the "All accounts" view', () => {
         expect(
             within(group).queryByRole('button', { expanded: false }),
         ).not.toBeInTheDocument();
-        expect(group).toHaveTextContent('Savings · Median of 3 months');
+        expect(group).toHaveTextContent(
+            'Savings · Based on your last 3 months',
+        );
         expect(
             document.querySelector('[data-test="forecast-toggle-all"]'),
         ).not.toBeInTheDocument();
@@ -1466,7 +1550,7 @@ describe('the forecast page on a phone', () => {
             document.querySelector('[data-test="forecast-plan"]'),
         ).not.toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: 'Add to the forecast' }),
+            screen.getByRole('button', { name: 'Simulate expense' }),
         ).toBeInTheDocument();
         expect(
             screen.queryByText(/How you are going to be/),
@@ -1653,7 +1737,7 @@ describe('the forecast page on a phone', () => {
             .map((heading) => heading.textContent);
         expect(headings).toEqual(['Income', 'Expenses', 'Transfers']);
         expect(group('group:income:work')).toHaveTextContent(
-            'Median of 3 months',
+            'Based on your last 3 months',
         );
         expect(group('group:income:work')).toHaveTextContent('≈ +3000');
         expect(group('group:income:other')).toHaveTextContent('Other income');
@@ -1713,7 +1797,7 @@ describe('the forecast page on a phone', () => {
         fireEvent.click(chip('2027-01'));
         fireEvent.click(
             within(alert).getByRole('button', {
-                name: 'See April in the plan',
+                name: 'See April 2027 in the plan',
             }),
         );
         expect(chip('2027-04')).toHaveAttribute('aria-pressed', 'true');

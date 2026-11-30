@@ -203,7 +203,7 @@ function EntryRow({
     );
 }
 
-/** A row's heading and figure: "Groceries · Median of 3 months · ≈ −420". */
+/** A row's heading and figure: "Groceries · Based on your last 3 months · ≈ −420". */
 function GroupSummary({ group }: { group: MobileMonthGroup }) {
     const number = useNumber();
     const basis = useEstimateBasis(group.currencyCode);
