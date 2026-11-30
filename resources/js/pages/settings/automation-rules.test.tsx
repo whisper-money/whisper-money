@@ -22,7 +22,7 @@ vi.mock('@/layouts/app-layout', () => ({
     default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-vi.mock('@/layouts/settings/layout', () => ({
+vi.mock('@/layouts/categorization/layout', () => ({
     default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 

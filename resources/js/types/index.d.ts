@@ -40,13 +40,19 @@ export interface NavGroup {
 
 export interface NavItem {
     type: 'nav-item';
+    /** A stable key: titles are translated, so they are no ids. */
+    id?: string;
     title: string;
+    /** One line under the title where a menu has room for it (the phone's More sheet). */
+    description?: string;
     mobileTitle?: string;
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon | ReactNode | null;
     isActive?: boolean;
-    /** False keeps the item out of the mobile bottom bar. */
+    /** False keeps the item out of the mobile bottom bar: it moves into More. */
     mobile?: boolean;
+    /** Pages shown under the item, only while one of them is open. */
+    children?: NavItem[];
 }
 
 export interface NavSectionHeader {

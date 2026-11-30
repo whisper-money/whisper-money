@@ -41,7 +41,7 @@ it('offers to apply a newly saved rule and categorises the transactions it match
 
     $page = visit('/settings/automation-rules');
 
-    $page->assertSee('Automation rules settings')
+    $page->assertSee('Categorization')
         ->click('button:has-text("Create Rule")')
         ->assertSee('Create Automation Rule')
         ->fill('title', 'Groceries rule')
