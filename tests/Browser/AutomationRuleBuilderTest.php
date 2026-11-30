@@ -23,7 +23,7 @@ it('can create an automation rule with visual builder', function () {
     // Now visit automation rules page
     $page->navigate('/settings/automation-rules');
 
-    $page->assertSee('Categorization')
+    $page->assertSee('Categories, labels & rules')
         ->click('button:has-text("Create Rule")')
         ->fill('title', 'Test Rule')
         ->assertSee('Conditions')
@@ -54,7 +54,7 @@ it('can add multiple conditions to a group', function () {
 
     $page->navigate('/settings/automation-rules');
 
-    $page->assertSee('Categorization')
+    $page->assertSee('Categories, labels & rules')
         ->click('button:has-text("Create Rule")')
         ->fill('title', 'Multi-Condition Rule')
         ->fill('input[placeholder="Value"]', 'grocery')
@@ -87,7 +87,7 @@ it('can add multiple groups', function () {
 
     $page->navigate('/settings/automation-rules');
 
-    $page->assertSee('Categorization')
+    $page->assertSee('Categories, labels & rules')
         ->click('button:has-text("Create Rule")')
         ->fill('title', 'Multi-Group Rule')
         ->fill('input[placeholder="Value"]', 'grocery')
@@ -120,7 +120,7 @@ it('can select different field types and operators', function () {
 
     $page->navigate('/settings/automation-rules');
 
-    $page->assertSee('Categorization')
+    $page->assertSee('Categories, labels & rules')
         ->click('button:has-text("Create Rule")')
         ->fill('title', 'Amount Rule')
         ->click('button:has-text("Description")')
@@ -158,7 +158,7 @@ it('can edit an existing rule with visual builder', function () {
     $page->navigate('/settings/automation-rules');
 
     // First create a rule to edit
-    $page->assertSee('Categorization')
+    $page->assertSee('Categories, labels & rules')
         ->click('button:has-text("Create Rule")')
         ->fill('title', 'Original Rule')
         ->fill('input[placeholder="Value"]', 'grocery')
@@ -195,7 +195,7 @@ it('validates that at least one condition is required', function () {
 
     $page->navigate('/settings/automation-rules');
 
-    $page->assertSee('Categorization')
+    $page->assertSee('Categories, labels & rules')
         ->click('button:has-text("Create Rule")')
         ->fill('title', 'Invalid Rule')
         ->click('[data-testid="action-category-select"]')
@@ -221,7 +221,7 @@ it('can toggle group operators between AND and OR', function () {
 
     $page->navigate('/settings/automation-rules');
 
-    $page->assertSee('Categorization')
+    $page->assertSee('Categories, labels & rules')
         ->click('button:has-text("Create Rule")')
         ->fill('title', 'OR Rule')
         ->fill('input[placeholder="Value"]', 'test')
@@ -256,7 +256,7 @@ it('can use is empty operator for nullable fields', function () {
 
     $page->navigate('/settings/automation-rules');
 
-    $page->assertSee('Categorization')
+    $page->assertSee('Categories, labels & rules')
         ->click('button:has-text("Create Rule")')
         ->fill('title', 'Empty Creditor Rule')
         ->click('button:has-text("Description")')
@@ -294,7 +294,7 @@ it('can build an exception rule and reopen it with the negative operator', funct
 
     $page->navigate('/settings/automation-rules');
 
-    $page->assertSee('Categorization')
+    $page->assertSee('Categories, labels & rules')
         ->click('button:has-text("Create Rule")')
         ->fill('title', 'Exception Rule')
         ->fill('input[placeholder="Value"]', 'keyword')

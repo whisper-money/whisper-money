@@ -57,7 +57,7 @@ import { __ } from '@/utils/i18n';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Categorization',
+        title: 'Categories, labels & rules',
         href: categoriesIndex().url,
     },
     {

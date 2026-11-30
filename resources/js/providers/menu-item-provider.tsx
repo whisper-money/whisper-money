@@ -8,7 +8,6 @@ import { index as labelsIndex } from '@/actions/App/Http/Controllers/Settings/La
 import { index as transactionsIndex } from '@/actions/App/Http/Controllers/TransactionController';
 import { resolveUrl } from '@/lib/utils';
 import { cashflow, dashboard } from '@/routes';
-import { edit as editAppearance } from '@/routes/appearance';
 import { index as monthlySummariesIndex } from '@/routes/monthly-summaries';
 import { Features, NavItem } from '@/types';
 import {
@@ -158,8 +157,8 @@ export function getMoreNavItems(items: NavItem[]): NavItem[] {
 
 /**
  * The second level: pages people set up once in a while rather than every
- * day. The desktop sidebar lists them under "Organize", the user menu and the
- * phone's More sheet read the same list, so the three never disagree.
+ * day. The user menu and the phone's More sheet list them under "Organize"
+ * from this one list, so the two never disagree.
  * Titles are translation keys, translated where they are rendered.
  */
 export function getOrganizeNavItems(): NavItem[] {
@@ -167,7 +166,7 @@ export function getOrganizeNavItems(): NavItem[] {
         {
             type: 'nav-item',
             id: 'categorization',
-            title: 'Categorization',
+            title: 'Categories, labels & rules',
             href: categoriesIndex(),
             icon: Layers,
             description:
@@ -223,16 +222,6 @@ export function isNavItemActive(url: string, item: NavItem): boolean {
 }
 
 export const footerNavItems: NavItem[] = [];
-
-/** Settings, which opens on its first preference. */
-export function getSettingsNavItem(): NavItem {
-    return {
-        type: 'nav-item',
-        id: 'settings',
-        title: 'Settings',
-        href: editAppearance(),
-    };
-}
 
 /** A settings page, the Organize pages that still live under /settings aside. */
 export function isSettingsPage(url: string): boolean {

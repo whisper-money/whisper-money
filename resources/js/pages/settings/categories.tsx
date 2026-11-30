@@ -49,7 +49,7 @@ type SortField = 'name' | 'color' | 'type';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Categorization',
+        title: 'Categories, labels & rules',
         href: categoriesIndex().url,
     },
     {

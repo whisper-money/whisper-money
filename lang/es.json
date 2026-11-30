@@ -4593,7 +4593,6 @@
     "We cannot use :budgets: they are not monthly, follow labels or mix categories, so their categories are based on your last 3 months.": "No podemos usar :budgets: no son mensuales, siguen etiquetas o mezclan categorías, así que sus categorías se basan en tus últimos 3 meses.",
     "You could drop to :amount around :date because of :causes.": "Podrías bajar a :amount hacia el :date por :causes.",
     "You could drop to :amount around :date.": "Podrías bajar a :amount hacia el :date.",
-    "Categorization": "Categorización",
     "Categories, labels and the rules that file your transactions": "Categorías, etiquetas y las reglas que clasifican tus movimientos",
     "Balances and net worth": "Saldos y patrimonio neto",
     "Spending limits and savings goals": "Límites de gasto y objetivos de ahorro",
@@ -4670,5 +4669,6 @@
     "Transactions tagged “:label”": "Transacciones etiquetadas «:label»",
     "We’ll say whether you’re on track after your first month. Until then nothing is late.": "Te diremos si vas bien al acabar tu primer mes. Hasta entonces, nada va con retraso.",
     "Your plan to reach :amount, and what you have saved": "Tu plan para llegar a :amount y lo que has ahorrado",
-    "about :amount a month": "unos :amount al mes"
+    "about :amount a month": "unos :amount al mes",
+    "Categories, labels & rules": "Categorías, etiquetas y reglas"
 }
