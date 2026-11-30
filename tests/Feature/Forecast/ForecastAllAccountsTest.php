@@ -286,6 +286,10 @@ describe('without Pro', function () {
     });
 });
 
+it('opens on every account together when none is projection only', function () {
+    expect(allForecastProps($this->actingAs($this->user)->get(route('forecast.index')))['forecast']['scope'])->toBe('all');
+});
+
 describe('"My accounts"', function () {
     beforeEach(function () {
         $this->broker = allForecastAccount($this->user, 'Broker', AccountType::Investment, 2000000);
@@ -311,6 +315,17 @@ describe('"My accounts"', function () {
 
         expect($lines->pluck('name'))->not->toContain('Dividend')
             ->and($lines->pluck('name'))->toContain('Salary');
+    });
+
+    it('keeps a transfer into a projection-only account, which leaves the money it counts', function () {
+        $crypto = allForecastAccount($this->user, 'Crypto', AccountType::Investment, 100000);
+        allForecastLine($this->user, $this->checking, '401(k) contribution', -20000, '2026-01-20', attributes: ['destination_account_id' => $this->broker->id]);
+        allForecastLine($this->user, $this->broker, 'Rebalance', -5000, '2026-01-25', attributes: ['destination_account_id' => $crypto->id]);
+
+        $names = array_column(allForecast($this->user, ['account' => 'mine'])['plan']['transfers'], 'name');
+
+        expect($names)->toContain('401(k) contribution')
+            ->and($names)->not->toContain('Rebalance');
     });
 
     it('still warns when an account it counts runs short', function () {

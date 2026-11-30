@@ -44,15 +44,15 @@ final readonly class ForecastContext
         $ids = array_flip($accounts->modelKeys());
 
         return new self(
-            $this->user,
-            $this->spaceId,
-            $this->today,
-            $accounts,
-            $this->plan,
-            $this->projected,
-            $this->visibleCount,
-            $this->thresholds,
-            array_intersect_key($this->alerts, $ids),
+            user: $this->user,
+            spaceId: $this->spaceId,
+            today: $this->today,
+            included: $accounts,
+            plan: $this->plan,
+            projected: $this->projected,
+            visibleCount: $this->visibleCount,
+            thresholds: $this->thresholds,
+            alerts: array_intersect_key($this->alerts, $ids),
         );
     }
 

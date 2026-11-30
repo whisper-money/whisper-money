@@ -1,11 +1,16 @@
 import { store as snooze } from '@/actions/App/Http/Controllers/ForecastAlertSnoozeController';
 import { index as forecastIndex } from '@/actions/App/Http/Controllers/ForecastController';
+import {
+    WARNING_OUTLINE,
+    WARNING_SOLID,
+} from '@/components/forecast/forecast-alerts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
-import { dayOf, listOf, monthLongName } from '@/lib/forecast/format';
+import { alertDayName, alertMonthName, listOf } from '@/lib/forecast/format';
 import { type ForecastDashboardAlertData } from '@/types/forecast-entry';
+import { todayDateString } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Link, useHttp } from '@inertiajs/react';
 import { TriangleAlertIcon } from 'lucide-react';
@@ -15,7 +20,10 @@ function sentenceCase(text: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function useDescription(alert: ForecastDashboardAlertData): string {
+function useDescription(
+    alert: ForecastDashboardAlertData,
+    today: string,
+): string {
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
 
@@ -27,27 +35,20 @@ function useDescription(alert: ForecastDashboardAlertData): string {
         amount: formatAmount(alert.lowestBalance, alert.currencyCode, {
             fractionDigits: 0,
         }),
-        day: dayOf(alert.lowestOn),
-        month: monthLongName(alert.month, locale),
+        date: alertDayName(alert.lowestOn, today, locale),
     };
 
     if (alert.causes.length === 0) {
-        return __(
-            'You could drop to :amount around :day :month.',
-            replacements,
-        );
+        return __('You could drop to :amount around :date.', replacements);
     }
 
-    return __(
-        'You could drop to :amount around :day :month because of :causes.',
-        {
-            ...replacements,
-            causes: listOf(
-                alert.causes.map((cause) => cause.name),
-                locale,
-            ),
-        },
-    );
+    return __('You could drop to :amount around :date because of :causes.', {
+        ...replacements,
+        causes: listOf(
+            alert.causes.map((cause) => cause.name),
+            locale,
+        ),
+    });
 }
 
 /**
@@ -65,7 +66,8 @@ export function ForecastAlertNotice({
     const locale = useLocale();
     const [snoozed, setSnoozed] = useState(false);
     const { post } = useHttp();
-    const description = useDescription(alert);
+    const today = todayDateString();
+    const description = useDescription(alert, today);
     const { remindOn } = alert;
 
     if (snoozed) {
@@ -74,28 +76,28 @@ export function ForecastAlertNotice({
 
     return (
         <Alert
-            variant="destructive"
-            className="flex flex-col gap-3 border-destructive/30 bg-destructive/5 p-4 sm:p-5"
+            variant="warning"
+            className="flex flex-col gap-3 p-4 sm:p-5"
             data-test="forecast-dashboard-alert"
         >
             <div className="flex items-start gap-2.5">
-                <TriangleAlertIcon className="mt-0.5 size-5 shrink-0 text-destructive" />
+                <TriangleAlertIcon className="mt-0.5 size-5 shrink-0" />
                 <div className="flex flex-col gap-1">
-                    <AlertTitle className="text-sm font-semibold text-destructive">
+                    <AlertTitle className="text-sm font-semibold">
                         {__(':month looks tight in your :account', {
                             month: sentenceCase(
-                                monthLongName(alert.month, locale),
+                                alertMonthName(alert.month, today, locale),
                             ),
                             account: alert.accountName,
                         })}
                     </AlertTitle>
-                    <AlertDescription className="text-sm text-pretty text-destructive">
+                    <AlertDescription className="text-sm text-pretty">
                         {description}
                     </AlertDescription>
                 </div>
             </div>
             <div className="flex flex-wrap gap-2">
-                <Button variant="destructive" asChild>
+                <Button className={WARNING_SOLID} asChild>
                     <Link
                         href={
                             forecastIndex({
@@ -109,7 +111,7 @@ export function ForecastAlertNotice({
                 {remindOn !== null && (
                     <Button
                         variant="outline"
-                        className="border-destructive/30 bg-background text-destructive hover:text-destructive"
+                        className={WARNING_OUTLINE}
                         onClick={() => {
                             setSnoozed(true);
                             post(snooze(alert.id).url, {
@@ -120,7 +122,11 @@ export function ForecastAlertNotice({
                         }}
                     >
                         {__('Remind me in :month', {
-                            month: monthLongName(remindOn.slice(0, 7), locale),
+                            month: alertMonthName(
+                                remindOn.slice(0, 7),
+                                today,
+                                locale,
+                            ),
                         })}
                     </Button>
                 )}

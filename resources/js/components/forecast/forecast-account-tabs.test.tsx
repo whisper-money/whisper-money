@@ -208,6 +208,19 @@ describe('"My accounts" in the filter', () => {
         );
     });
 
+    it('is not offered when it would be the same as "All accounts"', () => {
+        render(
+            <ForecastAccountTabs
+                accounts={ACCOUNTS.filter((account) => !account.projectionOnly)}
+                selectedId="all"
+                horizon={12}
+            />,
+        );
+
+        openMenu();
+        expect(option('mine')).toBeNull();
+    });
+
     it('says which accounts it leaves out and why', () => {
         render(<ProjectionOnlyNote accounts={ACCOUNTS} />);
 

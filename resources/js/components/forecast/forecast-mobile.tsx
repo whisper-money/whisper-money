@@ -31,6 +31,7 @@ import {
     allMonthGroups,
 } from '@/lib/forecast/mobile-month';
 import { initiallyExpandedGroups } from '@/lib/forecast/plan-rows';
+import { forecastView } from '@/lib/forecast/scope';
 import { cn } from '@/lib/utils';
 import {
     type ForecastAllData,
@@ -71,8 +72,7 @@ function MobileControls({
     forecast: ForecastData | ForecastAllData;
 }) {
     const id = useId();
-    const accountId =
-        forecast.scope === 'account' ? forecast.account.id : forecast.scope;
+    const accountId = forecastView(forecast);
     const visit = (account: string, horizon: ForecastHorizon) =>
         router.visit(forecastIndex({ query: { account, horizon } }).url, {
             preserveScroll: true,

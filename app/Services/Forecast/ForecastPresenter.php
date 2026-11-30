@@ -35,9 +35,14 @@ class ForecastPresenter
     /**
      * The `account` query value of the view of the user's day-to-day money:
      * every included account but the projection-only ones, together. The
-     * page opens on it when there is any such account.
+     * page opens on it when it differs from both one account and all of them.
      */
     public const MY_ACCOUNTS = 'mine';
+
+    /**
+     * The `scope` of the view of a single account.
+     */
+    public const ONE_ACCOUNT = 'account';
 
     /**
      * Months of real history the chart shows before today's.
@@ -57,7 +62,7 @@ class ForecastPresenter
     ) {}
 
     /**
-     * @param  string|null  $accountId  Null opens MY_ACCOUNTS, or the only account there is to show when every one is projection only; ALL_ACCOUNTS shows them all together.
+     * @param  string|null  $accountId  Null opens the day-to-day money (see scopeOf()); ALL_ACCOUNTS and MY_ACCOUNTS show several accounts together.
      * @return array{forecast: array<string, mixed>, projectionInput: array<string, mixed>|null}
      *
      * @throws NotFoundHttpException When the account is not one the forecast includes.
@@ -68,7 +73,7 @@ class ForecastPresenter
         $isPro = $user->hasProPlan();
         $included = $this->accounts->included($user, $spaceId);
         $spending = $included->reject(fn (Account $account): bool => ForecastAccounts::isProjectionOnly($account->type))->values();
-        $scope = $this->scopeOf($accountId, $spending->isNotEmpty());
+        $scope = $this->scopeOf($accountId, $spending->count(), $spending->count() < $included->count());
         $base = [
             'scope' => $scope,
             'today' => $today,
@@ -78,14 +83,14 @@ class ForecastPresenter
         ];
 
         if ($included->isEmpty()) {
-            abort_if($scope === 'account' && $accountId !== null, 404);
+            abort_if($scope === self::ONE_ACCOUNT && $accountId !== null, 404);
 
             return ['forecast' => [...$base, 'account' => null, 'accounts' => []], 'projectionInput' => null];
         }
 
         $context = $this->context($user, $spaceId, $today, $included, $horizon, $isPro);
 
-        if ($scope !== 'account') {
+        if ($scope !== self::ONE_ACCOUNT) {
             $shown = $scope === self::MY_ACCOUNTS ? $context->narrowedTo($spending) : $context;
 
             return [
@@ -101,7 +106,7 @@ class ForecastPresenter
             ];
         }
 
-        $account = $this->selectedAccount($included, $accountId);
+        $account = $this->selectedAccount($accountId === null ? $spending->concat($included) : $included, $accountId);
         $visible = $context->visibleMonths($account->id);
         $alert = $context->alerts[$account->id];
 
@@ -128,23 +133,29 @@ class ForecastPresenter
     }
 
     /**
-     * Which view the page shows: MY_ACCOUNTS by default, or ALL_ACCOUNTS in
-     * its place when every account is projection only, so there is no
-     * day-to-day money to show; one account otherwise.
+     * Which view the page shows. Asked for, `all`, `mine` (`all` in its
+     * place when no account is day-to-day money) or one account. By default
+     * the day-to-day money: the only such account, "My accounts" when it
+     * leaves projection-only accounts out, else every account together; the
+     * first account when all of them are projection only.
      *
      * @return 'all'|'mine'|'account'
      */
-    private function scopeOf(?string $accountId, bool $hasSpendingAccounts): string
+    private function scopeOf(?string $accountId, int $spendingCount, bool $hasProjectionOnly): string
     {
-        if ($accountId === self::ALL_ACCOUNTS) {
-            return self::ALL_ACCOUNTS;
+        if ($accountId === self::MY_ACCOUNTS) {
+            return $spendingCount > 0 ? self::MY_ACCOUNTS : self::ALL_ACCOUNTS;
         }
 
-        if ($accountId === null || $accountId === self::MY_ACCOUNTS) {
-            return $hasSpendingAccounts ? self::MY_ACCOUNTS : ($accountId === null ? 'account' : self::ALL_ACCOUNTS);
+        if ($accountId !== null) {
+            return $accountId === self::ALL_ACCOUNTS ? self::ALL_ACCOUNTS : self::ONE_ACCOUNT;
         }
 
-        return 'account';
+        if ($spendingCount <= 1) {
+            return self::ONE_ACCOUNT;
+        }
+
+        return $hasProjectionOnly ? self::MY_ACCOUNTS : self::ALL_ACCOUNTS;
     }
 
     /**
@@ -293,8 +304,9 @@ class ForecastPresenter
     }
 
     /**
-     * The account asked for or, when none is, the first one: the page only
-     * opens on one account when every account is projection only.
+     * The account asked for or, when none is, the first one: the page opens
+     * on one account when it is the only day-to-day money (callers put those
+     * first) or every account is projection only.
      *
      * @param  Collection<int, Account>  $included
      */

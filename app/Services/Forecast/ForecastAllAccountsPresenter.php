@@ -283,7 +283,7 @@ class ForecastAllAccountsPresenter
         return [
             'income' => $shown($plan['income']),
             'expenses' => $shown($plan['expenses']),
-            'transfers' => $plan['transfers'],
+            'transfers' => $this->touchingIncludedAccounts($context, $plan['transfers']),
         ];
     }
 
@@ -305,6 +305,20 @@ class ForecastAllAccountsPresenter
         ], $groups);
 
         return array_values(array_filter($narrowed, fn (array $group): bool => $group['items'] !== [] || $group['estimates'] !== []));
+    }
+
+    /**
+     * The transfers that move money in or out of an account the view counts:
+     * one between two projection-only accounts is left out of "My accounts".
+     *
+     * @param  list<array<string, mixed>>  $transfers
+     * @return list<array<string, mixed>>
+     */
+    private function touchingIncludedAccounts(ForecastContext $context, array $transfers): array
+    {
+        $included = array_flip($context->included->modelKeys());
+
+        return array_values(array_filter($transfers, fn (array $row): bool => isset($included[$row['accountId']]) || isset($included[(string) $row['definition']['destinationAccountId']])));
     }
 
     /**

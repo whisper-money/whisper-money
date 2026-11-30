@@ -68,11 +68,11 @@ export function ForecastReviewEstimatesStep({
             description={
                 estimates
                     ? __(
-                          'What each category usually moves in :month, from the median of your last 3 months or your budget. Change any figure and it is saved at once, from that month on.',
+                          'What each category usually moves in :month, based on your last 3 months or your budget. Change any figure and it is saved at once, from that month on.',
                           { month: monthLongName(estimates.month, locale) },
                       )
                     : __(
-                          'What each category usually moves in a month, from the median of your last 3 months or your budget.',
+                          'What each category usually moves in a month, based on your last 3 months or your budget.',
                       )
             }
             footer={
@@ -407,7 +407,7 @@ function Totals({ estimates }: { estimates: ForecastReviewEstimates }) {
             {estimates.unusableBudgets.length > 0 && (
                 <span className="text-xs text-muted-foreground">
                     {__(
-                        'We cannot use :budgets: they are not monthly, follow labels or mix categories, so their categories use the median.',
+                        'We cannot use :budgets: they are not monthly, follow labels or mix categories, so their categories are based on your last 3 months.',
                         { budgets: estimates.unusableBudgets.join(', ') },
                     )}
                 </span>

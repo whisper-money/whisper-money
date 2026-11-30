@@ -137,7 +137,8 @@ export function ForecastAccountTabs({
                 data-test="forecast-account-menu"
             >
                 <div className="flex min-h-0 flex-col overflow-y-auto">
-                    {spending.length > 0 && (
+                    {(selectedId === 'mine' ||
+                        (spending.length > 0 && projectionOnly.length > 0)) && (
                         <AccountOption
                             name={__('My accounts')}
                             hint={spendingNames}

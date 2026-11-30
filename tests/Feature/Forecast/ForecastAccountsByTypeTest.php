@@ -116,15 +116,16 @@ it('keeps a card the user includes as day-to-day money, not projection only', fu
         ->and(collect($forecast['accounts'])->firstWhere('id', $card->id))->toMatchArray(['projectionOnly' => false, 'hasAlert' => false]);
 });
 
-it('counts an included card, not an investment, in "My accounts" when there is no checking account', function () {
+it('opens on an included card rather than an investment when it is the only day-to-day money', function () {
     byTypeAccount($this->user, 'A broker', AccountType::Investment);
     $card = byTypeAccount($this->user, 'Card', AccountType::CreditCard, 0);
     ForecastAccountSetting::factory()->create(['account_id' => $card->id, 'included' => true]);
 
     $forecast = byTypeForecast($this->user);
 
-    expect($forecast['scope'])->toBe('mine')
-        ->and(array_column($forecast['accountForecasts'], 'id'))->toBe([$card->id]);
+    expect($forecast['scope'])->toBe('account')
+        ->and($forecast['account']['id'])->toBe($card->id)
+        ->and(array_column(byTypeForecast($this->user, ['account' => 'mine'])['accountForecasts'], 'id'))->toBe([$card->id]);
 });
 
 it('opens on the account there is when every one is projection only', function () {

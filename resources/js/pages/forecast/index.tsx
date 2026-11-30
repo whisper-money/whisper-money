@@ -39,6 +39,7 @@ import {
 import { useIsMobile } from '@/hooks/use-mobile';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { initiallyExpandedGroups } from '@/lib/forecast/plan-rows';
+import { forecastView } from '@/lib/forecast/scope';
 import { type BreadcrumbItem } from '@/types';
 import {
     type ForecastAllData,
@@ -84,7 +85,9 @@ function SimulateButton() {
 
 /**
  * Where dismissing the review's invitation is remembered, per user, so the
- * card does not come back on every visit.
+ * card does not come back on every visit. The key is the one skipping the
+ * review used when it opened on its own: whoever skipped it then is not
+ * invited again.
  */
 function dismissedKey(userId: string | undefined): string {
     return `forecast-review-skipped:${userId ?? 'guest'}`;
@@ -542,7 +545,7 @@ export default function ForecastPage({
                         </Card>
                     ) : isMobile ? (
                         <MobileForecastContent
-                            key={`${forecast.scope === 'account' ? forecast.account.id : forecast.scope}:${forecast.horizon}`}
+                            key={`${forecastView(forecast)}:${forecast.horizon}`}
                             forecast={forecast}
                             reviewPrompt={reviewState.prompt}
                             invitation={reviewState.invitation}
