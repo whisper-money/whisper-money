@@ -97,7 +97,7 @@ flowchart LR
 ```
 
 The sidebar holds the five main screens. On a phone they sit in a bar along the
-bottom, with shorter names: Home, Cashflow, Accounts, Movements and Plan.
+bottom, under the same names.
 
 - **[Dashboard](/documentation/dashboard)**: your net worth over time, your account balances, the month's
   cashflow, and your top categories and labels.

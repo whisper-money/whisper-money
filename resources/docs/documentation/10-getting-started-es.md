@@ -96,8 +96,7 @@ flowchart LR
 ```
 
 La barra lateral reúne las cinco pantallas principales. En el móvil están en una
-barra en la parte de abajo, con nombres más cortos: Inicio, Cashflow, Cuentas,
-Movim. y Plan.
+barra en la parte de abajo, con los mismos nombres.
 
 - **[Panel](/documentation/dashboard)**: tu patrimonio neto a lo largo del tiempo, los saldos de tus
   cuentas, el flujo de caja del mes y tus categorías y etiquetas principales.
