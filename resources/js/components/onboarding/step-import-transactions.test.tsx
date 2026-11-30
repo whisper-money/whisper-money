@@ -2,6 +2,7 @@ import { saveImportConfig } from '@/lib/import-config-storage';
 import { type Account } from '@/types/account';
 import { router } from '@inertiajs/react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { format, subDays } from 'date-fns';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StepImportTransactions } from './step-import-transactions';
 
@@ -48,7 +49,11 @@ vi.mock('axios', async (original) => {
 });
 
 vi.mock('@inertiajs/react', () => ({
-    router: { reload: vi.fn() },
+    router: {
+        reload: vi.fn((options?: { onFinish?: () => void }) =>
+            options?.onFinish?.(),
+        ),
+    },
     usePage: () => ({
         props: {
             accounts: accounts.current,
@@ -56,7 +61,7 @@ vi.mock('@inertiajs/react', () => ({
             banks: [],
             automationRules: [],
             locale: 'en-US',
-            currencies: { accounts: [{ code: 'EUR' }] },
+            currencies: { accounts: [{ code: 'EUR' }, { code: 'USD' }] },
             auth: {
                 user: { email: 'ana@example.com', currency_code: 'EUR' },
             },
@@ -73,7 +78,8 @@ vi.mock('@/lib/import-config-storage', () => ({
     loadImportConfig: vi.fn(async () => null),
 }));
 
-vi.mock('@/lib/file-parser', () => ({
+vi.mock('@/lib/file-parser', async (original) => ({
+    ...(await original<typeof import('@/lib/file-parser')>()),
     convertRowsToTransactions,
     buildMappingReport,
 }));
@@ -596,5 +602,237 @@ describe('StepImportTransactions with a link to a computer', () => {
         expect(
             await screen.findByText('Which account is this file from?'),
         ).toBeTruthy();
+    });
+});
+
+describe('StepImportTransactions balance from the file', () => {
+    const OPENED = { ...CHECKING, id: 'account-9' };
+    const daysAgo = (days: number) =>
+        format(subDays(new Date(), days), 'yyyy-MM-dd');
+    const WITH_BALANCES = [
+        { ...ROWS[0], transaction_date: daysAgo(3), balance: 148_000 },
+        { ...ROWS[1], transaction_date: daysAgo(4), balance: 150_480 },
+    ];
+
+    beforeEach(() => {
+        accounts.current = [OPENED];
+        global.fetch = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({}),
+        }) as unknown as typeof fetch;
+    });
+
+    async function importFile(container: HTMLElement) {
+        await screen.findByText('Bring in your history');
+        await chooseFile(container);
+        await confirmColumns();
+        fireEvent.click(screen.getByText(/^Import 2/));
+    }
+
+    function balanceWrites() {
+        return vi
+            .mocked(global.fetch)
+            .mock.calls.filter(([url]) => String(url).includes('/balance'));
+    }
+
+    // The review's dashboard read "-65.8% this month": a figure typed before
+    // the import sat on today, on top of the real history the file brought.
+    it('puts the newest balance of the file over the one typed in the form', async () => {
+        convertRowsToTransactions.mockReturnValue(WITH_BALANCES);
+
+        const { container, onComplete } = renderStep(vi.fn(), {
+            ...JUST_CREATED!,
+            hasBalance: true,
+        });
+
+        await importFile(container);
+
+        await waitFor(() =>
+            expect(onComplete).toHaveBeenCalledWith({ needsBalance: false }),
+        );
+        const writes = balanceWrites();
+        expect(writes).toHaveLength(1);
+        expect(String(writes[0][0])).toContain(
+            '/accounts/account-9/balance/current',
+        );
+        expect(writes[0][1]?.method).toBe('PUT');
+        expect(JSON.parse(String(writes[0][1]?.body))).toEqual({
+            balance: 148_000,
+        });
+    });
+
+    // An export that ends months ago says less about today than the figure
+    // the user just typed.
+    it('keeps the typed balance when the file ends long before today', async () => {
+        convertRowsToTransactions.mockReturnValue([
+            { ...ROWS[0], transaction_date: daysAgo(90), balance: 148_000 },
+        ]);
+
+        const { container, onComplete } = renderStep(vi.fn(), {
+            ...JUST_CREATED!,
+            hasBalance: true,
+        });
+
+        await screen.findByText('Bring in your history');
+        await chooseFile(container);
+        await confirmColumns();
+        fireEvent.click(screen.getByText(/^Import 1/));
+
+        await waitFor(() =>
+            expect(onComplete).toHaveBeenCalledWith({ needsBalance: false }),
+        );
+        expect(balanceWrites()).toHaveLength(0);
+    });
+
+    it('leaves the balance to the file when nothing was typed', async () => {
+        convertRowsToTransactions.mockReturnValue(WITH_BALANCES);
+
+        const { container, onComplete } = renderStep(vi.fn(), JUST_CREATED);
+
+        await importFile(container);
+
+        await waitFor(() =>
+            expect(onComplete).toHaveBeenCalledWith({ needsBalance: false }),
+        );
+        expect(balanceWrites()).toHaveLength(0);
+    });
+
+    it('asks for the balance when neither the form nor the file gave one', async () => {
+        const { container, onComplete } = renderStep(vi.fn(), JUST_CREATED);
+
+        await importFile(container);
+
+        await waitFor(() =>
+            expect(onComplete).toHaveBeenCalledWith({ needsBalance: true }),
+        );
+    });
+
+    it('asks for the balance when the file was skipped', async () => {
+        const { onComplete } = renderStep(vi.fn(), JUST_CREATED);
+
+        await screen.findByText('Bring in your history');
+        fireEvent.click(screen.getByText('Skip for now'));
+
+        expect(onComplete).toHaveBeenCalledWith({ needsBalance: true });
+    });
+});
+
+describe('StepImportTransactions currency of the file', () => {
+    const OPENED = { ...CHECKING, id: 'account-9' };
+
+    beforeEach(() => {
+        accounts.current = [OPENED];
+        parseImportFile.mockResolvedValue({
+            file: new File([''], 'chase.csv'),
+            rows: [
+                { Date: '2026-08-14', Concept: 'Coffee', Amount: '-$4.50' },
+                { Date: '2026-08-13', Concept: 'Payroll', Amount: '$2,400.00' },
+            ],
+            rowNumbers: [2, 3],
+            headers: ['Date', 'Concept', 'Amount'],
+            columnOptions: [],
+            mapping: {
+                transaction_date: 'Date',
+                description: 'Concept',
+                amount: 'Amount',
+                currency: null,
+                balance: null,
+                creditor_name: null,
+                debtor_name: null,
+            },
+            dateFormat: 'YYYY-MM-DD',
+            dateFormatDetected: true,
+            dateFormatAmbiguous: false,
+        });
+        global.fetch = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({}),
+        }) as unknown as typeof fetch;
+    });
+
+    it('offers to move the account just created to the currency of its file', async () => {
+        const onAccountCurrencyChanged = vi.fn();
+        const { container } = render(
+            <StepImportTransactions
+                account={JUST_CREATED}
+                onAccountCurrencyChanged={onAccountCurrencyChanged}
+                onComplete={vi.fn()}
+            />,
+        );
+
+        await screen.findByText('Bring in your history');
+        await chooseFile(container);
+
+        expect(
+            screen.getByText(
+                'The amounts in this file look like USD, but the account is in EUR.',
+            ),
+        ).toBeInTheDocument();
+
+        fireEvent.click(screen.getByText('Use USD for this account'));
+
+        await waitFor(() =>
+            expect(onAccountCurrencyChanged).toHaveBeenCalledWith(
+                'account-9',
+                'USD',
+            ),
+        );
+        const [url, init] = vi.mocked(global.fetch).mock.calls[0];
+        expect(String(url)).toContain('/settings/accounts/account-9');
+        expect(init?.method).toBe('PATCH');
+        expect(JSON.parse(String(init?.body))).toMatchObject({
+            currency_code: 'USD',
+            name: 'Everyday account',
+            type: 'checking',
+        });
+        expect(router.reload).toHaveBeenCalledWith(
+            expect.objectContaining({ only: ['accounts'] }),
+        );
+    });
+
+    // The update answers with a redirect to the accounts page; followed with
+    // the same PATCH it was a 405, and the switch read as failed.
+    it('takes the redirect the update answers with as success', async () => {
+        global.fetch = vi.fn().mockResolvedValue({
+            ok: false,
+            status: 0,
+            type: 'opaqueredirect',
+        }) as unknown as typeof fetch;
+        const onAccountCurrencyChanged = vi.fn();
+        const { container } = render(
+            <StepImportTransactions
+                account={JUST_CREATED}
+                onAccountCurrencyChanged={onAccountCurrencyChanged}
+                onComplete={vi.fn()}
+            />,
+        );
+
+        await screen.findByText('Bring in your history');
+        await chooseFile(container);
+        fireEvent.click(screen.getByText('Use USD for this account'));
+
+        await waitFor(() =>
+            expect(onAccountCurrencyChanged).toHaveBeenCalledWith(
+                'account-9',
+                'USD',
+            ),
+        );
+        expect(vi.mocked(global.fetch).mock.calls[0][1]?.redirect).toBe(
+            'manual',
+        );
+    });
+
+    // Relabelling an account that already holds amounts would turn its euros
+    // into dollars without converting anything.
+    it('says nothing for an account that was not just created', async () => {
+        accounts.current = [CHECKING];
+        const { container } = renderStep();
+
+        await screen.findByText('Bring in your history');
+        await chooseFile(container);
+
+        expect(
+            screen.queryByText('Use USD for this account'),
+        ).not.toBeInTheDocument();
     });
 });

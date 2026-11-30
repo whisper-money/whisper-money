@@ -362,7 +362,14 @@ it('completes entire onboarding flow with account creation, transaction import, 
     $page->assertSee('5 transactions')
         ->click('Import 5 transactions');
 
-    // After import completes, back to the hub with the account in it
+    // The short form was left without a balance and the file has no balance
+    // column, so the account would open the dashboard on zero: its balance is
+    // asked now, and then it is back to the hub with the account in it.
+    $page->assertSee('Set Account Balance')
+        ->assertSee('No file gave us its balance')
+        ->fill('#balance', '1500')
+        ->click('Save Balance');
+
     $page->assertSee('My Checking Account')
         ->assertSee('Usually missed')
         // One click, not two: the import step completes itself, so the hub is

@@ -1,7 +1,10 @@
 import { type ColumnOption, DateFormat } from '@/types/import';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { StepImportColumns } from './step-import-columns';
+import {
+    type CurrencySuggestion,
+    StepImportColumns,
+} from './step-import-columns';
 
 /**
  * The date column of a spreadsheet, as the reader hands it over: a serial
@@ -18,7 +21,11 @@ const SPREADSHEET_COLUMNS: ColumnOption[] = [
     { value: 'IMPORTE (€)', label: 'IMPORTE (€)', examples: [-7.99] },
 ];
 
-function renderColumns(columnOptions: ColumnOption[], dateColumn: string) {
+function renderColumns(
+    columnOptions: ColumnOption[],
+    dateColumn: string,
+    currencySuggestion?: CurrencySuggestion,
+) {
     render(
         <StepImportColumns
             fileName="movements.xls"
@@ -37,6 +44,7 @@ function renderColumns(columnOptions: ColumnOption[], dateColumn: string) {
             onMappingChange={vi.fn()}
             onConfirm={vi.fn()}
             onDifferentFile={vi.fn()}
+            currencySuggestion={currencySuggestion}
         />,
     );
 }
@@ -78,5 +86,40 @@ describe('StepImportColumns', () => {
         expect(
             screen.getByText('Pago en Glovo GLOVO PRIME'),
         ).toBeInTheDocument();
+    });
+
+    // Asked before anything is written: a dollar export read into a euro
+    // account takes every amount as euros.
+    it('offers the currency of the file when it is not the account one', () => {
+        const onSwitch = vi.fn();
+        renderColumns(SPREADSHEET_COLUMNS, 'F. VALOR', {
+            accountCurrency: 'EUR',
+            fileCurrency: 'USD',
+            switching: false,
+            onSwitch,
+        });
+
+        expect(
+            screen.getByText(
+                'The amounts in this file look like USD, but the account is in EUR.',
+            ),
+        ).toBeInTheDocument();
+
+        fireEvent.click(screen.getByText('Use USD for this account'));
+
+        expect(onSwitch).toHaveBeenCalledOnce();
+    });
+
+    it('holds the columns while the account changes currency', () => {
+        renderColumns(SPREADSHEET_COLUMNS, 'F. VALOR', {
+            accountCurrency: 'EUR',
+            fileCurrency: 'USD',
+            switching: true,
+            onSwitch: vi.fn(),
+        });
+
+        expect(
+            screen.getByRole('button', { name: "That's right" }),
+        ).toBeDisabled();
     });
 });

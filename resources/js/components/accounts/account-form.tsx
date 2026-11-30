@@ -90,6 +90,13 @@ interface AccountFormProps {
      * whatever was typed.
      */
     compact?: boolean;
+    /**
+     * The account is about to be filled from the bank's own export: the file
+     * carries its balance, so a current or savings account is not asked for
+     * one, and the currency is always asked, because the file's is not
+     * necessarily the user's.
+     */
+    fromFile?: boolean;
     onChange: (data: AccountFormData) => void;
     errors?: Record<string, string>;
 }
@@ -128,6 +135,7 @@ export function AccountForm({
     usePrimaryCurrenciesOnly = false,
     isConnected = false,
     compact = false,
+    fromFile = false,
     onChange,
     errors = {},
 }: AccountFormProps) {
@@ -185,7 +193,12 @@ export function AccountForm({
     // card is the exception: it has a limit and what is in use of it, never a
     // balance.
     const tracksCreditLimit = selectedType === 'credit_card';
-    const showBalanceField = selectedType !== null && !tracksCreditLimit;
+    // A file import takes the balance from the file's balance column, and a
+    // figure typed here first would sit on top of it as a fake drop or jump.
+    const balanceComesFromFile =
+        fromFile && (selectedType === 'checking' || selectedType === 'savings');
+    const showBalanceField =
+        selectedType !== null && !tracksCreditLimit && !balanceComesFromFile;
     // What the account is worth is only half the story on the types that grow:
     // without what went in there is no gain to read anywhere.
     const showInvestedAmountField =
@@ -425,7 +438,7 @@ export function AccountForm({
                 </div>
             )}
 
-            {(!compact || !offersUserCurrency) && (
+            {(!compact || !offersUserCurrency || fromFile) && (
                 <div className="space-y-2">
                     <Label htmlFor="currency_code">{__('Currency')}</Label>
                     <div className="mt-1">

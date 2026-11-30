@@ -84,4 +84,22 @@ describe('StepImportBalances', () => {
         expect(fetchMock).not.toHaveBeenCalled();
         expect(onComplete).toHaveBeenCalled();
     });
+
+    // Reached by a current account whose file carried no balance, or no file:
+    // telling it the account tracks balances "instead of transactions" was
+    // wrong for the one account type that has both.
+    it('tells a current account why its balance is still asked', () => {
+        render(
+            <StepImportBalances
+                account={{ ...account, type: 'checking' }}
+                onComplete={vi.fn()}
+            />,
+        );
+
+        expect(
+            screen.getByText(
+                'No file gave us its balance, so type what the account holds today. Your dashboard starts from it.',
+            ),
+        ).toBeInTheDocument();
+    });
 });

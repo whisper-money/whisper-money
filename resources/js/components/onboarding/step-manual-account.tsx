@@ -24,6 +24,11 @@ interface StepManualAccountProps {
      * list to the ones worth offering first.
      */
     isFirstAccount: boolean;
+    /**
+     * The account is the one a bank export is about to be imported into: the
+     * form asks its name and currency, and leaves the balance to the file.
+     */
+    fromFile?: boolean;
     onAccountCreated: (account: CreatedAccount) => void;
     /** Absent when there is genuinely nowhere to go back to. */
     onBack?: () => void;
@@ -43,12 +48,13 @@ interface StepManualAccountProps {
 export function StepManualAccount({
     banks,
     isFirstAccount,
+    fromFile = false,
     onAccountCreated,
     onBack,
 }: StepManualAccountProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [isShortForm, setIsShortForm] = useState(isFirstAccount);
+    const [isShortForm, setIsShortForm] = useState(isFirstAccount || fromFile);
     const formRef = useRef<HTMLFormElement>(null);
     const formDataRef = useRef<AccountFormData>({
         displayName: '',
@@ -252,6 +258,7 @@ export function StepManualAccount({
             captureEvent('onboarding_account_created', {
                 account_type: type,
                 form: isShortForm ? 'short' : 'full',
+                ...(fromFile && { from_file: true }),
             });
 
             onAccountCreated({
@@ -278,22 +285,28 @@ export function StepManualAccount({
     return (
         <StepScreen
             title={
-                isFirstAccount
-                    ? __('Add it yourself')
-                    : __('What else should be in the picture?')
+                fromFile
+                    ? __('Which account is the file from?')
+                    : isFirstAccount
+                      ? __('Add it yourself')
+                      : __('What else should be in the picture?')
             }
             description={
-                isShortForm
+                fromFile
                     ? __(
-                          'Give it a name and say what’s in it today. You can change the rest later.',
+                          'Name it and pick the currency your bank keeps it in. The balance comes from the file.',
                       )
-                    : isFirstAccount
+                    : isShortForm
                       ? __(
-                            'Name it, say what it is, and what it’s worth today. That is the whole form.',
+                            'Give it a name and say what’s in it today. You can change the rest later.',
                         )
-                      : __(
-                            'Another account, a mortgage, a pension, a cash pot — the same three answers as before.',
-                        )
+                      : isFirstAccount
+                        ? __(
+                              'Name it, say what it is, and what it’s worth today. That is the whole form.',
+                          )
+                        : __(
+                              'Another account, a mortgage, a pension, a cash pot — the same three answers as before.',
+                          )
             }
             footer={
                 <>
@@ -303,7 +316,11 @@ export function StepManualAccount({
                         disabled={isSubmitting}
                         loading={isSubmitting}
                         loadingText={__('Adding…')}
-                        text={__('Add this account')}
+                        text={
+                            fromFile
+                                ? __('Continue to the file')
+                                : __('Add this account')
+                        }
                     />
                     {onBack && (
                         <StepButton
@@ -326,6 +343,7 @@ export function StepManualAccount({
                     onChange={handleFormChange}
                     usePrimaryCurrenciesOnly={isFirstAccount}
                     compact={isShortForm}
+                    fromFile={fromFile}
                 />
 
                 {isShortForm && (

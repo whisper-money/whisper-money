@@ -47,6 +47,10 @@ async function submitManualAccount() {
         />,
     );
 
+    // The free hub offers the form as a row now, beside the bank's file.
+    fireEvent.click(screen.getByText('Add one myself'));
+    captureEvent.mockClear();
+
     await act(async () => {
         fireEvent.submit(container.querySelector('#onboarding-account')!);
     });
@@ -133,6 +137,50 @@ describe('StepAccountsHub analytics', () => {
         expect(captureEvent).toHaveBeenCalledWith(
             'onboarding_accounts_hub_route',
             { option: 'mortgage', accounts: 1 },
+        );
+    });
+
+    it('reports the bank file as its own way out, apart from typing one in', () => {
+        render(
+            <StepAccountsHub
+                banks={[]}
+                isFirstAccount
+                onAccountCreated={vi.fn()}
+            />,
+        );
+
+        fireEvent.click(screen.getByText('Import a CSV or Excel from my bank'));
+
+        expect(captureEvent).toHaveBeenCalledWith(
+            'onboarding_accounts_hub_route',
+            { option: 'bank-file', accounts: 0 },
+        );
+    });
+
+    it('marks an account opened for its file', async () => {
+        global.fetch = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ id: 'account-1' }),
+        }) as unknown as typeof fetch;
+
+        const { container } = render(
+            <StepAccountsHub
+                banks={[]}
+                isFirstAccount
+                onAccountCreated={vi.fn()}
+            />,
+        );
+
+        fireEvent.click(screen.getByText('Import a CSV or Excel from my bank'));
+        captureEvent.mockClear();
+
+        await act(async () => {
+            fireEvent.submit(container.querySelector('#onboarding-account')!);
+        });
+
+        expect(captureEvent).toHaveBeenCalledWith(
+            'onboarding_account_created',
+            { account_type: 'savings', form: 'short', from_file: true },
         );
     });
 });

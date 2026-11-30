@@ -5,6 +5,7 @@ import {
     StepEmphasis,
     StepScreen,
 } from '@/components/onboarding/step-screen';
+import { Button } from '@/components/ui/button';
 import {
     Select,
     SelectContent,
@@ -19,7 +20,7 @@ import {
 } from '@/types/import';
 import { formatDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Coins } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 /** The fields worth a row on a phone. Everything else keeps what was guessed. */
@@ -73,6 +74,50 @@ interface StepImportColumnsProps {
     onDifferentFile: () => void;
     /** The AI badge or button, shown above the fields. */
     aiDetection?: ReactNode;
+    /** The file reads as another currency than the account was given. */
+    currencySuggestion?: CurrencySuggestion;
+}
+
+export interface CurrencySuggestion {
+    accountCurrency: string;
+    fileCurrency: string;
+    /** The account is being moved over; the columns wait for it. */
+    switching: boolean;
+    onSwitch: () => void;
+}
+
+/**
+ * Said before anything is written: a dollar export imported into a euro
+ * account reads every amount as euros. Keeping the account's currency is
+ * simply carrying on.
+ */
+function CurrencyNotice({
+    accountCurrency,
+    fileCurrency,
+    switching,
+    onSwitch,
+}: CurrencySuggestion) {
+    return (
+        <div className="flex flex-col gap-3">
+            <StepCallout icon={Coins}>
+                {__(
+                    'The amounts in this file look like :file, but the account is in :account.',
+                    { file: fileCurrency, account: accountCurrency },
+                )}
+            </StepCallout>
+            <Button
+                type="button"
+                variant="outline"
+                className="self-start"
+                disabled={switching}
+                onClick={onSwitch}
+            >
+                {__('Use :currency for this account', {
+                    currency: fileCurrency,
+                })}
+            </Button>
+        </div>
+    );
 }
 
 /**
@@ -125,6 +170,7 @@ export function StepImportColumns({
     onConfirm,
     onDifferentFile,
     aiDetection,
+    currencySuggestion,
 }: StepImportColumnsProps) {
     const missing = REQUIRED_FIELDS.filter(
         (field) => columnLabel(mapping[field]) === null,
@@ -145,7 +191,9 @@ export function StepImportColumns({
                 <>
                     <StepButton
                         text={__("That's right")}
-                        disabled={missing.length > 0}
+                        disabled={
+                            missing.length > 0 || currencySuggestion?.switching
+                        }
                         onClick={onConfirm}
                     />
                     <StepButton
@@ -158,6 +206,9 @@ export function StepImportColumns({
         >
             <div className="flex flex-col gap-6">
                 {aiDetection}
+                {currencySuggestion && (
+                    <CurrencyNotice {...currencySuggestion} />
+                )}
                 <StepList>
                     {SHOWN_FIELDS.map((field) => {
                         const column = columnLabel(mapping[field]);

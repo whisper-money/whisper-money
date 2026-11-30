@@ -731,6 +731,23 @@ describe('collectBalancesToImport', () => {
         expect(balances.get('2024-01-14')).toBe(4000);
     });
 
+    // An oldest-first export: the day's first row is its opening balance,
+    // and reading it as the closing one put the wrong figure on that day.
+    it('keeps the last balance of a day in an oldest-first file', () => {
+        const transactions = [
+            txn('2024-01-14', 4000),
+            txn('2024-01-15', 8000),
+            txn('2024-01-15', 10000),
+            txn('2024-01-16', 12000),
+        ];
+
+        const balances = collectBalancesToImport(transactions);
+
+        expect(balances.get('2024-01-14')).toBe(4000);
+        expect(balances.get('2024-01-15')).toBe(10000);
+        expect(balances.get('2024-01-16')).toBe(12000);
+    });
+
     it('keeps the first valid balance even when it is zero', () => {
         const transactions = [txn('2024-01-15', 0), txn('2024-01-15', 9000)];
 

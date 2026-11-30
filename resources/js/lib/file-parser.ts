@@ -1292,17 +1292,26 @@ export const REPORTED_FIELDS: readonly MappedField[] = [
 /**
  * Build the map of balances to store per date from imported transactions.
  *
- * CSV rows are newest-on-top and imported top-to-bottom, so when several
- * transactions share a date the first one encountered is the newest and holds
- * the correct end-of-day balance. A balance of 0 (or negative) is valid and
- * kept; only null/undefined balances are skipped.
+ * When several transactions share a date, the newest of them holds the
+ * end-of-day balance. Most exports are newest-on-top, where that is the first
+ * row of the day; an oldest-first file (its first row dated before its last)
+ * is read from the bottom, so the day's last row wins instead of its opening
+ * one. A balance of 0 (or negative) is valid and kept; only null/undefined
+ * balances are skipped.
  */
 export function collectBalancesToImport(
     transactions: ParsedTransaction[],
 ): Map<string, number> {
     const balances = new Map<string, number>();
+    const isOldestFirst =
+        transactions.length > 1 &&
+        transactions[0].transaction_date <
+            transactions[transactions.length - 1].transaction_date;
+    const newestFirst = isOldestFirst
+        ? [...transactions].reverse()
+        : transactions;
 
-    for (const transaction of transactions) {
+    for (const transaction of newestFirst) {
         if (
             transaction.balance !== null &&
             transaction.balance !== undefined &&

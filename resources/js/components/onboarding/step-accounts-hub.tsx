@@ -40,6 +40,7 @@ import { __ } from '@/utils/i18n';
 import { router, usePage } from '@inertiajs/react';
 import {
     ChartLine,
+    FileSpreadsheet,
     FileUp,
     House,
     Landmark,
@@ -62,7 +63,8 @@ type HubMode =
     | 'broker'
     | 'failed'
     | 'gate'
-    | 'full-import';
+    | 'full-import'
+    | 'bank-file';
 
 /**
  * The bank a failed authorization named, off the URL
@@ -179,7 +181,7 @@ interface AccountGroup {
 }
 
 /** Where a row of the hub leads. Only 'manual' asks the user to type. */
-type HubRoute = 'manual' | 'connected' | 'broker' | 'full-import';
+type HubRoute = 'manual' | 'bank-file' | 'connected' | 'broker' | 'full-import';
 
 /** One row of the section that asks for what open banking never returns. */
 interface HubSuggestion {
@@ -289,9 +291,7 @@ export function StepAccountsHub({
             return returnedTo;
         }
 
-        // A free signup gets no connection of any kind, so its hub would be a
-        // single row: open the manual form instead.
-        return isFreePlan && !hasAccounts ? 'manual' : 'hub';
+        return 'hub';
     });
 
     const [retryBank, setRetryBank] = useState<RetryBank | null>(null);
@@ -421,8 +421,9 @@ export function StepAccountsHub({
                 ...(bankHiddenByCountry && { bank_hidden: true }),
             });
 
-            if (route === 'full-import') {
-                setMode('full-import');
+            // Neither needs a plan: both stay on this device.
+            if (route === 'full-import' || route === 'bank-file') {
+                setMode(route);
 
                 return;
             }
@@ -578,32 +579,32 @@ export function StepAccountsHub({
         );
     }
 
-    if (mode === 'manual') {
+    // The bank's own export goes through the same form, asked only what a
+    // file cannot say (which account, in which currency), and then straight
+    // into the file import the account step already leads to.
+    if (mode === 'manual' || mode === 'bank-file') {
         return (
             <StepManualAccount
+                key={mode}
                 banks={banks}
                 isFirstAccount={isFirstAccount}
+                fromFile={mode === 'bank-file'}
                 onAccountCreated={onAccountCreated}
-                // A free signup with nothing yet skipped the hub, so there is
-                // genuinely nowhere to go back to — and the header offers no
-                // arrow on this step either.
-                onBack={
-                    !isFreePlan || hasAccounts
-                        ? () => setMode('hub')
-                        : undefined
-                }
+                onBack={() => setMode('hub')}
             />
         );
     }
 
     // Nothing in yet: the two ways in, and why most people need both.
     if (accountGroups.length === 0) {
-        const offersBank = openBankingEnabled && !bankHiddenByCountry;
+        // A free signup gets no connection of any kind: its empty hub is the
+        // two ways to type or import an account in.
+        const offersBank = bankOffered;
         // Only an install with no open banking at all leads with the broker:
         // where the bank is hidden by country, the broker is behind the same
         // plan gate, and the point is to stop selling a plan up front. A latam
         // subscriber is the exception: the broker is what their plan includes.
-        const offersBroker = !openBankingEnabled || bankLocked;
+        const offersBroker = !isFreePlan && (!openBankingEnabled || bankLocked);
         const leadsWithBank = offersBank && !bankLocked;
 
         return (
@@ -665,11 +666,12 @@ export function StepAccountsHub({
                                 }
                             />
                         )}
+                        <BankFileRow onOpen={openRoute} />
                         <StepRow
                             icon={Plus}
                             title={__('Add one myself')}
                             description={__(
-                                "A file to import, or just what it's worth today. For anything a bank won't hand over.",
+                                "Just what it's worth today. For anything a bank won't hand over.",
                             )}
                             trailing={<StepChevron />}
                             onClick={() => openRoute('manual', 'manual')}
@@ -789,12 +791,11 @@ export function StepAccountsHub({
                     a mortgage to get there. */}
                 <StepSectionLabel>{__('Anything else')}</StepSectionLabel>
                 <StepList>
+                    <BankFileRow onOpen={openRoute} />
                     <StepRow
                         icon={Plus}
                         title={__('Add one myself')}
-                        description={__(
-                            "A file to import, or just what it's worth today.",
-                        )}
+                        description={__("Just what it's worth today.")}
                         trailing={<StepChevron />}
                         onClick={() => openRoute('manual', 'manual')}
                     />
@@ -802,6 +803,29 @@ export function StepAccountsHub({
                 </StepList>
             </div>
         </StepScreen>
+    );
+}
+
+/**
+ * The way in for someone holding their bank's CSV or Excel export, in both
+ * states of the hub. It used to hide behind "Add one myself", which only the
+ * people who guessed it led to a file ever found.
+ */
+function BankFileRow({
+    onOpen,
+}: {
+    onOpen: (route: HubRoute, option: string) => void;
+}) {
+    return (
+        <StepRow
+            icon={FileSpreadsheet}
+            title={__('Import a CSV or Excel from my bank')}
+            description={__(
+                'Transactions and balance, straight from the export your bank gives you.',
+            )}
+            trailing={<StepChevron />}
+            onClick={() => onOpen('bank-file', 'bank-file')}
+        />
     );
 }
 
