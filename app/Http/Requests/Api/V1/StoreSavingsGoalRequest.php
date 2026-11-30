@@ -30,7 +30,7 @@ class StoreSavingsGoalRequest extends FormRequest
              */
             'kind' => $this->writeRules()[0]['kind'] ?? ['required', Rule::enum(SavingsGoalKind::class)],
             /**
-             * Monthly goals: the id of one of your savings accounts in the goal's space. A new automation rule then tags the transfers into it to this goal, from the start of this month on. An account can feed only one running monthly goal.
+             * Monthly goals: the id of one of your savings accounts in the goal's space. A new automation rule then tags the transfers into it to this goal, from the start of this month on. An account can feed only one running goal.
              *
              * @format uuid
              */

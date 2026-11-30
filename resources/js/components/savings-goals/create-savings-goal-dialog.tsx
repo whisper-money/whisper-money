@@ -22,6 +22,8 @@ import { formatMonthYear, todayDateString } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { router, usePage } from '@inertiajs/react';
 import React, { useEffect, useState } from 'react';
+import { firstFreeAccountId } from './auto-tag-account-select';
+import { CountingStep } from './counting-step';
 import {
     AutoTagFields,
     isMonthlyTargetValid,
@@ -30,6 +32,18 @@ import {
     MonthlyTargetValue,
     ReminderField,
 } from './monthly/monthly-goal-fields';
+import {
+    countingPayload,
+    CountingValue,
+    isCountingValid,
+    resolveCounting,
+} from './savings-goal-counting-fields';
+
+const EMPTY_COUNTING: CountingValue = {
+    method: 'account',
+    accountId: '',
+    countBalance: false,
+};
 
 const EMPTY_MONTHLY_TARGET: MonthlyTargetValue = {
     type: 'amount',
@@ -62,9 +76,8 @@ export function CreateSavingsGoalDialog({
     } = useControllableOpen({ open, onOpenChange });
 
     const locale = useLocale();
-    // Loaded on demand: only a monthly goal offers the auto-tag option, and
-    // the server sends just the active space's savings accounts, the same set
-    // it validates the choice against.
+    // Loaded on demand: the server sends just the active space's savings
+    // accounts, the same set it validates the choice against.
     const { autoTagAccounts } = usePage<{
         autoTagAccounts?: AutoTagAccount[];
     }>().props;
@@ -82,6 +95,9 @@ export function CreateSavingsGoalDialog({
     const [targetAmount, setTargetAmount] = useState<number>(0);
     const [initialAmount, setInitialAmount] = useState<number>(0);
     const [targetDate, setTargetDate] = useState<string>('');
+    const [counting, setCounting] = useState<CountingValue>(EMPTY_COUNTING);
+    // A one-off goal is set up in two steps: its target, then how we count it.
+    const [step, setStep] = useState<'details' | 'counting'>('details');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -89,15 +105,15 @@ export function CreateSavingsGoalDialog({
     const isMonthly = kind === 'monthly';
 
     useEffect(() => {
-        if (dialogOpen && isMonthly && autoTagAccounts === undefined) {
+        if (dialogOpen && autoTagAccounts === undefined) {
             router.reload({ only: ['autoTagAccounts'] });
         }
-    }, [dialogOpen, isMonthly, autoTagAccounts]);
+    }, [dialogOpen, autoTagAccounts]);
 
     const tagAccountId =
-        autoTagAccountId ||
-        savingsAccounts.find((account) => account.used_by === null)?.id ||
-        '';
+        autoTagAccountId || firstFreeAccountId(savingsAccounts);
+    const resolvedCounting = resolveCounting(counting, autoTagAccounts);
+    const isCountingStep = !isMonthly && step === 'counting';
 
     const payload = () =>
         isMonthly
@@ -115,6 +131,7 @@ export function CreateSavingsGoalDialog({
                   target_amount: targetAmount,
                   initial_amount: initialAmount,
                   target_date: targetDate || null,
+                  ...countingPayload(resolvedCounting),
               };
 
     const reset = () => {
@@ -127,6 +144,8 @@ export function CreateSavingsGoalDialog({
         setTargetAmount(0);
         setInitialAmount(0);
         setTargetDate('');
+        setCounting(EMPTY_COUNTING);
+        setStep('details');
         setErrors({});
     };
 
@@ -137,8 +156,27 @@ export function CreateSavingsGoalDialog({
               (!autoTag || !!tagAccountId)
             : targetAmount > 0);
 
+    const submitLabel = () => {
+        if (isSubmitting) {
+            return __('Creating...');
+        }
+
+        if (isMonthly) {
+            return __('Create Savings Goal');
+        }
+
+        return isCountingStep ? __('Create goal') : __('Next');
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!isMonthly && step === 'details') {
+            setStep('counting');
+
+            return;
+        }
+
         setErrors({});
         setIsSubmitting(true);
 
@@ -149,6 +187,10 @@ export function CreateSavingsGoalDialog({
             },
             onError: (formErrors) => {
                 setErrors(formErrors as Record<string, string>);
+                // Back to the step that holds the field the server refused.
+                if (!('auto_tag_account_id' in formErrors)) {
+                    setStep('details');
+                }
             },
             onFinish: () => setIsSubmitting(false),
         });
@@ -167,195 +209,227 @@ export function CreateSavingsGoalDialog({
             )}
             <DialogContent className="sm:max-w-[500px]">
                 <form onSubmit={handleSubmit}>
-                    <DialogHeader>
-                        <DialogTitle>{__('Create Savings Goal')}</DialogTitle>
-                        <DialogDescription>
-                            {isMonthly
-                                ? __(
-                                      'Set how much to put aside every month. A label with the same name marks your contributions.',
-                                  )
-                                : __(
-                                      'Set a target to save toward. Tag transactions with the goal’s label to track your progress.',
-                                  )}
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <div className="space-y-6 py-4">
-                        <div className="space-y-2">
-                            <UILabel>{__('Type')}</UILabel>
-                            <ToggleGroup
-                                type="single"
-                                variant="outline"
-                                value={kind}
-                                onValueChange={(value) =>
-                                    value && setKind(value as SavingsGoalKind)
-                                }
-                                aria-label={__('Type')}
-                                className="grid w-full grid-cols-2"
-                            >
-                                <ToggleGroupItem value="one_off">
-                                    {__('One-off (with a target)')}
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value="monthly">
-                                    {__('Monthly (recurring)')}
-                                </ToggleGroupItem>
-                            </ToggleGroup>
-                        </div>
-
-                        <div className="space-y-2">
-                            <UILabel htmlFor="goal-name">
-                                {__('Goal Name')}
-                            </UILabel>
-                            <Input
-                                id="goal-name"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                placeholder={__('e.g., New car')}
-                                required
-                            />
-                            {errors.name && (
-                                <p className="text-sm text-destructive">
-                                    {errors.name}
-                                </p>
-                            )}
-                        </div>
-
-                        {isMonthly ? (
-                            <>
-                                <MonthlyTargetFields
-                                    idPrefix="goal"
-                                    value={monthlyTarget}
-                                    onChange={setMonthlyTarget}
-                                    currencyCode={currencyCode}
-                                    errors={errors}
-                                />
-                                <AutoTagFields
-                                    enabled={autoTag}
-                                    onEnabledChange={setAutoTag}
-                                    accountId={tagAccountId}
-                                    onAccountChange={setAutoTagAccountId}
-                                    savingsAccounts={autoTagAccounts}
-                                    error={errors.auto_tag_account_id}
-                                />
-                                <ReminderField
-                                    id="goal-reminder"
-                                    checked={notifyReminder}
-                                    onChange={setNotifyReminder}
-                                />
-                                <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
-                                    {startsLate(new Date())
+                    {isCountingStep ? (
+                        <CountingStep
+                            name={name}
+                            targetAmount={targetAmount}
+                            initialAmount={initialAmount}
+                            targetDate={targetDate}
+                            currencyCode={currencyCode}
+                            counting={resolvedCounting}
+                            onCountingChange={setCounting}
+                            savingsAccounts={autoTagAccounts}
+                            error={errors.auto_tag_account_id}
+                        />
+                    ) : (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle>
+                                    {__('Create Savings Goal')}
+                                </DialogTitle>
+                                <DialogDescription>
+                                    {isMonthly
                                         ? __(
-                                              ':month will be a partial month, since it is almost over: the first verdict comes next month. Each month is judged against the target in force that month.',
-                                              {
-                                                  month: formatMonthYear(
-                                                      new Date(),
-                                                      locale,
-                                                  ),
-                                              },
+                                              'Set how much to put aside every month. A label with the same name marks your contributions.',
                                           )
                                         : __(
-                                              'Starts in :month. Each month is judged against the target in force that month.',
-                                              {
-                                                  month: formatMonthYear(
-                                                      new Date(),
-                                                      locale,
-                                                  ),
-                                              },
+                                              'Set a target to save toward. Next, choose how we count what you save.',
                                           )}
-                                </p>
-                            </>
-                        ) : (
-                            <>
+                                </DialogDescription>
+                            </DialogHeader>
+
+                            <div className="space-y-6 py-4">
                                 <div className="space-y-2">
-                                    <UILabel htmlFor="goal-target">
-                                        {__('Target Amount')}
-                                    </UILabel>
-                                    <AmountInput
-                                        id="goal-target"
-                                        value={targetAmount}
-                                        onChange={setTargetAmount}
-                                        currencyCode={currencyCode}
-                                        commitOnChange
-                                    />
-                                    {errors.target_amount && (
-                                        <p className="text-sm text-destructive">
-                                            {errors.target_amount}
-                                        </p>
-                                    )}
+                                    <UILabel>{__('Type')}</UILabel>
+                                    <ToggleGroup
+                                        type="single"
+                                        variant="outline"
+                                        value={kind}
+                                        onValueChange={(value) =>
+                                            value &&
+                                            setKind(value as SavingsGoalKind)
+                                        }
+                                        aria-label={__('Type')}
+                                        className="grid w-full grid-cols-2"
+                                    >
+                                        <ToggleGroupItem value="one_off">
+                                            {__('One-off (with a target)')}
+                                        </ToggleGroupItem>
+                                        <ToggleGroupItem value="monthly">
+                                            {__('Monthly (recurring)')}
+                                        </ToggleGroupItem>
+                                    </ToggleGroup>
                                 </div>
 
                                 <div className="space-y-2">
-                                    <UILabel htmlFor="goal-initial">
-                                        {__('Already Saved')}{' '}
-                                        <span className="text-muted-foreground">
-                                            {__('(optional)')}
-                                        </span>
-                                    </UILabel>
-                                    <AmountInput
-                                        id="goal-initial"
-                                        value={initialAmount}
-                                        onChange={setInitialAmount}
-                                        currencyCode={currencyCode}
-                                    />
-                                    <p className="text-sm text-muted-foreground">
-                                        {__(
-                                            'What you had already put aside before creating this goal. Linked transactions add on top of it.',
-                                        )}
-                                    </p>
-                                    {errors.initial_amount && (
-                                        <p className="text-sm text-destructive">
-                                            {errors.initial_amount}
-                                        </p>
-                                    )}
-                                </div>
-
-                                <div className="space-y-2">
-                                    <UILabel htmlFor="goal-target-date">
-                                        {__('Target Date')}{' '}
-                                        <span className="text-muted-foreground">
-                                            {__('(optional)')}
-                                        </span>
+                                    <UILabel htmlFor="goal-name">
+                                        {__('Goal Name')}
                                     </UILabel>
                                     <Input
-                                        id="goal-target-date"
-                                        type="date"
-                                        min={today}
-                                        max="2100-01-01"
-                                        value={targetDate}
+                                        id="goal-name"
+                                        value={name}
                                         onChange={(e) =>
-                                            setTargetDate(e.target.value)
+                                            setName(e.target.value)
                                         }
+                                        placeholder={__('e.g., New car')}
+                                        required
                                     />
-                                    <p className="text-sm text-muted-foreground">
-                                        {__(
-                                            'When you’d like to reach 100% of your goal.',
-                                        )}
-                                    </p>
-                                    {errors.target_date && (
+                                    {errors.name && (
                                         <p className="text-sm text-destructive">
-                                            {errors.target_date}
+                                            {errors.name}
                                         </p>
                                     )}
                                 </div>
-                            </>
-                        )}
-                    </div>
+
+                                {isMonthly ? (
+                                    <>
+                                        <MonthlyTargetFields
+                                            idPrefix="goal"
+                                            value={monthlyTarget}
+                                            onChange={setMonthlyTarget}
+                                            currencyCode={currencyCode}
+                                            errors={errors}
+                                        />
+                                        <AutoTagFields
+                                            enabled={autoTag}
+                                            onEnabledChange={setAutoTag}
+                                            accountId={tagAccountId}
+                                            onAccountChange={
+                                                setAutoTagAccountId
+                                            }
+                                            savingsAccounts={autoTagAccounts}
+                                            error={errors.auto_tag_account_id}
+                                        />
+                                        <ReminderField
+                                            id="goal-reminder"
+                                            checked={notifyReminder}
+                                            onChange={setNotifyReminder}
+                                        />
+                                        <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                                            {startsLate(new Date())
+                                                ? __(
+                                                      ':month will be a partial month, since it is almost over: the first verdict comes next month. Each month is judged against the target in force that month.',
+                                                      {
+                                                          month: formatMonthYear(
+                                                              new Date(),
+                                                              locale,
+                                                          ),
+                                                      },
+                                                  )
+                                                : __(
+                                                      'Starts in :month. Each month is judged against the target in force that month.',
+                                                      {
+                                                          month: formatMonthYear(
+                                                              new Date(),
+                                                              locale,
+                                                          ),
+                                                      },
+                                                  )}
+                                        </p>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="space-y-2">
+                                            <UILabel htmlFor="goal-target">
+                                                {__('Target Amount')}
+                                            </UILabel>
+                                            <AmountInput
+                                                id="goal-target"
+                                                value={targetAmount}
+                                                onChange={setTargetAmount}
+                                                currencyCode={currencyCode}
+                                                commitOnChange
+                                            />
+                                            {errors.target_amount && (
+                                                <p className="text-sm text-destructive">
+                                                    {errors.target_amount}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <UILabel htmlFor="goal-initial">
+                                                {__('Already Saved')}{' '}
+                                                <span className="text-muted-foreground">
+                                                    {__('(optional)')}
+                                                </span>
+                                            </UILabel>
+                                            <AmountInput
+                                                id="goal-initial"
+                                                value={initialAmount}
+                                                onChange={setInitialAmount}
+                                                currencyCode={currencyCode}
+                                            />
+                                            <p className="text-sm text-muted-foreground">
+                                                {__(
+                                                    'What you had already put aside before creating this goal. Linked transactions add on top of it.',
+                                                )}
+                                            </p>
+                                            {errors.initial_amount && (
+                                                <p className="text-sm text-destructive">
+                                                    {errors.initial_amount}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <UILabel htmlFor="goal-target-date">
+                                                {__('Target Date')}{' '}
+                                                <span className="text-muted-foreground">
+                                                    {__('(optional)')}
+                                                </span>
+                                            </UILabel>
+                                            <Input
+                                                id="goal-target-date"
+                                                type="date"
+                                                min={today}
+                                                max="2100-01-01"
+                                                value={targetDate}
+                                                onChange={(e) =>
+                                                    setTargetDate(
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <p className="text-sm text-muted-foreground">
+                                                {__(
+                                                    'When you’d like to reach 100% of your goal.',
+                                                )}
+                                            </p>
+                                            {errors.target_date && (
+                                                <p className="text-sm text-destructive">
+                                                    {errors.target_date}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        </>
+                    )}
 
                     <DialogFooter>
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => setDialogOpen(false)}
+                            onClick={() =>
+                                isCountingStep
+                                    ? setStep('details')
+                                    : setDialogOpen(false)
+                            }
                         >
-                            {__('Cancel')}
+                            {isCountingStep ? __('Back') : __('Cancel')}
                         </Button>
                         <Button
                             type="submit"
-                            disabled={isSubmitting || !isValid}
+                            disabled={
+                                isSubmitting ||
+                                !isValid ||
+                                (isCountingStep &&
+                                    !isCountingValid(resolvedCounting))
+                            }
                         >
-                            {isSubmitting
-                                ? __('Creating...')
-                                : __('Create Savings Goal')}
+                            {submitLabel()}
                         </Button>
                     </DialogFooter>
                 </form>

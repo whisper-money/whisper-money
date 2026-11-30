@@ -3,7 +3,16 @@ import { Label } from './label';
 import { Transaction } from './transaction';
 import { UUID } from './uuid';
 
-export type SavingsGoalStatus = 'ahead' | 'on_track' | 'behind' | 'completed';
+/**
+ * `starting`: the goal's first month is not over yet, and either nothing has
+ * been added or it is behind the ideal line. Nothing is late until then.
+ */
+export type SavingsGoalStatus =
+    | 'ahead'
+    | 'on_track'
+    | 'behind'
+    | 'completed'
+    | 'starting';
 
 export interface SavingsGoalStats {
     saved: number;
@@ -13,6 +22,8 @@ export interface SavingsGoalStats {
     rate_per_day: number;
     expected_today: number | null;
     status: SavingsGoalStatus | null;
+    /** The last day of the goal's first month, when its first verdict comes. */
+    first_check: string | null;
     estimated_date: string | null;
     required_per_month: number | null;
 }
@@ -77,7 +88,10 @@ export interface AutoTagAccount {
     id: UUID;
     name: string;
     bank: { name: string } | null;
-    /** The running monthly goal this account already feeds, if any. */
+    /** The account's balance today, in minor units of its own currency. */
+    balance: number;
+    currency_code: string;
+    /** The running goal this account already feeds, if any. */
     used_by: string | null;
 }
 
@@ -109,7 +123,7 @@ export interface SavingsGoal {
     monthly_target_amount: number | null;
     monthly_target_rate: number | null;
     notify_on_month_end_reminder: boolean;
-    /** The savings account a monthly goal's auto-tag rule watches. */
+    /** The savings account the goal's auto-tag rule watches. */
     auto_tag_account_id: UUID | null;
     target_amount: number;
     initial_amount: number;
@@ -136,6 +150,7 @@ export function getSavingsGoalStatusLabel(status: SavingsGoalStatus): string {
         on_track: __('On track'),
         behind: __('Behind schedule'),
         completed: __('Goal reached'),
+        starting: __('Starts this month'),
     };
     return labels[status];
 }
@@ -146,6 +161,7 @@ export function getSavingsGoalStatusColor(status: SavingsGoalStatus): string {
         on_track: 'text-success',
         behind: 'text-warning',
         completed: 'text-success',
+        starting: 'text-muted-foreground',
     };
     return colors[status];
 }

@@ -2,22 +2,19 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\AccountType;
 use App\Enums\SavingsGoalKind;
 use App\Http\Requests\Concerns\NamesSavingsGoalAttributes;
+use App\Http\Requests\Concerns\ValidatesAutoTagAccount;
 use App\Http\Requests\Concerns\ValidatesMonthlySavingsTarget;
 use App\Http\Requests\Concerns\ValidatesOneOffSavingsTarget;
 use App\Http\Requests\Concerns\ValidatesSavingsGoalName;
-use App\Http\Requests\Concerns\ValidatesUserOwnedResources;
-use App\Models\SavingsGoal;
-use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreSavingsGoalRequest extends FormRequest
 {
-    use NamesSavingsGoalAttributes, ValidatesMonthlySavingsTarget, ValidatesOneOffSavingsTarget, ValidatesSavingsGoalName, ValidatesUserOwnedResources;
+    use NamesSavingsGoalAttributes, ValidatesAutoTagAccount, ValidatesMonthlySavingsTarget, ValidatesOneOffSavingsTarget, ValidatesSavingsGoalName;
 
     public function authorize(): bool
     {
@@ -34,35 +31,28 @@ class StoreSavingsGoalRequest extends FormRequest
             'kind' => ['sometimes', Rule::enum(SavingsGoalKind::class)],
         ];
 
+        $spaceId = $this->user()->activeSpace()->id;
+
         if ($this->isMonthly()) {
             return [
                 ...$rules,
                 ...$this->monthlyTargetRules(creating: true),
                 'auto_tag' => ['sometimes', 'boolean'],
-                // Only a savings account: on any other type an incoming transfer
-                // counts against the goal, not towards it. And one of the space
-                // the goal is created in, where its rule and label live.
-                'auto_tag_account_id' => [
-                    'nullable',
-                    // Asked for, the rule needs an account: never create the
-                    // goal without the rule the user ticked.
-                    'required_if_accepted:auto_tag',
-                    'uuid',
-                    $this->userOwnedAccountOfType(AccountType::Savings)->where('space_id', $this->user()->activeSpace()->id),
-                    // Rules stop at the first match: a second goal on the
-                    // same account would never see a transfer.
-                    function (string $attribute, mixed $value, Closure $fail): void {
-                        $owner = is_string($value) ? SavingsGoal::autoTaggingAccount($value) : null;
-
-                        if ($owner !== null) {
-                            $fail(__('This account already feeds “:goal”. Pick another one, or leave contributions to be linked by hand.', ['goal' => $owner->name]));
-                        }
-                    },
-                ],
+                // Asked for, the rule needs an account: never create the goal
+                // without the rule the user ticked.
+                'auto_tag_account_id' => ['required_if_accepted:auto_tag', ...$this->autoTagAccountRules($spaceId)],
             ];
         }
 
-        return [...$rules, ...$this->oneOffTargetRules(creating: true)];
+        return [
+            ...$rules,
+            ...$this->oneOffTargetRules(creating: true),
+            // How a one-off goal counts what is saved: the growth of a savings
+            // account from now on, or, without one, the transactions tagged
+            // with its label.
+            'auto_tag_account_id' => $this->autoTagAccountRules($spaceId),
+            'count_current_balance' => ['sometimes', 'boolean'],
+        ];
     }
 
     public function isMonthly(): bool
@@ -78,7 +68,7 @@ class StoreSavingsGoalRequest extends FormRequest
         return [
             ...$this->amountBoundMessages(),
             'name.unique' => __('You already have a label or goal with this name.'),
-            'auto_tag_account_id.exists' => __('Pick one of your savings accounts.'),
+            ...$this->autoTagAccountMessages(),
             'auto_tag_account_id.required_if_accepted' => __('Pick a savings account to tag contributions from, or untick automatic tagging.'),
             'target_date.date_format' => __('Please enter a valid target date.'),
         ];

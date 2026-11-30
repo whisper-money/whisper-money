@@ -8,9 +8,12 @@ import {
 } from '@/components/ui/card';
 import {
     ChartContainer,
+    ChartLegend,
+    ChartLegendContent,
     ChartTooltip,
     type ChartConfig,
 } from '@/components/ui/chart';
+import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { savingsContributionAmount } from '@/types/account';
 import { SavingsGoal, SavingsGoalStats } from '@/types/savings-goal';
@@ -25,7 +28,7 @@ import {
     startOfDay,
 } from 'date-fns';
 import { useMemo } from 'react';
-import { Area, AreaChart, Line, ReferenceLine, XAxis } from 'recharts';
+import { Area, AreaChart, Line, ReferenceLine, XAxis, YAxis } from 'recharts';
 
 interface Props {
     savingsGoal: SavingsGoal;
@@ -39,6 +42,7 @@ interface ChartDataPoint {
     saved: number | null;
     projected: number | null;
     ideal: number | null;
+    target: number;
 }
 
 interface CustomTooltipProps {
@@ -115,6 +119,10 @@ export function SavingsGoalProgressChart({
     currencyCode,
 }: Props) {
     const locale = useLocale();
+    const { formatAmount } = useFormatAmount();
+    // Before the first month is over a flat projection would only say "never".
+    const showProjection =
+        stats.status !== 'starting' && stats.rate_per_day > 0;
 
     const chartData = useMemo<ChartDataPoint[]>(() => {
         const createdAt = startOfDay(parseISO(savingsGoal.created_at));
@@ -205,6 +213,7 @@ export function SavingsGoalProgressChart({
                               ),
                           )
                         : null,
+                target,
             });
 
             cursor = addDays(cursor, 1);
@@ -213,9 +222,67 @@ export function SavingsGoalProgressChart({
         return data;
     }, [savingsGoal, stats, transactions]);
 
+    // The plan's monthly pace: the ideal line's slope, in 30-day months.
+    const planPerMonth = useMemo(() => {
+        const first = chartData.find((point) => point.ideal !== null);
+        const last = chartData[chartData.length - 1];
+
+        if (!first || !last || last.ideal === null) {
+            return null;
+        }
+
+        const days = differenceInCalendarDays(
+            parseISO(last.date),
+            parseISO(first.date),
+        );
+
+        return days > 0
+            ? Math.round(((last.ideal - (first.ideal ?? 0)) / days) * 30)
+            : null;
+    }, [chartData]);
+
+    const targetAmount = savingsGoal.target_amount;
+
+    // Zero, halfway and the top: the target, or whatever the lines reach past
+    // it. Compact ticks rounded a $5,000 target's quarters to uneven thousands.
+    const yTicks = useMemo(() => {
+        const values = chartData.flatMap((point) =>
+            [point.saved, point.projected, point.ideal].filter(
+                (value): value is number => value !== null,
+            ),
+        );
+        const top = Math.max(targetAmount, ...values);
+        const bottom = Math.min(0, ...values);
+
+        return bottom < 0 ? [bottom, 0, top] : [0, Math.round(top / 2), top];
+    }, [chartData, targetAmount]);
+
     const chartConfig = {
         saved: { label: __('Saved'), color: 'var(--spent)' },
-        ideal: { label: __('On-pace'), color: 'var(--spent-prev)' },
+        // Only in the legend while its line is drawn.
+        ...(showProjection
+            ? {
+                  projected: {
+                      label: __('At your current pace'),
+                      color: 'var(--spent)',
+                  },
+              }
+            : {}),
+        ideal: {
+            label:
+                planPerMonth !== null && planPerMonth > 0
+                    ? __('Plan: :amount a month', {
+                          amount: formatAmount(planPerMonth, currencyCode),
+                      })
+                    : __('Your plan'),
+            color: 'var(--spent-prev)',
+        },
+        target: {
+            label: __('Target :amount', {
+                amount: formatAmount(targetAmount, currencyCode),
+            }),
+            color: 'var(--color-muted-foreground)',
+        },
     } satisfies ChartConfig;
 
     const todayMarker = toKey(new Date());
@@ -225,18 +292,20 @@ export function SavingsGoalProgressChart({
             <CardHeader>
                 <CardTitle>{__('Progress')}</CardTitle>
                 <CardDescription>
-                    {__('How your savings are tracking toward the target')}
+                    {__('Your plan to reach :amount, and what you have saved', {
+                        amount: formatAmount(targetAmount, currencyCode),
+                    })}
                 </CardDescription>
             </CardHeader>
             <CardContent className="px-6 pt-0">
                 <ChartContainer
                     config={chartConfig}
-                    className="h-[300px] w-full"
+                    className="h-[320px] w-full"
                 >
                     <AreaChart
-                        className="overflow-hidden rounded"
                         data={chartData}
-                        margin={{ top: 12, right: 0, bottom: 0, left: 0 }}
+                        // Room for half of the last date, centred on the chart's edge.
+                        margin={{ top: 8, right: 40, bottom: 0, left: 0 }}
                     >
                         <defs>
                             <linearGradient
@@ -268,9 +337,27 @@ export function SavingsGoalProgressChart({
                             tickLine={false}
                             axisLine={false}
                             tickMargin={8}
+                            minTickGap={48}
+                            interval="preserveStartEnd"
                             tickFormatter={(value) =>
-                                formatDate(value, 'MMM d', locale)
+                                formatDate(value, 'MMM d, yyyy', locale)
                             }
+                        />
+                        <YAxis
+                            tickLine={false}
+                            axisLine={false}
+                            width={72}
+                            domain={[yTicks[0], yTicks[yTicks.length - 1]]}
+                            ticks={yTicks}
+                            tickFormatter={(value: number) =>
+                                formatAmount(value, currencyCode, {
+                                    fractionDigits: 0,
+                                })
+                            }
+                        />
+                        <ChartLegend
+                            verticalAlign="top"
+                            content={<ChartLegendContent verticalAlign="top" />}
                         />
 
                         <ChartTooltip
@@ -284,27 +371,15 @@ export function SavingsGoalProgressChart({
                         />
 
                         <ReferenceLine
-                            y={savingsGoal.target_amount}
-                            stroke="var(--color-muted-foreground)"
-                            strokeWidth={1}
-                            strokeDasharray="4 4"
-                            ifOverflow="extendDomain"
-                            label={{
-                                value: __('Target'),
-                                position: 'insideTopRight',
-                                fontSize: 12,
-                                fill: 'var(--color-muted-foreground)',
-                            }}
-                        />
-
-                        <ReferenceLine
                             x={todayMarker}
                             stroke="var(--color-foreground)"
                             strokeWidth={1}
                             strokeDasharray="4 4"
                             label={{
                                 value: __('Today'),
-                                position: 'top',
+                                // Inside, past the line: centred on it, the word
+                                // was cut in half when today sits at the edge.
+                                position: 'insideTopLeft',
                                 fontSize: 12,
                                 fill: 'var(--color-muted-foreground)',
                             }}
@@ -322,16 +397,18 @@ export function SavingsGoalProgressChart({
                             connectNulls={false}
                         />
 
-                        <Line
-                            dataKey="projected"
-                            type="monotone"
-                            stroke="var(--color-saved)"
-                            strokeWidth={2}
-                            strokeDasharray="6 4"
-                            dot={false}
-                            activeDot={{ r: 4 }}
-                            connectNulls={false}
-                        />
+                        {showProjection && (
+                            <Line
+                                dataKey="projected"
+                                type="monotone"
+                                stroke="var(--color-saved)"
+                                strokeWidth={2}
+                                strokeDasharray="6 4"
+                                dot={false}
+                                activeDot={{ r: 4 }}
+                                connectNulls={false}
+                            />
+                        )}
 
                         <Line
                             dataKey="ideal"
@@ -342,6 +419,16 @@ export function SavingsGoalProgressChart({
                             dot={false}
                             activeDot={false}
                             connectNulls={false}
+                        />
+
+                        <Line
+                            dataKey="target"
+                            type="linear"
+                            stroke="var(--color-target)"
+                            strokeWidth={1}
+                            strokeDasharray="4 4"
+                            dot={false}
+                            activeDot={false}
                         />
                     </AreaChart>
                 </ChartContainer>

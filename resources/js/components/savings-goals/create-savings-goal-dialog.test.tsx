@@ -1,3 +1,4 @@
+import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
 import { router } from '@inertiajs/react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -140,6 +141,143 @@ describe('CreateSavingsGoalDialog', () => {
             monthly_target_amount: 30000,
             auto_tag: false,
             auto_tag_account_id: null,
+        });
+    });
+
+    describe('a one-off goal', () => {
+        function fillOneOff() {
+            render(
+                <PrivacyModeProvider>
+                    <CreateSavingsGoalDialog
+                        open={true}
+                        onOpenChange={() => {}}
+                        currencyCode="USD"
+                    />
+                </PrivacyModeProvider>,
+            );
+            fireEvent.change(screen.getByLabelText('Goal Name'), {
+                target: { value: 'Holiday' },
+            });
+            fireEvent.change(screen.getByLabelText('Target Amount'), {
+                target: { value: '5000' },
+            });
+            fireEvent.blur(screen.getByLabelText('Target Amount'));
+            fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+        }
+
+        const accounts = [
+            {
+                id: 'a1',
+                name: 'Rainy day',
+                bank: null,
+                balance: 100,
+                currency_code: 'USD',
+                used_by: 'Fund',
+            },
+            {
+                id: 'a2',
+                name: 'High-yield savings',
+                bank: { name: 'Ally' },
+                balance: 2496000,
+                currency_code: 'USD',
+                used_by: null,
+            },
+        ];
+
+        it('asks how we count what is saved before creating it', () => {
+            props = { autoTagAccounts: accounts };
+
+            fillOneOff();
+
+            expect(
+                screen.getByText('How do we count what you save?'),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText('Step 2 of 2 · Holiday'),
+            ).toBeInTheDocument();
+            expect(router.post).not.toHaveBeenCalled();
+        });
+
+        it('counts from the first free savings account, without its balance', () => {
+            props = { autoTagAccounts: accounts };
+
+            fillOneOff();
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Create goal' }),
+            );
+
+            expect(vi.mocked(router.post).mock.calls[0][1]).toMatchObject({
+                name: 'Holiday',
+                target_amount: 500000,
+                auto_tag_account_id: 'a2',
+                count_current_balance: false,
+            });
+        });
+
+        it('counts today’s balance only when ticked', () => {
+            props = { autoTagAccounts: accounts };
+
+            fillOneOff();
+            fireEvent.click(
+                screen.getByRole('checkbox', {
+                    name: /Count today’s balance as already saved/,
+                }),
+            );
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Create goal' }),
+            );
+
+            expect(vi.mocked(router.post).mock.calls[0][1]).toMatchObject({
+                auto_tag_account_id: 'a2',
+                count_current_balance: true,
+            });
+        });
+
+        it('falls back to tagged transactions without a free savings account', () => {
+            props = { autoTagAccounts: [accounts[0]] };
+
+            fillOneOff();
+
+            expect(
+                screen.getByRole('radio', { name: /An account I save into/ }),
+            ).toBeDisabled();
+            expect(
+                screen.getByRole('radio', { name: /Transactions I mark/ }),
+            ).toBeChecked();
+
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Create goal' }),
+            );
+
+            expect(vi.mocked(router.post).mock.calls[0][1]).toMatchObject({
+                auto_tag_account_id: null,
+                count_current_balance: false,
+            });
+        });
+
+        it('creates the goal with no account when deciding later', () => {
+            props = { autoTagAccounts: accounts };
+
+            fillOneOff();
+            fireEvent.click(
+                screen.getByRole('radio', { name: /I’ll decide later/ }),
+            );
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Create goal' }),
+            );
+
+            expect(vi.mocked(router.post).mock.calls[0][1]).toMatchObject({
+                auto_tag_account_id: null,
+            });
+        });
+
+        it('goes back to the details', () => {
+            props = { autoTagAccounts: accounts };
+
+            fillOneOff();
+            fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+            expect(screen.getByLabelText('Goal Name')).toHaveValue('Holiday');
         });
     });
 });

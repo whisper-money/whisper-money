@@ -69,6 +69,7 @@ class SavingsGoal extends Model
         'monthly_target_rate',
         'notify_on_month_end_reminder',
         'auto_tag_account_id',
+        'auto_tag_rule_id',
     ];
 
     /**
@@ -86,6 +87,7 @@ class SavingsGoal extends Model
     protected $hidden = [
         'space_id',
         'user',
+        'auto_tag_rule_id',
     ];
 
     protected function casts(): array
@@ -196,13 +198,17 @@ class SavingsGoal extends Model
     }
 
     /**
-     * The running monthly goal whose auto-tag rule already watches $accountId.
-     * Rules stop at the first match, so a second goal on the same account
-     * would never see a transfer.
+     * The running goal, of either kind, whose auto-tag rule already watches
+     * $accountId. Rules stop at the first match, so a second goal on the same
+     * account would never see a transfer.
      */
-    public static function autoTaggingAccount(string $accountId): ?self
+    public static function autoTaggingAccount(string $accountId, ?self $except = null): ?self
     {
-        return self::query()->monthly()->notArchived()->where('auto_tag_account_id', $accountId)->first();
+        return self::query()
+            ->notArchived()
+            ->where('auto_tag_account_id', $accountId)
+            ->when($except, fn (Builder $query) => $query->whereKeyNot($except->getKey()))
+            ->first();
     }
 
     /** @return BelongsTo<Account, $this> */
@@ -409,6 +415,31 @@ class SavingsGoal extends Model
     }
 
     /**
+     * The day the goal gets its first verdict: the end of its first month. A
+     * goal started in that month's last LATE_START_DAYS days gets the next
+     * one too, as a monthly goal does, so it is never judged after a day.
+     */
+    private static function firstCheck(Carbon $start): Carbon
+    {
+        $endOfMonth = $start->copy()->endOfMonth()->startOfDay();
+
+        return $start->diffInDays($endOfMonth) < self::LATE_START_DAYS
+            ? $start->copy()->addMonthNoOverflow()->endOfMonth()->startOfDay()
+            : $endOfMonth;
+    }
+
+    /**
+     * The status during the goal's first month: nothing is late until it is
+     * over, and with nothing added yet there is no pace to be on. So `behind`
+     * always, and `on_track` with nothing added, read as `starting`; a goal
+     * ahead or completed keeps that verdict.
+     */
+    private static function firstMonthStatus(string $status, bool $nothingAdded): string
+    {
+        return $status === 'behind' || ($status === 'on_track' && $nothingAdded) ? 'starting' : $status;
+    }
+
+    /**
      * Linear progress + projection, computed from primitives so it stays a pure,
      * testable function. Dates are day-granular. `rate_per_day` is cents/day and
      * feeds the chart's dotted projection line client-side.
@@ -421,6 +452,7 @@ class SavingsGoal extends Model
      *     rate_per_day: float,
      *     expected_today: ?int,
      *     status: ?string,
+     *     first_check: ?string,
      *     estimated_date: ?string,
      *     required_per_month: ?int,
      * }
@@ -448,15 +480,22 @@ class SavingsGoal extends Model
 
         $expectedToday = null;
         $status = null;
+        $firstCheck = null;
         $requiredPerMonth = null;
 
         if ($targetDate !== null) {
+            $firstCheck = self::firstCheck($start);
             $targetDate = $targetDate->copy()->startOfDay();
             $totalDays = max(1, $start->diffInDays($targetDate));
             // The ideal pace runs from the starting balance to the target, not from zero.
             $expectedToday = (int) round($initialAmount + ($target - $initialAmount) * min($daysElapsed, $totalDays) / $totalDays);
 
             $status = self::status($saved, $target, $expectedToday);
+
+            // A target inside the first month gets its verdict right away.
+            if ($today->lte($firstCheck) && $targetDate->gt($firstCheck)) {
+                $status = self::firstMonthStatus($status, nothingAdded: $saved === $initialAmount);
+            }
 
             $daysLeft = $today->diffInDays($targetDate, false);
             if ($remaining > 0 && $daysLeft > 0) {
@@ -474,6 +513,7 @@ class SavingsGoal extends Model
             'rate_per_day' => round($ratePerDay, 2),
             'expected_today' => $expectedToday,
             'status' => $status,
+            'first_check' => $firstCheck?->toDateString(),
             'estimated_date' => $estimatedDate,
             'required_per_month' => $requiredPerMonth,
         ];

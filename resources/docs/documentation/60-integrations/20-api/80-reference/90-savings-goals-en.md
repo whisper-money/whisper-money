@@ -41,7 +41,7 @@ Your goals in a space, newest first, archived ones included. As in the app, anot
 | `data[].target_amount` | integer or null | One-off goals: the total to reach. `null` on a monthly goal. |
 | `data[].initial_amount` | integer or null | One-off goals: what was already saved when the goal was created. `null` on a monthly goal. |
 | `data[].target_date` | string (date) or null | One-off goals: the day to reach the total by, or `null` for none. |
-| `data[].progress` | object or null | One-off goals: where the goal stands. `saved` and `target` are amounts, `percentage` how much of the target is saved, `rate_per_day` what was added per day since the goal started, `status` (`completed`, `ahead`, `on_track` or `behind`, `null` without a target date) its pace against the target date, `expected_today` what that pace asks to have saved by now, `estimated_date` when the current rate reaches the target and `required_per_month` what is left to save each month to make the target date. `null` on a monthly goal. |
+| `data[].progress` | object or null | One-off goals: where the goal stands. `saved` and `target` are amounts, `percentage` how much of the target is saved, `rate_per_day` what was added per day since the goal started, `status` (`completed`, `ahead`, `on_track`, `behind`, or `starting` during the goal's first month while nothing is late yet; `null` without a target date) its pace against the target date, `first_check` the day that first month ends, `expected_today` what that pace asks to have saved by now, `estimated_date` when the current rate reaches the target and `required_per_month` what is left to save each month to make the target date. `null` on a monthly goal. |
 | `data[].progress.saved` | integer |  |
 | `data[].progress.target` | integer |  |
 | `data[].progress.percentage` | number |  |
@@ -49,6 +49,7 @@ Your goals in a space, newest first, archived ones included. As in the app, anot
 | `data[].progress.rate_per_day` | number |  |
 | `data[].progress.expected_today` | integer or null |  |
 | `data[].progress.status` | string or null |  |
+| `data[].progress.first_check` | string or null |  |
 | `data[].progress.estimated_date` | string or null |  |
 | `data[].progress.required_per_month` | integer or null |  |
 | `data[].monthly_target_type` | "amount" \| "income_rate" \| null | Monthly goals: `amount` for a fixed sum each month, `income_rate` for a share of the average income of the three previous complete months, frozen when the month opens. `null` on a one-off goal. |
@@ -178,7 +179,7 @@ Creates the goal in the space, with a label of the same name to tag its contribu
 | --- | --- | --- | --- |
 | `name` | string | Yes | The goal's name. It also names the label its contributions are tagged with, so it must not clash with one of your labels. |
 | `kind` | SavingsGoalKind | Yes | `one_off` to reach a total once, `monthly` to save towards a target every calendar month. Fixed once created. |
-| `auto_tag_account_id` | string (uuid) or null | No | Monthly goals: the id of one of your savings accounts in the goal's space. A new automation rule then tags the transfers into it to this goal, from the start of this month on. An account can feed only one running monthly goal. |
+| `auto_tag_account_id` | string (uuid) or null | No | Monthly goals: the id of one of your savings accounts in the goal's space. A new automation rule then tags the transfers into it to this goal, from the start of this month on. An account can feed only one running goal. |
 | `target_amount` | integer | No | One-off goals: the total to reach, in the minor units of your account's currency. |
 | `initial_amount` | integer | No | One-off goals: what is already saved towards it, in minor units. Defaults to `0`. |
 | `target_date` | string (date) or null | No | One-off goals: the day to reach the total by, `YYYY-MM-DD`; in the future for a new goal. `null` clears it. |
@@ -203,7 +204,7 @@ Creates the goal in the space, with a label of the same name to tag its contribu
 | `data.target_amount` | integer or null | One-off goals: the total to reach. `null` on a monthly goal. |
 | `data.initial_amount` | integer or null | One-off goals: what was already saved when the goal was created. `null` on a monthly goal. |
 | `data.target_date` | string (date) or null | One-off goals: the day to reach the total by, or `null` for none. |
-| `data.progress` | object or null | One-off goals: where the goal stands. `saved` and `target` are amounts, `percentage` how much of the target is saved, `rate_per_day` what was added per day since the goal started, `status` (`completed`, `ahead`, `on_track` or `behind`, `null` without a target date) its pace against the target date, `expected_today` what that pace asks to have saved by now, `estimated_date` when the current rate reaches the target and `required_per_month` what is left to save each month to make the target date. `null` on a monthly goal. |
+| `data.progress` | object or null | One-off goals: where the goal stands. `saved` and `target` are amounts, `percentage` how much of the target is saved, `rate_per_day` what was added per day since the goal started, `status` (`completed`, `ahead`, `on_track`, `behind`, or `starting` during the goal's first month while nothing is late yet; `null` without a target date) its pace against the target date, `first_check` the day that first month ends, `expected_today` what that pace asks to have saved by now, `estimated_date` when the current rate reaches the target and `required_per_month` what is left to save each month to make the target date. `null` on a monthly goal. |
 | `data.progress.saved` | integer |  |
 | `data.progress.target` | integer |  |
 | `data.progress.percentage` | number |  |
@@ -211,6 +212,7 @@ Creates the goal in the space, with a label of the same name to tag its contribu
 | `data.progress.rate_per_day` | number |  |
 | `data.progress.expected_today` | integer or null |  |
 | `data.progress.status` | string or null |  |
+| `data.progress.first_check` | string or null |  |
 | `data.progress.estimated_date` | string or null |  |
 | `data.progress.required_per_month` | integer or null |  |
 | `data.monthly_target_type` | "amount" \| "income_rate" \| null | Monthly goals: `amount` for a fixed sum each month, `income_rate` for a share of the average income of the three previous complete months, frozen when the month opens. `null` on a one-off goal. |
@@ -356,7 +358,7 @@ curl -X POST https://whisper.money/api/v1/savings-goals \
 | `data.target_amount` | integer or null | One-off goals: the total to reach. `null` on a monthly goal. |
 | `data.initial_amount` | integer or null | One-off goals: what was already saved when the goal was created. `null` on a monthly goal. |
 | `data.target_date` | string (date) or null | One-off goals: the day to reach the total by, or `null` for none. |
-| `data.progress` | object or null | One-off goals: where the goal stands. `saved` and `target` are amounts, `percentage` how much of the target is saved, `rate_per_day` what was added per day since the goal started, `status` (`completed`, `ahead`, `on_track` or `behind`, `null` without a target date) its pace against the target date, `expected_today` what that pace asks to have saved by now, `estimated_date` when the current rate reaches the target and `required_per_month` what is left to save each month to make the target date. `null` on a monthly goal. |
+| `data.progress` | object or null | One-off goals: where the goal stands. `saved` and `target` are amounts, `percentage` how much of the target is saved, `rate_per_day` what was added per day since the goal started, `status` (`completed`, `ahead`, `on_track`, `behind`, or `starting` during the goal's first month while nothing is late yet; `null` without a target date) its pace against the target date, `first_check` the day that first month ends, `expected_today` what that pace asks to have saved by now, `estimated_date` when the current rate reaches the target and `required_per_month` what is left to save each month to make the target date. `null` on a monthly goal. |
 | `data.progress.saved` | integer |  |
 | `data.progress.target` | integer |  |
 | `data.progress.percentage` | number |  |
@@ -364,6 +366,7 @@ curl -X POST https://whisper.money/api/v1/savings-goals \
 | `data.progress.rate_per_day` | number |  |
 | `data.progress.expected_today` | integer or null |  |
 | `data.progress.status` | string or null |  |
+| `data.progress.first_check` | string or null |  |
 | `data.progress.estimated_date` | string or null |  |
 | `data.progress.required_per_month` | integer or null |  |
 | `data.monthly_target_type` | "amount" \| "income_rate" \| null | Monthly goals: `amount` for a fixed sum each month, `income_rate` for a share of the average income of the three previous complete months, frozen when the month opens. `null` on a one-off goal. |
@@ -512,7 +515,7 @@ Changes only the fields you send, and only the fields of the goal's kind: the ot
 | `data.target_amount` | integer or null | One-off goals: the total to reach. `null` on a monthly goal. |
 | `data.initial_amount` | integer or null | One-off goals: what was already saved when the goal was created. `null` on a monthly goal. |
 | `data.target_date` | string (date) or null | One-off goals: the day to reach the total by, or `null` for none. |
-| `data.progress` | object or null | One-off goals: where the goal stands. `saved` and `target` are amounts, `percentage` how much of the target is saved, `rate_per_day` what was added per day since the goal started, `status` (`completed`, `ahead`, `on_track` or `behind`, `null` without a target date) its pace against the target date, `expected_today` what that pace asks to have saved by now, `estimated_date` when the current rate reaches the target and `required_per_month` what is left to save each month to make the target date. `null` on a monthly goal. |
+| `data.progress` | object or null | One-off goals: where the goal stands. `saved` and `target` are amounts, `percentage` how much of the target is saved, `rate_per_day` what was added per day since the goal started, `status` (`completed`, `ahead`, `on_track`, `behind`, or `starting` during the goal's first month while nothing is late yet; `null` without a target date) its pace against the target date, `first_check` the day that first month ends, `expected_today` what that pace asks to have saved by now, `estimated_date` when the current rate reaches the target and `required_per_month` what is left to save each month to make the target date. `null` on a monthly goal. |
 | `data.progress.saved` | integer |  |
 | `data.progress.target` | integer |  |
 | `data.progress.percentage` | number |  |
@@ -520,6 +523,7 @@ Changes only the fields you send, and only the fields of the goal's kind: the ot
 | `data.progress.rate_per_day` | number |  |
 | `data.progress.expected_today` | integer or null |  |
 | `data.progress.status` | string or null |  |
+| `data.progress.first_check` | string or null |  |
 | `data.progress.estimated_date` | string or null |  |
 | `data.progress.required_per_month` | integer or null |  |
 | `data.monthly_target_type` | "amount" \| "income_rate" \| null | Monthly goals: `amount` for a fixed sum each month, `income_rate` for a share of the average income of the three previous complete months, frozen when the month opens. `null` on a one-off goal. |

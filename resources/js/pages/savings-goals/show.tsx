@@ -3,6 +3,7 @@ import { show } from '@/actions/App/Http/Controllers/SavingsGoalController';
 import { MobileBackButton } from '@/components/mobile-back-button';
 import { PageHeader } from '@/components/page-header';
 import { ArchiveSavingsGoalDialog } from '@/components/savings-goals/archive-savings-goal-dialog';
+import { ChangeCountingDialog } from '@/components/savings-goals/change-counting-dialog';
 import { DeleteSavingsGoalDialog } from '@/components/savings-goals/delete-savings-goal-dialog';
 import { EditSavingsGoalDialog } from '@/components/savings-goals/edit-savings-goal-dialog';
 import { LinkTransactionsDialog } from '@/components/savings-goals/link-transactions-dialog';
@@ -23,6 +24,11 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Progress } from '@/components/ui/progress';
+import {
+    StatTile,
+    StatTileLabel,
+    StatTileValue,
+} from '@/components/ui/stat-tile';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
@@ -31,6 +37,7 @@ import { Account, Bank } from '@/types/account';
 import { Category } from '@/types/category';
 import { Label } from '@/types/label';
 import {
+    AutoTagAccount,
     getSavingsGoalStatusColor,
     getSavingsGoalStatusLabel,
     MonthlySavingsStats,
@@ -41,7 +48,14 @@ import { ServerTransaction } from '@/types/transaction';
 import { formatDate, formatMonthYear } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Head } from '@inertiajs/react';
-import { ChevronDown, Wand2 } from 'lucide-react';
+import {
+    ChevronDown,
+    Info,
+    Landmark,
+    SlidersHorizontal,
+    Tag,
+    Wand2,
+} from 'lucide-react';
 import { useState } from 'react';
 
 interface Props {
@@ -58,6 +72,8 @@ interface Props {
     currencyCode: string;
     recentTransactions?: ServerTransaction[];
     recentPageSize: number;
+    /** Only once the "how we count" dialog asks for them. */
+    autoTagAccounts?: AutoTagAccount[];
 }
 
 export default function SavingsGoalShow({
@@ -72,9 +88,11 @@ export default function SavingsGoalShow({
     currencyCode,
     recentTransactions,
     recentPageSize,
+    autoTagAccounts,
 }: Props) {
     const locale = useLocale();
     const [linkOpen, setLinkOpen] = useState(false);
+    const [countingOpen, setCountingOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [archiveOpen, setArchiveOpen] = useState(false);
@@ -125,22 +143,26 @@ export default function SavingsGoalShow({
                                     <LabelBadge label={savingsGoal.label} />
                                 </span>
                             )}
-                            {autoTagAccount && !archived && (
-                                <Badge
-                                    variant="outline"
-                                    className="max-w-full gap-1"
-                                >
-                                    <Wand2 className="size-3 shrink-0" />
-                                    <span className="truncate">
-                                        {__(
-                                            'Auto-tags transfers into :account',
-                                            {
-                                                account: autoTagAccount.name,
-                                            },
-                                        )}
-                                    </span>
-                                </Badge>
-                            )}
+                            {/* A one-off goal names its account in the summary. */}
+                            {savingsGoal.kind === 'monthly' &&
+                                autoTagAccount &&
+                                !archived && (
+                                    <Badge
+                                        variant="outline"
+                                        className="max-w-full gap-1"
+                                    >
+                                        <Wand2 className="size-3 shrink-0" />
+                                        <span className="truncate">
+                                            {__(
+                                                'Auto-tags transfers into :account',
+                                                {
+                                                    account:
+                                                        autoTagAccount.name,
+                                                },
+                                            )}
+                                        </span>
+                                    </Badge>
+                                )}
                             {savingsGoal.kind === 'monthly' && (
                                 <span>
                                     {__('Since :month', {
@@ -170,6 +192,17 @@ export default function SavingsGoalShow({
                             away with the rest of the editing. */}
                             {!archived && (
                                 <>
+                                    {savingsGoal.kind === 'one_off' && (
+                                        <Button
+                                            variant="outline"
+                                            onClick={() =>
+                                                setCountingOpen(true)
+                                            }
+                                        >
+                                            <SlidersHorizontal />
+                                            {__('Change how we count')}
+                                        </Button>
+                                    )}
                                     <Button onClick={() => setLinkOpen(true)}>
                                         {__('Link transactions')}
                                     </Button>
@@ -227,6 +260,7 @@ export default function SavingsGoalShow({
                     stats && (
                         <OneOffGoalBody
                             savingsGoal={savingsGoal}
+                            autoTagAccount={autoTagAccount}
                             stats={stats}
                             transactions={transactions}
                             categories={categories}
@@ -248,6 +282,16 @@ export default function SavingsGoalShow({
                 open={linkOpen}
                 onOpenChange={setLinkOpen}
             />
+
+            {savingsGoal.kind === 'one_off' && !archived && (
+                <ChangeCountingDialog
+                    savingsGoal={savingsGoal}
+                    currencyCode={currencyCode}
+                    savingsAccounts={autoTagAccounts}
+                    open={countingOpen}
+                    onOpenChange={setCountingOpen}
+                />
+            )}
 
             <ArchiveSavingsGoalDialog
                 savingsGoal={savingsGoal}
@@ -278,6 +322,7 @@ export default function SavingsGoalShow({
  */
 function OneOffGoalBody({
     savingsGoal,
+    autoTagAccount,
     stats,
     transactions,
     categories,
@@ -287,6 +332,8 @@ function OneOffGoalBody({
     currencyCode,
 }: {
     savingsGoal: SavingsGoal;
+    /** The savings account the goal counts from, if any. */
+    autoTagAccount?: Account;
     stats: SavingsGoalStats;
     transactions: ServerTransaction[];
     categories: Category[];
@@ -300,6 +347,7 @@ function OneOffGoalBody({
     const statusColor = stats.status
         ? getSavingsGoalStatusColor(stats.status)
         : 'text-muted-foreground';
+    const isStarting = stats.status === 'starting';
 
     return (
         <>
@@ -337,50 +385,101 @@ function OneOffGoalBody({
                             })}
                         </p>
                     )}
-                    <Progress
-                        value={Math.min(Math.max(stats.percentage, 0), 100)}
-                        className="h-2"
-                    />
-                    <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-                        <div>
-                            <p className="text-muted-foreground">
-                                {__('Progress')}
-                            </p>
-                            <p className="font-medium">
-                                {Math.max(0, Math.round(stats.percentage))}%
-                            </p>
-                        </div>
-                        {savingsGoal.target_date && stats.estimated_date && (
-                            <div>
-                                <p className="text-muted-foreground">
-                                    {__('Estimated completion')}
-                                </p>
-                                <p className="font-medium">
-                                    {formatDate(
-                                        stats.estimated_date,
-                                        'MMM d, yyyy',
-                                        locale,
-                                    )}
-                                </p>
-                            </div>
-                        )}
+                    <div className="flex items-center gap-3">
+                        <Progress
+                            value={Math.min(Math.max(stats.percentage, 0), 100)}
+                            className="h-2 flex-1"
+                        />
+                        <span className="text-sm font-medium tabular-nums">
+                            {Math.max(0, Math.round(stats.percentage))}%
+                        </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <StatTile size="sm">
+                            <StatTileLabel>{__('Counting from')}</StatTileLabel>
+                            <StatTileValue className="flex items-center gap-1.5 font-medium">
+                                {autoTagAccount ? (
+                                    <>
+                                        <Landmark className="size-4 shrink-0 text-muted-foreground" />
+                                        <span className="truncate">
+                                            {autoTagAccount.bank
+                                                ? `${autoTagAccount.name} · ${autoTagAccount.bank.name}`
+                                                : autoTagAccount.name}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Tag className="size-4 shrink-0 text-muted-foreground" />
+                                        <span className="truncate">
+                                            {__(
+                                                'Transactions tagged “:label”',
+                                                {
+                                                    label:
+                                                        savingsGoal.label
+                                                            ?.name ??
+                                                        savingsGoal.name,
+                                                },
+                                            )}
+                                        </span>
+                                    </>
+                                )}
+                            </StatTileValue>
+                        </StatTile>
                         {stats.required_per_month !== null &&
                             stats.required_per_month > 0 && (
-                                <div>
-                                    <p className="text-muted-foreground">
-                                        {__('Needed per month')}
-                                    </p>
-                                    <p className="font-medium">
+                                <StatTile size="sm">
+                                    <StatTileLabel>
+                                        {__('Save each month')}
+                                    </StatTileLabel>
+                                    <StatTileValue>
                                         <AmountDisplay
                                             amountInCents={
                                                 stats.required_per_month
                                             }
                                             currencyCode={currencyCode}
                                         />
-                                    </p>
-                                </div>
+                                    </StatTileValue>
+                                </StatTile>
                             )}
+                        {isStarting && stats.first_check ? (
+                            <StatTile size="sm">
+                                <StatTileLabel>
+                                    {__('First check')}
+                                </StatTileLabel>
+                                <StatTileValue>
+                                    {formatDate(
+                                        stats.first_check,
+                                        'MMM d, yyyy',
+                                        locale,
+                                    )}
+                                </StatTileValue>
+                            </StatTile>
+                        ) : (
+                            savingsGoal.target_date &&
+                            stats.estimated_date && (
+                                <StatTile size="sm">
+                                    <StatTileLabel>
+                                        {__('Estimated completion')}
+                                    </StatTileLabel>
+                                    <StatTileValue>
+                                        {formatDate(
+                                            stats.estimated_date,
+                                            'MMM d, yyyy',
+                                            locale,
+                                        )}
+                                    </StatTileValue>
+                                </StatTile>
+                            )
+                        )}
                     </div>
+                    {isStarting && (
+                        <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                            <Info className="mt-0.5 size-4 shrink-0" />
+                            {__(
+                                'We’ll say whether you’re on track after your first month. Until then nothing is late.',
+                            )}
+                        </p>
+                    )}
                 </CardContent>
             </Card>
 

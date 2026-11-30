@@ -345,7 +345,7 @@ test('create_savings_goal refuses an account another running goal already auto-t
 
     callSavingsGoalTool($user, CreateSavingsGoal::class, ['name' => 'Emergency fund', ...$arguments])->assertOk();
     callSavingsGoalTool($user, CreateSavingsGoal::class, ['name' => 'Japan trip', ...$arguments])
-        ->assertHasErrors()->assertSee('already feeds the running monthly goal')->assertSee('Emergency fund');
+        ->assertHasErrors()->assertSee('already feeds the running goal')->assertSee('Emergency fund');
 
     expect($user->savingsGoals()->count())->toBe(1);
 });

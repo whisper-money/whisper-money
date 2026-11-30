@@ -3,16 +3,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label as UILabel } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { AutoTagAccount, MonthlyTargetType } from '@/types/savings-goal';
 import { __ } from '@/utils/i18n';
+import { AutoTagAccountSelect } from '../auto-tag-account-select';
 
 export interface MonthlyTargetValue {
     type: MonthlyTargetType;
@@ -237,7 +231,7 @@ export function AutoTagFields({
                                   'There are no savings accounts in this space. Link contributions to the goal by hand.',
                               )
                             : __(
-                                  'There are no free savings accounts in this space: each one already feeds another monthly goal. Link contributions to the goal by hand.',
+                                  'There are no free savings accounts in this space: each one already feeds another goal. Link contributions to the goal by hand.',
                               )}
                     </p>
                 )}
@@ -249,38 +243,12 @@ export function AutoTagFields({
                         >
                             {__('Transfers into')}
                         </UILabel>
-                        <Select
+                        <AutoTagAccountSelect
+                            id="goal-auto-tag-account"
                             value={accountId}
-                            onValueChange={onAccountChange}
-                        >
-                            <SelectTrigger id="goal-auto-tag-account">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {savingsAccounts.map((account) => (
-                                    <SelectItem
-                                        key={account.id}
-                                        value={account.id}
-                                        // Rules stop at the first match: a second
-                                        // goal on this account would see nothing.
-                                        disabled={account.used_by !== null}
-                                    >
-                                        {account.bank
-                                            ? `${account.name} · ${account.bank.name}`
-                                            : account.name}
-                                        {account.used_by !== null && (
-                                            <span className="text-muted-foreground">
-                                                {' '}
-                                                ·{' '}
-                                                {__('Already used by “:goal”', {
-                                                    goal: account.used_by,
-                                                })}
-                                            </span>
-                                        )}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                            onChange={onAccountChange}
+                            savingsAccounts={savingsAccounts}
+                        />
                     </div>
                 )}
                 {error && (

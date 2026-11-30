@@ -199,6 +199,18 @@ class Account extends Model
         return $this->user?->localToday() ?? today();
     }
 
+    /**
+     * The most recent balance on or before the owner's today, in minor units:
+     * 0 for an account with no balance yet.
+     */
+    public function currentBalance(): int
+    {
+        return (int) ($this->balances()
+            ->where('balance_date', '<=', $this->ownerToday()->toDateString())
+            ->orderByDesc('balance_date')
+            ->value('balance') ?? 0);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSavingsGoalRequest;
 use App\Http\Requests\SyncSavingsGoalTransactionsRequest;
+use App\Http\Requests\UpdateSavingsGoalCountingRequest;
 use App\Http\Requests\UpdateSavingsGoalRequest;
 use App\Jobs\ReassignTransactionsToBudgets;
 use App\Models\Account;
@@ -100,6 +101,9 @@ class SavingsGoalController extends Controller
                 ->where('user_id', $user->id)
                 ->orderBy('name')
                 ->get(),
+            // Only when the "how we count" dialog asks for them: the savings
+            // accounts of the goal's space it can count from.
+            'autoTagAccounts' => Inertia::optional(fn () => $this->goals->autoTagAccounts($user, $savingsGoal->space, $savingsGoal)),
             'currencyCode' => $user->currency_code ?? 'USD',
             // The dialog widens its window by this much per click. Sent rather than
             // hardcoded there: a client-side copy that drifted below this one would
@@ -189,6 +193,21 @@ class SavingsGoalController extends Controller
 
         // Named route, not back(): the dialog only exists on this page, and the
         // previous-url redirect resolves to the app's internal host behind a proxy.
+        return redirect()->route('savings-goals.show', $savingsGoal);
+    }
+
+    /**
+     * Change how a one-off goal counts what is saved; see
+     * SavingsGoalService::changeCounting().
+     */
+    public function updateCounting(UpdateSavingsGoalCountingRequest $request, SavingsGoal $savingsGoal): RedirectResponse
+    {
+        $this->goals->changeCounting(
+            $savingsGoal,
+            $request->validated('auto_tag_account_id'),
+            $request->boolean('count_current_balance'),
+        );
+
         return redirect()->route('savings-goals.show', $savingsGoal);
     }
 

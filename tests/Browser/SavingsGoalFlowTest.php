@@ -41,6 +41,10 @@ it('creates a savings goal from the planning page and opens it', function () {
         ->fill('#goal-target-date', $targetDate)
         ->fill('#goal-name', 'Trip to Japan')
         ->click('[role="dialog"] button[type="submit"]')
+        // Then how it counts: with no savings account, the transactions tagged.
+        ->assertSee('How do we count what you save?')
+        ->click('[role="dialog"] button:has-text("Create goal")')
+        ->assertSee('Starts this month')
         ->assertSee('Trip to Japan')
         ->assertSee('$1,000.00')
         ->assertNoJavascriptErrors();

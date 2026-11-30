@@ -104,7 +104,7 @@ class SavingsGoalWriteRules
         $owner = SavingsGoal::autoTaggingAccount($account->id);
 
         if ($owner !== null) {
-            return "Account {$account->id} already feeds the running monthly goal \"{$owner->name}\" ({$owner->id}). Pick another savings account, or leave auto_tag_account_id out and {$linkHint}";
+            return "Account {$account->id} already feeds the running goal \"{$owner->name}\" ({$owner->id}). Pick another savings account, or leave auto_tag_account_id out and {$linkHint}";
         }
 
         return null;
