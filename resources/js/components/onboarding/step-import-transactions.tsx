@@ -1,4 +1,4 @@
-import { store as storeBalance } from '@/actions/App/Http/Controllers/AccountBalanceController';
+import { updateCurrent as updateCurrentBalance } from '@/actions/App/Http/Controllers/AccountBalanceController';
 import { update as updateAccount } from '@/actions/App/Http/Controllers/Settings/AccountController';
 import { AiColumnDetection } from '@/components/ai-column-detection';
 import { StepImportColumns } from '@/components/onboarding/step-import-columns';
@@ -55,10 +55,12 @@ import { type AutomationRule } from '@/types/automation-rule';
 import { type Category } from '@/types/category';
 import { type ColumnMapping, type ParsedTransaction } from '@/types/import';
 import { type UUID } from '@/types/uuid';
-import { todayDateString } from '@/utils/date';
+import { toLocalDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { router, usePage } from '@inertiajs/react';
+import { differenceInCalendarDays } from 'date-fns';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 /**
  * The file import as screens of the flow rather than a modal on top of it.
@@ -111,58 +113,63 @@ interface StepImportTransactionsProps {
 }
 
 /**
- * Move a manual account to another currency: the fields the update requires,
- * as the account already has them, with the new code.
+ * How old the file's newest balance may be and still replace a figure typed
+ * today. An older export says less about today than the user just did.
  */
-async function switchAccountCurrency(
-    account: Account,
-    currencyCode: string,
-): Promise<void> {
-    const response = await fetch(updateAccount.url(account.id), {
-        method: 'PATCH',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-XSRF-TOKEN': getCsrfToken(),
-            Accept: 'application/json',
-        },
-        body: JSON.stringify({
-            name: account.name,
-            type: account.type,
-            currency_code: currencyCode,
-            ...(account.bank ? { bank_id: account.bank.id } : {}),
-        }),
-    });
+const RECENT_FILE_BALANCE_DAYS = 31;
 
-    if (!response.ok) {
-        throw new Error(`Currency update failed: ${response.status}`);
-    }
-}
-
-/**
- * Put the newest balance of the file on today, over the figure typed into the
- * account form. The typed one is an approximation sitting on top of a real
- * history, and it read on the dashboard as a drop that never happened.
- */
-async function replaceTypedBalance(
-    accountId: UUID,
-    balance: number,
-): Promise<void> {
+/** Send a JSON write the way the onboarding forms do; true when it landed. */
+async function sendJson(
+    url: string,
+    method: 'PATCH' | 'PUT',
+    body: Record<string, unknown>,
+): Promise<boolean> {
     try {
-        await fetch(storeBalance.url(accountId), {
-            method: 'POST',
+        const response = await fetch(url, {
+            method,
             headers: {
                 'Content-Type': 'application/json',
                 'X-XSRF-TOKEN': getCsrfToken(),
                 Accept: 'application/json',
             },
-            body: JSON.stringify({
-                balance_date: todayDateString(),
-                balance,
-            }),
+            body: JSON.stringify(body),
         });
+
+        return response.ok;
     } catch (error) {
-        console.error('Failed to replace the typed balance:', error);
+        console.error(`${method} ${url} failed:`, error);
+
+        return false;
     }
+}
+
+/**
+ * Move a manual account to another currency: the fields the update requires,
+ * as the account already has them, with the new code.
+ */
+function switchAccountCurrency(
+    account: Account,
+    currencyCode: string,
+): Promise<boolean> {
+    return sendJson(updateAccount.url(account.id), 'PATCH', {
+        name: account.name,
+        type: account.type,
+        currency_code: currencyCode,
+        ...(account.bank ? { bank_id: account.bank.id } : {}),
+    });
+}
+
+/**
+ * Put the newest balance of the file on the owner's today, over the figure
+ * typed into the account form (written on that same day). The typed one is an
+ * approximation sitting on top of a real history, and it read on the
+ * dashboard as a drop that never happened.
+ */
+function replaceTypedBalance(
+    accountId: UUID,
+    balance: number,
+): Promise<boolean> {
+    return sendJson(updateCurrentBalance.url(accountId), 'PUT', { balance });
 }
 
 export function StepImportTransactions({
@@ -246,6 +253,7 @@ export function StepImportTransactions({
             parsed.rows,
             parsed.mapping,
             supportedCurrencies,
+            selectedAccount.currency_code,
         );
 
         return detected && detected !== selectedAccount.currency_code
@@ -284,19 +292,29 @@ export function StepImportTransactions({
 
         setIsSwitchingCurrency(true);
 
-        try {
-            await switchAccountCurrency(selectedAccount, suggestedCurrency);
-            captureEvent('onboarding_import_currency_switched', {
-                from: selectedAccount.currency_code,
-                to: suggestedCurrency,
-            });
-            onAccountCurrencyChanged?.(selectedAccount.id, suggestedCurrency);
-            router.reload({ only: ['accounts'] });
-        } catch (error) {
-            console.error(error);
-        } finally {
+        if (
+            !(await switchAccountCurrency(selectedAccount, suggestedCurrency))
+        ) {
+            toast.error(
+                __("We couldn't change the account currency. Try again."),
+            );
             setIsSwitchingCurrency(false);
+
+            return;
         }
+
+        captureEvent('onboarding_import_currency_switched', {
+            from: selectedAccount.currency_code,
+            to: suggestedCurrency,
+        });
+        onAccountCurrencyChanged?.(selectedAccount.id, suggestedCurrency);
+
+        // The columns wait for the account to arrive in its new currency: the
+        // rows are read in it once they are confirmed.
+        router.reload({
+            only: ['accounts'],
+            onFinish: () => setIsSwitchingCurrency(false),
+        });
     }, [selectedAccount, suggestedCurrency, onAccountCurrencyChanged]);
 
     /**
@@ -579,9 +597,24 @@ export function StepImportTransactions({
             ? newestFileBalance(rows)
             : null;
         const landed = successCount > 0 && newest !== null;
+        // A typed figure stays when the file ends long before today: then it
+        // is the newer of the two.
+        const replacesTypedBalance =
+            landed &&
+            isJustCreated &&
+            account?.hasBalance === true &&
+            differenceInCalendarDays(new Date(), toLocalDate(newest.date)) <=
+                RECENT_FILE_BALANCE_DAYS;
 
-        if (landed && isJustCreated && account?.hasBalance) {
-            await replaceTypedBalance(selectedAccount.id, newest.balance);
+        if (
+            replacesTypedBalance &&
+            !(await replaceTypedBalance(selectedAccount.id, newest.balance))
+        ) {
+            toast.error(
+                __(
+                    "We couldn't take the balance from the file. Check it on the account page.",
+                ),
+            );
         }
 
         setBalanceLanded(landed);

@@ -40,6 +40,18 @@ describe('detectFileCurrency', () => {
         expect(detectFileCurrency(rows, mapping(), SUPPORTED)).toBe('USD');
     });
 
+    // A Mexican export writes "$" too: it is not a reason to offer dollars.
+    it('reads a bare dollar sign as the account currency when that uses it', () => {
+        const rows = [{ Amount: '-$450.00' }];
+
+        expect(detectFileCurrency(rows, mapping(), SUPPORTED, 'MXN')).toBe(
+            'MXN',
+        );
+        expect(detectFileCurrency(rows, mapping(), SUPPORTED, 'EUR')).toBe(
+            'USD',
+        );
+    });
+
     it('tells a Canadian dollar from a plain one', () => {
         const rows = [{ Amount: 'C$12.00' }, { Amount: 'CA$3.10' }];
 

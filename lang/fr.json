@@ -3434,5 +3434,7 @@
     "Continue to the file": "Continuer vers le fichier",
     "The amounts in this file look like :file, but the account is in :account.": "Les montants de ce fichier semblent être en :file, mais le compte est en :account.",
     "Use :currency for this account": "Utiliser :currency pour ce compte",
-    "No file gave us its balance, so type what the account holds today. Your dashboard starts from it.": "Aucun fichier ne nous a donné son solde : saisissez ce que contient le compte aujourd’hui. Votre tableau de bord part de là."
+    "No file gave us its balance, so type what the account holds today. Your dashboard starts from it.": "Aucun fichier ne nous a donné son solde : saisissez ce que contient le compte aujourd’hui. Votre tableau de bord part de là.",
+    "We couldn't change the account currency. Try again.": "Nous n’avons pas pu changer la devise du compte. Réessayez.",
+    "We couldn't take the balance from the file. Check it on the account page.": "Nous n’avons pas pu reprendre le solde du fichier. Vérifiez-le sur la page du compte."
 }

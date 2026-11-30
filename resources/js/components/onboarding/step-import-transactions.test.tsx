@@ -2,6 +2,7 @@ import { saveImportConfig } from '@/lib/import-config-storage';
 import { type Account } from '@/types/account';
 import { router } from '@inertiajs/react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { format, subDays } from 'date-fns';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StepImportTransactions } from './step-import-transactions';
 
@@ -48,7 +49,11 @@ vi.mock('axios', async (original) => {
 });
 
 vi.mock('@inertiajs/react', () => ({
-    router: { reload: vi.fn() },
+    router: {
+        reload: vi.fn((options?: { onFinish?: () => void }) =>
+            options?.onFinish?.(),
+        ),
+    },
     usePage: () => ({
         props: {
             accounts: accounts.current,
@@ -602,9 +607,11 @@ describe('StepImportTransactions with a link to a computer', () => {
 
 describe('StepImportTransactions balance from the file', () => {
     const OPENED = { ...CHECKING, id: 'account-9' };
+    const daysAgo = (days: number) =>
+        format(subDays(new Date(), days), 'yyyy-MM-dd');
     const WITH_BALANCES = [
-        { ...ROWS[0], balance: 148_000 },
-        { ...ROWS[1], balance: 150_480 },
+        { ...ROWS[0], transaction_date: daysAgo(3), balance: 148_000 },
+        { ...ROWS[1], transaction_date: daysAgo(4), balance: 150_480 },
     ];
 
     beforeEach(() => {
@@ -625,7 +632,7 @@ describe('StepImportTransactions balance from the file', () => {
     function balanceWrites() {
         return vi
             .mocked(global.fetch)
-            .mock.calls.filter(([url]) => String(url).includes('/balances'));
+            .mock.calls.filter(([url]) => String(url).includes('/balance'));
     }
 
     // The review's dashboard read "-65.8% this month": a figure typed before
@@ -645,10 +652,36 @@ describe('StepImportTransactions balance from the file', () => {
         );
         const writes = balanceWrites();
         expect(writes).toHaveLength(1);
-        expect(String(writes[0][0])).toContain('account-9');
-        expect(JSON.parse(String(writes[0][1]?.body))).toMatchObject({
+        expect(String(writes[0][0])).toContain(
+            '/accounts/account-9/balance/current',
+        );
+        expect(writes[0][1]?.method).toBe('PUT');
+        expect(JSON.parse(String(writes[0][1]?.body))).toEqual({
             balance: 148_000,
         });
+    });
+
+    // An export that ends months ago says less about today than the figure
+    // the user just typed.
+    it('keeps the typed balance when the file ends long before today', async () => {
+        convertRowsToTransactions.mockReturnValue([
+            { ...ROWS[0], transaction_date: daysAgo(90), balance: 148_000 },
+        ]);
+
+        const { container, onComplete } = renderStep(vi.fn(), {
+            ...JUST_CREATED!,
+            hasBalance: true,
+        });
+
+        await screen.findByText('Bring in your history');
+        await chooseFile(container);
+        await confirmColumns();
+        fireEvent.click(screen.getByText(/^Import 1/));
+
+        await waitFor(() =>
+            expect(onComplete).toHaveBeenCalledWith({ needsBalance: false }),
+        );
+        expect(balanceWrites()).toHaveLength(0);
     });
 
     it('leaves the balance to the file when nothing was typed', async () => {
@@ -752,7 +785,9 @@ describe('StepImportTransactions currency of the file', () => {
             name: 'Everyday account',
             type: 'checking',
         });
-        expect(router.reload).toHaveBeenCalledWith({ only: ['accounts'] });
+        expect(router.reload).toHaveBeenCalledWith(
+            expect.objectContaining({ only: ['accounts'] }),
+        );
     });
 
     // Relabelling an account that already holds amounts would turn its euros

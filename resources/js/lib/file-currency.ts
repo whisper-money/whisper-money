@@ -20,6 +20,24 @@ const CURRENCY_SIGNS: ReadonlyArray<[RegExp, string]> = [
     [/\$/, 'USD'],
 ];
 
+/**
+ * Currencies written with a bare "$" at home: a Mexican or Colombian export
+ * says "$" too, and reading it as dollars would offer a wrong switch.
+ */
+const DOLLAR_SIGN_CURRENCIES = new Set([
+    'USD',
+    'CAD',
+    'AUD',
+    'NZD',
+    'SGD',
+    'HKD',
+    'MXN',
+    'ARS',
+    'CLP',
+    'COP',
+    'UYU',
+]);
+
 /** A three-letter code written next to the figure: "USD 12.00", "12,00 EUR". */
 const CODE_IN_CELL = /(?:^|[^A-Z])([A-Z]{3})(?:[^A-Z]|$)/;
 
@@ -40,15 +58,29 @@ function mostCommon(counts: Map<string, number>): string | null {
     return best;
 }
 
+interface DetectionContext {
+    supportedCurrencies: readonly string[];
+    /** The account's own currency, which a bare "$" is read as when it fits. */
+    accountCurrency?: string;
+}
+
 /** The currency a piece of text names by sign or by code, or null. */
 function currencyInText(
     text: string,
-    supportedCurrencies: readonly string[],
+    { supportedCurrencies, accountCurrency }: DetectionContext,
 ): string | null {
     const sign = CURRENCY_SIGNS.find(([pattern]) => pattern.test(text));
 
     if (sign) {
-        return supportedCurrencies.includes(sign[1]) ? sign[1] : null;
+        const isBareDollar = sign === CURRENCY_SIGNS.at(-1);
+        const code =
+            isBareDollar &&
+            accountCurrency &&
+            DOLLAR_SIGN_CURRENCIES.has(accountCurrency)
+                ? accountCurrency
+                : sign[1];
+
+        return supportedCurrencies.includes(code) ? code : null;
     }
 
     const code = CODE_IN_CELL.exec(text)?.[1];
@@ -59,10 +91,10 @@ function currencyInText(
 /** The currency one amount cell is written in, or null when it does not say. */
 function currencyOfCell(
     cell: string | number | null | undefined,
-    supportedCurrencies: readonly string[],
+    context: DetectionContext,
 ): string | null {
     return typeof cell === 'string' && /\d/.test(cell)
-        ? currencyInText(cell, supportedCurrencies)
+        ? currencyInText(cell, context)
         : null;
 }
 
@@ -77,13 +109,16 @@ function amountColumns(mapping: ColumnMapping): string[] {
  * The currency a bank export is written in, as far as the file itself says:
  * the mapped currency column first, then signs or codes on the amounts and
  * balances ("$1,204.50", "-12,00 EUR"), then a sign or code in their header
- * ("Amount (USD)", "IMPORTE (€)"). Null when the file never says, which most do not.
+ * ("Amount (USD)", "IMPORTE (€)"). A bare "$" is the account's own currency
+ * when that is one written with it, and dollars otherwise. Null when the file never says, which most do not.
  */
 export function detectFileCurrency(
     rows: ParsedRow[],
     mapping: ColumnMapping,
     supportedCurrencies: readonly string[],
+    accountCurrency?: string,
 ): string | null {
+    const context = { supportedCurrencies, accountCurrency };
     const sample = rows.slice(0, SAMPLE_SIZE);
     const counts = new Map<string, number>();
     const count = (code: string | null) => {
@@ -103,14 +138,14 @@ export function detectFileCurrency(
     if (counts.size === 0) {
         for (const column of amountColumns(mapping)) {
             for (const row of sample) {
-                count(currencyOfCell(row[column], supportedCurrencies));
+                count(currencyOfCell(row[column], context));
             }
         }
     }
 
     if (counts.size === 0) {
         for (const column of amountColumns(mapping)) {
-            count(currencyInText(column, supportedCurrencies));
+            count(currencyInText(column, context));
         }
     }
 
