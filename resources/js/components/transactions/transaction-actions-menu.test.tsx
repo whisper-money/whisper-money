@@ -277,7 +277,7 @@ describe('TransactionActionsMenu action bar layout', () => {
             [...menu.querySelectorAll('[role="menuitem"]')].map(
                 (item) => item.textContent,
             ),
-        ).toEqual(['Categorize2', 'Update categories automatically']);
+        ).toEqual(['Categorize2', 'Apply rules to existing transactions']);
         expect(
             within(menu).getByText('Categorize').closest('a'),
         ).toHaveAttribute('href', '/transactions/categorize');
@@ -303,7 +303,7 @@ describe('TransactionActionsMenu update categories automatically', () => {
 
         const menu = await openMoreActionsMenu();
         fireEvent.click(
-            within(menu).getByText('Update categories automatically'),
+            within(menu).getByText('Apply rules to existing transactions'),
         );
 
         await waitFor(() =>

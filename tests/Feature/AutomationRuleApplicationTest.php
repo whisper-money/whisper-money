@@ -549,3 +549,94 @@ test('updating labels flashes a new saved automation rule token', function () {
         $secondLabel->id,
     ]);
 });
+
+test('matches endpoint reports matches hidden because they already have another category', function () {
+    $otherCategory = Category::factory()->create(['user_id' => $this->user->id]);
+    $base = ['user_id' => $this->user->id, 'account_id' => $this->account->id, 'amount' => -1000];
+
+    Transaction::factory()->enableBanking()->count(2)->create([...$base, 'category_id' => $otherCategory->id, 'description' => 'Grocery Wrong']);
+    Transaction::factory()->enableBanking()->create([...$base, 'category_id' => $this->category->id, 'description' => 'Grocery Right']);
+    Transaction::factory()->enableBanking()->create([...$base, 'category_id' => $otherCategory->id, 'description' => 'Coffee Shop']);
+
+    $this->actingAs($this->user)
+        ->getJson(route('automation-rules.matches', $this->rule).'?only_uncategorized=1')
+        ->assertOk()
+        ->assertJsonPath('total', 0)
+        ->assertJsonPath('other_category_count', 2);
+
+    $this->actingAs($this->user)
+        ->getJson(route('automation-rules.matches', $this->rule).'?only_uncategorized=0')
+        ->assertOk()
+        ->assertJsonPath('total', 3)
+        ->assertJsonPath('other_category_count', 0);
+});
+
+test('matches endpoint reports no hidden matches for a label-only rule', function () {
+    $label = Label::factory()->create(['user_id' => $this->user->id]);
+    $labelOnlyRule = AutomationRule::factory()->create([
+        'user_id' => $this->user->id,
+        'rules_json' => ['in' => ['grocery', ['var' => 'description']]],
+        'action_category_id' => null,
+    ]);
+    $labelOnlyRule->labels()->attach($label);
+
+    Transaction::factory()->enableBanking()->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'category_id' => $this->category->id,
+        'description' => 'Grocery Store',
+    ]);
+
+    $this->actingAs($this->user)
+        ->getJson(route('automation-rules.matches', $labelOnlyRule).'?only_uncategorized=1')
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('other_category_count', 0);
+});
+
+test('apply endpoint skips the transactions excluded in the preview', function () {
+    Queue::fake();
+    $otherCategory = Category::factory()->create(['user_id' => $this->user->id]);
+
+    [$kept, $excluded] = Transaction::factory()->enableBanking()->count(2)->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'category_id' => $otherCategory->id,
+        'description' => 'Grocery Store',
+    ]);
+
+    $this->actingAs($this->user)
+        ->postJson(route('automation-rules.apply', $this->rule), [
+            'only_uncategorized' => false,
+            'excluded_ids' => [$excluded->id],
+        ])
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('applied', 1);
+
+    expect($kept->fresh()->category_id)->toBe($this->category->id)
+        ->and($excluded->fresh()->category_id)->toBe($otherCategory->id);
+});
+
+test('apply endpoint returns done with zero when every match is excluded', function () {
+    $transaction = Transaction::factory()->enableBanking()->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'category_id' => null,
+        'description' => 'Grocery Store',
+    ]);
+
+    $this->actingAs($this->user)
+        ->postJson(route('automation-rules.apply', $this->rule), ['excluded_ids' => [$transaction->id]])
+        ->assertOk()
+        ->assertJsonPath('total', 0);
+
+    expect($transaction->fresh()->category_id)->toBeNull();
+});
+
+test('apply endpoint rejects excluded ids that are not uuids', function () {
+    $this->actingAs($this->user)
+        ->postJson(route('automation-rules.apply', $this->rule), ['excluded_ids' => ['not-a-uuid']])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('excluded_ids.0');
+});

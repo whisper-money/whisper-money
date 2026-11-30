@@ -3413,5 +3413,20 @@
     "No charges": "Aucun paiement",
     "1 charge": "1 paiement",
     ":count charges": ":count paiements",
-    "Could not load this charge.": "Impossible de charger ce paiement."
+    "Could not load this charge.": "Impossible de charger ce paiement.",
+    ":count more matching transaction(s) already have another category.": ":count autre(s) transaction(s) correspondent mais ont déjà une autre catégorie.",
+    "Include them": "Les inclure",
+    "No uncategorized transactions match this rule.": "Aucune transaction sans catégorie ne correspond à cette règle.",
+    "Include :description": "Inclure :description",
+    "Order": "Ordre",
+    "Lower numbers run first. When several rules match a transaction, only the first one is applied.": "Les numéros les plus bas s'exécutent en premier. Si plusieurs règles correspondent à une transaction, seule la première est appliquée.",
+    "Create rule": "Créer une règle",
+    "Create a rule to categorize future transactions like this one": "Créez une règle pour catégoriser les futures transactions comme celle-ci",
+    "Apply rules": "Appliquer les règles",
+    "Apply rules to existing transactions": "Appliquer les règles aux transactions existantes",
+    "Rules applied": "Règles appliquées",
+    "Rules queued": "Règles en file d'attente",
+    "Applying rules… :processed of :total transactions": "Application des règles… :processed sur :total transactions",
+    "Applying rules…": "Application des règles…",
+    "Failed to apply rules. Please try again.": "Impossible d'appliquer les règles. Veuillez réessayer."
 }

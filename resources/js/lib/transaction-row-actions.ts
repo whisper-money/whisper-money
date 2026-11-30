@@ -68,12 +68,12 @@ export function getTransactionRowActions({
     actions.push(
         {
             id: 're-evaluate-rules',
-            label: __('Re-evaluate rules'),
+            label: __('Apply rules'),
             onSelect: () => onReEvaluateRules(transaction),
         },
         {
             id: 'automate',
-            label: __('Automatize categorization'),
+            label: __('Create rule'),
             onSelect: () => onAutomate(transaction),
         },
     );

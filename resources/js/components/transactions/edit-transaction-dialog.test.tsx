@@ -773,8 +773,8 @@ describe('EditTransactionDialog', () => {
         expect(await moreActionsLabels()).toEqual([
             'Duplicate',
             'Split',
-            'Re-evaluate rules',
-            'Automatize categorization',
+            'Apply rules',
+            'Create rule',
             'Delete',
         ]);
     });
@@ -786,8 +786,8 @@ describe('EditTransactionDialog', () => {
         });
 
         expect(await moreActionsLabels()).toEqual([
-            'Re-evaluate rules',
-            'Automatize categorization',
+            'Apply rules',
+            'Create rule',
             'Merge the split back',
         ]);
     });
@@ -795,8 +795,8 @@ describe('EditTransactionDialog', () => {
     it.each([
         ['Duplicate', 'onDuplicate'],
         ['Split', 'onSplit'],
-        ['Re-evaluate rules', 'onReEvaluateRules'],
-        ['Automatize categorization', 'onAutomate'],
+        ['Apply rules', 'onReEvaluateRules'],
+        ['Create rule', 'onAutomate'],
         ['Delete', 'onDelete'],
     ] as const)(
         'closes the dialog and calls the %s handler from the More actions menu',

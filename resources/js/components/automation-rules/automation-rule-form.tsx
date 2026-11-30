@@ -177,7 +177,7 @@ export function AutomationRuleForm({
             </div>
 
             <div className="space-y-2">
-                <FormLabel htmlFor="priority">{__('Priority')}</FormLabel>
+                <FormLabel htmlFor="priority">{__('Order')}</FormLabel>
                 <Input
                     id="priority"
                     type="number"
@@ -188,7 +188,9 @@ export function AutomationRuleForm({
                     className="max-w-32"
                 />
                 <p className="text-sm text-muted-foreground">
-                    {__('Rules with a lower priority are evaluated first')}
+                    {__(
+                        'Lower numbers run first. When several rules match a transaction, only the first one is applied.',
+                    )}
                 </p>
 
                 <InputError message={errors.priority} />

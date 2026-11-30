@@ -198,7 +198,7 @@ export function MobileBulkActionsBar({
                         onSelect={() => onReEvaluateRules()}
                     >
                         <WandSparkles />
-                        {__('Re-evaluate rules')}
+                        {__('Apply rules')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                         className={cn(

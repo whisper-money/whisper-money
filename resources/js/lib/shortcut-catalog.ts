@@ -69,7 +69,7 @@ export const SHORTCUTS = {
     'transaction-selection.re-evaluate-rules': {
         keys: 'r',
         scope: 'transaction-selection',
-        description: () => __('Re-evaluate rules'),
+        description: () => __('Apply rules'),
     },
     'transaction-selection.delete': {
         keys: 'backspace',

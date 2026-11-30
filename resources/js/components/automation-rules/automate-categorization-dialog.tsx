@@ -114,7 +114,7 @@ export function AutomateCategorizationDialog({
                             ? __('Create Automation Rule')
                             : step === 'edit'
                               ? __('Edit Automation Rule')
-                              : __('Automatize Categorization')}
+                              : __('Create rule')}
                     </DialogTitle>
                     <DialogDescription>
                         {__(
