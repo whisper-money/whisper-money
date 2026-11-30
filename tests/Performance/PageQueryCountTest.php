@@ -110,7 +110,7 @@ test('dashboard page does not exceed query threshold', function () {
 });
 
 test('accounts index page does not exceed query threshold', function () {
-    assertMaxQueries(21, function () {
+    assertMaxQueries(22, function () {
         $this->get(route('accounts.list'))->assertOk();
     }, 'Accounts Index');
 });
@@ -158,12 +158,6 @@ test('cashflow page does not exceed query threshold', function () {
 // ──────────────────────────────────────────────────────────────────────────
 // Settings Pages
 // ──────────────────────────────────────────────────────────────────────────
-
-test('settings accounts page does not exceed query threshold', function () {
-    assertMaxQueries(22, function () {
-        $this->get(route('accounts.index'))->assertOk();
-    }, 'Settings Accounts');
-});
 
 test('settings categories page does not exceed query threshold', function () {
     assertMaxQueries(21, function () {

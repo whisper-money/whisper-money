@@ -48,7 +48,7 @@ interface AccountMetrics {
 interface Props {
     accounts: Account[];
     /** Kept out of the list above, its order and its totals. */
-    archivedAccounts?: ArchivedAccount[];
+    archivedAccounts: ArchivedAccount[];
     accountMetrics?: Record<string, AccountMetrics>;
     /** Deferred: what is in use of each credit card, by account id. */
     creditCardUsage?: Record<string, CreditCardUsage>;
@@ -56,7 +56,7 @@ interface Props {
 
 export default function AccountsIndex({
     accounts,
-    archivedAccounts = [],
+    archivedAccounts,
     accountMetrics,
     creditCardUsage,
 }: Props) {

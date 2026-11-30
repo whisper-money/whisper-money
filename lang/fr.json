@@ -3525,5 +3525,6 @@
     "Your plan to reach :amount, and what you have saved": "Votre plan pour atteindre :amount, et ce que vous avez épargné",
     "about :amount a month": "environ :amount par mois",
     "Categories, labels & rules": "Catégories, balises et règles",
-    "Archived accounts (:count)": "Comptes archivés (:count)"
+    "Archived accounts (:count)": "Comptes archivés (:count)",
+    "Unarchive :name": "Désarchiver :name"
 }

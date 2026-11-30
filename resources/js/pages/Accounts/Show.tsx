@@ -180,8 +180,8 @@ export default function AccountShow({
     /**
      * Archiving explains itself first (see ArchiveAccountDialog); unarchiving is
      * a plain restore, so it just goes. Either way the user stays on the account:
-     * it drops off the accounts page, so this screen and the settings list are
-     * the only places left to reach it from.
+     * it drops off the accounts list, so this screen and the archived section
+     * at the bottom of the accounts page are the only places left to reach it.
      */
     function handleUnarchive() {
         router.patch(

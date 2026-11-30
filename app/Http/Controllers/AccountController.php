@@ -53,7 +53,7 @@ class AccountController extends Controller
             // they stay out of the list, the order, the metrics and the totals.
             'archivedAccounts' => Account::query()
                 ->where('user_id', $user->id)
-                ->whereNotNull('archived_at')
+                ->archived()
                 ->with('bank')
                 ->orderByDesc('archived_at')
                 ->orderBy('name')

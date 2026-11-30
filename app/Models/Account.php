@@ -112,6 +112,15 @@ class Account extends Model
         return $query->whereNull('archived_at');
     }
 
+    /**
+     * @param  Builder<Account>  $query
+     * @return Builder<Account>
+     */
+    public function scopeArchived(Builder $query): Builder
+    {
+        return $query->whereNotNull('archived_at');
+    }
+
     public function isArchived(): bool
     {
         return $this->archived_at !== null;

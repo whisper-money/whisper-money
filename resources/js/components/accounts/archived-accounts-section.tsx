@@ -59,9 +59,9 @@ export function ArchivedAccountsSection({
         >
             <CollapsibleTrigger className="flex cursor-pointer items-center gap-2 self-start text-lg font-medium text-muted-foreground">
                 {open ? (
-                    <ChevronDown className="size-4" />
+                    <ChevronDown className="size-4" aria-hidden />
                 ) : (
-                    <ChevronRight className="size-4" />
+                    <ChevronRight className="size-4" aria-hidden />
                 )}
                 {__('Archived accounts (:count)', { count: accounts.length })}
             </CollapsibleTrigger>
@@ -100,8 +100,14 @@ export function ArchivedAccountsSection({
                                 size="sm"
                                 disabled={restoringId === account.id}
                                 onClick={() => unarchive(account)}
+                                aria-label={__('Unarchive :name', {
+                                    name: account.name,
+                                })}
                             >
-                                <ArchiveRestore className="size-4" />
+                                <ArchiveRestore
+                                    className="size-4"
+                                    aria-hidden
+                                />
                                 {__('Unarchive')}
                             </Button>
                         </div>
