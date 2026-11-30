@@ -34,7 +34,7 @@ que ya tiene tu dinero dentro.
 2. **Tu moneda.** Encima de la estimación está la moneda que Whisper Money ha
    elegido según dónde estás. Si no es la tuya, púlsala y busca la correcta por
    código o por nombre. Pasa a ser la moneda de tu cuenta, que puedes cambiar
-   después en **Configuración → Cuenta de usuario**.
+   después en **Configuración → Perfil**.
 3. **Tus cuentas.** Añade las que quieras, mezcladas como quieras: conecta un
    banco, conecta un bróker o un exchange con un token, importa un archivo de tu
    banco o añade una cuenta a mano, como una hipoteca o un plan de pensiones.
@@ -84,8 +84,8 @@ flowchart LR
     sidebar[Barra lateral] --> dashboard[Panel]
     sidebar --> cashflow[Flujo de Caja]
     sidebar --> accounts[Cuentas]
-    sidebar --> transactions[Transacciones]
-    sidebar --> planning[Planificación]
+    sidebar --> transactions[Movimientos]
+    sidebar --> planning[Presupuestos]
     header[Cabecera] --> streak[Racha de visitas]
     header --> add[Añadir e importar transacciones]
     menu[Menú de tu cuenta] --> progress[Progreso]
@@ -105,9 +105,9 @@ Movim. y Plan.
   apartas, por mes, trimestre o año.
 - **[Cuentas](/documentation/accounts)**: todas tus cuentas con su saldo, y las
   transacciones de cada una.
-- **[Transacciones](/documentation/transactions)**: la lista completa, con
+- **[Movimientos](/documentation/transactions)**: la lista completa, con
   filtros, búsqueda y acciones en bloque.
-- **Planificación**: tus [presupuestos](/documentation/budgets) y tus
+- **Presupuestos**: tus [presupuestos](/documentation/budgets) y tus
   [objetivos de ahorro](/documentation/savings-goals) en una sola lista.
 
 La cabecera de cada pantalla tiene tu

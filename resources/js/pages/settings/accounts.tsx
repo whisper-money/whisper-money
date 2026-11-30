@@ -367,7 +367,9 @@ export default function Accounts({ accounts }: AccountsPageProps) {
                 <div className="space-y-6">
                     <HeadingSmall
                         title={__('Manage accounts')}
-                        description={__('Manage your bank accounts')}
+                        description={__(
+                            'Edit, archive or delete your accounts',
+                        )}
                     />
 
                     <div className="space-y-4">

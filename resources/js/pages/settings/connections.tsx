@@ -445,7 +445,7 @@ export default function ConnectionsPage({ connections }: Props) {
                                                         >
                                                             <Wallet className="mr-2 h-4 w-4" />
                                                             {__(
-                                                                'Manage Accounts',
+                                                                'Synced accounts',
                                                             )}
                                                         </DropdownMenuItem>
                                                     )}

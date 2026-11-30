@@ -135,7 +135,7 @@ En una cuenta conectada también puedes actualizar, importar y editar saldos. To
 
 ### Elegir qué cuentas se sincronizan
 
-En una conexión bancaria, **Gestionar cuentas** en el menú de la conexión muestra qué cuentas se están sincronizando. Desde ahí puedes:
+En una conexión bancaria, **Cuentas sincronizadas** en el menú de la conexión muestra qué cuentas se están sincronizando. Desde ahí puedes:
 
 - **Añadir cuentas** que tu banco comparte pero saltaste al principio.
 - **Mover la sincronización a…** otra cuenta que ya tienes.

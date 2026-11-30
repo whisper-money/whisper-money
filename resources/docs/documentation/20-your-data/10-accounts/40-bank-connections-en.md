@@ -133,7 +133,7 @@ A connected account can still have its balances updated, imported and edited. Ev
 
 ### Managing which accounts sync
 
-For a bank connection, **Manage Accounts** in the connection's menu shows which accounts are syncing. From there you can:
+For a bank connection, **Synced accounts** in the connection's menu shows which accounts are syncing. From there you can:
 
 - **Add accounts** that your bank shares but you skipped at first.
 - **Move syncing to…** another account you already have.

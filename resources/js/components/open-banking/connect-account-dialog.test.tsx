@@ -221,7 +221,7 @@ describe('ConnectAccountDialog', () => {
             screen.getByText(/To add another account from that login, use/),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: 'Manage Accounts' }),
+            screen.getByRole('link', { name: 'Synced accounts' }),
         ).toHaveAttribute(
             'href',
             expect.stringContaining(`/connections/${existing.id}/accounts`),
@@ -242,7 +242,7 @@ describe('ConnectAccountDialog', () => {
         expect(translate).toHaveBeenCalledWith('or');
     });
 
-    it('names Manage Accounts without a link while the connection awaits mapping', async () => {
+    it('names Synced accounts without a link while the connection awaits mapping', async () => {
         await reachBankStep([
             { ...liveBbvaConnection(), status: 'awaiting_mapping' },
         ]);
@@ -252,9 +252,9 @@ describe('ConnectAccountDialog', () => {
 
         expect(
             screen.getByText(/To add another account from that login, use/),
-        ).toHaveTextContent('Manage Accounts');
+        ).toHaveTextContent('Synced accounts');
         expect(
-            screen.queryByRole('link', { name: 'Manage Accounts' }),
+            screen.queryByRole('link', { name: 'Synced accounts' }),
         ).not.toBeInTheDocument();
     });
 

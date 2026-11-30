@@ -85,7 +85,7 @@ export function ReplaceConnectionWarning({
 }
 
 /**
- * The sentence sending another account from the same login to Manage Accounts.
+ * The sentence sending another account from the same login to Synced accounts.
  * The link sits inside one translated sentence, at `:link`, so each language
  * keeps its own word order around it.
  */
@@ -97,7 +97,7 @@ function ManageAccountsHint({
     const [before, after] = __(
         'To add another account from that login, use :link on your existing connection instead.',
     ).split(':link');
-    const label = __('Manage Accounts');
+    const label = __('Synced accounts');
 
     return (
         <>

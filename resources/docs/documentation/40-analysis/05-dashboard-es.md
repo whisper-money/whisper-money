@@ -181,7 +181,7 @@ que explica cómo se calcula cada cifra.
 Cuando tienes un objetivo de ahorro mensual, una tarjeta muestra este mes en
 todos ellos: lo que has ahorrado frente a la suma de sus objetivos, los días que
 quedan, cuántos cumpliste el mes pasado y una línea por objetivo. **Ver todo**
-abre Planificación. La
+abre Presupuestos. La
 [página de objetivos de ahorro](/documentation/savings-goals#donde-mas-aparecen)
 explica las cifras.
 
