@@ -34,9 +34,16 @@ import { useFormatAmount } from '@/hooks/use-format-amount';
 import { type DateRange, rangeQuery } from '@/lib/cashflow-view';
 import { chartRoleColors } from '@/lib/chart-colors';
 import { cn } from '@/lib/utils';
+import { type Category } from '@/types/category';
 import { __ } from '@/utils/i18n';
+import { usePage } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
-import { type CSSProperties, type ReactNode, useCallback } from 'react';
+import {
+    type CSSProperties,
+    type ReactNode,
+    useCallback,
+    useEffect,
+} from 'react';
 
 interface CashflowComparisonProps {
     range: DateRange;
@@ -173,6 +180,7 @@ function ComparedCategories({
         `${rangeQuery(range).from}:${rangeQuery(range).to}`,
     );
     const rows = data?.data ?? [];
+    useRevealIsolated(expandable, isolatedCategoryId, data !== null);
     const scale = Math.max(
         1,
         ...rows.map((row) => Math.max(row.amount, row.previous_amount)),
@@ -266,6 +274,44 @@ function ComparedCategories({
             </CardContent>
         </Card>
     );
+}
+
+/**
+ * Opens the parents of the isolated category, so its row (and its "Isolated"
+ * badge) is on screen when the page opens on a shared link.
+ */
+function useRevealIsolated(
+    expandable: ExpandableCategories<BreakdownItem>,
+    isolatedCategoryId: string | null,
+    rowsLoaded: boolean,
+) {
+    const categories = (usePage().props.categories as Category[]) ?? [];
+    const parentOf = new Map(
+        categories.map((category) => [category.id, category.parent_id]),
+    );
+    const ancestors: string[] = [];
+    let parentId = isolatedCategoryId ? parentOf.get(isolatedCategoryId) : null;
+
+    while (parentId && !ancestors.includes(parentId)) {
+        ancestors.unshift(parentId);
+        parentId = parentOf.get(parentId);
+    }
+
+    const ancestorsKey = ancestors.join(',');
+
+    useEffect(() => {
+        if (!rowsLoaded) {
+            return;
+        }
+
+        ancestorsKey
+            .split(',')
+            .filter((id) => id && !expandable.isExpanded(id))
+            .forEach((id) => expandable.toggle(id));
+        // Only when the isolated category or the rows change: re-running on
+        // every expand would reopen a parent the user just closed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ancestorsKey, rowsLoaded]);
 }
 
 function LegendItem({

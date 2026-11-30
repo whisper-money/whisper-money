@@ -25,7 +25,15 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
         <a href={href}>{children}</a>
     ),
-    usePage: () => ({ props: { locale: 'en' } }),
+    usePage: () => ({
+        props: {
+            locale: 'en',
+            categories: [
+                { id: 'food', parent_id: null },
+                { id: 'restaurants', parent_id: 'food' },
+            ],
+        },
+    }),
 }));
 
 const range = {
@@ -162,6 +170,39 @@ describe('CashflowComparison', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Restaurants' }));
         expect(onIsolate).toHaveBeenLastCalledWith(null);
+    });
+});
+
+describe('CashflowComparison on a shared link', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('opens the parent of the isolated category so its row shows', async () => {
+        const fetchMock = vi.fn().mockImplementation(async (url: string) => ({
+            ok: true,
+            status: 200,
+            json: async () => ({
+                data: url.includes('parent=food')
+                    ? [row('restaurants', 'Restaurants', 128400, 96200)]
+                    : [
+                          row('food', 'Food & dining', 291200, 248800, {
+                              has_children: true,
+                          }),
+                      ],
+                total: 0,
+                previous_total: 0,
+                previous_period: { from: '2026-06-01', to: '2026-08-31' },
+            }),
+        }));
+        vi.stubGlobal('fetch', fetchMock);
+
+        renderComparison({ isolatedCategoryId: 'restaurants' });
+
+        expect(await screen.findByText('Isolated')).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Hide subcategories' }),
+        ).toBeInTheDocument();
     });
 });
 

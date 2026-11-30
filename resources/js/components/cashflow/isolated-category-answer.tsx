@@ -46,7 +46,7 @@ export function IsolatedCategoryAnswer({
     return (
         <Alert data-testid="isolated-category-answer">
             <Crosshair />
-            <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1 text-foreground">
+            <AlertDescription className="flex flex-col gap-1 pr-8 text-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
                 {loading ? (
                     <Skeleton className="h-4 w-72" />
                 ) : hasError || !comparison ? (
@@ -89,7 +89,7 @@ export function IsolatedCategoryAnswer({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="ml-auto size-7"
+                    className="absolute top-2 right-2 size-7"
                     onClick={onClear}
                     aria-label={__('Show all categories')}
                 >
