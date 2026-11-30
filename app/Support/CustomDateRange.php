@@ -17,7 +17,7 @@ readonly class CustomDateRange
      * The longest range there is. The trend under it keeps only its last 24
      * months anyway; this keeps a typo like 0026 from scanning two millennia.
      */
-    public const MAX_YEARS = 10;
+    private const MAX_YEARS = 10;
 
     public function __construct(
         public string $from,

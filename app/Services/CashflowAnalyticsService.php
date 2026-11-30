@@ -213,9 +213,9 @@ class CashflowAnalyticsService
      * The breakdown rows of $rows that $others has no row for, keyed like the
      * frontend's breakdownRowKey(): a parent's direct row shares its id.
      *
-     * @param  Collection<int, BreakdownRow>  $rows
-     * @param  Collection<int, BreakdownRow>  $others
-     * @return Collection<int, BreakdownRow>
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @param  Collection<int, array<string, mixed>>  $others
+     * @return Collection<int, array<string, mixed>>
      */
     private function onlyIn(Collection $rows, Collection $others): Collection
     {
