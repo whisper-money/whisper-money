@@ -118,7 +118,11 @@ interface StepImportTransactionsProps {
  */
 const RECENT_FILE_BALANCE_DAYS = 31;
 
-/** Send a JSON write the way the onboarding forms do; true when it landed. */
+/**
+ * Send a JSON write the way the onboarding forms do; true when it landed. The
+ * account update answers a page redirect, which `fetch` would follow with the
+ * same PATCH into a 405: it is not followed, and counts as success.
+ */
 async function sendJson(
     url: string,
     method: 'PATCH' | 'PUT',
@@ -127,6 +131,7 @@ async function sendJson(
     try {
         const response = await fetch(url, {
             method,
+            redirect: 'manual',
             headers: {
                 'Content-Type': 'application/json',
                 'X-XSRF-TOKEN': getCsrfToken(),
@@ -135,7 +140,7 @@ async function sendJson(
             body: JSON.stringify(body),
         });
 
-        return response.ok;
+        return response.ok || response.type === 'opaqueredirect';
     } catch (error) {
         console.error(`${method} ${url} failed:`, error);
 

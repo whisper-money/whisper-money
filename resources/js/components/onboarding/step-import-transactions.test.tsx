@@ -790,6 +790,38 @@ describe('StepImportTransactions currency of the file', () => {
         );
     });
 
+    // The update answers with a redirect to the accounts page; followed with
+    // the same PATCH it was a 405, and the switch read as failed.
+    it('takes the redirect the update answers with as success', async () => {
+        global.fetch = vi.fn().mockResolvedValue({
+            ok: false,
+            status: 0,
+            type: 'opaqueredirect',
+        }) as unknown as typeof fetch;
+        const onAccountCurrencyChanged = vi.fn();
+        const { container } = render(
+            <StepImportTransactions
+                account={JUST_CREATED}
+                onAccountCurrencyChanged={onAccountCurrencyChanged}
+                onComplete={vi.fn()}
+            />,
+        );
+
+        await screen.findByText('Bring in your history');
+        await chooseFile(container);
+        fireEvent.click(screen.getByText('Use USD for this account'));
+
+        await waitFor(() =>
+            expect(onAccountCurrencyChanged).toHaveBeenCalledWith(
+                'account-9',
+                'USD',
+            ),
+        );
+        expect(vi.mocked(global.fetch).mock.calls[0][1]?.redirect).toBe(
+            'manual',
+        );
+    });
+
     // Relabelling an account that already holds amounts would turn its euros
     // into dollars without converting anything.
     it('says nothing for an account that was not just created', async () => {
