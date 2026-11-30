@@ -350,6 +350,7 @@ export function ForecastChart({
         ticks,
         domain: [ticks[0], ticks[ticks.length - 1]],
         tick: AXIS_TICK,
+        interval: 0,
         tickLine: false,
         axisLine: false,
         width: AXIS_WIDTH,
@@ -399,7 +400,7 @@ export function ForecastChart({
                 >
                     <ComposedChart
                         data={data}
-                        margin={{ top: 16, right: 0, bottom: 0, left: 0 }}
+                        margin={{ top: 16, right: 0, bottom: 8, left: 0 }}
                         barGap={3}
                         onClick={(state) => {
                             const point = points.find(
@@ -420,9 +421,10 @@ export function ForecastChart({
                         </defs>
                         <XAxis dataKey="month" hide />
                         {total ? (
-                            /* Bars must stand on zero, or their heights would mislead. */
+                            /* Bars must stand on zero, or their heights would mislead. On the right, so the balance axis has the left to itself. */
                             <YAxis
                                 hide
+                                orientation="right"
                                 domain={[
                                     (dataMin: number) => Math.min(0, dataMin),
                                     'auto',
