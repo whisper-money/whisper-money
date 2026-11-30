@@ -58,13 +58,12 @@ export function AppSidebar() {
         <>
             {/* The selection bar takes the nav's place while rows are being picked. */}
             <div
-                className="fixed right-4 bottom-6 left-4 z-50 flex items-center justify-evenly gap-1 rounded-full border border-border/75 bg-sidebar/50 px-2 py-2 shadow-lg shadow-black/20 backdrop-blur group-has-[[data-test=mobile-bulk-actions-bar]]/sidebar-wrapper:hidden md:hidden"
+                className="fixed right-4 bottom-6 left-4 z-50 flex items-center justify-evenly gap-0.5 rounded-full border border-border/75 bg-sidebar/50 px-2 py-2 shadow-lg shadow-black/20 backdrop-blur group-has-[[data-test=mobile-bulk-actions-bar]]/sidebar-wrapper:hidden md:hidden"
                 data-test="mobile-nav"
             >
                 {/* Labels are the sidebar's own words, so the padding stays
-                    tight: at 390px the longest set (Flujo de Caja …
-                    Movimientos) needs every pixel the old px-3 spent on
-                    padding. */}
+                    tight (px-1 per tab, gap-0.5): at 360px the longest set,
+                    English Dashboard … Transactions, needs every pixel. */}
                 {mobileNavItems.map((item) => {
                     const isActive = isNavItemActive(page.url, item);
                     const label = item.mobileTitle ?? item.title;

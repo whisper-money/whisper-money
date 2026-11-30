@@ -8,7 +8,7 @@ import { useState } from 'react';
 /** One tab of the phone's bottom bar, a page link or More. */
 export function mobileTabClass(isActive: boolean): string {
     return cn([
-        'flex flex-1 flex-col items-center justify-center gap-1 rounded-full px-1.5 py-2 transition-all duration-200',
+        'flex flex-1 flex-col items-center justify-center gap-1 rounded-full px-1 py-2 transition-all duration-200',
         {
             'bg-primary/5 dark:bg-primary/15': isActive,
             'opacity-50 hover:opacity-75': !isActive,
