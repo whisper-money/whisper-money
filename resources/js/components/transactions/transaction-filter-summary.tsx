@@ -321,10 +321,10 @@ function TotalChange({
                 className,
             )}
         >
-            {change.amount !== 0 && (
-                <Arrow aria-hidden className="size-3 shrink-0" />
-            )}
-            <span className="font-medium whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 font-medium whitespace-nowrap">
+                {change.amount !== 0 && (
+                    <Arrow aria-hidden className="size-3 shrink-0" />
+                )}
                 <AmountDisplay
                     amountInCents={change.amount}
                     currencyCode={summary.currency}
