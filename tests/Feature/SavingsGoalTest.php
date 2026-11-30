@@ -340,21 +340,21 @@ test('editing a goal accepts a normal future target date', function () {
 });
 
 test('the starting amount does not inflate the projected pace', function () {
-    $start = Carbon::parse('2026-07-20');
+    $start = Carbon::parse('2026-06-20');
     $today = Carbon::parse('2026-07-30');
     $targetDate = Carbon::parse('2026-12-31');
 
-    // A goal opened ten days ago with 300k already put aside and nothing added since:
-    // the pace is zero, not 30k a day.
+    // A goal opened forty days ago, its first month over, with 300k already put
+    // aside and nothing added since: the pace is zero, not 7.5k a day.
     $stats = SavingsGoal::project(300000, 1000000, $start, $targetDate, $today, 300000);
 
     expect($stats['rate_per_day'])->toBe(0.0)
         ->and($stats['estimated_date'])->toBeNull()
-        // The ideal pace runs from the starting balance to the target, so ten days in
-        // it expects only a little more than what was already there.
+        // The ideal pace runs from the starting balance to the target, so forty days
+        // in it expects only a part of the rest on top of what was already there.
         ->and($stats['expected_today'])->toBeGreaterThan(300000)
-        ->and($stats['expected_today'])->toBeLessThan(400000)
-        // Nothing added in those ten days, so the goal is behind its ideal pace
+        ->and($stats['expected_today'])->toBeLessThan(450000)
+        // Nothing added in those forty days, so the goal is behind its ideal pace
         // rather than being credited for money that was already there.
         ->and($stats['status'])->toBe('behind');
 });

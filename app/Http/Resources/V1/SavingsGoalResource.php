@@ -124,9 +124,9 @@ class SavingsGoalResource extends JsonResource
              */
             'target_date' => $row['target_date'] ?? null,
             /**
-             * One-off goals: where the goal stands. `saved` and `target` are amounts, `percentage` how much of the target is saved, `rate_per_day` what was added per day since the goal started, `status` (`completed`, `ahead`, `on_track` or `behind`, `null` without a target date) its pace against the target date, `expected_today` what that pace asks to have saved by now, `estimated_date` when the current rate reaches the target and `required_per_month` what is left to save each month to make the target date. `null` on a monthly goal.
+             * One-off goals: where the goal stands. `saved` and `target` are amounts, `percentage` how much of the target is saved, `rate_per_day` what was added per day since the goal started, `status` (`completed`, `ahead`, `on_track`, `behind`, or `starting` during the goal's first month while nothing is late yet; `null` without a target date) its pace against the target date, `first_check` the day that first month ends, `expected_today` what that pace asks to have saved by now, `estimated_date` when the current rate reaches the target and `required_per_month` what is left to save each month to make the target date. `null` on a monthly goal.
              *
-             * @var array{saved: int, target: int, percentage: float, target_date: ?string, rate_per_day: float, expected_today: ?int, status: ?string, estimated_date: ?string, required_per_month: ?int}|null
+             * @var array{saved: int, target: int, percentage: float, target_date: ?string, rate_per_day: float, expected_today: ?int, status: ?string, first_check: ?string, estimated_date: ?string, required_per_month: ?int}|null
              *
              * @example null
              */

@@ -2,6 +2,7 @@
 
 namespace App\Services\SavingsGoals;
 
+use App\Enums\AccountType;
 use App\Enums\LabelColor;
 use App\Enums\LabelSource;
 use App\Enums\MonthlyTargetType;
@@ -32,9 +33,12 @@ class SavingsGoalService
 
     /**
      * Create a goal from validated input, in $space or the user's active one:
-     * the goal, its label and its auto-tag rule all live there. A monthly goal
-     * opens its first month and, given `auto_tag_account_id` (an account of
-     * that space), a rule that tags transfers into that savings account.
+     * the goal, its label and its auto-tag rule all live there. Given
+     * `auto_tag_account_id` (a savings account of that space), a rule tags the
+     * transfers into it. A monthly goal opens its first month, and its rule
+     * also picks up the transfers already made this month. A one-off goal
+     * counts the account's growth from now on only: its balance today counts
+     * as already saved when `count_current_balance` says so, and never twice.
      *
      * @param  array<string, mixed>  $input
      */
@@ -43,25 +47,96 @@ class SavingsGoalService
         $space ??= $user->activeSpace();
 
         return DB::transaction(function () use ($user, $input, $space): SavingsGoal {
+            $account = filled($input['auto_tag_account_id'] ?? null)
+                ? app(SpaceResolver::class)->ownedInSpace(Account::query(), $user, $space)->findOrFail($input['auto_tag_account_id'])
+                : null;
+
             if (($input['kind'] ?? null) !== SavingsGoalKind::Monthly->value) {
-                return $this->create($user, $space, [
+                $goal = $this->create($user, $space, [
                     'name' => $input['name'],
                     'target_amount' => $input['target_amount'],
                     // Nullable input coerced to 0 cents: the column is NOT NULL.
-                    'initial_amount' => (int) ($input['initial_amount'] ?? 0),
+                    'initial_amount' => $account !== null && ($input['count_current_balance'] ?? false)
+                        ? $account->currentBalance()
+                        : (int) ($input['initial_amount'] ?? 0),
                     'target_date' => $input['target_date'] ?? null,
                 ]);
+
+                if ($account !== null) {
+                    $this->createAutoTagRule($goal, $account, includeThisMonth: false);
+                }
+
+                return $goal;
             }
 
             $goal = $this->create($user, $space, $this->monthlyAttributes($input, $user->wantsSavingsGoalRemindersByDefault()));
             $this->periods->openPeriod($goal, $goal->ownerToday());
 
-            if (filled($input['auto_tag_account_id'] ?? null)) {
-                $this->createAutoTagRule($goal, app(SpaceResolver::class)->ownedInSpace(Account::query(), $user, $space)->findOrFail($input['auto_tag_account_id']));
+            if ($account !== null) {
+                $this->createAutoTagRule($goal, $account, includeThisMonth: true);
             }
 
             return $goal;
         });
+    }
+
+    /**
+     * Change how a one-off goal counts what is saved: follow $account from now
+     * on, or, with null, only the transactions tagged by hand. The rule that
+     * watched the previous account goes; what it already tagged stays, since
+     * that money was set aside. With $countBalance the account's balance today
+     * becomes what was already saved.
+     */
+    public function changeCounting(SavingsGoal $goal, ?Account $account, bool $countBalance): SavingsGoal
+    {
+        DB::transaction(function () use ($goal, $account, $countBalance): void {
+            if ($goal->auto_tag_account_id !== $account?->id) {
+                $this->retireAutoTagRule($goal);
+
+                if ($account !== null) {
+                    $this->createAutoTagRule($goal, $account, includeThisMonth: false);
+                }
+            }
+
+            if ($account !== null && $countBalance) {
+                $goal->update(['initial_amount' => $account->currentBalance()]);
+            }
+        });
+
+        return $goal;
+    }
+
+    /**
+     * The savings accounts of $space a goal's auto-tag rule can watch, each
+     * with its balance today and the running goal it already feeds, other
+     * than $except. The same set the forms validate the choice against.
+     *
+     * @return list<array{id: string, name: string, bank: array{name: string}|null, balance: int, used_by: string|null}>
+     */
+    public function autoTagAccounts(User $user, Space $space, ?SavingsGoal $except = null): array
+    {
+        $usedBy = SavingsGoal::query()
+            ->where('user_id', $user->id)
+            ->notArchived()
+            ->whereNotNull('auto_tag_account_id')
+            ->when($except, fn ($query) => $query->whereKeyNot($except->id))
+            ->pluck('name', 'auto_tag_account_id');
+
+        // ponytail: one balance query per savings account; a user has a handful.
+        return app(SpaceResolver::class)->ownedInSpace(Account::query(), $user, $space)
+            ->where('type', AccountType::Savings->value)
+            ->whereNull('archived_at')
+            ->with('bank:id,name')
+            ->orderBy('name')
+            ->get(['id', 'name', 'bank_id', 'user_id'])
+            ->map(fn (Account $account): array => [
+                'id' => $account->id,
+                'name' => $account->name,
+                'bank' => $account->bank ? ['name' => $account->bank->name] : null,
+                'balance' => $account->setRelation('user', $user)->currentBalance(),
+                'used_by' => $usedBy->get($account->id),
+            ])
+            ->all();
     }
 
     /**
@@ -220,22 +295,48 @@ class SavingsGoalService
             ->whereHas('labels', fn ($query) => $query->whereKey($goal->label_id))
             ->with('labels')
             ->get()
-            ->each(function (AutomationRule $rule) use ($goal): void {
-                $rule->labels()->detach($goal->label_id);
-
-                if ($rule->labels->count() === 1 && $rule->action_category_id === null && blank($rule->action_note)) {
-                    $rule->delete();
-                }
-            });
+            ->each(fn (AutomationRule $rule) => $this->takeLabelOffRule($rule, $goal->label_id));
 
         $goal->label?->delete();
     }
 
     /**
+     * Stop following the goal's savings account: its auto-tag rule no longer
+     * tags the goal, and goes if that was all it did. A rule the user has
+     * since given other actions keeps them.
+     */
+    private function retireAutoTagRule(SavingsGoal $goal): void
+    {
+        $rule = $goal->auto_tag_rule_id !== null
+            ? AutomationRule::query()->with('labels')->find($goal->auto_tag_rule_id)
+            : null;
+
+        if ($rule !== null && $goal->label_id !== null) {
+            $this->takeLabelOffRule($rule, $goal->label_id);
+        }
+
+        $goal->update(['auto_tag_account_id' => null, 'auto_tag_rule_id' => null]);
+    }
+
+    /**
+     * Take $labelId off $rule, deleting the rule when tagging with it was the
+     * only thing it did, rather than leaving it in the rules list doing nothing.
+     */
+    private function takeLabelOffRule(AutomationRule $rule, string $labelId): void
+    {
+        $rule->labels()->detach($labelId);
+
+        if ($rule->labels->count() === 1 && $rule->action_category_id === null && blank($rule->action_note)) {
+            $rule->delete();
+        }
+    }
+
+    /**
      * Tag every transfer that lands in $account with the goal's label from now
-     * on, and the ones already in it since the goal's first month that no
-     * other goal counts, so the month in progress starts with what was
-     * already moved.
+     * on. With $includeThisMonth, a monthly goal's, also the ones already in it
+     * since the goal's first month that no other goal counts, so the month in
+     * progress starts with what was already moved. A one-off goal leaves them
+     * out: they are part of the balance, which counts only when the user says.
      *
      * Rules can only tell accounts apart by name, so the bank's name is matched
      * too: a checking account somewhere else that happens to share the name
@@ -246,7 +347,7 @@ class SavingsGoalService
      * that already categorizes them, leaving them uncategorized income. When
      * such a rule exists the transfers have to be linked from the goal's page.
      */
-    private function createAutoTagRule(SavingsGoal $goal, Account $account): AutomationRule
+    private function createAutoTagRule(SavingsGoal $goal, Account $account, bool $includeThisMonth): AutomationRule
     {
         $account->loadMissing('bank');
 
@@ -263,7 +364,11 @@ class SavingsGoalService
         ]);
 
         $rule->labels()->sync([$goal->label_id]);
-        $goal->update(['auto_tag_account_id' => $account->id]);
+        $goal->update(['auto_tag_account_id' => $account->id, 'auto_tag_rule_id' => $rule->id]);
+
+        if (! $includeThisMonth) {
+            return $rule;
+        }
 
         // A transfer already counting for another goal stays with it: one euro
         // set aside cannot fill two goals.

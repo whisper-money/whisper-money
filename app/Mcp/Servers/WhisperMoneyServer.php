@@ -118,7 +118,7 @@ app is kept in their books.
   `archived` one (the goal was archived during it) show what was saved but
   have no verdict: they are left out of `months_met`, `months_closed`, the
   streaks and `cumulative_difference`, so never report them as met or missed.
-  A savings account can feed only one running monthly goal's auto-tag rule. A goal's kind is fixed, and
+  A savings account can feed only one running goal's auto-tag rule. A goal's kind is fixed, and
   editing a monthly target only changes the month in progress and later ones.
   A transaction counts towards a goal once it carries the goal's `label_id`
   (`label_transaction`). `create_savings_goal` can also add an automation rule

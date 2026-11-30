@@ -283,7 +283,7 @@ describe('create', function () {
             ->assertUnprocessable()
             ->json('errors.auto_tag_account_id.0');
 
-        expect($error)->toContain('already feeds the running monthly goal "Emergency fund"')
+        expect($error)->toContain('already feeds the running goal "Emergency fund"')
             ->and($user->savingsGoals()->count())->toBe(1);
     });
 
