@@ -128,7 +128,7 @@ describe('menu item provider', () => {
         }
     });
 
-    it('lists the Organize pages, Categorization holding its three tabs', () => {
+    it('lists the Organize pages, the categorization hub holding its three tabs', () => {
         const organize = getOrganizeNavItems();
 
         expect(organize.map((item) => item.title)).toEqual([
