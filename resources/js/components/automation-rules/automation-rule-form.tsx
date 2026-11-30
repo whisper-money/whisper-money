@@ -189,7 +189,7 @@ export function AutomationRuleForm({
                 />
                 <p className="text-sm text-muted-foreground">
                     {__(
-                        'Lower numbers run first. When several rules match a transaction, only the first one is applied.',
+                        'Lower numbers run first. When several rules match a new transaction, only the first one is applied.',
                     )}
                 </p>
 

@@ -640,3 +640,42 @@ test('apply endpoint rejects excluded ids that are not uuids', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors('excluded_ids.0');
 });
+
+test('matches endpoint only counts hidden matches on the first page', function () {
+    $otherCategory = Category::factory()->create(['user_id' => $this->user->id]);
+
+    Transaction::factory()->enableBanking()->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'category_id' => $otherCategory->id,
+        'description' => 'Grocery Wrong',
+    ]);
+
+    $this->actingAs($this->user)
+        ->getJson(route('automation-rules.matches', $this->rule).'?only_uncategorized=1&offset=50')
+        ->assertOk()
+        ->assertJsonPath('other_category_count', 0);
+});
+
+test('applying to every match refreshes the cached uncategorized matches', function () {
+    $transaction = Transaction::factory()->enableBanking()->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'category_id' => null,
+        'description' => 'Grocery Store',
+    ]);
+
+    $this->actingAs($this->user)
+        ->getJson(route('automation-rules.matches', $this->rule).'?only_uncategorized=1')
+        ->assertJsonPath('total', 1);
+
+    $this->actingAs($this->user)
+        ->postJson(route('automation-rules.apply', $this->rule), ['only_uncategorized' => false])
+        ->assertOk();
+
+    expect($transaction->fresh()->category_id)->toBe($this->category->id);
+
+    $this->actingAs($this->user)
+        ->getJson(route('automation-rules.matches', $this->rule).'?only_uncategorized=1')
+        ->assertJsonPath('total', 0);
+});

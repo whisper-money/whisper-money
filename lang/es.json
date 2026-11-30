@@ -4574,7 +4574,6 @@
     "No uncategorized transactions match this rule.": "Ninguna transacción sin categoría coincide con esta regla.",
     "Include :description": "Incluir :description",
     "Order": "Orden",
-    "Lower numbers run first. When several rules match a transaction, only the first one is applied.": "Los números más bajos se ejecutan primero. Si varias reglas coinciden con una transacción, solo se aplica la primera.",
     "Create rule": "Crear regla",
     "Create a rule to categorize future transactions like this one": "Crea una regla para categorizar las futuras transacciones como esta",
     "Apply rules": "Aplicar reglas",
@@ -4583,5 +4582,7 @@
     "Rules queued": "Reglas en cola",
     "Applying rules… :processed of :total transactions": "Aplicando reglas… :processed de :total transacciones",
     "Applying rules…": "Aplicando reglas…",
-    "Failed to apply rules. Please try again.": "No se han podido aplicar las reglas. Inténtalo de nuevo."
+    "Failed to apply rules. Please try again.": "No se han podido aplicar las reglas. Inténtalo de nuevo.",
+    "Lower numbers run first. When several rules match a new transaction, only the first one is applied.": "Los números más bajos se ejecutan primero. Si varias reglas coinciden con una transacción nueva, solo se aplica la primera.",
+    "Checked transactions that already have a category will be moved to :category.": "Las transacciones marcadas que ya tienen categoría pasarán a :category."
 }

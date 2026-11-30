@@ -133,6 +133,11 @@ describe('ApplyAutomationRuleFlow', () => {
         expect(
             screen.getByText('Apply to 2 transaction(s)'),
         ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'Checked transactions that already have a category will be moved to Transport.',
+            ),
+        ).toBeInTheDocument();
     });
 
     it('sends the unticked transactions as exclusions', async () => {

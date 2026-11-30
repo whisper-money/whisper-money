@@ -134,7 +134,9 @@ export function ApplyAutomationRuleFlow({
 
                 loadedOffsetsRef.current.add(offset);
                 setTotal(json.total);
-                setOtherCategoryCount(json.other_category_count ?? 0);
+                if (offset === 0) {
+                    setOtherCategoryCount(json.other_category_count ?? 0);
+                }
                 setNextOffset(json.next_offset);
                 setTransactions((prev) =>
                     mergeUniqueTransactions(prev, json.data, replace),
@@ -377,6 +379,15 @@ export function ApplyAutomationRuleFlow({
                     <span>{__('Only apply to uncategorized')}</span>
                 </label>
             </div>
+
+            {!onlyUncategorized && rule.category && (
+                <p className="text-xs text-muted-foreground">
+                    {__(
+                        'Checked transactions that already have a category will be moved to :category.',
+                        { category: rule.category.name },
+                    )}
+                </p>
+            )}
 
             {onlyUncategorized && otherCategoryCount > 0 && !initialLoad && (
                 <HiddenMatchesNotice

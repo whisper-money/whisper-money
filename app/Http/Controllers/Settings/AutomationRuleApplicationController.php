@@ -58,7 +58,8 @@ class AutomationRuleApplicationController extends Controller
             'data' => $ordered,
             'total' => $total,
             'next_offset' => $nextOffset < $total ? $nextOffset : null,
-            'other_category_count' => $onlyUncategorized
+            // Only the first page carries it: infinite scroll keeps the value.
+            'other_category_count' => $onlyUncategorized && $offset === 0
                 ? $this->otherCategoryCount($automationRule, $applier)
                 : 0,
         ]);
@@ -76,11 +77,14 @@ class AutomationRuleApplicationController extends Controller
             return 0;
         }
 
-        return Transaction::query()
-            ->whereIn('id', $applier->matchingIds($rule, false))
-            ->whereNotNull('category_id')
-            ->where('category_id', '!=', $rule->action_category_id)
-            ->count();
+        // Chunked so a broad rule never binds tens of thousands of parameters.
+        return collect($applier->matchingIds($rule, false))
+            ->chunk(1000)
+            ->sum(fn ($ids): int => Transaction::query()
+                ->whereIn('id', $ids->all())
+                ->whereNotNull('category_id')
+                ->where('category_id', '!=', $rule->action_category_id)
+                ->count());
     }
 
     /**
@@ -98,9 +102,10 @@ class AutomationRuleApplicationController extends Controller
         $this->authorize('update', $automationRule);
 
         $onlyUncategorized = (bool) $request->boolean('only_uncategorized', true);
-        $matchingIds = array_values(array_diff(
+        $excluded = array_flip($request->excludedIds());
+        $matchingIds = array_values(array_filter(
             $applier->matchingIds($automationRule, $onlyUncategorized),
-            $request->excludedIds(),
+            fn (string $id): bool => ! isset($excluded[$id]),
         ));
         $total = count($matchingIds);
 
