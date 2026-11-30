@@ -171,7 +171,7 @@ export function LineHeader({
     );
 }
 
-/** Where a category's estimate comes from: "Median of 3 months", "Set by you", its budget. */
+/** Where a category's estimate comes from: "Based on your last 3 months", "Set by you", its budget. */
 export function useEstimateBasis(
     currencyCode: string,
 ): (estimate: ForecastEstimate) => string {
@@ -183,7 +183,7 @@ export function useEstimateBasis(
         }
 
         if (estimate.basis !== 'budget' || estimate.budgetAmount === null) {
-            return __('Median of 3 months');
+            return __('Based on your last 3 months');
         }
 
         const firstPlanned = Object.values(estimate.amounts)[0];
@@ -201,14 +201,16 @@ export function useEstimateBasis(
     };
 }
 
-/** "Likely ± 120": how far a month of the category may land from its estimate. */
+/** "Can vary by 120": how far a month of the category may land from its estimate. */
 export function useBandHint(
     currencyCode: string,
 ): (kind: ForecastEstimate['kind'], amount: number) => string {
     const number = useNumber(currencyCode);
 
     return (kind, amount) =>
-        __('Likely ± :amount', { amount: number(estimateBand(kind, amount)) });
+        __('Can vary by :amount', {
+            amount: number(estimateBand(kind, amount)),
+        });
 }
 
 /** A category's name, and where its estimate comes from under it. */

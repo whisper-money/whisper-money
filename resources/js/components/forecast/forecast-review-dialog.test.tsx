@@ -304,8 +304,10 @@ describe('step 1 of the review', () => {
             '[data-test="forecast-review-estimate"]',
         );
 
-        expect(rows[0]).toHaveTextContent('Median of 3 months · Likely ± 250');
-        expect(rows[3]).toHaveTextContent('Budget 300 · Likely ± 120');
+        expect(rows[0]).toHaveTextContent(
+            'Based on your last 3 months · Can vary by 250',
+        );
+        expect(rows[3]).toHaveTextContent('Budget 300 · Can vary by 120');
     });
 
     it("names each row's account when several are reviewed", () => {
@@ -313,7 +315,9 @@ describe('step 1 of the review', () => {
 
         expect(
             document.querySelector('[data-test="forecast-review-estimate"]'),
-        ).toHaveTextContent('Median of 3 months · Checking · Likely ± 250');
+        ).toHaveTextContent(
+            'Based on your last 3 months · Checking · Can vary by 250',
+        );
     });
 
     it('shows the usual transfers apart', () => {

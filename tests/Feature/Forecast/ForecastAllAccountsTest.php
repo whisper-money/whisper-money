@@ -111,7 +111,7 @@ it('shows every account together in the user’s currency', function () {
 });
 
 it('keeps the single-account view as it was', function () {
-    $forecast = allForecastProps($this->actingAs($this->user)->get(route('forecast.index')))['forecast'];
+    $forecast = allForecastProps($this->actingAs($this->user)->get(route('forecast.index', ['account' => $this->checking->id])))['forecast'];
 
     expect($forecast['scope'])->toBe('account')
         ->and($forecast['account']['id'])->toBe($this->checking->id)
@@ -283,5 +283,37 @@ describe('without Pro', function () {
         expect($props['forecast']['lockedAlertCount'])->toBe(1)
             ->and($props['forecast']['alert']['level'])->toBe('ok')
             ->and(json_encode($props))->not->toContain('2027-04-');
+    });
+});
+
+describe('"My accounts"', function () {
+    beforeEach(function () {
+        $this->broker = allForecastAccount($this->user, 'Broker', AccountType::Investment, 2000000);
+        allForecastLine($this->user, $this->broker, 'Dividend', 10000, '2026-01-15');
+    });
+
+    it('is what the page opens on, without the projection-only accounts', function () {
+        $mine = allForecastProps($this->actingAs($this->user)->get(route('forecast.index')))['forecast'];
+        $all = allForecast($this->user);
+
+        expect($mine['scope'])->toBe('mine')
+            ->and(array_column($mine['accounts'], 'name'))->toEqualCanonicalizing(['Checking', 'Savings', 'Broker'])
+            ->and(array_column($mine['accountForecasts'], 'name'))->toBe(['Checking', 'Savings'])
+            ->and($mine['kpis']['balanceToday'])->toBe(1000000)
+            ->and($mine['kpis']['accountCount'])->toBe(2)
+            ->and($all['kpis']['balanceToday'])->toBe(3000000)
+            ->and($all['kpis']['accountCount'])->toBe(3);
+    });
+
+    it('leaves the projection-only accounts\' lines out of its plan', function () {
+        $mine = allForecast($this->user, ['account' => 'mine']);
+        $lines = collect([...$mine['plan']['income'], ...$mine['plan']['expenses']])->flatMap(fn (array $group): array => $group['items']);
+
+        expect($lines->pluck('name'))->not->toContain('Dividend')
+            ->and($lines->pluck('name'))->toContain('Salary');
+    });
+
+    it('still warns when an account it counts runs short', function () {
+        expect(allForecast($this->user, ['account' => 'mine'])['alert'])->toMatchArray(['level' => 'split', 'accountId' => $this->checking->id, 'month' => '2027-04']);
     });
 });

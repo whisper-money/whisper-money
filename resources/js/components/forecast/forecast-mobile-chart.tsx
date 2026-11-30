@@ -3,6 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { chartRoleColors } from '@/lib/chart-colors';
+import { roundTicks } from '@/lib/forecast/chart-axis';
 import {
     buildChartSeries,
     type ForecastChartPoint,
@@ -31,7 +32,8 @@ import {
 
 const CLOSE = chartRoleColors.accountMainLineColor;
 const HEIGHT = 120;
-const BAR_HEIGHT = 90;
+/** The axis labels' column, which the month letters under the chart skip. */
+const AXIS_WIDTH = 36;
 
 interface ForecastMobileChartProps {
     forecast: ForecastData | ForecastAllData;
@@ -79,25 +81,37 @@ function barBackground(point: ForecastChartPoint, color: string): string {
     return `repeating-linear-gradient(135deg, color-mix(in oklab, ${color} 60%, transparent) 0 3px, color-mix(in oklab, ${color} 20%, transparent) 3px 6px)`;
 }
 
-/** Each month's close and its likely range, as SVG points across a 1000-wide box. */
-function linePaths(points: ForecastChartPoint[]) {
-    const values = points.flatMap((point) =>
-        point.band
-            ? [...point.band]
-            : point.close === null
-              ? []
-              : [point.close],
-    );
-    if (values.length === 0) {
-        return { line: '', band: '' };
-    }
+/** Where a balance sits on the chart's axis, from 0 (bottom) to 1 (top). */
+type AxisScale = (value: number) => number;
 
-    const low = Math.min(...values);
-    const high = Math.max(...values);
-    const span = high - low || 1;
+/**
+ * The chart's single axis: the closes, their likely range, the lowest
+ * balances the bars draw and the minimum, from zero at least so the bars
+ * stand on it, rounded to three or four values.
+ */
+function balanceAxis(
+    points: ForecastChartPoint[],
+    threshold: number | null,
+): { ticks: number[]; scale: AxisScale } {
+    const values = points.flatMap((point) =>
+        [point.close, point.min, ...(point.band ?? [])].filter(
+            (value): value is number => value !== null,
+        ),
+    );
+    const ticks = roundTicks(
+        Math.min(0, threshold ?? 0, ...values),
+        Math.max(0, threshold ?? 0, ...values),
+    );
+    const low = ticks[0];
+    const span = ticks[ticks.length - 1] - low || 1;
+
+    return { ticks, scale: (value) => (value - low) / span };
+}
+
+/** Each month's close and its likely range, as SVG points across a 1000-wide box. */
+function linePaths(points: ForecastChartPoint[], scale: AxisScale) {
     const x = (index: number) => ((index + 0.5) / points.length) * 1000;
-    const y = (value: number) =>
-        HEIGHT - 10 - ((value - low) / span) * (HEIGHT - 20);
+    const y = (value: number) => HEIGHT - scale(value) * HEIGHT;
     const drawn = points
         .map((point, index) => ({ point, index }))
         .filter(({ point }) => point.close !== null);
@@ -121,14 +135,44 @@ function linePaths(points: ForecastChartPoint[]) {
     };
 }
 
-function barHeight(point: ForecastChartPoint, highest: number): number {
+/** A bar from the bottom of the axis up to the month's lowest balance. */
+function barHeight(point: ForecastChartPoint, scale: AxisScale): number {
     if (point.min === null) {
         return 12;
     }
 
-    return Math.max(
-        4,
-        Math.round((Math.max(point.min, 0) / highest) * BAR_HEIGHT),
+    return Math.max(4, Math.round(scale(Math.max(point.min, 0)) * HEIGHT));
+}
+
+/** The axis's round values, at their height beside the chart. */
+function AxisLabels({
+    ticks,
+    scale,
+    currencyCode,
+}: {
+    ticks: number[];
+    scale: AxisScale;
+    currencyCode: string;
+}) {
+    const { formatCompactAmount } = useFormatAmount();
+
+    return (
+        <div
+            className="relative h-[120px] shrink-0"
+            style={{ width: AXIS_WIDTH }}
+            aria-hidden="true"
+            data-test="forecast-mobile-axis"
+        >
+            {ticks.map((tick) => (
+                <span
+                    key={tick}
+                    className="absolute right-1.5 translate-y-1/2 text-[10px] text-muted-foreground tabular-nums"
+                    style={{ bottom: `${scale(tick) * 100}%` }}
+                >
+                    {formatCompactAmount(tick, currencyCode)}
+                </span>
+            ))}
+        </div>
     );
 }
 
@@ -147,8 +191,11 @@ export function ForecastMobileChart({
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
     const points = useMemo(() => mobileChartPoints(forecast), [forecast]);
-    const paths = useMemo(() => linePaths(points), [points]);
-    const highest = Math.max(1, ...points.map((point) => point.min ?? 0));
+    const axis = useMemo(
+        () => balanceAxis(points, threshold),
+        [points, threshold],
+    );
+    const paths = useMemo(() => linePaths(points, axis.scale), [points, axis]);
     const barsRef = useRef<HTMLDivElement>(null);
     const [tooltipMonth, setTooltipMonth] = useBarTooltip(barsRef);
     const tooltipPoint = points.find((point) => point.month === tooltipMonth);
@@ -174,85 +221,105 @@ export function ForecastMobileChart({
                 <span className="text-xs text-muted-foreground">
                     {__('Closing balance and likely range · tap a month')}
                 </span>
-                <div ref={barsRef} className="relative flex h-[120px]">
-                    <svg
-                        viewBox={`0 0 1000 ${HEIGHT}`}
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 size-full"
+                <div className="flex">
+                    <AxisLabels
+                        ticks={axis.ticks}
+                        scale={axis.scale}
+                        currencyCode={forecast.currencyCode}
+                    />
+                    <div
+                        ref={barsRef}
+                        className="relative flex h-[120px] min-w-0 flex-1"
                     >
-                        <polygon
-                            points={paths.band}
-                            fill={CLOSE}
-                            fillOpacity={0.14}
-                        />
-                    </svg>
-                    {points.map((point) => {
-                        const selected = point.month === selectedMonth;
-                        const color = barColor(point, threshold);
-
-                        return (
-                            <button
-                                key={point.month}
-                                type="button"
-                                aria-pressed={
-                                    point.status === 'past'
-                                        ? undefined
-                                        : selected
-                                }
-                                aria-label={
-                                    point.min === null
-                                        ? monthLongName(point.month, locale)
-                                        : `${monthLongName(point.month, locale)} · ${formatAmount(point.min, forecast.currencyCode, { fractionDigits: 0 })}`
-                                }
-                                onClick={() => tapMonth(point)}
-                                className={cn(
-                                    'relative flex min-w-0 flex-1 flex-col items-center justify-end rounded-t-md',
-                                    selected && 'bg-muted',
-                                )}
-                                data-test={`forecast-mobile-bar-${point.month}`}
-                            >
-                                <span
-                                    className={cn(
-                                        'w-3/5 rounded-t-[2px]',
-                                        point.status === 'locked' &&
-                                            'border border-dashed border-muted-foreground/40',
-                                    )}
-                                    style={{
-                                        height: barHeight(point, highest),
-                                        background: barBackground(point, color),
-                                    }}
-                                />
-                            </button>
-                        );
-                    })}
-                    <svg
-                        viewBox={`0 0 1000 ${HEIGHT}`}
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 size-full"
-                    >
-                        <polyline
-                            points={paths.line}
-                            fill="none"
-                            stroke={CLOSE}
-                            strokeWidth={2}
-                            vectorEffect="non-scaling-stroke"
-                        />
-                    </svg>
-                    <MobileChartTooltip
-                        barsRef={barsRef}
-                        month={tooltipData === null ? null : tooltipMonth}
-                    >
-                        {tooltipData && (
-                            <ForecastChartTooltipCard
-                                data={tooltipData}
-                                forecast={forecast}
+                        <svg
+                            viewBox={`0 0 1000 ${HEIGHT}`}
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 size-full"
+                        >
+                            <polygon
+                                points={paths.band}
+                                fill={CLOSE}
+                                fillOpacity={0.14}
                             />
-                        )}
-                    </MobileChartTooltip>
+                        </svg>
+                        {points.map((point) => {
+                            const selected = point.month === selectedMonth;
+                            const color = barColor(point, threshold);
+
+                            return (
+                                <button
+                                    key={point.month}
+                                    type="button"
+                                    aria-pressed={
+                                        point.status === 'past'
+                                            ? undefined
+                                            : selected
+                                    }
+                                    aria-label={
+                                        point.min === null
+                                            ? monthLongName(point.month, locale)
+                                            : `${monthLongName(point.month, locale)} · ${formatAmount(point.min, forecast.currencyCode, { fractionDigits: 0 })}`
+                                    }
+                                    onClick={() => tapMonth(point)}
+                                    className={cn(
+                                        'relative flex min-w-0 flex-1 flex-col items-center justify-end rounded-t-md',
+                                        selected && 'bg-muted',
+                                    )}
+                                    data-test={`forecast-mobile-bar-${point.month}`}
+                                >
+                                    <span
+                                        className={cn(
+                                            'w-3/5 rounded-t-[2px]',
+                                            point.status === 'locked' &&
+                                                'border border-dashed border-muted-foreground/40',
+                                        )}
+                                        style={{
+                                            height: barHeight(
+                                                point,
+                                                axis.scale,
+                                            ),
+                                            background: barBackground(
+                                                point,
+                                                color,
+                                            ),
+                                        }}
+                                    />
+                                </button>
+                            );
+                        })}
+                        <svg
+                            viewBox={`0 0 1000 ${HEIGHT}`}
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 size-full"
+                        >
+                            <polyline
+                                points={paths.line}
+                                fill="none"
+                                stroke={CLOSE}
+                                strokeWidth={2}
+                                vectorEffect="non-scaling-stroke"
+                            />
+                        </svg>
+                        <MobileChartTooltip
+                            barsRef={barsRef}
+                            month={tooltipData === null ? null : tooltipMonth}
+                        >
+                            {tooltipData && (
+                                <ForecastChartTooltipCard
+                                    data={tooltipData}
+                                    forecast={forecast}
+                                />
+                            )}
+                        </MobileChartTooltip>
+                    </div>
                 </div>
-                <div className="flex" aria-hidden="true">
+                <div
+                    className="flex"
+                    style={{ marginLeft: AXIS_WIDTH }}
+                    aria-hidden="true"
+                >
                     {points.map((point) => (
                         <span
                             key={point.month}

@@ -41,7 +41,7 @@ export function chartTooltipData(
         return null;
     }
 
-    const all = forecast.scope === 'all';
+    const all = forecast.scope !== 'account';
 
     return {
         month: point.month,

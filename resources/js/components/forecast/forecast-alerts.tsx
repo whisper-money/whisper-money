@@ -5,7 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
-import { dayOf, listOf, monthLongName } from '@/lib/forecast/format';
+import { alertDayName, alertMonthName, listOf } from '@/lib/forecast/format';
 import { cn } from '@/lib/utils';
 import { type ForecastData } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
@@ -23,6 +23,14 @@ interface ForecastAlertsProps {
     /** The phone's card: the text stacked over one full-width button. */
     compact?: boolean;
 }
+
+/** An outlined action on an amber warning. */
+export const WARNING_OUTLINE =
+    'border-warning/30 bg-background text-warning hover:text-warning';
+
+/** The main action on an amber warning. */
+export const WARNING_SOLID =
+    'bg-warning text-warning-foreground hover:bg-warning/90';
 
 function lockedTitle(count: number): string {
     if (count === 0) {
@@ -74,6 +82,38 @@ export function FreePlanBanner({
     );
 }
 
+/**
+ * "Around Sep 15, 2027 you could go below your 10,000 € minimum": the day
+ * the balance falls under the account's threshold, with the year when it is
+ * not this one.
+ */
+function strongAlertTitle(
+    forecast: ForecastData,
+    locale: string,
+    format: (amount: number) => string,
+): string {
+    const { alert, account, today } = forecast;
+    const minimum = account.alertThreshold ?? 0;
+    const values = {
+        date: alert.minDate ? alertDayName(alert.minDate, today, locale) : '',
+        month: alertMonthName(alert.month as string, today, locale),
+        minimum: format(minimum),
+    };
+
+    if (alert.minDate) {
+        return minimum > 0
+            ? __(
+                  'Around :date you could go below your :minimum minimum',
+                  values,
+              )
+            : __('Around :date you could go below zero', values);
+    }
+
+    return minimum > 0
+        ? __('In :month you could go below your :minimum minimum', values)
+        : __('In :month you could go below zero', values);
+}
+
 function StrongAlert({ forecast, onShowMonth, compact }: ForecastAlertsProps) {
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
@@ -83,17 +123,21 @@ function StrongAlert({ forecast, onShowMonth, compact }: ForecastAlertsProps) {
         return null;
     }
 
-    const month = monthLongName(alert.month, locale);
+    const format = (amount: number) =>
+        formatAmount(amount, currencyCode, { fractionDigits: 0 });
+    const month = alertMonthName(alert.month, forecast.today, locale);
     const causes = alert.causes.map(
-        (cause) =>
-            `${cause.name} (${formatAmount(cause.amount, currencyCode, { fractionDigits: 0 })})`,
+        (cause) => `${cause.name} (${format(cause.amount)})`,
     );
+    const lowest = __('Most likely low: :amount.', {
+        amount: format(alert.min),
+    });
 
     return (
         <Alert
-            variant="destructive"
+            variant="warning"
             className={cn(
-                'flex gap-4 border-destructive/30 bg-destructive/5 px-4 py-4',
+                'flex gap-4 px-4 py-4',
                 compact
                     ? 'flex-col gap-3 rounded-xl'
                     : 'flex-wrap items-center justify-between',
@@ -109,31 +153,7 @@ function StrongAlert({ forecast, onShowMonth, compact }: ForecastAlertsProps) {
                             compact && 'line-clamp-none',
                         )}
                     >
-                        {alert.minDate
-                            ? __(
-                                  'You will drop to :amount around :day :month',
-                                  {
-                                      amount: formatAmount(
-                                          alert.min,
-                                          currencyCode,
-                                          {
-                                              fractionDigits: 0,
-                                          },
-                                      ),
-                                      day: dayOf(alert.minDate),
-                                      month,
-                                  },
-                              )
-                            : __('You will drop to :amount in :month', {
-                                  amount: formatAmount(
-                                      alert.min,
-                                      currencyCode,
-                                      {
-                                          fractionDigits: 0,
-                                      },
-                                  ),
-                                  month,
-                              })}
+                        {strongAlertTitle(forecast, locale, format)}
                     </AlertTitle>
                     <AlertDescription>
                         {causes.length > 0
@@ -143,7 +163,8 @@ function StrongAlert({ forecast, onShowMonth, compact }: ForecastAlertsProps) {
                               )
                             : __(
                                   'What you know you will pay and what you usually spend do not fit in the balance that month.',
-                              )}
+                              )}{' '}
+                        {lowest}
                     </AlertDescription>
                 </div>
             </div>
@@ -157,7 +178,7 @@ function StrongAlert({ forecast, onShowMonth, compact }: ForecastAlertsProps) {
                 <div className="flex flex-wrap gap-2">
                     <Button
                         variant="outline"
-                        className="border-destructive/30 bg-background text-destructive hover:text-destructive"
+                        className={WARNING_OUTLINE}
                         onClick={() => onShowMonth(alert.month as string)}
                     >
                         {__('See :month in the plan', { month })}
@@ -201,7 +222,10 @@ function CompactAction({
     return (
         <Button
             variant="outline"
-            className="h-auto min-h-11 w-full border-destructive/30 bg-background whitespace-normal text-destructive hover:text-destructive"
+            className={cn(
+                WARNING_OUTLINE,
+                'h-auto min-h-11 w-full whitespace-normal',
+            )}
             onClick={onShowMonth}
         >
             {label}
@@ -230,8 +254,7 @@ function PlanTransferButton({
 
     return (
         <Button
-            variant="destructive"
-            className={className}
+            className={cn(WARNING_SOLID, className)}
             onClick={() =>
                 editor.open(suggestedTransfer(transfer, forecast.account.id))
             }
@@ -250,7 +273,9 @@ function PlanTransferButton({
 function SoftAlert({ forecast }: { forecast: ForecastData }) {
     const locale = useLocale();
     const months = listOf(
-        forecast.alert.softMonths.map((month) => monthLongName(month, locale)),
+        forecast.alert.softMonths.map((month) =>
+            alertMonthName(month, forecast.today, locale),
+        ),
         locale,
     );
 

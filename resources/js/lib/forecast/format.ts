@@ -27,6 +27,40 @@ export function monthWithYear(month: string, locale: string): string {
     return formatDate(`${month}-01`, 'MMMM yyyy', locale);
 }
 
+/**
+ * A month as a warning names it: "September", or "September 2027" when it
+ * is not in the year of `today`, so a date a year ahead never reads as this
+ * year's.
+ */
+export function alertMonthName(
+    month: string,
+    today: string,
+    locale: string,
+): string {
+    return month.slice(0, 4) === today.slice(0, 4)
+        ? monthLongName(month, locale)
+        : monthWithYear(month, locale);
+}
+
+/**
+ * A `YYYY-MM-DD` day as a warning names it: "Sep 15", or "Sep 15, 2027"
+ * when it is not in the year of `today`.
+ */
+export function alertDayName(
+    date: string,
+    today: string,
+    locale: string,
+): string {
+    const [year, month, day] = date.split('-').map(Number);
+
+    return new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
+        timeZone: 'UTC',
+    }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
 /** The day of a `YYYY-MM-DD` date, as a number. */
 export function dayOf(date: string): number {
     return Number(date.slice(8, 10));
@@ -60,7 +94,7 @@ function sourceLabel(source: ForecastLineSource): string {
         case 'suggested':
             return __('Suggested');
         case 'estimate':
-            return __('Median of 3 months');
+            return __('Based on your last 3 months');
     }
 }
 

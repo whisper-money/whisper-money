@@ -79,7 +79,7 @@ export function ForecastEditorProvider({
     const [target, setTarget] = useState<ForecastEditTarget | null>(null);
     const [sequence, setSequence] = useState(0);
     const forecast =
-        page.scope === 'all'
+        page.scope !== 'account'
             ? accountSheetForecast(
                   page,
                   target === null ? null : targetAccountId(target),

@@ -1,13 +1,16 @@
 import { index as forecastIndex } from '@/actions/App/Http/Controllers/ForecastController';
-import { FreePlanBanner } from '@/components/forecast/forecast-alerts';
+import {
+    FreePlanBanner,
+    WARNING_OUTLINE,
+    WARNING_SOLID,
+} from '@/components/forecast/forecast-alerts';
 import { useForecastEditor } from '@/components/forecast/forecast-editor';
 import { suggestedTransfer } from '@/components/forecast/forecast-plan-table';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
-import { listOf, monthLongName } from '@/lib/forecast/format';
-import { cn } from '@/lib/utils';
+import { alertMonthName, listOf } from '@/lib/forecast/format';
 import { type ForecastAllData } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
 import { Link } from '@inertiajs/react';
@@ -18,8 +21,9 @@ import {
 } from 'lucide-react';
 
 /**
- * An account runs short: amber when another one can lend it the money
- * ("the money is not where you need it"), red when none can.
+ * An account runs short, in amber: "the money is not where you need it" when
+ * another one can lend it the money, else that together they do not cover
+ * the month.
  */
 function AccountShortAlert({ forecast }: { forecast: ForecastAllData }) {
     const locale = useLocale();
@@ -44,17 +48,14 @@ function AccountShortAlert({ forecast }: { forecast: ForecastAllData }) {
         amount: formatAmount(alert.min, account.currencyCode, {
             fractionDigits: 0,
         }),
-        month: monthLongName(alert.month, locale),
+        month: alertMonthName(alert.month, forecast.today, locale),
         lender: lender?.name ?? '',
     };
 
     return (
         <Alert
-            variant={split ? 'warning' : 'destructive'}
-            className={cn(
-                'flex flex-wrap items-center justify-between gap-4 px-4 py-4',
-                !split && 'border-destructive/30 bg-destructive/5',
-            )}
+            variant="warning"
+            className="flex flex-wrap items-center justify-between gap-4 px-4 py-4"
             data-test={`forecast-all-alert-${alert.level}`}
         >
             <div className="flex items-start gap-3">
@@ -89,16 +90,7 @@ function AccountShortAlert({ forecast }: { forecast: ForecastAllData }) {
                 </div>
             </div>
             <div className="flex flex-wrap gap-2">
-                <Button
-                    asChild
-                    variant="outline"
-                    className={cn(
-                        'bg-background',
-                        split
-                            ? 'border-warning/30 text-warning hover:text-warning'
-                            : 'border-destructive/30 text-destructive hover:text-destructive',
-                    )}
-                >
+                <Button asChild variant="outline" className={WARNING_OUTLINE}>
                     <Link
                         href={forecastIndex({
                             query: {
@@ -113,7 +105,7 @@ function AccountShortAlert({ forecast }: { forecast: ForecastAllData }) {
                 </Button>
                 {split && transfer !== null && editor !== null && (
                     <Button
-                        className="bg-warning text-warning-foreground hover:bg-warning/90"
+                        className={WARNING_SOLID}
                         onClick={() =>
                             editor.open(suggestedTransfer(transfer, account.id))
                         }
@@ -130,7 +122,9 @@ function AccountShortAlert({ forecast }: { forecast: ForecastAllData }) {
 function SoftAlert({ forecast }: { forecast: ForecastAllData }) {
     const locale = useLocale();
     const months = listOf(
-        forecast.alert.softMonths.map((month) => monthLongName(month, locale)),
+        forecast.alert.softMonths.map((month) =>
+            alertMonthName(month, forecast.today, locale),
+        ),
         locale,
     );
 

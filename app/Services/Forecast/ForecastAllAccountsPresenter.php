@@ -278,12 +278,33 @@ class ForecastAllAccountsPresenter
     {
         $plan = $this->rows->buildAll($context->user, $context->plan, $months);
         $withTotals = fn (array $group): array => [...$group, ...$this->groupTotals($context, $currencies, $group)];
+        $shown = fn (array $groups): array => array_map($withTotals, $this->ofIncludedAccounts($context, $groups));
 
         return [
-            'income' => array_map($withTotals, $plan['income']),
-            'expenses' => array_map($withTotals, $plan['expenses']),
+            'income' => $shown($plan['income']),
+            'expenses' => $shown($plan['expenses']),
             'transfers' => $plan['transfers'],
         ];
+    }
+
+    /**
+     * The groups with only the lines and estimates of the accounts the view
+     * counts: the "My accounts" view leaves the projection-only ones out.
+     *
+     * @param  list<array<string, mixed>>  $groups
+     * @return list<array<string, mixed>>
+     */
+    private function ofIncludedAccounts(ForecastContext $context, array $groups): array
+    {
+        $included = array_flip($context->included->modelKeys());
+        $counted = fn (array $row): bool => isset($included[$row['accountId']]);
+        $narrowed = array_map(fn (array $group): array => [
+            ...$group,
+            'items' => array_values(array_filter($group['items'], $counted)),
+            'estimates' => array_values(array_filter($group['estimates'], $counted)),
+        ], $groups);
+
+        return array_values(array_filter($narrowed, fn (array $group): bool => $group['items'] !== [] || $group['estimates'] !== []));
     }
 
     /**

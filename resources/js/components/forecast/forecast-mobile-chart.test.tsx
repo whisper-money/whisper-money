@@ -16,6 +16,7 @@ vi.mock('@/hooks/use-format-amount', () => ({
     useFormatAmount: () => ({
         formatAmount: (amount: number, currency: string) =>
             `${currency} ${amount / 100}`,
+        formatCompactAmount: (amount: number) => `${amount / 100000}k`,
     }),
 }));
 
@@ -73,6 +74,14 @@ const tooltip = () =>
 
 describe('ForecastMobileChart', () => {
     beforeEach(() => onSelectMonth.mockClear());
+
+    it('labels its axis with a few round values from zero', () => {
+        renderChart();
+
+        expect(
+            document.querySelector('[data-test="forecast-mobile-axis"]'),
+        ).toHaveTextContent('0k5k10k');
+    });
 
     it('picks a tapped month and shows its tooltip over the bar', () => {
         renderChart();

@@ -7,8 +7,8 @@ use App\Services\Forecast\ForecastPresenter;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * The forecast page's query: which account (by default the one with a
- * problem, else the main checking account; `all` for every account
+ * The forecast page's query: which account (by default `mine`, every
+ * account but the projection-only ones together; `all` for every account
  * together) and how many months ahead. The
  * page is a link people keep, so a stale value falls back rather than bounce:
  * a horizon it does not offer reads as the default, and an account it does
@@ -42,7 +42,7 @@ class ShowForecastRequest extends FormRequest
     }
 
     /**
-     * The account asked for: an id, ForecastPresenter::ALL_ACCOUNTS, or null.
+     * The account asked for: an id, ForecastPresenter::ALL_ACCOUNTS or MY_ACCOUNTS, or null.
      */
     public function account(): ?string
     {
@@ -58,7 +58,7 @@ class ShowForecastRequest extends FormRequest
     {
         $account = $this->account();
 
-        return $account === ForecastPresenter::ALL_ACCOUNTS ? null : $account;
+        return in_array($account, [ForecastPresenter::ALL_ACCOUNTS, ForecastPresenter::MY_ACCOUNTS], true) ? null : $account;
     }
 
     public function horizon(): int

@@ -1,7 +1,10 @@
 import { index as accountsList } from '@/actions/App/Http/Controllers/AccountController';
 import { index as forecastIndex } from '@/actions/App/Http/Controllers/ForecastController';
 import { ForecastAccountChoices } from '@/components/forecast/forecast-account-choices';
-import { ForecastAccountTabs } from '@/components/forecast/forecast-account-tabs';
+import {
+    ForecastAccountTabs,
+    ProjectionOnlyNote,
+} from '@/components/forecast/forecast-account-tabs';
 import { ForecastAlerts } from '@/components/forecast/forecast-alerts';
 import { ForecastAllAlerts } from '@/components/forecast/forecast-all-alerts';
 import { ForecastAllPlanTable } from '@/components/forecast/forecast-all-plan-table';
@@ -46,6 +49,7 @@ import {
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
 import { Head, Link, usePage } from '@inertiajs/react';
+import { PlusIcon, SparklesIcon, XIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 /** The month picked by default: the one with the problem, else the next one. */
@@ -61,136 +65,106 @@ function defaultMonth(forecast: ForecastData | ForecastAllData): string | null {
     );
 }
 
-/** The header's "Add to the forecast", which opens the add sheet once there is an account. */
-function AddButton() {
+/** The chart's "Simulate an expense", which opens the add sheet once there is an account. */
+function SimulateButton() {
     const editor = useForecastEditor();
 
     return (
         <Button
+            variant="outline"
             disabled={editor === null}
             onClick={() => editor?.open({ kind: 'add' })}
             data-test="forecast-add"
         >
-            {__('Add to the forecast')}
+            <PlusIcon />
+            {__('Simulate an expense')}
         </Button>
     );
 }
 
 /**
- * Where skipping the review is remembered, per user, so the review that opens
- * on its own the first time does not open again on every visit.
+ * Where dismissing the review's invitation is remembered, per user, so the
+ * card does not come back on every visit.
  */
-function skippedKey(userId: string | undefined): string {
+function dismissedKey(userId: string | undefined): string {
     return `forecast-review-skipped:${userId ?? 'guest'}`;
 }
 
-function reviewWasSkipped(userId: string | undefined): boolean {
+function invitationWasDismissed(userId: string | undefined): boolean {
     try {
-        return window.localStorage.getItem(skippedKey(userId)) === '1';
+        return window.localStorage.getItem(dismissedKey(userId)) === '1';
     } catch {
         return false;
     }
 }
 
-function rememberReviewSkipped(userId: string | undefined): void {
+function rememberInvitationDismissed(userId: string | undefined): void {
     try {
-        window.localStorage.setItem(skippedKey(userId), '1');
+        window.localStorage.setItem(dismissedKey(userId), '1');
     } catch {
-        // Private mode: the review may open again next time, which is fine.
+        // Private mode: the card may show again next time, which is fine.
     }
 }
 
-function forgetReviewSkipped(userId: string | undefined): void {
+function forgetInvitationDismissed(userId: string | undefined): void {
     try {
-        window.localStorage.removeItem(skippedKey(userId));
+        window.localStorage.removeItem(dismissedKey(userId));
     } catch {
         // Private mode: nothing was remembered.
     }
 }
 
 /**
- * The page's review: it opens on its own the first time the user comes with
- * no line at all and has not answered it in this space, and on demand from
- * the plan's link, the empty state or the "yearly payments" shortcut.
- * Closing it without saving, while it is still unanswered, counts as
- * skipping it. Starting the forecast over forgets that it was skipped and
- * opens it again, as the first time.
+ * The page's review. It never opens on its own: while the user has no line
+ * and has not answered it in this space, a card invites them to it until
+ * they dismiss it. It opens from that card, the plan's link or the "yearly
+ * payments" shortcut. Starting the forecast over forgets the dismissal and
+ * opens the review, since the user asked to start again.
  *
  * `prompt` is the page's prompt as the rest of the page reads it: a review
  * answered counts as having lines, since its first step may add none.
  */
-function useReview(reviewPrompt: ForecastReviewPrompt, canReview: boolean) {
+function useReview(reviewPrompt: ForecastReviewPrompt) {
     const userId = usePage<{ auth?: { user?: { id?: string } } }>().props.auth
         ?.user?.id;
     const [open, setOpen] = useState(false);
     const [step, setStep] = useState<ForecastReviewStep>(1);
-    const checkedArrival = useRef(false);
+    const [dismissed, setDismissed] = useState(true);
     const settled = reviewPrompt.hasLines || reviewPrompt.reviewed;
 
     useEffect(() => {
-        if (checkedArrival.current) {
-            return;
-        }
-
-        checkedArrival.current = true;
-
-        if (canReview && !settled && !reviewWasSkipped(userId)) {
-            setOpen(true);
-        }
-    }, [canReview, settled, userId]);
+        setDismissed(invitationWasDismissed(userId));
+    }, [userId]);
 
     return {
         open,
         step,
         prompt: { ...reviewPrompt, hasLines: settled },
+        invitation: {
+            show: !settled && !dismissed,
+            onDismiss: () => {
+                rememberInvitationDismissed(userId);
+                setDismissed(true);
+            },
+        },
         openAt: (at: ForecastReviewStep) => {
             setStep(at);
             setOpen(true);
         },
-        onOpenChange: (next: boolean) => {
-            if (!next && !settled) {
-                rememberReviewSkipped(userId);
-            }
-
-            setOpen(next);
-        },
+        onOpenChange: setOpen,
         onSaved: () => setOpen(false),
         onStartedOver: () => {
-            forgetReviewSkipped(userId);
+            forgetInvitationDismissed(userId);
+            setDismissed(false);
             setStep(1);
             setOpen(true);
         },
     };
 }
 
-/** The page of a user with no line yet: everything is estimated. */
-function NoLinesYet({ onReview }: { onReview: () => void }) {
-    return (
-        <Card data-test="forecast-no-lines">
-            <CardContent>
-                <EmptyState size="inline">
-                    <EmptyStateTitle>
-                        {__('Your forecast is only an estimate for now')}
-                    </EmptyStateTitle>
-                    <EmptyStateDescription>
-                        {__(
-                            'Check how we have estimated each category from your last months and add your yearly payments, so the forecast does not miss what you already know.',
-                        )}
-                    </EmptyStateDescription>
-                    <Button
-                        onClick={onReview}
-                        data-test="forecast-start-review"
-                    >
-                        {__('Review your forecast')}
-                    </Button>
-                </EmptyState>
-            </CardContent>
-        </Card>
-    );
-}
-
 interface ReviewProps {
     reviewPrompt: ForecastReviewPrompt;
+    invitation: { show: boolean; onDismiss: () => void };
     newSuggestionCount: number | undefined;
     onOpenReview: (step: ForecastReviewStep) => void;
 }
@@ -200,7 +174,7 @@ function ReviewLink({
     reviewPrompt,
     newSuggestionCount,
     onOpenReview,
-}: ReviewProps) {
+}: Omit<ReviewProps, 'invitation'>) {
     if (!newSuggestionCount || !reviewPrompt.hasLines) {
         return null;
     }
@@ -221,20 +195,91 @@ function ReviewLink({
     );
 }
 
-/** The page of a user with no line yet, which leads to the review. */
-function NoLinesPrompt({ reviewPrompt, onOpenReview }: ReviewProps) {
-    if (reviewPrompt.hasLines) {
+/**
+ * The invitation to the review of a user with no line yet: everything is
+ * estimated, and two minutes make it closer. On a phone, one line.
+ */
+function ReviewInvitation({
+    invitation,
+    onOpenReview,
+    compact = false,
+}: Pick<ReviewProps, 'invitation' | 'onOpenReview'> & { compact?: boolean }) {
+    if (!invitation.show) {
         return null;
     }
 
-    return <NoLinesYet onReview={() => onOpenReview(1)} />;
+    const dismiss = (
+        <Button
+            variant="ghost"
+            size="icon"
+            className="size-8 shrink-0 text-muted-foreground"
+            onClick={invitation.onDismiss}
+            aria-label={__('Dismiss')}
+            data-test="forecast-review-dismiss"
+        >
+            <XIcon />
+        </Button>
+    );
+
+    if (compact) {
+        return (
+            <Card size="sm" className="py-2" data-test="forecast-no-lines">
+                <CardContent className="flex items-center gap-2.5 px-3">
+                    <SparklesIcon className="size-4 shrink-0 text-muted-foreground" />
+                    <p className="min-w-0 flex-1 text-[13px]">
+                        {__('Estimated from your last 3 months.')}{' '}
+                        <button
+                            type="button"
+                            className="font-medium underline underline-offset-4"
+                            onClick={() => onOpenReview(1)}
+                            data-test="forecast-start-review"
+                        >
+                            {__('Review in 2 min')}
+                        </button>
+                    </p>
+                    {dismiss}
+                </CardContent>
+            </Card>
+        );
+    }
+
+    return (
+        <Card className="py-4" data-test="forecast-no-lines">
+            <CardContent className="flex flex-wrap items-center gap-3 px-4">
+                <SparklesIcon className="size-[18px] shrink-0 text-muted-foreground" />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-sm font-semibold">
+                        {__(
+                            'Your forecast is an estimate from your last 3 months',
+                        )}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                        {__(
+                            'Two minutes reviewing your categories and yearly payments makes it much closer to what will happen.',
+                        )}
+                    </span>
+                </div>
+                <div className="flex items-center gap-1">
+                    <Button
+                        variant="outline"
+                        onClick={() => onOpenReview(1)}
+                        data-test="forecast-start-review"
+                    >
+                        {__('Review in 2 minutes')}
+                    </Button>
+                    {dismiss}
+                </div>
+            </CardContent>
+        </Card>
+    );
 }
 
 function ForecastContent({
     forecast,
     ...review
 }: ReviewProps & { forecast: ForecastData }) {
-    const { reviewPrompt, newSuggestionCount, onOpenReview } = review;
+    const { reviewPrompt, newSuggestionCount, onOpenReview, invitation } =
+        review;
     const [selectedMonth, setSelectedMonth] = useState(() =>
         defaultMonth(forecast),
     );
@@ -242,7 +287,10 @@ function ForecastContent({
 
     return (
         <>
-            <NoLinesPrompt {...review} />
+            <ReviewInvitation
+                invitation={invitation}
+                onOpenReview={onOpenReview}
+            />
             <ForecastAccountTabs
                 accounts={forecast.accounts}
                 selectedId={forecast.account.id}
@@ -263,6 +311,7 @@ function ForecastContent({
                 forecast={forecast}
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
+                action={<SimulateButton />}
             />
             <div ref={planRef}>
                 <ForecastPlanTable
@@ -302,7 +351,7 @@ function MobileForecastContent({
 
     return (
         <>
-            <NoLinesPrompt {...review} />
+            <ReviewInvitation {...review} compact />
             <ForecastMobileView
                 forecast={forecast}
                 selectedMonth={selectedMonth}
@@ -327,18 +376,27 @@ function ForecastAllContent({
 
     return (
         <>
-            <NoLinesPrompt {...review} />
-            <ForecastAccountTabs
-                accounts={forecast.accounts}
-                selectedId={null}
-                horizon={forecast.horizon}
-            />
+            <ReviewInvitation {...review} />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <ForecastAccountTabs
+                    accounts={forecast.accounts}
+                    selectedId={forecast.scope}
+                    horizon={forecast.horizon}
+                />
+                {forecast.scope === 'mine' && (
+                    <ProjectionOnlyNote
+                        accounts={forecast.accounts}
+                        className="min-w-0 flex-1"
+                    />
+                )}
+            </div>
             <ForecastAllAlerts forecast={forecast} />
             <ForecastAllKpis forecast={forecast} />
             <ForecastChart
                 forecast={forecast}
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
+                action={<SimulateButton />}
             />
             <ForecastAllPlanTable
                 forecast={forecast}
@@ -391,7 +449,7 @@ export default function ForecastPage({
     newSuggestionCount,
     review,
 }: ForecastPageProps) {
-    const reviewState = useReview(reviewPrompt, !isEmpty(forecast));
+    const reviewState = useReview(reviewPrompt);
     const isMobile = useIsMobile();
     const breadcrumbs: BreadcrumbItem[] = [
         { title: __('Forecast'), href: forecastIndex().url },
@@ -436,12 +494,11 @@ export default function ForecastPage({
                                     <ForecastHorizonPicker
                                         horizon={forecast.horizon}
                                         accountId={
-                                            forecast.scope === 'all'
-                                                ? 'all'
-                                                : (forecast.account?.id ?? null)
+                                            forecast.scope === 'account'
+                                                ? (forecast.account?.id ?? null)
+                                                : forecast.scope
                                         }
                                     />
-                                    <AddButton />
                                     {!isEmpty(forecast) && (
                                         <ForecastStartOverMenu
                                             onStartedOver={
@@ -485,17 +542,19 @@ export default function ForecastPage({
                         </Card>
                     ) : isMobile ? (
                         <MobileForecastContent
-                            key={`${forecast.scope === 'all' ? 'all' : forecast.account.id}:${forecast.horizon}`}
+                            key={`${forecast.scope === 'account' ? forecast.account.id : forecast.scope}:${forecast.horizon}`}
                             forecast={forecast}
                             reviewPrompt={reviewState.prompt}
+                            invitation={reviewState.invitation}
                             newSuggestionCount={newSuggestionCount}
                             onOpenReview={reviewState.openAt}
                         />
-                    ) : forecast.scope === 'all' ? (
+                    ) : forecast.scope !== 'account' ? (
                         <ForecastAllContent
-                            key={`all:${forecast.horizon}`}
+                            key={`${forecast.scope}:${forecast.horizon}`}
                             forecast={forecast}
                             reviewPrompt={reviewState.prompt}
+                            invitation={reviewState.invitation}
                             newSuggestionCount={newSuggestionCount}
                             onOpenReview={reviewState.openAt}
                         />
@@ -504,6 +563,7 @@ export default function ForecastPage({
                             key={`${forecast.account.id}:${forecast.horizon}`}
                             forecast={forecast}
                             reviewPrompt={reviewState.prompt}
+                            invitation={reviewState.invitation}
                             newSuggestionCount={newSuggestionCount}
                             onOpenReview={reviewState.openAt}
                         />
@@ -517,7 +577,7 @@ export default function ForecastPage({
                             review={review}
                             initialStep={reviewState.step}
                             defaultAccountId={
-                                forecast.scope === 'all'
+                                forecast.scope !== 'account'
                                     ? (forecast.alert.accountId ??
                                       forecast.accounts[0].id)
                                     : forecast.account.id
