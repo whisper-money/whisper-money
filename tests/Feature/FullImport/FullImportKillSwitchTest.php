@@ -17,7 +17,7 @@ it('closes the import to an in-window user when the switch is off, with the same
         ->and($user->canSeeFullImportSettings())->toBeFalse()
         ->and($user->fullImportWindowEndsAt())->toBeNull();
 
-    $this->actingAs($user)->get(route('accounts.index'))
+    $this->actingAs($user)->get(route('account.edit'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('features.fullImport', false)
             ->where('features.fullImportSettings', false));

@@ -47,7 +47,9 @@ Route::middleware('auth')->group(function () {
         ->middleware(['throttle:6,1', 'block-shared'])
         ->name('user-password.update');
 
-    Route::get('settings/accounts', [AccountController::class, 'index'])->name('accounts.index');
+    // The old "Manage accounts" screen: everything it did now lives on the
+    // accounts page, so old links and docs land there.
+    Route::permanentRedirect('settings/accounts', '/accounts');
     Route::post('settings/accounts', [AccountController::class, 'store'])->name('accounts.store');
     Route::patch('settings/accounts/{account}', [AccountController::class, 'update'])->name('accounts.update');
     Route::delete('settings/accounts/{account}', [AccountController::class, 'destroy'])->name('accounts.destroy');

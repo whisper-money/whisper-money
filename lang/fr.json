@@ -2411,7 +2411,7 @@
     "From :account": "Depuis :account",
     "1 account looks inactive — archive it after import": "1 compte semble inactif : archivez-le après l'import",
     ":count accounts look inactive — archive them after import": ":count comptes semblent inactifs : archivez-les après l'import",
-    "An account looks inactive when it ends at a zero balance or has had no transactions for over a year. Archived accounts keep their history, and you can bring them back any time from Organize > Manage accounts.": "Un compte semble inactif lorsqu'il se termine avec un solde nul ou n'a eu aucune transaction depuis plus d'un an. Les comptes archivés conservent leur historique, et vous pouvez les rétablir à tout moment depuis Organiser > Gérer les comptes.",
+    "An account looks inactive when it ends at a zero balance or has had no transactions for over a year. Archived accounts keep their history, and you can bring them back any time from the bottom of the Accounts page.": "Un compte semble inactif lorsqu'il se termine avec un solde nul ou n'a eu aucune transaction depuis plus d'un an. Les comptes archivés conservent leur historique, et vous pouvez les rétablir à tout moment depuis le bas de la page Comptes.",
     "Archive after import": "Archiver après l'import",
     "Allocated": "Affecté",
     "Income minus what was allocated": "Revenus moins ce qui a été affecté",
@@ -3406,10 +3406,9 @@
     "Failed to apply rules. Please try again.": "Impossible d'appliquer les règles. Veuillez réessayer.",
     "Lower numbers run first. When several rules match a new transaction, only the first one is applied.": "Les numéros les plus bas s'exécutent en premier. Si plusieurs règles correspondent à une nouvelle transaction, seule la première est appliquée.",
     "Checked transactions that already have a category will be moved to :category.": "Les transactions cochées qui ont déjà une catégorie seront déplacées vers :category.",
-    "Manage accounts": "Gérer les comptes",
     "AI enabled. You can change this anytime in Settings > Plan and billing.": "IA activée. Vous pouvez modifier ce choix à tout moment dans Configuration > Forfait et facturation.",
     "AI not enabled. You can turn it on anytime in Settings > Plan and billing.": "IA non activée. Vous pouvez l'activer à tout moment dans Configuration > Forfait et facturation.",
-    "You can bring it back any time from Organize > Manage accounts.": "Vous pouvez le rétablir à tout moment depuis Organiser > Gérer les comptes.",
+    "You can bring it back any time from the archived accounts at the bottom of the Accounts page.": "Vous pouvez le rétablir à tout moment depuis les comptes archivés, en bas de la page Comptes.",
     "Once a month of transactions is in, set one from Budgets in a couple of taps.": "Une fois qu'un mois de transactions est là, fixez-en un depuis Budgets en quelques gestes.",
     "Import a CSV or Excel from my bank": "Importer un CSV ou un Excel de ma banque",
     "Transactions and balance, straight from the export your bank gives you.": "Transactions et solde, directement depuis l’export que vous donne votre banque.",
@@ -3525,5 +3524,6 @@
     "We’ll say whether you’re on track after your first month. Until then nothing is late.": "Nous vous dirons si vous êtes dans les temps après votre premier mois. D'ici là, rien n'est en retard.",
     "Your plan to reach :amount, and what you have saved": "Votre plan pour atteindre :amount, et ce que vous avez épargné",
     "about :amount a month": "environ :amount par mois",
-    "Categories, labels & rules": "Catégories, balises et règles"
+    "Categories, labels & rules": "Catégories, balises et règles",
+    "Archived accounts (:count)": "Comptes archivés (:count)"
 }

@@ -272,21 +272,53 @@ test('the accounts page leaves out archived accounts', function () {
             ->where('accounts.0.id', $visible->id));
 });
 
-test('the settings list keeps archived accounts so they can be brought back', function () {
-    $live = Account::factory()->create(['user_id' => $this->user->id, 'name' => 'Zzz live']);
-    $archived = Account::factory()->create([
+test('the accounts page lists archived accounts apart so they can be brought back', function () {
+    $live = Account::factory()->create(['user_id' => $this->user->id]);
+    $older = Account::factory()->create([
         'user_id' => $this->user->id,
-        'name' => 'Aaa archived',
+        'name' => 'Older',
+        'archived_at' => now()->subMonth(),
+    ]);
+    $newer = Account::factory()->create([
+        'user_id' => $this->user->id,
+        'name' => 'Newer',
+        'archived_at' => now(),
+    ]);
+    Account::factory()->create([
+        'user_id' => User::factory()->create()->id,
         'archived_at' => now(),
     ]);
 
-    $this->get(route('accounts.index'))
+    $this->get(route('accounts.list'))
         ->assertInertia(fn ($page) => $page
-            ->has('accounts', 2)
-            // Archived accounts sort below the live ones despite the name order.
+            ->has('accounts', 1)
             ->where('accounts.0.id', $live->id)
-            ->where('accounts.1.id', $archived->id)
-            ->where('accounts.1.archived_at', fn ($value) => $value !== null));
+            // Most recently archived first, and only what the list needs.
+            ->has('archivedAccounts', 2)
+            ->where('archivedAccounts.0.id', $newer->id)
+            ->where('archivedAccounts.1.id', $older->id)
+            ->has('archivedAccounts.0', fn ($account) => $account
+                ->hasAll(['id', 'name', 'type', 'currency_code', 'archived_at', 'bank'])
+                ->etc())
+            ->missing('archivedAccounts.0.linked_loan_account_id')
+            ->missing('archivedAccounts.0.balance'));
+});
+
+test('unarchiving from the accounts page moves the account back to the list', function () {
+    $account = Account::factory()->create([
+        'user_id' => $this->user->id,
+        'archived_at' => now(),
+    ]);
+
+    $this->from(route('accounts.list'))
+        ->patch(route('accounts.archived', $account), ['archived' => false])
+        ->assertRedirect(route('accounts.list'));
+
+    $this->get(route('accounts.list'))
+        ->assertInertia(fn ($page) => $page
+            ->has('accounts', 1)
+            ->where('accounts.0.id', $account->id)
+            ->has('archivedAccounts', 0));
 });
 
 test('accounts index only shows user accounts', function () {

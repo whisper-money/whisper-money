@@ -155,11 +155,9 @@ it('disconnects a bank and keeps its accounts as manual ones', function () {
         ->and($account->banking_connection_id)->toBeNull()
         ->and($account->external_account_id)->toBeNull();
 
-    // The account survives as a manual one: still listed, no longer flagged as
-    // fed by a bank.
-    $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded'])
+    // The account survives as a manual one, still on the accounts page.
+    $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded'])
         ->assertSee('Sabadell Main')
-        ->assertNotPresent('[aria-label="Connected account"]')
         ->assertNoJavascriptErrors();
 });
 

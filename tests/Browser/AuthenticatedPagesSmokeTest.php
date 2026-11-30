@@ -199,7 +199,6 @@ dataset('authenticated pages (smoke)', [
     'notifications' => ['/notifications', 'Everything that happened in your account'],
     'profile settings' => ['/settings/profile', 'Profile information'],
     'account settings' => ['/settings/account', 'Profile information'],
-    'bank account settings' => ['/settings/accounts', 'Manage accounts'],
     'appearance settings' => ['/settings/appearance', 'Appearance settings'],
     'automation rule settings' => ['/settings/automation-rules', 'Categories, labels & rules'],
     'billing settings' => ['/settings/billing', 'Your Standard plan'],

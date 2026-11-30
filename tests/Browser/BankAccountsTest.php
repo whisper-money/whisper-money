@@ -12,7 +12,7 @@ use function Pest\Laravel\actingAs;
 
 function createManualAccountTypeViaUi($page, string $displayName, string $bankName, string $type, string $currency = 'EUR', ?string $balance = null): void
 {
-    $page->assertSee('Manage accounts')
+    $page->assertSee('View and manage your bank accounts')
         ->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')
@@ -47,13 +47,11 @@ it('shows existing accounts in list', function () {
 
     actingAs($user);
 
-    $page = visit('/settings/accounts');
-    $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
+    $page = visit('/accounts');
+    $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->assertSee('Manage accounts')
-        ->waitForText('Test Bank')
-        ->assertSee('Checking')
-        ->assertSee('USD')
+    $page->assertSee('View and manage your bank accounts')
+        ->waitForText('My Checking')
         ->assertNoJavascriptErrors();
 });
 
@@ -87,9 +85,9 @@ it('can create a new bank account', function () {
 
     actingAs($user);
 
-    $page = visit('/settings/accounts');
+    $page = visit('/accounts');
 
-    $page->assertSee('Manage accounts')
+    $page->assertSee('View and manage your bank accounts')
         ->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')
@@ -118,9 +116,9 @@ it('can create a manual account without a bank', function () {
 
     actingAs($user);
 
-    $page = visit('/settings/accounts');
+    $page = visit('/accounts');
 
-    $page->assertSee('Manage accounts')
+    $page->assertSee('View and manage your bank accounts')
         ->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')
@@ -134,7 +132,7 @@ it('can create a manual account without a bank', function () {
         ->assertDontSee('Create a bank account, loan, or property to track it manually.')
         ->assertNoJavascriptErrors();
 
-    $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
+    $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
 
     $page->assertSee('Cash')
         ->assertNoJavascriptErrors();
@@ -154,9 +152,9 @@ it('can create a loan account with balance and loan details', function () {
 
     actingAs($user);
 
-    $page = visit('/settings/accounts');
+    $page = visit('/accounts');
 
-    $page->assertSee('Manage accounts')
+    $page->assertSee('View and manage your bank accounts')
         ->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')
@@ -200,7 +198,7 @@ it('can create the remaining manual account types', function (string $typeLabel,
 
     actingAs($user);
 
-    $page = visit('/settings/accounts');
+    $page = visit('/accounts');
 
     createManualAccountTypeViaUi(
         $page,
@@ -246,9 +244,9 @@ it('can create a real estate account linked to an existing loan', function () {
 
     actingAs($user);
 
-    $page = visit('/settings/accounts');
+    $page = visit('/accounts');
 
-    $page->assertSee('Manage accounts')
+    $page->assertSee('View and manage your bank accounts')
         ->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')
@@ -298,63 +296,35 @@ it('shows empty state when no accounts exist', function () {
 
     actingAs($user);
 
-    $page = visit('/settings/accounts');
+    $page = visit('/accounts');
 
-    $page->assertSee('Manage accounts')
+    $page->assertSee('View and manage your bank accounts')
         ->waitForText('No accounts found')
         ->assertNoJavascriptErrors();
 });
 
-it('can filter accounts by name', function () {
-    $user = User::factory()->onboarded()->create();
-    $bank = Bank::factory()->create(['name' => 'Test Bank', 'logo' => null]);
-    Account::factory()->create([
-        'user_id' => $user->id,
-        'bank_id' => $bank->id,
-        'name' => 'Checking Account',
-    ]);
-    Account::factory()->create([
-        'user_id' => $user->id,
-        'bank_id' => $bank->id,
-        'name' => 'Savings Account',
-    ]);
-
-    actingAs($user);
-
-    $page = visit('/settings/accounts');
-    $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
-
-    $page->assertSee('Manage accounts')
-        ->waitForText('Test Bank')
-        ->waitForText('Savings Account')
-        ->fill('input[placeholder="Filter accounts..."]', 'Checking')
-        ->assertSee('Checking Account')
-        ->assertDontSee('Savings Account')
-        ->assertNoJavascriptErrors();
-});
-
-it('can edit an existing account via dropdown menu', function () {
+it('can edit an existing account from its page', function () {
     $user = User::factory()->onboarded()->create();
     $bank = Bank::factory()->create(['name' => 'Edit Bank', 'logo' => null]);
 
     actingAs($user);
 
-    $page = visit('/settings/accounts');
+    $page = visit('/accounts');
 
     // Create account via UI to ensure it syncs to IndexedDB
     createAccountViaUI($page, 'Old Account Name', 'Edit Bank', 'Checking', 'USD');
 
-    $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
+    $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->assertSee('Manage accounts')
-        ->click('button[aria-label="Open menu"]')
-        ->click('Edit')
+    $page->click('Old Account Name')
+        ->click('[aria-label="More options"]')
+        ->click('[role="menuitem"]:has-text("Edit account")')
         ->assertSee('Edit Account')
         ->fill('#display_name', 'Updated Account Name')
         ->click('button[type="submit"]:has-text("Update")')
         ->assertDontSee('Edit Account');
 
-    $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
+    $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
 
     $page->assertSee('Updated Account Name')
         ->assertNoJavascriptErrors();
@@ -366,15 +336,15 @@ it('can clear the bank of an existing account via the edit dialog', function () 
 
     actingAs($user);
 
-    $page = visit('/settings/accounts');
+    $page = visit('/accounts');
 
     createAccountViaUI($page, 'Wallet', 'Clear Bank', 'Checking', 'EUR');
 
-    $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
+    $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->assertSee('Manage accounts')
-        ->click('button[aria-label="Open menu"]')
-        ->click('Edit')
+    $page->click('Wallet')
+        ->click('[aria-label="More options"]')
+        ->click('[role="menuitem"]:has-text("Edit account")')
         ->assertSee('Edit Account')
         ->click('[data-testid="bank-select"]')
         ->click('[role="option"]:has-text("No bank")')
@@ -389,29 +359,29 @@ it('can clear the bank of an existing account via the edit dialog', function () 
     ]);
 });
 
-it('can delete an account via dropdown menu', function () {
+it('can delete an account from its page', function () {
     $user = User::factory()->onboarded()->create();
     $bank = Bank::factory()->create(['name' => 'Delete Bank', 'logo' => null]);
 
     actingAs($user);
 
-    $page = visit('/settings/accounts');
+    $page = visit('/accounts');
 
     // Create account via UI to ensure it syncs to IndexedDB
     createAccountViaUI($page, 'Account To Delete', 'Delete Bank', 'Checking', 'USD');
 
-    $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
+    $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->assertSee('Manage accounts')
-        ->assertSee('Account To Delete')
-        ->click('button[aria-label="Open menu"]')
-        ->click('Delete')
+    $page->click('Account To Delete')
+        ->click('[aria-label="More options"]')
+        ->click('[role="menuitem"]:has-text("Edit account")')
+        ->click('Delete account')
         ->assertSee('Delete Account')
         ->fill('#confirm', 'DELETE')
         ->click('button[type="submit"]:has-text("Delete")')
         ->waitForText('No accounts found');
 
-    $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
+    $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
 
     $page->waitForText('No accounts found')
         ->assertDontSee('Account To Delete')
