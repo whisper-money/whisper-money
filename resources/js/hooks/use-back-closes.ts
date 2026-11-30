@@ -11,7 +11,7 @@ const stack: OverlayEntry[] = [];
 /** Pops we caused ourselves, by closing an overlay from its own UI. */
 let silentPops = 0;
 /** Overlays that opened while one of our pops was still on its way. */
-let waiting: (() => void)[] = [];
+let pendingPushes: (() => void)[] = [];
 let listening = false;
 
 /**
@@ -25,8 +25,8 @@ function onPopState(event: PopStateEvent): void {
         event.stopImmediatePropagation();
 
         if (silentPops === 0) {
-            const pushes = waiting;
-            waiting = [];
+            const pushes = pendingPushes;
+            pendingPushes = [];
             pushes.forEach((push) => push());
         }
 
@@ -36,6 +36,14 @@ function onPopState(event: PopStateEvent): void {
     const top = stack.pop();
 
     if (top === undefined) {
+        return;
+    }
+
+    if (window.location.href !== top.href) {
+        // A jump past the page (the long-press back menu, or forward): let
+        // Inertia restore that entry, which remounts the page anyway.
+        stack.length = 0;
+
         return;
     }
 
@@ -79,7 +87,7 @@ function pushOverlay(close: () => void): () => void {
     };
 
     if (silentPops > 0) {
-        waiting.push(push);
+        pendingPushes.push(push);
     } else {
         push();
     }
@@ -128,5 +136,5 @@ export function useBackCloses(open: boolean, onClose: () => void): void {
 export function resetBackClosesForTests(): void {
     stack.length = 0;
     silentPops = 0;
-    waiting = [];
+    pendingPushes = [];
 }

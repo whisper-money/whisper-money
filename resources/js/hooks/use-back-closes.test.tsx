@@ -49,6 +49,18 @@ describe('useBackCloses', () => {
         expect(pageListener).not.toHaveBeenCalled();
     });
 
+    it('lets the page handle a pop that lands on another URL', () => {
+        const { onCloseOuter } = renderOverlays({ outer: true, inner: false });
+
+        act(() => {
+            window.history.replaceState(null, '', '/elsewhere');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+        });
+
+        expect(onCloseOuter).not.toHaveBeenCalled();
+        expect(pageListener).toHaveBeenCalledOnce();
+    });
+
     it('closes the innermost overlay first', async () => {
         const { onCloseOuter, onCloseInner } = renderOverlays({
             outer: true,
