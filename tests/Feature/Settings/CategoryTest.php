@@ -457,7 +457,7 @@ test('default categories are created when user registers', function () {
     $service = new CreateDefaultCategories;
     $service->handle($user);
 
-    expect($user->categories()->count())->toBe(64);
+    expect($user->categories()->count())->toBe(65);
 
     $categoryNames = $user->categories->pluck('name')->toArray();
     expect($categoryNames)->toContain('Food', 'Transportation', 'Salary', 'Insurance');
@@ -488,6 +488,9 @@ test('default categories nest children under their configured parent', function 
     expect($categories->get('Food')->parent_id)->toBeNull();
     expect($categories->get('Groceries')->parent_id)->toBe($categories->get('Food')->id);
     expect($categories->get('Electricity')->parent_id)->toBe($categories->get('Utility services')->id);
+    expect($categories->get('Housing')->parent_id)->toBeNull();
+    expect($categories->get('Rent and maintenance')->parent_id)->toBe($categories->get('Housing')->id);
+    expect($categories->get('Mortgage')->parent_id)->toBe($categories->get('Housing')->id);
     expect($categories->get('Fuel')->parent_id)->toBe($categories->get('Transportation')->id);
     expect($categories->get('Other investments')->parent_id)->toBe($categories->get('Investments')->id);
     expect($categories->get('Salary')->parent_id)->toBeNull();
@@ -512,11 +515,11 @@ test('default categories are not created twice for the same user', function () {
     $service = new CreateDefaultCategories;
     $service->handle($user);
 
-    expect($user->categories()->count())->toBe(64);
+    expect($user->categories()->count())->toBe(65);
 
     $service->handle($user);
 
-    expect($user->categories()->count())->toBe(64);
+    expect($user->categories()->count())->toBe(65);
 });
 
 test('default categories are created without repeated category lookups', function () {
@@ -532,7 +535,7 @@ test('default categories are created without repeated category lookups', functio
 
     $service->handle($user);
 
-    expect($user->categories()->count())->toBe(64)
+    expect($user->categories()->count())->toBe(65)
         ->and($categorySelects)->toBe(1);
 });
 

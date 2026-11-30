@@ -691,9 +691,6 @@
     "Creditor": "Créancier",
     "Creditor Name": "Nom du créancier",
     "Creditor name": "Nom du créancier",
-    "Ctrl+B": "Ctrl+B",
-    "Ctrl+N": "Ctrl+N",
-    "Ctrl+R": "Ctrl+R",
     "Currency": "Devise",
     "Current Balance": "Solde actuel",
     "Current password": "Mot de passe actuel",
@@ -1225,7 +1222,7 @@
     "Reminders when no bank is connected": "Rappels lorsqu'aucune banque n'est connectée",
     "Remove all labels": "Supprimer toutes les balises",
     "Rent Payment": "Paiement du loyer",
-    "Rent and maintanence": "Location et entretien",
+    "Rent and maintenance": "Location et entretien",
     "Resend verification email": "Renvoyer l'e-mail de vérification",
     "Reset password": "Réinitialiser le mot de passe",
     "Reset/Pool": "Redémarrage/Arrière-plan",
@@ -1855,6 +1852,7 @@
     "The goal could not be archived.": "L'objectif n'a pas pu être archivé.",
     "Split Transactions": "Diviser les transactions",
     "Home": "Maison",
+    "Housing": "Logement",
     "Electronics": "Électronique",
     "Gifts": "Cadeaux",
     "Holiday in Japan": "Voyage au Japon",
@@ -3453,5 +3451,9 @@
     "Balances and net worth": "Soldes et patrimoine net",
     "Spending limits and savings goals": "Plafonds de dépenses et objectifs d'épargne",
     "Money": "Argent",
-    "Preferences": "Préférences"
+    "Preferences": "Préférences",
+    "Open the rules": "Ouvrir les règles",
+    "Skip the transaction": "Passer la transaction",
+    "Back to the previous transaction": "Revenir à la transaction précédente",
+    "Other categories": "Autres catégories"
 }

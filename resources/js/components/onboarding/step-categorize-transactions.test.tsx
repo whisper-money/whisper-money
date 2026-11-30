@@ -275,3 +275,40 @@ describe('StepCategorizeTransactions copy', () => {
         ).toBeTruthy();
     });
 });
+
+describe('StepCategorizeTransactions shortcuts', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        cleanup();
+    });
+
+    it('skips with Alt+N and leaves Ctrl+R to the browser', async () => {
+        renderStep();
+        await act(async () => {});
+
+        const first = screen.getByTestId('card').textContent;
+
+        const reload = new KeyboardEvent('keydown', {
+            key: 'r',
+            code: 'KeyR',
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+        });
+        window.dispatchEvent(reload);
+        expect(reload.defaultPrevented).toBe(false);
+
+        fireEvent.keyDown(document.body, {
+            key: 'n',
+            code: 'KeyN',
+            altKey: true,
+        });
+        await settle();
+
+        expect(screen.getByTestId('card').textContent).not.toBe(first);
+    });
+});

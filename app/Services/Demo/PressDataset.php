@@ -278,7 +278,7 @@ class PressDataset
 
             // Housing.
             ['description' => 'Hipoteca BBVA', 'amount_min' => -78500, 'amount_max' => -78500, 'category_name' => 'Mortgage', 'frequency' => 'monthly', 'account' => 'Cuenta Nómina'],
-            ['description' => 'Comunidad de propietarios', 'amount_min' => -6500, 'amount_max' => -6500, 'category_name' => 'Rent and maintanence', 'frequency' => 'monthly', 'account' => 'Cuenta Nómina'],
+            ['description' => 'Comunidad de propietarios', 'amount_min' => -6500, 'amount_max' => -6500, 'category_name' => 'Rent and maintenance', 'frequency' => 'monthly', 'account' => 'Cuenta Nómina'],
             ['description' => 'Iberdrola Clientes', 'amount_min' => -9800, 'amount_max' => -14500, 'category_name' => 'Electricity', 'frequency' => 'monthly', 'account' => 'Cuenta Nómina'],
             ['description' => 'Naturgy Iberia', 'amount_min' => -3200, 'amount_max' => -8900, 'category_name' => 'Natural gas', 'frequency' => 'monthly', 'account' => 'Cuenta Nómina'],
             ['description' => 'Canal de Isabel II', 'amount_min' => -2800, 'amount_max' => -4500, 'category_name' => 'Water', 'frequency' => 'monthly', 'account' => 'Cuenta Nómina'],

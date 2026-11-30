@@ -11,6 +11,8 @@ interface StepButtonBaseProps {
     icon?: LucideIcon;
     /** Rendered after the label, e.g. a keyboard shortcut hint. */
     trailing?: ReactNode;
+    /** The shortcut that clicks it, when `trailing` shows one. */
+    'aria-keyshortcuts'?: string;
     'data-testid'?: string;
     className?: string;
 }
@@ -64,6 +66,7 @@ export function StepButton({
     variant = 'default',
     icon: Icon,
     trailing,
+    'aria-keyshortcuts': ariaKeyShortcuts,
     'data-testid': testId,
     className = '',
 }: StepButtonProps) {
@@ -109,6 +112,7 @@ export function StepButton({
             onClick={onClick}
             disabled={disabled || loading}
             className={shared}
+            aria-keyshortcuts={ariaKeyShortcuts}
             data-testid={testId}
         >
             {content}

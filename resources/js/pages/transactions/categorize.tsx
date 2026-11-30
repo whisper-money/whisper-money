@@ -2,6 +2,7 @@ import { categorize as categorizeRoute } from '@/actions/App/Http/Controllers/Tr
 import { AutomateCategorizationDialog } from '@/components/automation-rules/automate-categorization-dialog';
 import { AutomationRulesDialog } from '@/components/automation-rules/automation-rules-dialog';
 import { PostSaveApplyRulePrompt } from '@/components/automation-rules/post-save-apply-rule-prompt';
+import { ShortcutKbd } from '@/components/shortcuts/shortcut-kbd';
 import { CategorizerCard } from '@/components/transactions/categorizer-card';
 import { CategorizerCommand } from '@/components/transactions/categorizer-command';
 import { Button } from '@/components/ui/button';
@@ -13,9 +14,9 @@ import {
     EmptyStateMedia,
     EmptyStateTitle,
 } from '@/components/ui/empty-state';
-import { Kbd } from '@/components/ui/kbd';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCategorizeTransactions } from '@/hooks/use-categorize-transactions';
+import { useShortcut, useShortcutHint } from '@/hooks/use-shortcut';
 import { useWebHaptics } from '@/hooks/use-web-haptics';
 import { type Account, type Bank } from '@/types/account';
 import { type Category } from '@/types/category';
@@ -91,24 +92,20 @@ export default function CategorizeTransactions({
         </>
     );
 
+    const canSkip = animationState === 'idle' && !!currentTransaction;
+    const canGoBack = animationState === 'idle' && currentIndex > 0;
+    const rulesHint = useShortcutHint('categorizer.rules');
+    const previousHint = useShortcutHint('categorizer.previous');
+    const skipHint = useShortcutHint('categorizer.skip');
+
+    useShortcut('categorizer.rules', () => setRulesDialogOpen(true));
+    useShortcut('categorizer.skip', handleSkip, { enabled: canSkip });
+    useShortcut('categorizer.previous', handlePrevious, {
+        enabled: canGoBack,
+    });
+
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.ctrlKey && e.key === 'r') {
-                e.preventDefault();
-                setRulesDialogOpen(true);
-            }
-            if (e.ctrlKey && e.key === 'n') {
-                e.preventDefault();
-                if (animationState === 'idle' && currentTransaction) {
-                    handleSkip();
-                }
-            }
-            if (e.ctrlKey && e.key === 'b') {
-                e.preventDefault();
-                if (animationState === 'idle' && currentIndex > 0) {
-                    handlePrevious();
-                }
-            }
             if (e.key === 'Escape' && !rulesDialogOpen && !automateDialogOpen) {
                 e.preventDefault();
                 if (backHref) {
@@ -119,17 +116,7 @@ export default function CategorizeTransactions({
 
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [
-        animationState,
-        currentTransaction,
-        handleSkip,
-        handlePrevious,
-        currentIndex,
-        rulesDialogOpen,
-        automateDialogOpen,
-        setRulesDialogOpen,
-        backHref,
-    ]);
+    }, [rulesDialogOpen, automateDialogOpen, backHref]);
 
     if (isLoading) {
         return (
@@ -261,10 +248,11 @@ export default function CategorizeTransactions({
                                 size="sm"
                                 onClick={() => setRulesDialogOpen(true)}
                                 className="gap-2 pr-2"
+                                aria-keyshortcuts={rulesHint?.ariaKeyShortcuts}
                             >
                                 <Settings2 className="h-4 w-4" />
                                 {__('Rules')}
-                                <Kbd>{__('Ctrl+R')}</Kbd>
+                                <ShortcutKbd id="categorizer.rules" />
                             </Button>
                         </div>
                         <div className="flex items-center gap-3">
@@ -272,29 +260,27 @@ export default function CategorizeTransactions({
                                 variant="ghost"
                                 size="sm"
                                 onClick={handlePrevious}
-                                disabled={
-                                    animationState !== 'idle' ||
-                                    currentIndex === 0
-                                }
+                                disabled={!canGoBack}
                                 className="gap-2 pr-2 text-muted-foreground"
+                                aria-keyshortcuts={
+                                    previousHint?.ariaKeyShortcuts
+                                }
                             >
                                 <SkipBack className="h-4 w-4" />
                                 <span className="">{__('Prev')}</span>
-                                <Kbd>{__('Ctrl+B')}</Kbd>
+                                <ShortcutKbd id="categorizer.previous" />
                             </Button>
                             <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={handleSkip}
-                                disabled={
-                                    animationState !== 'idle' ||
-                                    !currentTransaction
-                                }
+                                disabled={!canSkip}
                                 className="gap-2 pr-2 text-muted-foreground"
+                                aria-keyshortcuts={skipHint?.ariaKeyShortcuts}
                             >
                                 <SkipForward className="h-4 w-4" />
                                 <span className="">{__('Skip')}</span>
-                                <Kbd>{__('Ctrl+N')}</Kbd>
+                                <ShortcutKbd id="categorizer.skip" />
                             </Button>
                         </div>
                     </div>

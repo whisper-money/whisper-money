@@ -1,9 +1,10 @@
 import {
     expectFoodListedWithSubcategories,
+    listedOptions,
     searchableCategories,
 } from '@/lib/category-tree.fixture';
 import { type ServerTransaction } from '@/types/transaction';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { CategorizerCommand } from './categorizer-command';
@@ -28,6 +29,58 @@ describe('CategorizerCommand search', () => {
             key: 'Enter',
         });
 
+        expect(onCategorySelect).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 'food' }),
+        );
+    });
+});
+
+function renderCommand(onCategorySelect = vi.fn(), searchValue = '') {
+    return render(
+        <CategorizerCommand
+            sortedCategories={searchableCategories}
+            animationState="idle"
+            currentTransaction={{ id: 'tx-1' } as ServerTransaction}
+            searchValue={searchValue}
+            onSearchChange={vi.fn()}
+            onCategorySelect={onCategorySelect}
+            commandInputRef={createRef<HTMLInputElement>()}
+        />,
+    );
+}
+
+const searchInput = () => screen.getByPlaceholderText('Search categories...');
+
+describe('CategorizerCommand list', () => {
+    it('heads each parent with its subcategories and gathers the rest last', () => {
+        renderCommand();
+
+        expect(screen.getByText('Other categories')).toBeTruthy();
+        expect(listedOptions()).toEqual([
+            'Food',
+            'Groceries',
+            'Restaurants',
+            'Transport',
+        ]);
+    });
+
+    // Enter used to file the transaction under whatever sorted first.
+    it('highlights nothing until the user moves, so Enter files nothing', async () => {
+        const onCategorySelect = vi.fn();
+        renderCommand(onCategorySelect);
+        await act(async () => {});
+
+        expect(screen.queryByRole('option', { selected: true })).toBeNull();
+        fireEvent.keyDown(searchInput(), { key: 'Enter' });
+        expect(onCategorySelect).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(searchInput(), { key: 'ArrowDown' });
+        await act(async () => {});
+        expect(
+            screen.getByRole('option', { selected: true }),
+        ).toHaveTextContent('Food');
+
+        fireEvent.keyDown(searchInput(), { key: 'Enter' });
         expect(onCategorySelect).toHaveBeenCalledWith(
             expect.objectContaining({ id: 'food' }),
         );
