@@ -290,8 +290,8 @@ function WhatIsLeft({
                 icon={Check}
                 title={
                     stats.transactionsCount === 1
-                        ? __('1 movement')
-                        : __(':count movements', {
+                        ? __('1 transaction')
+                        : __(':count transactions', {
                               count: stats.transactionsCount.toLocaleString(
                                   locale,
                               ),
@@ -401,8 +401,8 @@ function WithYourData({
                         icon={Sparkles}
                         title={
                             uncategorizedCount === 1
-                                ? __('1 movement without a category')
-                                : __(':count movements without a category', {
+                                ? __('1 transaction without a category')
+                                : __(':count transactions without a category', {
                                       count: uncategorizedCount.toLocaleString(
                                           locale,
                                       ),
@@ -430,10 +430,10 @@ function WithYourData({
                         description={
                             tier === 'latam'
                                 ? __(
-                                      'Connect your broker or exchange and new movements arrive on their own',
+                                      'Connect your broker or exchange and new transactions arrive on their own',
                                   )
                                 : __(
-                                      'Connect the bank and new movements arrive every day',
+                                      'Connect the bank and new transactions arrive every day',
                                   )
                         }
                     />
@@ -473,18 +473,18 @@ function gateDescription(
 function softDescription(transactionsCount: number, locale: string): string {
     if (transactionsCount === 0) {
         return __(
-            'Standard sorts your movements for you and brings the new ones in on their own.',
+            'Standard sorts your transactions for you and brings the new ones in on their own.',
         );
     }
 
     if (transactionsCount === 1) {
         return __(
-            '1 movement is in. Standard sorts it for you and brings the new ones in on their own.',
+            '1 transaction is in. Standard sorts it for you and brings the new ones in on their own.',
         );
     }
 
     return __(
-        ':count movements are in. Standard sorts them for you and brings the new ones in on their own.',
+        ':count transactions are in. Standard sorts them for you and brings the new ones in on their own.',
         { count: transactionsCount.toLocaleString(locale) },
     );
 }

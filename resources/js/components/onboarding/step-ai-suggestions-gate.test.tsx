@@ -87,7 +87,7 @@ describe('StepAiSuggestions gate', () => {
             await screen.findByText('AI sorting needs Standard'),
         ).toBeInTheDocument();
         // The count is the argument: this is what it would have to read.
-        expect(screen.getByText(/903 movements/)).toBeInTheDocument();
+        expect(screen.getByText(/903 transactions/)).toBeInTheDocument();
         // The disclosure is the condition for grouping consent with the charge.
         expect(
             screen.getByText('What leaves your account'),

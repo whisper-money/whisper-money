@@ -46,6 +46,9 @@ export function AppSidebar() {
                 className="fixed right-4 bottom-6 left-4 z-50 flex items-center justify-evenly gap-1 rounded-full border border-border/75 bg-sidebar/50 px-2 py-2 shadow-lg shadow-black/20 backdrop-blur group-has-[[data-test=mobile-bulk-actions-bar]]/sidebar-wrapper:hidden md:hidden"
                 data-test="mobile-nav"
             >
+                {/* Labels are the sidebar's own words, so the padding stays
+                    tight: at 390px the longest set (Dashboard … Transactions)
+                    needs every pixel the old px-3 spent on padding. */}
                 {mobileNavItems.map((item) => {
                     const isActive = page.url.startsWith(resolveUrl(item.href));
                     const label = item.mobileTitle ?? item.title;
@@ -56,7 +59,7 @@ export function AppSidebar() {
                             href={item.href}
                             onClick={() => trigger('selection')}
                             className={cn([
-                                'flex flex-1 flex-col items-center justify-center gap-1 rounded-full px-3 py-2 transition-all duration-200',
+                                'flex flex-1 flex-col items-center justify-center gap-1 rounded-full px-1.5 py-2 transition-all duration-200',
                                 {
                                     'bg-primary/5 dark:bg-primary/15': isActive,
                                     'opacity-50 hover:opacity-75': !isActive,

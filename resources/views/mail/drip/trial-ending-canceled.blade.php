@@ -3,7 +3,7 @@
 
 {{ __("Hi! It's Víctor and Álvaro, the founders of Whisper Money. You canceled your plan, so you won't be charged anything. We just wanted you to know what happens on :date, when your trial ends.", ['date' => $trialEndsAtLocal->isoFormat('LL')]) }}
 
-{{ __('From that day, bank sync, AI categorization and the rest of Standard stop. Your movements no longer arrive on their own.') }}
+{{ __('From that day, bank sync, AI categorization and the rest of Standard stop. Your transactions no longer arrive on their own.') }}
 
 @if ($stats['accountsCount'] > 0 || $stats['transactionsCount'] > 0)
 {{ __("Here's what you've set up so far, and it stays yours:") }}

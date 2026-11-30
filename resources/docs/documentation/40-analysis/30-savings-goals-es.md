@@ -20,14 +20,14 @@ cambiar una vez creado el objetivo: para pasar de uno a otro, crea uno nuevo.
 
 ## Inicio rápido
 
-1. Abre **Planificación**, pulsa **Crear** y elige **Objetivo de ahorro**.
+1. Abre **Presupuestos**, pulsa **Crear** y elige **Objetivo de ahorro**.
 2. Deja el tipo en **Puntual**, ponle nombre, define la cantidad a la que
    aspiras y elige una fecha si la tienes.
 3. Indica lo que ya tenías apartado, si había algo.
 4. Vincula las transacciones que lo alimentan.
 5. Vuelve y comprueba si vas adelantado o atrasado.
 
-![Crear un objetivo de ahorro desde la pantalla de Planificación: ponerle nombre, fijar el objetivo, lo ya ahorrado y la fecha](/docs/documentation/savings-goal-create.mp4)
+![Crear un objetivo de ahorro desde la pantalla de Presupuestos: ponerle nombre, fijar el objetivo, lo ya ahorrado y la fecha](/docs/documentation/savings-goal-create.mp4)
 
 ## Cómo cuenta un objetivo
 
@@ -136,7 +136,7 @@ objetivo no informa de un ritmo que nunca llevaste.
 ## Objetivos y presupuestos juntos
 
 Los objetivos van al lado de los [presupuestos](/documentation/budgets) en
-Planificación, y la lista se puede filtrar por unos u otros. Los objetivos
+Presupuestos, y la lista se puede filtrar por unos u otros. Los objetivos
 mensuales tienen su propia sección, **Ahorro mensual**, encima de la lista; el
 filtro **Presupuestos** la oculta. Son complementarios,
 no alternativas: un presupuesto te dice cuánto margen queda este mes, un objetivo
@@ -176,7 +176,7 @@ cuánto vas por delante o por detrás en total.
 
 ![El diálogo para crear un objetivo de ahorro con el tipo Mensual elegido: el nombre, un importe fijo que ahorrar cada mes, la opción de etiquetar automáticamente y el recordatorio de fin de mes](/docs/documentation/monthly-savings-goal-create.png)
 
-1. Abre **Planificación**, pulsa **Crear** y elige **Objetivo de ahorro**.
+1. Abre **Presupuestos**, pulsa **Crear** y elige **Objetivo de ahorro**.
 2. Pon el tipo en **Mensual (recurrente)** y dale un nombre.
 3. En **Quiero ahorrar cada mes**, elige **Importe fijo** o **% de ingresos** y
    escribe la cifra.

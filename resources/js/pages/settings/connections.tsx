@@ -40,7 +40,8 @@ import { CONNECT_PROVIDERS } from '@/lib/connect-providers';
 import { getCsrfToken } from '@/lib/csrf';
 import { leavePage } from '@/lib/leave-page';
 import { reconnect } from '@/routes/open-banking';
-import type { SharedData } from '@/types';
+import { index as connectionsIndex } from '@/routes/settings/connections';
+import type { BreadcrumbItem, SharedData } from '@/types';
 import type { BankingConnection } from '@/types/banking';
 import { __ } from '@/utils/i18n';
 import { Head, router, usePage, usePoll } from '@inertiajs/react';
@@ -58,6 +59,13 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+
+const breadcrumbs: BreadcrumbItem[] = [
+    {
+        title: 'Connections',
+        href: connectionsIndex().url,
+    },
+];
 
 interface Props {
     connections: BankingConnection[];
@@ -292,7 +300,7 @@ export default function ConnectionsPage({ connections }: Props) {
     }
 
     return (
-        <AppLayout>
+        <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={__('Connections')} />
 
             <SettingsLayout>
@@ -437,7 +445,7 @@ export default function ConnectionsPage({ connections }: Props) {
                                                         >
                                                             <Wallet className="mr-2 h-4 w-4" />
                                                             {__(
-                                                                'Manage Accounts',
+                                                                'Synced accounts',
                                                             )}
                                                         </DropdownMenuItem>
                                                     )}

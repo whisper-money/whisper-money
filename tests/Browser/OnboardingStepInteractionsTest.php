@@ -160,7 +160,7 @@ it('creates only the rules the user kept and files the movements behind them', f
         ->assertSee('Apply 2 rules')
         ->click('Apply 2 rules')
         ->assertSee('Your rules are live')
-        ->assertSee('We created 2 rules and filed 30 movements')
+        ->assertSee('We created 2 rules and filed 30 transactions')
         ->assertNoJavascriptErrors();
 
     $rules = $user->automationRules()->get();
@@ -205,17 +205,17 @@ it('applies a rule the user narrowed by hand', function () {
 
     $page->assertSee('1 rule, ready when you are')
         // As drafted it would take both shops at once.
-        ->assertSee('30 movements')
+        ->assertSee('30 transactions')
         // The card opens on its own summary row, which is the only one here.
         ->click('button[aria-expanded="false"]')
         ->assertSee('If the transaction matches any of')
         ->fill('[aria-label="Match text"]', 'mercadona express')
         // The count is recomputed against the edited token, which is the only
         // thing telling the user what the rule now covers.
-        ->assertSee('12 movements')
+        ->assertSee('12 transactions')
         ->click('Apply 1 rule')
         ->assertSee('Your rules are live')
-        ->assertSee('We created 1 rule and filed 12 movements')
+        ->assertSee('We created 1 rule and filed 12 transactions')
         ->assertNoJavascriptErrors();
 
     $rule = $user->automationRules()->sole();
@@ -274,7 +274,7 @@ it('files the minimum by hand and keeps a skipped movement waiting', function ()
     $page = visit('/onboarding?step=categorize-transactions');
 
     $page->assertSee('Teach us your habits')
-        ->assertSee('File 5 movements to carry on')
+        ->assertSee('File 5 transactions to carry on')
         ->assertSee($descriptions[0])
         // Skipped, not dismissed: it goes to the back and the next one arrives.
         // The button carries its keyboard hint, so it is matched on the element

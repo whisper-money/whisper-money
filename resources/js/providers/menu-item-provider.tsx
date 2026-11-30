@@ -13,30 +13,34 @@ import {
     TrendingUp,
 } from 'lucide-react';
 
+/**
+ * The bottom bar's labels: the sidebar's own words, shortened only where a
+ * word would not fit the bar at 390px, never swapped for a different one.
+ */
 const mobileLabels: Record<string, Record<string, string>> = {
     en: {
-        dashboard: 'Home',
+        dashboard: 'Dashboard',
         cashflow: 'Cashflow',
         forecast: 'Forecast',
         accounts: 'Accounts',
-        transactions: 'Movements',
-        budgets: 'Plan',
+        transactions: 'Transactions',
+        budgets: 'Budgets',
     },
     es: {
-        dashboard: 'Inicio',
+        dashboard: 'Panel',
         cashflow: 'Cashflow',
         forecast: 'Previsión',
         accounts: 'Cuentas',
-        transactions: 'Movim.',
-        budgets: 'Plan',
+        transactions: 'Movimientos',
+        budgets: 'Presupuestos',
     },
     fr: {
-        dashboard: 'Accueil',
+        dashboard: 'Tableau',
         cashflow: 'Trésorerie',
         forecast: 'Prévision',
         accounts: 'Comptes',
-        transactions: 'Opérations',
-        budgets: 'Plan',
+        transactions: 'Transactions',
+        budgets: 'Budgets',
     },
 };
 
@@ -102,7 +106,7 @@ export function getMainNavItems(features: Features, locale: string): NavItem[] {
         },
         {
             type: 'nav-item',
-            title: 'Planning',
+            title: 'Budgets',
             mobileTitle: getMobileLabel('budgets', locale),
             href: budgetsIndex(),
             icon: PiggyBank,

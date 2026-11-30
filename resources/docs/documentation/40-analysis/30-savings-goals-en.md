@@ -20,14 +20,14 @@ the goal exists: to switch, create a new goal.
 
 ## Quick start
 
-1. Open **Planning**, press **Create** and choose **Savings Goal**.
+1. Open **Budgets**, press **Create** and choose **Savings Goal**.
 2. Leave the type on **One-off**, name it, set the amount you are aiming for,
    and pick a date if you have one.
 3. Tell it what you had already put aside, if anything.
 4. Link the transactions that fund it.
 5. Come back and see whether you are ahead or behind.
 
-![Creating a savings goal from the Planning screen: naming it, setting the target, the amount already saved and the date](/docs/documentation/savings-goal-create.mp4)
+![Creating a savings goal from the Budgets screen: naming it, setting the target, the amount already saved and the date](/docs/documentation/savings-goal-create.mp4)
 
 ## How a goal counts
 
@@ -134,7 +134,7 @@ never actually kept.
 
 ## Goals and budgets together
 
-Goals sit next to [budgets](/documentation/budgets) under Planning, and the list
+Goals sit next to [budgets](/documentation/budgets) under Budgets, and the list
 can be filtered to one or the other. Monthly goals have their own **Monthly
 savings** section above the list; the **Budgets** filter hides it. They are
 complementary rather than alternatives: a budget tells you how much room is left
@@ -173,7 +173,7 @@ ahead or behind you are overall.
 
 ![The create savings goal dialog with the Monthly type selected: the goal's name, a fixed amount to save every month, the automatic tagging option and the month-end reminder](/docs/documentation/monthly-savings-goal-create.png)
 
-1. Open **Planning**, press **Create** and choose **Savings Goal**.
+1. Open **Budgets**, press **Create** and choose **Savings Goal**.
 2. Set the type to **Monthly (recurring)** and name the goal.
 3. Under **I want to save every month**, pick **Fixed amount** or **% of
    income** and fill in the figure.

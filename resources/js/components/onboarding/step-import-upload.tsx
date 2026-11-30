@@ -22,7 +22,7 @@ import { useRef, useState } from 'react';
 /** What a bank export looks like on the other side, for someone who has never done it. */
 const EXPORT_STEPS = [
     "Log in to your bank's website or app",
-    "Open the account's movement history",
+    "Open the account's transaction history",
     'Look for "Export" or "Download"',
     'Ask for CSV or Excel, not PDF',
 ];
@@ -171,7 +171,7 @@ export function StepImportUpload({
                 <StepCallout>
                     <StepEmphasis
                         sentence={__(
-                            'Your file is read :browser. We check which movements you already have, and nothing is saved until you have seen the preview and said yes.',
+                            'Your file is read :browser. We check which transactions you already have, and nothing is saved until you have seen the preview and said yes.',
                         )}
                         word={__('in your browser')}
                     />

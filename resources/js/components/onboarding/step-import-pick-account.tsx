@@ -37,7 +37,7 @@ export function importTargets(accounts: Account[]): ImportTarget[] {
                 return {
                     account,
                     eligible: false,
-                    description: __("Balance only — can't take movements"),
+                    description: __("Balance only — can't take transactions"),
                 };
             }
 
@@ -96,7 +96,7 @@ export function StepImportPickAccount({
         <StepScreen
             title={__('Which account is this file from?')}
             description={__(
-                'You have more than one now, so we need to know where these movements go.',
+                'You have more than one now, so we need to know where these transactions go.',
             )}
             footer={
                 <StepButton
@@ -149,7 +149,7 @@ export function StepImportPickAccount({
                 {hasConnected && (
                     <StepCallout>
                         {__(
-                            'A connected account already gets its movements from the bank. Importing a file on top of one is how you end up with everything twice.',
+                            'A connected account already gets its transactions from the bank. Importing a file on top of one is how you end up with everything twice.',
                         )}
                     </StepCallout>
                 )}

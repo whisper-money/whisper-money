@@ -26,7 +26,7 @@ describe('NoMovementsCashflowCard', () => {
 
         expect(
             screen.getByText(
-                "No November movements yet. Income, spending and what's left over appear here as soon as you import or add them.",
+                "No November transactions yet. Income, spending and what's left over appear here as soon as you import or add them.",
             ),
         ).toBeTruthy();
         expect(screen.getAllByText('—')).toHaveLength(3);
@@ -36,7 +36,9 @@ describe('NoMovementsCashflowCard', () => {
     it('opens the new movement dialog', () => {
         render(<NoMovementsCashflowCard yearMonth="2026-11" />);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Add a movement' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Add a transaction' }),
+        );
 
         expect(showNewTransaction).toHaveBeenCalled();
     });

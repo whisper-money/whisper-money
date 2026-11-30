@@ -102,7 +102,7 @@ describe('SecondOfferDialog', () => {
         await renderDialog();
 
         expect(
-            screen.getByText('214 of your movements need a category'),
+            screen.getByText('214 of your transactions need a category'),
         ).toBeInTheDocument();
         expect(mocks.post).toHaveBeenCalledWith(
             '/subscribe/second-offer/shown',
@@ -164,7 +164,7 @@ describe('SecondOfferDialog', () => {
         await renderDialog();
 
         expect(
-            screen.getByText('1 of your movements needs a category'),
+            screen.getByText('1 of your transactions needs a category'),
         ).toBeInTheDocument();
     });
 
@@ -172,7 +172,9 @@ describe('SecondOfferDialog', () => {
         mocks.backlog.current = { count: 0, recent: [] };
         await renderDialog();
 
-        expect(screen.getByText('Your movements are in')).toBeInTheDocument();
+        expect(
+            screen.getByText('Your transactions are in'),
+        ).toBeInTheDocument();
         expect(screen.queryByText('Waiting for a category')).toBeNull();
         expect(
             screen.getByText('And the rest of Standard'),
@@ -190,7 +192,7 @@ describe('SecondOfferDialog', () => {
         rerender(<SecondOfferDialog />);
 
         expect(
-            screen.getByText('214 of your movements need a category'),
+            screen.getByText('214 of your transactions need a category'),
         ).toBeInTheDocument();
         expect(screen.getByText('MERCADONA VALENCIA')).toBeInTheDocument();
     });
@@ -285,7 +287,7 @@ describe('SecondOfferDialog', () => {
         await renderDialog();
 
         expect(
-            screen.queryByText('214 of your movements need a category'),
+            screen.queryByText('214 of your transactions need a category'),
         ).toBeNull();
         expect(mocks.post).not.toHaveBeenCalled();
         expect(mocks.captureEvent).not.toHaveBeenCalled();
@@ -316,7 +318,7 @@ describe('SecondOfferDialog', () => {
         mocks.post.mockRejectedValueOnce(new Error('Network Error'));
         const { unmount } = await renderDialog();
         expect(
-            screen.getByText('214 of your movements need a category'),
+            screen.getByText('214 of your transactions need a category'),
         ).toBeInTheDocument();
         unmount();
         vi.clearAllMocks();
@@ -325,7 +327,7 @@ describe('SecondOfferDialog', () => {
         await renderDialog();
 
         expect(
-            screen.queryByText('214 of your movements need a category'),
+            screen.queryByText('214 of your transactions need a category'),
         ).toBeNull();
         expect(mocks.captureEvent).not.toHaveBeenCalled();
         expect(mocks.post).toHaveBeenCalledWith(
@@ -342,7 +344,7 @@ describe('SecondOfferDialog', () => {
         await renderDialog();
 
         expect(
-            screen.getByText('214 of your movements need a category'),
+            screen.getByText('214 of your transactions need a category'),
         ).toBeInTheDocument();
         expect(mocks.captureEvent).toHaveBeenCalledWith('second_offer_shown', {
             price_tier: 'standard',

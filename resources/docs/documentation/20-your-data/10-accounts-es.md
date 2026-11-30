@@ -226,7 +226,7 @@ Una cuenta archivada:
 - Desaparece de la página de cuentas y de los selectores para datos nuevos.
 - Conserva sus transacciones y su historial de saldos, así que los meses
   anteriores mantienen las cifras que ya tenían.
-- Se puede recuperar en cualquier momento desde la configuración de Cuentas bancarias.
+- Se puede recuperar en cualquier momento desde **Configuración → Gestionar cuentas**.
 
 Archivar no es lo mismo que ocultar una cuenta del panel. Ocultarla solo la quita
 de esa vista; la cuenta sigue siendo seleccionable en todo lo demás.

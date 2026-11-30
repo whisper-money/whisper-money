@@ -51,7 +51,7 @@ describe('firstDashboardDescription', () => {
                 },
                 'en-US',
             ),
-        ).toBe('Tracking since Nov 20 · 2 accounts · no movements yet');
+        ).toBe('Tracking since Nov 20 · 2 accounts · no transactions yet');
     });
 });
 

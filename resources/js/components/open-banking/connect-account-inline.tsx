@@ -411,7 +411,7 @@ export function ConnectAccountInline({
                         icon={RefreshCw}
                         title={__('Once now, then it keeps itself current')}
                         description={__(
-                            'Twelve months today, and every new movement after.',
+                            'Twelve months today, and every new transaction after.',
                         )}
                     />
                 </StepList>

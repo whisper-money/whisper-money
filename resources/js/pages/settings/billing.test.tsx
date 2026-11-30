@@ -97,7 +97,7 @@ describe('Billing – AI categorization toggle', () => {
         fireEvent.click(checkbox);
 
         expect(
-            await screen.findByText('Let the AI sort your movements'),
+            await screen.findByText('Let the AI sort your transactions'),
         ).toBeInTheDocument();
         // The consent must NOT be recorded — that is what would lock the free
         // user behind the paywall on the next navigation.
@@ -113,7 +113,7 @@ describe('Billing – AI categorization toggle', () => {
 
         await waitFor(() => expect(mocks.axiosPost).toHaveBeenCalledTimes(1));
         expect(
-            screen.queryByText('Let the AI sort your movements'),
+            screen.queryByText('Let the AI sort your transactions'),
         ).not.toBeInTheDocument();
     });
 
@@ -143,7 +143,7 @@ describe('Billing – AI categorization toggle', () => {
         await waitFor(() => expect(mocks.axiosDelete).toHaveBeenCalledTimes(1));
         expect(mocks.axiosPost).not.toHaveBeenCalled();
         expect(
-            screen.queryByText('Let the AI sort your movements'),
+            screen.queryByText('Let the AI sort your transactions'),
         ).not.toBeInTheDocument();
     });
 });

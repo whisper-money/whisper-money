@@ -144,7 +144,7 @@ export default function ManageAccountsPage({
 
     return (
         <AppLayout>
-            <Head title={__('Manage Accounts')} />
+            <Head title={__('Synced accounts')} />
 
             <SettingsLayout>
                 <div className="space-y-6">

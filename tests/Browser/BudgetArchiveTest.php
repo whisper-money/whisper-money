@@ -51,7 +51,7 @@ it('archives a budget from its page and folds it into the archived section', fun
         ->assertNoJavascriptErrors();
 
     $page->navigate('/budgets')
-        ->assertSee('Planning')
+        ->assertSee('Budgets')
         ->assertDontSee('Household budget')
         ->click('button:has-text("Archived (1)")')
         ->assertSee('Household budget')

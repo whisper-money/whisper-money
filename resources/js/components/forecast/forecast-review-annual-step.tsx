@@ -174,7 +174,7 @@ export function ForecastReviewAnnualStep({
                 {review.annual.length > 0 && (
                     <section className="flex flex-col gap-2">
                         <ReviewSectionTitle>
-                            {__('We saw it in your movements')}
+                            {__('We saw it in your transactions')}
                         </ReviewSectionTitle>
                         {review.annual.map((suggestion) => (
                             <AnnualSuggestionRow

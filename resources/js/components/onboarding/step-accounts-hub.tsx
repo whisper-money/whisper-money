@@ -626,7 +626,7 @@ export function StepAccountsHub({
                                 icon={Landmark}
                                 title={__('Connect a bank')}
                                 description={__(
-                                    'Twelve months of movements, read-only, about forty seconds. Keeps itself current afterwards.',
+                                    'Twelve months of transactions, read-only, about forty seconds. Keeps itself current afterwards.',
                                 )}
                                 meta={connectedPlanNotice}
                                 trailing={<StepChevron />}

@@ -299,7 +299,7 @@ describe('StepImportTransactions importing', () => {
         await screen.findByText('Bring in your history');
         await chooseFile(container);
         await confirmColumns();
-        fireEvent.click(screen.getByText('Import 2 movements'));
+        fireEvent.click(screen.getByText('Import 2 transactions'));
 
         await waitFor(() => expect(onComplete).toHaveBeenCalled());
         expect(captureEvent).toHaveBeenCalledWith(
@@ -331,7 +331,7 @@ describe('StepImportTransactions importing', () => {
         await screen.findByText('Bring in your history');
         await chooseFile(container);
         await confirmColumns();
-        fireEvent.click(screen.getByText('Import 2 movements'));
+        fireEvent.click(screen.getByText('Import 2 transactions'));
 
         expect(await screen.findByText('Continue with 1')).toBeTruthy();
         expect(onComplete).not.toHaveBeenCalled();
@@ -360,7 +360,7 @@ describe('StepImportTransactions importing', () => {
         await screen.findByText('Bring in your history');
         await chooseFile(container);
         await confirmColumns();
-        fireEvent.click(screen.getByText('Import 2 movements'));
+        fireEvent.click(screen.getByText('Import 2 transactions'));
 
         expect(await screen.findByText('2 rows')).toBeTruthy();
         expect(screen.getByText('Rows 44–45')).toBeTruthy();
@@ -387,7 +387,7 @@ describe('StepImportTransactions importing', () => {
         await screen.findByText('Bring in your history');
         await chooseFile(container);
         await confirmColumns();
-        fireEvent.click(screen.getByText('Import 2 movements'));
+        fireEvent.click(screen.getByText('Import 2 transactions'));
 
         fireEvent.click(await screen.findByText('Fix the file and retry'));
 
@@ -396,7 +396,7 @@ describe('StepImportTransactions importing', () => {
         await chooseFile(container);
         await confirmColumns();
 
-        expect(screen.getByText('Import 1 movement')).toBeTruthy();
+        expect(screen.getByText('Import 1 transaction')).toBeTruthy();
         expect(screen.getByText(/look like duplicates/)).toBeTruthy();
     });
 });
@@ -411,7 +411,7 @@ describe('StepImportTransactions remembering the layout', () => {
 
         expect(saveImportConfig).not.toHaveBeenCalled();
 
-        fireEvent.click(screen.getByText('Import 2 movements'));
+        fireEvent.click(screen.getByText('Import 2 transactions'));
 
         await waitFor(() =>
             expect(saveImportConfig).toHaveBeenCalledWith('account-1', {
@@ -437,7 +437,7 @@ describe('StepImportTransactions remembering the layout', () => {
         await screen.findByText('Bring in your history');
         await chooseFile(container);
         await confirmColumns();
-        fireEvent.click(screen.getByText('Import 2 movements'));
+        fireEvent.click(screen.getByText('Import 2 transactions'));
 
         await waitFor(() => expect(importTransactions).toHaveBeenCalled());
         expect(saveImportConfig).not.toHaveBeenCalled();

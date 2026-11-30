@@ -236,7 +236,7 @@ export default function Accounts({ accounts }: AccountsPageProps) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: __('Bank accounts'),
+            title: 'Manage accounts',
             href: accountsIndex.url(),
         },
     ];
@@ -361,13 +361,15 @@ export default function Accounts({ accounts }: AccountsPageProps) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={__('Bank accounts')} />
+            <Head title={__('Manage accounts')} />
 
             <SettingsLayout>
                 <div className="space-y-6">
                     <HeadingSmall
-                        title={__('Bank accounts')}
-                        description={__('Manage your bank accounts')}
+                        title={__('Manage accounts')}
+                        description={__(
+                            'Edit, archive or delete your accounts',
+                        )}
                     />
 
                     <div className="space-y-4">

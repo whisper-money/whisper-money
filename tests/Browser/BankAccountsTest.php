@@ -12,7 +12,7 @@ use function Pest\Laravel\actingAs;
 
 function createManualAccountTypeViaUi($page, string $displayName, string $bankName, string $type, string $currency = 'EUR', ?string $balance = null): void
 {
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')
@@ -50,7 +50,7 @@ it('shows existing accounts in list', function () {
     $page = visit('/settings/accounts');
     $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->waitForText('Test Bank')
         ->assertSee('Checking')
         ->assertSee('USD')
@@ -89,7 +89,7 @@ it('can create a new bank account', function () {
 
     $page = visit('/settings/accounts');
 
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')
@@ -120,7 +120,7 @@ it('can create a manual account without a bank', function () {
 
     $page = visit('/settings/accounts');
 
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')
@@ -156,7 +156,7 @@ it('can create a loan account with balance and loan details', function () {
 
     $page = visit('/settings/accounts');
 
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')
@@ -248,7 +248,7 @@ it('can create a real estate account linked to an existing loan', function () {
 
     $page = visit('/settings/accounts');
 
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')
@@ -300,7 +300,7 @@ it('shows empty state when no accounts exist', function () {
 
     $page = visit('/settings/accounts');
 
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->waitForText('No accounts found')
         ->assertNoJavascriptErrors();
 });
@@ -324,7 +324,7 @@ it('can filter accounts by name', function () {
     $page = visit('/settings/accounts');
     $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->waitForText('Test Bank')
         ->waitForText('Savings Account')
         ->fill('input[placeholder="Filter accounts..."]', 'Checking')
@@ -346,7 +346,7 @@ it('can edit an existing account via dropdown menu', function () {
 
     $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->click('button[aria-label="Open menu"]')
         ->click('Edit')
         ->assertSee('Edit Account')
@@ -372,7 +372,7 @@ it('can clear the bank of an existing account via the edit dialog', function () 
 
     $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->click('button[aria-label="Open menu"]')
         ->click('Edit')
         ->assertSee('Edit Account')
@@ -402,7 +402,7 @@ it('can delete an account via dropdown menu', function () {
 
     $page->navigate('/settings/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->assertSee('Bank accounts')
+    $page->assertSee('Manage accounts')
         ->assertSee('Account To Delete')
         ->click('button[aria-label="Open menu"]')
         ->click('Delete')

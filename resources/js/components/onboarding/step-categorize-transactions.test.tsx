@@ -132,13 +132,15 @@ describe('StepCategorizeTransactions gate', () => {
     });
 
     // The minimum is min(5, what is left), so one is an ordinary case — the
-    // AI step often leaves exactly one behind — and it read "File 1 movements".
+    // AI step often leaves exactly one behind — and it read "File 1 transactions".
     it('asks for a single movement in the singular', async () => {
         renderStep(vi.fn(), transactions.slice(0, 1));
         await act(async () => {});
 
-        expect(screen.queryByText(/File 1 movements/)).toBeNull();
-        expect(screen.getByText('File one movement to carry on')).toBeTruthy();
+        expect(screen.queryByText(/File 1 transactions/)).toBeNull();
+        expect(
+            screen.getByText('File one transaction to carry on'),
+        ).toBeTruthy();
     });
 
     it('opens only once the minimum has really been categorized', async () => {
@@ -257,7 +259,7 @@ describe('StepCategorizeTransactions copy', () => {
         expect(onComplete).not.toHaveBeenCalled();
         expect(
             screen.getByText(
-                'Every movement you brought already has a category.',
+                'Every transaction you brought already has a category.',
             ),
         ).toBeTruthy();
     });
@@ -268,7 +270,7 @@ describe('StepCategorizeTransactions copy', () => {
 
         expect(
             screen.getByText(
-                'Every movement you brought already has a category. The rules did their job.',
+                'Every transaction you brought already has a category. The rules did their job.',
             ),
         ).toBeTruthy();
     });

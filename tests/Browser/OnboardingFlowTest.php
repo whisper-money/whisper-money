@@ -359,8 +359,8 @@ it('completes entire onboarding flow with account creation, transaction import, 
         ->click("That's right");
 
     // The preview, where nothing has been written yet.
-    $page->assertSee('5 movements')
-        ->click('Import 5 movements');
+    $page->assertSee('5 transactions')
+        ->click('Import 5 transactions');
 
     // After import completes, back to the hub with the account in it
     $page->assertSee('My Checking Account')
@@ -385,7 +385,7 @@ it('completes entire onboarding flow with account creation, transaction import, 
     // Teach us - the movements the rules could not place. Skipping is no longer
     // a way through the step: the minimum has to be filed for real.
     $page->assertSee('Teach us your habits')
-        ->assertSee('File 5 movements to carry on');
+        ->assertSee('File 5 transactions to carry on');
 
     // The rules hint opens over the category list after the first one, and
     // holds it disabled until it is acknowledged.

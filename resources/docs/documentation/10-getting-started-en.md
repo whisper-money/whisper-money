@@ -35,7 +35,7 @@ dashboard that already has your money in it.
 2. **Your currency.** Above the guess is the currency Whisper Money picked from
    your location. If it is wrong, click it and search for yours by code or
    name. It becomes your account's currency, which you can change later in
-   **Settings → User account**.
+   **Settings → Profile**.
 3. **Your accounts.** Add as many as you like, in any mix: connect a bank,
    connect a broker or exchange with a token, import a file from your bank, or
    add an account by hand, such as a mortgage or a pension. Connecting a bank
@@ -86,7 +86,7 @@ flowchart LR
     sidebar --> cashflow[Cashflow]
     sidebar --> accounts[Accounts]
     sidebar --> transactions[Transactions]
-    sidebar --> planning[Planning]
+    sidebar --> planning[Budgets]
     header[Header] --> streak[Visit streak]
     header --> add[Add and import transactions]
     menu[Account menu] --> progress[Progress]
@@ -97,7 +97,7 @@ flowchart LR
 ```
 
 The sidebar holds the five main screens. On a phone they sit in a bar along the
-bottom, with shorter names: Home, Cashflow, Accounts, Movements and Plan.
+bottom, under the same names.
 
 - **[Dashboard](/documentation/dashboard)**: your net worth over time, your account balances, the month's
   cashflow, and your top categories and labels.
@@ -107,7 +107,7 @@ bottom, with shorter names: Home, Cashflow, Accounts, Movements and Plan.
   each account's own transactions.
 - **[Transactions](/documentation/transactions)**: the full list, with filters,
   search and bulk actions.
-- **Planning**: your [budgets](/documentation/budgets) and
+- **Budgets**: your [budgets](/documentation/budgets) and
   [savings goals](/documentation/savings-goals) in one list.
 
 The header at the top of every screen has your

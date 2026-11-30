@@ -91,7 +91,7 @@ describe('StepComplete', () => {
 
         expect(screen.getByText('12 months of history')).toBeInTheDocument();
         expect(
-            screen.getByText('903 movements, 28 rules filing them'),
+            screen.getByText('903 transactions, 28 rules filing them'),
         ).toBeInTheDocument();
         expect(
             screen.getByText('4 accounts, syncing daily'),
@@ -156,11 +156,11 @@ describe('StepComplete', () => {
         expect(screen.getByText('Your dashboard is ready')).toBeInTheDocument();
         expect(
             screen.getByText(
-                'It fills in as your movements come in. Here’s what’s in it so far.',
+                'It fills in as your transactions come in. Here’s what’s in it so far.',
             ),
         ).toBeInTheDocument();
         expect(screen.queryByText(/months of history/)).toBeNull();
-        expect(screen.queryByText(/\d+ movements?/)).toBeNull();
+        expect(screen.queryByText(/\d+ transactions?/)).toBeNull();
         expect(screen.queryByText(/sorted from now on/)).toBeNull();
         // No guess to set against a month that was never read; what they get
         // instead is the one thing that would fill the rest of the list.
@@ -233,7 +233,7 @@ describe('StepComplete', () => {
         // under "isn't empty" would contradict itself.
         expect(screen.queryByText('Your dashboard isn’t empty')).toBeNull();
         expect(
-            screen.getByText('It fills in as your movements come in.'),
+            screen.getByText('It fills in as your transactions come in.'),
         ).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: 'Open my dashboard' }),

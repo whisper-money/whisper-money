@@ -677,7 +677,7 @@ export function NetWorthChart({
                                 style={{ flexGrow: unknownPeriods.length }}
                             >
                                 {__(
-                                    ':months: before your first balance or movement. Nothing to show here, and nothing counted in the change.',
+                                    ':months: before your first balance or transaction. Nothing to show here, and nothing counted in the change.',
                                     {
                                         months: formatUnknownRange(
                                             unknownPeriods,

@@ -124,7 +124,7 @@ it('closes on everything the user who did all of it has', function () {
         ->resize(430, 932)
         ->waitForText('Your dashboard isn’t empty', 10)
         ->assertSee('12 months of history')
-        ->assertSee('903 movements, 28 rules filing them')
+        ->assertSee('903 transactions, 28 rules filing them')
         ->assertSee('4 accounts, syncing daily')
         ->assertSee('Everything new sorted from now on')
         ->assertSee('A €1,647 monthly spending limit')

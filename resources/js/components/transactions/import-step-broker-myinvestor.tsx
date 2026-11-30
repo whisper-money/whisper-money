@@ -90,7 +90,9 @@ export function ImportStepBrokerMyInvestorCash({
             )}
             <Panel
                 title={__('Current account')}
-                tag={__(':count movements', { count: file.movements.length })}
+                tag={__(':count transactions', {
+                    count: file.movements.length,
+                })}
                 hint={__(
                     'Card payments, transfers, Bizum, direct debits and interest.',
                 )}
@@ -143,7 +145,7 @@ export function ImportStepBrokerMyInvestorCash({
             {cashAccount && cashSynced && (
                 <BankConnectedNotice>
                     {__(
-                        '“:account” is connected to your bank: its movements and balance come from the sync, so this file has nothing to import into it.',
+                        '“:account” is connected to your bank: its transactions and balance come from the sync, so this file has nothing to import into it.',
                         { account: cashAccount.name },
                     )}
                 </BankConnectedNotice>
@@ -277,7 +279,7 @@ export function MyInvestorCashFileNotice({
             title={__('This is a MyInvestor current-account export')}
         >
             {__(
-                ":count movements, :range. No column mapping needed: you'll choose the account next.",
+                ":count transactions, :range. No column mapping needed: you'll choose the account next.",
                 { count, range },
             )}
         </BrokerFileNoticeCard>

@@ -39,8 +39,8 @@ function providerMeta(provider: ConnectProvider): string {
     const key = __(provider.fields[0].label);
 
     return provider.sendsTransactions
-        ? __(':key · balance and movements', { key })
-        : __(':key · holdings, not movements', { key });
+        ? __(':key · balance and transactions', { key })
+        : __(':key · holdings, not transactions', { key });
 }
 
 /**
@@ -325,7 +325,7 @@ export function ConnectBrokerInline({
                 <StepCallout>
                     {provider.sendsTransactions ? (
                         __(
-                            'Your balance lands in your net worth, and your movements land with the rest of your spending.',
+                            'Your balance lands in your net worth, and your transactions land with the rest of your spending.',
                         )
                     ) : (
                         <StepEmphasis

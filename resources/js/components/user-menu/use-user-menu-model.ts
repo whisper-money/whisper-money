@@ -101,7 +101,7 @@ export interface UserMenuModel {
     isPro: boolean;
     achievements: AchievementsProgress | null;
     progressHref: string;
-    /** The mobile-only first tile: the Accounts page, not settings' bank accounts. */
+    /** The mobile-only first tile: the Accounts page, not settings' Manage accounts. */
     accounts: UserMenuLink;
     organize: UserMenuLink[];
     settingsGroups: UserMenuGroup[];
@@ -211,7 +211,7 @@ export function useUserMenuModel({
                 entries: [
                     link(
                         'bank-accounts',
-                        __('Bank accounts'),
+                        __('Manage accounts'),
                         bankAccountsIndex.url(),
                     ),
                     link(

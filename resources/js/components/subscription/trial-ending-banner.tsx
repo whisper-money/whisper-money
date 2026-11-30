@@ -69,13 +69,13 @@ function progress(banner: Banner, locale: string): string | null {
 
     return categorizedPercent > 0
         ? __(
-              'So far it synced :synced movements and sorted :percent% of them.',
+              'So far it synced :synced transactions and sorted :percent% of them.',
               {
                   synced: count,
                   percent: String(categorizedPercent),
               },
           )
-        : __('So far it synced :synced movements.', { synced: count });
+        : __('So far it synced :synced transactions.', { synced: count });
 }
 
 /**
@@ -169,7 +169,7 @@ export function TrialEndingBanner() {
                     {banner.canceled ? (
                         <p>
                             {__(
-                                "Standard stops on :date and you won't be charged. Your movements stay yours.",
+                                "Standard stops on :date and you won't be charged. Your transactions stay yours.",
                                 { date },
                             )}
                         </p>

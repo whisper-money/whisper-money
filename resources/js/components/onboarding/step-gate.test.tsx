@@ -145,7 +145,7 @@ describe('StepGate copy experiment', () => {
                 ),
             ).toBeTruthy();
             expect(
-                screen.queryByText(/Your movements arrive on their own/),
+                screen.queryByText(/Your transactions arrive on their own/),
             ).toBeNull();
             expect(
                 screen.getByText(
@@ -170,7 +170,7 @@ describe('StepGate copy experiment', () => {
 
         expect(
             screen.getByText(
-                'Your movements arrive on their own, every day. Everything you’ve done so far stays free.',
+                'Your transactions arrive on their own, every day. Everything you’ve done so far stays free.',
             ),
         ).toBeTruthy();
         expect(

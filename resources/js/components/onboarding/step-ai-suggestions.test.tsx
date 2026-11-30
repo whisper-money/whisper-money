@@ -76,7 +76,7 @@ describe('StepAiSuggestions generating state', () => {
         expect(screen.getByText('23')).toBeInTheDocument();
         expect(
             screen.getByText(
-                '903 movements, grouped by who you paid. This is the part that saves you an afternoon.',
+                '903 transactions, grouped by who you paid. This is the part that saves you an afternoon.',
             ),
         ).toBeInTheDocument();
     });

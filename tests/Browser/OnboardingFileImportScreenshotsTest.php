@@ -136,9 +136,9 @@ it('captures the movements before a single one is saved', function () use ($move
         ->attach('input[type="file"]', $movements)
         ->waitForText('Did we read it right?', 10)
         ->click("That's right")
-        ->waitForText('312 movements', 10)
+        ->waitForText('312 transactions', 10)
         ->assertSee('Nothing is saved until you say the word')
-        ->assertSee('Import 312 movements')
+        ->assertSee('Import 312 transactions')
         ->assertScript(ANIMATIONS_SETTLED)
         ->screenshot(filename: 'import-preview')
         ->assertNoJavascriptErrors();
@@ -153,8 +153,8 @@ it('captures the progress, and the results the file left behind', function () us
         ->attach('input[type="file"]', $movements)
         ->waitForText('Did we read it right?', 10)
         ->click("That's right")
-        ->waitForText('Import 312 movements', 10)
-        ->click('Import 312 movements');
+        ->waitForText('Import 312 transactions', 10)
+        ->click('Import 312 transactions');
 
     // Progress is reported a batch at a time, so a batch boundary is a state
     // the screen actually passes through rather than a moment to race for.

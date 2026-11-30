@@ -118,8 +118,8 @@ export default function FreePlanConfirm() {
                             {
                                 count:
                                     transactionsCount === 1
-                                        ? __('1 movement')
-                                        : __(':count movements', {
+                                        ? __('1 transaction')
+                                        : __(':count transactions', {
                                               count: transactionsCount,
                                           }),
                             },
@@ -131,7 +131,7 @@ export default function FreePlanConfirm() {
                         description={
                             banks.length
                                 ? __(
-                                      'Daily sync, AI sorting, and every movement from here on',
+                                      'Daily sync, AI sorting, and every transaction from here on',
                                   )
                                 : __('AI sorting, and the assistant with it')
                         }
@@ -143,7 +143,7 @@ export default function FreePlanConfirm() {
                         {__('Nothing is deleted.')}
                     </span>{' '}
                     {__(
-                        'Reconnecting later picks up where it left off — you would only be missing the movements from the gap.',
+                        'Reconnecting later picks up where it left off — you would only be missing the transactions from the gap.',
                     )}
                 </StepCallout>
             </StepScreen>

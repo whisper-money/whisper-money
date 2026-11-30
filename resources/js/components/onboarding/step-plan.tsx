@@ -90,7 +90,9 @@ export function StepPlan({
                     title={
                         isFreePlan
                             ? __('Filed once, and filed from then on')
-                            : __('Every movement already filed when you arrive')
+                            : __(
+                                  'Every transaction already filed when you arrive',
+                              )
                     }
                     description={
                         isFreePlan

@@ -56,11 +56,11 @@ export function EstimatesSwapCard({
                     <CardDescription>
                         {estimates.count === 1
                             ? __(
-                                  "You typed :month in round figures. Import your bank's export and we replace the estimate with your real movements — and start the spending history from there.",
+                                  "You typed :month in round figures. Import your bank's export and we replace the estimate with your real transactions — and start the spending history from there.",
                                   { month },
                               )
                             : __(
-                                  "You typed :month in round figures. Import your bank's export and we replace the :count estimates with your real movements — and start the spending history from there.",
+                                  "You typed :month in round figures. Import your bank's export and we replace the :count estimates with your real transactions — and start the spending history from there.",
                                   { month, count: estimates.count },
                               )}
                     </CardDescription>

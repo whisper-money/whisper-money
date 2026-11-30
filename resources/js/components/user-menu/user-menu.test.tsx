@@ -264,7 +264,7 @@ describe('user menu (desktop)', () => {
             expect(within(settings).getByText(title)).toBeInTheDocument();
         }
         expect(menuItemLabels(settings)).toEqual([
-            'Bank accounts',
+            'Manage accounts',
             'Connections',
             'Profile',
             'Notifications',
@@ -273,7 +273,9 @@ describe('user menu (desktop)', () => {
             'API',
         ]);
         expect(
-            within(settings).getByRole('menuitem', { name: /bank accounts/i }),
+            within(settings).getByRole('menuitem', {
+                name: /manage accounts/i,
+            }),
         ).toHaveAttribute('href', '/settings/accounts');
     });
 
@@ -328,7 +330,7 @@ describe('user menu (desktop)', () => {
         const settings = openSubmenu(/^settings$/i);
 
         expect(menuItemLabels(settings)).toEqual([
-            'Bank accounts',
+            'Manage accounts',
             'Connections',
         ]);
         expect(within(settings).queryByText('Account')).toBeNull();
@@ -479,7 +481,7 @@ describe('user menu (phone)', () => {
             ),
         );
         expect(
-            within(sheet).getByRole('link', { name: /bank accounts/i }),
+            within(sheet).getByRole('link', { name: /manage accounts/i }),
         ).toHaveAttribute('href', '/settings/accounts');
         await waitFor(() =>
             expect(within(sheet).queryByText('Organize')).toBeNull(),

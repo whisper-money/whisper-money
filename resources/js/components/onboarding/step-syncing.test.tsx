@@ -118,7 +118,7 @@ describe('StepSyncing', () => {
         });
 
         expect(screen.getByText('BBVA is taking its time')).toBeInTheDocument();
-        expect(screen.getByText('214 movements')).toBeInTheDocument();
+        expect(screen.getByText('214 transactions')).toBeInTheDocument();
         expect(
             screen.queryByText('Reading your history'),
         ).not.toBeInTheDocument();

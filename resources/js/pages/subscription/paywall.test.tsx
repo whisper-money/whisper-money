@@ -231,7 +231,7 @@ describe('Paywall', () => {
             ).toBeInTheDocument();
             expect(
                 screen.getByText(
-                    '1,284 movements are in. Standard sorts them for you and brings the new ones in on their own.',
+                    '1,284 transactions are in. Standard sorts them for you and brings the new ones in on their own.',
                 ),
             ).toBeInTheDocument();
 
@@ -250,7 +250,7 @@ describe('Paywall', () => {
 
             expect(
                 screen.getByText(
-                    '1 movement is in. Standard sorts it for you and brings the new ones in on their own.',
+                    '1 transaction is in. Standard sorts it for you and brings the new ones in on their own.',
                 ),
             ).toBeInTheDocument();
         });
@@ -262,7 +262,7 @@ describe('Paywall', () => {
 
             expect(
                 screen.getByText(
-                    'Standard sorts your movements for you and brings the new ones in on their own.',
+                    'Standard sorts your transactions for you and brings the new ones in on their own.',
                 ),
             ).toBeInTheDocument();
         });
@@ -272,14 +272,14 @@ describe('Paywall', () => {
 
             expect(screen.getByText('With your data')).toBeInTheDocument();
             expect(
-                screen.getByText('214 movements without a category'),
+                screen.getByText('214 transactions without a category'),
             ).toBeInTheDocument();
             expect(
                 screen.getByText('3 accounts you update by hand'),
             ).toBeInTheDocument();
             expect(
                 screen.getByText(
-                    'Connect the bank and new movements arrive every day',
+                    'Connect the bank and new transactions arrive every day',
                 ),
             ).toBeInTheDocument();
             expect(
@@ -311,7 +311,7 @@ describe('Paywall', () => {
 
             expect(
                 screen.getByText(
-                    'Connect your broker or exchange and new movements arrive on their own',
+                    'Connect your broker or exchange and new transactions arrive on their own',
                 ),
             ).toBeInTheDocument();
         });
@@ -506,7 +506,7 @@ describe('Paywall', () => {
                     /Your 3 accounts stopped syncing on August 12/,
                 ),
             ).toBeInTheDocument();
-            expect(screen.getByText('1,284 movements')).toBeInTheDocument();
+            expect(screen.getByText('1,284 transactions')).toBeInTheDocument();
             expect(
                 screen.getByText('Still here, still categorised'),
             ).toBeInTheDocument();

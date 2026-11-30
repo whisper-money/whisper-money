@@ -175,7 +175,7 @@ worked out.
 
 When you have a monthly savings goal, a card shows this month across all of
 them: what you have saved against the sum of their targets, the days left, how
-many goals you met last month, and a line per goal. **See all** opens Planning.
+many goals you met last month, and a line per goal. **See all** opens Budgets.
 The
 [savings goals page](/documentation/savings-goals#where-else-monthly-goals-show-up)
 explains the figures.

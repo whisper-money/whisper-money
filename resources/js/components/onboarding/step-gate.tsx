@@ -162,7 +162,7 @@ export function StepGate({
                     ? trialDescription(kind)
                     : isAi
                       ? __(
-                            'It reads all :count movements and writes the rules that file them. Every run costs us money, so it sits on the paid plan.',
+                            'It reads all :count transactions and writes the rules that file them. Every run costs us money, so it sits on the paid plan.',
                             { count: transactionCount },
                         )
                       : __(
@@ -267,7 +267,7 @@ function trialDescription(kind: GateKind): string {
               'Your positions update on their own, every day. Everything you’ve done so far stays free.',
           )
         : __(
-              'Your movements arrive on their own, every day. Everything you’ve done so far stays free.',
+              'Your transactions arrive on their own, every day. Everything you’ve done so far stays free.',
           );
 }
 

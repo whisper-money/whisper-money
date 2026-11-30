@@ -90,7 +90,7 @@ describe('StepPlan', () => {
             screen.queryByText(/at your bank's own login/),
         ).not.toBeInTheDocument();
         expect(
-            screen.getByText('Every movement already filed when you arrive'),
+            screen.getByText('Every transaction already filed when you arrive'),
         ).toBeInTheDocument();
     });
 
@@ -103,7 +103,7 @@ describe('StepPlan', () => {
             screen.getByText('A year of your spending, without typing it'),
         ).toBeInTheDocument();
         expect(
-            screen.getByText('Every movement already filed when you arrive'),
+            screen.getByText('Every transaction already filed when you arrive'),
         ).toBeInTheDocument();
     });
 });

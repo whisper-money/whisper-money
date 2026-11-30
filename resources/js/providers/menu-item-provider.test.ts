@@ -29,24 +29,24 @@ describe('menu item provider', () => {
             'Cashflow',
             'Accounts',
             'Transactions',
-            'Planning',
+            'Budgets',
         ]);
     });
 
-    it('keeps the mobile bar as it was with the flag off, Accounts included', () => {
+    it("labels the mobile bar with the sidebar's own words, Accounts included", () => {
         expect(mobileBar({}, 'es')).toEqual([
-            'Inicio',
+            'Panel',
             'Cashflow',
             'Cuentas',
-            'Movim.',
-            'Plan',
+            'Movimientos',
+            'Presupuestos',
         ]);
         expect(mobileBar({}, 'en')).toEqual([
-            'Home',
+            'Dashboard',
             'Cashflow',
             'Accounts',
-            'Movements',
-            'Plan',
+            'Transactions',
+            'Budgets',
         ]);
     });
 
@@ -58,28 +58,28 @@ describe('menu item provider', () => {
 
     it('falls back to English for a language without labels', () => {
         expect(mobileBar({}, 'de-DE')).toEqual([
-            'Home',
+            'Dashboard',
             'Cashflow',
             'Accounts',
-            'Movements',
-            'Plan',
+            'Transactions',
+            'Budgets',
         ]);
     });
 
     it('labels the mobile bar in French', () => {
         const flagOff = [
-            'Accueil',
+            'Tableau',
             'Trésorerie',
             'Comptes',
-            'Opérations',
-            'Plan',
+            'Transactions',
+            'Budgets',
         ];
         const flagOn = [
-            'Accueil',
+            'Tableau',
             'Trésorerie',
             'Prévision',
-            'Opérations',
-            'Plan',
+            'Transactions',
+            'Budgets',
         ];
 
         expect(mobileBar({}, 'fr')).toEqual(flagOff);
@@ -97,24 +97,24 @@ describe('menu item provider', () => {
             'Forecast',
             'Accounts',
             'Transactions',
-            'Planning',
+            'Budgets',
         ]);
     });
 
     it('swaps Accounts for Forecast in the mobile bar with the flag on', () => {
         expect(mobileBar({ forecast: true }, 'es')).toEqual([
-            'Inicio',
+            'Panel',
             'Cashflow',
             'Previsión',
-            'Movim.',
-            'Plan',
+            'Movimientos',
+            'Presupuestos',
         ]);
         expect(mobileBar({ forecast: true }, 'en')).toEqual([
-            'Home',
+            'Dashboard',
             'Cashflow',
             'Forecast',
-            'Movements',
-            'Plan',
+            'Transactions',
+            'Budgets',
         ]);
     });
 });

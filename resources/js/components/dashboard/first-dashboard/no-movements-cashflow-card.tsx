@@ -37,7 +37,7 @@ export function NoMovementsCashflowCard({
                 <CardTitle>{__('Cashflow')}</CardTitle>
                 <CardDescription>
                     {__(
-                        "No :month movements yet. Income, spending and what's left over appear here as soon as you import or add them.",
+                        "No :month transactions yet. Income, spending and what's left over appear here as soon as you import or add them.",
                         { month },
                     )}
                 </CardDescription>
@@ -59,7 +59,7 @@ export function NoMovementsCashflowCard({
                     disabled={newTransaction.loading}
                     onClick={() => void newTransaction.show()}
                 >
-                    {__('Add a movement')}
+                    {__('Add a transaction')}
                 </Button>
             </CardContent>
             {newTransaction.dialog}

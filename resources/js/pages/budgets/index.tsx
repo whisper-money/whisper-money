@@ -42,7 +42,7 @@ import { ReactNode, useCallback, useMemo, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Planning',
+        title: 'Budgets',
         href: index().url,
     },
 ];
@@ -175,11 +175,11 @@ export default function BudgetsIndex({
 
     return (
         <AppSidebarLayout breadcrumbs={breadcrumbs}>
-            <Head title={__('Planning')} />
+            <Head title={__('Budgets')} />
 
             <div className="space-y-8 p-6">
                 <PageHeader
-                    title={__('Planning')}
+                    title={__('Budgets')}
                     description={__(
                         'Track your spending and save toward your goals',
                     )}
