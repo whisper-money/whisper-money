@@ -68,11 +68,23 @@ export function StepImportBalances({
     }
 
     const description = useMemo(() => {
-        return account
-            ? __(
-                  'This account tracks balance changes over time instead of individual transactions.',
-              )
-            : __('Set the current balance for this account to start tracking.');
+        if (!account) {
+            return __(
+                'Set the current balance for this account to start tracking.',
+            );
+        }
+
+        // Reached after a file import that carried no balance column, or no
+        // file at all: the transactions say what moved, never what is there.
+        if (account.type === 'checking' || account.type === 'savings') {
+            return __(
+                'No file gave us its balance, so type what the account holds today. Your dashboard starts from it.',
+            );
+        }
+
+        return __(
+            'This account tracks balance changes over time instead of individual transactions.',
+        );
     }, [account]);
 
     return (

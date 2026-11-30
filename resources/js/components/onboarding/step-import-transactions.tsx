@@ -1,3 +1,5 @@
+import { store as storeBalance } from '@/actions/App/Http/Controllers/AccountBalanceController';
+import { update as updateAccount } from '@/actions/App/Http/Controllers/Settings/AccountController';
 import { AiColumnDetection } from '@/components/ai-column-detection';
 import { StepImportColumns } from '@/components/onboarding/step-import-columns';
 import { StepImportFailed } from '@/components/onboarding/step-import-failed';
@@ -22,11 +24,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { useAiColumnSuggestion } from '@/hooks/use-ai-column-suggestion';
 import { isMobileViewport } from '@/hooks/use-mobile';
 import { CreatedAccount } from '@/hooks/use-onboarding-state';
+import { accountHasBalance } from '@/hooks/use-owns-balance-updates';
 import {
     suggestedTransactionMapping,
     TRANSACTION_FIELDS,
 } from '@/lib/ai-import-mapping';
 import { describeColumns } from '@/lib/column-shape';
+import { getCsrfToken } from '@/lib/csrf';
+import { detectFileCurrency, newestFileBalance } from '@/lib/file-currency';
 import {
     buildMappingReport,
     convertRowsToTransactions,
@@ -50,6 +55,7 @@ import { type AutomationRule } from '@/types/automation-rule';
 import { type Category } from '@/types/category';
 import { type ColumnMapping, type ParsedTransaction } from '@/types/import';
 import { type UUID } from '@/types/uuid';
+import { todayDateString } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -72,6 +78,15 @@ type ImportScreen =
     | 'partial'
     | 'failed';
 
+/** What the step leaves behind that decides the screen after it. */
+export interface ImportStepOutcome {
+    /**
+     * The account just created still has no balance: neither the form nor a
+     * file gave it one, so the next screen asks for it.
+     */
+    needsBalance: boolean;
+}
+
 /** Why a file never made it as far as the column step. */
 interface FileRejection {
     fileName: string;
@@ -90,7 +105,64 @@ interface StepImportTransactionsProps {
     linkedAccountId?: UUID | null;
     /** The monthly spending guessed earlier, in minor units of the user's currency. */
     spendingGuess?: number;
-    onComplete: () => void;
+    /** The account just created moved to the currency its file is written in. */
+    onAccountCurrencyChanged?: (accountId: UUID, currencyCode: string) => void;
+    onComplete: (outcome?: ImportStepOutcome) => void;
+}
+
+/**
+ * Move a manual account to another currency: the fields the update requires,
+ * as the account already has them, with the new code.
+ */
+async function switchAccountCurrency(
+    account: Account,
+    currencyCode: string,
+): Promise<void> {
+    const response = await fetch(updateAccount.url(account.id), {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': getCsrfToken(),
+            Accept: 'application/json',
+        },
+        body: JSON.stringify({
+            name: account.name,
+            type: account.type,
+            currency_code: currencyCode,
+            ...(account.bank ? { bank_id: account.bank.id } : {}),
+        }),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Currency update failed: ${response.status}`);
+    }
+}
+
+/**
+ * Put the newest balance of the file on today, over the figure typed into the
+ * account form. The typed one is an approximation sitting on top of a real
+ * history, and it read on the dashboard as a drop that never happened.
+ */
+async function replaceTypedBalance(
+    accountId: UUID,
+    balance: number,
+): Promise<void> {
+    try {
+        await fetch(storeBalance.url(accountId), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-XSRF-TOKEN': getCsrfToken(),
+                Accept: 'application/json',
+            },
+            body: JSON.stringify({
+                balance_date: todayDateString(),
+                balance,
+            }),
+        });
+    } catch (error) {
+        console.error('Failed to replace the typed balance:', error);
+    }
 }
 
 export function StepImportTransactions({
@@ -98,6 +170,7 @@ export function StepImportTransactions({
     canConnectBank = true,
     linkedAccountId = null,
     spendingGuess,
+    onAccountCurrencyChanged,
     onComplete,
 }: StepImportTransactionsProps) {
     const page = usePage<
@@ -130,6 +203,9 @@ export function StepImportTransactions({
     const [failures, setFailures] = useState<ImportFailure[]>([]);
     const [importedCount, setImportedCount] = useState(0);
     const [progress, setProgress] = useState(0);
+    /** The last import brought the account's balance in with its rows. */
+    const [balanceLanded, setBalanceLanded] = useState(false);
+    const [isSwitchingCurrency, setIsSwitchingCurrency] = useState(false);
     const ai = useAiColumnSuggestion();
     const {
         request: requestAi,
@@ -152,6 +228,76 @@ export function StepImportTransactions({
         () => accounts.find((one) => one.id === accountId) ?? null,
         [accounts, accountId],
     );
+    /** The account this visit created, which nothing has been written to yet. */
+    const isJustCreated =
+        selectedAccount !== null && selectedAccount.id === account?.id;
+
+    /**
+     * The currency the file says it is in, when that is not the account's.
+     * Only offered for the account just created: moving one that already
+     * holds amounts would relabel them without converting anything.
+     */
+    const suggestedCurrency = useMemo(() => {
+        if (!parsed || !selectedAccount || !isJustCreated) {
+            return null;
+        }
+
+        const detected = detectFileCurrency(
+            parsed.rows,
+            parsed.mapping,
+            supportedCurrencies,
+        );
+
+        return detected && detected !== selectedAccount.currency_code
+            ? detected
+            : null;
+    }, [parsed, selectedAccount, isJustCreated, supportedCurrencies]);
+
+    /**
+     * Leave the step, saying whether the account still lacks a balance. A
+     * link emailed to finish on a computer is not a way out here: the file is
+     * still coming, and a figure typed now would sit on top of it.
+     */
+    const finish = useCallback(
+        (fileBalanceLanded: boolean = balanceLanded) =>
+            onComplete({
+                needsBalance:
+                    isJustCreated &&
+                    selectedAccount !== null &&
+                    accountHasBalance(selectedAccount) &&
+                    !account?.hasBalance &&
+                    !fileBalanceLanded,
+            }),
+        [
+            onComplete,
+            balanceLanded,
+            isJustCreated,
+            selectedAccount,
+            account?.hasBalance,
+        ],
+    );
+
+    const handleCurrencySwitch = useCallback(async () => {
+        if (!selectedAccount || !suggestedCurrency) {
+            return;
+        }
+
+        setIsSwitchingCurrency(true);
+
+        try {
+            await switchAccountCurrency(selectedAccount, suggestedCurrency);
+            captureEvent('onboarding_import_currency_switched', {
+                from: selectedAccount.currency_code,
+                to: suggestedCurrency,
+            });
+            onAccountCurrencyChanged?.(selectedAccount.id, suggestedCurrency);
+            router.reload({ only: ['accounts'] });
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setIsSwitchingCurrency(false);
+        }
+    }, [selectedAccount, suggestedCurrency, onAccountCurrencyChanged]);
 
     /**
      * Whether the account this step was opened for has reached the props yet.
@@ -427,6 +573,19 @@ export function StepImportTransactions({
             onProgress: setProgress,
         });
 
+        // The file's own balance, when it has one, is what the account holds:
+        // it lands with the rows, and replaces a figure typed in the form.
+        const newest = accountHasBalance(selectedAccount)
+            ? newestFileBalance(rows)
+            : null;
+        const landed = successCount > 0 && newest !== null;
+
+        if (landed && isJustCreated && account?.hasBalance) {
+            await replaceTypedBalance(selectedAccount.id, newest.balance);
+        }
+
+        setBalanceLanded(landed);
+
         // Only a mapping that actually brought rows in is worth remembering:
         // an abandoned or failed import would leave a bad layout behind.
         if (successCount > 0 && parsed) {
@@ -450,7 +609,7 @@ export function StepImportTransactions({
         // Everything the file offered is in: there is nothing on a results
         // screen the user would do anything about.
         if (errors.length === 0 && unreadable.length === 0) {
-            onComplete();
+            finish(landed);
             return;
         }
 
@@ -471,9 +630,11 @@ export function StepImportTransactions({
         banks,
         automationRules,
         unreadable,
-        onComplete,
+        finish,
         parsed,
         importedWith,
+        isJustCreated,
+        account?.hasBalance,
     ]);
 
     /**
@@ -520,7 +681,7 @@ export function StepImportTransactions({
         return (
             <StepImportUpload
                 onFileSelect={handleFileSelect}
-                onSkip={onComplete}
+                onSkip={() => finish()}
                 onQuickExpenses={
                     selectedAccount
                         ? () => openQuickExpenses('upload')
@@ -535,7 +696,7 @@ export function StepImportTransactions({
         return (
             <StepImportLinkSent
                 email={auth.user.email}
-                onContinue={onComplete}
+                onContinue={() => onComplete()}
                 onQuickExpenses={() => openQuickExpenses('upload')}
             />
         );
@@ -547,7 +708,7 @@ export function StepImportTransactions({
                 accountId={selectedAccount.id}
                 currencyCode={selectedAccount.currency_code}
                 spendingGuess={spendingGuess}
-                onComplete={onComplete}
+                onComplete={() => finish()}
                 onUpload={() => setScreen('upload')}
                 importLink={importLink}
                 source={quickExpensesSource}
@@ -566,6 +727,16 @@ export function StepImportTransactions({
                 onMappingChange={handleMappingChange}
                 onConfirm={handleColumnsConfirmed}
                 onDifferentFile={startOver}
+                currencySuggestion={
+                    suggestedCurrency && selectedAccount
+                        ? {
+                              accountCurrency: selectedAccount.currency_code,
+                              fileCurrency: suggestedCurrency,
+                              switching: isSwitchingCurrency,
+                              onSwitch: handleCurrencySwitch,
+                          }
+                        : undefined
+                }
                 aiDetection={
                     <AiColumnDetection
                         status={ai.status(parsed.mapping)}
@@ -607,7 +778,7 @@ export function StepImportTransactions({
             <StepImportPartial
                 importedCount={importedCount}
                 failures={failures}
-                onContinue={onComplete}
+                onContinue={() => finish()}
                 onRetry={startOver}
             />
         );
@@ -618,7 +789,7 @@ export function StepImportTransactions({
             fileName={rejection?.fileName ?? ''}
             reason={rejection?.reason ?? ''}
             onChooseAnother={startOver}
-            onConnectBank={canConnectBank ? onComplete : undefined}
+            onConnectBank={canConnectBank ? () => finish() : undefined}
         />
     );
 }

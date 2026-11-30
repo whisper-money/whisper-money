@@ -8,7 +8,10 @@ import { StepComplete } from '@/components/onboarding/step-complete';
 import { goalLabel, StepGoal } from '@/components/onboarding/step-goal';
 import { StepGuess } from '@/components/onboarding/step-guess';
 import { StepImportBalances } from '@/components/onboarding/step-import-balances';
-import { StepImportTransactions } from '@/components/onboarding/step-import-transactions';
+import {
+    StepImportTransactions,
+    type ImportStepOutcome,
+} from '@/components/onboarding/step-import-transactions';
 import { type PendingMapping } from '@/components/onboarding/step-map-accounts';
 import { StepPlan } from '@/components/onboarding/step-plan';
 import { StepPromise } from '@/components/onboarding/step-promise';
@@ -117,6 +120,7 @@ export default function Onboarding({
         goNext,
         goBack,
         addCreatedAccount,
+        updateCreatedAccount,
         markConnectedAccountSelected,
     } = useOnboardingState({
         existingAccountIds: accounts.map((account) => account.id),
@@ -189,12 +193,14 @@ export default function Onboarding({
         goToStep(account.hasBalance ? 'create-account' : 'import-balances');
     };
 
-    const handleImportComplete = async () => {
+    const handleImportComplete = async (outcome?: ImportStepOutcome) => {
         // Sync after import to ensure data is consistent
         await sync();
 
-        // Always return to create-account so the user can add more accounts or continue
-        goToStep('create-account');
+        // An account opened for its file has no balance until the file gives
+        // it one. When it did not, ask for it now rather than leave the
+        // dashboard reading zero; otherwise back to the hub to add more.
+        goToStep(outcome?.needsBalance ? 'import-balances' : 'create-account');
     };
 
     const renderStep = () => {
@@ -306,6 +312,9 @@ export default function Onboarding({
                         canConnectBank={!isFreePlan}
                         linkedAccountId={linkedAccountId}
                         spendingGuess={answers.spending_guess}
+                        onAccountCurrencyChanged={(id, currencyCode) =>
+                            updateCreatedAccount(id, { currencyCode })
+                        }
                         onComplete={handleImportComplete}
                     />
                 );
@@ -314,7 +323,7 @@ export default function Onboarding({
                 return (
                     <StepImportBalances
                         account={lastAccount}
-                        onComplete={handleImportComplete}
+                        onComplete={() => handleImportComplete()}
                     />
                 );
 

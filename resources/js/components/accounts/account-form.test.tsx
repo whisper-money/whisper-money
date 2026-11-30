@@ -191,6 +191,23 @@ describe('AccountForm', () => {
             }
         });
 
+        // The file carries the balance; a figure typed first sat on top of
+        // it and read as a drop on the dashboard.
+        it('leaves the balance to the file and asks its currency', () => {
+            const onChange = vi.fn();
+
+            const { container } = render(
+                <AccountForm compact fromFile onChange={onChange} />,
+            );
+
+            expect(screen.getByLabelText('Name')).toBeInTheDocument();
+            expect(screen.queryByLabelText('Balance')).toBeNull();
+            expect(currencySelect(container)).toBeInTheDocument();
+            expect(onChange).toHaveBeenLastCalledWith(
+                expect.objectContaining({ type: 'checking', balance: null }),
+            );
+        });
+
         it('keeps what was typed when the full form opens', () => {
             const onChange = vi.fn();
 

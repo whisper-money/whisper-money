@@ -473,6 +473,18 @@ export function useOnboardingState(options: UseOnboardingStateOptions = {}) {
         setCreatedAccounts((prev) => [...prev, account]);
     }, []);
 
+    /** Correct an account made in here, e.g. its currency once a file named it. */
+    const updateCreatedAccount = useCallback(
+        (id: string, changes: Partial<CreatedAccount>) => {
+            setCreatedAccounts((prev) =>
+                prev.map((account) =>
+                    account.id === id ? { ...account, ...changes } : account,
+                ),
+            );
+        },
+        [],
+    );
+
     const markConnectedAccountSelected = useCallback(() => {
         setHasSelectedConnectedAccount(true);
     }, []);
@@ -493,6 +505,7 @@ export function useOnboardingState(options: UseOnboardingStateOptions = {}) {
         goNext,
         goBack,
         addCreatedAccount,
+        updateCreatedAccount,
         markConnectedAccountSelected,
     };
 }

@@ -319,11 +319,38 @@ describe('StepAccountsHub plan intent', () => {
         pageProps.auth.hasProPlan = false;
     });
 
-    it('offers no bank to a free signup, whose empty hub is the manual form', () => {
+    // The free signup used to land on the bare form, and whoever held a bank
+    // export had to guess that "Add one myself" led to a file.
+    it('offers a free signup the bank file and the form, and no connection', () => {
         renderHub({ isFirstAccount: true, signupPlan: 'free' });
 
         expect(screen.queryByText('Connect a bank')).not.toBeInTheDocument();
-        expect(screen.getByTestId('account-form')).toBeInTheDocument();
+        expect(screen.queryByText('Connect a broker')).not.toBeInTheDocument();
+        expect(
+            screen.getByText('Import a CSV or Excel from my bank'),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Add one myself')).toBeInTheDocument();
+    });
+
+    it('opens the account form for the file, with no plan gate in front', () => {
+        renderHub({ isFirstAccount: true });
+
+        fireEvent.click(screen.getByText('Import a CSV or Excel from my bank'));
+
+        expect(
+            screen.getByText('Which account is the file from?'),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Continue to the file')).toBeInTheDocument();
+    });
+
+    it('keeps the bank file on offer once accounts are in', () => {
+        renderHub({
+            existingAccounts: [existingAccount({ id: 'a1', name: 'Nómina' })],
+        });
+
+        expect(
+            screen.getByText('Import a CSV or Excel from my bank'),
+        ).toBeInTheDocument();
     });
 
     it('quotes no price to someone who already has the plan', () => {
