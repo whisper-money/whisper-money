@@ -132,7 +132,7 @@ describe('menu item provider', () => {
         const organize = getOrganizeNavItems();
 
         expect(organize.map((item) => item.title)).toEqual([
-            'Categorization',
+            'Categories, labels & rules',
             'Monthly summaries',
             'Manage accounts',
         ]);

@@ -5,7 +5,6 @@ import {
 } from '@/components/mobile-more-tab';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
-import { NavOrganize } from '@/components/nav-organize';
 import { NavUser } from '@/components/nav-user';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import {
@@ -106,7 +105,6 @@ export function AppSidebar() {
                 </SidebarContent>
 
                 <SidebarFooter>
-                    <NavOrganize />
                     {footerNavItems.length > 0 && (
                         <NavFooter items={footerNavItems} className="mt-auto" />
                     )}

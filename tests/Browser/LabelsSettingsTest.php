@@ -28,7 +28,7 @@ it('creates a label and then renames it with a different colour', function () {
 
     $page = visit('/settings/labels');
 
-    $page->assertSee('Categorization')
+    $page->assertSee('Categories, labels & rules')
         ->click('button:has-text("Create Label")')
         ->assertSee('Add a new label to tag your transactions.')
         ->fill('#name', 'Holiday')

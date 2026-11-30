@@ -99,7 +99,7 @@ export interface UserMenuModel {
     progressHref: string;
     /** The main pages the phone's bottom bar leaves out (Budgets, maybe Accounts). */
     money: UserMenuGroup;
-    /** The second level, as the desktop sidebar lists it under "Organize". */
+    /** The second level, the pages people set up once in a while. */
     organize: UserMenuGroup;
     /** The reader's own pages: profile, plan and billing. */
     account: UserMenuGroup;

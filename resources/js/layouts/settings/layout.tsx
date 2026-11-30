@@ -48,7 +48,7 @@ const navItem = (
 /**
  * Preferences only: what the app looks like, tells you and connects to. The
  * pages you organize your money with (categorization, monthly summaries,
- * manage accounts) live in the sidebar's Organize group instead.
+ * manage accounts) live in the user menu's Organize group instead.
  */
 const getNavItems = (
     visibility: SettingsVisibility,

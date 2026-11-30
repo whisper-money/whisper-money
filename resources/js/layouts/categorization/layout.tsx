@@ -23,14 +23,14 @@ export default function CategorizationLayout({ children }: PropsWithChildren) {
     return (
         <div className="mx-auto flex w-full max-w-page flex-col gap-6 p-4 sm:p-6">
             <PageHeader
-                title={__('Categorization')}
+                title={__('Categories, labels & rules')}
                 description={__(
                     'Categories, labels and the rules that file your transactions',
                 )}
             />
 
             <nav
-                aria-label={__('Categorization')}
+                aria-label={__('Categories, labels & rules')}
                 className="-mt-2 flex gap-1 overflow-x-auto border-b"
                 data-testid="categorization-tabs"
             >

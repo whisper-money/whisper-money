@@ -110,7 +110,7 @@ export function TransactionsHeaderActions({
                     <DropdownMenuItem asChild>
                         <Link href={categoriesIndex()}>
                             <Layers className="mr-2 h-4 w-4" />
-                            {__('Categorization')}
+                            {__('Categories, labels & rules')}
                         </Link>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
