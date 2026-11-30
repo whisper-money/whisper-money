@@ -4602,5 +4602,16 @@
     "Open the rules": "Abrir las reglas",
     "Skip the transaction": "Saltar la transacción",
     "Back to the previous transaction": "Volver a la transacción anterior",
-    "Other categories": "Otras categorías"
+    "Other categories": "Otras categorías",
+    ":count in previous period": ":count en el periodo anterior",
+    "in previous period": "en el periodo anterior",
+    "Compared with": "Comparado con",
+    "Previous :count months": ":count meses anteriores",
+    "Previous day": "Día anterior",
+    "Previous :count days": ":count días anteriores",
+    "vs previous month": "vs. mes anterior",
+    "vs previous :count months": "vs. :count meses anteriores",
+    "vs previous day": "vs. día anterior",
+    "vs previous :count days": "vs. :count días anteriores",
+    "No transactions in previous period": "Sin transacciones en el periodo anterior"
 }

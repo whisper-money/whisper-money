@@ -187,3 +187,30 @@ export function formatDateLong(
     // Capitalize first letter (important for Spanish dates)
     return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
+
+/**
+ * Two days as one range, the way the reader's region writes it: "Jun 1 – Aug
+ * 31" inside the current year, with the year when either end is outside it.
+ */
+export function formatDayRange(
+    from: string,
+    to: string,
+    locale: string = 'en-US',
+): string {
+    const start = toLocalDate(from);
+    const end = toLocalDate(to);
+
+    if (!isValid(start) || !isValid(end)) {
+        return `${from} – ${to}`;
+    }
+
+    const thisYear = new Date().getFullYear();
+    const withYear =
+        start.getFullYear() !== thisYear || end.getFullYear() !== thisYear;
+
+    return new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+        ...(withYear ? { year: 'numeric' } : {}),
+    }).formatRange(start, end);
+}

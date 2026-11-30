@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * What every transaction a filter set matches adds up to: how many there are,
  * their total and average in the reader's currency, whether they are all
- * expenses, all income or both, and the same filters month by month over the
- * six months the filter ends in.
+ * expenses, all income or both, the same filters month by month over the six
+ * months the filter ends in and, for a date range, the same figures over the
+ * period of the same length just before it.
  *
  * Built from SQL aggregates rather than the rows, so it is cheap enough for
  * every load of the transactions page and for counting a filter set before
@@ -32,9 +33,89 @@ class TransactionFilterSummary
      * than a figure that skipped it.
      *
      * @param  array<string, mixed>  $filters  As `IndexTransactionRequest::filters()` hands them, `user_id` included
-     * @return array{count: int, total: ?int, average: ?int, kind: 'expense'|'income'|'mixed', currency: string, trend: list<array{month: string, total: ?int}>}
+     * @return array{count: int, total: ?int, average: ?int, kind: 'expense'|'income'|'mixed', currency: string, trend: list<array{month: string, total: ?int}>, previous: array{date_from: string, date_to: string, months: ?int, days: int, count: int, total: ?int, average: ?int}|null}
      */
     public function summarize(array $filters, string $currency): array
+    {
+        $figures = $this->figures($filters, $currency);
+
+        return [
+            'count' => $figures['count'],
+            'total' => $figures['total'],
+            'average' => $figures['average'],
+            'kind' => $this->kind($figures['expenses_count'], $figures['incomes_count']),
+            'currency' => $currency,
+            'trend' => $this->trend($filters, $currency),
+            'previous' => $this->previous($filters, $currency),
+        ];
+    }
+
+    /**
+     * The same figures over the period of the same length that ends the day
+     * before the filter's starts, so the summary can say how it changed. A
+     * range of whole calendar months steps back as many months (Sep–Nov is
+     * compared with Jun–Aug); any other range steps back as many days. Only a
+     * range with both ends has a length to compare.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{date_from: string, date_to: string, months: ?int, days: int, count: int, total: ?int, average: ?int}|null
+     */
+    private function previous(array $filters, string $currency): ?array
+    {
+        if (! isset($filters['date_from'], $filters['date_to'])) {
+            return null;
+        }
+
+        $from = CarbonImmutable::parse($filters['date_from'])->startOfDay();
+        $to = CarbonImmutable::parse($filters['date_to'])->startOfDay();
+
+        if ($to->lessThan($from)) {
+            return null;
+        }
+
+        $months = $this->wholeMonths($from, $to);
+        $previousTo = $from->subDay();
+        $previousFrom = $months === null
+            ? $previousTo->subDays((int) $from->diffInDays($to))
+            : $from->subMonthsNoOverflow($months);
+
+        $figures = $this->figures([
+            ...$filters,
+            'date_from' => $previousFrom->toDateString(),
+            'date_to' => $previousTo->toDateString(),
+        ], $currency);
+
+        return [
+            'date_from' => $previousFrom->toDateString(),
+            'date_to' => $previousTo->toDateString(),
+            'months' => $months,
+            'days' => (int) $previousFrom->diffInDays($previousTo) + 1,
+            'count' => $figures['count'],
+            'total' => $figures['total'],
+            'average' => $figures['average'],
+        ];
+    }
+
+    /**
+     * How many calendar months the range covers when it starts on a month's
+     * first day and ends on a month's last, or null when it does not.
+     */
+    private function wholeMonths(CarbonImmutable $from, CarbonImmutable $to): ?int
+    {
+        if ($from->day !== 1 || ! $to->isSameDay($to->endOfMonth())) {
+            return null;
+        }
+
+        return ($to->year - $from->year) * 12 + $to->month - $from->month + 1;
+    }
+
+    /**
+     * How many rows match, of each sign, and their total and average.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{count: int, expenses_count: int, incomes_count: int, total: ?int, average: ?int}
+     */
+    private function figures(array $filters, string $currency): array
     {
         $signs = $this->matching($filters)
             ->toBase()
@@ -48,11 +129,10 @@ class TransactionFilterSummary
 
         return [
             'count' => $count,
+            'expenses_count' => (int) $signs->expenses_count,
+            'incomes_count' => (int) $signs->incomes_count,
             'total' => $total,
             'average' => $total === null || $count === 0 ? $total : (int) round($total / $count),
-            'kind' => $this->kind((int) $signs->expenses_count, (int) $signs->incomes_count),
-            'currency' => $currency,
-            'trend' => $this->trend($filters, $currency),
         ];
     }
 

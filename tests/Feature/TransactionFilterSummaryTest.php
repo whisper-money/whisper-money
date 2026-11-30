@@ -227,3 +227,83 @@ test('the AI-only toggle alone does not count as a filter to sum up', function (
         ->get(route('transactions.index', ['category_source' => 'ai']))
         ->assertInertia(fn ($page) => $page->where('filterSummary', null));
 });
+
+test('a range of whole months is compared with as many months just before it', function () {
+    summaryTransaction('2026-05-31', -999);
+    summaryTransaction('2026-06-01', -1000);
+    summaryTransaction('2026-08-31', -2000);
+    summaryTransaction('2026-09-10', -4000);
+    summaryTransaction('2026-11-30', -2000);
+    summaryTransaction('2026-07-15', -999, attributes: ['category_id' => null]);
+
+    $summary = filterSummaryFor([
+        'category_ids' => [$this->groceries->id],
+        'date_from' => '2026-09-01',
+        'date_to' => '2026-11-30',
+    ]);
+
+    expect($summary)
+        ->count->toBe(2)
+        ->total->toBe(-6000)
+        ->and($summary['previous'])->toBe([
+            'date_from' => '2026-06-01',
+            'date_to' => '2026-08-31',
+            'months' => 3,
+            'days' => 92,
+            'count' => 2,
+            'total' => -3000,
+            'average' => -1500,
+        ]);
+});
+
+test('any other range is compared with as many days just before it', function () {
+    summaryTransaction('2026-11-02', -999);
+    summaryTransaction('2026-11-03', -300);
+    summaryTransaction('2026-11-09', -100);
+    summaryTransaction('2026-11-10', -500);
+
+    expect(filterSummaryFor(['date_from' => '2026-11-10', 'date_to' => '2026-11-16'])['previous'])
+        ->date_from->toBe('2026-11-03')
+        ->date_to->toBe('2026-11-09')
+        ->months->toBeNull()
+        ->days->toBe(7)
+        ->count->toBe(2)
+        ->total->toBe(-400)
+        ->average->toBe(-200);
+});
+
+test('an empty previous period adds up to zero', function () {
+    summaryTransaction('2026-11-10', -500);
+
+    expect(filterSummaryFor(['date_from' => '2026-11-01', 'date_to' => '2026-11-30'])['previous'])
+        ->date_from->toBe('2026-10-01')
+        ->months->toBe(1)
+        ->count->toBe(0)
+        ->total->toBe(0)
+        ->average->toBe(0);
+});
+
+test('without both ends of a date range there is no previous period', function (array $query) {
+    summaryTransaction('2026-11-10', -500);
+
+    expect(filterSummaryFor($query)['previous'])->toBeNull();
+})->with([
+    'no dates' => [['search' => 'coffee']],
+    'only a start' => [['date_from' => '2026-11-01']],
+    'only an end' => [['date_to' => '2026-11-30']],
+]);
+
+test('the transactions page sends the previous period with a date range', function () {
+    summaryTransaction('2026-10-12', -700);
+    summaryTransaction('2026-11-12', -1500);
+
+    actingAs($this->user)
+        ->get(route('transactions.index', ['date_from' => '2026-11-01', 'date_to' => '2026-11-30']))
+        ->assertInertia(fn ($page) => $page
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->where('filterSummary.total', -1500)
+                ->where('filterSummary.previous.total', -700)
+                ->where('filterSummary.previous.date_from', '2026-10-01')
+            )
+        );
+});
