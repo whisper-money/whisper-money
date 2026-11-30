@@ -77,7 +77,7 @@ it('can create a transaction', function () {
     createCategoryViaUI($page, 'Groceries');
 
     // Create account via UI
-    $page = visit('/settings/accounts');
+    $page = visit('/accounts');
     createAccountViaUI($page, 'My Checking', 'Test Bank');
 
     // Verify account was created

@@ -175,7 +175,7 @@ more than a year old. When any does, the step says how many and each one gets an
 
 Untick the ones you want to keep in view. The ticked ones are archived once the
 import is done: they keep all their transactions and balances, and you can bring
-them back any time from the Bank accounts settings. Accounts you send into one of
+them back any time from the bottom of the Accounts page. Accounts you send into one of
 yours, merge, or leave out are never offered.
 
 ### Categories

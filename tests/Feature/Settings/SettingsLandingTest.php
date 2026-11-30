@@ -21,5 +21,4 @@ test('the categorization pages keep their settings urls', function (string $url,
     'categories' => ['/settings/categories', 'settings/categories'],
     'labels' => ['/settings/labels', 'settings/labels'],
     'rules' => ['/settings/automation-rules', 'settings/automation-rules'],
-    'manage accounts' => ['/settings/accounts', 'settings/accounts'],
 ]);

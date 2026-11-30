@@ -233,8 +233,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // included, so a reader without a subscription can still open a row —
         // and meets the paywall on the page it points to, not on the way there.
         // Named `list`/`read` rather than `index`/`show`: the settings screen
-        // for email preferences already owns `notifications.index`, the same way
-        // `accounts.list` here sits beside settings' `accounts.index`.
+        // for email preferences already owns `notifications.index`.
         // Outside the paywall, like the bell: both are reached from chrome that
         // is drawn on every screen, settings included.
         Route::get('progress', [AchievementController::class, 'index'])->name('achievements.index');

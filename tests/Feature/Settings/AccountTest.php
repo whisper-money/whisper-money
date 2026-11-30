@@ -3,7 +3,6 @@
 use App\Enums\AccountType;
 use App\Models\Account;
 use App\Models\Bank;
-use App\Models\RealEstateDetail;
 use App\Models\Transaction;
 use App\Models\User;
 
@@ -16,20 +15,12 @@ beforeEach(function () {
     $this->bank = Bank::factory()->create();
 });
 
-it('displays user accounts on index page', function () {
+it('sends the old manage accounts page to the accounts page for good', function () {
     actingAs($this->user);
 
-    $account = Account::factory()->create([
-        'user_id' => $this->user->id,
-        'bank_id' => $this->bank->id,
-    ]);
-
-    $response = $this->get(route('accounts.index'));
-
-    $response->assertSuccessful();
-    $response->assertInertia(fn ($page) => $page
-        ->component('settings/accounts')
-        ->has('accounts', 1));
+    $this->get('/settings/accounts')
+        ->assertStatus(301)
+        ->assertRedirect('/accounts');
 });
 
 it('can create a new account with plaintext name', function () {
@@ -98,14 +89,14 @@ it('clears the bank when updating an account with a null bank_id', function () {
         'bank_id' => $this->bank->id,
     ]);
 
-    $response = $this->patch(route('accounts.update', $account), [
+    $response = $this->from(route('accounts.show', $account))->patch(route('accounts.update', $account), [
         'name' => 'Cash',
         'bank_id' => null,
         'currency_code' => 'EUR',
         'type' => AccountType::Others->value,
     ]);
 
-    $response->assertRedirect(route('accounts.index'));
+    $response->assertRedirect(route('accounts.show', $account));
     assertDatabaseHas('accounts', [
         'id' => $account->id,
         'bank_id' => null,
@@ -210,9 +201,9 @@ it('can update an account', function () {
         'type' => AccountType::Savings->value,
     ];
 
-    $response = $this->patch(route('accounts.update', $account), $data);
+    $response = $this->from(route('accounts.show', $account))->patch(route('accounts.update', $account), $data);
 
-    $response->assertRedirect(route('accounts.index'));
+    $response->assertRedirect(route('accounts.show', $account));
     assertDatabaseHas('accounts', [
         'id' => $account->id,
         'name' => 'Updated Account Name',
@@ -251,7 +242,7 @@ it('can delete an account', function () {
 
     $response = $this->delete(route('accounts.destroy', $account));
 
-    $response->assertRedirect(route('accounts.index'));
+    $response->assertRedirect(route('accounts.list'));
     expect(Account::withTrashed()->find($account->id))->not->toBeNull();
     expect(Account::withTrashed()->find($account->id)->deleted_at)->not->toBeNull();
     expect(Account::find($account->id))->toBeNull();
@@ -277,7 +268,7 @@ it('deletes all transactions when deleting account', function () {
 
     $response = $this->delete(route('accounts.destroy', $account));
 
-    $response->assertRedirect(route('accounts.index'));
+    $response->assertRedirect(route('accounts.list'));
     expect(Account::find($account->id))->toBeNull();
     expect(Account::withTrashed()->find($account->id))->not->toBeNull();
     expect(Transaction::find($transaction1->id))->toBeNull();
@@ -323,14 +314,14 @@ it('still updates a connected account when the currency is left alone', function
         'type' => AccountType::Checking,
     ]);
 
-    $response = $this->patch(route('accounts.update', $account), [
+    $response = $this->from(route('accounts.show', $account))->patch(route('accounts.update', $account), [
         'name' => 'Renamed',
         'bank_id' => $this->bank->id,
         'currency_code' => 'EUR',
         'type' => AccountType::Checking->value,
     ]);
 
-    $response->assertRedirect(route('accounts.index'));
+    $response->assertRedirect(route('accounts.show', $account));
     assertDatabaseHas('accounts', [
         'id' => $account->id,
         'name' => 'Renamed',
@@ -535,28 +526,4 @@ it('validates balance must be an integer when provided', function () {
     ]);
 
     $response->assertSessionHasErrors(['balance']);
-});
-
-it('includes real estate detail when listing accounts with real estate type', function () {
-    actingAs($this->user);
-
-    $account = Account::factory()->realEstate()->create([
-        'user_id' => $this->user->id,
-    ]);
-
-    $realEstateDetail = RealEstateDetail::factory()->create([
-        'account_id' => $account->id,
-    ]);
-
-    $response = $this->get(route('accounts.index'));
-
-    $response->assertSuccessful();
-    $response->assertInertia(fn ($page) => $page
-        ->component('settings/accounts')
-        ->has('accounts', 1)
-        ->has('accounts.0.real_estate_detail')
-        ->where('accounts.0.real_estate_detail.property_type', $realEstateDetail->property_type->value)
-        ->where('accounts.0.real_estate_detail.address', $realEstateDetail->address)
-        ->where('accounts.0.real_estate_detail.purchase_price', $realEstateDetail->purchase_price)
-    );
 });

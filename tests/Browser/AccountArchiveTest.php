@@ -14,8 +14,9 @@ use function Pest\Laravel\actingAs;
  *
  * tests/Feature/AccountControllerTest.php covers both endpoints. What a browser
  * adds is that the account really does leave the surfaces the archive dialog
- * promises it will — the accounts page and the dashboard, which is what #880
- * was about — and that the settings list is still a way back.
+ * promises it will — the accounts list and the dashboard, which is what #880
+ * was about — and that the archived section at the bottom of the accounts page
+ * is still a way back.
  */
 beforeEach(function () {
     config(['subscriptions.enabled' => false]);
@@ -44,25 +45,22 @@ it('archives an account off the accounts page and the dashboard, and brings it b
 
     expect($archived->fresh()->archived_at)->not->toBeNull();
 
-    $page->navigate('/accounts')
-        ->assertSee('Everyday Checking')
-        ->assertDontSee('Old Savings')
-        ->assertNoJavascriptErrors();
-
     $page->navigate('/dashboard')
         ->assertSee('Everyday Checking')
         ->assertDontSee('Old Savings')
         ->assertNoJavascriptErrors();
 
-    // The settings list is the one place that keeps an archived account, so it
-    // can be brought back. Archived rows sort below the live ones, so the
-    // second menu on the page is this account's.
-    $page->navigate('/settings/accounts')
+    // On the accounts page it leaves the list for the archived section at the
+    // bottom, collapsed until opened, which is where it is brought back from.
+    $page->navigate('/accounts')
+        ->assertSee('Everyday Checking')
+        ->assertSee('Archived accounts (1)')
+        ->assertDontSee('Old Savings')
+        ->click('button:has-text("Archived accounts (1)")')
         ->assertSee('Old Savings')
-        ->assertSee('Archived')
-        ->click('button[aria-label="Open menu"] >> nth=1')
-        ->click('[role="menuitem"]:has-text("Unarchive")')
-        ->assertDontSee('Archived')
+        ->click('button:has-text("Unarchive")')
+        ->assertDontSee('Archived accounts (1)')
+        ->assertSee('Old Savings')
         ->assertNoJavascriptErrors();
 
     expect($archived->fresh()->archived_at)->toBeNull();

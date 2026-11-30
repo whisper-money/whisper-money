@@ -49,6 +49,16 @@ class AccountController extends Controller
 
         return Inertia::render('Accounts/Index', [
             'accounts' => $accounts,
+            // Listed apart, below the live ones, so they can be brought back;
+            // they stay out of the list, the order, the metrics and the totals.
+            'archivedAccounts' => Account::query()
+                ->where('user_id', $user->id)
+                ->archived()
+                ->with('bank')
+                ->orderByDesc('archived_at')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Account $account): array => $account->only(['id', 'name', 'type', 'currency_code', 'archived_at', 'bank'])),
             'accountMetrics' => Inertia::defer(fn () => $this->accountMetricsService->getAccountMetrics($user->currency_code, $accounts, $user->localToday())),
             // A credit card shows what is in use of it instead of a balance.
             'creditCardUsage' => Inertia::defer(fn () => $this->creditCardStatementService->usageByAccount($accounts, $user)),

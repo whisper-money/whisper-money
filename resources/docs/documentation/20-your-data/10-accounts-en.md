@@ -218,10 +218,11 @@ Archive an account you no longer use instead of deleting it.
 
 An archived account:
 
-- Disappears from the accounts page and from every picker for new data.
+- Leaves the accounts list and every picker for new data.
 - Keeps its transactions and its balance history, so past months keep the
   figures they already had.
-- Can be brought back at any time from **Settings → Manage accounts**.
+- Can be brought back at any time: open **Archived accounts** at the bottom of
+  the **Accounts** page and pick **Unarchive**.
 
 Archiving is not the same as hiding an account from the dashboard. Hiding only
 removes it from that one view; the account stays selectable everywhere else.

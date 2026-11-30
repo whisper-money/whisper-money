@@ -223,10 +223,11 @@ Archiva una cuenta que ya no uses en lugar de borrarla.
 
 Una cuenta archivada:
 
-- Desaparece de la página de cuentas y de los selectores para datos nuevos.
+- Sale de la lista de cuentas y de los selectores para datos nuevos.
 - Conserva sus transacciones y su historial de saldos, así que los meses
   anteriores mantienen las cifras que ya tenían.
-- Se puede recuperar en cualquier momento desde **Configuración → Gestionar cuentas**.
+- Se puede recuperar en cualquier momento: abre **Cuentas archivadas** al final
+  de la página **Cuentas** y pulsa **Desarchivar**.
 
 Archivar no es lo mismo que ocultar una cuenta del panel. Ocultarla solo la quita
 de esa vista; la cuenta sigue siendo seleccionable en todo lo demás.

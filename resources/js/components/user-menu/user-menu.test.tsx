@@ -210,7 +210,6 @@ describe('user menu (desktop)', () => {
             'Progress40 / 59',
             'Categories, labels & rules',
             'Monthly summaries',
-            'Manage accounts',
             'Profile',
             'Plan and billingFree',
             'Privacy mode',
@@ -225,8 +224,8 @@ describe('user menu (desktop)', () => {
             }),
         ).toHaveAttribute('href', '/settings/categories');
         expect(
-            within(menu).getByRole('menuitem', { name: /manage accounts/i }),
-        ).toHaveAttribute('href', '/settings/accounts');
+            within(menu).queryByRole('menuitem', { name: /manage accounts/i }),
+        ).toBeNull();
         expect(within(menu).getByText('Version 1.2.3')).toBeInTheDocument();
     });
 
@@ -465,7 +464,6 @@ describe('user menu (phone)', () => {
         expect(groupLinks(sheet, 'Organize')).toEqual([
             '/settings/categories',
             '/summaries',
-            '/settings/accounts',
         ]);
         expect(groupLinks(sheet, 'Account')).toEqual([
             '/settings/account',

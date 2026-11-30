@@ -12,35 +12,10 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class AccountController extends Controller
 {
     use AuthorizesRequests;
-
-    /**
-     * Show the user's accounts settings page.
-     */
-    public function index(): Response
-    {
-        /** @var User $user */
-        $user = Auth::user();
-
-        // This is the one page archived accounts still show up on, so they can be
-        // brought back; a null archived_at sorts first, putting them below the
-        // live ones instead of in among them.
-        $accounts = $user
-            ->accounts()
-            ->with(['bank', 'loanDetail', 'realEstateDetail'])
-            ->orderBy('archived_at')
-            ->orderBy('name')
-            ->get();
-
-        return Inertia::render('settings/accounts', [
-            'accounts' => $accounts,
-        ]);
-    }
 
     /**
      * Store a newly created account.
@@ -69,12 +44,12 @@ class AccountController extends Controller
         $missingLoanFields = $accountWriter->update($account, $request->validated());
 
         if ($missingLoanFields !== []) {
-            return to_route('accounts.index')->withErrors(
+            return back()->withErrors(
                 array_fill_keys($missingLoanFields, __('This field is required.')),
             );
         }
 
-        return to_route('accounts.index');
+        return back();
     }
 
     /**
@@ -94,6 +69,6 @@ class AccountController extends Controller
         $account->transactions()->delete();
         $account->delete();
 
-        return to_route('accounts.index');
+        return to_route('accounts.list');
     }
 }

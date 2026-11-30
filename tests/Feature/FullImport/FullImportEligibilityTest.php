@@ -37,7 +37,7 @@ it('says when the window closes while it is open', function () {
 
 it('shares both answers with the frontend, the Settings one only where the Settings menu reads it', function () {
     $this->actingAs(fullImportUserOnboarded(3))
-        ->get(route('accounts.index'))
+        ->get(route('account.edit'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('features.fullImport', true)
             ->where('features.fullImportSettings', true));
@@ -48,7 +48,7 @@ it('shares both answers with the frontend, the Settings one only where the Setti
             ->where('features.fullImportSettings', false));
 
     $this->actingAs(fullImportUserOnboarded(40))
-        ->get(route('accounts.index'))
+        ->get(route('account.edit'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('features.fullImport', false)
             ->where('features.fullImportSettings', false));

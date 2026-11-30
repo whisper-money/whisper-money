@@ -730,7 +730,7 @@ it('can update real estate details via account update endpoint', function () {
         'revaluation_percentage' => 2.00,
     ]);
 
-    $response = $this->patch(route('accounts.update', $account), [
+    $response = $this->from(route('accounts.show', $account))->patch(route('accounts.update', $account), [
         'name' => 'Updated Property',
         'currency_code' => 'EUR',
         'type' => AccountType::RealEstate->value,
@@ -741,7 +741,7 @@ it('can update real estate details via account update endpoint', function () {
         'revaluation_percentage' => 4.50,
     ]);
 
-    $response->assertRedirect(route('accounts.index'));
+    $response->assertRedirect(route('accounts.show', $account));
 
     assertDatabaseHas('accounts', [
         'id' => $account->id,
@@ -766,7 +766,7 @@ it('creates real estate detail via account update if it does not exist', functio
 
     // No RealEstateDetail created yet
 
-    $response = $this->patch(route('accounts.update', $account), [
+    $response = $this->from(route('accounts.show', $account))->patch(route('accounts.update', $account), [
         'name' => 'New Property',
         'currency_code' => 'USD',
         'type' => AccountType::RealEstate->value,
@@ -775,7 +775,7 @@ it('creates real estate detail via account update if it does not exist', functio
         'revaluation_percentage' => 1.50,
     ]);
 
-    $response->assertRedirect(route('accounts.index'));
+    $response->assertRedirect(route('accounts.show', $account));
 
     assertDatabaseHas('real_estate_details', [
         'account_id' => $account->id,

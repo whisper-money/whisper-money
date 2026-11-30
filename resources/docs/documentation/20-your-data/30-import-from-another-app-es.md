@@ -178,7 +178,7 @@ una lleva la casilla **Archivar después de importar**, ya marcada.
 
 Desmarca las que quieras seguir viendo. Las marcadas se archivan al terminar la
 importación: conservan todas sus transacciones y saldos, y puedes recuperarlas
-cuando quieras desde los ajustes de Cuentas bancarias. Las cuentas que mandas a
+cuando quieras desde el final de la página Cuentas. Las cuentas que mandas a
 una tuya, unes con otra o no importas nunca se ofrecen.
 
 ### Categorías

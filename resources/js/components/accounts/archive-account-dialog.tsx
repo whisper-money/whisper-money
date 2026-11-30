@@ -71,7 +71,7 @@ export function ArchiveAccountDialog({
                     </li>
                     <li>
                         {__(
-                            'You can bring it back any time from Organize > Manage accounts.',
+                            'You can bring it back any time from the archived accounts at the bottom of the Accounts page.',
                         )}
                     </li>
                 </ul>
