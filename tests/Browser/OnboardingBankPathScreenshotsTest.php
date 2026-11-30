@@ -140,7 +140,7 @@ it('captures the stuck state, with a way out of it', function () {
 
     $page->waitForText('BBVA is taking its time', 10)
         ->assertSee('Already in')
-        ->assertSee('12 movements')
+        ->assertSee('12 transactions')
         ->assertSee('Carry on with 3 months')
         ->assertSee('Wait for the full year')
         ->assertScript(ANIMATIONS_SETTLED)

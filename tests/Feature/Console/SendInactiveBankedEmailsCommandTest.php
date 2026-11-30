@@ -345,8 +345,8 @@ describe('content', function () {
             'spendingChange' => 30.0,
         ]);
 
-        expect($mail->envelope()->subject)->toBe('Mientras no estabas llegó 1 transacción nueva')
-            ->and($mail->render())->toContain('1 transacción nueva')
+        expect($mail->envelope()->subject)->toBe('Mientras no estabas llegó 1 movimiento nuevo')
+            ->and($mail->render())->toContain('1 movimiento nuevo')
             ->toContain('un 30');
     });
 });

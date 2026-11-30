@@ -54,7 +54,7 @@ it('captures the brokers sitting under the banks in the picker', function () {
         ->waitForText('Where do you bank?', 5)
         ->assertSee('Brokers and exchanges')
         // What each one hands over, before the user spends a screen on it.
-        ->assertSee('holdings, not movements')
+        ->assertSee('holdings, not transactions')
         ->assertScript(ANIMATIONS_SETTLED)
         ->screenshot(filename: 'broker-section')
         ->assertNoJavascriptErrors();
