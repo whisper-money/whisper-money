@@ -111,7 +111,7 @@ describe('TrialEndingBanner', () => {
             ).toBeInTheDocument();
             expect(
                 screen.getByText(
-                    'So far it synced 42 movements and sorted 87% of them. Nothing to do to keep it; you can change or cancel the plan any time before.',
+                    'So far it synced 42 transactions and sorted 87% of them. Nothing to do to keep it; you can change or cancel the plan any time before.',
                 ),
             ).toBeInTheDocument();
             expect(
@@ -151,7 +151,9 @@ describe('TrialEndingBanner', () => {
         mocks.banner = banner({ stats: { synced: 12, categorizedPercent: 0 } });
         const first = render(<TrialEndingBanner />);
         expect(
-            screen.getByText(/^So far it synced 12 movements\. Nothing to do/),
+            screen.getByText(
+                /^So far it synced 12 transactions\. Nothing to do/,
+            ),
         ).toBeInTheDocument();
         first.unmount();
 
@@ -181,7 +183,7 @@ describe('TrialEndingBanner', () => {
         ).toBeInTheDocument();
         expect(
             screen.getByText(
-                "Standard stops on Nov 17, 2026 and you won't be charged. Your movements stay yours.",
+                "Standard stops on Nov 17, 2026 and you won't be charged. Your transactions stay yours.",
             ),
         ).toBeInTheDocument();
         expect(screen.queryByText(/€/)).not.toBeInTheDocument();

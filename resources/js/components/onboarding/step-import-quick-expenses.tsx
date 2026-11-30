@@ -170,7 +170,7 @@ export function StepImportQuickExpenses({
         <StepScreen
             title={__('Last month, in round figures')}
             description={__(
-                'Two minutes. Fill in the ones you have and leave the rest empty — you can bring the real movements in later.',
+                'Two minutes. Fill in the ones you have and leave the rest empty — you can bring the real transactions in later.',
             )}
             footer={
                 <>
@@ -252,7 +252,7 @@ export function StepImportQuickExpenses({
                                 icon={FileSpreadsheet}
                                 title={__('Have the bank file?')}
                                 description={__(
-                                    'Upload it instead — real movements, not estimates',
+                                    'Upload it instead — real transactions, not estimates',
                                 )}
                                 trailing={<StepChevron />}
                                 onClick={isSaving ? undefined : onUpload}
@@ -274,7 +274,7 @@ export function StepImportQuickExpenses({
 
                 <StepCallout>
                     {__(
-                        'We save them as last month’s movements, labelled “Estimate”. Import that month later and we offer to remove them.',
+                        'We save them as last month’s transactions, labelled “Estimate”. Import that month later and we offer to remove them.',
                     )}
                 </StepCallout>
             </div>

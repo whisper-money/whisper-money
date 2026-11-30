@@ -367,7 +367,7 @@ export function StepImportTransactions({
         );
 
         if (rows.length === 0) {
-            reject(parsed.file.name, __('No movements we could read'));
+            reject(parsed.file.name, __('No transactions we could read'));
             return;
         }
 

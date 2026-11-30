@@ -6,13 +6,13 @@
 @if ($progress !== null)
 **{{ __('In your trial so far') }}**
 
-- {{ __(':count movements synced from your bank', ['count' => \Illuminate\Support\Number::format($progress['synced'], locale: app()->getLocale())]) }}
+- {{ __(':count transactions synced from your bank', ['count' => \Illuminate\Support\Number::format($progress['synced'], locale: app()->getLocale())]) }}
 @if ($progress['categorizedPercent'] > 0)
 - {{ __(':percent% of them sorted into a category', ['percent' => $progress['categorizedPercent']]) }}
 @endif
 @endif
 
-**{{ __('If you keep it') }}** — {{ __('Your bank keeps syncing and new movements arrive sorted.') }}
+**{{ __('If you keep it') }}** — {{ __('Your bank keeps syncing and new transactions arrive sorted.') }}
 
 **{{ __('If you cancel') }}** — {{ __('You are not charged. Everything you imported stays yours; syncing and the AI stop.') }}
 

@@ -404,7 +404,7 @@ function createCategoryViaUI($page, string $name, string $color = 'green', strin
 
 function createAccountViaUI($page, string $displayName, string $bankName, string $type = 'Checking', string $currency = 'USD'): void
 {
-    $page->assertSee('Bank accounts');
+    $page->assertSee('Manage accounts');
     $page->click('Create Account')
         ->waitForText('Manual', 5)
         ->click('Manual')

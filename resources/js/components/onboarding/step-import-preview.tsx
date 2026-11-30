@@ -77,16 +77,16 @@ export function StepImportPreview({
 
     const title =
         span && span.months > 1
-            ? __(':count movements, :months months', {
+            ? __(':count transactions, :months months', {
                   count: transactions.length,
                   months: span.months,
               })
-            : __(':count movements', { count: transactions.length });
+            : __(':count transactions', { count: transactions.length });
 
     const importLabel =
         selected.length === 1
-            ? __('Import 1 movement')
-            : __('Import :count movements', { count: selected.length });
+            ? __('Import 1 transaction')
+            : __('Import :count transactions', { count: selected.length });
 
     return (
         <StepScreen
@@ -168,7 +168,7 @@ export function StepImportPreview({
                     <StepCallout>
                         <StepEmphasis
                             sentence={__(
-                                ":duplicates of movements you already have. We'll leave those out — you can bring them back later.",
+                                ":duplicates of transactions you already have. We'll leave those out — you can bring them back later.",
                             )}
                             word={__(':count look like duplicates', {
                                 count: duplicateCount,

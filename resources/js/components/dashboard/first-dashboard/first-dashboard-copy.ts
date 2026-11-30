@@ -33,7 +33,7 @@ export function firstDashboardDescription(
 /** What stands in for movements: none, or a month in round figures. */
 function movementsSummary(state: FirstDashboardState, locale: string): string {
     if (state.state === 'balances') {
-        return __('no movements yet');
+        return __('no transactions yet');
     }
 
     const { month } = state.estimates;

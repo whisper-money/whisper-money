@@ -41,7 +41,7 @@ describe('EstimatesSwapCard', () => {
         ).toBeTruthy();
         expect(
             screen.getByText(
-                "You typed October in round figures. Import your bank's export and we replace the 4 estimates with your real movements — and start the spending history from there.",
+                "You typed October in round figures. Import your bank's export and we replace the 4 estimates with your real transactions — and start the spending history from there.",
             ),
         ).toBeTruthy();
     });
@@ -107,7 +107,7 @@ describe('EstimatesSwapCard', () => {
         ).toBeNull();
         expect(
             screen.getByText(
-                "You typed October in round figures. Import your bank's export and we replace the estimate with your real movements — and start the spending history from there.",
+                "You typed October in round figures. Import your bank's export and we replace the estimate with your real transactions — and start the spending history from there.",
             ),
         ).toBeTruthy();
     });

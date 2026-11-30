@@ -50,7 +50,7 @@ describe('EstimatedSpendingCard', () => {
         expect(card.textContent).toContain('€1,100');
         expect(screen.getAllByTestId('estimate-bar')).toHaveLength(4);
         expect(card.textContent).toContain(
-            "Dashed bars are what you typed, not movements. They're replaced when you import October.",
+            "Dashed bars are what you typed, not transactions. They're replaced when you import October.",
         );
     });
 

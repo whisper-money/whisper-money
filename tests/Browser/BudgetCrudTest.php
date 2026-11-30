@@ -14,7 +14,7 @@ test('user can create a budget with category', function () {
 
     $page = $this->actingAs($user)->visit('/budgets');
 
-    $page->assertSee('Planning')
+    $page->assertSee('Budgets')
         ->waitForText('Create', 10)
         ->click('Create')
         ->click('[role="menuitem"]:has-text("Budget")')
@@ -94,7 +94,7 @@ test('user can delete a budget', function () {
         ->assertSee('Are you sure')
         ->click('button:has-text("Delete")')
         ->assertPathIs('/budgets')
-        ->waitForText('Planning', 10)
+        ->waitForText('Budgets', 10)
         ->wait(1)
         ->assertDontSee('Budget to Delete')
         ->assertNoJavascriptErrors();
@@ -109,7 +109,7 @@ test('budget creation validates required fields', function () {
 
     $page = $this->actingAs($user)->visit('/budgets');
 
-    $page->assertSee('Planning')
+    $page->assertSee('Budgets')
         ->waitForText('Create', 10)
         ->click('Create')
         ->click('[role="menuitem"]:has-text("Budget")')

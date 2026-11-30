@@ -85,7 +85,7 @@ export default function SavingsGoalShow({
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Planning',
+            title: 'Budgets',
             href: index().url,
         },
         {

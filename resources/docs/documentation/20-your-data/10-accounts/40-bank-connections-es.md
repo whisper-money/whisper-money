@@ -37,11 +37,11 @@ flowchart LR
 
 Hay dos tipos de conexión, y cada uno trae cosas distintas:
 
-| | Bancos | Brókers y exchanges |
-| --- | --- | --- |
-| Cómo se conecta | Das permiso en la web de tu banco | Pegas una clave API de su aplicación |
-| Qué trae | Transacciones y saldos | Saldos (el valor de lo que tienes) |
-| Cuánto dura | Hasta que caduca el permiso del banco | Hasta que revocas o cambias la clave |
+|                 | Bancos                                | Brókers y exchanges                  |
+| --------------- | ------------------------------------- | ------------------------------------ |
+| Cómo se conecta | Das permiso en la web de tu banco     | Pegas una clave API de su aplicación |
+| Qué trae        | Transacciones y saldos                | Saldos (el valor de lo que tienes)   |
+| Cuánto dura     | Hasta que caduca el permiso del banco | Hasta que revocas o cambias la clave |
 
 ## Conectar un banco
 
@@ -83,15 +83,15 @@ La primera sincronización pide a tu banco hasta un año de transacciones. Mucho
 
 Estos proveedores no tienen open banking, así que se conectan con una clave API que creas en su propia aplicación:
 
-| Proveedor | Qué pegas |
-| --- | --- |
-| Binance | Clave API y Secreto API |
-| Bitpanda | Clave API |
-| Coinbase | ID de la Clave API y Secreto de una clave API de CDP |
-| Indexa Capital (solo España) | Token API |
-| Interactive Brokers | Token del Flex Web Service y Query ID de Flex |
-| Kraken | Clave API y Clave Privada |
-| Wise | Token API personal |
+| Proveedor                    | Qué pegas                                            |
+| ---------------------------- | ---------------------------------------------------- |
+| Binance                      | Clave API y Secreto API                              |
+| Bitpanda                     | Clave API                                            |
+| Coinbase                     | ID de la Clave API y Secreto de una clave API de CDP |
+| Indexa Capital (solo España) | Token API                                            |
+| Interactive Brokers          | Token del Flex Web Service y Query ID de Flex        |
+| Kraken                       | Clave API y Clave Privada                            |
+| Wise                         | Token API personal                                   |
 
 Elige el proveedor en la misma lista que los bancos. El formulario muestra sus campos y te dice dónde crear la clave, con un enlace a esa página.
 

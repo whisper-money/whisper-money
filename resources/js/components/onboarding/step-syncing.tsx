@@ -254,7 +254,7 @@ export function StepSyncing({ onComplete }: StepSyncingProps) {
                     <div className="flex flex-col divide-y border-t border-b">
                         <SyncStat
                             label={__('Already in')}
-                            value={__(':count movements', {
+                            value={__(':count transactions', {
                                 count: progress.transactions,
                             })}
                         />

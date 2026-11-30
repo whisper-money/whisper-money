@@ -184,7 +184,7 @@ function NoSpendingToTarget({
                     leading={<StepCheck />}
                     title={__('It comes back on its own')}
                     description={__(
-                        'Once a month of movements is in, set one from Planning in a couple of taps.',
+                        'Once a month of transactions is in, set one from Budgets in a couple of taps.',
                     )}
                 />
             </StepList>

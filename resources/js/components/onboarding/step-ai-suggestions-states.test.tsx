@@ -131,7 +131,7 @@ describe('StepAiSuggestions screens', () => {
         ).toBeInTheDocument();
         expect(
             screen.getByText(
-                'You have 31 movements. Patterns start showing up around 50 — below that we would be guessing, and a wrong rule is worse than no rule.',
+                'You have 31 transactions. Patterns start showing up around 50 — below that we would be guessing, and a wrong rule is worse than no rule.',
             ),
         ).toBeInTheDocument();
 
@@ -149,7 +149,7 @@ describe('StepAiSuggestions screens', () => {
         expect(screen.getByText('The AI couldn’t run')).toBeInTheDocument();
         expect(
             screen.getByText(
-                'Nothing was changed: your movements are exactly as they were. Try again later, or sort them by hand.',
+                'Nothing was changed: your transactions are exactly as they were. Try again later, or sort them by hand.',
             ),
         ).toBeInTheDocument();
         expect(
@@ -160,7 +160,7 @@ describe('StepAiSuggestions screens', () => {
         ).not.toBeInTheDocument();
         expect(screen.getAllByText('Try again')).toHaveLength(1);
         expect(
-            screen.getByText('903 movements, at your own pace, whenever'),
+            screen.getByText('903 transactions, at your own pace, whenever'),
         ).toBeInTheDocument();
     });
 
@@ -190,7 +190,7 @@ describe('StepAiSuggestions screens', () => {
 
         expect(
             screen.getByText(
-                'You have 0 real movements — the estimates you typed are already sorted and don’t count. Patterns start showing up around 50 — below that we would be guessing, and a wrong rule is worse than no rule.',
+                'You have 0 real transactions — the estimates you typed are already sorted and don’t count. Patterns start showing up around 50 — below that we would be guessing, and a wrong rule is worse than no rule.',
             ),
         ).toBeInTheDocument();
     });
@@ -219,7 +219,7 @@ describe('StepAiSuggestions screens', () => {
         await renderStep({ consented: false, previously_consented: false });
 
         expect(screen.queryByText(/903/)).not.toBeInTheDocument();
-        expect(screen.getByText('each new movement')).toBeInTheDocument();
+        expect(screen.getByText('each new transaction')).toBeInTheDocument();
     });
 
     it('does not claim anything was sorted when no rule was worth it', async () => {

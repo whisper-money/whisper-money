@@ -154,12 +154,21 @@ describe('BudgetsIndex filter', () => {
     it('does not split the list into per-type sections', () => {
         renderPage();
 
-        expect(
-            screen.queryByRole('heading', { name: 'Budgets' }),
-        ).not.toBeInTheDocument();
+        // The page itself is titled Budgets: only its <h1> carries the name.
+        expect(screen.getAllByRole('heading', { name: 'Budgets' })).toEqual([
+            screen.getByRole('heading', { level: 1 }),
+        ]);
         expect(
             screen.queryByRole('heading', { name: 'Savings Goals' }),
         ).not.toBeInTheDocument();
+    });
+
+    it('titles the page Budgets, the name the navigation uses', () => {
+        renderPage();
+
+        expect(
+            screen.getByRole('heading', { level: 1, name: 'Budgets' }),
+        ).toBeInTheDocument();
     });
 
     it('shows only savings goals and updates the URL when filtering', () => {

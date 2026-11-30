@@ -71,17 +71,17 @@ function upsellCopy(
     switch (source) {
         case 'ai_categorization':
             return {
-                title: __('Let the AI sort your movements'),
+                title: __('Let the AI sort your transactions'),
                 description: __(
-                    'Standard files every new movement for you and writes the rules that keep doing it. It switches on with your plan — no extra step.',
+                    'Standard files every new transaction for you and writes the rules that keep doing it. It switches on with your plan — no extra step.',
                 ),
             };
         case 'connections':
         case 'accounts':
             return {
-                title: __('Connect your bank and stop typing movements'),
+                title: __('Connect your bank and stop typing transactions'),
                 description: __(
-                    'Standard keeps your accounts in sync, so new movements arrive on their own every day.',
+                    'Standard keeps your accounts in sync, so new transactions arrive on their own every day.',
                 ),
             };
         case 'api':
@@ -154,7 +154,7 @@ function secondOfferCopy(
     // is no backlog to point at, only the movements still to come.
     if (uncategorizedCount === 0) {
         return {
-            title: __('Your movements are in'),
+            title: __('Your transactions are in'),
             description: latam
                 ? __(
                       'Standard sorts new ones with AI and keeps your direct integrations in sync, so they arrive on their own.',
@@ -168,8 +168,8 @@ function secondOfferCopy(
     return {
         title:
             uncategorizedCount === 1
-                ? __('1 of your movements needs a category')
-                : __(':count of your movements need a category', {
+                ? __('1 of your transactions needs a category')
+                : __(':count of your transactions need a category', {
                       count: uncategorizedCount,
                   }),
         description: latam

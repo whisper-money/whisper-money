@@ -51,7 +51,7 @@ import { toast } from 'sonner';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Manage Plan',
+        title: 'Plan and billing',
         href: billing().url,
     },
 ];
@@ -947,7 +947,7 @@ export default function Billing() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={__('Manage Plan')} />
+            <Head title={__('Plan and billing')} />
 
             <SettingsLayout>
                 <div className="space-y-8">

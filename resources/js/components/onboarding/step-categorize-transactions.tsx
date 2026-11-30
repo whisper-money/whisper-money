@@ -180,10 +180,10 @@ export function StepCategorizeTransactions({
                 description={
                     rulesFiledTransactions
                         ? __(
-                              'Every movement you brought already has a category. The rules did their job.',
+                              'Every transaction you brought already has a category. The rules did their job.',
                           )
                         : __(
-                              'Every movement you brought already has a category.',
+                              'Every transaction you brought already has a category.',
                           )
                 }
                 footer={
@@ -298,10 +298,10 @@ export function StepCategorizeTransactions({
                                         sentence that reads in the singular. */}
                                         {minimumRequired === 1
                                             ? __(
-                                                  'File one movement to carry on',
+                                                  'File one transaction to carry on',
                                               )
                                             : __(
-                                                  'File :count movements to carry on',
+                                                  'File :count transactions to carry on',
                                                   { count: minimumRequired },
                                               )}
                                     </p>

@@ -27,7 +27,7 @@ class OnboardingImportLinkController extends Controller
         $user = $request->user();
         $account = $user->accounts()->findOrFail($request->validated('account_id'));
 
-        abort_unless($account->acceptsManualMovements(), 422, __('This account cannot take movements.'));
+        abort_unless($account->acceptsManualMovements(), 422, __('This account cannot take transactions.'));
 
         Mail::to($user)->queue(new OnboardingImportLinkEmail($user, $account));
 

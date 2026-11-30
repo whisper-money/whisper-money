@@ -105,7 +105,7 @@ export function ImportStepBrokerTradeRepublic({
             <div className="grid gap-4 md:grid-cols-2">
                 <Panel
                     title={__('Cash')}
-                    tag={__(':count movements', { count: file.cash.length })}
+                    tag={__(':count transactions', { count: file.cash.length })}
                     hint={__(
                         'Card payments, transfers, direct debits, interest and dividends. Buys and sells of securities come out of it too.',
                     )}
@@ -210,11 +210,11 @@ export function ImportStepBrokerTradeRepublic({
                 <BankConnectedNotice>
                     {portfolioSkipped
                         ? __(
-                              '“:account” is connected to your bank: its movements and balance come from the sync. Choose an account for the portfolio above, or there is nothing to import.',
+                              '“:account” is connected to your bank: its transactions and balance come from the sync. Choose an account for the portfolio above, or there is nothing to import.',
                               { account: cashAccount.name },
                           )
                         : __(
-                              '“:account” is connected to your bank: its movements and balance come from the sync, so only the portfolio will be imported.',
+                              '“:account” is connected to your bank: its transactions and balance come from the sync, so only the portfolio will be imported.',
                               { account: cashAccount.name },
                           )}
                 </BankConnectedNotice>
@@ -248,7 +248,7 @@ export function TradeRepublicFileNotice({
             title={__('This is a Trade Republic export')}
         >
             {__(
-                ":count movements, :range. No column mapping needed: you'll choose the accounts next.",
+                ":count transactions, :range. No column mapping needed: you'll choose the accounts next.",
                 { count: movements, range },
             )}
         </BrokerFileNoticeCard>
@@ -312,7 +312,7 @@ export function TradeRepublicPortfolioPreview({
                 </div>
             }
             footnote={__(
-                'For reference only: the cash movements come from the bank sync. Importing writes what the portfolio was worth each day.',
+                'For reference only: the cash transactions come from the bank sync. Importing writes what the portfolio was worth each day.',
             )}
             {...props}
         />

@@ -240,7 +240,7 @@ class OnboardingController extends Controller
         abort_unless(
             $account->acceptsManualMovements(),
             422,
-            __('This account cannot take movements.'),
+            __('This account cannot take transactions.'),
         );
 
         $created = $estimates->record($user, $account, $request->amounts());

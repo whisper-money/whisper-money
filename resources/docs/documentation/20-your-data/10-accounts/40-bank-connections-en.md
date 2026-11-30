@@ -35,11 +35,11 @@ flowchart LR
 
 There are two kinds of connection, and they bring in different things:
 
-| | Banks | Brokers and exchanges |
-| --- | --- | --- |
-| How you connect | You approve access on your bank's site | You paste an API key from their app |
-| What it brings in | Transactions and balances | Balances (the value of what you hold) |
-| How long it lasts | Until the bank's consent runs out | Until you revoke or change the key |
+|                   | Banks                                  | Brokers and exchanges                 |
+| ----------------- | -------------------------------------- | ------------------------------------- |
+| How you connect   | You approve access on your bank's site | You paste an API key from their app   |
+| What it brings in | Transactions and balances              | Balances (the value of what you hold) |
+| How long it lasts | Until the bank's consent runs out      | Until you revoke or change the key    |
 
 ## Connecting a bank
 
@@ -81,15 +81,15 @@ The first sync asks your bank for up to a year of transactions. Many banks give 
 
 These providers have no open banking, so they connect with an API key you create in their own app:
 
-| Provider | What you paste |
-| --- | --- |
-| Binance | API Key and API Secret |
-| Bitpanda | API Key |
-| Coinbase | App Key ID and Secret of a CDP API key |
-| Indexa Capital (Spain only) | API Token |
-| Interactive Brokers | Flex Web Service Token and Flex Query ID |
-| Kraken | API Key and Private Key |
-| Wise | Personal API Token |
+| Provider                    | What you paste                           |
+| --------------------------- | ---------------------------------------- |
+| Binance                     | API Key and API Secret                   |
+| Bitpanda                    | API Key                                  |
+| Coinbase                    | App Key ID and Secret of a CDP API key   |
+| Indexa Capital (Spain only) | API Token                                |
+| Interactive Brokers         | Flex Web Service Token and Flex Query ID |
+| Kraken                      | API Key and Private Key                  |
+| Wise                        | Personal API Token                       |
 
 Pick the provider in the same list as the banks. The form shows its fields and tells you where to create the key, with a link to that page.
 

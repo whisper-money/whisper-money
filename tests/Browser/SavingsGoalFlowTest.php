@@ -33,7 +33,7 @@ it('creates a savings goal from the planning page and opens it', function () {
 
     $page = visit('/budgets');
 
-    $page->assertSee('Planning')
+    $page->assertSee('Budgets')
         ->click('Create')
         ->click('[role="menuitem"]:has-text("Savings Goal")')
         ->assertSee('Create Savings Goal')
@@ -70,7 +70,7 @@ it('creates a monthly goal with a single click right after typing the amount', f
 
     $page = visit('/budgets');
 
-    $page->assertSee('Planning')
+    $page->assertSee('Budgets')
         ->click('Create')
         ->click('[role="menuitem"]:has-text("Savings Goal")')
         ->assertSee('Create Savings Goal')
@@ -102,7 +102,7 @@ it('refuses a savings goal whose target year was mistyped', function () {
 
     $page = visit('/budgets');
 
-    $page->assertSee('Planning')
+    $page->assertSee('Budgets')
         ->click('Create')
         ->click('[role="menuitem"]:has-text("Savings Goal")')
         ->assertSee('Create Savings Goal')
@@ -208,7 +208,7 @@ it('edits the target and archives the goal, which moves it to the archived secti
         ->and($goal->archived_saved_amount)->toBe(25000);
 
     $page->navigate('/budgets')
-        ->assertSee('Planning')
+        ->assertSee('Budgets')
         // It is off the live list and folded into the archived section.
         ->assertDontSee('New kitchen')
         ->click('button:has-text("Archived (1)")')
@@ -234,7 +234,7 @@ it('deletes an archived goal from its page', function () {
         ->assertSee('Delete Savings Goal')
         ->click('[role="alertdialog"] button:has-text("Delete")')
         ->assertPathIs('/budgets')
-        ->assertSee('Planning')
+        ->assertSee('Budgets')
         ->assertDontSee('Old laptop fund')
         ->assertNoJavascriptErrors();
 

@@ -81,7 +81,7 @@ function PreferenceSelect({
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Bank accounts',
+        title: 'Profile',
         href: accountEdit().url,
     },
 ];
@@ -131,7 +131,7 @@ export default function Account({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={__('Bank accounts')} />
+            <Head title={__('Profile')} />
 
             <SettingsLayout>
                 <div className="space-y-6">

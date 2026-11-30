@@ -160,7 +160,7 @@ function firstImportStepInfo(broker: BrokerImport): {
             return {
                 title: __('MyInvestor current account'),
                 description: __(
-                    'We keep its movements and each day’s balance in one account',
+                    'We keep its transactions and each day’s balance in one account',
                 ),
             };
         case 'myinvestor_securities':

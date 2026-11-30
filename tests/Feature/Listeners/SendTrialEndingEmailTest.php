@@ -334,7 +334,7 @@ test('the email shows what the bank synced during the trial, leaving out a 0%', 
 
     $body = (new TrialEndingEmail($user, now()->addDays(3)->toImmutable(), 899, 'eur'))->render();
 
-    expect($body)->toContain('In your trial so far')->toContain('4 movements synced from your bank');
+    expect($body)->toContain('In your trial so far')->toContain('4 transactions synced from your bank');
     expect(str_contains($body, '100% of them sorted into a category'))->toBe($showsShare);
 })->with([
     'all sorted' => [true, true],

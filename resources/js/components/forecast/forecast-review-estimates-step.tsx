@@ -90,7 +90,7 @@ export function ForecastReviewEstimatesStep({
                 <EmptyState size="inline">
                     <EmptyStateDescription>
                         {__(
-                            'There is not enough history yet to estimate your month. Add your yearly payments in the next step, and the estimate will appear as your movements come in.',
+                            'There is not enough history yet to estimate your month. Add your yearly payments in the next step, and the estimate will appear as your transactions come in.',
                         )}
                     </EmptyStateDescription>
                 </EmptyState>

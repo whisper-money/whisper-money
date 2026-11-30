@@ -384,8 +384,8 @@ export function StepAiSuggestions({
                                   }),
                         movements:
                             summary.transactions_categorized === 1
-                                ? __('1 movement')
-                                : __(':count movements', {
+                                ? __('1 transaction')
+                                : __(':count transactions', {
                                       count: summary.transactions_categorized,
                                   }),
                     },
@@ -405,11 +405,11 @@ export function StepAiSuggestions({
                 description={
                     state
                         ? __(
-                              ':count movements, grouped by who you paid. This is the part that saves you an afternoon.',
+                              ':count transactions, grouped by who you paid. This is the part that saves you an afternoon.',
                               { count: state.transaction_count },
                           )
                         : __(
-                              'Your movements, grouped by who you paid. This is the part that saves you an afternoon.',
+                              'Your transactions, grouped by who you paid. This is the part that saves you an afternoon.',
                           )
                 }
             >
@@ -537,7 +537,7 @@ export function StepAiSuggestions({
                         sentence={__(
                             'Without this you file :what by hand. With it you approve a handful of rules and the rest happens on its own.',
                         )}
-                        word={__('each new movement')}
+                        word={__('each new transaction')}
                     />
                 </StepCallout>
             </StepScreen>
@@ -557,10 +557,10 @@ export function StepAiSuggestions({
                 description={
                     timedOut
                         ? __(
-                              'It ran too long and we stopped it. Your movements are safe and untouched — nothing half-categorised.',
+                              'It ran too long and we stopped it. Your transactions are safe and untouched — nothing half-categorised.',
                           )
                         : __(
-                              'Nothing was changed: your movements are exactly as they were. Try again later, or sort them by hand.',
+                              'Nothing was changed: your transactions are exactly as they were. Try again later, or sort them by hand.',
                           )
                 }
                 footer={
@@ -588,7 +588,7 @@ export function StepAiSuggestions({
                         icon={Undo2}
                         title={__('Or sort them yourself')}
                         description={__(
-                            ':count movements, at your own pace, whenever',
+                            ':count transactions, at your own pace, whenever',
                             { count: state.transaction_count },
                         )}
                     />
@@ -620,14 +620,14 @@ export function StepAiSuggestions({
                         icon={Check}
                         title={__('Nothing was changed')}
                         description={__(
-                            'Your movements are exactly as they were',
+                            'Your transactions are exactly as they were',
                         )}
                     />
                     <StepRow
                         icon={Sparkles}
                         title={__('You file a few by hand next')}
                         description={__(
-                            'A handful of movements, and any of them can become a rule',
+                            'A handful of transactions, and any of them can become a rule',
                         )}
                     />
                 </StepList>
@@ -759,14 +759,14 @@ function NotEnoughToLearnFrom({
             description={
                 state.estimate_count > 0
                     ? __(
-                          'You have :count real movements — the estimates you typed are already sorted and don’t count. Patterns start showing up around :min — below that we would be guessing, and a wrong rule is worse than no rule.',
+                          'You have :count real transactions — the estimates you typed are already sorted and don’t count. Patterns start showing up around :min — below that we would be guessing, and a wrong rule is worse than no rule.',
                           {
                               count: state.transaction_count,
                               min: state.min_transactions,
                           },
                       )
                     : __(
-                          'You have :count movements. Patterns start showing up around :min — below that we would be guessing, and a wrong rule is worse than no rule.',
+                          'You have :count transactions. Patterns start showing up around :min — below that we would be guessing, and a wrong rule is worse than no rule.',
                           {
                               count: state.transaction_count,
                               min: state.min_transactions,

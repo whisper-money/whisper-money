@@ -52,7 +52,7 @@ const navItem = (
 const getNavItems = (
     visibility: SettingsVisibility,
 ): (NavItem | NavSectionHeader | NavDivider)[] => [
-    navItem('Bank accounts', accountsIndex()),
+    navItem('Manage accounts', accountsIndex()),
     navItem('Connections', '/settings/connections'),
     navItem('Automation rules', automationRulesIndex()),
     navItem('Categories', categoriesIndex()),
@@ -64,11 +64,11 @@ const getNavItems = (
         type: 'section-header',
         title: 'Profile Settings',
     },
-    ...(visibility.userAccount ? [navItem('User account', editAccount())] : []),
+    ...(visibility.userAccount ? [navItem('Profile', editAccount())] : []),
     ...(visibility.notifications
         ? [navItem('Notifications', notificationsIndex())]
         : []),
-    ...(visibility.managePlan ? [navItem('Manage Plan', billing())] : []),
+    ...(visibility.managePlan ? [navItem('Plan and billing', billing())] : []),
     navItem('Appearance', editAppearance()),
     ...(visibility.deleteAccount
         ? [

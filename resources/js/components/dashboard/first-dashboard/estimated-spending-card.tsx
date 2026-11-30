@@ -96,7 +96,7 @@ export function EstimatedSpendingCard({
 
                 <p className="text-xs text-muted-foreground">
                     {__(
-                        "Dashed bars are what you typed, not movements. They're replaced when you import :month.",
+                        "Dashed bars are what you typed, not transactions. They're replaced when you import :month.",
                         { month },
                     )}
                 </p>

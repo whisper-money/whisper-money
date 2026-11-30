@@ -60,10 +60,11 @@ describe('ConnectBrokerInline', () => {
         render(<ConnectBrokerInline onBack={vi.fn()} />);
 
         expect(
-            screen.getAllByText('API Token · holdings, not movements').length,
+            screen.getAllByText('API Token · holdings, not transactions')
+                .length,
         ).toBeGreaterThan(0);
         expect(
-            screen.getByText('Personal API Token · balance and movements'),
+            screen.getByText('Personal API Token · balance and transactions'),
         ).toBeInTheDocument();
     });
 

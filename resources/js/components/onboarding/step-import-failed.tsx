@@ -35,7 +35,7 @@ export function StepImportFailed({
         <StepScreen
             title={__("We can't read that one")}
             description={__(
-                'It opened, but there was nothing that looks like a list of movements inside.',
+                'It opened, but there was nothing that looks like a list of transactions inside.',
             )}
             footer={
                 <>
@@ -78,7 +78,7 @@ export function StepImportFailed({
                 {onConnectBank && (
                     <StepCallout>
                         {__(
-                            'If your bank only gives PDFs, connect it instead — open banking gives us the movements directly, and it is less work than fighting a file.',
+                            'If your bank only gives PDFs, connect it instead — open banking gives us the transactions directly, and it is less work than fighting a file.',
                         )}
                     </StepCallout>
                 )}

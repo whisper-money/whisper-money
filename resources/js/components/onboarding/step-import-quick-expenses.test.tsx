@@ -141,7 +141,7 @@ describe('StepImportQuickExpenses', () => {
         post.mockRejectedValue({
             response: {
                 status: 422,
-                data: { message: 'This account cannot take movements.' },
+                data: { message: 'This account cannot take transactions.' },
             },
         });
         renderStep();
@@ -155,7 +155,7 @@ describe('StepImportQuickExpenses', () => {
         });
 
         expect(
-            screen.getByText('This account cannot take movements.'),
+            screen.getByText('This account cannot take transactions.'),
         ).toBeInTheDocument();
     });
 

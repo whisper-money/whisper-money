@@ -191,9 +191,9 @@ function headline(
         description:
             lines.length > 0
                 ? __(
-                      'It fills in as your movements come in. Here’s what’s in it so far.',
+                      'It fills in as your transactions come in. Here’s what’s in it so far.',
                   )
-                : __('It fills in as your movements come in.'),
+                : __('It fills in as your transactions come in.'),
     };
 }
 
@@ -240,8 +240,8 @@ function movements(transactions: number, rules: number): string | null {
 
     const counted =
         transactions === 1
-            ? __('1 movement')
-            : __(':count movements', { count: transactions });
+            ? __('1 transaction')
+            : __(':count transactions', { count: transactions });
 
     if (rules === 0) {
         return counted;

@@ -19,7 +19,7 @@ export function StepImportProgress({
         <StepScreen
             title={__('Bringing them in')}
             description={__(
-                ':count movements into :account. This takes a few seconds.',
+                ':count transactions into :account. This takes a few seconds.',
                 { count: total, account: accountName },
             )}
         >
@@ -36,7 +36,7 @@ export function StepImportProgress({
 
                 <StepCallout>
                     {__(
-                        'Leaving this screen stops it where it got to — the movements already in stay in, and the rest are not saved. Waiting the few seconds is the cleaner way out.',
+                        'Leaving this screen stops it where it got to — the transactions already in stay in, and the rest are not saved. Waiting the few seconds is the cleaner way out.',
                     )}
                 </StepCallout>
             </div>

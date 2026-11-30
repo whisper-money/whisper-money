@@ -538,14 +538,14 @@ function RevealEstimate({
                         {shortfall !== null ? (
                             <StepEmphasis
                                 sentence={__(
-                                    'You guessed :guess. The other :gap is the part nobody remembers — coffees, Amazon, the odd dinner. It shows up once your real movements are in.',
+                                    'You guessed :guess. The other :gap is the part nobody remembers — coffees, Amazon, the odd dinner. It shows up once your real transactions are in.',
                                     { guess: money(shortfall.guess) },
                                 )}
                                 word={money(shortfall.gap)}
                             />
                         ) : (
                             __(
-                                'That’s what you typed for last month. Your real movements will fill in the rest.',
+                                'That’s what you typed for last month. Your real transactions will fill in the rest.',
                             )
                         )}
                     </p>
@@ -692,14 +692,14 @@ function RevealAssets({
             description={
                 offerAccount
                     ? __(
-                          'That’s the balance side. The spending side — where last month actually went — needs a month of movements.',
+                          'That’s the balance side. The spending side — where last month actually went — needs a month of transactions.',
                       )
                     : awaitingMovements
                       ? __(
                             'Not enough has left these accounts yet to read a month back to you. That number is still one most people have never seen in one place.',
                         )
                       : __(
-                            'No movements to read here — these accounts move as single numbers. That number is still one most people have never seen in one place.',
+                            'No transactions to read here — these accounts move as single numbers. That number is still one most people have never seen in one place.',
                         )
             }
             footer={
@@ -786,14 +786,14 @@ function RevealAssets({
                     <StepCallout>
                         {awaitingMovements
                             ? __(
-                                  'Once a month of movements is in, this page changes shape: you get the spending side too, and we can tell you whether that number is going up or down each month.',
+                                  'Once a month of transactions is in, this page changes shape: you get the spending side too, and we can tell you whether that number is going up or down each month.',
                               )
                             : bankOffered
                               ? __(
                                     'Connect a current account and this page changes shape: you get the spending side too, and we can tell you whether that number is going up or down each month.',
                                 )
                               : __(
-                                    'Add a current account with its movements — the export your bank offers will do — and this page changes shape: you get the spending side too, and we can tell you whether that number is going up or down each month.',
+                                    'Add a current account with its transactions — the export your bank offers will do — and this page changes shape: you get the spending side too, and we can tell you whether that number is going up or down each month.',
                                 )}
                     </StepCallout>
                 )}

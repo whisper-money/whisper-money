@@ -86,7 +86,7 @@ export default function Paused() {
                         icon={ShieldCheck}
                         title={__('Everything you set up is kept')}
                         description={__(
-                            'Accounts, movements, categories and rules',
+                            'Accounts, transactions, categories and rules',
                         )}
                     />
                     <StepRow

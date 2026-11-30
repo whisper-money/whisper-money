@@ -176,7 +176,7 @@ it('captures what a short file gets instead', function () {
     visit('/onboarding?step=ai-suggestions')
         ->resize(430, 932)
         ->waitForText('Not enough to learn from yet', 10)
-        ->assertSee('You have 31 movements')
+        ->assertSee('You have 31 transactions')
         ->assertSee('Bring more history')
         ->assertSee('Add more history first')
         ->assertScript(ANIMATIONS_SETTLED)

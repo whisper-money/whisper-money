@@ -15,7 +15,7 @@ test('catch-all toggle hides category and label selection', function () {
 
     $page = $this->actingAs($user)->visit('/budgets');
 
-    $page->assertSee('Planning')
+    $page->assertSee('Budgets')
         ->waitForText('Create', 10)
         ->click('Create')
         ->click('[role="menuitem"]:has-text("Budget")')

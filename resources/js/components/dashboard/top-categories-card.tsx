@@ -321,8 +321,8 @@ function UncategorizedRow({
                         {__('Uncategorized')} ·{' '}
                         <span className="font-normal text-muted-foreground">
                             {count === 1
-                                ? __('1 movement')
-                                : __(':count movements', { count })}
+                                ? __('1 transaction')
+                                : __(':count transactions', { count })}
                         </span>
                     </span>
                     <AmountDisplay

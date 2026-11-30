@@ -251,7 +251,7 @@ describe('StepReveal', () => {
 
     it.each([
         [true, /^Connect a current account and this page changes shape/],
-        [false, /^Add a current account with its movements/],
+        [false, /^Add a current account with its transactions/],
     ])(
         'asks for a current account the way the hub offers one (bank offered: %s)',
         async (bankOffered, callout) => {
@@ -394,7 +394,7 @@ describe('StepReveal', () => {
 
         expect(
             screen.getByText(
-                'That’s what you typed for last month. Your real movements will fill in the rest.',
+                'That’s what you typed for last month. Your real transactions will fill in the rest.',
             ),
         ).toBeInTheDocument();
         expect(screen.queryByRole('img')).toBeNull();

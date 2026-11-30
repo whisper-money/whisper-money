@@ -86,18 +86,18 @@ describe('UpgradeDialog', () => {
     it.each([
         [
             'ai_categorization',
-            'Let the AI sort your movements',
-            'Standard files every new movement for you and writes the rules that keep doing it. It switches on with your plan — no extra step.',
+            'Let the AI sort your transactions',
+            'Standard files every new transaction for you and writes the rules that keep doing it. It switches on with your plan — no extra step.',
         ],
         [
             'connections',
-            'Connect your bank and stop typing movements',
-            'Standard keeps your accounts in sync, so new movements arrive on their own every day.',
+            'Connect your bank and stop typing transactions',
+            'Standard keeps your accounts in sync, so new transactions arrive on their own every day.',
         ],
         [
             'accounts',
-            'Connect your bank and stop typing movements',
-            'Standard keeps your accounts in sync, so new movements arrive on their own every day.',
+            'Connect your bank and stop typing transactions',
+            'Standard keeps your accounts in sync, so new transactions arrive on their own every day.',
         ],
         [
             'api',

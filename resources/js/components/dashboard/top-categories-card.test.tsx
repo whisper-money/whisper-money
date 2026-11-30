@@ -82,7 +82,7 @@ describe('TopCategoriesCard', () => {
     it('shows the uncategorized spending as a row linking to those movements', () => {
         render(<TopCategoriesCard data={data()} />);
 
-        expect(screen.getByText('31 movements')).toBeInTheDocument();
+        expect(screen.getByText('31 transactions')).toBeInTheDocument();
         expect(screen.getByText('47900')).toBeInTheDocument();
         expect(screen.getByTestId('uncategorized-bar')).toBeInTheDocument();
 
@@ -138,7 +138,7 @@ describe('TopCategoriesCard', () => {
             />,
         );
 
-        expect(screen.getByText('1 movement')).toBeInTheDocument();
+        expect(screen.getByText('1 transaction')).toBeInTheDocument();
     });
 
     it('shows the empty state with nothing spent', () => {

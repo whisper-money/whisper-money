@@ -11,7 +11,7 @@
 
 {{ __('We are putting your :month summary together and part of it is missing: nothing new has reached your accounts since the month closed, so what we would send you now would be short.', ['month' => $monthName]) }}
 
-**{{ __('It goes out on :date whatever happens.', ['date' => $deadline]) }}** {{ __('Sync your banks or import your movements before then and it goes out complete instead, with the categories, the budgets and the comparison against the month before.') }}
+**{{ __('It goes out on :date whatever happens.', ['date' => $deadline]) }}** {{ __('Sync your banks or import your transactions before then and it goes out complete instead, with the categories, the budgets and the comparison against the month before.') }}
 
 <x-mail::button :url="route('dashboard')">
 {{ __('Update my data') }}
