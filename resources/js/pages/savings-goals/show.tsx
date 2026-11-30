@@ -385,10 +385,15 @@ function OneOffGoalBody({
                             })}
                         </p>
                     )}
-                    <Progress
-                        value={Math.min(Math.max(stats.percentage, 0), 100)}
-                        className="h-2"
-                    />
+                    <div className="flex items-center gap-3">
+                        <Progress
+                            value={Math.min(Math.max(stats.percentage, 0), 100)}
+                            className="h-2 flex-1"
+                        />
+                        <span className="text-sm font-medium tabular-nums">
+                            {Math.max(0, Math.round(stats.percentage))}%
+                        </span>
+                    </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <StatTile size="sm">
                             <StatTileLabel>{__('Counting from')}</StatTileLabel>
