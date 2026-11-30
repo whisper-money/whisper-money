@@ -70,16 +70,17 @@ it('reads no drop once the file balance replaces the figure typed before the imp
     // The dashboard is where the drop was read, once onboarding was done.
     $this->user->update(['onboarded_at' => now()]);
 
-    $account = Account::factory()->for($this->user)->create([
-        'type' => 'checking',
-        'currency_code' => 'EUR',
-        'banking_connection_id' => null,
-    ]);
-
     // Typed in the account form: an approximation of what is there today.
     $this->actingAs($this->user)
-        ->postJson(route('api.accounts.balances.store', $account), ['balance_date' => '2026-11-30', 'balance' => 150000])
-        ->assertCreated();
+        ->postJson(route('accounts.store'), [
+            'name' => 'Chase Checking',
+            'type' => 'checking',
+            'currency_code' => 'EUR',
+            'balance' => 150000,
+        ])
+        ->assertSuccessful();
+
+    $account = Account::query()->where('user_id', $this->user->id)->sole();
 
     // The file's balance column, one per day it covers.
     foreach (['2026-10-31' => 430000, '2026-11-27' => 438600] as $day => $balance) {
@@ -88,8 +89,8 @@ it('reads no drop once the file balance replaces the figure typed before the imp
     }
 
     // The newest balance of the file, put over today's typed one.
-    $this->postJson(route('api.accounts.balances.store', $account), ['balance_date' => '2026-11-30', 'balance' => 438600])
-        ->assertCreated();
+    $this->putJson(route('api.accounts.balance.update-current', $account), ['balance' => 438600])
+        ->assertOk();
 
     $evolution = $this->get(route('dashboard'), [
         'X-Inertia' => 'true',
