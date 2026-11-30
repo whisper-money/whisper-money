@@ -220,6 +220,20 @@ describe('TransactionFilterSummary against the previous period', () => {
         );
     });
 
+    it('says the previous period was empty instead of a change from nothing', () => {
+        renderSummary(
+            summary({
+                previous: { ...previous, count: 0, total: 0, average: 0 },
+            }),
+        );
+
+        expect(screen.getByTestId('total-change')).toHaveTextContent(
+            'No transactions in previous period',
+        );
+        expect(screen.getByText('0 in previous period')).toBeInTheDocument();
+        expect(screen.queryByText('€0.00')).not.toBeInTheDocument();
+    });
+
     it('shows nothing of the comparison without a previous period', () => {
         renderSummary(summary());
 

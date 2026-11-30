@@ -53,7 +53,12 @@ export function TransactionFilterSummary({
     const [analysisOpen, setAnalysisOpen] = useState(false);
 
     if (summary === undefined) {
-        return <TransactionFilterSummarySkeleton isMobile={isMobile} />;
+        return (
+            <TransactionFilterSummarySkeleton
+                isMobile={isMobile}
+                withComparison={Boolean(filters.dateFrom && filters.dateTo)}
+            />
+        );
     }
 
     const openAnalysis = () => setAnalysisOpen(true);
@@ -123,7 +128,8 @@ function DesktopSummary({ summary, onOpenAnalysis }: SummaryLayoutProps) {
                 <SummaryCell
                     label={__('Average per transaction')}
                     comparison={
-                        previous && (
+                        previous !== null &&
+                        previous.count > 0 && (
                             <span>
                                 <Amount
                                     value={previous.average}
@@ -288,6 +294,18 @@ function TotalChange({
     const locale = useLocale();
     const change = totalChange(summary, previous);
 
+    // A change from nothing has no size worth reading: say so instead.
+    if (previous.count === 0) {
+        return (
+            <span
+                data-testid="total-change"
+                className={cn('text-muted-foreground', className)}
+            >
+                {__('No transactions in previous period')}
+            </span>
+        );
+    }
+
     if (change === null) {
         return null;
     }
@@ -298,7 +316,7 @@ function TotalChange({
         <span
             data-testid="total-change"
             className={cn(
-                'flex items-center gap-1 whitespace-nowrap',
+                'flex min-w-0 flex-wrap items-center gap-x-1',
                 change.isFavourable ? 'text-success' : 'text-muted-foreground',
                 className,
             )}
@@ -306,7 +324,7 @@ function TotalChange({
             {change.amount !== 0 && (
                 <Arrow aria-hidden className="size-3 shrink-0" />
             )}
-            <span className="font-medium">
+            <span className="font-medium whitespace-nowrap">
                 <AmountDisplay
                     amountInCents={change.amount}
                     currencyCode={summary.currency}
@@ -316,7 +334,7 @@ function TotalChange({
                 {change.percent !== null &&
                     ` (${formatPercent(change.percent, locale, { signed: true })})`}
             </span>
-            <span className="truncate text-muted-foreground">
+            <span className="text-muted-foreground">
                 {versusPreviousPeriod(previous)}
             </span>
         </span>
@@ -339,6 +357,8 @@ export function totalChange(
     }
 
     const isSpending = summary.kind === 'expense';
+    // Already turned to what was spent, so the percentage is of that change
+    // too: from -100 to -150 is +50 spent, +50%.
     const amount = (summary.total - previous.total) * (isSpending ? -1 : 1);
 
     return {
@@ -449,7 +469,14 @@ function TrendBars({
     );
 }
 
-function TransactionFilterSummarySkeleton({ isMobile }: { isMobile: boolean }) {
+function TransactionFilterSummarySkeleton({
+    isMobile,
+    withComparison,
+}: {
+    isMobile: boolean;
+    /** A date range: the figures will each carry a line on the previous period. */
+    withComparison: boolean;
+}) {
     return (
         <div
             data-testid="filter-summary-skeleton"
@@ -467,6 +494,7 @@ function TransactionFilterSummarySkeleton({ isMobile }: { isMobile: boolean }) {
                 <div key={index} className="flex flex-col gap-2">
                     <Skeleton className="h-3 w-24" />
                     <Skeleton className="h-6 w-20" />
+                    {withComparison && <Skeleton className="h-3 w-28" />}
                 </div>
             ))}
         </div>

@@ -3465,5 +3465,6 @@
     "vs previous month": "vs mois précédent",
     "vs previous :count months": "vs :count mois précédents",
     "vs previous day": "vs jour précédent",
-    "vs previous :count days": "vs :count jours précédents"
+    "vs previous :count days": "vs :count jours précédents",
+    "No transactions in previous period": "Aucune transaction sur la période précédente"
 }
