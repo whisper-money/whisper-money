@@ -56,7 +56,7 @@ it('archives an account off the accounts page and the dashboard, and brings it b
         ->assertSee('Everyday Checking')
         ->assertSee('Archived accounts (1)')
         ->assertDontSee('Old Savings')
-        ->click('Archived accounts (1)')
+        ->click('button:has-text("Archived accounts (1)")')
         ->assertSee('Old Savings')
         ->click('button:has-text("Unarchive")')
         ->assertDontSee('Archived accounts (1)')
