@@ -42,7 +42,7 @@ class ForecastPresenter
     /**
      * The `scope` of the view of a single account.
      */
-    public const ONE_ACCOUNT = 'account';
+    private const ONE_ACCOUNT = 'account';
 
     /**
      * Months of real history the chart shows before today's.
