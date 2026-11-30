@@ -17,7 +17,6 @@ import {
     type UserMenuChoiceSet,
     type UserMenuEntry,
     type UserMenuGroup,
-    type UserMenuLink,
     useUserMenuModel,
 } from './use-user-menu-model';
 import { UserMenuEntryElement, UserMenuEntryMeta } from './user-menu-entry';
@@ -62,31 +61,18 @@ function EntryRow({
             onNavigate={onNavigate}
             className={ROW_CLASS}
         >
-            {entry.label}
+            {entry.kind === 'link' && entry.description ? (
+                <span className="flex flex-col gap-0.5 py-2">
+                    {entry.label}
+                    <span className="text-[13px] text-muted-foreground">
+                        {entry.description}
+                    </span>
+                </span>
+            ) : (
+                entry.label
+            )}
             <UserMenuEntryMeta entry={entry} className={META_CLASS} />
         </UserMenuEntryElement>
-    );
-}
-
-function Tile({
-    entry,
-    onNavigate,
-}: {
-    entry: UserMenuLink;
-    onNavigate: () => void;
-}) {
-    const Icon = entry.icon;
-
-    return (
-        <Link
-            href={entry.href}
-            prefetch
-            onClick={onNavigate}
-            className="flex min-h-19 flex-col items-center justify-center gap-1.5 rounded-xl border bg-card p-1.5 text-center text-xs font-medium text-card-foreground transition-colors hover:bg-accent"
-        >
-            {Icon && <Icon className="size-5" />}
-            {entry.shortLabel ?? entry.label}
-        </Link>
     );
 }
 
@@ -331,75 +317,81 @@ function UserMenuSheetBody({
                                 </Card>
                             )}
 
+                            <GroupCards
+                                groups={[
+                                    {
+                                        id: 'money',
+                                        title: __('Money'),
+                                        entries: menu.money,
+                                    },
+                                    {
+                                        id: 'organize',
+                                        title: __('Organize'),
+                                        entries: menu.organize,
+                                    },
+                                ].filter((group) => group.entries.length > 0)}
+                                onNavigate={close}
+                            />
+
                             <div>
                                 <div className={GROUP_LABEL_CLASS}>
-                                    {__('Organize')}
+                                    {__('Account')}
                                 </div>
-                                <div className="grid grid-cols-4 gap-2">
-                                    {[
-                                        menu.accounts,
-                                        ...menu.organize.slice(0, 3),
-                                    ].map((entry) => (
-                                        <Tile
+                                <RowCard>
+                                    {menu.account.map((entry) => (
+                                        <EntryRow
                                             key={entry.id}
                                             entry={entry}
                                             onNavigate={close}
                                         />
                                     ))}
-                                </div>
-                            </div>
-
-                            <RowCard>
-                                {menu.organize.slice(3).map((entry) => (
-                                    <EntryRow
-                                        key={entry.id}
-                                        entry={entry}
-                                        onNavigate={close}
-                                    />
-                                ))}
-                                <button
-                                    type="button"
-                                    role="switch"
-                                    aria-checked={menu.privacy.enabled}
-                                    className={ROW_CLASS}
-                                    onClick={menu.privacy.toggle}
-                                >
-                                    {__('Privacy mode')}
-                                    <UserMenuSwitch
-                                        checked={menu.privacy.enabled}
-                                        size="md"
-                                    />
-                                </button>
-                                {levels.map((candidate) => (
                                     <button
-                                        key={candidate.id}
                                         type="button"
-                                        data-level={candidate.id}
+                                        role="switch"
+                                        aria-checked={menu.privacy.enabled}
                                         className={ROW_CLASS}
-                                        onClick={() => setLevel(candidate.id)}
+                                        onClick={menu.privacy.toggle}
                                     >
-                                        {candidate.label}
-                                        {candidate.meta && (
-                                            <span className={META_CLASS}>
-                                                {candidate.meta}
-                                            </span>
-                                        )}
-                                        <ChevronRight
-                                            aria-hidden="true"
-                                            className={cn(
-                                                'size-4 text-muted-foreground',
-                                                !candidate.meta && 'ml-auto',
-                                            )}
+                                        {__('Privacy mode')}
+                                        <UserMenuSwitch
+                                            checked={menu.privacy.enabled}
+                                            size="md"
                                         />
                                     </button>
-                                ))}
-                                {menu.admin && (
-                                    <EntryRow
-                                        entry={menu.admin}
-                                        onNavigate={close}
-                                    />
-                                )}
-                            </RowCard>
+                                    {levels.map((candidate) => (
+                                        <button
+                                            key={candidate.id}
+                                            type="button"
+                                            data-level={candidate.id}
+                                            className={ROW_CLASS}
+                                            onClick={() =>
+                                                setLevel(candidate.id)
+                                            }
+                                        >
+                                            {candidate.label}
+                                            {candidate.meta && (
+                                                <span className={META_CLASS}>
+                                                    {candidate.meta}
+                                                </span>
+                                            )}
+                                            <ChevronRight
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    'size-4 text-muted-foreground',
+                                                    !candidate.meta &&
+                                                        'ml-auto',
+                                                )}
+                                            />
+                                        </button>
+                                    ))}
+                                    {menu.admin && (
+                                        <EntryRow
+                                            entry={menu.admin}
+                                            onNavigate={close}
+                                        />
+                                    )}
+                                </RowCard>
+                            </div>
 
                             <RowCard>
                                 <Link

@@ -35,7 +35,7 @@ it('can create a new category', function () {
 
     $page = visit('/settings/categories');
 
-    $page->assertSee('Categories settings')
+    $page->assertSee('Categorization')
         ->click('Create Category')
         ->fill('name', 'Entertainment')
         ->click('Select an icon')
@@ -67,7 +67,7 @@ it('explains savings and investment category cashflow impact in the create dialo
 
     $page = visit('/settings/categories');
 
-    $page->assertSee('Categories settings')
+    $page->assertSee('Categorization')
         ->click('Create Category')
         ->click('Select a type')
         ->click("//div[@role=\"option\"][contains(., \"{$type}\")]")
@@ -87,7 +87,7 @@ it('shows locked income cashflow direction in the create dialog', function () {
 
     $page = visit('/settings/categories');
 
-    $page->assertSee('Categories settings')
+    $page->assertSee('Categorization')
         ->click('Create Category')
         ->assertSee('Cashflow and charts')
         ->assertSee('Choose a category type to see how it affects cashflow and charts')
@@ -105,7 +105,7 @@ it('can create a new transfer category with a cashflow analytics direction', fun
 
     $page = visit('/settings/categories');
 
-    $page->assertSee('Categories settings')
+    $page->assertSee('Categorization')
         ->click('Create Category')
         ->fill('name', 'Emergency Fund')
         ->click('Select an icon')
@@ -147,7 +147,7 @@ it('can filter categories by name', function () {
 
     $page = visit('/settings/categories');
 
-    $page->assertSee('Categories settings')
+    $page->assertSee('Categorization')
         ->waitForText('Groceries')
         ->fill('input[placeholder="Filter categories..."]', 'Groceries')
         ->assertDontSee('Entertainment')
@@ -162,7 +162,7 @@ it('shows empty state when no categories exist', function () {
 
     $page = visit('/settings/categories');
 
-    $page->assertSee('Categories settings')
+    $page->assertSee('Categorization')
         ->waitForText('No categories found')
         ->assertNoJavascriptErrors();
 });
@@ -203,7 +203,7 @@ it('shows transfer type description when transfer type is selected in create dia
 
     $page = visit('/settings/categories');
 
-    $page->assertSee('Categories settings')
+    $page->assertSee('Categorization')
         ->click('Create Category')
         ->assertSee('Add a new category to organize your transactions')
         ->assertSee('Select a type')

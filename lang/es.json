@@ -4595,5 +4595,11 @@
     "What each category usually moves in a month, based on your last 3 months or your budget.": "Lo que suele mover cada categoría en un mes, según tus últimos 3 meses o tu presupuesto.",
     "We cannot use :budgets: they are not monthly, follow labels or mix categories, so their categories are based on your last 3 months.": "No podemos usar :budgets: no son mensuales, siguen etiquetas o mezclan categorías, así que sus categorías se basan en tus últimos 3 meses.",
     "You could drop to :amount around :date because of :causes.": "Podrías bajar a :amount hacia el :date por :causes.",
-    "You could drop to :amount around :date.": "Podrías bajar a :amount hacia el :date."
+    "You could drop to :amount around :date.": "Podrías bajar a :amount hacia el :date.",
+    "Categorization": "Categorización",
+    "Categories, labels and the rules that file your transactions": "Categorías, etiquetas y las reglas que clasifican tus movimientos",
+    "Balances and net worth": "Saldos y patrimonio neto",
+    "Spending limits and savings goals": "Límites de gasto y objetivos de ahorro",
+    "Money": "Dinero",
+    "Preferences": "Preferencias"
 }

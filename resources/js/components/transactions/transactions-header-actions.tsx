@@ -1,3 +1,4 @@
+import { index as categoriesIndex } from '@/actions/App/Http/Controllers/Settings/CategoryController';
 import { AddTransactionButton } from '@/components/transactions/add-transaction-button';
 import { RecurringChargesButton } from '@/components/transactions/recurring-charges-button';
 import {
@@ -14,11 +15,13 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
-import { Download, Ellipsis, WandSparkles } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { Download, Ellipsis, Layers, WandSparkles } from 'lucide-react';
 
 interface TransactionsHeaderActionsProps {
     transactions: ServerTransaction[];
@@ -44,8 +47,8 @@ interface TransactionsHeaderActionsProps {
 /**
  * The transactions page's actions beside its title: Recurring (behind its
  * flag), Categorize, "⋯" for the
- * rest (updating categories by the rules, exporting), and adding a
- * transaction as the main one.
+ * rest (updating categories by the rules, exporting, and the way to the
+ * Categorization hub), and adding a transaction as the main one.
  */
 export function TransactionsHeaderActions({
     transactions,
@@ -102,6 +105,13 @@ export function TransactionsHeaderActions({
                     >
                         <Download className="mr-2 h-4 w-4" />
                         {__('Export CSV')}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                        <Link href={categoriesIndex()}>
+                            <Layers className="mr-2 h-4 w-4" />
+                            {__('Categorization')}
+                        </Link>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

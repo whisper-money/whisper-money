@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::middleware('auth')->group(function () {
-    Route::redirect('settings', '/settings/accounts');
+    Route::redirect('settings', '/settings/appearance');
 
     Route::get('settings/account', [ProfileController::class, 'account'])->name('account.edit');
     // Blocked on shared accounts: this is where the e-mail address (and so the

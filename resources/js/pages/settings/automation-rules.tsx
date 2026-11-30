@@ -1,3 +1,4 @@
+import { index as categoriesIndex } from '@/actions/App/Http/Controllers/Settings/CategoryController';
 import { Head, usePage } from '@inertiajs/react';
 import {
     Cell,
@@ -46,7 +47,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { TableCell, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import SettingsLayout from '@/layouts/settings/layout';
+import CategorizationLayout from '@/layouts/categorization/layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { type AutomationRule } from '@/types/automation-rule';
@@ -56,7 +57,11 @@ import { __ } from '@/utils/i18n';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Automation rules settings',
+        title: 'Categorization',
+        href: categoriesIndex().url,
+    },
+    {
+        title: 'Rules',
         href: automationRulesIndex().url,
     },
 ];
@@ -317,12 +322,12 @@ export default function AutomationRules() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={__('Automation rules settings')} />
+            <Head title={__('Rules')} />
 
-            <SettingsLayout>
+            <CategorizationLayout>
                 <div className="space-y-6">
                     <HeadingSmall
-                        title={__('Automation rules settings')}
+                        title={__('Automation rules')}
                         description={__(
                             'Manage rules that categorize transactions and add labels automatically',
                         )}
@@ -371,7 +376,7 @@ export default function AutomationRules() {
                         </div>
                     </div>
                 </div>
-            </SettingsLayout>
+            </CategorizationLayout>
             <PostSaveApplyRulePrompt />
         </AppLayout>
     );

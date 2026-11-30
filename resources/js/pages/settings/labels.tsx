@@ -1,3 +1,4 @@
+import { index as categoriesIndex } from '@/actions/App/Http/Controllers/Settings/CategoryController';
 import { __ } from '@/utils/i18n';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
@@ -33,7 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
-import SettingsLayout from '@/layouts/settings/layout';
+import CategorizationLayout from '@/layouts/categorization/layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import {
@@ -44,7 +45,11 @@ import {
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Labels settings',
+        title: 'Categorization',
+        href: categoriesIndex().url,
+    },
+    {
+        title: 'Labels',
         href: labelsIndex().url,
     },
 ];
@@ -217,12 +222,12 @@ export default function Labels() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={__('Labels settings')} />
+            <Head title={__('Labels')} />
 
-            <SettingsLayout>
+            <CategorizationLayout>
                 <div className="space-y-6">
                     <HeadingSmall
-                        title={__('Labels settings')}
+                        title={__('Labels')}
                         description={__('Manage your transaction labels')}
                     />
 
@@ -262,7 +267,7 @@ export default function Labels() {
                         </div>
                     </div>
                 </div>
-            </SettingsLayout>
+            </CategorizationLayout>
         </AppLayout>
     );
 }

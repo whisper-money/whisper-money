@@ -1,5 +1,3 @@
-import { IntegrationRequestsDrawer } from '@/components/integration-requests/integration-requests-drawer';
-import { SupportDialog } from '@/components/support-dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -12,21 +10,17 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { UserInfo } from '@/components/user-info';
+import { useUserMenuOverlays } from '@/components/user-menu/use-user-menu-overlays';
 import { UserMenuDropdownContent } from '@/components/user-menu/user-menu-dropdown-content';
 import { UserMenuSheet } from '@/components/user-menu/user-menu-sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { type SharedData } from '@/types';
-import { usePage } from '@inertiajs/react';
 import { ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
 
 export function NavUser({ className }: { className?: string }) {
-    const { auth } = usePage<SharedData>().props;
     const { state } = useSidebar();
     const isMobile = useIsMobile();
-    const [supportOpen, setSupportOpen] = useState(false);
-    const [integrationRequestsOpen, setIntegrationRequestsOpen] =
-        useState(false);
+    const { handlers: menuHandlers, overlays } = useUserMenuOverlays();
     const [sheetOpen, setSheetOpen] = useState(false);
     // On the phone the menu is a bottom sheet, not a dropdown.
     const sheetTriggerProps = isMobile
@@ -36,11 +30,6 @@ export function NavUser({ className }: { className?: string }) {
               'aria-expanded': sheetOpen,
           }
         : {};
-    const menuHandlers = {
-        user: auth.user,
-        onOpenSupport: () => setSupportOpen(true),
-        onOpenIntegrationRequests: () => setIntegrationRequestsOpen(true),
-    };
 
     const trigger = (
         <SidebarMenuButton
@@ -49,7 +38,7 @@ export function NavUser({ className }: { className?: string }) {
             data-test="sidebar-menu-button"
             {...sheetTriggerProps}
         >
-            <UserInfo user={auth.user} hideNameOnMobile />
+            <UserInfo user={menuHandlers.user} hideNameOnMobile />
             <ChevronsUpDown className="ml-auto hidden size-4 sm:block" />
         </SidebarMenuButton>
     );
@@ -80,15 +69,7 @@ export function NavUser({ className }: { className?: string }) {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 )}
-                <SupportDialog
-                    open={supportOpen}
-                    onOpenChange={setSupportOpen}
-                    user={auth.user}
-                />
-                <IntegrationRequestsDrawer
-                    open={integrationRequestsOpen}
-                    onOpenChange={setIntegrationRequestsOpen}
-                />
+                {overlays}
             </SidebarMenuItem>
         </SidebarMenu>
     );

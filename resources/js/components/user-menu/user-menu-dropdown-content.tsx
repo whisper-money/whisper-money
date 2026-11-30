@@ -254,7 +254,12 @@ export function UserMenuDropdownContent({
                         title: __('Organize'),
                         entries: menu.organize,
                     },
-                ]}
+                    {
+                        id: 'account',
+                        title: __('Account'),
+                        entries: menu.account,
+                    },
+                ].filter((group) => group.entries.length > 0)}
                 cleanup={cleanup}
             />
 

@@ -1,11 +1,6 @@
-import { index as accountsIndex } from '@/actions/App/Http/Controllers/AccountController';
 import { index as adminIndex } from '@/actions/App/Http/Controllers/AdminController';
-import { index as bankAccountsIndex } from '@/actions/App/Http/Controllers/Settings/AccountController';
 import { index as apiTokensIndex } from '@/actions/App/Http/Controllers/Settings/ApiTokenController';
-import { index as automationRulesIndex } from '@/actions/App/Http/Controllers/Settings/AutomationRuleController';
-import { index as categoriesIndex } from '@/actions/App/Http/Controllers/Settings/CategoryController';
 import { index as fullImportIndex } from '@/actions/App/Http/Controllers/Settings/FullImportController';
-import { index as labelsIndex } from '@/actions/App/Http/Controllers/Settings/LabelController';
 import { index as mcpIndex } from '@/actions/App/Http/Controllers/Settings/McpTokenController';
 import { index as notificationsIndex } from '@/actions/App/Http/Controllers/Settings/NotificationPreferenceController';
 import DiscordIcon from '@/components/icons/DiscordIcon';
@@ -17,32 +12,33 @@ import {
 } from '@/hooks/use-chart-color-scheme';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { settingsVisibility } from '@/lib/settings-visibility';
+import { resolveUrl } from '@/lib/utils';
+import {
+    getMainNavItems,
+    getMoreNavItems,
+    getOrganizeNavItems,
+} from '@/providers/menu-item-provider';
 import { logout } from '@/routes';
 import { edit as editAccount } from '@/routes/account';
 import { index as progress } from '@/routes/achievements';
 import { edit as editAppearance } from '@/routes/appearance';
 import documentation from '@/routes/documentation';
-import { index as monthlySummaries } from '@/routes/monthly-summaries';
 import { billing } from '@/routes/settings';
 import { index as connectionsIndex } from '@/routes/settings/connections';
 import {
     type AchievementsProgress,
     type ChartColorScheme,
+    type NavItem,
     type SharedData,
 } from '@/types';
 import { __ } from '@/utils/i18n';
 import { router, usePage } from '@inertiajs/react';
 import {
     BookOpen,
-    CreditCard,
-    FileText,
     Landmark,
-    Layers,
     LifeBuoy,
     MessageSquare,
     Shield,
-    Tag,
-    Zap,
     type LucideIcon,
 } from 'lucide-react';
 import { type ComponentType } from 'react';
@@ -54,8 +50,8 @@ export interface UserMenuLink {
     kind: 'link';
     id: string;
     label: string;
-    /** The short label a tile shows on the phone, when it differs. */
-    shortLabel?: string;
+    /** One line under the label, where the menu has room for it. */
+    description?: string;
     icon?: MenuIcon;
     href: string;
     /** Opened in a new tab, as a plain anchor. */
@@ -101,9 +97,13 @@ export interface UserMenuModel {
     isPro: boolean;
     achievements: AchievementsProgress | null;
     progressHref: string;
-    /** The mobile-only first tile: the Accounts page, not settings' Manage accounts. */
-    accounts: UserMenuLink;
+    /** The main pages the phone's bottom bar leaves out (Budgets, maybe Accounts). */
+    money: UserMenuLink[];
+    /** The second level, as the desktop sidebar lists it under "Organize". */
     organize: UserMenuLink[];
+    /** The reader's own pages: profile, plan and billing. */
+    account: UserMenuLink[];
+    /** Preferences only: what the app does and connects to. */
     settingsGroups: UserMenuGroup[];
     helpGroups: UserMenuGroup[];
     /** The theme, with the current one's label for the submenu trigger. */
@@ -133,6 +133,14 @@ function link(
     return { kind: 'link', id, label, href, ...extra };
 }
 
+/** A navigation item as a menu link, its title and description translated. */
+function navLink(item: NavItem): UserMenuLink {
+    return link(item.id ?? item.title, __(item.title), resolveUrl(item.href), {
+        icon: item.icon as MenuIcon | undefined,
+        description: item.description ? __(item.description) : undefined,
+    });
+}
+
 /** Drops the groups a reader is offered nothing in. */
 function nonEmpty(groups: UserMenuGroup[]): UserMenuGroup[] {
     return groups.filter((group) => group.entries.length > 0);
@@ -154,8 +162,14 @@ export function useUserMenuModel({
     const { isPrivacyModeEnabled, togglePrivacyMode } = usePrivacyMode();
     const { appearance, updateAppearance } = useAppearance();
     const { scheme, saveScheme } = useChartColorScheme();
-    const { auth, version, achievements, subscriptionsEnabled, features } =
-        usePage<SharedData>().props;
+    const {
+        auth,
+        version,
+        achievements,
+        subscriptionsEnabled,
+        features,
+        locale,
+    } = usePage<SharedData>().props;
 
     const visible = settingsVisibility({
         subscriptionsEnabled,
@@ -183,37 +197,36 @@ export function useUserMenuModel({
         isPro,
         achievements: achievements ?? null,
         progressHref: progress.url(),
-        accounts: link('accounts', __('Accounts'), accountsIndex.url(), {
-            icon: CreditCard,
-        }),
-        organize: [
-            link('categories', __('Categories'), categoriesIndex.url(), {
-                icon: Layers,
-            }),
-            link('labels', __('Labels'), labelsIndex.url(), { icon: Tag }),
-            link(
-                'automation-rules',
-                __('Automation rules'),
-                automationRulesIndex.url(),
-                { icon: Zap, shortLabel: __('Rules') },
-            ),
-            link(
-                'monthly-summaries',
-                __('Monthly summaries'),
-                monthlySummaries.url(),
-                { icon: FileText },
-            ),
+        money: getMoreNavItems(
+            getMainNavItems(features, auth.user?.locale ?? locale),
+        ).map(navLink),
+        organize: getOrganizeNavItems().map(navLink),
+        account: [
+            ...(visible.userAccount
+                ? [link('profile', __('Profile'), editAccount.url())]
+                : []),
+            ...(visible.managePlan
+                ? [
+                      link('billing', __('Plan and billing'), billing.url(), {
+                          meta: planLabel ?? undefined,
+                      }),
+                  ]
+                : []),
         ],
         settingsGroups: nonEmpty([
             {
-                id: 'data',
-                title: __('Data'),
+                id: 'preferences',
+                title: __('Preferences'),
                 entries: [
-                    link(
-                        'bank-accounts',
-                        __('Manage accounts'),
-                        bankAccountsIndex.url(),
-                    ),
+                    ...(visible.notifications
+                        ? [
+                              link(
+                                  'notifications',
+                                  __('Notifications'),
+                                  notificationsIndex.url(),
+                              ),
+                          ]
+                        : []),
                     link(
                         'connections',
                         __('Connections'),
@@ -225,34 +238,6 @@ export function useUserMenuModel({
                                   'full-import',
                                   __('Import from another app'),
                                   fullImportIndex.url(),
-                              ),
-                          ]
-                        : []),
-                ],
-            },
-            {
-                id: 'account',
-                title: __('Account'),
-                entries: [
-                    ...(visible.userAccount
-                        ? [link('profile', __('Profile'), editAccount.url())]
-                        : []),
-                    ...(visible.notifications
-                        ? [
-                              link(
-                                  'notifications',
-                                  __('Notifications'),
-                                  notificationsIndex.url(),
-                              ),
-                          ]
-                        : []),
-                    ...(visible.managePlan
-                        ? [
-                              link(
-                                  'billing',
-                                  __('Plan and billing'),
-                                  billing.url(),
-                                  { meta: planLabel ?? undefined },
                               ),
                           ]
                         : []),

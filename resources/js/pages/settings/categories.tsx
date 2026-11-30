@@ -35,7 +35,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/app-layout';
-import SettingsLayout from '@/layouts/settings/layout';
+import CategorizationLayout from '@/layouts/categorization/layout';
 import {
     buildCategoryTree,
     canHaveSubcategories,
@@ -49,7 +49,11 @@ type SortField = 'name' | 'color' | 'type';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Categories settings',
+        title: 'Categorization',
+        href: categoriesIndex().url,
+    },
+    {
+        title: 'Categories',
         href: categoriesIndex().url,
     },
 ];
@@ -350,12 +354,12 @@ export default function Categories() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={__('Categories settings')} />
+            <Head title={__('Categories')} />
 
-            <SettingsLayout>
+            <CategorizationLayout>
                 <div className="space-y-6">
                     <HeadingSmall
-                        title={__('Categories settings')}
+                        title={__('Categories')}
                         description={__('Manage your transaction categories')}
                     />
 
@@ -402,7 +406,7 @@ export default function Categories() {
                         </div>
                     </div>
                 </div>
-            </SettingsLayout>
+            </CategorizationLayout>
         </AppLayout>
     );
 }

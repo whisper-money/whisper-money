@@ -1,9 +1,5 @@
-import { index as accountsIndex } from '@/actions/App/Http/Controllers/Settings/AccountController';
 import { index as apiTokensIndex } from '@/actions/App/Http/Controllers/Settings/ApiTokenController';
-import { index as automationRulesIndex } from '@/actions/App/Http/Controllers/Settings/AutomationRuleController';
-import { index as categoriesIndex } from '@/actions/App/Http/Controllers/Settings/CategoryController';
 import { index as fullImportIndex } from '@/actions/App/Http/Controllers/Settings/FullImportController';
-import { index as labelsIndex } from '@/actions/App/Http/Controllers/Settings/LabelController';
 import { index as mcpIndex } from '@/actions/App/Http/Controllers/Settings/McpTokenController';
 import { index as notificationsIndex } from '@/actions/App/Http/Controllers/Settings/NotificationPreferenceController';
 import { PageHeader } from '@/components/page-header';
@@ -49,35 +45,36 @@ const navItem = (
     icon: null,
 });
 
+/**
+ * Preferences only: what the app looks like, tells you and connects to. The
+ * pages you organize your money with (categorization, monthly summaries,
+ * manage accounts) live in the sidebar's Organize group instead.
+ */
 const getNavItems = (
     visibility: SettingsVisibility,
 ): (NavItem | NavSectionHeader | NavDivider)[] => [
-    navItem('Manage accounts', accountsIndex()),
-    navItem('Connections', '/settings/connections'),
-    navItem('Automation rules', automationRulesIndex()),
-    navItem('Categories', categoriesIndex()),
-    navItem('Labels', labelsIndex()),
-    ...(visibility.aiConnector ? [navItem('AI Connector', mcpIndex())] : []),
-    ...(visibility.api ? [navItem('API', apiTokensIndex())] : []),
-    { type: 'divider' },
-    {
-        type: 'section-header',
-        title: 'Profile Settings',
-    },
-    ...(visibility.userAccount ? [navItem('Profile', editAccount())] : []),
+    navItem('Appearance', editAppearance()),
     ...(visibility.notifications
         ? [navItem('Notifications', notificationsIndex())]
         : []),
-    ...(visibility.managePlan ? [navItem('Plan and billing', billing())] : []),
-    navItem('Appearance', editAppearance()),
-    ...(visibility.deleteAccount
+    navItem('Connections', '/settings/connections'),
+    ...(visibility.aiConnector ? [navItem('AI Connector', mcpIndex())] : []),
+    ...(visibility.api ? [navItem('API', apiTokensIndex())] : []),
+    ...(visibility.fullImport
+        ? [navItem('Import from another app', fullImportIndex())]
+        : []),
+    ...(visibility.userAccount ||
+    visibility.managePlan ||
+    visibility.deleteAccount
         ? [
               { type: 'divider' as const },
-              ...(visibility.fullImport
-                  ? [navItem('Import from another app', fullImportIndex())]
-                  : []),
-              navItem('Delete Account', editDeleteAccount()),
+              { type: 'section-header' as const, title: 'Account' },
           ]
+        : []),
+    ...(visibility.userAccount ? [navItem('Profile', editAccount())] : []),
+    ...(visibility.managePlan ? [navItem('Plan and billing', billing())] : []),
+    ...(visibility.deleteAccount
+        ? [navItem('Delete Account', editDeleteAccount())]
         : []),
 ];
 
