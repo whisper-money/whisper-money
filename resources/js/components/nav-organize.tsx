@@ -2,10 +2,10 @@ import { useWebHaptics } from '@/hooks/use-web-haptics';
 import { cn } from '@/lib/utils';
 import {
     getOrganizeNavItems,
+    getSettingsNavItem,
     isNavItemActive,
     isSettingsPage,
 } from '@/providers/menu-item-provider';
-import { edit as editAppearance } from '@/routes/appearance';
 import { type NavItem } from '@/types';
 import { __ } from '@/utils/i18n';
 import { Link, usePage } from '@inertiajs/react';
@@ -48,12 +48,7 @@ function OrganizeLink({
 export function NavOrganize() {
     const url = usePage().url;
     const items = getOrganizeNavItems();
-    const settings: NavItem = {
-        type: 'nav-item',
-        id: 'settings',
-        title: 'Settings',
-        href: editAppearance(),
-    };
+    const settings = getSettingsNavItem();
 
     return (
         <nav

@@ -304,7 +304,7 @@ export function LabelCombobox({
                         >
                             <Archive className="h-4 w-4" />
                             {__(
-                                'The label “:name” is archived. Unarchive it in Settings → Labels to use it.',
+                                'The label “:name” is archived. Unarchive it in Categorization → Labels to use it.',
                                 { name: archivedMatch.name },
                             )}
                         </CommandItem>

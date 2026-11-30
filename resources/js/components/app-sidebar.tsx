@@ -19,7 +19,6 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { useWebHaptics } from '@/hooks/use-web-haptics';
-import { resolveUrl } from '@/lib/utils';
 import {
     footerNavItems,
     getMainNavItems,
@@ -67,7 +66,7 @@ export function AppSidebar() {
                     Movimientos) needs every pixel the old px-3 spent on
                     padding. */}
                 {mobileNavItems.map((item) => {
-                    const isActive = page.url.startsWith(resolveUrl(item.href));
+                    const isActive = isNavItemActive(page.url, item);
                     const label = item.mobileTitle ?? item.title;
                     const Icon = item.icon as LucideIcon | null;
                     return (

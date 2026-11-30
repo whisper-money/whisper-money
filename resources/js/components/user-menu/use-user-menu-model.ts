@@ -98,11 +98,11 @@ export interface UserMenuModel {
     achievements: AchievementsProgress | null;
     progressHref: string;
     /** The main pages the phone's bottom bar leaves out (Budgets, maybe Accounts). */
-    money: UserMenuLink[];
+    money: UserMenuGroup;
     /** The second level, as the desktop sidebar lists it under "Organize". */
-    organize: UserMenuLink[];
+    organize: UserMenuGroup;
     /** The reader's own pages: profile, plan and billing. */
-    account: UserMenuLink[];
+    account: UserMenuGroup;
     /** Preferences only: what the app does and connects to. */
     settingsGroups: UserMenuGroup[];
     helpGroups: UserMenuGroup[];
@@ -142,7 +142,7 @@ function navLink(item: NavItem): UserMenuLink {
 }
 
 /** Drops the groups a reader is offered nothing in. */
-function nonEmpty(groups: UserMenuGroup[]): UserMenuGroup[] {
+export function nonEmpty(groups: UserMenuGroup[]): UserMenuGroup[] {
     return groups.filter((group) => group.entries.length > 0);
 }
 
@@ -197,22 +197,39 @@ export function useUserMenuModel({
         isPro,
         achievements: achievements ?? null,
         progressHref: progress.url(),
-        money: getMoreNavItems(
-            getMainNavItems(features, auth.user?.locale ?? locale),
-        ).map(navLink),
-        organize: getOrganizeNavItems().map(navLink),
-        account: [
-            ...(visible.userAccount
-                ? [link('profile', __('Profile'), editAccount.url())]
-                : []),
-            ...(visible.managePlan
-                ? [
-                      link('billing', __('Plan and billing'), billing.url(), {
-                          meta: planLabel ?? undefined,
-                      }),
-                  ]
-                : []),
-        ],
+        money: {
+            id: 'money',
+            title: __('Money'),
+            entries: getMoreNavItems(
+                getMainNavItems(features, auth.user?.locale ?? locale),
+            ).map(navLink),
+        },
+        organize: {
+            id: 'organize',
+            title: __('Organize'),
+            entries: getOrganizeNavItems().map(navLink),
+        },
+        account: {
+            id: 'account',
+            title: __('Account'),
+            entries: [
+                ...(visible.userAccount
+                    ? [link('profile', __('Profile'), editAccount.url())]
+                    : []),
+                ...(visible.managePlan
+                    ? [
+                          link(
+                              'billing',
+                              __('Plan and billing'),
+                              billing.url(),
+                              {
+                                  meta: planLabel ?? undefined,
+                              },
+                          ),
+                      ]
+                    : []),
+            ],
+        },
         settingsGroups: nonEmpty([
             {
                 id: 'preferences',

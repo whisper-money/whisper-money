@@ -8,6 +8,7 @@ import { index as labelsIndex } from '@/actions/App/Http/Controllers/Settings/La
 import { index as transactionsIndex } from '@/actions/App/Http/Controllers/TransactionController';
 import { resolveUrl } from '@/lib/utils';
 import { cashflow, dashboard } from '@/routes';
+import { edit as editAppearance } from '@/routes/appearance';
 import { index as monthlySummariesIndex } from '@/routes/monthly-summaries';
 import { Features, NavItem } from '@/types';
 import {
@@ -222,6 +223,16 @@ export function isNavItemActive(url: string, item: NavItem): boolean {
 }
 
 export const footerNavItems: NavItem[] = [];
+
+/** Settings, which opens on its first preference. */
+export function getSettingsNavItem(): NavItem {
+    return {
+        type: 'nav-item',
+        id: 'settings',
+        title: 'Settings',
+        href: editAppearance(),
+    };
+}
 
 /** A settings page, the Organize pages that still live under /settings aside. */
 export function isSettingsPage(url: string): boolean {

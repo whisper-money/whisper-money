@@ -17,6 +17,7 @@ import {
     type UserMenuChoiceSet,
     type UserMenuEntry,
     type UserMenuGroup,
+    nonEmpty,
     useUserMenuModel,
 } from './use-user-menu-model';
 import { UserMenuEntryElement, UserMenuEntryMeta } from './user-menu-entry';
@@ -318,27 +319,19 @@ function UserMenuSheetBody({
                             )}
 
                             <GroupCards
-                                groups={[
-                                    {
-                                        id: 'money',
-                                        title: __('Money'),
-                                        entries: menu.money,
-                                    },
-                                    {
-                                        id: 'organize',
-                                        title: __('Organize'),
-                                        entries: menu.organize,
-                                    },
-                                ].filter((group) => group.entries.length > 0)}
+                                groups={nonEmpty([menu.money, menu.organize])}
                                 onNavigate={close}
                             />
 
+                            {/* Account keeps its group even when a shared
+                                account has no profile or plan: the
+                                preferences below are in it too. */}
                             <div>
                                 <div className={GROUP_LABEL_CLASS}>
-                                    {__('Account')}
+                                    {menu.account.title}
                                 </div>
                                 <RowCard>
-                                    {menu.account.map((entry) => (
+                                    {menu.account.entries.map((entry) => (
                                         <EntryRow
                                             key={entry.id}
                                             entry={entry}
