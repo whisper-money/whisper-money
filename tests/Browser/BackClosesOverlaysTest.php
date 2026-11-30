@@ -21,6 +21,17 @@ beforeEach(function () {
     actingAs($user);
 });
 
+/**
+ * Opens Transactions coming from the Dashboard, so there is a page to go back
+ * to, once its list has loaded: a click before that can miss on a slow run.
+ */
+function transactionsFromDashboard(int $width, int $height): mixed
+{
+    $page = visit('/dashboard')->resize($width, $height);
+
+    return $page->navigate('/transactions')->assertSee('39 transactions loaded');
+}
+
 function goBack(mixed $page): mixed
 {
     $page->script('window.history.back()');
@@ -45,8 +56,7 @@ function assertNotRemounted(mixed $page): mixed
 }
 
 it('closes a recurring charge, then the panel, before leaving the page', function () {
-    $page = visit('/dashboard')->resize(390, 844);
-    $page->navigate('/transactions')
+    $page = transactionsFromDashboard(390, 844)
         ->click('[data-testid="recurring-charges-button"]')
         ->assertVisible('[data-test="recurring-charges-panel"]')
         ->click('Netflix')
@@ -66,8 +76,7 @@ it('closes a recurring charge, then the panel, before leaving the page', functio
 });
 
 it('closes the transaction dialog before leaving the page', function () {
-    $page = visit('/dashboard')->resize(390, 844);
-    $page->navigate('/transactions')
+    $page = transactionsFromDashboard(390, 844)
         ->click('MAPFRE HOGAR')
         ->assertVisible('[role="dialog"]');
     tagPage($page);
@@ -81,8 +90,7 @@ it('closes the transaction dialog before leaving the page', function () {
 });
 
 it('leaves the page as before once the dialog closed from its own button', function () {
-    $page = visit('/dashboard')->resize(1440, 900);
-    $page->navigate('/transactions')
+    $page = transactionsFromDashboard(1440, 900)
         ->click('MAPFRE HOGAR')
         ->assertVisible('[role="dialog"]');
     tagPage($page)
