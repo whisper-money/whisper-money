@@ -135,7 +135,7 @@ class AutomationRuleApplier
 
         $updated = $this->service->applyRuleActionsToTransactions($transactions, $rule, $onlyUncategorized);
 
-        $this->forgetMatches($rule, $onlyUncategorized, $space);
+        $this->forgetMatches($rule, $space);
 
         return ['applied' => $transactions->count(), 'updated' => $updated];
     }
@@ -158,14 +158,19 @@ class AutomationRuleApplier
 
         ApplySingleAutomationRuleJob::dispatch($rule, $jobId, $transactionIds, $onlyUncategorized);
 
-        $this->forgetMatches($rule, $onlyUncategorized, $space);
+        $this->forgetMatches($rule, $space);
 
         return $jobId;
     }
 
-    public function forgetMatches(AutomationRule $rule, bool $onlyUncategorized, ?Space $space = null): void
+    /**
+     * Forget both cached match lists: an apply over every match also
+     * categorizes ids the "only uncategorized" list still holds.
+     */
+    public function forgetMatches(AutomationRule $rule, ?Space $space = null): void
     {
-        Cache::forget($this->matchesCacheKey($rule, $onlyUncategorized, $space));
+        Cache::forget($this->matchesCacheKey($rule, true, $space));
+        Cache::forget($this->matchesCacheKey($rule, false, $space));
     }
 
     /**

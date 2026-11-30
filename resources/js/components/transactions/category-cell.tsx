@@ -115,7 +115,7 @@ export function CategoryCell({
             if (result.learned_rule) {
                 // The correction already taught the system a forward rule, so
                 // confirm that and offer an instant undo — and skip the
-                // "Automatize" prompt, which would only offer to create a rule
+                // "Create rule" prompt, which would only offer to create a rule
                 // that now exists.
                 const ruleId = result.learned_rule.id;
 

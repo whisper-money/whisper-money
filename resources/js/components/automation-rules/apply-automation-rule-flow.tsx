@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
 import { useLocale } from '@/hooks/use-locale';
+import { cn } from '@/lib/utils';
 import type { AutomationRule } from '@/types/automation-rule';
 import { assignableLabels } from '@/types/label';
 import type { ServerTransaction } from '@/types/transaction';
@@ -45,6 +46,8 @@ interface MatchesResponse {
     data: ServerTransaction[];
     total: number;
     next_offset: number | null;
+    /** Matches hidden by "only uncategorized" because they sit in another category. */
+    other_category_count?: number;
 }
 
 interface ApplyResponse {
@@ -78,6 +81,10 @@ export function ApplyAutomationRuleFlow({
     const [onlyUncategorized, setOnlyUncategorized] = useState(true);
     const [transactions, setTransactions] = useState<ServerTransaction[]>([]);
     const [total, setTotal] = useState<number | null>(null);
+    const [otherCategoryCount, setOtherCategoryCount] = useState(0);
+    const [excludedIds, setExcludedIds] = useState<Set<string>>(
+        () => new Set(),
+    );
     const [nextOffset, setNextOffset] = useState<number | null>(null);
     const [loadingPage, setLoadingPage] = useState(false);
     const [initialLoad, setInitialLoad] = useState(false);
@@ -127,6 +134,9 @@ export function ApplyAutomationRuleFlow({
 
                 loadedOffsetsRef.current.add(offset);
                 setTotal(json.total);
+                if (offset === 0) {
+                    setOtherCategoryCount(json.other_category_count ?? 0);
+                }
                 setNextOffset(json.next_offset);
                 setTransactions((prev) =>
                     mergeUniqueTransactions(prev, json.data, replace),
@@ -152,6 +162,7 @@ export function ApplyAutomationRuleFlow({
         loadedOffsetsRef.current.clear();
         setTransactions([]);
         setNextOffset(null);
+        setExcludedIds(new Set());
         setInitialLoad(true);
         fetchPage(0, true).finally(() => setInitialLoad(false));
     }, [step, onlyUncategorized, fetchPage]);
@@ -242,6 +253,7 @@ export function ApplyAutomationRuleFlow({
                 },
                 body: JSON.stringify({
                     only_uncategorized: onlyUncategorized,
+                    excluded_ids: [...excludedIds],
                 }),
             });
             if (!res.ok && res.status !== 202) {
@@ -274,7 +286,27 @@ export function ApplyAutomationRuleFlow({
             setApplying(false);
             setStep('preview');
         }
-    }, [onApplied, onClose, onlyUncategorized, pollStatus, rule.id, total]);
+    }, [
+        excludedIds,
+        onApplied,
+        onClose,
+        onlyUncategorized,
+        pollStatus,
+        rule.id,
+        total,
+    ]);
+
+    const toggleExcluded = useCallback((id: string, included: boolean) => {
+        setExcludedIds((previous) => {
+            const next = new Set(previous);
+            if (included) {
+                next.delete(id);
+            } else {
+                next.add(id);
+            }
+            return next;
+        });
+    }, []);
 
     if (step === 'prompt') {
         return (
@@ -323,6 +355,9 @@ export function ApplyAutomationRuleFlow({
         );
     }
 
+    const selectedCount = total === null ? null : total - excludedIds.size;
+    const includeOtherCategories = () => setOnlyUncategorized(false);
+
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
@@ -345,6 +380,23 @@ export function ApplyAutomationRuleFlow({
                 </label>
             </div>
 
+            {!onlyUncategorized && rule.category && (
+                <p className="text-xs text-muted-foreground">
+                    {__(
+                        'Checked transactions that already have a category will be moved to :category.',
+                        { category: rule.category.name },
+                    )}
+                </p>
+            )}
+
+            {onlyUncategorized && otherCategoryCount > 0 && !initialLoad && (
+                <HiddenMatchesNotice
+                    count={otherCategoryCount}
+                    onInclude={includeOtherCategories}
+                    disabled={applying}
+                />
+            )}
+
             <div className="max-h-80 overflow-y-auto rounded-md border">
                 {initialLoad ? (
                     <div className="flex items-center justify-center p-8">
@@ -353,9 +405,13 @@ export function ApplyAutomationRuleFlow({
                 ) : transactions.length === 0 ? (
                     <EmptyState size="inline">
                         <EmptyStateDescription>
-                            {__(
-                                'No matching transactions. Future transactions will still be categorized automatically.',
-                            )}
+                            {onlyUncategorized && otherCategoryCount > 0
+                                ? __(
+                                      'No uncategorized transactions match this rule.',
+                                  )
+                                : __(
+                                      'No matching transactions. Future transactions will still be categorized automatically.',
+                                  )}
                         </EmptyStateDescription>
                     </EmptyState>
                 ) : (
@@ -365,6 +421,9 @@ export function ApplyAutomationRuleFlow({
                                 key={tx.id}
                                 transaction={tx}
                                 rule={rule}
+                                included={!excludedIds.has(tx.id)}
+                                onIncludedChange={toggleExcluded}
+                                disabled={applying}
                             />
                         ))}
                         <li ref={sentinelRef} className="h-1" />
@@ -393,11 +452,13 @@ export function ApplyAutomationRuleFlow({
                 </Button>
                 <Button
                     onClick={handleApply}
-                    disabled={applying || total === 0 || total === null}
+                    disabled={
+                        applying || selectedCount === null || selectedCount <= 0
+                    }
                 >
-                    {total !== null && total > 0
+                    {selectedCount !== null && selectedCount > 0
                         ? __('Apply to :count transaction(s)', {
-                              count: String(total),
+                              count: String(selectedCount),
                           })
                         : __('Apply')}
                 </Button>
@@ -425,12 +486,56 @@ export function mergeUniqueTransactions(
     });
 }
 
+/**
+ * "Only apply to uncategorized" is the safe default, but a rule written to fix
+ * wrongly categorized transactions would otherwise report 0 matches. This says
+ * how many matches the filter hides and lets the user bring them in.
+ */
+function HiddenMatchesNotice({
+    count,
+    onInclude,
+    disabled,
+}: {
+    count: number;
+    onInclude: () => void;
+    disabled: boolean;
+}) {
+    return (
+        <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm"
+        >
+            <span>
+                {__(
+                    ':count more matching transaction(s) already have another category.',
+                    { count: String(count) },
+                )}
+            </span>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onInclude}
+                disabled={disabled}
+            >
+                {__('Include them')}
+            </Button>
+        </div>
+    );
+}
+
 function PreviewRow({
     transaction,
     rule,
+    included,
+    onIncludedChange,
+    disabled,
 }: {
     transaction: ServerTransaction;
     rule: AutomationRule;
+    included: boolean;
+    onIncludedChange: (id: string, included: boolean) => void;
+    disabled: boolean;
 }) {
     const locale = useLocale();
     const date = transaction.transaction_date
@@ -446,45 +551,63 @@ function PreviewRow({
     const labelsToAdd = newLabels.filter((l) => !existingLabelIds.has(l.id));
 
     return (
-        <li className="flex flex-col gap-1 px-3 py-2 text-sm">
-            <div className="flex items-center justify-between gap-3">
-                <span className="line-clamp-1 font-medium">
-                    {transaction.description}
-                </span>
-                <AmountDisplay
-                    amountInCents={transaction.amount}
-                    currencyCode={transaction.currency_code}
-                    className="shrink-0 tabular-nums"
-                />
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>{date}</span>
-                {transaction.account?.name && (
-                    <span>· {transaction.account.name}</span>
+        <li className="flex items-start gap-3 px-3 py-2 text-sm">
+            <Checkbox
+                className="mt-0.5"
+                checked={included}
+                onCheckedChange={(checked) =>
+                    onIncludedChange(transaction.id, checked === true)
+                }
+                disabled={disabled}
+                aria-label={__('Include :description', {
+                    description: transaction.description,
+                })}
+            />
+            <div
+                className={cn(
+                    'flex min-w-0 flex-1 flex-col gap-1',
+                    !included && 'opacity-50',
                 )}
-                <span className="ml-auto inline-flex flex-wrap items-center gap-1">
-                    <Badge variant="outline">{currentCategory}</Badge>
-                    {newCategory && newCategory !== currentCategory && (
-                        <>
-                            <ArrowRight className="h-3 w-3" />
-                            <Badge>{newCategory}</Badge>
-                        </>
+            >
+                <div className="flex items-center justify-between gap-3">
+                    <span className="line-clamp-1 font-medium">
+                        {transaction.description}
+                    </span>
+                    <AmountDisplay
+                        amountInCents={transaction.amount}
+                        currencyCode={transaction.currency_code}
+                        className="shrink-0 tabular-nums"
+                    />
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span>{date}</span>
+                    {transaction.account?.name && (
+                        <span>· {transaction.account.name}</span>
                     )}
-                    {labelsToAdd.map((label) => (
-                        <Badge
-                            key={label.id}
-                            variant="secondary"
-                            style={{
-                                backgroundColor: label.color
-                                    ? `${label.color}33`
-                                    : undefined,
-                                color: label.color ?? undefined,
-                            }}
-                        >
-                            +{label.name}
-                        </Badge>
-                    ))}
-                </span>
+                    <span className="ml-auto inline-flex flex-wrap items-center gap-1">
+                        <Badge variant="outline">{currentCategory}</Badge>
+                        {newCategory && newCategory !== currentCategory && (
+                            <>
+                                <ArrowRight className="h-3 w-3" />
+                                <Badge>{newCategory}</Badge>
+                            </>
+                        )}
+                        {labelsToAdd.map((label) => (
+                            <Badge
+                                key={label.id}
+                                variant="secondary"
+                                style={{
+                                    backgroundColor: label.color
+                                        ? `${label.color}33`
+                                        : undefined,
+                                    color: label.color ?? undefined,
+                                }}
+                            >
+                                +{label.name}
+                            </Badge>
+                        ))}
+                    </span>
+                </div>
             </div>
         </li>
     );

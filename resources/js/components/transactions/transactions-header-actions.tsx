@@ -94,7 +94,7 @@ export function TransactionsHeaderActions({
                         disabled={isReEvaluating}
                     >
                         <WandSparkles className="mr-2 h-4 w-4" />
-                        {__('Update categories automatically')}
+                        {__('Apply rules to existing transactions')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                         onSelect={exporter.start}

@@ -58,11 +58,38 @@ class AutomationRuleApplicationController extends Controller
             'data' => $ordered,
             'total' => $total,
             'next_offset' => $nextOffset < $total ? $nextOffset : null,
+            // Only the first page carries it: infinite scroll keeps the value.
+            'other_category_count' => $onlyUncategorized && $offset === 0
+                ? $this->otherCategoryCount($automationRule, $applier)
+                : 0,
         ]);
     }
 
     /**
-     * Apply the rule's actions to all matching transactions.
+     * How many matches the "only uncategorized" filter hides because they
+     * already sit in a category other than the one the rule sets. The preview
+     * reports it so a rule written to fix wrongly categorized transactions
+     * never shows "0 matches" without saying why.
+     */
+    private function otherCategoryCount(AutomationRule $rule, AutomationRuleApplier $applier): int
+    {
+        if ($rule->action_category_id === null) {
+            return 0;
+        }
+
+        // Chunked so a broad rule never binds tens of thousands of parameters.
+        return collect($applier->matchingIds($rule, false))
+            ->chunk(1000)
+            ->sum(fn ($ids): int => Transaction::query()
+                ->whereIn('id', $ids->all())
+                ->whereNotNull('category_id')
+                ->where('category_id', '!=', $rule->action_category_id)
+                ->count());
+    }
+
+    /**
+     * Apply the rule's actions to all matching transactions, minus the ones
+     * the user unticked in the preview (`excluded_ids`).
      *
      * Runs synchronously when the match count is below the threshold, otherwise
      * dispatches a queued job and returns a job id for status polling.
@@ -75,7 +102,11 @@ class AutomationRuleApplicationController extends Controller
         $this->authorize('update', $automationRule);
 
         $onlyUncategorized = (bool) $request->boolean('only_uncategorized', true);
-        $matchingIds = $applier->matchingIds($automationRule, $onlyUncategorized);
+        $excluded = array_flip($request->excludedIds());
+        $matchingIds = array_values(array_filter(
+            $applier->matchingIds($automationRule, $onlyUncategorized),
+            fn (string $id): bool => ! isset($excluded[$id]),
+        ));
         $total = count($matchingIds);
 
         if ($total === 0) {

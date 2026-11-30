@@ -397,7 +397,7 @@ function DesktopBulkActionsBar({
                 <BulkActionButton
                     shortcut="transaction-selection.re-evaluate-rules"
                     icon={WandSparkles}
-                    label={__('Re-evaluate rules')}
+                    label={__('Apply rules')}
                     compact={isCompact}
                     onClick={onReEvaluateRules}
                     disabled={isUpdating}

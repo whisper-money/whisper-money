@@ -80,7 +80,7 @@ function renderForm(props: Partial<Parameters<typeof AutomationRuleForm>[0]>) {
 }
 
 function priorityInput(): HTMLInputElement {
-    return screen.getByLabelText('Priority') as HTMLInputElement;
+    return screen.getByLabelText('Order') as HTMLInputElement;
 }
 
 function submit() {

@@ -44,6 +44,6 @@ it('keeps the row menu open when right-clicking a row at the bottom of the windo
     $page->rightClick('[data-test="bottom-row"]')
         ->wait(1)
         ->assertVisible('[role="menu"]')
-        ->assertSee('Re-evaluate rules')
+        ->assertSee('Apply rules')
         ->assertNoJavascriptErrors();
 });

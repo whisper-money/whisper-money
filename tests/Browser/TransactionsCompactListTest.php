@@ -172,7 +172,7 @@ it('duplicates a row and automates its categorization from the edit dialog on a 
         ->keys('#description', ['Escape'])
         ->click('[data-testid="transaction-list-row"]:has-text("Weekly groceries market")')
         ->click('[data-testid="transaction-more-actions"]')
-        ->click('[role="menuitem"]:has-text("Automatize categorization")')
+        ->click('[role="menuitem"]:has-text("Create rule")')
         ->assertSee('so future transactions with this description are categorized automatically')
         ->assertDontSee('Edit Transaction')
         ->assertNoJavascriptErrors();

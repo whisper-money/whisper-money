@@ -144,8 +144,8 @@ it('runs the automation rules again over the selection', function () {
     $page->assertSee('Weekly groceries market')
         ->click('tr:has-text("Weekly groceries market") [aria-label="Select row"]')
         ->click('tr:has-text("Monthly train pass") [aria-label="Select row"]')
-        ->click('[data-test="bulk-actions-bar"] button:has-text("Re-evaluate rules")')
-        ->assertSee('Re-evaluation complete!')
+        ->click('[data-test="bulk-actions-bar"] button:has-text("Apply rules")')
+        ->assertSee('Rules applied')
         ->assertSeeIn('tr:has-text("Weekly groceries market")', 'Utilities')
         ->assertNoJavascriptErrors();
 
@@ -193,7 +193,7 @@ it('runs the automation rules again for a single row from its actions menu', fun
 
     $page->assertSee('Weekly groceries market')
         ->click('tr:has-text("Weekly groceries market") button:has-text("Open menu")')
-        ->click('[role="menuitem"]:has-text("Re-evaluate rules")')
+        ->click('[role="menuitem"]:has-text("Apply rules")')
         ->assertSeeIn('tr:has-text("Weekly groceries market")', 'Utilities')
         ->assertNoJavascriptErrors();
 
@@ -304,7 +304,7 @@ it('shrinks the bar to icons on one row when the content column is narrow', func
         ->assertPresent('[data-test="bulk-actions-bar"][data-compact]')
         ->assertSeeIn('[data-testid="bulk-selected-count"]', '1')
         ->assertVisible('[data-testid="bulk-select-all"]')
-        ->assertVisible('[aria-label="Re-evaluate rules"]')
+        ->assertVisible('[aria-label="Apply rules"]')
         ->assertVisible('[aria-label="Delete"]')
         ->assertVisible('[aria-label="Clear selection"]')
         // One row, and inside the viewport rather than spilling off its edge.
@@ -321,5 +321,5 @@ it('shrinks the bar to icons on one row when the content column is narrow', func
 
     $page->resize(1600, 900)
         ->assertMissing('[data-test="bulk-actions-bar"][data-compact]')
-        ->assertSeeIn('[data-test="bulk-actions-bar"]', 'Re-evaluate rules');
+        ->assertSeeIn('[data-test="bulk-actions-bar"]', 'Apply rules');
 });

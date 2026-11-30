@@ -11,7 +11,7 @@ export type AutomatizeSource =
     | 'onboarding';
 
 /**
- * The "Transaction categorized" toast, with an Automatize action that opens
+ * The "Transaction categorized" toast, with a "Create rule" action that opens
  * the rule dialog for that transaction and category.
  */
 export function showAutomatizeToast({
@@ -35,10 +35,10 @@ export function showAutomatizeToast({
                 'span',
                 {
                     title: __(
-                        'Automatize the categorization of future transactions like this one',
+                        'Create a rule to categorize future transactions like this one',
                     ),
                 },
-                __('Automatize'),
+                __('Create rule'),
             ),
             onClick: () => {
                 captureEvent('automation_rule_toast_automatize_clicked', {

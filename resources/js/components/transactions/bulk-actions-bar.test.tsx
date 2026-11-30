@@ -184,7 +184,7 @@ describe('BulkActionsBar on a narrow desktop column', () => {
             'Select all matching filters',
             'Category',
             'Labels',
-            'Re-evaluate rules',
+            'Apply rules',
             'Delete',
             'Clear selection',
         ]) {
@@ -200,13 +200,11 @@ describe('BulkActionsBar on a narrow desktop column', () => {
         crowd();
         renderBar();
 
-        fireEvent.focus(
-            screen.getByRole('button', { name: 'Re-evaluate rules' }),
-        );
+        fireEvent.focus(screen.getByRole('button', { name: 'Apply rules' }));
 
         const tooltip = await screen.findByRole('tooltip');
 
-        expect(tooltip).toHaveTextContent('Re-evaluate rules');
+        expect(tooltip).toHaveTextContent('Apply rules');
         expect(tooltip.querySelector('kbd')).toHaveTextContent('R');
     });
 
@@ -336,7 +334,7 @@ describe('BulkActionsBar on the phone', () => {
         });
 
         openMoreActions();
-        fireEvent.click(await screen.findByText('Re-evaluate rules'));
+        fireEvent.click(await screen.findByText('Apply rules'));
         openMoreActions();
         fireEvent.click(await screen.findByText('Delete 3'));
         openMoreActions();
