@@ -18,6 +18,7 @@ import { AppToaster } from './components/app-toaster';
 import { PrivacyModeProvider } from './contexts/privacy-mode-context';
 import { SyncProvider } from './contexts/sync-context';
 import { initializeTheme } from './hooks/use-appearance';
+import { installBackClosesOverlays } from './hooks/use-back-closes';
 import { initializeChartColorScheme } from './hooks/use-chart-color-scheme';
 import { installChunkLoadRecovery } from './lib/chunk-load-recovery';
 import { installDeferredPropsRecovery } from './lib/deferred-props-recovery';
@@ -80,6 +81,7 @@ Sentry.init({
 
 initializePostHog();
 installOnboardingSessionRecording();
+installBackClosesOverlays();
 
 // Initialize theme before creating the app so progress bar color is correct
 initializeTheme();

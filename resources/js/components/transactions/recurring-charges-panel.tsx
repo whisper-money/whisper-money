@@ -32,6 +32,7 @@ import {
     StatTileValue,
 } from '@/components/ui/stat-tile';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useBackCloses } from '@/hooks/use-back-closes';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -344,6 +345,9 @@ export function RecurringChargesPanel({
         open,
         recurringCharges,
     );
+    // Back closes the opened charge first, then the panel.
+    useBackCloses(open, () => onOpenChange(false));
+    useBackCloses(open && charge !== null, back);
     const title = __('Recurring charges');
     const description = __(
         'The charges that repeat in your accounts. Open one to see what it has cost you month by month.',
