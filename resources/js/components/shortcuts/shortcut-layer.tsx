@@ -1,3 +1,4 @@
+import { useBackCloses } from '@/hooks/use-back-closes';
 import { ShortcutLayerContext, useShortcutLayer } from '@/hooks/use-shortcut';
 import {
     createContext,
@@ -24,26 +25,38 @@ interface OpenProps {
 /**
  * Renders a modal primitive's root (Dialog, AlertDialog, Sheet, Drawer) and
  * tells the `ShortcutLayer` in its content whether it is open, controlled or
- * not. The root still owns the state; an uncontrolled one is only mirrored,
- * through the `onOpenChange` it calls on every change.
+ * not. An uncontrolled root's state lives here, through the `onOpenChange` it
+ * calls on every change, and is handed back to it as `open`, so the browser's
+ * back (a phone's back gesture) can close it too: every open modal closes on
+ * back and stays on the page, the innermost first. A controlled root with no
+ * `onOpenChange` cannot be closed from outside, so back leaves the page.
  */
 export function ShortcutLayerRoot<Props extends OpenProps>({
     root: Root,
     ...props
 }: Props & { root: ComponentType<Props> }) {
-    const { open, defaultOpen, onOpenChange } = props as unknown as Props;
+    const {
+        open: controlledOpen,
+        defaultOpen,
+        onOpenChange,
+    } = props as unknown as Props;
     const [uncontrolledOpen, setUncontrolledOpen] = useState(
         defaultOpen ?? false,
     );
+    const open = controlledOpen ?? uncontrolledOpen;
+    const changeOpen = (next: boolean) => {
+        setUncontrolledOpen(next);
+        onOpenChange?.(next);
+    };
+    const closable = controlledOpen === undefined || onOpenChange !== undefined;
+    useBackCloses(open && closable, () => changeOpen(false));
 
     return (
-        <ModalOpenContext.Provider value={open ?? uncontrolledOpen}>
+        <ModalOpenContext.Provider value={open}>
             <Root
                 {...(props as unknown as Props)}
-                onOpenChange={(next: boolean) => {
-                    setUncontrolledOpen(next);
-                    onOpenChange?.(next);
-                }}
+                open={open}
+                onOpenChange={changeOpen}
             />
         </ModalOpenContext.Provider>
     );

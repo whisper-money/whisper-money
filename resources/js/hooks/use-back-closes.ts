@@ -12,7 +12,16 @@ const stack: OverlayEntry[] = [];
 let silentPops = 0;
 /** Overlays that opened while one of our pops was still on its way. */
 let pendingPushes: (() => void)[] = [];
+/**
+ * History writes (Inertia's visits) made while one of our pops was on its
+ * way, done again once it lands: the browser aims a `history.go` when it is
+ * called, so the pop would otherwise land under them and undo the visit.
+ */
+let writesInFlight: (() => void)[] = [];
 let listening = false;
+/** The browser's own `pushState`, for the entries we push ourselves. */
+let pushEntry: History['pushState'] = (...args) =>
+    window.history.pushState(...args);
 
 /**
  * Must run before Inertia's own popstate handler, so a pop that only closes
@@ -25,8 +34,11 @@ function onPopState(event: PopStateEvent): void {
         event.stopImmediatePropagation();
 
         if (silentPops === 0) {
+            const writes = writesInFlight;
             const pushes = pendingPushes;
+            writesInFlight = [];
             pendingPushes = [];
+            writes.forEach((write) => write());
             pushes.forEach((push) => push());
         }
 
@@ -51,6 +63,50 @@ function onPopState(event: PopStateEvent): void {
     top.close();
 }
 
+function popSilently(entries: number): void {
+    silentPops++;
+    window.history.go(-entries);
+}
+
+/**
+ * Watches the history writes made by others (Inertia's visits). One made
+ * while our pop is on its way is done again once the pop lands. A visit made
+ * while overlays hold entries takes those entries out from under the new
+ * page, so back from it returns to the page they opened on, in one step.
+ */
+function watchHistoryWrites(): void {
+    const history = window.history;
+    const push = history.pushState;
+    const replace = history.replaceState;
+    pushEntry = (...args) => push.apply(history, args);
+
+    history.pushState = function (...args) {
+        push.apply(history, args);
+
+        const leftBehind = stack.length;
+        const inFlight = silentPops > 0;
+        stack.length = 0;
+
+        if (inFlight || leftBehind > 0) {
+            writesInFlight.push(() => push.apply(history, args));
+        }
+
+        if (leftBehind > 0) {
+            // Mid-pop, the browser drops this entry; otherwise it is the
+            // topmost one to step back over.
+            popSilently(inFlight ? leftBehind : leftBehind + 1);
+        }
+    };
+
+    history.replaceState = function (...args) {
+        replace.apply(history, args);
+
+        if (silentPops > 0) {
+            writesInFlight.push(() => replace.apply(history, args));
+        }
+    };
+}
+
 /**
  * Listens for the browser's back. Call it before `createInertiaApp`: on the
  * window, listeners run in the order they were added, and only one added
@@ -59,6 +115,7 @@ function onPopState(event: PopStateEvent): void {
 export function installBackClosesOverlays(): void {
     if (!listening) {
         window.addEventListener('popstate', onPopState);
+        watchHistoryWrites();
         listening = true;
     }
 }
@@ -68,22 +125,21 @@ export function installBackClosesOverlays(): void {
  * so the browser's back closes it instead of leaving the page. Returns the
  * release to call once it closes: when it closed some other way, the entry
  * (and those of the overlays above it) is popped again, unless a visit has
- * already moved on from it.
+ * already taken it out.
  */
 function pushOverlay(close: () => void): () => void {
     installBackClosesOverlays();
 
     const entry: OverlayEntry = { close, href: window.location.href };
-    let pushed = false;
     let released = false;
     const push = () => {
         if (released) {
             return;
         }
 
-        window.history.pushState(window.history.state, '', entry.href);
+        entry.href = window.location.href;
+        pushEntry(window.history.state, '', entry.href);
         stack.push(entry);
-        pushed = true;
     };
 
     if (silentPops > 0) {
@@ -95,7 +151,7 @@ function pushOverlay(close: () => void): () => void {
     return () => {
         released = true;
 
-        const index = pushed ? stack.indexOf(entry) : -1;
+        const index = stack.indexOf(entry);
 
         if (index === -1) {
             return;
@@ -103,11 +159,7 @@ function pushOverlay(close: () => void): () => void {
 
         const entries = stack.length - index;
         stack.length = index;
-
-        if (window.location.href === entry.href) {
-            silentPops++;
-            window.history.go(-entries);
-        }
+        popSilently(entries);
     };
 }
 
@@ -137,4 +189,5 @@ export function resetBackClosesForTests(): void {
     stack.length = 0;
     silentPops = 0;
     pendingPushes = [];
+    writesInFlight = [];
 }

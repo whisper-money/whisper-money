@@ -99,14 +99,76 @@ describe('useBackCloses', () => {
         expect(go).toHaveBeenCalledWith(-2);
     });
 
-    it('leaves history alone once a visit has moved on to another page', () => {
-        const go = vi.spyOn(window.history, 'go');
-        const { unmount } = renderOverlays({ outer: true, inner: false });
+    /**
+     * jsdom does not aim a traversal the way browsers do, so these hold
+     * `history.go` back and land its pop by hand; BackClosesOverlaysTest
+     * covers the real thing in Chromium.
+     */
+    function holdTraversals() {
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
+        // Back on the entry the overlays opened on, as the browser would be.
+        const land = () =>
+            act(() => {
+                History.prototype.replaceState.call(
+                    window.history,
+                    { page: 'transactions' },
+                    '',
+                    '/start',
+                );
+                window.dispatchEvent(new PopStateEvent('popstate'));
+            });
 
+        return { go, land };
+    }
+
+    it('takes the entries out from under a visit that moved on while open', () => {
+        const { go, land } = holdTraversals();
+        const { unmount } = renderOverlays({ outer: true, inner: true });
+
+        // Inertia's visit, pushed before the overlays closed.
         window.history.pushState({ page: 'dashboard' }, '', '/dashboard');
-        unmount();
 
-        expect(go).not.toHaveBeenCalled();
+        expect(go).toHaveBeenCalledOnce();
+        expect(go).toHaveBeenCalledWith(-3);
+
+        unmount();
+        expect(go).toHaveBeenCalledOnce();
+
+        land();
+
+        expect(window.location.pathname).toBe('/dashboard');
+        expect(window.history.state).toEqual({ page: 'dashboard' });
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
+    it('does again the visit made while the pop of a closed overlay is on its way', () => {
+        const { go, land } = holdTraversals();
+        const { rerender } = renderOverlays({ outer: true, inner: false });
+
+        // Closes, then visits at once: the browser aims the pop before the
+        // visit's entry, and drops it.
+        rerender({ outer: false, inner: false });
+        expect(go).toHaveBeenCalledWith(-1);
+        window.history.pushState({ page: 'dashboard' }, '', '/dashboard');
+        window.history.replaceState({ page: 'dashboard', y: 1 }, '');
+        expect(go).toHaveBeenCalledOnce();
+
+        land();
+
+        expect(window.location.pathname).toBe('/dashboard');
+        expect(window.history.state).toEqual({ page: 'dashboard', y: 1 });
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
+    it('pops its entry even after the URL was replaced in place', () => {
+        const go = vi.spyOn(window.history, 'go');
+        const { rerender } = renderOverlays({ outer: true, inner: false });
+
+        // A filter or a dealt-with query parameter, written over the entry.
+        window.history.replaceState(window.history.state, '', '/start?f=1');
+        rerender({ outer: false, inner: false });
+
+        expect(go).toHaveBeenCalledWith(-1);
     });
 
     it('lets the page handle back once nothing is open', async () => {

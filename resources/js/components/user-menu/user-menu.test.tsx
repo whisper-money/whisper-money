@@ -715,7 +715,7 @@ describe('user menu sheet and the browser back', () => {
         expect(go).toHaveBeenCalledOnce();
     });
 
-    it('leaves the history alone when a visit moved on before the sheet closed', () => {
+    it('takes its entry out from under a visit that moved on before the sheet closed', () => {
         const go = vi.spyOn(window.history, 'go');
         render(<NavUser />);
         const sheet = openSheet();
@@ -727,7 +727,8 @@ describe('user menu sheet and the browser back', () => {
             fireEvent.click(budgets);
         });
 
-        expect(go).not.toHaveBeenCalled();
+        expect(go).toHaveBeenCalledOnce();
+        expect(go).toHaveBeenCalledWith(-2);
         expect(window.location.pathname).toBe('/budgets');
     });
 });

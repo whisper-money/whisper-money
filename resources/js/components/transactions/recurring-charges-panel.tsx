@@ -345,8 +345,8 @@ export function RecurringChargesPanel({
         open,
         recurringCharges,
     );
-    // Back closes the opened charge first, then the panel.
-    useBackCloses(open, () => onOpenChange(false));
+    // Back closes the opened charge first, then the panel (its own Drawer or
+    // Sheet does that).
     useBackCloses(open && charge !== null, back);
     const title = __('Recurring charges');
     const description = __(

@@ -1,7 +1,10 @@
 <?php
 
 use App\Features\RecurringChargesInTransactions;
+use App\Models\MonthlySummary;
 use App\Models\User;
+use App\Notifications\MonthlySummaryReady;
+use App\Services\MonthlySummary\CardRenderer;
 use Laravel\Pennant\Feature;
 
 use function Pest\Laravel\actingAs;
@@ -30,6 +33,19 @@ function transactionsFromDashboard(int $width, int $height): mixed
     $page = visit('/dashboard')->resize($width, $height);
 
     return $page->navigate('/transactions')->assertSee('39 transactions loaded');
+}
+
+function ringBellOnce(User $user): void
+{
+    test()->mock(CardRenderer::class, function ($mock): void {
+        $mock->shouldReceive('warm')->andReturnNull();
+        $mock->shouldReceive('url')->andReturn('https://whisper.money/storage/card.png');
+    });
+
+    $user->notify(new MonthlySummaryReady(MonthlySummary::factory()->sent()->create([
+        'user_id' => $user->id,
+        'space_id' => $user->activeSpace()->id,
+    ])));
 }
 
 function goBack(mixed $page): mixed
@@ -178,6 +194,76 @@ it('keeps the visit when the entry tapped was already prefetched', function () {
         ->wait(1)
         ->assertPathIs('/budgets')
         ->assertMissing('[data-testid="user-menu-sheet"]');
+
+    goBack($page)->assertPathIs('/transactions');
+    goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
+});
+
+/**
+ * The bell's panel, a drawer on a phone, with one notification in it so it
+ * has its "View all" link.
+ */
+function openNotificationsDrawer(mixed $page): mixed
+{
+    tagPage($page);
+
+    return $page->click('header button[aria-label*="otification"]')
+        ->assertVisible('[data-vaul-drawer]');
+}
+
+it('closes the notifications drawer before leaving the page', function () {
+    ringBellOnce(auth()->user());
+    $page = openNotificationsDrawer(transactionsFromDashboard(390, 844));
+
+    assertNotRemounted(goBack($page))
+        ->assertPathIs('/transactions')
+        ->assertMissing('[data-vaul-drawer]');
+
+    goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
+});
+
+it('keeps the visit when the notifications drawer closes and navigates', function () {
+    // The drawer closes on the tap, and its entry's pop is still on its way
+    // when the visit pushes the next page.
+    ringBellOnce(auth()->user());
+    $page = openNotificationsDrawer(transactionsFromDashboard(390, 844))
+        ->click('View all notifications')
+        ->wait(1)
+        ->assertPathIs('/notifications')
+        ->assertMissing('[data-vaul-drawer]');
+
+    goBack($page)->assertPathIs('/transactions');
+    goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
+});
+
+it('closes the delete confirmation the transaction dialog hands over to', function () {
+    // Delete closes the dialog and opens the confirmation in one go: the
+    // confirmation's entry waits for the dialog's to be popped.
+    $page = transactionsFromDashboard(390, 844)
+        ->click('MAPFRE HOGAR')
+        ->assertVisible('[role="dialog"]');
+    tagPage($page)
+        ->click('[role="dialog"] button[aria-label="Delete"]')
+        ->assertVisible('[role="alertdialog"]');
+
+    assertNotRemounted(goBack($page))
+        ->assertPathIs('/transactions')
+        ->assertMissing('[role="alertdialog"]')
+        ->assertMissing('[role="dialog"]');
+
+    goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
+});
+
+it('keeps the visit when a link in a closing dialog has been prefetched', function () {
+    // A prefetched visit pushes the next page at once, before the drawer's
+    // own entry is popped: the visit takes that entry out from under it.
+    ringBellOnce(auth()->user());
+    $page = openNotificationsDrawer(transactionsFromDashboard(390, 844))
+        ->hover('View all notifications')
+        ->wait(2)
+        ->click('View all notifications')
+        ->wait(1)
+        ->assertPathIs('/notifications');
 
     goBack($page)->assertPathIs('/transactions');
     goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
