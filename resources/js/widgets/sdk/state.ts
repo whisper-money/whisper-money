@@ -74,9 +74,18 @@ function writeWidgetState(
         return false;
     }
 
-    return state.write(key, (previous) =>
-        typeof update === 'function'
-            ? (update as (previous: unknown) => unknown)(previous)
-            : update,
-    );
+    try {
+        return state.write(key, (previous) =>
+            typeof update === 'function'
+                ? (update as (previous: unknown) => unknown)(previous)
+                : update,
+        );
+    } catch (error) {
+        console.warn(
+            `useWidgetState('${key}'): the update threw, so nothing was saved.`,
+            error,
+        );
+
+        return false;
+    }
 }

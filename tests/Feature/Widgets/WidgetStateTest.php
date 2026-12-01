@@ -60,6 +60,22 @@ describe('writing it from the dashboard', function () {
         expect($response->getContent())->toContain('"value":{}');
     });
 
+    it('keeps text as it was typed: empty, spaced, or the word null', function (string $key, mixed $value) {
+        $widget = rentWidget();
+
+        $this->actingAs($widget->user)
+            ->patchJson(route('widgets.state.update', $widget), ['key' => $key, 'value' => $value])
+            ->assertOk()
+            ->assertJsonPath('value', $value);
+
+        expect($widget->fresh()->stateValues()[$key])->toBe($value);
+    })->with([
+        'empty string' => ['note', ''],
+        'spaces kept' => ['note', '  rent  '],
+        'the word null' => ['note', 'null'],
+        'a blank entry' => ['skippedMonths', ['2026-08', '']],
+    ]);
+
     it('refuses a key the manifest does not declare, or a value of another type', function (string $key, mixed $value) {
         $widget = rentWidget();
 
@@ -183,6 +199,26 @@ describe('a new manifest', function () {
         'unknown field' => [['a' => ['type' => 'string', 'min' => 1]], 'manifest.state.a'],
         'defaults too large' => [['a' => ['type' => 'string', 'default' => str_repeat('x', WidgetStateSchema::MaxBytes)]], 'manifest.state'],
     ]);
+
+    it('gives every type a default when the manifest declares none', function () {
+        $manifest = [
+            'name' => 'Rent',
+            'size' => ['width' => '1/2', 'height' => 'm'],
+            'data' => ['accounts' => ['endpoint' => 'GET /accounts']],
+            'state' => [
+                'note' => ['type' => 'string'],
+                'rent' => ['type' => 'number'],
+                'paid' => ['type' => 'boolean'],
+                'months' => ['type' => 'array', 'of' => 'string'],
+                'byMonth' => ['type' => 'record', 'of' => 'number'],
+            ],
+        ];
+
+        $widget = app(WidgetDefinitionService::class)->create(User::factory()->onboarded()->create(), $manifest, 'export default function Widget() { return <div />; }', WidgetOrigin::Mcp);
+
+        expect($widget->stateValues())->toEqual(['note' => '', 'rent' => 0, 'paid' => false, 'months' => [], 'byMonth' => (object) []])
+            ->and(json_encode($widget->stateValues()))->toContain('"byMonth":{}');
+    });
 
     it('saves a manifest with state, keeping its declarations', function () {
         $manifest = [

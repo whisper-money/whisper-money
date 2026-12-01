@@ -33,10 +33,6 @@ class WidgetStateController extends Controller
             throw $exception->toValidationException('value');
         }
 
-        return response()->json([
-            'key' => $key,
-            'value' => $widget->stateValues()[$key],
-            'updated_at' => $widget->state[$key]['updated_at'] ?? null,
-        ]);
+        return response()->json(['key' => $key, ...$widget->stateEntries()[$key]]);
     }
 }

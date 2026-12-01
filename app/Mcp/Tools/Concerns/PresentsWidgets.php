@@ -117,13 +117,7 @@ trait PresentsWidgets
      */
     protected function presentState(WidgetDefinition $widget): array|object
     {
-        $state = [];
-
-        foreach ($widget->stateValues() as $key => $value) {
-            $state[$key] = ['value' => $value, 'updated_at' => $widget->state[$key]['updated_at'] ?? null];
-        }
-
-        return $state === [] ? (object) [] : $state;
+        return $widget->stateEntries() ?: (object) [];
     }
 
     /**

@@ -59,6 +59,8 @@ export function useWidgetStateStore(
     const [local, setLocal] = useState<LocalState>({});
     const latest = useRef<LocalState>({});
     const queues = useRef(new Map<string, Promise<unknown>>());
+    /** The last value the server took for each key since the page loaded. */
+    const confirmed = useRef(new Map<string, unknown>());
     const writes = useRef(0);
 
     const commit = useCallback((next: (previous: LocalState) => LocalState) => {
@@ -68,6 +70,7 @@ export function useWidgetStateStore(
 
     // A new page load has the saved values: drop the ones it now holds.
     useEffect(() => {
+        confirmed.current.clear();
         commit((previous) =>
             Object.fromEntries(
                 Object.entries(previous).map(([id, values]) => [
@@ -104,14 +107,24 @@ export function useWidgetStateStore(
         [commit],
     );
 
+    const forget = useCallback(
+        (widgetId: string, key: string) =>
+            commit((previous) => {
+                const values = { ...previous[widgetId] };
+                delete values[key];
+
+                return { ...previous, [widgetId]: values };
+            }),
+        [commit],
+    );
+
     const write = useCallback(
         (
             widgetId: string,
             key: string,
             update: (previous: unknown) => unknown,
         ): boolean => {
-            const previous = valuesOf(widgetId, latest.current)[key];
-            const value = update(previous);
+            const value = update(valuesOf(widgetId, latest.current)[key]);
 
             if (value === undefined) {
                 console.warn(
@@ -132,6 +145,7 @@ export function useWidgetStateStore(
                 .then(() => save(widgetId, key, value))
                 .then(
                     () => {
+                        confirmed.current.set(queueKey, value);
                         if (isLatest()) {
                             set(widgetId, key, {
                                 value,
@@ -141,12 +155,18 @@ export function useWidgetStateStore(
                         }
                     },
                     () => {
+                        // Back to what the server holds: the last write it
+                        // took, else what the page loaded with.
                         if (isLatest()) {
-                            set(widgetId, key, {
-                                value: previous,
-                                write: id,
-                                settled: true,
-                            });
+                            if (confirmed.current.has(queueKey)) {
+                                set(widgetId, key, {
+                                    value: confirmed.current.get(queueKey),
+                                    write: id,
+                                    settled: true,
+                                });
+                            } else {
+                                forget(widgetId, key);
+                            }
                         }
                         toast.error(
                             __('The widget could not save that change.'),
@@ -157,7 +177,7 @@ export function useWidgetStateStore(
 
             return true;
         },
-        [valuesOf, set],
+        [valuesOf, set, forget],
     );
 
     // One host per widget, rebuilt when what it draws or may do changes.

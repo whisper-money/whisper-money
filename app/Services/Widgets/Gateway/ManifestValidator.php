@@ -185,7 +185,7 @@ class ManifestValidator
                 $validator->errors()->add("{$field}.default", "The default does not fit its type. {$error}");
             }
 
-            $defaults[$key] = ['value' => $default, 'updated_at' => ''];
+            $defaults[$key] = $default;
         }
 
         if (WidgetStateSchema::bytes($defaults) > WidgetStateSchema::MaxBytes) {

@@ -138,4 +138,24 @@ describe('useWidgetState', () => {
         expect(took).toBe(false);
         expect(write).not.toHaveBeenCalled();
     });
+
+    it('never throws, even when the update does', () => {
+        const { result } = renderState('note', {
+            values: { note: '' },
+            write: (_key, update) => {
+                update('');
+
+                return true;
+            },
+        });
+        let took = true;
+
+        click(() => {
+            took = result.current[1](() => {
+                throw new Error('boom');
+            });
+        });
+
+        expect(took).toBe(false);
+    });
 });

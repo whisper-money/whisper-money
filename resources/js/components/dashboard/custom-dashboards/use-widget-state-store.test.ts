@@ -146,6 +146,23 @@ describe('useWidgetStateStore', () => {
         expect(result.current('rent').values.note).toBe('second');
     });
 
+    it('takes a failed write back to what the server holds, never to an unsaved value', async () => {
+        const { pending } = deferredFetch();
+        const loaded = definitions({ note: 'saved' });
+        const { result } = renderHook(() => useWidgetStateStore(loaded, true));
+
+        write(result.current('rent'), 'note', 'first');
+        write(result.current('rent'), 'note', 'second');
+        await waitFor(() => expect(pending).toHaveLength(1));
+        await act(async () => pending[0].resolve(false));
+        await waitFor(() => expect(pending).toHaveLength(2));
+        await act(async () => pending[1].resolve(false));
+
+        await waitFor(() =>
+            expect(result.current('rent').values.note).toBe('saved'),
+        );
+    });
+
     it('gives the update the latest value, writes of the same click included', () => {
         deferredFetch();
         const loaded = definitions({ months: ['a'] });

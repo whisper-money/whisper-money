@@ -132,7 +132,7 @@ class WidgetDefinitionService
                 $state[(string) $key] = ['value' => $value, 'updated_at' => $now];
             }
 
-            if (WidgetStateSchema::bytes($state) > WidgetStateSchema::MaxBytes) {
+            if (WidgetStateSchema::bytes(array_map(fn (array $entry): mixed => $entry['value'], $state)) > WidgetStateSchema::MaxBytes) {
                 throw InvalidWidget::at('state', 'The widget\'s state would weigh more than '.number_format(WidgetStateSchema::MaxBytes).' bytes of JSON, the most a widget may keep.', 'Keep less in it: drop entries that are no longer needed.');
             }
 

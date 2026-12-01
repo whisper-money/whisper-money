@@ -19,9 +19,23 @@ class UpdateWidgetStateRequest extends FormRequest
     {
         return [
             'key' => ['required', 'string', 'max:64'],
-            // Any JSON value but null: false, 0, "" and [] are values too.
-            'value' => ['present', 'not_in:null'],
+            'value' => ['present'],
         ];
+    }
+
+    /**
+     * Read the value as sent. The global TrimStrings and
+     * ConvertEmptyStringsToNull middleware would otherwise rewrite it: an
+     * empty string would arrive as null and be refused, and text the user
+     * typed would lose its spaces.
+     */
+    protected function prepareForValidation(): void
+    {
+        $sent = json_decode($this->getContent(), true);
+
+        if (is_array($sent) && array_key_exists('value', $sent)) {
+            $this->merge(['value' => $sent['value']]);
+        }
     }
 
     public function key(): string

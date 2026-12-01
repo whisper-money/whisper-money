@@ -120,13 +120,31 @@ class WidgetDefinition extends Model implements SizedWidget
 
     /**
      * The value of every state key its manifest declares: the one last
-     * written, else the manifest's default.
+     * written, else the manifest's default. Records are objects, so an empty
+     * one stays `{}` in JSON.
      *
      * @return array<string, mixed>
      */
     public function stateValues(): array
     {
         return WidgetStateSchema::of($this->manifest)->values($this->state);
+    }
+
+    /**
+     * Every state key with its value and when it was last written (null
+     * while it holds the default), as the agent and the endpoint answer it.
+     *
+     * @return array<string, array{value: mixed, updated_at: string|null}>
+     */
+    public function stateEntries(): array
+    {
+        $entries = [];
+
+        foreach ($this->stateValues() as $key => $value) {
+            $entries[$key] = ['value' => $value, 'updated_at' => $this->state[$key]['updated_at'] ?? null];
+        }
+
+        return $entries;
     }
 
     public function allowsSize(WidgetWidth $width, WidgetHeight $height): bool

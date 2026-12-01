@@ -209,6 +209,8 @@ export function UserWidgetDetailsDialog({
                             {__(
                                 'The widget runs that version again, saved as a new one. The versions after it are kept, so you can come back.',
                             )}
+                            {Object.keys(definition.state ?? {}).length > 0 &&
+                                ` ${__('What you set in the widget is kept where that version still uses it, and lost where it does not.')}`}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

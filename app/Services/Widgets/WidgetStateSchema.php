@@ -2,8 +2,6 @@
 
 namespace App\Services\Widgets;
 
-use stdClass;
-
 /**
  * The state a widget's manifest declares under `state`: each key with its
  * type and default. The user writes it from the widget (useWidgetState) and
@@ -138,13 +136,13 @@ final readonly class WidgetStateSchema
     }
 
     /**
-     * How much $stored weighs, as the JSON of its values.
+     * How much $values weigh together, as JSON.
      *
-     * @param  StoredState  $stored
+     * @param  array<string, mixed>  $values
      */
-    public static function bytes(array $stored): int
+    public static function bytes(array $values): int
     {
-        return strlen((string) json_encode(array_map(fn (array $entry): mixed => $entry['value'], $stored)));
+        return strlen((string) json_encode($values));
     }
 
     /**
@@ -160,7 +158,7 @@ final readonly class WidgetStateSchema
             'string' => '',
             'number' => 0,
             'boolean' => false,
-            'record' => new stdClass,
+            // An empty record, an object once values() presents it.
             default => [],
         };
     }
