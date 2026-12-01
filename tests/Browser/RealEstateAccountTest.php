@@ -180,7 +180,7 @@ it('edit dialog pre-fills purchase date in correct format', function () {
     $page->waitForText($account->name)
         ->click($account->name)
         ->click('[aria-label="More options"]')
-        ->click('[role="menuitem"]:has-text("Edit account")')
+        ->click('[role="menuitem"]:has-text("Edit…")')
         ->waitForText('Edit Account', 5)
         ->assertValue('#purchase_date', $purchaseDate)
         ->assertNoJavascriptErrors();
