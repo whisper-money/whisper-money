@@ -333,6 +333,20 @@ export function isRealEstateAccount(account: Pick<Account, 'type'>): boolean {
 }
 
 /**
+ * The action that records a new balance, named after what the account tracks:
+ * "Update owed amount" for a loan, "Update market value" for a property.
+ */
+export function updateBalanceLabel(type: AccountType): string {
+    if (type === 'loan') {
+        return __('Update owed amount');
+    }
+    if (type === 'real_estate') {
+        return __('Update market value');
+    }
+    return __('Update balance');
+}
+
+/**
  * Returns the appropriate term for "balance" based on account type.
  * Loan accounts use "owed amount", real estate uses "market value".
  */

@@ -21,6 +21,7 @@ import {
     type BalanceDialogAccount,
     balanceTermCapitalized,
     supportsInvestedAmount,
+    updateBalanceLabel,
 } from '@/types/account';
 import { todayDateString } from '@/utils/date';
 import { __ } from '@/utils/i18n';
@@ -52,6 +53,7 @@ export function UpdateBalanceDialog({
     const inputRef = useRef<HTMLInputElement>(null);
     const showInvestedAmount = supportsInvestedAmount(account);
     const isLoan = account.type === 'loan';
+    const isRealEstate = account.type === 'real_estate';
     // This dialog always writes the real amount held in the account, while a
     // shared account shows only the owner's slice elsewhere. Say so, or the
     // mismatch reads as a bug and invites typing the halved figure back in.
@@ -164,18 +166,20 @@ export function UpdateBalanceDialog({
             <DialogContent hasKeyboard className="sm:max-w-[400px]">
                 <DialogHeader>
                     <DialogTitle>
-                        {isLoan
-                            ? __('Update owed amount')
-                            : __('Update balance')}
+                        {updateBalanceLabel(account.type)}
                     </DialogTitle>
                     <DialogDescription>
                         {isLoan
                             ? __(
                                   'Set the owed amount for this account on a specific date.',
                               )
-                            : __(
-                                  'Set the balance for this account on a specific date.',
-                              )}
+                            : isRealEstate
+                              ? __(
+                                    'Set the market value of this property on a specific date.',
+                                )
+                              : __(
+                                    'Set the balance for this account on a specific date.',
+                                )}
                     </DialogDescription>
                     {countsPartially && (
                         <p className="text-xs text-muted-foreground">
@@ -202,7 +206,9 @@ export function UpdateBalanceDialog({
                             <div className="flex h-10 items-center rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground">
                                 {isLoan
                                     ? __('Loading last owed amount...')
-                                    : __('Loading last balance...')}
+                                    : isRealEstate
+                                      ? __('Loading last market value...')
+                                      : __('Loading last balance...')}
                             </div>
                         ) : (
                             <AmountInput
