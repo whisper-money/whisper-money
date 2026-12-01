@@ -343,6 +343,7 @@ export function AccountForm({
                     placeholder={__('Account name')}
                     required
                 />
+                <InputError message={errors.name} />
             </div>
 
             {!compact && (
@@ -432,6 +433,7 @@ export function AccountForm({
                             </>
                         )}
                     </div>
+                    <InputError message={errors.bank_id} />
                     {!isCreatingCustomBank && (
                         <p className="pl-1 text-xs text-muted-foreground">
                             {isConnected
@@ -485,6 +487,7 @@ export function AccountForm({
                             )}
                         </p>
                     )}
+                    <InputError message={errors.currency_code} />
                 </div>
             )}
 

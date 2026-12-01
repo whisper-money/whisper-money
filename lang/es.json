@@ -4678,7 +4678,7 @@
     "Property": "Propiedad",
     "Pick the loan that pays for this property to see and edit its terms here.": "Elige el préstamo con el que pagas esta propiedad para ver y editar sus condiciones aquí.",
     "You have no loan accounts yet. Create one to link it here.": "Aún no tienes cuentas de préstamo. Crea una para vincularla aquí.",
-    "Saved on the “:name” account. Its monthly payment and what is left are worked out again.": "Se guarda en la cuenta «:name». Su cuota mensual y lo que queda se vuelven a calcular.",
+    "Saved on the “:name” account.": "Se guarda en la cuenta «:name».",
     "No changes": "Sin cambios",
     "Changes in 1 tab": "Cambios en 1 pestaña",
     "Changes in :count tabs": "Cambios en :count pestañas",

@@ -56,6 +56,8 @@ export interface EditableAccount extends Account {
     loan_detail?: LoanDetail | null;
     real_estate_detail?: RealEstateDetail | null;
     available_loan_accounts?: LoanAccountOption[];
+    /** A property's mortgage, whose terms are `loan_detail`. */
+    linked_loan_account?: Account | null;
 }
 
 interface EditAccountDialogProps {
@@ -72,11 +74,14 @@ interface EditAccountDialogProps {
 type Errors = Record<string, string>;
 type VisitResult = { ok: true } | { ok: false; errors: Errors };
 
+/** What the account form holds that the account endpoint saves. */
+type AccountFields = Pick<
+    AccountFormData,
+    'displayName' | 'bankId' | 'customBank' | 'type' | 'currencyCode'
+>;
+
 interface Baseline {
-    name: string;
-    bankId: string | null;
-    type: Account['type'];
-    currencyCode: Account['currency_code'];
+    account: AccountFields;
     ownershipPercentage: string;
     ownershipAppliesToBalance: boolean;
     property: PropertyFieldsData;
@@ -86,6 +91,67 @@ interface Baseline {
 }
 
 const TAB_ID_PREFIX = 'edit-account';
+
+/** The server fields each tab shows an error under. */
+const TAB_FIELDS: Record<EditAccountTab, string[]> = {
+    account: [
+        'name',
+        'bank_id',
+        'currency_code',
+        'type',
+        'ownership_percentage',
+    ],
+    property: [
+        'property_type',
+        'address',
+        'purchase_price',
+        'purchase_date',
+        'area_value',
+        'area_unit',
+        'notes',
+        'revaluation_percentage',
+    ],
+    loan: [
+        'linked_loan_account_id',
+        'annual_interest_rate',
+        'loan_term_months',
+        'start_date',
+        'original_amount',
+    ],
+};
+
+/**
+ * The message for an error the failing tab has no field for, so a failed
+ * save never ends on a tab that shows nothing wrong.
+ */
+function unplacedError(tab: EditAccountTab, errors: Errors): string | null {
+    const unplaced = Object.entries(errors).find(
+        ([field]) => !TAB_FIELDS[tab].includes(field),
+    );
+
+    if (unplaced) {
+        return unplaced[1];
+    }
+
+    return Object.keys(errors).length === 0
+        ? __('Something went wrong.')
+        : null;
+}
+
+/**
+ * The loans a property can be linked to. Its current mortgage is always
+ * among them, archived or not, so the tab never shows a blank selection.
+ */
+function loanOptionsOf(account: EditableAccount): LoanAccountOption[] {
+    const options = account.available_loan_accounts ?? [];
+    const linked = account.linked_loan_account;
+
+    if (!linked || options.some((loan) => loan.id === linked.id)) {
+        return options;
+    }
+
+    return [...options, { ...linked, loan_detail: account.loan_detail }];
+}
 
 /** Which tabs a type gets; none means the plain account form. */
 export function editAccountTabs(type: Account['type']): EditAccountTab[] {
@@ -133,12 +199,25 @@ function sameValues<Data extends object>(left: Data, right: Data): boolean {
     );
 }
 
+function accountFieldsOf(data: AccountFields): AccountFields {
+    return {
+        displayName: data.displayName,
+        bankId: data.bankId,
+        customBank: data.customBank,
+        type: data.type,
+        currencyCode: data.currencyCode,
+    };
+}
+
 function baselineFrom(account: EditableAccount): Baseline {
     return {
-        name: account.name,
-        bankId: account.bank?.id ?? null,
-        type: account.type,
-        currencyCode: account.currency_code,
+        account: {
+            displayName: account.name,
+            bankId: account.bank?.id ?? null,
+            customBank: null,
+            type: account.type,
+            currencyCode: account.currency_code,
+        },
         ownershipPercentage: String(account.ownership_percentage ?? 100),
         ownershipAppliesToBalance:
             account.ownership_applies_to_balance ?? false,
@@ -218,13 +297,14 @@ export function EditAccountDialog({
     const tabs = editAccountTabs(account.type);
     const hasTabs = tabs.length > 0;
     const isRealEstate = account.type === 'real_estate';
-    const availableLoans = useMemo(
-        () => account.available_loan_accounts ?? [],
-        [account.available_loan_accounts],
-    );
+    const availableLoans = useMemo(() => loanOptionsOf(account), [account]);
     const openingTab = tabs.includes(initialTab) ? initialTab : 'account';
 
     const [baseline, setBaseline] = useState(() => baselineFrom(account));
+    // What the account form starts from, fixed for the whole opening: the
+    // form resets whenever its initial values change, and a part that saves
+    // must not wipe what is typed in the others.
+    const [seed, setSeed] = useState(baseline);
     const [tab, setTab] = useState<EditAccountTab>(openingTab);
     const [accountForm, setAccountForm] = useState<AccountFormData | null>(
         null,
@@ -256,6 +336,7 @@ export function EditAccountDialog({
         if (open) {
             const fresh = baselineFrom(account);
             setBaseline(fresh);
+            setSeed(fresh);
             setTab(openingTab);
             setAccountForm(null);
             setOwnershipPercentage(fresh.ownershipPercentage);
@@ -265,29 +346,30 @@ export function EditAccountDialog({
             setLoanTerms(fresh.loanTerms);
             setErrors({});
             setSubmitError(null);
+            setDeleteOpen(false);
         }
     }
 
     const accountFormInitialValues = useMemo(
         () => ({
-            displayName: baseline.name,
+            displayName: seed.account.displayName,
             bank: account.bank,
-            type: baseline.type,
-            currencyCode: baseline.currencyCode,
+            type: seed.account.type ?? account.type,
+            currencyCode: seed.account.currencyCode ?? account.currency_code,
             loan: hasTabs
                 ? null
-                : { ...baseline.loanTerms, linkedRealEstateAccountId: null },
+                : { ...seed.loanTerms, linkedRealEstateAccountId: null },
             realEstate: hasTabs
                 ? null
                 : {
-                      ...baseline.property,
-                      linkedLoanAccountId: baseline.linkedLoanAccountId,
+                      ...seed.property,
+                      linkedLoanAccountId: seed.linkedLoanAccountId,
                   },
         }),
-        // The account's bank object is new on every reload; its id is in the
-        // baseline, which only moves when the dialog opens or a save lands.
+        // The account's bank object is new on every reload; the seed only
+        // moves when the dialog opens, and the bank with it.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [baseline, hasTabs],
+        [seed, hasTabs],
     );
 
     const handleAccountFormChange = useCallback((data: AccountFormData) => {
@@ -327,12 +409,7 @@ export function EditAccountDialog({
 
     const accountIsDirty =
         (accountForm !== null &&
-            (accountForm.displayName !== baseline.name ||
-                (accountForm.customBank ? null : accountForm.bankId) !==
-                    baseline.bankId ||
-                accountForm.customBank !== null ||
-                accountForm.type !== baseline.type ||
-                accountForm.currencyCode !== baseline.currencyCode)) ||
+            !sameValues(accountFieldsOf(accountForm), baseline.account)) ||
         (!shareIsBlank &&
             ownershipPercentage !== baseline.ownershipPercentage) ||
         ownershipAppliesToBalance !== baseline.ownershipAppliesToBalance;
@@ -415,12 +492,13 @@ export function EditAccountDialog({
             steps.push({
                 tab: 'account',
                 run: saveAccount,
+                // The form as it was sent, custom bank included, so a retry
+                // does not create that bank a second time.
                 saved: (current) => ({
                     ...current,
-                    name: accountForm?.displayName ?? current.name,
-                    bankId: accountForm?.bankId ?? null,
-                    currencyCode:
-                        accountForm?.currencyCode ?? current.currencyCode,
+                    account: accountForm
+                        ? accountFieldsOf(accountForm)
+                        : current.account,
                     ownershipPercentage: String(sharePercentage),
                     ownershipAppliesToBalance:
                         sharePercentage < 100 && ownershipAppliesToBalance,
@@ -492,9 +570,7 @@ export function EditAccountDialog({
                 if (!result.ok) {
                     setErrors({ [step.tab]: result.errors });
                     setTab(step.tab);
-                    if (Object.keys(result.errors).length === 0) {
-                        setSubmitError(__('Something went wrong.'));
-                    }
+                    setSubmitError(unplacedError(step.tab, result.errors));
                     return;
                 }
 
@@ -520,7 +596,8 @@ export function EditAccountDialog({
         }
     }
 
-    const tabErrors = errors[tab] ?? {};
+    const propertyErrors = errors.property ?? {};
+    const loanErrors = errors.loan ?? {};
     const segmentedTabs: SegmentedTab<EditAccountTab>[] = tabs.map((name) => ({
         value: name,
         label:
@@ -610,14 +687,15 @@ export function EditAccountDialog({
                 columns={2}
                 idPrefix="edit_"
                 errors={{
-                    propertyType: tabErrors.property_type,
-                    address: tabErrors.address,
-                    purchasePrice: tabErrors.purchase_price,
-                    purchaseDate: tabErrors.purchase_date,
-                    areaValue: tabErrors.area_value,
-                    areaUnit: tabErrors.area_unit,
-                    notes: tabErrors.notes,
-                    revaluationPercentage: tabErrors.revaluation_percentage,
+                    propertyType: propertyErrors.property_type,
+                    address: propertyErrors.address,
+                    purchasePrice: propertyErrors.purchase_price,
+                    purchaseDate: propertyErrors.purchase_date,
+                    areaValue: propertyErrors.area_value,
+                    areaUnit: propertyErrors.area_unit,
+                    notes: propertyErrors.notes,
+                    revaluationPercentage:
+                        propertyErrors.revaluation_percentage,
                 }}
             />
         </div>
@@ -633,10 +711,10 @@ export function EditAccountDialog({
             columns={2}
             idPrefix="edit_"
             errors={{
-                annualInterestRate: tabErrors.annual_interest_rate,
-                loanTermMonths: tabErrors.loan_term_months,
-                startDate: tabErrors.start_date,
-                originalAmount: tabErrors.original_amount,
+                annualInterestRate: loanErrors.annual_interest_rate,
+                loanTermMonths: loanErrors.loan_term_months,
+                startDate: loanErrors.start_date,
+                originalAmount: loanErrors.original_amount,
             }}
         />
     );
@@ -648,7 +726,7 @@ export function EditAccountDialog({
                 onChange={handleLinkedLoanChange}
                 loanAccounts={availableLoans}
                 idPrefix="edit_"
-                error={tabErrors.linked_loan_account_id}
+                error={loanErrors.linked_loan_account_id}
                 hint={
                     linkedLoanAccountId
                         ? undefined
@@ -666,10 +744,9 @@ export function EditAccountDialog({
                     <Separator />
                     {loanTermsFields}
                     <p className="pl-1 text-xs text-muted-foreground">
-                        {__(
-                            'Saved on the “:name” account. Its monthly payment and what is left are worked out again.',
-                            { name: editedLoan.name },
-                        )}
+                        {__('Saved on the “:name” account.', {
+                            name: editedLoan.name,
+                        })}
                     </p>
                 </>
             )}
@@ -769,24 +846,38 @@ export function EditAccountDialog({
                     'min-h-0 flex-1 overflow-y-auto outline-none max-md:-mx-4 max-md:px-4',
                     hasTabs && 'sm:min-h-[26rem]',
                 )}
-                {...(hasTabs ? segmentedPanelProps(TAB_ID_PREFIX, tab) : {})}
             >
-                {panels[tab]}
+                {/* Every panel stays mounted, so a draft survives a visit to
+                    another tab. */}
+                {(hasTabs ? tabs : (['account'] as const)).map((name) => (
+                    <div
+                        key={name}
+                        hidden={name !== tab}
+                        className="outline-none"
+                        {...(hasTabs
+                            ? segmentedPanelProps(TAB_ID_PREFIX, name)
+                            : {})}
+                    >
+                        {panels[name]}
+                    </div>
+                ))}
             </div>
 
             {submitError && <InputError message={submitError} />}
 
             {footer}
-
-            {deleteRedirectTo && (
-                <DeleteAccountDialog
-                    account={account}
-                    open={deleteOpen}
-                    onOpenChange={setDeleteOpen}
-                    redirectTo={deleteRedirectTo}
-                />
-            )}
         </form>
+    );
+
+    // Outside the form: its own form submits through a portal, and React
+    // bubbles that submit up the component tree into this one.
+    const deleteDialog = deleteRedirectTo && (
+        <DeleteAccountDialog
+            account={account}
+            open={deleteOpen}
+            onOpenChange={setDeleteOpen}
+            redirectTo={deleteRedirectTo}
+        />
     );
 
     if (isMobile) {
@@ -800,6 +891,7 @@ export function EditAccountDialog({
                     <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
                         {body}
                     </div>
+                    {deleteDialog}
                 </DrawerContent>
             </Drawer>
         );
@@ -819,6 +911,7 @@ export function EditAccountDialog({
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
                 {body}
+                {deleteDialog}
             </DialogContent>
         </Dialog>
     );

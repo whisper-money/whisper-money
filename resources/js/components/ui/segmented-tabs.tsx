@@ -18,11 +18,11 @@ interface SegmentedTabsProps<Value extends string> {
     className?: string;
 }
 
-export function segmentedTabId(idPrefix: string, value: string): string {
+function segmentedTabId(idPrefix: string, value: string): string {
     return `${idPrefix}-tab-${value}`;
 }
 
-export function segmentedPanelId(idPrefix: string, value: string): string {
+function segmentedPanelId(idPrefix: string, value: string): string {
     return `${idPrefix}-panel-${value}`;
 }
 
@@ -48,7 +48,7 @@ export function SegmentedTabs<Value extends string>({
     value,
     onValueChange,
     className,
-    ...props
+    'aria-label': ariaLabel,
 }: SegmentedTabsProps<Value>) {
     const tabRefs = useRef(new Map<Value, HTMLButtonElement>());
 
@@ -77,7 +77,7 @@ export function SegmentedTabs<Value extends string>({
     return (
         <div
             role="tablist"
-            aria-label={props['aria-label']}
+            aria-label={ariaLabel}
             onKeyDown={handleKeyDown}
             className={cn('flex gap-0.5 rounded-lg bg-muted p-[3px]', className)}
         >

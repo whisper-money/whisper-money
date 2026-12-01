@@ -37,7 +37,7 @@ class LoanDetailController extends Controller
                     $errors[$field] = __('This field is required.');
                 }
 
-                return back()->withErrors($errors);
+                return back(fallback: route('accounts.show', $account))->withErrors($errors);
             }
 
             $loanDetail = $account->loanDetail()->create($data);
@@ -69,11 +69,11 @@ class LoanDetailController extends Controller
                 }
             }
 
-            return back();
+            return back(fallback: route('accounts.show', $account));
         }
 
         $loanDetail->update($data);
 
-        return back();
+        return back(fallback: route('accounts.show', $account));
     }
 }

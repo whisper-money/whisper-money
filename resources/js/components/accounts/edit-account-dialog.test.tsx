@@ -209,6 +209,7 @@ function makeProperty(overrides: Partial<EditableAccount> = {}) {
         real_estate_detail: propertyDetail,
         loan_detail: mortgageTerms,
         available_loan_accounts: [mortgage, otherLoan],
+        linked_loan_account: mortgage,
         ...overrides,
     };
 }
@@ -512,6 +513,47 @@ describe('EditAccountDialog', () => {
 
         expect(patchedUrls()).toEqual(['/accounts/loan-1/loan-detail']);
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('keeps an account tab draft after a visit to another tab', async () => {
+        const { onOpenChange } = renderDialog(makeProperty());
+
+        fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+        fireEvent.click(screen.getByRole('tab', { name: /Property/ }));
+        fireEvent.click(screen.getByRole('tab', { name: /Account/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+        expect(patchedData('/settings/accounts/account-1')).toMatchObject({
+            name: 'Renamed',
+        });
+    });
+
+    it('says what failed when the failing tab has no field for it', async () => {
+        visitErrors.set('/settings/accounts/account-1', {
+            property_type: 'The property type field is required.',
+        });
+        renderDialog(makeProperty(), 'property');
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Account' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        expect(
+            await screen.findByText('The property type field is required.'),
+        ).toBeInTheDocument();
+    });
+
+    it('offers the current mortgage even when it is archived', () => {
+        renderDialog(
+            makeProperty({ available_loan_accounts: [otherLoan] }),
+            'loan',
+        );
+
+        expect(
+            screen.getByLabelText('Linked Mortgage / Loan'),
+        ).toHaveTextContent('Mortgage');
+        expect(screen.getByLabelText('Loan Term (months)')).toHaveValue(360);
     });
 
     it('keeps delete account on the account tab only', () => {
