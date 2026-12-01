@@ -747,7 +747,7 @@ describe('AccountShow', () => {
 
             const menu = await openMoreOptionsMenu();
             expect(within(menu).queryByText('See balances')).toBeNull();
-            expect(within(menu).getByText('Edit account')).toBeInTheDocument();
+            expect(within(menu).getByText('Edit…')).toBeInTheDocument();
             expect(
                 within(menu).getByText('Archive account'),
             ).toBeInTheDocument();

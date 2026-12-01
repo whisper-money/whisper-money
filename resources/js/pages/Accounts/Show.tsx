@@ -49,13 +49,13 @@ import { chartRoleColors } from '@/lib/chart-colors';
 import { BreadcrumbItem } from '@/types';
 import {
     Account,
+    balanceActionLabels,
     Bank,
     formatAccountType,
     formatAreaUnit,
     formatPropertyType,
     isTransactionalAccount,
     supportsInvestedAmount,
-    updateBalanceLabel,
     type CreditCardDetail,
     type CreditCardPayment,
     type CreditCardStatement,
@@ -228,19 +228,20 @@ export default function AccountShow({
         },
     ];
 
-    const balanceLabels = {
-        update: updateBalanceLabel(account.type),
-        see: isLoan
-            ? __('See owed amounts')
-            : isRealEstate
-              ? __('See market values')
-              : __('See balances'),
-        import: isLoan
-            ? __('Import owed amounts')
-            : isRealEstate
-              ? __('Import market values')
-              : __('Import balances'),
-    };
+    const mortgageUpdate = hasLinkedLoan
+        ? {
+              currentValues: chartComputedData && {
+                  // No history yet reads as 0: say nothing rather than "Now: 0".
+                  marketValue:
+                      chartComputedData.chartData.length > 0
+                          ? chartComputedData.currentBalance
+                          : null,
+                  mortgageOwed: chartComputedData.currentMortgageBalance,
+                  currencyCode: chartComputedData.currencyCode,
+              },
+              onUpdateOwedAmount: () => setUpdateLoanBalanceOpen(true),
+          }
+        : null;
 
     // Two balance buttons side by side don't fit a phone's row next to "More
     // options" in any language: one update button stays, the rest goes into
@@ -285,41 +286,21 @@ export default function AccountShow({
                     actions={
                         hasBalanceActions ? (
                             <BalanceHeaderActions
-                                labels={balanceLabels}
-                                mortgage={
-                                    hasLinkedLoan
-                                        ? {
-                                              currentValues:
-                                                  chartComputedData && {
-                                                      // No history yet reads as 0: say nothing rather than "Now: 0".
-                                                      marketValue:
-                                                          chartComputedData
-                                                              .chartData
-                                                              .length > 0
-                                                              ? chartComputedData.currentBalance
-                                                              : null,
-                                                      mortgageOwed:
-                                                          chartComputedData.currentMortgageBalance,
-                                                      currencyCode:
-                                                          chartComputedData.currencyCode,
-                                                  },
-                                              onUpdateOwedAmount: () =>
-                                                  setUpdateLoanBalanceOpen(
-                                                      true,
-                                                  ),
-                                          }
-                                        : null
-                                }
+                                labels={balanceActionLabels(account.type)}
+                                mortgage={mortgageUpdate}
                                 onUpdate={() => setUpdateBalanceOpen(true)}
-                                onSee={() => setBalancesOpen(true)}
-                                onImport={() => setImportBalancesOpen(true)}
+                                onSeeHistory={() => setBalancesOpen(true)}
+                                onImportHistory={() =>
+                                    setImportBalancesOpen(true)
+                                }
                                 onEdit={() => openEdit()}
                                 archiveMenuItem={archiveMenuItem}
                             />
                         ) : (
                             <MoreOptionsMenu>
                                 <DropdownMenuItem onClick={() => openEdit()}>
-                                    {__('Edit account')}
+                                    <Pencil className="size-4" />
+                                    {__('Edit…')}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 {archiveMenuItem}

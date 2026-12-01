@@ -8,6 +8,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useFormatAmount } from '@/hooks/use-format-amount';
+import { type BalanceActionLabels } from '@/types/account';
 import { __ } from '@/utils/i18n';
 import { ChevronDown, Pencil } from 'lucide-react';
 import { type ReactNode } from 'react';
@@ -17,13 +18,6 @@ export interface RealEstateCurrentValues {
     marketValue: number | null;
     mortgageOwed: number | null;
     currencyCode: string;
-}
-
-/** What the labels in the header call the account's balance, per type. */
-export interface BalanceHeaderLabels {
-    update: string;
-    see: string;
-    import: string;
 }
 
 /**
@@ -36,11 +30,11 @@ export interface MortgageUpdate {
 }
 
 interface BalanceHeaderActionsProps {
-    labels: BalanceHeaderLabels;
+    labels: BalanceActionLabels;
     mortgage?: MortgageUpdate | null;
     onUpdate: () => void;
-    onSee: () => void;
-    onImport: () => void;
+    onSeeHistory: () => void;
+    onImportHistory: () => void;
     onEdit: () => void;
     archiveMenuItem: ReactNode;
 }
@@ -59,8 +53,8 @@ export function BalanceHeaderActions({
     labels,
     mortgage,
     onUpdate,
-    onSee,
-    onImport,
+    onSeeHistory,
+    onImportHistory,
     onEdit,
     archiveMenuItem,
 }: BalanceHeaderActionsProps) {
@@ -82,11 +76,11 @@ export function BalanceHeaderActions({
                 </Button>
             )}
             <MoreOptionsMenu>
-                <DropdownMenuItem onClick={onSee}>
-                    {labels.see}
+                <DropdownMenuItem onClick={onSeeHistory}>
+                    {labels.seeHistory}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={onImport}>
-                    {labels.import}
+                <DropdownMenuItem onClick={onImportHistory}>
+                    {labels.importHistory}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={onEdit}>

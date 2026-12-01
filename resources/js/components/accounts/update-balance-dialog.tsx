@@ -19,9 +19,9 @@ import { getCsrfToken } from '@/lib/csrf';
 import {
     type AccountBalance,
     type BalanceDialogAccount,
+    balanceActionLabels,
     balanceTermCapitalized,
     supportsInvestedAmount,
-    updateBalanceLabel,
 } from '@/types/account';
 import { todayDateString } from '@/utils/date';
 import { __ } from '@/utils/i18n';
@@ -166,7 +166,7 @@ export function UpdateBalanceDialog({
             <DialogContent hasKeyboard className="sm:max-w-[400px]">
                 <DialogHeader>
                     <DialogTitle>
-                        {updateBalanceLabel(account.type)}
+                        {balanceActionLabels(account.type).update}
                     </DialogTitle>
                     <DialogDescription>
                         {isLoan
