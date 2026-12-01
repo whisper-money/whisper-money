@@ -160,6 +160,19 @@ export const DropdownMenuTrigger = overlayTrigger(
     'DropdownMenuTrigger',
 );
 
+/**
+ * A menu hands focus back to its trigger as it closes, which would pull it
+ * out of a dialog its item just opened ("See more" in a row menu) and leave
+ * the keyboard on the page behind the modal.
+ */
+function keepFocusInOpenDialog(event: Event): void {
+    if (
+        document.querySelector('[data-slot="widget-dialog"][data-state="open"]')
+    ) {
+        event.preventDefault();
+    }
+}
+
 export function DropdownMenuContent({
     align,
     side,
@@ -175,6 +188,7 @@ export function DropdownMenuContent({
                 data-slot="widget-dropdown-menu"
                 align={oneOf(align, MENU_ALIGNS)}
                 side={oneOf(side, SIDES)}
+                onCloseAutoFocus={keepFocusInOpenDialog}
             >
                 <WidgetScope as="contents">{children}</WidgetScope>
             </AppDropdownMenuContent>

@@ -382,6 +382,50 @@ describe('<DropdownMenu>', () => {
     });
 });
 
+describe('a Dialog opened from a menu item', () => {
+    it('keeps the focus in the dialog instead of the menu trigger', async () => {
+        function RowMenu() {
+            const [open, setOpen] = useState(false);
+
+            return (
+                <>
+                    <sdk.DropdownMenu>
+                        <sdk.DropdownMenuTrigger aria-label="Row menu">
+                            ...
+                        </sdk.DropdownMenuTrigger>
+                        <sdk.DropdownMenuContent>
+                            <sdk.DropdownMenuItem
+                                onSelect={() => setOpen(true)}
+                            >
+                                See more
+                            </sdk.DropdownMenuItem>
+                        </sdk.DropdownMenuContent>
+                    </sdk.DropdownMenu>
+                    <sdk.Dialog
+                        open={open}
+                        onOpenChange={setOpen}
+                        title="Detail"
+                    >
+                        <sdk.Input aria-label="Rent" />
+                    </sdk.Dialog>
+                </>
+            );
+        }
+
+        renderInWidget(<RowMenu />);
+        const trigger = screen.getByRole('button', { name: 'Row menu' });
+
+        trigger.focus();
+        fireEvent.keyDown(trigger, { key: 'Enter' });
+        act(() => screen.getByRole('menuitem', { name: 'See more' }).click());
+
+        const dialog = await screen.findByRole('dialog', { name: 'Detail' });
+
+        await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+        expect(dialog.contains(document.activeElement)).toBe(true);
+    });
+});
+
 describe('<Popover>', () => {
     it('opens its panel in a .wm-widget scope, controlled by the widget', () => {
         function Controlled() {
