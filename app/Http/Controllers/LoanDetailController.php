@@ -16,6 +16,9 @@ class LoanDetailController extends Controller
 
     /**
      * Update the loan detail for an account.
+     *
+     * Back to where it was sent from rather than to the loan's own page: a
+     * mortgage is edited from its property's page, which has to stay open.
      */
     public function update(UpdateLoanDetailRequest $request, Account $account, LoanBalanceGeneratorService $loanBalanceGenerator): RedirectResponse
     {
@@ -34,7 +37,7 @@ class LoanDetailController extends Controller
                     $errors[$field] = __('This field is required.');
                 }
 
-                return to_route('accounts.show', $account)->withErrors($errors);
+                return back(fallback: route('accounts.show', $account))->withErrors($errors);
             }
 
             $loanDetail = $account->loanDetail()->create($data);
@@ -66,11 +69,11 @@ class LoanDetailController extends Controller
                 }
             }
 
-            return to_route('accounts.show', $account);
+            return back(fallback: route('accounts.show', $account));
         }
 
         $loanDetail->update($data);
 
-        return to_route('accounts.show', $account);
+        return back(fallback: route('accounts.show', $account));
     }
 }

@@ -9,49 +9,37 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { SharedData } from '@/types';
 import {
     ACCOUNT_TYPES,
-    AREA_UNITS,
     Account,
     CurrencyOption,
-    PROPERTY_TYPES,
     balanceTermCapitalized,
     formatAccountType,
-    formatAreaUnit,
-    formatPropertyType,
     supportsInvestedAmount,
     type AccountType,
-    type AreaUnit,
     type Bank,
     type CurrencyCode,
-    type PropertyType,
 } from '@/types/account';
 import { toLocalDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    LinkedLoanSelect,
+    LoanTermsFields,
+    PropertyFields,
+    type LoanTermsData,
+    type PropertyFieldsData,
+} from './account-detail-fields';
 import { BankCombobox } from './bank-combobox';
 import { CustomBankData, CustomBankForm } from './custom-bank-form';
 
-export interface RealEstateFormData {
-    propertyType: PropertyType | null;
-    address: string;
-    purchasePrice: number;
-    purchaseDate: string;
-    areaValue: string;
-    areaUnit: AreaUnit | null;
+export interface RealEstateFormData extends PropertyFieldsData {
     linkedLoanAccountId: string | null;
-    notes: string;
-    revaluationPercentage: string;
 }
 
-export interface LoanFormData {
-    annualInterestRate: string;
-    loanTermMonths: string;
-    startDate: string;
-    originalAmount: number;
+export interface LoanFormData extends LoanTermsData {
     linkedRealEstateAccountId: string | null;
 }
 
@@ -97,6 +85,12 @@ interface AccountFormProps {
      * necessarily the user's.
      */
     fromFile?: boolean;
+    /**
+     * Leave out a property's and a loan's own fields: the edit dialog shows
+     * them on tabs of their own, and the account form only reports the
+     * account's.
+     */
+    hideTypeDetails?: boolean;
     onChange: (data: AccountFormData) => void;
     errors?: Record<string, string>;
 }
@@ -136,6 +130,7 @@ export function AccountForm({
     isConnected = false,
     compact = false,
     fromFile = false,
+    hideTypeDetails = false,
     onChange,
     errors = {},
 }: AccountFormProps) {
@@ -268,8 +263,9 @@ export function AccountForm({
             customBank: isCreatingCustomBank ? customBankData : null,
             balance: showBalanceField ? balance : null,
             investedAmount: showInvestedAmountField ? investedAmount : null,
-            realEstate: isRealEstate ? realEstateData : null,
-            loan: isLoan ? loanData : null,
+            realEstate:
+                isRealEstate && !hideTypeDetails ? realEstateData : null,
+            loan: isLoan && !hideTypeDetails ? loanData : null,
             creditLimit: showCreditLimitField ? creditLimit : null,
         });
     }, [
@@ -285,6 +281,7 @@ export function AccountForm({
         showInvestedAmountField,
         isRealEstate,
         isLoan,
+        hideTypeDetails,
         realEstateData,
         loanData,
         showCreditLimitField,
@@ -317,6 +314,17 @@ export function AccountForm({
         setSelectedBankId(null);
     }, []);
 
+    function handleRealEstateChange(patch: Partial<PropertyFieldsData>) {
+        // A purchase figure brings the estimate back; a typed rate keeps it.
+        if ('revaluationPercentage' in patch) {
+            isRevaluationManuallySet.current = true;
+        } else if ('purchasePrice' in patch || 'purchaseDate' in patch) {
+            isRevaluationManuallySet.current = false;
+        }
+
+        setRealEstateData((prev) => ({ ...prev, ...patch }));
+    }
+
     const handleCancelCustomBank = useCallback(() => {
         setIsCreatingCustomBank(false);
         setCustomBankData(initialCustomBankData);
@@ -335,6 +343,7 @@ export function AccountForm({
                     placeholder={__('Account name')}
                     required
                 />
+                <InputError message={errors.name} />
             </div>
 
             {!compact && (
@@ -424,6 +433,7 @@ export function AccountForm({
                             </>
                         )}
                     </div>
+                    <InputError message={errors.bank_id} />
                     {!isCreatingCustomBank && (
                         <p className="pl-1 text-xs text-muted-foreground">
                             {isConnected
@@ -477,6 +487,7 @@ export function AccountForm({
                             )}
                         </p>
                     )}
+                    <InputError message={errors.currency_code} />
                 </div>
             )}
 
@@ -551,94 +562,21 @@ export function AccountForm({
                 </div>
             )}
 
-            {isLoan && selectedCurrency && (
+            {isLoan && selectedCurrency && !hideTypeDetails && (
                 <>
-                    <div className="space-y-2">
-                        <Label htmlFor="annual_interest_rate">
-                            {__('Annual Interest Rate (%)')}
-                        </Label>
-                        <Input
-                            id="annual_interest_rate"
-                            type="number"
-                            className="mt-1"
-                            value={loanData.annualInterestRate}
-                            onChange={(e) =>
-                                setLoanData((prev) => ({
-                                    ...prev,
-                                    annualInterestRate: e.target.value,
-                                }))
-                            }
-                            placeholder="3.5"
-                            min="0"
-                            max="100"
-                            step="0.001"
-                        />
-                        <InputError message={errors.annual_interest_rate} />
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="loan_term_months">
-                            {__('Loan Term (months)')}
-                        </Label>
-                        <Input
-                            id="loan_term_months"
-                            type="number"
-                            className="mt-1"
-                            value={loanData.loanTermMonths}
-                            onChange={(e) =>
-                                setLoanData((prev) => ({
-                                    ...prev,
-                                    loanTermMonths: e.target.value,
-                                }))
-                            }
-                            placeholder="360"
-                            min="1"
-                            max="600"
-                        />
-                        <InputError message={errors.loan_term_months} />
-                        <p className="pl-1 text-xs text-muted-foreground">
-                            {__('e.g. 360 for a 30-year mortgage')}
-                        </p>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="loan_start_date">
-                            {__('Loan Start Date')}
-                        </Label>
-                        <Input
-                            id="loan_start_date"
-                            type="date"
-                            className="mt-1"
-                            value={loanData.startDate}
-                            onChange={(e) =>
-                                setLoanData((prev) => ({
-                                    ...prev,
-                                    startDate: e.target.value,
-                                }))
-                            }
-                        />
-                        <InputError message={errors.loan_start_date} />
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="original_amount">
-                            {__('Original Loan Amount')}
-                        </Label>
-                        <div className="mt-1">
-                            <AmountInput
-                                id="original_amount"
-                                value={loanData.originalAmount}
-                                onChange={(value) =>
-                                    setLoanData((prev) => ({
-                                        ...prev,
-                                        originalAmount: value,
-                                    }))
-                                }
-                                currencyCode={selectedCurrency}
-                            />
-                        </div>
-                        <InputError message={errors.original_amount} />
-                    </div>
+                    <LoanTermsFields
+                        value={loanData}
+                        onChange={(patch) =>
+                            setLoanData((prev) => ({ ...prev, ...patch }))
+                        }
+                        currencyCode={selectedCurrency}
+                        errors={{
+                            annualInterestRate: errors.annual_interest_rate,
+                            loanTermMonths: errors.loan_term_months,
+                            startDate: errors.loan_start_date,
+                            originalAmount: errors.original_amount,
+                        }}
+                    />
 
                     {availableRealEstateAccounts.length > 0 && (
                         <div className="space-y-2">
@@ -703,243 +641,34 @@ export function AccountForm({
                 </>
             )}
 
-            {isRealEstate && (
-                <>
-                    <div className="space-y-2">
-                        <Label htmlFor="property_type">
-                            {__('Property Type')}
-                        </Label>
-                        <div className="mt-1">
-                            <Select
-                                name="property_type"
-                                value={realEstateData.propertyType ?? undefined}
-                                onValueChange={(value) =>
-                                    setRealEstateData((prev) => ({
-                                        ...prev,
-                                        propertyType: value as PropertyType,
-                                    }))
-                                }
-                                required
-                            >
-                                <SelectTrigger name="property_type">
-                                    <SelectValue
-                                        placeholder={__('Select property type')}
-                                    />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {PROPERTY_TYPES.map((type) => (
-                                        <SelectItem key={type} value={type}>
-                                            {formatPropertyType(type)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="address">{__('Address')}</Label>
-                        <Input
-                            id="address"
-                            className="mt-1"
-                            name="address"
-                            value={realEstateData.address}
-                            onChange={(e) =>
-                                setRealEstateData((prev) => ({
-                                    ...prev,
-                                    address: e.target.value,
-                                }))
-                            }
-                            placeholder={__('Property address')}
-                        />
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="purchase_price">
-                            {__('Purchase Price')}
-                        </Label>
-                        <AmountInput
-                            id="purchase_price"
-                            className="mt-1"
-                            value={realEstateData.purchasePrice}
-                            onChange={(value) => {
-                                isRevaluationManuallySet.current = false;
-                                setRealEstateData((prev) => ({
-                                    ...prev,
-                                    purchasePrice: value,
-                                }));
-                            }}
-                            currencyCode={selectedCurrency ?? 'USD'}
-                        />
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="purchase_date">
-                            {__('Purchase Date')}
-                        </Label>
-                        <Input
-                            id="purchase_date"
-                            type="date"
-                            className="mt-1"
-                            value={realEstateData.purchaseDate}
-                            onChange={(e) => {
-                                isRevaluationManuallySet.current = false;
-                                setRealEstateData((prev) => ({
-                                    ...prev,
-                                    purchaseDate: e.target.value,
-                                }));
-                            }}
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                        <div className="space-y-2">
-                            <Label htmlFor="area_value">{__('Area')}</Label>
-                            <Input
-                                id="area_value"
-                                type="number"
-                                className="mt-1"
-                                value={realEstateData.areaValue}
-                                onChange={(e) =>
-                                    setRealEstateData((prev) => ({
-                                        ...prev,
-                                        areaValue: e.target.value,
-                                    }))
-                                }
-                                placeholder="0"
-                                min="0"
-                                step="0.01"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="area_unit">{__('Unit')}</Label>
-                            <div className="mt-1">
-                                <Select
-                                    name="area_unit"
-                                    value={realEstateData.areaUnit ?? undefined}
-                                    onValueChange={(value) =>
-                                        setRealEstateData((prev) => ({
-                                            ...prev,
-                                            areaUnit: value as AreaUnit,
-                                        }))
-                                    }
-                                >
-                                    <SelectTrigger name="area_unit">
-                                        <SelectValue
-                                            placeholder={__('Select unit')}
-                                        />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {AREA_UNITS.map((unit) => (
-                                            <SelectItem key={unit} value={unit}>
-                                                {formatAreaUnit(unit)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                    </div>
-
+            {isRealEstate && !hideTypeDetails && (
+                <PropertyFields
+                    value={realEstateData}
+                    onChange={handleRealEstateChange}
+                    currencyCode={selectedCurrency ?? 'USD'}
+                    errors={{
+                        propertyType: errors.property_type,
+                        purchaseDate: errors.purchase_date,
+                        purchasePrice: errors.purchase_price,
+                        revaluationPercentage: errors.revaluation_percentage,
+                    }}
+                >
                     {availableLoanAccounts.length > 0 && (
-                        <div className="space-y-2">
-                            <Label htmlFor="linked_loan_account_id">
-                                {__('Linked Mortgage / Loan')}
-                            </Label>
-                            <p className="text-xs text-muted-foreground">
-                                {__(
-                                    'Link a loan account to track equity (market value minus owed amount).',
-                                )}
-                            </p>
-                            <div className="mt-1">
-                                <Select
-                                    name="linked_loan_account_id"
-                                    value={
-                                        realEstateData.linkedLoanAccountId ??
-                                        'none'
-                                    }
-                                    onValueChange={(value) =>
-                                        setRealEstateData((prev) => ({
-                                            ...prev,
-                                            linkedLoanAccountId:
-                                                value === 'none' ? null : value,
-                                        }))
-                                    }
-                                >
-                                    <SelectTrigger name="linked_loan_account_id">
-                                        <SelectValue
-                                            placeholder={__('No linked loan')}
-                                        />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">
-                                            {__('No linked loan')}
-                                        </SelectItem>
-                                        {availableLoanAccounts.map((loan) => (
-                                            <SelectItem
-                                                key={loan.id}
-                                                value={loan.id}
-                                            >
-                                                {loan.name}{' '}
-                                                {loan.bank
-                                                    ? `(${loan.bank.name})`
-                                                    : ''}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="space-y-2">
-                        <Label htmlFor="notes">{__('Notes')}</Label>
-                        <Textarea
-                            id="notes"
-                            className="mt-1"
-                            name="notes"
-                            value={realEstateData.notes}
-                            onChange={(e) =>
+                        <LinkedLoanSelect
+                            value={realEstateData.linkedLoanAccountId}
+                            onChange={(linkedLoanAccountId) =>
                                 setRealEstateData((prev) => ({
                                     ...prev,
-                                    notes: e.target.value,
+                                    linkedLoanAccountId,
                                 }))
                             }
-                            placeholder={__(
-                                'Additional notes about this property',
+                            loanAccounts={availableLoanAccounts}
+                            hint={__(
+                                'Link a loan account to track equity (market value minus owed amount).',
                             )}
-                            rows={3}
                         />
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="revaluation_percentage">
-                            {__('Annual Revaluation (%)')}
-                        </Label>
-                        <Input
-                            id="revaluation_percentage"
-                            type="number"
-                            className="mt-1"
-                            value={realEstateData.revaluationPercentage}
-                            onChange={(e) => {
-                                isRevaluationManuallySet.current = true;
-                                setRealEstateData((prev) => ({
-                                    ...prev,
-                                    revaluationPercentage: e.target.value,
-                                }));
-                            }}
-                            placeholder="0.00"
-                            min="-100"
-                            max="100"
-                            step="0.01"
-                        />
-                        <p className="pl-1 text-xs text-muted-foreground">
-                            {__(
-                                'Annual percentage applied monthly. Use negative values for depreciation.',
-                            )}
-                        </p>
-                    </div>
-                </>
+                    )}
+                </PropertyFields>
             )}
         </>
     );

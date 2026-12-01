@@ -181,8 +181,9 @@ it('edit dialog pre-fills purchase date in correct format', function () {
         ->click($account->name)
         ->click('[aria-label="More options"]')
         ->click('[role="menuitem"]:has-text("Edit…")')
-        ->waitForText('Edit Account', 5)
-        ->assertValue('#purchase_date', $purchaseDate)
+        ->waitForText('Edit '.$account->name, 5)
+        ->click('[role="tab"]:has-text("Property")')
+        ->assertValue('#edit_purchase_date', $purchaseDate)
         ->assertNoJavascriptErrors();
 });
 

@@ -3,8 +3,6 @@ import {
     show,
     updateArchived,
 } from '@/actions/App/Http/Controllers/AccountController';
-import { update as updateLoanDetail } from '@/actions/App/Http/Controllers/LoanDetailController';
-import { update as updateRealEstateDetail } from '@/actions/App/Http/Controllers/RealEstateDetailController';
 import {
     AccountBalanceChart,
     type BalanceDataPoint,
@@ -14,14 +12,16 @@ import { ArchiveAccountDialog } from '@/components/accounts/archive-account-dial
 import { BalancesModal } from '@/components/accounts/balances-modal';
 import { CreditCardStatementCard } from '@/components/accounts/credit-card-statement-card';
 import { CreditCardUsageChart } from '@/components/accounts/credit-card-usage-chart';
-import { EditAccountDialog } from '@/components/accounts/edit-account-dialog';
-import { EditLoanDetailDialog } from '@/components/accounts/edit-loan-detail-dialog';
+import {
+    EditAccountDialog,
+    type EditAccountTab,
+    type LoanAccountOption,
+} from '@/components/accounts/edit-account-dialog';
 import { ImportBalancesDrawer } from '@/components/accounts/import-balances-drawer';
 import { RealEstateHeaderActions } from '@/components/accounts/real-estate-header-actions';
 import { UpdateBalanceDialog } from '@/components/accounts/update-balance-dialog';
 import { BankLogo } from '@/components/bank-logo';
 import { AmountTrendIndicator } from '@/components/dashboard/amount-trend-indicator';
-import InputError from '@/components/input-error';
 import { MobileBackButton } from '@/components/mobile-back-button';
 import { MoreOptionsMenu } from '@/components/more-options-menu';
 import { PageHeader } from '@/components/page-header';
@@ -30,7 +30,6 @@ import { EditTransactionDialog } from '@/components/transactions/edit-transactio
 import { TransactionList } from '@/components/transactions/transaction-list';
 import { TransactionListSkeleton } from '@/components/transactions/transaction-list-skeleton';
 import { AmountDisplay } from '@/components/ui/amount-display';
-import { AmountInput } from '@/components/ui/amount-input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
@@ -40,42 +39,28 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import {
     StatTile,
     StatTileDescription,
     StatTileTrend,
     StatTileValue,
 } from '@/components/ui/stat-tile';
-import { Textarea } from '@/components/ui/textarea';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { chartRoleColors } from '@/lib/chart-colors';
 import { BreadcrumbItem } from '@/types';
 import {
     Account,
-    AREA_UNITS,
     Bank,
     formatAccountType,
     formatAreaUnit,
     formatPropertyType,
     isTransactionalAccount,
-    PROPERTY_TYPES,
     supportsInvestedAmount,
-    type AreaUnit,
     type CreditCardDetail,
     type CreditCardPayment,
     type CreditCardStatement,
     type CreditCardUsage,
     type LoanDetail,
-    type PropertyType,
     type RealEstateDetail,
 } from '@/types/account';
 import { AutomationRule } from '@/types/automation-rule';
@@ -91,7 +76,7 @@ import { Line, LineChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 interface AccountWithDetails extends Account {
     real_estate_detail?: RealEstateDetail;
-    available_loan_accounts?: Account[];
+    available_loan_accounts?: LoanAccountOption[];
     loan_detail?: LoanDetail;
     linked_loan_account?: Account;
     credit_card_detail?: CreditCardDetail | null;
@@ -122,15 +107,13 @@ export default function AccountShow({
     transactions = [],
 }: Props) {
     const [editOpen, setEditOpen] = useState(false);
+    const [editTab, setEditTab] = useState<EditAccountTab>('account');
     const [archiveOpen, setArchiveOpen] = useState(false);
     const [updateBalanceOpen, setUpdateBalanceOpen] = useState(false);
     const [updateLoanBalanceOpen, setUpdateLoanBalanceOpen] = useState(false);
     const [importBalancesOpen, setImportBalancesOpen] = useState(false);
     const [balancesOpen, setBalancesOpen] = useState(false);
     const [chartRefreshKey, setChartRefreshKey] = useState(0);
-    const [editingDetails, setEditingDetails] = useState(false);
-    const [editingLoanDetails, setEditingLoanDetails] = useState(false);
-    const [editLoanDialogOpen, setEditLoanDialogOpen] = useState(false);
     const [createTransactionOpen, setCreateTransactionOpen] = useState(false);
     const [chartComputedData, setChartComputedData] =
         useState<ChartComputedData | null>(null);
@@ -138,6 +121,12 @@ export default function AccountShow({
     const handleChartDataLoaded = useCallback((data: ChartComputedData) => {
         setChartComputedData(data);
     }, []);
+
+    /** Every edit, from the header or a card, goes through the one dialog. */
+    function openEdit(tab: EditAccountTab = 'account') {
+        setEditTab(tab);
+        setEditOpen(true);
+    }
 
     function handleBalanceUpdated() {
         setChartRefreshKey((prev) => prev + 1);
@@ -314,7 +303,7 @@ export default function AccountShow({
                                 onImportMarketValues={() =>
                                     setImportBalancesOpen(true)
                                 }
-                                onEdit={() => setEditOpen(true)}
+                                onEdit={() => openEdit()}
                                 archiveMenuItem={archiveMenuItem}
                             />
                         ) : (
@@ -350,7 +339,7 @@ export default function AccountShow({
                                         </DropdownMenuItem>
                                     )}
                                     <DropdownMenuItem
-                                        onClick={() => setEditOpen(true)}
+                                        onClick={() => openEdit()}
                                     >
                                         {__('Edit account')}
                                     </DropdownMenuItem>
@@ -411,31 +400,15 @@ export default function AccountShow({
                     <PropertyDetailsCard
                         detail={realEstateDetail}
                         account={account}
-                        availableLoanAccounts={
-                            account.available_loan_accounts ?? []
-                        }
-                        isEditing={editingDetails}
-                        onEditToggle={setEditingDetails}
+                        onEdit={() => openEdit('property')}
                     />
                 )}
 
-                {isRealEstate && hasLinkedLoan && (
+                {(hasLinkedLoan || isLoan) && (
                     <LoanDetailsCard
                         detail={loanDetail ?? null}
                         account={account}
-                        loanAccountId={linkedLoanAccount.id}
-                        isEditing={editingLoanDetails}
-                        onEditToggle={setEditingLoanDetails}
-                        onEditDialogOpen={() => setEditLoanDialogOpen(true)}
-                    />
-                )}
-
-                {isLoan && (
-                    <LoanDetailsCard
-                        detail={loanDetail ?? null}
-                        account={account}
-                        isEditing={editingLoanDetails}
-                        onEditToggle={setEditingLoanDetails}
+                        onEdit={() => openEdit('loan')}
                     />
                 )}
 
@@ -486,6 +459,7 @@ export default function AccountShow({
                 account={account}
                 open={editOpen}
                 onOpenChange={setEditOpen}
+                initialTab={editTab}
                 redirectTo={show.url(account.id)}
                 deleteRedirectTo={isConnected ? undefined : index().url}
             />
@@ -541,24 +515,12 @@ export default function AccountShow({
             )}
 
             {hasLinkedLoan && (
-                <>
-                    <EditLoanDetailDialog
-                        loanAccountId={linkedLoanAccount.id}
-                        currencyCode={
-                            linkedLoanAccount.currency_code ??
-                            account.currency_code
-                        }
-                        detail={loanDetail ?? null}
-                        open={editLoanDialogOpen}
-                        onOpenChange={setEditLoanDialogOpen}
-                    />
-                    <UpdateBalanceDialog
-                        account={linkedLoanAccount}
-                        open={updateLoanBalanceOpen}
-                        onOpenChange={setUpdateLoanBalanceOpen}
-                        onSuccess={handleBalanceUpdated}
-                    />
-                </>
+                <UpdateBalanceDialog
+                    account={linkedLoanAccount}
+                    open={updateLoanBalanceOpen}
+                    onOpenChange={setUpdateLoanBalanceOpen}
+                    onSuccess={handleBalanceUpdated}
+                />
             )}
         </AppSidebarLayout>
     );
@@ -857,334 +819,19 @@ function SparklineCard({
 function PropertyDetailsCard({
     detail,
     account,
-    availableLoanAccounts,
-    isEditing,
-    onEditToggle,
+    onEdit,
 }: {
     detail: RealEstateDetail;
     account: AccountWithDetails;
-    availableLoanAccounts: Account[];
-    isEditing: boolean;
-    onEditToggle: (editing: boolean) => void;
+    onEdit: () => void;
 }) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [formData, setFormData] = useState({
-        property_type: detail.property_type,
-        address: detail.address ?? '',
-        purchase_price: detail.purchase_price ?? 0,
-        purchase_date: detail.purchase_date ?? '',
-        area_value: detail.area_value ?? '',
-        area_unit: detail.area_unit ?? (null as AreaUnit | null),
-        linked_loan_account_id:
-            detail.linked_loan_account_id ?? (null as string | null),
-        notes: detail.notes ?? '',
-        revaluation_percentage:
-            detail.revaluation_percentage != null
-                ? String(detail.revaluation_percentage)
-                : '',
-    });
-
-    function handleSubmit(e: React.FormEvent) {
-        e.preventDefault();
-        setIsSubmitting(true);
-
-        router.patch(
-            updateRealEstateDetail.url(account.id),
-            {
-                property_type: formData.property_type,
-                address: formData.address || null,
-                purchase_price: formData.purchase_price || null,
-                purchase_date: formData.purchase_date || null,
-                area_value: formData.area_value || null,
-                area_unit: formData.area_unit,
-                linked_loan_account_id: formData.linked_loan_account_id,
-                notes: formData.notes || null,
-                revaluation_percentage: formData.revaluation_percentage || null,
-            },
-            {
-                preserveScroll: true,
-                onSuccess: () => onEditToggle(false),
-                onFinish: () => setIsSubmitting(false),
-            },
-        );
-    }
-
-    function handleCancel() {
-        setFormData({
-            property_type: detail.property_type,
-            address: detail.address ?? '',
-            purchase_price: detail.purchase_price ?? 0,
-            purchase_date: detail.purchase_date ?? '',
-            area_value: detail.area_value ?? '',
-            area_unit: detail.area_unit ?? null,
-            linked_loan_account_id: detail.linked_loan_account_id ?? null,
-            notes: detail.notes ?? '',
-            revaluation_percentage:
-                detail.revaluation_percentage != null
-                    ? String(detail.revaluation_percentage)
-                    : '',
-        });
-        onEditToggle(false);
-    }
-
-    if (isEditing) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>{__('Edit Property Details')}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-2">
-                                <Label htmlFor="edit_property_type">
-                                    {__('Property Type')}
-                                </Label>
-                                <Select
-                                    value={formData.property_type}
-                                    onValueChange={(value) =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            property_type:
-                                                value as PropertyType,
-                                        }))
-                                    }
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {PROPERTY_TYPES.map((type) => (
-                                            <SelectItem key={type} value={type}>
-                                                {formatPropertyType(type)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="edit_purchase_date">
-                                    {__('Purchase Date')}
-                                </Label>
-                                <Input
-                                    id="edit_purchase_date"
-                                    type="date"
-                                    value={formData.purchase_date}
-                                    onChange={(e) =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            purchase_date: e.target.value,
-                                        }))
-                                    }
-                                />
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="edit_address">
-                                {__('Address')}
-                            </Label>
-                            <Input
-                                id="edit_address"
-                                value={formData.address}
-                                onChange={(e) =>
-                                    setFormData((prev) => ({
-                                        ...prev,
-                                        address: e.target.value,
-                                    }))
-                                }
-                                placeholder={__('Property address')}
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="edit_purchase_price">
-                                {__('Purchase Price')}
-                            </Label>
-                            <AmountInput
-                                id="edit_purchase_price"
-                                value={formData.purchase_price}
-                                onChange={(value) =>
-                                    setFormData((prev) => ({
-                                        ...prev,
-                                        purchase_price: value,
-                                    }))
-                                }
-                                currencyCode={account.currency_code}
-                            />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="edit_area_value">
-                                    {__('Area')}
-                                </Label>
-                                <Input
-                                    id="edit_area_value"
-                                    type="number"
-                                    value={formData.area_value}
-                                    onChange={(e) =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            area_value: e.target.value,
-                                        }))
-                                    }
-                                    placeholder="0"
-                                    min="0"
-                                    step="0.01"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="edit_area_unit">
-                                    {__('Unit')}
-                                </Label>
-                                <Select
-                                    value={formData.area_unit ?? 'none'}
-                                    onValueChange={(value) =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            area_unit:
-                                                value === 'none'
-                                                    ? null
-                                                    : (value as AreaUnit),
-                                        }))
-                                    }
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue
-                                            placeholder={__('Select unit')}
-                                        />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">
-                                            {__('None')}
-                                        </SelectItem>
-                                        {AREA_UNITS.map((unit) => (
-                                            <SelectItem key={unit} value={unit}>
-                                                {formatAreaUnit(unit)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-
-                        {availableLoanAccounts.length > 0 && (
-                            <div className="space-y-2">
-                                <Label htmlFor="edit_linked_loan">
-                                    {__('Linked Mortgage / Loan')}
-                                </Label>
-                                <Select
-                                    value={
-                                        formData.linked_loan_account_id ??
-                                        'none'
-                                    }
-                                    onValueChange={(value) =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            linked_loan_account_id:
-                                                value === 'none' ? null : value,
-                                        }))
-                                    }
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">
-                                            {__('No linked loan')}
-                                        </SelectItem>
-                                        {availableLoanAccounts.map((loan) => (
-                                            <SelectItem
-                                                key={loan.id}
-                                                value={loan.id}
-                                            >
-                                                {loan.name}{' '}
-                                                {loan.bank
-                                                    ? `(${loan.bank.name})`
-                                                    : ''}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        )}
-
-                        <div className="space-y-2">
-                            <Label htmlFor="edit_notes">{__('Notes')}</Label>
-                            <Textarea
-                                id="edit_notes"
-                                value={formData.notes}
-                                onChange={(e) =>
-                                    setFormData((prev) => ({
-                                        ...prev,
-                                        notes: e.target.value,
-                                    }))
-                                }
-                                placeholder={__(
-                                    'Additional notes about this property',
-                                )}
-                                rows={3}
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="edit_revaluation_percentage">
-                                {__('Annual Revaluation (%)')}
-                            </Label>
-                            <Input
-                                id="edit_revaluation_percentage"
-                                type="number"
-                                value={formData.revaluation_percentage}
-                                onChange={(e) =>
-                                    setFormData((prev) => ({
-                                        ...prev,
-                                        revaluation_percentage: e.target.value,
-                                    }))
-                                }
-                                placeholder="0.00"
-                                min="-100"
-                                max="100"
-                                step="0.01"
-                            />
-                            <p className="text-xs text-muted-foreground">
-                                {__(
-                                    'Annual percentage applied monthly. Use negative values for depreciation.',
-                                )}
-                            </p>
-                        </div>
-
-                        <div className="flex justify-end gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={handleCancel}
-                                disabled={isSubmitting}
-                            >
-                                {__('Cancel')}
-                            </Button>
-                            <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting ? __('Saving...') : __('Save')}
-                            </Button>
-                        </div>
-                    </form>
-                </CardContent>
-            </Card>
-        );
-    }
-
     const linkedLoan = detail.linked_loan_account;
 
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>{__('Property Details')}</CardTitle>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onEditToggle(true)}
-                >
+                <Button variant="ghost" size="sm" onClick={onEdit}>
                     <Pencil className="mr-1 h-3.5 w-3.5" />
                     {__('Edit')}
                 </Button>
@@ -1298,192 +945,18 @@ function PropertyDetailsCard({
 function LoanDetailsCard({
     detail,
     account,
-    loanAccountId,
-    isEditing,
-    onEditToggle,
-    onEditDialogOpen,
+    onEdit,
 }: {
     detail: LoanDetail | null;
     account: AccountWithDetails;
-    loanAccountId?: string;
-    isEditing: boolean;
-    onEditToggle: (editing: boolean) => void;
-    onEditDialogOpen?: () => void;
+    onEdit: () => void;
 }) {
-    const targetAccountId = loanAccountId ?? account.id;
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [errors, setErrors] = useState<Record<string, string>>({});
-    const [formData, setFormData] = useState({
-        annual_interest_rate: detail?.annual_interest_rate ?? '',
-        loan_term_months: detail?.loan_term_months
-            ? String(detail.loan_term_months)
-            : '',
-        start_date: detail?.start_date?.slice(0, 10) ?? '',
-        original_amount: detail?.original_amount ?? 0,
-    });
-
-    function handleSubmit(e: React.FormEvent) {
-        e.preventDefault();
-        setIsSubmitting(true);
-        setErrors({});
-
-        router.patch(
-            updateLoanDetail.url(targetAccountId),
-            {
-                annual_interest_rate: formData.annual_interest_rate,
-                loan_term_months: Number(formData.loan_term_months),
-                start_date: formData.start_date,
-                original_amount: formData.original_amount,
-            },
-            {
-                preserveScroll: true,
-                onSuccess: () => onEditToggle(false),
-                onError: (errors) => setErrors(errors),
-                onFinish: () => setIsSubmitting(false),
-            },
-        );
-    }
-
-    function handleCancel() {
-        setFormData({
-            annual_interest_rate: detail?.annual_interest_rate ?? '',
-            loan_term_months: detail?.loan_term_months
-                ? String(detail.loan_term_months)
-                : '',
-            start_date: detail?.start_date?.slice(0, 10) ?? '',
-            original_amount: detail?.original_amount ?? 0,
-        });
-        setErrors({});
-        onEditToggle(false);
-    }
-
-    if (isEditing) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>{__('Edit Loan Details')}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-2">
-                                <Label htmlFor="edit_annual_interest_rate">
-                                    {__('Annual Interest Rate (%)')}
-                                </Label>
-                                <Input
-                                    id="edit_annual_interest_rate"
-                                    type="number"
-                                    value={formData.annual_interest_rate}
-                                    onChange={(e) =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            annual_interest_rate:
-                                                e.target.value,
-                                        }))
-                                    }
-                                    placeholder="3.500"
-                                    min="0"
-                                    max="99.999"
-                                    step="0.001"
-                                />
-                                <InputError
-                                    message={errors.annual_interest_rate}
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="edit_loan_term_months">
-                                    {__('Loan Term (months)')}
-                                </Label>
-                                <Input
-                                    id="edit_loan_term_months"
-                                    type="number"
-                                    value={formData.loan_term_months}
-                                    onChange={(e) =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            loan_term_months: e.target.value,
-                                        }))
-                                    }
-                                    placeholder="360"
-                                    min="1"
-                                    max="600"
-                                />
-                                <InputError message={errors.loan_term_months} />
-                            </div>
-                        </div>
-
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-2">
-                                <Label htmlFor="edit_loan_start_date">
-                                    {__('Start Date')}
-                                </Label>
-                                <Input
-                                    id="edit_loan_start_date"
-                                    type="date"
-                                    value={formData.start_date}
-                                    onChange={(e) =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            start_date: e.target.value,
-                                        }))
-                                    }
-                                />
-                                <InputError message={errors.start_date} />
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="edit_original_amount">
-                                    {__('Original Amount')}
-                                </Label>
-                                <AmountInput
-                                    id="edit_original_amount"
-                                    value={formData.original_amount}
-                                    onChange={(value) =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            original_amount: value,
-                                        }))
-                                    }
-                                    currencyCode={account.currency_code}
-                                />
-                                <InputError message={errors.original_amount} />
-                            </div>
-                        </div>
-
-                        <div className="flex justify-end gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={handleCancel}
-                                disabled={isSubmitting}
-                            >
-                                {__('Cancel')}
-                            </Button>
-                            <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting ? __('Saving...') : __('Save')}
-                            </Button>
-                        </div>
-                    </form>
-                </CardContent>
-            </Card>
-        );
-    }
-
     if (!detail) {
         return (
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>{__('Loan Details')}</CardTitle>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                            onEditDialogOpen
-                                ? onEditDialogOpen()
-                                : onEditToggle(true)
-                        }
-                    >
+                    <Button variant="ghost" size="sm" onClick={onEdit}>
                         <Pencil className="mr-1 h-3.5 w-3.5" />
                         {__('Add')}
                     </Button>
@@ -1505,15 +978,7 @@ function LoanDetailsCard({
         <Card>
             <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>{__('Loan Details')}</CardTitle>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                        onEditDialogOpen
-                            ? onEditDialogOpen()
-                            : onEditToggle(true)
-                    }
-                >
+                <Button variant="ghost" size="sm" onClick={onEdit}>
                     <Pencil className="mr-1 h-3.5 w-3.5" />
                     {__('Edit')}
                 </Button>

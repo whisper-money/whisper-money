@@ -675,7 +675,7 @@ it('can update loan detail via loan detail controller', function () {
         'loan_term_months' => 360,
     ]);
 
-    $response = $this->patch(route('accounts.loan-detail.update', $account), [
+    $response = $this->from(route('accounts.show', $account))->patch(route('accounts.loan-detail.update', $account), [
         'annual_interest_rate' => 4.75,
         'loan_term_months' => 300,
     ]);
@@ -702,7 +702,7 @@ it('can update loan detail to a 100% interest rate via loan detail controller', 
         'annual_interest_rate' => 3.5,
     ]);
 
-    $response = $this->patch(route('accounts.loan-detail.update', $account), [
+    $response = $this->from(route('accounts.show', $account))->patch(route('accounts.loan-detail.update', $account), [
         'annual_interest_rate' => 100,
     ]);
 
@@ -719,7 +719,7 @@ it('can create loan detail via loan detail controller when none exists', functio
         'bank_id' => $this->bank->id,
     ]);
 
-    $response = $this->patch(route('accounts.loan-detail.update', $account), [
+    $response = $this->from(route('accounts.show', $account))->patch(route('accounts.loan-detail.update', $account), [
         'annual_interest_rate' => 3.5,
         'loan_term_months' => 360,
         'start_date' => '2024-01-01',
@@ -745,7 +745,7 @@ it('does not crash when creating loan detail via loan detail controller with par
         'bank_id' => $this->bank->id,
     ]);
 
-    $response = $this->patch(route('accounts.loan-detail.update', $account), [
+    $response = $this->from(route('accounts.show', $account))->patch(route('accounts.loan-detail.update', $account), [
         'start_date' => '2024-01-01',
     ]);
 
@@ -767,7 +767,7 @@ it('validates loan detail fields on update', function () {
 
     LoanDetail::factory()->create(['account_id' => $account->id]);
 
-    $response = $this->patch(route('accounts.loan-detail.update', $account), [
+    $response = $this->from(route('accounts.show', $account))->patch(route('accounts.loan-detail.update', $account), [
         'annual_interest_rate' => 200, // over 100
         'loan_term_months' => -5, // negative
     ]);

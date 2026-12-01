@@ -131,12 +131,13 @@ class AccountController extends Controller
                 $data['real_estate_detail']['current_market_value'] = $this->latestBalance($account->id, $today);
             }
 
-            // Provide available loan accounts for linking
+            // Provide available loan accounts for linking, with their terms so
+            // the edit dialog shows a loan's as soon as it is picked.
             $data['available_loan_accounts'] = $request->user()
                 ->accounts()
                 ->notArchived()
                 ->where('type', AccountType::Loan->value)
-                ->with('bank')
+                ->with(['bank', 'loanDetail'])
                 ->get();
         }
 
