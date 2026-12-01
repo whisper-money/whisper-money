@@ -387,19 +387,149 @@ describe('AccountShow', () => {
         ).toBeInTheDocument();
     });
 
-    it('offers both sets of balance actions on a connected property with a loan', () => {
-        renderPage({
-            ...connectedAccount,
-            type: 'real_estate',
-            linked_loan_account: { ...baseAccount, id: 'loan-1', type: 'loan' },
+    describe('a property', () => {
+        const property = {
+            ...baseAccount,
+            name: 'Flat',
+            type: 'real_estate' as const,
+        };
+        const mortgagedProperty = {
+            ...property,
+            linked_loan_account: {
+                ...baseAccount,
+                id: 'loan-1',
+                type: 'loan' as const,
+            },
+        };
+
+        function openUpdateMenu() {
+            fireEvent.pointerDown(
+                screen.getByRole('button', { name: 'Update' }),
+                {
+                    button: 0,
+                    ctrlKey: false,
+                },
+            );
+
+            return screen.findByRole('menu');
+        }
+
+        /**
+         * Two long update buttons plus the menu overflowed a phone's row and
+         * pushed "More options" off-screen: one "Update" asks which figure.
+         */
+        it('asks which figure to update on a property with a mortgage', async () => {
+            chartComputedData.current = {
+                ...investmentChartData(31200000, 0),
+                currentInvestedAmount: null,
+                currentMortgageBalance: 14825000,
+                hasMortgageData: true,
+            };
+
+            renderPage(mortgagedProperty);
+
+            expect(
+                screen.queryByRole('button', { name: 'Update market value' }),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole('button', { name: 'Update owed amount' }),
+            ).not.toBeInTheDocument();
+
+            const menu = await openUpdateMenu();
+            const items = within(menu).getAllByRole('menuitem');
+            expect(items).toHaveLength(2);
+            expect(items[0]).toHaveTextContent('Market value');
+            expect(items[0]).toHaveTextContent('Now: €312,000.00');
+            expect(items[1]).toHaveTextContent('Mortgage owed amount');
+            expect(items[1]).toHaveTextContent('Now: €148,250.00');
         });
 
-        expect(
-            screen.getByRole('button', { name: 'Update market value' }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole('button', { name: 'Update owed amount' }),
-        ).toBeInTheDocument();
+        it('opens the market value dialog from the update menu', async () => {
+            renderPage(mortgagedProperty);
+
+            const menu = await openUpdateMenu();
+            fireEvent.click(within(menu).getByText('Market value'));
+
+            expect(updateBalanceDialog).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    open: true,
+                    account: mortgagedProperty,
+                }),
+            );
+        });
+
+        it('opens the owed amount dialog of the mortgage from the update menu', async () => {
+            renderPage(mortgagedProperty);
+
+            const menu = await openUpdateMenu();
+            fireEvent.click(within(menu).getByText('Mortgage owed amount'));
+
+            expect(updateBalanceDialog).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    open: true,
+                    account: mortgagedProperty.linked_loan_account,
+                }),
+            );
+        });
+
+        it('leaves the value out of the update menu until the chart has loaded it', async () => {
+            renderPage(mortgagedProperty);
+
+            const menu = await openUpdateMenu();
+            expect(within(menu).queryByText(/^Now:/)).toBeNull();
+        });
+
+        it('keeps one edit entry and the market value actions in the menu', async () => {
+            renderPage(mortgagedProperty);
+
+            const menu = await openMoreOptionsMenu();
+            expect(
+                within(menu).getByText('See market values'),
+            ).toBeInTheDocument();
+            expect(
+                within(menu).getByText('Import market values'),
+            ).toBeInTheDocument();
+            expect(within(menu).getAllByText(/^Edit/)).toHaveLength(1);
+            expect(within(menu).getByText('Edit…')).toBeInTheDocument();
+            expect(within(menu).queryByText('Edit loan details')).toBeNull();
+            expect(within(menu).queryByText('Edit account')).toBeNull();
+            expect(
+                within(menu).getByText('Archive account'),
+            ).toBeInTheDocument();
+        });
+
+        it('updates the market value directly on a property without a mortgage', async () => {
+            renderPage(property);
+
+            expect(
+                screen.queryByRole('button', { name: 'Update' }),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole('button', { name: 'Import market values' }),
+            ).not.toBeInTheDocument();
+
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Update market value' }),
+            );
+            expect(updateBalanceDialog).toHaveBeenCalledWith(
+                expect.objectContaining({ open: true, account: property }),
+            );
+
+            const menu = await openMoreOptionsMenu();
+            fireEvent.click(within(menu).getByText('Import market values'));
+            expect(importBalancesDrawer).toHaveBeenLastCalledWith(
+                expect.objectContaining({ open: true, accountId: 'account-1' }),
+            );
+        });
+
+        it('fills the phone row with the update button next to the menu', () => {
+            renderPage(property);
+
+            expect(
+                screen.getByRole('button', { name: 'Update market value' })
+                    .parentElement,
+            ).toHaveClass('w-full', 'sm:w-auto');
+        });
     });
 
     it('hides transaction action for non-transactional accounts', () => {

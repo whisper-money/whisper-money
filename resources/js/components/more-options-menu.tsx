@@ -5,7 +5,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { __ } from '@/utils/i18n';
-import { ChevronDown } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 /**
@@ -29,7 +29,7 @@ export function MoreOptionsMenu({
                     aria-label={__('More options')}
                     data-test="more-options"
                 >
-                    <ChevronDown className="h-4 w-4" />
+                    <MoreHorizontal className="h-4 w-4" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">{children}</DropdownMenuContent>

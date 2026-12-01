@@ -3526,5 +3526,7 @@
     "about :amount a month": "environ :amount par mois",
     "Categories, labels & rules": "Catégories, balises et règles",
     "Archived accounts (:count)": "Comptes archivés (:count)",
-    "Unarchive :name": "Désarchiver :name"
+    "Unarchive :name": "Désarchiver :name",
+    "Mortgage owed amount": "Montant dû du prêt immobilier",
+    "Edit…": "Modifier…"
 }

@@ -17,6 +17,7 @@ import { CreditCardUsageChart } from '@/components/accounts/credit-card-usage-ch
 import { EditAccountDialog } from '@/components/accounts/edit-account-dialog';
 import { EditLoanDetailDialog } from '@/components/accounts/edit-loan-detail-dialog';
 import { ImportBalancesDrawer } from '@/components/accounts/import-balances-drawer';
+import { RealEstateHeaderActions } from '@/components/accounts/real-estate-header-actions';
 import { UpdateBalanceDialog } from '@/components/accounts/update-balance-dialog';
 import { BankLogo } from '@/components/bank-logo';
 import { AmountTrendIndicator } from '@/components/dashboard/amount-trend-indicator';
@@ -240,21 +241,15 @@ export default function AccountShow({
 
     const updateBalanceLabel = isLoan
         ? __('Update owed amount')
-        : isRealEstate
-          ? __('Update market value')
-          : __('Update balance');
+        : __('Update balance');
 
     const importBalancesLabel = isLoan
         ? __('Import owed amounts')
-        : isRealEstate
-          ? __('Import market values')
-          : __('Import balances');
+        : __('Import balances');
 
     const seeBalancesLabel = isLoan
         ? __('See owed amounts')
-        : isRealEstate
-          ? __('See market values')
-          : __('See balances');
+        : __('See balances');
 
     return (
         <AppSidebarLayout
@@ -288,61 +283,36 @@ export default function AccountShow({
                             )}
                         </div>
                     }
+                    actionsClassName={
+                        isRealEstate ? 'w-full sm:w-auto' : undefined
+                    }
                     actions={
-                        hasLinkedLoan ? (
-                            <ButtonGroup>
-                                <ButtonGroup>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() =>
-                                            setUpdateBalanceOpen(true)
-                                        }
-                                    >
-                                        {__('Update market value')}
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() =>
-                                            setUpdateLoanBalanceOpen(true)
-                                        }
-                                    >
-                                        {__('Update owed amount')}
-                                    </Button>
-                                </ButtonGroup>
-                                <ButtonGroup>
-                                    <MoreOptionsMenu>
-                                        <DropdownMenuItem
-                                            onClick={() =>
-                                                setBalancesOpen(true)
-                                            }
-                                        >
-                                            {__('See market values')}
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                            onClick={() =>
-                                                setImportBalancesOpen(true)
-                                            }
-                                        >
-                                            {__('Import market values')}
-                                        </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
-                                        <DropdownMenuItem
-                                            onClick={() => setEditOpen(true)}
-                                        >
-                                            {__('Edit account')}
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                            onClick={() =>
-                                                setEditLoanDialogOpen(true)
-                                            }
-                                        >
-                                            {__('Edit loan details')}
-                                        </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
-                                        {archiveMenuItem}
-                                    </MoreOptionsMenu>
-                                </ButtonGroup>
-                            </ButtonGroup>
+                        isRealEstate ? (
+                            <RealEstateHeaderActions
+                                hasLinkedLoan={hasLinkedLoan}
+                                currentValues={
+                                    chartComputedData && {
+                                        marketValue:
+                                            chartComputedData.currentBalance,
+                                        mortgageOwed:
+                                            chartComputedData.currentMortgageBalance,
+                                        currencyCode:
+                                            chartComputedData.currencyCode,
+                                    }
+                                }
+                                onUpdateMarketValue={() =>
+                                    setUpdateBalanceOpen(true)
+                                }
+                                onUpdateOwedAmount={() =>
+                                    setUpdateLoanBalanceOpen(true)
+                                }
+                                onSeeMarketValues={() => setBalancesOpen(true)}
+                                onImportMarketValues={() =>
+                                    setImportBalancesOpen(true)
+                                }
+                                onEdit={() => setEditOpen(true)}
+                                archiveMenuItem={archiveMenuItem}
+                            />
                         ) : (
                             <ButtonGroup>
                                 {!isCreditCard && (
