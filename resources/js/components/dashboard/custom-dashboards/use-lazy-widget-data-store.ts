@@ -78,8 +78,8 @@ export function useLazyWidgetDataStore(
 ): (widgetId: string) => LazyWidgetDataHost {
     const reads = useRef(new Map<string, Promise<unknown>>());
 
-    const hosts = useMemo(() => {
-        const load = (
+    const load = useCallback(
+        (
             widgetId: string,
             revision: number,
             name: string,
@@ -104,17 +104,23 @@ export function useLazyWidgetDataStore(
             reading.catch(() => reads.current.delete(key));
 
             return reading;
-        };
+        },
+        [range, refreshToken],
+    );
 
-        return Object.fromEntries(
-            Object.values(definitions ?? {}).map(({ id, revision }) => [
-                id,
-                {
-                    load: (name, params) => load(id, revision, name, params),
-                } satisfies LazyWidgetDataHost,
-            ]),
-        );
-    }, [definitions, range, refreshToken]);
+    const hosts = useMemo(
+        () =>
+            Object.fromEntries(
+                Object.values(definitions ?? {}).map(({ id, revision }) => [
+                    id,
+                    {
+                        load: (name, params) =>
+                            load(id, revision, name, params),
+                    } satisfies LazyWidgetDataHost,
+                ]),
+            ),
+        [definitions, load],
+    );
 
     return useCallback(
         (widgetId: string) => hosts[widgetId] ?? NOT_PLACED,
