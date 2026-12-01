@@ -14,7 +14,7 @@ import { type ReactNode } from 'react';
 
 /** What the property and its mortgage are worth now, once the chart has loaded them. */
 export interface RealEstateCurrentValues {
-    marketValue: number;
+    marketValue: number | null;
     mortgageOwed: number | null;
     currencyCode: string;
 }
@@ -35,6 +35,10 @@ interface RealEstateHeaderActionsProps {
  * to "More options". With a mortgage it asks which of the two figures to
  * update, each with what it reads now; without one it updates the market
  * value directly.
+ *
+ * The button fills the phone's row through `flex-1`, so the page gives the
+ * header's actions a full-width row there (`PageHeader`'s
+ * `actionsClassName="w-full sm:w-auto"`).
  */
 export function RealEstateHeaderActions({
     hasLinkedLoan,
@@ -90,6 +94,15 @@ function UpdateMenu({
     RealEstateHeaderActionsProps,
     'currentValues' | 'onUpdateMarketValue' | 'onUpdateOwedAmount'
 >) {
+    const { formatAmount } = useFormatAmount();
+
+    const nowLine = (amount: number | null | undefined) =>
+        amount === null || amount === undefined || !currentValues
+            ? null
+            : __('Now: :amount', {
+                  amount: formatAmount(amount, currentValues.currencyCode),
+              });
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -101,14 +114,12 @@ function UpdateMenu({
             <DropdownMenuContent align="end" className="w-64">
                 <UpdateMenuItem
                     label={__('Market value')}
-                    amount={currentValues?.marketValue ?? null}
-                    currencyCode={currentValues?.currencyCode}
+                    currentValue={nowLine(currentValues?.marketValue)}
                     onSelect={onUpdateMarketValue}
                 />
                 <UpdateMenuItem
                     label={__('Mortgage owed amount')}
-                    amount={currentValues?.mortgageOwed ?? null}
-                    currencyCode={currentValues?.currencyCode}
+                    currentValue={nowLine(currentValues?.mortgageOwed)}
                     onSelect={onUpdateOwedAmount}
                 />
             </DropdownMenuContent>
@@ -118,28 +129,22 @@ function UpdateMenu({
 
 function UpdateMenuItem({
     label,
-    amount,
-    currencyCode,
+    currentValue,
     onSelect,
 }: {
     label: string;
-    amount: number | null;
-    currencyCode: string | undefined;
+    currentValue: string | null;
     onSelect: () => void;
 }) {
-    const { formatAmount } = useFormatAmount();
-
     return (
         <DropdownMenuItem
             onClick={onSelect}
             className="flex-col items-start gap-0.5"
         >
             <span>{label}</span>
-            {amount !== null && currencyCode && (
+            {currentValue && (
                 <span className="text-xs text-muted-foreground tabular-nums">
-                    {__('Now: :amount', {
-                        amount: formatAmount(amount, currencyCode),
-                    })}
+                    {currentValue}
                 </span>
             )}
         </DropdownMenuItem>

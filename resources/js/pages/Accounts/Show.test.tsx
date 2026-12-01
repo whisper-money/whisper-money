@@ -479,6 +479,22 @@ describe('AccountShow', () => {
             expect(within(menu).queryByText(/^Now:/)).toBeNull();
         });
 
+        it('leaves the market value out of the update menu while the property has no history', async () => {
+            chartComputedData.current = {
+                ...investmentChartData(0, 0),
+                chartData: [],
+                currentInvestedAmount: null,
+                currentMortgageBalance: 14825000,
+            };
+
+            renderPage(mortgagedProperty);
+
+            const menu = await openUpdateMenu();
+            const items = within(menu).getAllByRole('menuitem');
+            expect(items[0]).not.toHaveTextContent('Now:');
+            expect(items[1]).toHaveTextContent('Now: €148,250.00');
+        });
+
         it('keeps one edit entry and the market value actions in the menu', async () => {
             renderPage(mortgagedProperty);
 

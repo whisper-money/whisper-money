@@ -292,8 +292,12 @@ export default function AccountShow({
                                 hasLinkedLoan={hasLinkedLoan}
                                 currentValues={
                                     chartComputedData && {
+                                        // No history yet reads as 0: say nothing rather than "Now: 0".
                                         marketValue:
-                                            chartComputedData.currentBalance,
+                                            chartComputedData.chartData.length >
+                                            0
+                                                ? chartComputedData.currentBalance
+                                                : null,
                                         mortgageOwed:
                                             chartComputedData.currentMortgageBalance,
                                         currencyCode:
