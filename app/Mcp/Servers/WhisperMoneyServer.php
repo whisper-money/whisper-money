@@ -247,7 +247,10 @@ app is kept in their books.
   each device, with its `html`, compacted, and `diagnostics` measured in the
   browser: text cut off, content the cell clips or that is wider than it,
   charts with no size or no series, a cell left mostly empty. It draws the
-  widget as it first renders, so a closed `Dialog` or menu is not in it. Call it after
+  widget as it first renders, so a closed `Dialog` or menu is not in it; pass
+  `open_dialogs: true` to also draw every `Dialog` open (the widget code is not
+  changed: never set its `open` to true to check it), each with its `html`
+  and `diagnostics`, its lazy data loaded; menus and popovers stay closed. Call it after
   every save, review both the desktop and the phone render, fix what they
   find with `update_widget`, and render again. A widget can keep a little state
   the user changes from it (a month marked as skipped, a target they type): its
