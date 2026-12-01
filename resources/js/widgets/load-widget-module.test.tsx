@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { ReactNode } from 'react';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
     loadWidgetModule,
     registerWidgetModules,
@@ -68,6 +68,14 @@ const data = {
         { name: 'Viajes', total: 900 },
         { name: 'Regalos', total: 300 },
     ],
+    rent: {
+        data: {
+            buckets: [
+                { month: '2026-09', sum: 120000, currency: 'EUR' },
+                { month: '2026-10', sum: 120000, currency: 'EUR' },
+            ],
+        },
+    },
 };
 
 const sdkValue: WidgetSdkValue = {
@@ -96,6 +104,12 @@ describe('loadWidgetModule', () => {
     let compiled: Map<string, string>;
 
     beforeAll(async () => {
+        // The rent fixture's Dialog asks whether it is on a phone.
+        vi.stubGlobal('matchMedia', () => ({
+            matches: false,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }));
         registerWidgetModules(
             await createWidgetModuleRegistry(widgetSdkModule(widgetSdk)),
         );
@@ -117,8 +131,10 @@ describe('loadWidgetModule', () => {
         );
     }, 60_000);
 
+    afterAll(() => vi.unstubAllGlobals());
+
     it('renders every compiled fixture at once on the app React', async () => {
-        expect(compiled.size).toBe(12);
+        expect(compiled.size).toBe(13);
 
         const components = await Promise.all(
             [...compiled.values()].map((js) => loadWidgetModule(js)),
@@ -146,6 +162,7 @@ describe('loadWidgetModule', () => {
             'Ingresos',
             /Gasto por etiqueta/,
             'Exportar flujo',
+            'Alquiler',
         ]) {
             expect(screen.getByText(heading)).toBeInTheDocument();
         }

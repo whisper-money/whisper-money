@@ -1,6 +1,7 @@
 import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
 import {
     act,
+    fireEvent,
     render,
     renderHook,
     screen,
@@ -85,16 +86,20 @@ describe('<UserWidget>', () => {
             />,
         );
 
+        // The first widget pays for transforming the whole runtime cold.
         expect(
-            await screen.findByText(/1\/3 EUR/, undefined, { timeout: 5000 }),
+            await screen.findByText(/1\/3 EUR/, undefined, {
+                timeout: 15_000,
+            }),
         ).toBeInTheDocument();
         expect(container.querySelector('.wm-widget')).toHaveAttribute(
             'data-status',
             'ready',
         );
         expect(container.textContent).toContain('1.234,56');
-        expect(onSettled).toHaveBeenCalledTimes(1);
-    });
+        // Settled reports from a passive effect, which can flush after the text shows.
+        await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
+    }, 20_000);
 
     it('keeps a widget that throws inside its own cell and reports it', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -374,6 +379,78 @@ describe('useUserWidgetsGate', () => {
     });
 
     it.each([
+        [
+            'Enter',
+            (input: HTMLElement) => fireEvent.keyDown(input, { key: 'Enter' }),
+        ],
+        ['blur', (input: HTMLElement) => fireEvent.blur(input)],
+    ])(
+        'saves state from an Input committed with %s, a user action that is not a click',
+        async (_how, commit) => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            vi.stubGlobal('matchMedia', () => ({
+                matches: false,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+            }));
+            const write = vi.fn(() => true);
+            const FIELD = `import{jsx as j}from"react/jsx-runtime";import{Input as I,useWidgetState as s}from"@whisper-money/widget-sdk";export default function W(){const[rent,set]=s("rent");return j(I,{"aria-label":"Rent",defaultValue:String(rent),onCommit:(v)=>set(Number(v))})}`;
+
+            inApp(
+                <UserWidget
+                    js={FIELD}
+                    data={{}}
+                    state={{ values: { rent: 1200 }, write }}
+                    size={{ width: '1/2', height: 'm' }}
+                />,
+            );
+
+            const input = await screen.findByRole('textbox', { name: 'Rent' });
+
+            fireEvent.focus(input);
+            fireEvent.change(input, { target: { value: '1300' } });
+
+            expect(write).not.toHaveBeenCalled();
+
+            commit(input);
+
+            expect(write).toHaveBeenCalledTimes(1);
+            const [key, update] = write.mock.calls[0] as unknown as [
+                string,
+                (previous: unknown) => unknown,
+            ];
+            expect(key).toBe('rent');
+            expect(update(1200)).toBe(1300);
+            vi.unstubAllGlobals();
+        },
+    );
+
+    it('saves nothing from a widget effect, a write no user made', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.stubGlobal('matchMedia', () => ({
+            matches: false,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }));
+        const write = vi.fn(() => true);
+        const ON_MOUNT = `import{jsx as j}from"react/jsx-runtime";import{useEffect as e}from"react";import{useWidgetState as s}from"@whisper-money/widget-sdk";export default function W(){const[rent,set]=s("rent");e(()=>{set(1)},[]);return j("p",{children:String(rent)})}`;
+
+        inApp(
+            <UserWidget
+                js={ON_MOUNT}
+                data={{}}
+                state={{ values: { rent: 1200 }, write }}
+                size={{ width: '1/2', height: 'm' }}
+            />,
+        );
+
+        expect(await screen.findByText('1200')).toBeInTheDocument();
+        expect(write).not.toHaveBeenCalled();
+        expect(warn).toHaveBeenCalled();
+        vi.unstubAllGlobals();
+    });
+
+    it.each([
         [true, 1],
         [false, 0],
     ])(
@@ -484,6 +561,41 @@ describe('useUserWidgetsGate', () => {
             vi.unstubAllGlobals();
         },
     );
+
+    it('opens a page from a click inside a Dialog, whose content is portaled into a .wm-widget scope', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.stubGlobal('matchMedia', () => ({
+            matches: false,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }));
+        const { router } = await import('@inertiajs/react');
+        vi.mocked(router.visit).mockClear();
+        const DIALOG = `import{jsx as j,jsxs as k}from"react/jsx-runtime";import{useState as s}from"react";import{Button as B,Dialog as D,useWidgetData as d,wm}from"@whisper-money/widget-sdk";export default function W(){const[o,set]=s(false);const{name}=d();return k("div",{children:[j(B,{onClick:()=>set(true),children:"More"}),k(D,{open:o,onOpenChange:set,title:"Detail",children:[j("p",{children:name}),j(B,{onClick:()=>wm.open({budget:"0198f0a1-7c3e-7a10-9b2c-1d2e3f4a5b6c"}),children:"Open budget"})]})]})}`;
+
+        const { container } = inApp(
+            <UserWidget
+                js={DIALOG}
+                data={{ name: 'Piso centro' }}
+                size={{ width: '1/2', height: 'm' }}
+                canNavigate
+            />,
+        );
+
+        (await screen.findByRole('button', { name: 'More' })).click();
+
+        const dialog = await screen.findByRole('dialog', { name: 'Detail' });
+        const name = await screen.findByText('Piso centro');
+
+        expect(dialog.contains(name)).toBe(true);
+        expect(container.contains(name)).toBe(false);
+        expect(name.closest('.wm-widget')).not.toBeNull();
+
+        act(() => screen.getByRole('button', { name: 'Open budget' }).click());
+
+        expect(router.visit).toHaveBeenCalledTimes(1);
+        vi.unstubAllGlobals();
+    });
 
     it('does not count leaving the page as a hang', () => {
         const { unmount } = renderHook(() => useUserWidgetsGate(['a']));

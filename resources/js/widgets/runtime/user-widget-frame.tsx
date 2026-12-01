@@ -13,6 +13,7 @@ import { __ } from '@/utils/i18n';
 import { usePage } from '@inertiajs/react';
 import {
     type ComponentType,
+    type KeyboardEvent,
     useEffect,
     useLayoutEffect,
     useMemo,
@@ -31,6 +32,7 @@ import {
     scopedTransactionTable,
     WidgetTransactionTableProvider,
 } from '../sdk/transaction-table-host';
+import { WidgetGestureHost } from '../sdk/user-gesture';
 import { type UserWidgetProps } from './user-widget';
 import {
     isWidgetCarded,
@@ -152,6 +154,11 @@ export default function UserWidgetFrame({
             onClickCapture={(event) =>
                 beginWidgetGesture(event, { canNavigate, openDialog })
             }
+            onKeyDownCapture={(event) => {
+                if (isKeyThatClicks(event)) {
+                    beginWidgetGesture(event, { canNavigate, openDialog });
+                }
+            }}
             onClick={endWidgetGesture}
         >
             {state.status === 'loading' && (
@@ -174,16 +181,35 @@ export default function UserWidgetFrame({
                     }}
                 >
                     <WidgetSdkProvider value={sdk}>
-                        <WidgetTransactionTableProvider
-                            render={transactionTable}
+                        <WidgetGestureHost
+                            canNavigate={canNavigate}
+                            openDialog={openDialog}
                         >
-                            <state.Widget />
-                        </WidgetTransactionTableProvider>
+                            <WidgetTransactionTableProvider
+                                render={transactionTable}
+                            >
+                                <state.Widget />
+                            </WidgetTransactionTableProvider>
+                        </WidgetGestureHost>
                     </WidgetSdkProvider>
                     <Settled onSettled={onSettled} />
                 </WidgetErrorBoundary>
             )}
         </div>
+    );
+}
+
+/**
+ * Enter or Space on a menu item: it picks itself with `element.click()`,
+ * which the browser does not mark as trusted, so that click alone would not
+ * open a gesture. A native button's own keyboard click is trusted and needs
+ * none of this.
+ */
+function isKeyThatClicks(event: KeyboardEvent<HTMLElement>): boolean {
+    return (
+        (event.key === 'Enter' || event.key === ' ') &&
+        event.target instanceof Element &&
+        event.target.closest('[role^="menuitem"]') !== null
     );
 }
 

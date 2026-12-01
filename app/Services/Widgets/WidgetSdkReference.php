@@ -42,16 +42,17 @@ class WidgetSdkReference
         'Look right in light and dark mode: use theme tokens (text-muted-foreground, bg-card, border) or pair every color with its dark: variant. useWidgetEnv().theme says which one is on.',
         'Fill the cell (h-full) and let ResponsiveContainer size charts. At m or l the cell has a fixed height on the desktop grid and clips what does not fit, so fit the content to it (cap a list to its top items); on a phone it grows with the widget, never below that height. At a the cell takes the height of the content, everywhere. Do not pin the widget to a fixed height or wrap it all in an inner scroll to fit.',
         'Pick the height by what the widget draws. a (auto) is for content with a height of its own: a row of KPI tiles, a few lines of text, a short list; it leaves no empty space under them. A chart has no height of its own (ResponsiveContainer takes the cell\'s), so a chart, or a widget whose main part is one, needs m or l, never a. On a wider dashboard every widget in a row is as tall as the tallest one, so an a widget beside an m one is at least 16rem tall.',
-        'No network, no links and no browser APIs: the data comes only from the manifest through useWidgetData(), and the environment from useWidgetEnv(). Two SDK calls lead out of the widget, and both only work from a click (an onClick on a <Button>, a row or any element; called from render, an effect or a timer they do nothing): wm.download(filename, content) hands data to the user as a CSV, and wm.open(destination) takes the user to one of the app\'s pages or opens one of its dialogs.',
+        'No network, no links and no browser APIs: the data comes only from the manifest through useWidgetData(), and the environment from useWidgetEnv(). Two SDK calls lead out of the widget, and both only work from a user action on the widget (an onClick on a <Button>, a row or any element, or an SDK control\'s callback such as an <Input> committed, a <Select> picked or a <DropdownMenuItem> chosen; called from render, an effect or a timer they do nothing): wm.download(filename, content) hands data to the user as a CSV, and wm.open(destination) takes the user to one of the app\'s pages or opens one of its dialogs.',
         'wm.open(destination) takes exactly one of: { account: accountId } (the account\'s page), { budget: budgetId } (the budget\'s page), { newTransaction: { accountId? } } (the app\'s new-transaction dialog, over the dashboard), { import: { accountId? } } (the app\'s importer drawer, over the dashboard), or { transactions: { categoryIds, categoryTypes, accountIds, labelIds, dateFrom, dateTo, cashflowBlock, amountMin, amountMax, currency, creditorName, debtorName, categorySource, search } } (the transactions list with those filters active, each optional and combinable; categoryIds and labelIds widen each other, a row in one of the categories or with one of the labels, as on the page, while every other filter narrows the list). ids are lists of the ids the API answers, "uncategorized" stands for transactions without a category; categoryTypes is a list of "income", "expense", "transfer", "savings", "investment"; dates are YYYY-MM-DD; cashflowBlock is one of "fixed", "variable", "general", "saved", "invested" (the rows behind that block of the cashflow screen) and needs both dateFrom and dateTo, or nothing opens; amountMin and amountMax are signed integers in minor units like every amount (expenses are negative: { amountMin: -5000, amountMax: 0, currency: \'EUR\' } is spending up to 50 €) and need currency, the code of the currency they are written in, since the list compares the same figure against each transaction in its own currency; creditorName and debtorName match part of the name (up to 255 characters), search up to 200; categorySource: "ai" keeps only what the AI categorized. A category has no page of its own: link it as { transactions: { categoryIds: [categoryId] } }; a block of the cashflow screen as { transactions: { cashflowBlock: \'fixed\', dateFrom: \'2026-11-01\', dateTo: \'2026-11-30\' } }. Never a URL. Take the ids from useWidgetData(), never a name. Prefer a <Button variant="ghost"> (keyboard and screen reader users reach it), e.g. <Button variant="ghost" size="sm" onClick={() => wm.open({ budget: budget.id })}>{budget.name}</Button>; a whole row (<li onClick>) also works, with a cursor-pointer and a hover state so the user sees it is clickable, but never put one clickable thing inside another. The two dialogs are the app\'s own: they only fill in, and nothing is saved or imported until the user confirms there; once they do, the dashboard reloads and the widget gets fresh data. accountId is optional and starts the dialog on that account, e.g. a "+" next to a cash account is <Button variant="ghost" size="sm" onClick={() => wm.open({ newTransaction: { accountId: account.id } })}>+ Add</Button>, an "Import" on a card is wm.open({ import: { accountId: card.id } }); an account the user cannot file transactions in (an investment or archived account, or an id that is not theirs) is ignored and the dialog opens on its usual default. It returns true once the page visit starts or the dialog is asked for, false (logging why) for anything else, and does nothing while the dashboard is being edited.',
         'Read a key computed at run time with get(obj, key) from the SDK, and a field named target with get(obj, \'target\'): obj.target and obj[\'target\'] are rejected, as are the other forbidden property names.',
         'Regex literals work as usual (/^foo/i.test(text), text.replace(/-/g, \' \')). To build one from a value, call new RegExp(pattern, flags) or RegExp(pattern): the globals in constructor_only can only be called, never read from (RegExp.$1, RegExp.input) nor kept as a value (const R = RegExp). Escape text that comes from data before putting it in a pattern, text.replace(/[.*+?^${}()|[\\]\\\\]/g, \'\\\\$&\'), or match plain text with includes().',
         'Event handlers on native tags take no parameters; Recharts handlers and render props (content, shape, label, a custom dot) are not allowed. For a styled chart tooltip, put <ChartTooltip valueFormatter labelFormatter /> from the SDK inside the chart in place of <Tooltip>.',
         'The dashboard already draws a card around every widget: never draw a card, border or bg-card wrapper around the whole widget, and never nest cards inside it. When the widget is a row of KPI tiles that each draw their own card, set frame: "none" in the manifest and render a heading (title and subtitle) followed by the tiles directly, leaving the top right corner of the heading free for the dashboard\'s menu button. Every other widget (charts, tables, lists) keeps the default frame.',
+        'For a detail view or a few settings, use the SDK\'s interactive primitives, never a hand-made overlay: <Dialog> (a dialog on a computer, a bottom drawer on a phone), <DropdownMenu> for a row menu, <Popover>, <Tabs>, and the fields <Input>, <Switch>, <Select> and <Label>. Their callbacks (onValueChange, onCheckedChange, onOpenChange, onCommit) receive the new value (a string or a boolean), never an event: pass a useState or useWidgetState setter (onValueChange={setTab}) or a function taking that value. A Dialog is controlled: keep open in useState, open it from a <Button onClick>, and close it in onOpenChange. Its children, and those of a menu or a popover, are part of the widget, so they share its state, its classes and useWidgetData(), and what the user does there is a user action on the widget. The callbacks of the SDK controls run in one too: onCommit (Enter, or leaving the field), onValueChange of a <Select> or <Tabs>, onCheckedChange, onSelect, and onOpenChange when the user closes a dialog, so setValue of useWidgetState, wm.open and wm.download work from them. An <Input>\'s onValueChange runs on every keystroke: save in onCommit. A click inside them never reaches an onClick of the widget around them, so a menu in a clickable row is fine. A closed dialog drops what is inside it: keep its tab and field values in the widget\'s useState, as the example does. Wrap a field in its <Label> (there are no ids). render_widget draws the widget as it first renders: a closed dialog, menu or popover is not in it. component_docs.Dialog has each prop and an example.',
         'Draw bank logos with <BankLogo accountId /> from the SDK; there is no <img>.',
         'List transactions with <TransactionList transactions={…} /> from the SDK, not a hand-made Table: it draws the app\'s own list (newest first, a header per day with its total, each row with its category, account, labels and notes; the desktop table when the widget is wide enough, the phone\'s compact list otherwise) and blurs it in privacy mode. Shape it with its props (component_docs.TransactionList), never by mapping rows into Table cells.',
         'Handle empty data (a new user, a month without transactions) with a short message or <EmptyState>, never a blank chart.',
-        'State: when the user should change something from the widget and find it there next time (a month marked as not expected, a target they set), declare it in the manifest\'s state (manifest.state) and read it with const [value, setValue] = useWidgetState(\'key\') from the SDK, like useState: value is the stored one, or the declared default until the user writes it. Call setValue(next) or setValue((previous) => next) only from a click on the widget (an onClick), never from render, an effect or a timer: the widget redraws at once and the value is saved; if the save fails it goes back and the user is told. It returns true when it took the value and false (logging why) when it did not: outside a click, while the dashboard is being edited, in a preview (render_widget and the chat preview draw the stored values but never write), on a shared account, or for a key the manifest does not declare. Keep in state only what the user decides; data comes from useWidgetData(). E.g. { skippedMonths: { type: "array", of: "string", default: [] } } and <Button variant="ghost" size="sm" onClick={() => setSkipped((months) => (months.includes(month) ? months.filter((m) => m !== month) : [...months, month]))}>…</Button>.',
+        'State: when the user should change something from the widget and find it there next time (a month marked as not expected, a target they set), declare it in the manifest\'s state (manifest.state) and read it with const [value, setValue] = useWidgetState(\'key\') from the SDK, like useState: value is the stored one, or the declared default until the user writes it. Call setValue(next) or setValue((previous) => next) only from a user action on the widget (an onClick, or an SDK control\'s callback such as <Input onCommit> or <Switch onCheckedChange>), never from render, an effect or a timer: the widget redraws at once and the value is saved; if the save fails it goes back and the user is told. It returns true when it took the value and false (logging why) when it did not: outside a user action, while the dashboard is being edited, in a preview (render_widget and the chat preview draw the stored values but never write), on a shared account, or for a key the manifest does not declare. Keep in state only what the user decides; data comes from useWidgetData(). E.g. { skippedMonths: { type: "array", of: "string", default: [] } } and <Button variant="ghost" size="sm" onClick={() => setSkipped((months) => (months.includes(month) ? months.filter((m) => m !== month) : [...months, month]))}>…</Button>.',
         'A saved widget can still fail on the dashboard. create_widget, update_widget and get_widget list in data_failures every data call the API refuses: fix those right away. A runtime error only shows up once the widget is placed and the user opens the dashboard; get_widget then returns it as last_error with the revision it came from. last_error: null means no error was caught yet, not that the widget works.',
     ];
 
@@ -112,6 +113,90 @@ class WidgetSdkReference
                                     limit={10}
                                     emptyTitle="Sin movimientos"
                                 />
+                            </div>
+                        );
+                    }
+                    TSX,
+            ],
+        ],
+        'Dialog' => [
+            'summary' => 'A detail view over the dashboard, for what does not fit the cell: a history chart, a breakdown, a few settings. A centred dialog on a computer and a bottom drawer on a phone, like the app\'s own; the widget picks its size and nothing else of the container. It is always controlled and draws nothing while closed. Its children are part of the widget (its state, its data, its classes) drawn above the page, so lay them out like the widget, with container variants that follow the dialog\'s width. The other interactive primitives: <DropdownMenu> with <DropdownMenuTrigger variant size aria-label> (a button the SDK draws: put an icon or a text in it), <DropdownMenuContent align side>, <DropdownMenuItem onSelect variant="destructive"? disabled>, <DropdownMenuLabel> and <DropdownMenuSeparator />; <Popover> with <PopoverTrigger> (like the menu\'s) and <PopoverContent size="sm|md|lg" align side>; <Tabs tabs={[{ value, label }]} value? defaultValue? onValueChange> with a <TabsContent value> per tab; <Input value? defaultValue? type="text|number" placeholder min max step onValueChange onCommit>, where onValueChange fires on every keystroke and onCommit(value) once the user presses Enter or Escape or leaves the field with a changed value, both with a string (Number(value) for a number); <Switch checked? defaultChecked? onCheckedChange>; <Select value? defaultValue? onValueChange placeholder> with <SelectItem value> children; <Label>, wrapping its field. Menus, popovers and tabs keep their own state unless given value/open, for as long as they are drawn (not across a dialog closing). Name icon-only triggers and unlabelled fields with aria-label.',
+            'props' => [
+                'open' => 'Required. Whether it is open: a boolean the widget keeps in useState.',
+                'onOpenChange' => 'Required. Called with false when the user closes it (the X, Escape, a click outside, a swipe down on a phone): pass the setter, onOpenChange={setOpen}.',
+                'title' => 'Required. Its heading, a literal or template string.',
+                'description' => 'A line under the title.',
+                'size' => '"sm", "md" (the default) or "lg" (the width a chart needs). A phone always draws the full-width drawer.',
+                'className' => 'Classes for the box its children are laid out in, a flex column with a gap by default.',
+            ],
+            'example' => [
+                'manifest' => [
+                    'name' => 'Alquiler',
+                    'size' => ['width' => '1/3', 'height' => 'a', 'allowed_widths' => ['1/3', '1/2']],
+                    'data' => ['rent' => ['endpoint' => 'GET /analytics/aggregate', 'params' => ['group_by' => ['month'], 'types' => ['income'], 'label_ids' => ['<label id>'], 'from' => '{{range.from}}', 'to' => '{{range.to}}']]],
+                ],
+                'source' => <<<'TSX'
+                    import { Amount, Button, ChartTooltip, Dialog, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, formatMoney, Input, Label, Switch, Tabs, TabsContent, useWidgetData, useWidgetEnv } from '@whisper-money/widget-sdk';
+                    import { MoreHorizontal } from 'lucide-react';
+                    import { useState } from 'react';
+                    import { Bar, BarChart, ReferenceLine, ResponsiveContainer, XAxis } from 'recharts';
+
+                    export default function Rent() {
+                        const { buckets } = useWidgetData().rent.data;
+                        const { privacyMode } = useWidgetEnv();
+                        const [open, setOpen] = useState(false);
+                        const [tab, setTab] = useState('history');
+                        const [expected, setExpected] = useState('1200');
+                        const [isExpected, setIsExpected] = useState(true);
+                        const last = buckets.at(-1);
+
+                        if (!last) {
+                            return <EmptyState title="Sin cobros de alquiler" />;
+                        }
+
+                        return (
+                            <div className="flex flex-col gap-2 p-4">
+                                <div className="flex items-center justify-between gap-2">
+                                    <h3 className="text-sm font-medium text-muted-foreground">Alquiler de {last.month}</h3>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger variant="ghost" size="icon-sm" aria-label="Más opciones">
+                                            <MoreHorizontal size={16} />
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent>
+                                            <DropdownMenuItem onSelect={() => setIsExpected(!isExpected)}>
+                                                {isExpected ? 'Marcar como no esperado' : 'Marcar como esperado'}
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                                <Amount amount={last.sum} currency={last.currency} className="text-2xl font-semibold" />
+                                <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+                                    Ver más
+                                </Button>
+                                <Dialog open={open} onOpenChange={setOpen} title="Alquiler" description="Cobros de los últimos meses" size="lg">
+                                    <Tabs tabs={[{ value: 'history', label: 'Historial' }, { value: 'settings', label: 'Ajustes' }]} value={tab} onValueChange={setTab}>
+                                        <TabsContent value="history" className="h-64">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <BarChart data={buckets}>
+                                                    <XAxis dataKey="month" tickLine={false} axisLine={false} />
+                                                    <Bar dataKey="sum" fill="var(--color-chart-1)" radius={4} />
+                                                    <ReferenceLine y={Number(expected) * 100} stroke="var(--color-muted-foreground)" strokeDasharray="4 4" />
+                                                    <ChartTooltip valueFormatter={(value) => (privacyMode ? '•••' : formatMoney(value, last.currency))} />
+                                                </BarChart>
+                                            </ResponsiveContainer>
+                                        </TabsContent>
+                                        <TabsContent value="settings" className="flex flex-col gap-4">
+                                            <Label className="flex flex-col gap-2">
+                                                Alquiler mensual esperado
+                                                <Input type="number" min={0} value={expected} onValueChange={setExpected} />
+                                            </Label>
+                                            <Label className="flex items-center justify-between gap-2">
+                                                Este mes se espera cobro
+                                                <Switch checked={isExpected} onCheckedChange={setIsExpected} />
+                                            </Label>
+                                        </TabsContent>
+                                    </Tabs>
+                                </Dialog>
                             </div>
                         );
                     }

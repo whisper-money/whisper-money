@@ -23,3 +23,19 @@ export function finiteNumber(value: unknown, fallback: number): number {
         ? value
         : fallback;
 }
+
+/** A string, or a finite number written as one (`value`, `min`…), or nothing. */
+export function textOf(value: unknown): string | undefined {
+    if (typeof value === 'string') {
+        return value;
+    }
+
+    return typeof value === 'number' && Number.isFinite(value)
+        ? String(value)
+        : undefined;
+}
+
+/** An `aria-label`, which only a string can be. */
+export function ariaLabelOf(value: unknown): string | undefined {
+    return typeof value === 'string' ? value : undefined;
+}

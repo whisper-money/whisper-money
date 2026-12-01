@@ -15,6 +15,19 @@ import { Wallet } from 'lucide-react';
 import { get, cn } from '@whisper-money/widget-sdk';
 `;
 
+const interactiveImports = `import { useState } from 'react';
+import { Dialog, DropdownMenuItem, Input, Select, Switch, Tabs } from '@whisper-money/widget-sdk';
+`;
+
+/** Like widget(), with the SDK's interactive primitives imported. */
+function interactiveWidget(jsx: string, setup = ''): string {
+    return `${interactiveImports}
+export default function Widget({ x }) {
+    ${setup}
+    return (${jsx});
+}`;
+}
+
 /** A widget whose body is `jsx`, after `setup` statements. */
 function widget(jsx: string, setup = ''): string {
     return `${imports}
@@ -207,6 +220,53 @@ const EVASIONS: [name: string, source: string, code: string][] = [
         'native handler swapped by reassignment',
         widget('<div onClick={h} />', 'function h() {}\nh = (e) => e.view;'),
         'reassign-function',
+    ],
+    // SDK callbacks receive one value, never an event
+    [
+        'SDK callback taking a second argument',
+        interactiveWidget('<Input onValueChange={(value, e) => e.view} />'),
+        'handler',
+    ],
+    [
+        'SDK callback by reference with two parameters',
+        interactiveWidget(
+            '<Switch onCheckedChange={h} />',
+            'const h = (checked, e) => e.view;',
+        ),
+        'handler',
+    ],
+    [
+        'SDK callback from props',
+        interactiveWidget('<Select onValueChange={x.set} />'),
+        'handler',
+    ],
+    [
+        'SDK callback from a let',
+        interactiveWidget('<Tabs onValueChange={h} />', 'let h = (v) => v;'),
+        'handler',
+    ],
+    [
+        'SDK callback from an array pattern that is not useState',
+        interactiveWidget(
+            '<Dialog open onOpenChange={setOpen} />',
+            'const [open, setOpen] = x;',
+        ),
+        'handler',
+    ],
+    [
+        'bare SDK callback',
+        interactiveWidget('<Input onCommit />'),
+        'jsx-attribute',
+    ],
+    [
+        'menu item onSelect reading the event',
+        interactiveWidget('<DropdownMenuItem onSelect={(e) => e.view} />'),
+        'handler',
+    ],
+    [
+        'Dialog render prop',
+        interactiveWidget('<Dialog open title={() => <div />} />'),
+        'component-prop',
     ],
     ['spread on a native element', widget('<div {...x} />'), 'jsx-spread'],
     [
@@ -655,6 +715,21 @@ describe('validateWidget valid widgets', () => {
                 '<div onClick={open} />',
                 'const [, set] = useState(false); const open = useCallback(() => set(true), []);',
             ),
+        ],
+        [
+            'SDK callbacks: a useState setter, one parameter, a local function',
+            interactiveWidget(
+                '<Dialog open={open} onOpenChange={setOpen} title="Detalle" size="lg"><Tabs tabs={[{ value: "a", label: "A" }]} onValueChange={(tab) => setOpen(tab === "a")} /><Input onValueChange={change} onCommit={() => setOpen(false)} /><DropdownMenuItem onSelect={() => setOpen(true)} /></Dialog>',
+                'const [open, setOpen] = useState(false); const change = (value) => setOpen(value === "");',
+            ),
+        ],
+        [
+            'SDK callback given a useWidgetState setter',
+            `import { Switch, useWidgetState } from '@whisper-money/widget-sdk';
+export default function Widget() {
+    const [on, setOn] = useWidgetState('on');
+    return <Switch checked={on === true} onCheckedChange={setOn} />;
+}`,
         ],
         [
             'computed key through get()',

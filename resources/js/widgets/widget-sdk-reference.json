@@ -419,6 +419,119 @@
                     "title": "text",
                     "description": "text"
                 },
+                "Dialog": {
+                    "key": "value",
+                    "className": "className",
+                    "open": "value",
+                    "onOpenChange": "callback",
+                    "title": "text",
+                    "description": "text",
+                    "size": "value"
+                },
+                "Label": {
+                    "key": "value",
+                    "className": "className"
+                },
+                "Input": {
+                    "key": "value",
+                    "className": "className",
+                    "value": "value",
+                    "defaultValue": "value",
+                    "type": "value",
+                    "placeholder": "text",
+                    "disabled": "value",
+                    "min": "value",
+                    "max": "value",
+                    "step": "value",
+                    "onValueChange": "callback",
+                    "onCommit": "callback"
+                },
+                "Switch": {
+                    "key": "value",
+                    "className": "className",
+                    "checked": "value",
+                    "defaultChecked": "value",
+                    "onCheckedChange": "callback",
+                    "disabled": "value"
+                },
+                "Select": {
+                    "key": "value",
+                    "className": "className",
+                    "value": "value",
+                    "defaultValue": "value",
+                    "onValueChange": "callback",
+                    "placeholder": "text",
+                    "disabled": "value"
+                },
+                "SelectItem": {
+                    "key": "value",
+                    "className": "className",
+                    "value": "value",
+                    "disabled": "value"
+                },
+                "Tabs": {
+                    "key": "value",
+                    "className": "className",
+                    "tabs": "value",
+                    "value": "value",
+                    "defaultValue": "value",
+                    "onValueChange": "callback"
+                },
+                "TabsContent": {
+                    "key": "value",
+                    "className": "className",
+                    "value": "value"
+                },
+                "DropdownMenu": {
+                    "key": "value",
+                    "open": "value",
+                    "onOpenChange": "callback"
+                },
+                "DropdownMenuTrigger": {
+                    "key": "value",
+                    "className": "className",
+                    "variant": "value",
+                    "size": "value",
+                    "disabled": "value"
+                },
+                "DropdownMenuContent": {
+                    "key": "value",
+                    "align": "value",
+                    "side": "value"
+                },
+                "DropdownMenuItem": {
+                    "key": "value",
+                    "className": "className",
+                    "onSelect": "handler",
+                    "variant": "value",
+                    "disabled": "value"
+                },
+                "DropdownMenuLabel": {
+                    "key": "value",
+                    "className": "className"
+                },
+                "DropdownMenuSeparator": {
+                    "key": "value"
+                },
+                "Popover": {
+                    "key": "value",
+                    "open": "value",
+                    "onOpenChange": "callback"
+                },
+                "PopoverTrigger": {
+                    "key": "value",
+                    "className": "className",
+                    "variant": "value",
+                    "size": "value",
+                    "disabled": "value"
+                },
+                "PopoverContent": {
+                    "key": "value",
+                    "className": "className",
+                    "size": "value",
+                    "align": "value",
+                    "side": "value"
+                },
                 "TransactionList": {
                     "key": "value",
                     "className": "className",

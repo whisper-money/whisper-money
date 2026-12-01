@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { SDK_MODULE } from './allowlist';
 import { unwrap } from './ast-helpers';
 import type { ComponentProps } from './component-props';
 
@@ -131,6 +132,57 @@ export class ValidationContext {
         }
 
         return ts.isIdentifier(node) ? this.localFunctionOf(node) : null;
+    }
+
+    /**
+     * `setX` from `const [x, setX] = useState(…)` or
+     * `useWidgetState(…)`: the second element of a `const` array pattern
+     * initialised by React's `useState` or the SDK's `useWidgetState`, so a
+     * function the widget did not write.
+     */
+    isStateSetter(expression: ts.Expression): boolean {
+        const node = unwrap(expression);
+
+        if (!ts.isIdentifier(node)) {
+            return false;
+        }
+
+        const symbol = this.checker.getSymbolAtLocation(node);
+        const declaration = symbol?.valueDeclaration;
+
+        if (
+            !symbol ||
+            !declaration ||
+            !this.isDeclaredInWidget(symbol) ||
+            !ts.isBindingElement(declaration) ||
+            !ts.isArrayBindingPattern(declaration.parent) ||
+            declaration.parent.elements.indexOf(declaration) !== 1 ||
+            declaration.dotDotDotToken !== undefined
+        ) {
+            return false;
+        }
+
+        const variable = declaration.parent.parent;
+
+        if (
+            !ts.isVariableDeclaration(variable) ||
+            !variable.initializer ||
+            (ts.getCombinedNodeFlags(variable) & ts.NodeFlags.Const) === 0
+        ) {
+            return false;
+        }
+
+        const initializer = unwrap(variable.initializer);
+
+        return (
+            ts.isCallExpression(initializer) &&
+            (this.isImported(initializer.expression, 'react', 'useState') ||
+                this.isImported(
+                    initializer.expression,
+                    SDK_MODULE,
+                    'useWidgetState',
+                ))
+        );
     }
 
     isFunctionValue(expression: ts.Expression): boolean {

@@ -2,10 +2,11 @@ import { type WidgetDialogRequest } from './open-values';
 
 /**
  * The user gesture the SDK's ways out of a widget (`wm.download`, `wm.open`)
- * need: a click (or a key that clicks) on the widget. `<UserWidget>` opens it
- * in the capture phase of the click and closes it once the click has bubbled
- * back, so a widget that calls them from an effect, a timer or on mount is
- * refused.
+ * need: a user action on the widget. `<UserWidget>` opens it in the capture
+ * phase of a click (or a key that clicks) and closes it once the click has
+ * bubbled back; the SDK controls open it for the trusted event behind their
+ * callbacks (a field committed, a select picked: see user-gesture.tsx). A
+ * widget that calls them from an effect, a timer or on mount is refused.
  */
 export interface WidgetGesture {
     /**

@@ -12,14 +12,14 @@ import type { ComponentProps } from './component-props';
  * - `formatMoney(minorUnits, currency, options?)`: amounts arrive in minor units.
  * - `get(obj, key)`: computed-key access; only own properties, GET_FORBIDDEN_KEYS rejected.
  * - `cn(...classes)`: joins literal classes (the validator reads its arguments).
- * - `wm`: `{ download(filename, content), open(destination) }`, from a click
+ * - `wm`: `{ download(filename, content), open(destination) }`, from a user action
  *   only: `download` hands data to the user as a CSV, `open` takes them to an
  *   account, a budget or the transactions list with any of its filters
  *   (never a URL; see OpenTransactionsFilters in sdk/open.ts), or opens the
  *   app's new-transaction dialog or importer over the dashboard, optionally
  *   on an account (`{ newTransaction: { accountId? } }`, `{ import: { accountId? } }`).
  * - `useWidgetState(key)`: `[value, setValue]` for a state key the manifest
- *   declares, kept with the widget; `setValue` saves from a click only.
+ *   declares, kept with the widget; `setValue` saves from a user action only.
  */
 export const SDK_VALUES: ReadonlySet<string> = new Set([
     'useWidgetData',
@@ -45,6 +45,14 @@ export const GET_FORBIDDEN_KEYS: ReadonlySet<string> = new Set(
 );
 
 const KEY_AND_CLASS = { key: 'value', className: 'className' } as const;
+
+/** The button that opens a dropdown menu or a popover. */
+const OVERLAY_TRIGGER: ComponentProps = {
+    ...KEY_AND_CLASS,
+    variant: 'value',
+    size: 'value',
+    disabled: 'value',
+};
 
 /**
  * SDK components and their closed list of props. UI primitives carry our
@@ -95,6 +103,78 @@ export const SDK_COMPONENTS: Readonly<Record<string, ComponentProps>> = {
     Separator: { ...KEY_AND_CLASS, orientation: 'value' },
     Skeleton: KEY_AND_CLASS,
     EmptyState: { ...KEY_AND_CLASS, title: 'text', description: 'text' },
+    /**
+     * Interactive primitives. Every callback is a `callback` prop: the SDK
+     * calls it with the new value (a string or a boolean), never an event.
+     * Dialog is controlled (`open` + `onOpenChange`), a drawer on a phone,
+     * its children drawn in a portal inside a `.wm-widget` scope.
+     */
+    Dialog: {
+        key: 'value',
+        className: 'className',
+        open: 'value',
+        onOpenChange: 'callback',
+        title: 'text',
+        description: 'text',
+        size: 'value',
+    },
+    Label: KEY_AND_CLASS,
+    Input: {
+        ...KEY_AND_CLASS,
+        value: 'value',
+        defaultValue: 'value',
+        type: 'value',
+        placeholder: 'text',
+        disabled: 'value',
+        min: 'value',
+        max: 'value',
+        step: 'value',
+        onValueChange: 'callback',
+        onCommit: 'callback',
+    },
+    Switch: {
+        ...KEY_AND_CLASS,
+        checked: 'value',
+        defaultChecked: 'value',
+        onCheckedChange: 'callback',
+        disabled: 'value',
+    },
+    Select: {
+        ...KEY_AND_CLASS,
+        value: 'value',
+        defaultValue: 'value',
+        onValueChange: 'callback',
+        placeholder: 'text',
+        disabled: 'value',
+    },
+    SelectItem: { ...KEY_AND_CLASS, value: 'value', disabled: 'value' },
+    Tabs: {
+        ...KEY_AND_CLASS,
+        tabs: 'value',
+        value: 'value',
+        defaultValue: 'value',
+        onValueChange: 'callback',
+    },
+    TabsContent: { ...KEY_AND_CLASS, value: 'value' },
+    DropdownMenu: { key: 'value', open: 'value', onOpenChange: 'callback' },
+    DropdownMenuTrigger: OVERLAY_TRIGGER,
+    DropdownMenuContent: { key: 'value', align: 'value', side: 'value' },
+    DropdownMenuItem: {
+        ...KEY_AND_CLASS,
+        onSelect: 'handler',
+        variant: 'value',
+        disabled: 'value',
+    },
+    DropdownMenuLabel: KEY_AND_CLASS,
+    DropdownMenuSeparator: { key: 'value' },
+    Popover: { key: 'value', open: 'value', onOpenChange: 'callback' },
+    PopoverTrigger: OVERLAY_TRIGGER,
+    PopoverContent: {
+        ...KEY_AND_CLASS,
+        size: 'value',
+        align: 'value',
+        side: 'value',
+    },
     /**
      * The app's own transaction list (newest first, a band per day with its
      * total), drawn from the rows of `GET /transactions`. Its `description`

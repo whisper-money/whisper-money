@@ -40,7 +40,12 @@ export function checkPropValue(
     node: ts.Node,
 ): void {
     if (value === true) {
-        if (kind === 'className' || kind === 'style' || kind === 'handler') {
+        if (
+            kind === 'className' ||
+            kind === 'style' ||
+            kind === 'handler' ||
+            kind === 'callback'
+        ) {
             context.report(
                 node,
                 'jsx-attribute',
@@ -74,6 +79,9 @@ export function checkPropValue(
             return;
         case 'handler':
             checkHandler(context, label, value);
+            break;
+        case 'callback':
+            checkCallback(context, label, value);
             break;
         case 'color':
             checkNoExternalUrl(context, value);
@@ -256,6 +264,31 @@ function checkHandler(
             `\`${label}\` must be a function without parameters declared in this file, e.g. onClick={() => setOpen(true)}. Handlers never receive the event.`,
         );
     }
+}
+
+/**
+ * An SDK callback (`onValueChange`, `onCheckedChange`, `onOpenChange`…): the
+ * SDK calls it with one value, so it takes at most one parameter. A
+ * `useState` setter is the common case and is a function React owns.
+ */
+function checkCallback(
+    context: ValidationContext,
+    label: string,
+    value: ts.Expression,
+): void {
+    const fn = context.resolveFunction(value);
+
+    if (fn ? fn.parameters.length <= 1 : context.isStateSetter(value)) {
+        return;
+    }
+
+    const prop = label.split(' ')[0];
+
+    context.report(
+        value,
+        'handler',
+        `\`${label}\` must be a function declared in this file that takes the new value: a useState or useWidgetState setter (${prop}={setValue}) or ${prop}={(value) => setValue(value)}. It receives a string or a boolean, never an event.`,
+    );
 }
 
 function checkBoolean(

@@ -71,8 +71,12 @@ function userWidgetFixtures(): array
         ],
         'kpis' => ['income' => 300000, 'expenses' => 210000],
         'labels' => [['name' => 'Viajes', 'total' => 900], ['name' => 'Regalos', 'total' => 300]],
+        'rent' => ['data' => ['buckets' => [
+            ['month' => '2026-09', 'sum' => 120000, 'currency' => 'EUR'],
+            ['month' => '2026-10', 'sum' => 120000, 'currency' => 'EUR'],
+        ]]],
     ];
-    $widths = ['1/2', '1/3', '1/3', '1/2', '1/1', '1/3', '1/3', '1/3', '1/2', '1/2', '1/2', '1/2'];
+    $widths = ['1/2', '1/3', '1/3', '1/2', '1/1', '1/3', '1/3', '1/3', '1/2', '1/2', '1/2', '1/2', '1/3'];
 
     return $widgets = $sources->values()->map(function (string $source, int $index) use ($compiler, $sources, $data, $widths): array {
         $compilation = $compiler->compile($source);
@@ -140,7 +144,7 @@ it('draws every compiled widget in light and dark mode, and isolates the one tha
 
     $layout = userWidgetsLayout($page);
 
-    expect($layout['ready'])->toHaveCount(12)
+    expect($layout['ready'])->toHaveCount(13)
         ->and($layout['failed'])->toBe(['99-crashes'])
         ->and($layout['collapsed'])->toBe([])
         ->and($layout['overflow'])->toBeLessThanOrEqual(0)
@@ -165,7 +169,7 @@ it('fits a phone: every widget full width', function () {
         [...document.querySelectorAll('.wm-widget')].map((widget) => Math.round(widget.getBoundingClientRect().width))
     JS);
 
-    expect($layout['ready'])->toHaveCount(12)
+    expect($layout['ready'])->toHaveCount(13)
         ->and($layout['overflow'])->toBeLessThanOrEqual(0)
         ->and(array_unique($widths))->toHaveCount(1);
 });

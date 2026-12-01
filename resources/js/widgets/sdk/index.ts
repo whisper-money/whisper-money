@@ -12,8 +12,29 @@ export { Amount } from './amount';
 export { BankLogo } from './bank-logo';
 export { ChartTooltip } from './chart-tooltip';
 export { useWidgetData, useWidgetEnv } from './context';
+export { Dialog } from './dialog';
+export {
+    Input,
+    Label,
+    Select,
+    SelectItem,
+    Switch,
+    Tabs,
+    TabsContent,
+} from './fields';
 export { formatMoney } from './format-money';
 export { get } from './get';
+export {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from './menus';
 export {
     Badge,
     Button,
