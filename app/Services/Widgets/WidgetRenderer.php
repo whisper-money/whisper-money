@@ -77,8 +77,8 @@ class WidgetRenderer
 
     /**
      * Past this the markup is cut, and the answer says so. It is shared by
-     * the devices drawn, each getting an equal part, split again between the
-     * cell and its dialogs when they are drawn open.
+     * the devices drawn, each getting an equal part; with open_dialogs, a
+     * device's dialogs get as much again, so the cell is never cut shorter.
      */
     private const int MAX_HTML_LENGTH = 30_000;
 
@@ -117,7 +117,7 @@ class WidgetRenderer
         $page = $this->preview->document()
             ?? throw $this->unavailable('the widget preview is not built (public/build/widget-preview); run `bun run build`');
 
-        $outputs = $this->withBrowserSlot($user, fn (): array => $this->draw($page, $payload, $theme, $jobs));
+        $outputs = $this->withBrowserSlot($user, fn (): array => $this->draw($page, $payload, $theme, $jobs, $openDialogs));
 
         $renders = [];
 
@@ -137,7 +137,7 @@ class WidgetRenderer
     private function presentRender(array $output, array $size, array $cell): array
     {
         $render = [
-            'status' => $output['timed_out'] ? 'timeout' : (string) $output['status'],
+            'status' => $this->statusOf($output),
             'size' => [
                 ...$size,
                 'width_px' => $cell['width'],
@@ -163,6 +163,14 @@ class WidgetRenderer
     }
 
     /**
+     * @param  array<string, mixed>  $output
+     */
+    private function statusOf(array $output): string
+    {
+        return $output['timed_out'] ? 'timeout' : (string) $output['status'];
+    }
+
+    /**
      * What the page drawn with every Dialog open answered.
      *
      * @param  array<string, mixed>  $output
@@ -171,7 +179,7 @@ class WidgetRenderer
     private function presentDialogs(array $output): array
     {
         return [
-            'status' => $output['timed_out'] ? 'timeout' : (string) $output['status'],
+            'status' => $this->statusOf($output),
             'drawn' => array_map(fn (array $dialog): array => [
                 'title' => $dialog['title'],
                 'size' => $dialog['size'],
@@ -297,7 +305,7 @@ class WidgetRenderer
      * @param  list<array{device: string, cell: array<string, ?int>, viewport: array{width: int, height: int}, dialogs?: array<string, mixed>}>  $jobs
      * @return list<array<string, mixed>> what the browser answered for each job, in order
      */
-    private function draw(string $page, array $payload, string $theme, array $jobs): array
+    private function draw(string $page, array $payload, string $theme, array $jobs, bool $openDialogs): array
     {
         $timeoutSeconds = config()->integer('widgets.renderer.timeout');
         $jobFile = tempnam(sys_get_temp_dir(), 'wm-widget-')
@@ -311,7 +319,7 @@ class WidgetRenderer
                 'payload' => $payload,
                 'theme' => $theme,
                 'renders' => $jobs,
-                'max_html_length' => intdiv(self::MAX_HTML_LENGTH, count($jobs) * (isset($jobs[0]['dialogs']) ? 2 : 1)),
+                'max_html_length' => intdiv(self::MAX_HTML_LENGTH, count($jobs)),
                 // The browser answers with what it has before PHP gives up on it.
                 'timeout_ms' => $timeoutSeconds * 1000,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
@@ -333,14 +341,14 @@ class WidgetRenderer
         }
 
         // Stacks name the page by its scratch path, which means nothing to the agent.
-        return $this->parse(str_replace("file://{$html}", 'widget-preview', $result->output()), $jobs);
+        return $this->parse(str_replace("file://{$html}", 'widget-preview', $result->output()), $jobs, $openDialogs);
     }
 
     /**
-     * @param  list<array{device: string, dialogs?: array<string, mixed>}>  $jobs
+     * @param  list<array{device: string}>  $jobs
      * @return list<array<string, mixed>>
      */
-    private function parse(string $output, array $jobs): array
+    private function parse(string $output, array $jobs, bool $openDialogs): array
     {
         try {
             $parsed = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
@@ -354,8 +362,8 @@ class WidgetRenderer
             throw $this->unavailable('unexpected output shape');
         }
 
-        foreach (array_values($renders) as $index => $render) {
-            if (! is_array($render) || ! $this->wellFormed($render) || ! $this->dialogsWellFormed($render, isset($jobs[$index]['dialogs']))) {
+        foreach ($renders as $render) {
+            if (! is_array($render) || ! $this->wellFormed($render) || ! $this->dialogsWellFormed($render, $openDialogs)) {
                 throw $this->unavailable('unexpected output shape');
             }
         }

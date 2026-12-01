@@ -148,7 +148,7 @@ function readOpenDialogs(maxHtmlLength: number): DialogInspection[] {
             scrolls: scroller.scrollHeight - scroller.clientHeight > 1,
             diagnostics: report.diagnostics.map((diagnostic) => ({
                 ...diagnostic,
-                message: diagnostic.message.replaceAll('cell', 'dialog'),
+                message: diagnostic.message.replace(/\bcell\b/g, 'dialog'),
             })),
             ...compactWidgetHtml(scope, budgets[index]),
         };

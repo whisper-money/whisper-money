@@ -100,12 +100,25 @@ const deadline = setTimeout(() => {
 }, job.timeout_ms + DEADLINE_MARGIN_MS);
 
 /**
- * Opens the page at `viewport` with `request` on window, waits for the cell to
- * leave `loading` and the page to rest, and puts what `inspect` reads in
- * `result`. `untilIdle` also waits for transitions and pending work the page
- * reports (a dialog sliding in).
+ * What a page is opened to read: the cell as it first renders, or every
+ * Dialog forced open, which also waits for finite animations to end (a
+ * drawer sliding up moves what is measured).
  */
-async function capture({ viewport, request, inspect, untilIdle }, result) {
+const CELL = {
+    inspect: (maxLength) => window.__whisperMoneyInspect(maxLength),
+    waitForAnimations: false,
+};
+const DIALOGS = {
+    inspect: (maxLength) => window.__whisperMoneyInspectDialogs(maxLength),
+    waitForAnimations: true,
+};
+
+/**
+ * Opens the page at `viewport` with `request` on window, waits for the cell to
+ * leave `loading` and the page to rest, and puts what `mode` reads in
+ * `result`.
+ */
+async function capture({ viewport, request, mode }, result) {
     const logged = logger(result);
     const context = await browser.newContext({
         viewport,
@@ -192,12 +205,12 @@ async function capture({ viewport, request, inspect, untilIdle }, result) {
                         characterData: true,
                     });
                 }),
-            [QUIET_MS, MAX_SETTLE_MS, untilIdle],
+            [QUIET_MS, MAX_SETTLE_MS, mode.waitForAnimations],
         );
 
         const inspection = await page.evaluate(
-            ([name, maxLength]) => window[name](maxLength),
-            [inspect, job.max_html_length],
+            mode.inspect,
+            job.max_html_length,
         );
 
         Object.assign(result, inspection, { timed_out: false });
@@ -221,8 +234,7 @@ function draw(render, result) {
             {
                 viewport: render.viewport,
                 request,
-                inspect: '__whisperMoneyInspect',
-                untilIdle: false,
+                mode: CELL,
             },
             result,
         ),
@@ -234,8 +246,7 @@ function draw(render, result) {
                 {
                     viewport: render.dialogs.viewport,
                     request: { ...request, open_dialogs: true },
-                    inspect: '__whisperMoneyInspectDialogs',
-                    untilIdle: true,
+                    mode: DIALOGS,
                 },
                 result.dialogs,
             ),

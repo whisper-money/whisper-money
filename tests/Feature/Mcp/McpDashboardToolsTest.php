@@ -781,8 +781,8 @@ describe('render_widget', function () {
         ])
             ->and($job['renders'][1]['viewport'])->toBe(['width' => 390, 'height' => 844])
             ->and($job['renders'][1]['dialogs'])->toBe(['viewport' => ['width' => 390, 'height' => 844]])
-            // Two devices, each with its cell and its dialogs, share the markup budget.
-            ->and($job['max_html_length'])->toBe(7_500);
+            // The cell keeps its budget; the dialogs of a device get as much again.
+            ->and($job['max_html_length'])->toBe(15_000);
 
         expect($json['rendered'])->toBeTrue()
             ->and($json['renders']['desktop']['html'])->toBe('<div class="wm-widget"><p>Cuentas: 1</p></div>')
@@ -791,6 +791,7 @@ describe('render_widget', function () {
                 'drawn' => [[
                     'title' => 'Alquiler',
                     'size' => 'lg',
+                    'drawn_as' => 'dialog',
                     'width_px' => 768,
                     'height_px' => 420,
                     'content_height_px' => 300,
