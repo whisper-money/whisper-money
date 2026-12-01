@@ -188,6 +188,26 @@ describe('<Dialog>', () => {
         expect(onRowClick).not.toHaveBeenCalled();
     });
 
+    it('never bubbles focus inside it to the widget element around it', () => {
+        const onRowFocus = vi.fn();
+        const onRowBlur = vi.fn();
+
+        renderInWidget(
+            <div onFocus={onRowFocus} onBlur={onRowBlur}>
+                <sdk.Dialog open title="Rent" onOpenChange={() => {}}>
+                    <sdk.Button>Inside</sdk.Button>
+                </sdk.Dialog>
+            </div>,
+        );
+        const inside = screen.getByRole('button', { name: 'Inside' });
+
+        fireEvent.focus(inside);
+        fireEvent.blur(inside);
+
+        expect(onRowFocus).not.toHaveBeenCalled();
+        expect(onRowBlur).not.toHaveBeenCalled();
+    });
+
     it('is a bottom drawer on a phone', () => {
         stubViewport({ phone: true });
         renderInWidget(

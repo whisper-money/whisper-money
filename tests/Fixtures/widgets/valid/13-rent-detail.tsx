@@ -99,8 +99,8 @@ export default function Rent() {
                 />
             ) : null}
             <p className="text-xs text-muted-foreground">
-                {isExpected ? 'Esperado' : 'No esperado'} · {committed} € el día{' '}
-                {day}
+                {isExpected ? 'Esperado' : 'No esperado'} · {committed} € el
+                día {day}
             </p>
             <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
                 Ver más
@@ -213,9 +213,7 @@ export default function Rent() {
                             variant="ghost"
                             size="sm"
                             onClick={() =>
-                                wm.open({
-                                    transactions: { search: 'Alquiler' },
-                                })
+                                wm.open({ transactions: { search: 'Alquiler' } })
                             }
                         >
                             Ver movimientos
