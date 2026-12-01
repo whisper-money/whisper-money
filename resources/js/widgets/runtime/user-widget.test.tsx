@@ -524,6 +524,33 @@ describe('useUserWidgetsGate', () => {
         },
     );
 
+    it('loads its lazy data through the host from a click', async () => {
+        vi.stubGlobal('matchMedia', () => ({
+            matches: false,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }));
+        const load = vi.fn(() => Promise.resolve({ months: 12 }));
+        const LOADS = `import{jsx as j}from"react/jsx-runtime";import{Button as B,useLazyWidgetData as l}from"@whisper-money/widget-sdk";export default function W(){const y=l("year");return j(B,{onClick:()=>y.load({from:"2025-12-01"}),children:y.status==="success"?"Months: "+y.data.months:y.status})}`;
+
+        inApp(
+            <UserWidget
+                js={LOADS}
+                data={{}}
+                lazyData={{ load }}
+                size={{ width: '1/2', height: 'm' }}
+            />,
+        );
+
+        (await screen.findByRole('button', { name: 'idle' })).click();
+
+        expect(
+            await screen.findByRole('button', { name: 'Months: 12' }),
+        ).toBeInTheDocument();
+        expect(load).toHaveBeenCalledWith('year', { from: '2025-12-01' });
+        vi.unstubAllGlobals();
+    });
+
     it.each([
         [true, 1],
         [false, 0],

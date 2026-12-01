@@ -307,7 +307,8 @@
                 "get",
                 "cn",
                 "wm",
-                "useWidgetState"
+                "useWidgetState",
+                "useLazyWidgetData"
             ],
             "components": {
                 "Amount": {

@@ -192,15 +192,64 @@ class WidgetDefinitionService
     }
 
     /**
-     * The data each of $widgets reads, resolved as $user through the gateway,
-     * by widget id. All their calls go in one resolution, so two widgets that
-     * read the same thing cost one call. $origin says who asked: the
-     * dashboard, or the agent's preview.
+     * The data each of $widgets reads with the dashboard, resolved as $user
+     * through the gateway, by widget id: every call but the lazy ones, which
+     * the widget loads itself ({@see self::loadLazy()}). All their calls go in
+     * one resolution, so two widgets that read the same thing cost one call.
+     * $origin says who asked: the dashboard, or the agent's preview.
      *
      * @param  iterable<WidgetDefinition>  $widgets
      * @return array<string, array<string, array{status: int, body: array<mixed>}>>
      */
     public function data(User $user, iterable $widgets, DashboardVariables $variables, WidgetOrigin $origin): array
+    {
+        return $this->resolveCalls($user, $widgets, $variables, $origin, lazy: false);
+    }
+
+    /**
+     * Every lazy call of $widget read with its manifest's own params, as the
+     * agent's preview hands them to useLazyWidgetData().
+     *
+     * @return array<string, array{status: int, body: array<mixed>}>
+     */
+    public function lazyData(User $user, WidgetDefinition $widget, DashboardVariables $variables, WidgetOrigin $origin): array
+    {
+        return $this->resolveCalls($user, [$widget], $variables, $origin, lazy: true)[$widget->id];
+    }
+
+    /**
+     * One lazy call of $widget, loaded from the dashboard by the widget
+     * (useLazyWidgetData()) with $params merged over the manifest's own. The
+     * endpoint stays the manifest's, and the merged params go through the
+     * checks a saved manifest goes through, then the endpoint's own rules.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array{status: int, body: array<mixed>}
+     *
+     * @throws ValidationException when $key names no lazy call, or the params do not fit its endpoint
+     */
+    public function loadLazy(User $user, WidgetDefinition $widget, string $key, array $params, DashboardVariables $variables): array
+    {
+        $call = $widget->manifest['data'][$key] ?? null;
+
+        if (! is_array($call) || ! $this->isLazy($call)) {
+            throw ValidationException::withMessages(['key' => "The widget's manifest declares no lazy data call named \"{$key}\"."]);
+        }
+
+        $call['params'] = [...$call['params'] ?? [], ...$params];
+        $this->manifests->validateCall($key, $call);
+
+        $answers = $this->gateway->resolve($user, [$key => $call], $variables);
+        $this->logGatewayUsage(WidgetOrigin::Web, 1, $answers);
+
+        return $answers[$key];
+    }
+
+    /**
+     * @param  iterable<WidgetDefinition>  $widgets
+     * @return array<string, array<string, array{status: int, body: array<mixed>}>>
+     */
+    private function resolveCalls(User $user, iterable $widgets, DashboardVariables $variables, WidgetOrigin $origin, bool $lazy): array
     {
         $calls = [];
         $result = [];
@@ -209,8 +258,14 @@ class WidgetDefinitionService
             $result[$widget->id] = [];
 
             foreach ($widget->manifest['data'] as $key => $call) {
-                $calls["{$widget->id}.{$key}"] = $call;
+                if ($this->isLazy($call) === $lazy) {
+                    $calls["{$widget->id}.{$key}"] = $call;
+                }
             }
+        }
+
+        if ($calls === []) {
+            return $result;
         }
 
         $answers = $this->gateway->resolve($user, $calls, $variables);
@@ -223,6 +278,14 @@ class WidgetDefinitionService
         $this->logGatewayUsage($origin, count($result), $answers);
 
         return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $call
+     */
+    private function isLazy(array $call): bool
+    {
+        return ($call['lazy'] ?? false) === true;
     }
 
     /**

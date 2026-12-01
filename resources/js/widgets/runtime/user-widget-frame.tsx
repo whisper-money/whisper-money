@@ -27,6 +27,7 @@ import {
 } from '../sdk/context';
 import { setDefaultMoneyLocale } from '../sdk/format-money';
 import { beginWidgetGesture, endWidgetGesture } from '../sdk/gesture';
+import { type LazyWidgetDataHost } from '../sdk/lazy-data';
 import { type WidgetStateHost } from '../sdk/state';
 import {
     scopedTransactionTable,
@@ -64,6 +65,7 @@ export default function UserWidgetFrame({
     js,
     data,
     state: widgetState = NO_STATE,
+    lazyData,
     size,
     frame,
     onError,
@@ -74,7 +76,7 @@ export default function UserWidgetFrame({
     className,
 }: UserWidgetProps) {
     const [state, setState] = useState<LoadState>({ status: 'loading' });
-    const sdk = useWidgetSdkValue(data, widgetState, size);
+    const sdk = useWidgetSdkValue(data, widgetState, lazyData, size);
     const transactionTable = useMemo(
         () => scopedTransactionTable(renderTransactionTable, data),
         [renderTransactionTable, data],
@@ -235,6 +237,7 @@ const NO_STATE: WidgetStateHost = { values: {} };
 function useWidgetSdkValue(
     data: Readonly<Record<string, unknown>>,
     state: WidgetStateHost,
+    lazyData: LazyWidgetDataHost | undefined,
     size: WidgetSize,
 ): WidgetSdkValue {
     const { auth, accounts, categories, labels } = usePage<
@@ -256,6 +259,7 @@ function useWidgetSdkValue(
         () => ({
             data,
             state,
+            lazyData,
             accounts: widgetAccounts,
             categories: categories ?? NONE,
             labels: labels ?? NONE,
@@ -272,6 +276,7 @@ function useWidgetSdkValue(
         [
             data,
             state,
+            lazyData,
             widgetAccounts,
             categories,
             labels,

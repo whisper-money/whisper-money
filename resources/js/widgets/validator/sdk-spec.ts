@@ -20,6 +20,9 @@ import type { ComponentProps } from './component-props';
  *   on an account (`{ newTransaction: { accountId? } }`, `{ import: { accountId? } }`).
  * - `useWidgetState(key)`: `[value, setValue]` for a state key the manifest
  *   declares, kept with the widget; `setValue` saves from a user action only.
+ * - `useLazyWidgetData(name)`: `{ status, data, error?, load(params?) }` for a
+ *   data call the manifest marks `lazy`; the host reads it through the
+ *   gateway when `load` is called, with `params` over the manifest's own.
  */
 export const SDK_VALUES: ReadonlySet<string> = new Set([
     'useWidgetData',
@@ -29,6 +32,7 @@ export const SDK_VALUES: ReadonlySet<string> = new Set([
     'cn',
     'wm',
     'useWidgetState',
+    'useLazyWidgetData',
 ]);
 
 /**

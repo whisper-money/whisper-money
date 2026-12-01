@@ -257,7 +257,12 @@ app is kept in their books.
   It is the user's data, not code: `get_widget` returns its current values,
   `set_widget_state` writes them (no new revision), and an `update_widget` that
   drops a key or changes its type drops what was stored in it, listed in
-  `state_dropped_keys`.
+  `state_dropped_keys`. A data call only a detail view needs (a "See more"
+  Dialog with a longer history) is marked `lazy: true`: the dashboard leaves
+  it out of `useWidgetData()` and the widget loads it with
+  `useLazyWidgetData(key).load(params?)`, optionally with other params its
+  endpoint takes (see `get_widget_sdk`); the previews answer it with the
+  manifest's own params.
 
 Write tools (create_account, update_account, create_transaction,
 update_transaction, delete_transaction, split_transaction,
