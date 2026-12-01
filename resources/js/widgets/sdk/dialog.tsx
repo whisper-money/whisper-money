@@ -13,10 +13,10 @@ import {
     DrawerTitle as AppDrawerTitle,
 } from '@/components/ui/drawer';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { type ReactNode } from 'react';
+import { type ComponentType, type ReactNode, useState } from 'react';
 import { useWidgetCallback } from './callbacks';
 import { oneOf } from './props';
-import { WidgetScope } from './widget-scope';
+import { PortalBoundary, WidgetScope } from './widget-scope';
 
 const DIALOG_SIZES = ['md', 'sm', 'lg'] as const;
 
@@ -56,53 +56,104 @@ export function Dialog({
 }) {
     const call = useWidgetCallback();
     const isMobile = useIsMobile();
-    const isOpen = open === true;
-    const changeOpen = (next: boolean) => call(onOpenChange, next);
+    const isOpen = useDismissible(open === true);
+    const changeOpen = (next: boolean) => {
+        isOpen.changed(next);
+        call(onOpenChange, next);
+    };
     const heading = typeof title === 'string' ? title : '';
     const subheading = typeof description === 'string' ? description : null;
     // An explicit undefined tells Radix the missing description is on purpose.
     const describedBy =
         subheading === null ? { 'aria-describedby': undefined } : {};
+    const body = <WidgetScope className={className}>{children}</WidgetScope>;
 
     if (isMobile) {
         return (
-            <AppDrawer open={isOpen} onOpenChange={changeOpen}>
-                <AppDrawerContent data-slot="widget-dialog" {...describedBy}>
-                    <AppDrawerHeader className="text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
-                        <AppDrawerTitle>{heading}</AppDrawerTitle>
-                        {subheading !== null && (
-                            <AppDrawerDescription>
-                                {subheading}
-                            </AppDrawerDescription>
-                        )}
-                    </AppDrawerHeader>
-                    <div className="overflow-y-auto px-4 pb-6">
-                        <WidgetScope className={className}>
-                            {children}
-                        </WidgetScope>
-                    </div>
-                </AppDrawerContent>
-            </AppDrawer>
+            <PortalBoundary>
+                <AppDrawer open={isOpen.shown} onOpenChange={changeOpen}>
+                    <AppDrawerContent
+                        data-slot="widget-dialog"
+                        {...describedBy}
+                    >
+                        <AppDrawerHeader className="text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
+                            <Heading
+                                Title={AppDrawerTitle}
+                                Description={AppDrawerDescription}
+                                heading={heading}
+                                subheading={subheading}
+                            />
+                        </AppDrawerHeader>
+                        <div className="overflow-y-auto px-4 pb-6">{body}</div>
+                    </AppDrawerContent>
+                </AppDrawer>
+            </PortalBoundary>
         );
     }
 
     return (
-        <AppDialog open={isOpen} onOpenChange={changeOpen}>
-            <AppDialogContent
-                data-slot="widget-dialog"
-                className={DIALOG_WIDTH[oneOf(size, DIALOG_SIZES)]}
-                {...describedBy}
-            >
-                <AppDialogHeader>
-                    <AppDialogTitle>{heading}</AppDialogTitle>
-                    {subheading !== null && (
-                        <AppDialogDescription>
-                            {subheading}
-                        </AppDialogDescription>
-                    )}
-                </AppDialogHeader>
-                <WidgetScope className={className}>{children}</WidgetScope>
-            </AppDialogContent>
-        </AppDialog>
+        <PortalBoundary>
+            <AppDialog open={isOpen.shown} onOpenChange={changeOpen}>
+                <AppDialogContent
+                    data-slot="widget-dialog"
+                    className={DIALOG_WIDTH[oneOf(size, DIALOG_SIZES)]}
+                    {...describedBy}
+                >
+                    <AppDialogHeader>
+                        <Heading
+                            Title={AppDialogTitle}
+                            Description={AppDialogDescription}
+                            heading={heading}
+                            subheading={subheading}
+                        />
+                    </AppDialogHeader>
+                    {body}
+                </AppDialogContent>
+            </AppDialog>
+        </PortalBoundary>
     );
+}
+
+type TextPart = ComponentType<{ children?: ReactNode }>;
+
+function Heading({
+    Title,
+    Description,
+    heading,
+    subheading,
+}: {
+    Title: TextPart;
+    Description: TextPart;
+    heading: string;
+    subheading: string | null;
+}) {
+    return (
+        <>
+            <Title>{heading}</Title>
+            {subheading !== null && <Description>{subheading}</Description>}
+        </>
+    );
+}
+
+/**
+ * `open` as the widget says, except that the user can always close it: a
+ * widget that forgot `onOpenChange` must not trap the page under a modal. It
+ * stays closed until the widget opens it again.
+ */
+function useDismissible(open: boolean): {
+    shown: boolean;
+    changed: (next: boolean) => void;
+} {
+    const [dismissed, setDismissed] = useState(false);
+    const [lastOpen, setLastOpen] = useState(open);
+
+    if (lastOpen !== open) {
+        setLastOpen(open);
+        setDismissed(false);
+    }
+
+    return {
+        shown: open && !dismissed,
+        changed: (next) => setDismissed(!next),
+    };
 }

@@ -75,6 +75,9 @@ export default function Rent() {
                                     ? 'Marcar como no esperado'
                                     : 'Marcar como esperado'}
                             </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setOpen(true)}>
+                                Ver detalle
+                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                                 onSelect={() =>

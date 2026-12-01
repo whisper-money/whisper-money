@@ -155,6 +155,34 @@ describe('<Dialog>', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
+    it('lets the user close it even when the widget forgot onOpenChange', () => {
+        renderInWidget(
+            <sdk.Dialog open title="Stuck">
+                Body
+            </sdk.Dialog>,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('never bubbles a click inside it to the widget element around it', () => {
+        const onRowClick = vi.fn();
+
+        renderInWidget(
+            <div onClick={onRowClick}>
+                <sdk.Dialog open title="Rent" onOpenChange={() => {}}>
+                    <sdk.Button>Inside</sdk.Button>
+                </sdk.Dialog>
+            </div>,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Inside' }));
+
+        expect(onRowClick).not.toHaveBeenCalled();
+    });
+
     it('is a bottom drawer on a phone', () => {
         stubViewport({ phone: true });
         renderInWidget(
@@ -204,6 +232,20 @@ describe('<Input>', () => {
         fireEvent.blur(input);
 
         expect(onCommit).toHaveBeenCalledTimes(1);
+    });
+
+    it('commits a pending edit when it unmounts while focused', () => {
+        const onCommit = vi.fn();
+        const { unmount } = renderInWidget(
+            <sdk.Input aria-label="Rent" onCommit={onCommit} />,
+        );
+        const input = screen.getByRole('textbox', { name: 'Rent' });
+
+        fireEvent.focus(input);
+        fireEvent.change(input, { target: { value: '900' } });
+        unmount();
+
+        expect(onCommit.mock.calls).toEqual([['900']]);
     });
 
     it('follows the value the widget controls', () => {
@@ -298,18 +340,24 @@ describe('<DropdownMenu>', () => {
     it('portals its items into a .wm-widget scope and calls onSelect with nothing', async () => {
         const onSelect = vi.fn();
 
+        const onRowClick = vi.fn();
+
         renderInWidget(
-            <sdk.DropdownMenu>
-                <sdk.DropdownMenuTrigger aria-label="More options">
-                    ...
-                </sdk.DropdownMenuTrigger>
-                <sdk.DropdownMenuContent>
-                    <sdk.DropdownMenuLabel>This month</sdk.DropdownMenuLabel>
-                    <sdk.DropdownMenuItem onSelect={onSelect}>
-                        Mark as not expected
-                    </sdk.DropdownMenuItem>
-                </sdk.DropdownMenuContent>
-            </sdk.DropdownMenu>,
+            <div onClick={onRowClick}>
+                <sdk.DropdownMenu>
+                    <sdk.DropdownMenuTrigger aria-label="More options">
+                        ...
+                    </sdk.DropdownMenuTrigger>
+                    <sdk.DropdownMenuContent>
+                        <sdk.DropdownMenuLabel>
+                            This month
+                        </sdk.DropdownMenuLabel>
+                        <sdk.DropdownMenuItem onSelect={onSelect}>
+                            Mark as not expected
+                        </sdk.DropdownMenuItem>
+                    </sdk.DropdownMenuContent>
+                </sdk.DropdownMenu>
+            </div>,
         );
 
         fireEvent.keyDown(
@@ -328,6 +376,8 @@ describe('<DropdownMenu>', () => {
 
         expect(onSelect).toHaveBeenCalledTimes(1);
         expect(onSelect).toHaveBeenCalledWith();
+        // The row the menu sits in never hears about the item.
+        expect(onRowClick).not.toHaveBeenCalled();
         await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     });
 });

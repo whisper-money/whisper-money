@@ -16,14 +16,15 @@ import { cn } from '@/lib/utils';
 import {
     createContext,
     useContext,
+    useEffect,
     useId,
     useRef,
     useState,
     type ReactNode,
 } from 'react';
 import { useWidgetCallback } from './callbacks';
-import { classNameOf, oneOf } from './props';
-import { WidgetScope } from './widget-scope';
+import { ariaLabelOf, classNameOf, oneOf, textOf } from './props';
+import { PortalBoundary, WidgetScope } from './widget-scope';
 
 /**
  * Form controls for widgets. Every callback receives the new value (a string
@@ -31,20 +32,6 @@ import { WidgetScope } from './widget-scope';
  * controlled when the widget passes its value (`value`, `checked`) and keeps
  * its own state otherwise, starting from `defaultValue`/`defaultChecked`.
  */
-
-function textOf(value: unknown): string | undefined {
-    if (typeof value === 'string') {
-        return value;
-    }
-
-    return typeof value === 'number' && Number.isFinite(value)
-        ? String(value)
-        : undefined;
-}
-
-function ariaLabelOf(value: unknown): string | undefined {
-    return typeof value === 'string' ? value : undefined;
-}
 
 /**
  * A value the widget controls when it passes one, or the control's own state
@@ -107,6 +94,12 @@ export function Input({
         }
     };
 
+    // A field that unmounts with an edit pending (Escape closing its dialog)
+    // gets no blur: commit it on the way out.
+    const commitOnUnmount = useRef(commit);
+    commitOnUnmount.current = commit;
+    useEffect(() => () => commitOnUnmount.current(), []);
+
     return (
         <AppInput
             type={inputType}
@@ -130,7 +123,8 @@ export function Input({
             }}
             onBlur={commit}
             onKeyDown={(event) => {
-                if (event.key === 'Enter') {
+                // Enter that confirms an IME composition is not the user's commit.
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                     commit();
                 }
             }}
@@ -227,9 +221,11 @@ export function Select({
             >
                 <AppSelectValue placeholder={textOf(placeholder)} />
             </AppSelectTrigger>
-            <AppSelectContent data-slot="widget-select">
-                <WidgetScope as="contents">{children}</WidgetScope>
-            </AppSelectContent>
+            <PortalBoundary>
+                <AppSelectContent data-slot="widget-select">
+                    <WidgetScope as="contents">{children}</WidgetScope>
+                </AppSelectContent>
+            </PortalBoundary>
         </AppSelect>
     );
 }

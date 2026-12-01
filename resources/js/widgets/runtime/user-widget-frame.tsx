@@ -194,19 +194,16 @@ export default function UserWidgetFrame({
 }
 
 /**
- * Enter or Space outside a text field: a menu item picks itself on them with
- * `element.click()`, which the browser does not mark as trusted, so the click
- * alone would not open a gesture. A native button's own keyboard click is
- * trusted and needs none of this.
+ * Enter or Space on a menu item: it picks itself with `element.click()`,
+ * which the browser does not mark as trusted, so that click alone would not
+ * open a gesture. A native button's own keyboard click is trusted and needs
+ * none of this.
  */
 function isKeyThatClicks(event: KeyboardEvent<HTMLElement>): boolean {
-    const target = event.target as HTMLElement;
-
     return (
         (event.key === 'Enter' || event.key === ' ') &&
-        !target.isContentEditable &&
-        target.tagName !== 'INPUT' &&
-        target.tagName !== 'TEXTAREA'
+        event.target instanceof Element &&
+        event.target.closest('[role^="menuitem"]') !== null
     );
 }
 

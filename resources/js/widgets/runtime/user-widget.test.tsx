@@ -96,7 +96,8 @@ describe('<UserWidget>', () => {
             'ready',
         );
         expect(container.textContent).toContain('1.234,56');
-        expect(onSettled).toHaveBeenCalledTimes(1);
+        // Settled reports from a passive effect, which can flush after the text shows.
+        await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
     }, 20_000);
 
     it('keeps a widget that throws inside its own cell and reports it', async () => {

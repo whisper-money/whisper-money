@@ -16,7 +16,7 @@ import { type ComponentType, type ReactNode } from 'react';
 import { useWidgetCallback } from './callbacks';
 import { BUTTON_SIZES, BUTTON_VARIANTS } from './primitives';
 import { classNameOf, oneOf } from './props';
-import { WidgetScope } from './widget-scope';
+import { PortalBoundary, WidgetScope } from './widget-scope';
 
 /**
  * Menus and popovers for widgets. The trigger is a button the SDK draws (the
@@ -141,14 +141,16 @@ export function PopoverContent({
     const width = POPOVER_WIDTHS[oneOf(size, POPOVER_SIZES)];
 
     return (
-        <AppPopoverContent
-            data-slot="widget-popover"
-            align={oneOf(align, ALIGNS)}
-            side={oneOf(side, SIDES)}
-            className={`max-w-[calc(100vw-1rem)] ${width}`}
-        >
-            <WidgetScope className={className}>{children}</WidgetScope>
-        </AppPopoverContent>
+        <PortalBoundary>
+            <AppPopoverContent
+                data-slot="widget-popover"
+                align={oneOf(align, ALIGNS)}
+                side={oneOf(side, SIDES)}
+                className={`max-w-[calc(100vw-1rem)] ${width}`}
+            >
+                <WidgetScope className={className}>{children}</WidgetScope>
+            </AppPopoverContent>
+        </PortalBoundary>
     );
 }
 
@@ -168,13 +170,15 @@ export function DropdownMenuContent({
     children?: ReactNode;
 }) {
     return (
-        <AppDropdownMenuContent
-            data-slot="widget-dropdown-menu"
-            align={oneOf(align, MENU_ALIGNS)}
-            side={oneOf(side, SIDES)}
-        >
-            <WidgetScope as="contents">{children}</WidgetScope>
-        </AppDropdownMenuContent>
+        <PortalBoundary>
+            <AppDropdownMenuContent
+                data-slot="widget-dropdown-menu"
+                align={oneOf(align, MENU_ALIGNS)}
+                side={oneOf(side, SIDES)}
+            >
+                <WidgetScope as="contents">{children}</WidgetScope>
+            </AppDropdownMenuContent>
+        </PortalBoundary>
     );
 }
 
