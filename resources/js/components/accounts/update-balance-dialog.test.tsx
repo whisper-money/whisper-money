@@ -1,5 +1,5 @@
 import type { Account } from '@/types/account';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import {
     afterAll,
     afterEach,
@@ -94,4 +94,48 @@ describe('UpdateBalanceDialog', () => {
         expect(currencySymbolOf('#invested-amount')).toBe('£');
         expect(currencySymbolOf('#balance-amount')).toBe('£');
     });
+
+    // A property records what it is worth, not a balance: the dialog opened
+    // from "Update market value" used to be titled "Update balance".
+    it.each([
+        {
+            type: 'real_estate',
+            title: 'Update market value',
+            description:
+                'Set the market value of this property on a specific date.',
+            label: 'Market Value',
+        },
+        {
+            type: 'loan',
+            title: 'Update owed amount',
+            description:
+                'Set the owed amount for this account on a specific date.',
+            label: 'Owed Amount',
+        },
+        {
+            type: 'savings',
+            title: 'Update balance',
+            description: 'Set the balance for this account on a specific date.',
+            label: 'Balance',
+        },
+    ] as const)(
+        'names what a $type account records',
+        async ({ type, title, description, label }) => {
+            render(
+                <UpdateBalanceDialog
+                    account={{ ...account, type }}
+                    open={true}
+                    onOpenChange={() => {}}
+                />,
+            );
+
+            expect(
+                screen.getByRole('heading', { name: title }),
+            ).toBeInTheDocument();
+            expect(screen.getByText(description)).toBeInTheDocument();
+            await waitFor(() => {
+                expect(screen.getByLabelText(label)).toBeInTheDocument();
+            });
+        },
+    );
 });

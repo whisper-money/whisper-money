@@ -332,6 +332,40 @@ export function isRealEstateAccount(account: Pick<Account, 'type'>): boolean {
     return account.type === 'real_estate';
 }
 
+/** The balance actions of an account, named after what it tracks. */
+export interface BalanceActionLabels {
+    update: string;
+    seeHistory: string;
+    importHistory: string;
+}
+
+/**
+ * "Update owed amount" for a loan, "Update market value" for a property,
+ * "Update balance" for anything else, and the same for seeing and importing
+ * the history.
+ */
+export function balanceActionLabels(type: AccountType): BalanceActionLabels {
+    if (type === 'loan') {
+        return {
+            update: __('Update owed amount'),
+            seeHistory: __('See owed amounts'),
+            importHistory: __('Import owed amounts'),
+        };
+    }
+    if (type === 'real_estate') {
+        return {
+            update: __('Update market value'),
+            seeHistory: __('See market values'),
+            importHistory: __('Import market values'),
+        };
+    }
+    return {
+        update: __('Update balance'),
+        seeHistory: __('See balances'),
+        importHistory: __('Import balances'),
+    };
+}
+
 /**
  * Returns the appropriate term for "balance" based on account type.
  * Loan accounts use "owed amount", real estate uses "market value".

@@ -9,6 +9,7 @@ import {
     type ChartComputedData,
 } from '@/components/accounts/account-balance-chart';
 import { ArchiveAccountDialog } from '@/components/accounts/archive-account-dialog';
+import { BalanceHeaderActions } from '@/components/accounts/balance-header-actions';
 import { BalancesModal } from '@/components/accounts/balances-modal';
 import { CreditCardStatementCard } from '@/components/accounts/credit-card-statement-card';
 import { CreditCardUsageChart } from '@/components/accounts/credit-card-usage-chart';
@@ -18,7 +19,6 @@ import {
     type LoanAccountOption,
 } from '@/components/accounts/edit-account-dialog';
 import { ImportBalancesDrawer } from '@/components/accounts/import-balances-drawer';
-import { RealEstateHeaderActions } from '@/components/accounts/real-estate-header-actions';
 import { UpdateBalanceDialog } from '@/components/accounts/update-balance-dialog';
 import { BankLogo } from '@/components/bank-logo';
 import { AmountTrendIndicator } from '@/components/dashboard/amount-trend-indicator';
@@ -32,7 +32,6 @@ import { TransactionListSkeleton } from '@/components/transactions/transaction-l
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ButtonGroup } from '@/components/ui/button-group';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     DropdownMenuItem,
@@ -50,6 +49,7 @@ import { chartRoleColors } from '@/lib/chart-colors';
 import { BreadcrumbItem } from '@/types';
 import {
     Account,
+    balanceActionLabels,
     Bank,
     formatAccountType,
     formatAreaUnit,
@@ -228,17 +228,25 @@ export default function AccountShow({
         },
     ];
 
-    const updateBalanceLabel = isLoan
-        ? __('Update owed amount')
-        : __('Update balance');
+    const mortgageUpdate = hasLinkedLoan
+        ? {
+              currentValues: chartComputedData && {
+                  // No history yet reads as 0: say nothing rather than "Now: 0".
+                  marketValue:
+                      chartComputedData.chartData.length > 0
+                          ? chartComputedData.currentBalance
+                          : null,
+                  mortgageOwed: chartComputedData.currentMortgageBalance,
+                  currencyCode: chartComputedData.currencyCode,
+              },
+              onUpdateOwedAmount: () => setUpdateLoanBalanceOpen(true),
+          }
+        : null;
 
-    const importBalancesLabel = isLoan
-        ? __('Import owed amounts')
-        : __('Import balances');
-
-    const seeBalancesLabel = isLoan
-        ? __('See owed amounts')
-        : __('See balances');
+    // Two balance buttons side by side don't fit a phone's row next to "More
+    // options" in any language: one update button stays, the rest goes into
+    // the menu. A credit card has no balance actions, only the menu.
+    const hasBalanceActions = !isCreditCard;
 
     return (
         <AppSidebarLayout
@@ -273,80 +281,30 @@ export default function AccountShow({
                         </div>
                     }
                     actionsClassName={
-                        isRealEstate ? 'w-full sm:w-auto' : undefined
+                        hasBalanceActions ? 'w-full sm:w-auto' : undefined
                     }
                     actions={
-                        isRealEstate ? (
-                            <RealEstateHeaderActions
-                                hasLinkedLoan={hasLinkedLoan}
-                                currentValues={
-                                    chartComputedData && {
-                                        // No history yet reads as 0: say nothing rather than "Now: 0".
-                                        marketValue:
-                                            chartComputedData.chartData.length >
-                                            0
-                                                ? chartComputedData.currentBalance
-                                                : null,
-                                        mortgageOwed:
-                                            chartComputedData.currentMortgageBalance,
-                                        currencyCode:
-                                            chartComputedData.currencyCode,
-                                    }
-                                }
-                                onUpdateMarketValue={() =>
-                                    setUpdateBalanceOpen(true)
-                                }
-                                onUpdateOwedAmount={() =>
-                                    setUpdateLoanBalanceOpen(true)
-                                }
-                                onSeeMarketValues={() => setBalancesOpen(true)}
-                                onImportMarketValues={() =>
+                        hasBalanceActions ? (
+                            <BalanceHeaderActions
+                                labels={balanceActionLabels(account.type)}
+                                mortgage={mortgageUpdate}
+                                onUpdate={() => setUpdateBalanceOpen(true)}
+                                onSeeHistory={() => setBalancesOpen(true)}
+                                onImportHistory={() =>
                                     setImportBalancesOpen(true)
                                 }
                                 onEdit={() => openEdit()}
                                 archiveMenuItem={archiveMenuItem}
                             />
                         ) : (
-                            <ButtonGroup>
-                                {!isCreditCard && (
-                                    <>
-                                        <Button
-                                            variant="outline"
-                                            onClick={() =>
-                                                setUpdateBalanceOpen(true)
-                                            }
-                                        >
-                                            {updateBalanceLabel}
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            onClick={() =>
-                                                setImportBalancesOpen(true)
-                                            }
-                                        >
-                                            {importBalancesLabel}
-                                        </Button>
-                                    </>
-                                )}
-                                <MoreOptionsMenu>
-                                    {!isCreditCard && (
-                                        <DropdownMenuItem
-                                            onClick={() =>
-                                                setBalancesOpen(true)
-                                            }
-                                        >
-                                            {seeBalancesLabel}
-                                        </DropdownMenuItem>
-                                    )}
-                                    <DropdownMenuItem
-                                        onClick={() => openEdit()}
-                                    >
-                                        {__('Edit account')}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    {archiveMenuItem}
-                                </MoreOptionsMenu>
-                            </ButtonGroup>
+                            <MoreOptionsMenu>
+                                <DropdownMenuItem onClick={() => openEdit()}>
+                                    <Pencil className="size-4" />
+                                    {__('Edit…')}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                {archiveMenuItem}
+                            </MoreOptionsMenu>
                         )
                     }
                 />

@@ -8,6 +8,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useFormatAmount } from '@/hooks/use-format-amount';
+import { type BalanceActionLabels } from '@/types/account';
 import { __ } from '@/utils/i18n';
 import { ChevronDown, Pencil } from 'lucide-react';
 import { type ReactNode } from 'react';
@@ -19,60 +20,67 @@ export interface RealEstateCurrentValues {
     currencyCode: string;
 }
 
-interface RealEstateHeaderActionsProps {
-    hasLinkedLoan: boolean;
+/**
+ * A mortgaged property updates one of two figures: the header asks which,
+ * each with what it reads now.
+ */
+export interface MortgageUpdate {
     currentValues: RealEstateCurrentValues | null;
-    onUpdateMarketValue: () => void;
     onUpdateOwedAmount: () => void;
-    onSeeMarketValues: () => void;
-    onImportMarketValues: () => void;
+}
+
+interface BalanceHeaderActionsProps {
+    labels: BalanceActionLabels;
+    mortgage?: MortgageUpdate | null;
+    onUpdate: () => void;
+    onSeeHistory: () => void;
+    onImportHistory: () => void;
     onEdit: () => void;
     archiveMenuItem: ReactNode;
 }
 
 /**
- * A property's header actions: one button that always fits a phone's row next
- * to "More options". With a mortgage it asks which of the two figures to
- * update, each with what it reads now; without one it updates the market
- * value directly.
+ * An account's header actions: one update button that always fits a phone's
+ * row next to "More options", which holds seeing and importing the history.
+ * A mortgaged property's button asks which figure to update (see
+ * `MortgageUpdate`); any other account's updates its balance directly.
  *
  * The button fills the phone's row through `flex-1`, so the page gives the
  * header's actions a full-width row there (`PageHeader`'s
  * `actionsClassName="w-full sm:w-auto"`).
  */
-export function RealEstateHeaderActions({
-    hasLinkedLoan,
-    currentValues,
-    onUpdateMarketValue,
-    onUpdateOwedAmount,
-    onSeeMarketValues,
-    onImportMarketValues,
+export function BalanceHeaderActions({
+    labels,
+    mortgage,
+    onUpdate,
+    onSeeHistory,
+    onImportHistory,
     onEdit,
     archiveMenuItem,
-}: RealEstateHeaderActionsProps) {
+}: BalanceHeaderActionsProps) {
     return (
         <>
-            {hasLinkedLoan ? (
+            {mortgage ? (
                 <UpdateMenu
-                    currentValues={currentValues}
-                    onUpdateMarketValue={onUpdateMarketValue}
-                    onUpdateOwedAmount={onUpdateOwedAmount}
+                    currentValues={mortgage.currentValues}
+                    onUpdateMarketValue={onUpdate}
+                    onUpdateOwedAmount={mortgage.onUpdateOwedAmount}
                 />
             ) : (
                 <Button
                     variant="outline"
                     className="flex-1 sm:flex-none"
-                    onClick={onUpdateMarketValue}
+                    onClick={onUpdate}
                 >
-                    {__('Update market value')}
+                    {labels.update}
                 </Button>
             )}
             <MoreOptionsMenu>
-                <DropdownMenuItem onClick={onSeeMarketValues}>
-                    {__('See market values')}
+                <DropdownMenuItem onClick={onSeeHistory}>
+                    {labels.seeHistory}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={onImportMarketValues}>
-                    {__('Import market values')}
+                <DropdownMenuItem onClick={onImportHistory}>
+                    {labels.importHistory}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={onEdit}>
@@ -90,10 +98,7 @@ function UpdateMenu({
     currentValues,
     onUpdateMarketValue,
     onUpdateOwedAmount,
-}: Pick<
-    RealEstateHeaderActionsProps,
-    'currentValues' | 'onUpdateMarketValue' | 'onUpdateOwedAmount'
->) {
+}: MortgageUpdate & { onUpdateMarketValue: () => void }) {
     const { formatAmount } = useFormatAmount();
 
     const nowLine = (amount: number | null | undefined) =>
