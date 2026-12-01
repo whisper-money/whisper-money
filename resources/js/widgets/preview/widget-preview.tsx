@@ -40,6 +40,8 @@ export interface WidgetPreviewPayload {
     /** Each call's body, by the key the manifest gave it; null when too large. */
     data: Record<string, unknown> | null;
     data_too_large: boolean;
+    /** The values of the state its manifest declares; the preview never writes them. */
+    state?: Record<string, unknown>;
     failures: { key: string; status: number; message: string }[];
     currency: string;
     locale: string;
@@ -318,6 +320,7 @@ export function WidgetPreviewCell({
                 <WidgetSdkProvider
                     value={{
                         data: payload.data,
+                        state: { values: payload.state ?? {} },
                         accounts: payload.accounts,
                         categories: payload.categories ?? [],
                         labels: payload.labels ?? [],

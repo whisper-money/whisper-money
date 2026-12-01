@@ -57,20 +57,29 @@ trait PresentsWidgets
 
     /**
      * Save a widget through $save and answer with it and its preview, or with
-     * every reason it was not saved.
+     * every reason it was not saved. Saving $previous again, the state keys
+     * its new manifest no longer accepts are dropped: the answer names them.
      *
      * @param  Closure(): WidgetDefinition  $save
      */
-    protected function savedWidget(User $user, Closure $save): Response|ResponseFactory
+    protected function savedWidget(User $user, Closure $save, ?WidgetDefinition $previous = null): Response|ResponseFactory
     {
+        $keysBefore = array_keys($previous->state ?? []);
+
         try {
             $widget = $save();
         } catch (InvalidWidget $exception) {
             return $this->invalidWidget($exception);
         }
 
+        $dropped = array_values(array_diff($keysBefore, array_keys($widget->state ?? [])));
+
         return $this->widgetResponse($user, $widget, [
             'saved' => true,
+            ...($dropped === [] ? [] : [
+                'state_dropped_keys' => $dropped,
+                'state_note' => 'The new manifest no longer declares these state keys, or declares them with a type their stored value does not fit: what the user had written in them is gone.',
+            ]),
             'next' => $widget->placements()->exists()
                 ? 'The dashboards it is on now draw this revision, on desktops and phones. '.self::ReviewRenders
                 : self::ReviewRenders.' Only then place it on a dashboard with place_widget (list_dashboards gives the ids, create_dashboard makes one).',
@@ -98,6 +107,23 @@ trait PresentsWidgets
                 ->map(fn (DashboardWidget $placement): array => $this->presentPlacement($placement))
                 ->all(),
         ];
+    }
+
+    /**
+     * Every state key the manifest declares, with its value (the default
+     * until it is written) and when it was last written.
+     *
+     * @return array<string, array{value: mixed, updated_at: string|null}>|object
+     */
+    protected function presentState(WidgetDefinition $widget): array|object
+    {
+        $state = [];
+
+        foreach ($widget->stateValues() as $key => $value) {
+            $state[$key] = ['value' => $value, 'updated_at' => $widget->state[$key]['updated_at'] ?? null];
+        }
+
+        return $state === [] ? (object) [] : $state;
     }
 
     /**
@@ -149,6 +175,7 @@ trait PresentsWidgets
                 ...$this->presentWidget($widget),
                 'manifest' => $widget->manifest,
                 'source' => $widget->source,
+                'state' => $this->presentState($widget),
                 'revisions' => $widget->revisions()->orderByDesc('number')->get()
                     ->map(fn (WidgetRevision $revision): array => [
                         'number' => $revision->number,

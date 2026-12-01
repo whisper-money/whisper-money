@@ -58,6 +58,8 @@ $destructive = [
     'update_widget',
     // Takes a widget off a dashboard, its size and position with it.
     'remove_widget',
+    // Overwrites the values the user set from the widget.
+    'set_widget_state',
 ];
 
 /**
@@ -81,7 +83,7 @@ it('declares all three MCP hints on every tool', function () use ($readOnly, $de
     /** @var array<int, class-string<Tool>> $tools */
     $tools = (new ReflectionClass(WhisperMoneyServer::class))->getDefaultProperties()['tools'];
 
-    expect($tools)->toHaveCount(count($readOnly) + 30);
+    expect($tools)->toHaveCount(count($readOnly) + 31);
 
     foreach ($tools as $class) {
         $tool = new $class;

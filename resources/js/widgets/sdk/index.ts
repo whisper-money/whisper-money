@@ -35,6 +35,7 @@ export {
     TableHeader,
     TableRow,
 } from './primitives';
+export { useWidgetState } from './state';
 export { TransactionList } from './transaction-list';
 
 /** Joins class names; the validator reads its literal arguments. */

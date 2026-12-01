@@ -38,6 +38,15 @@ class WidgetDefinitionPolicy
         return $view->allowed() ? $this->create($user) : $view;
     }
 
+    /**
+     * Write the state its manifest declares. Like its data, only on the paid
+     * plan, where the widget is drawn at all.
+     */
+    public function writeState(User $user, WidgetDefinition $widget): Response
+    {
+        return $this->readData($user, $widget);
+    }
+
     /** Save a new revision, or go back to an earlier one. */
     public function update(User $user, WidgetDefinition $widget): Response
     {

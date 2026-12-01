@@ -306,7 +306,8 @@
                 "formatMoney",
                 "get",
                 "cn",
-                "wm"
+                "wm",
+                "useWidgetState"
             ],
             "components": {
                 "Amount": {

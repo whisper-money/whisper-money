@@ -10,6 +10,7 @@ function definition(id: string, revision = 1): UserWidgetDefinition {
         revision,
         js: '',
         manifest: { size: { width: '1/2', height: 'm' } },
+        state: {},
         last_error: null,
         last_error_at: null,
         revisions: [],

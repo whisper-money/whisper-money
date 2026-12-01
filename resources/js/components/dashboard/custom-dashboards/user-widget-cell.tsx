@@ -16,6 +16,7 @@ import {
     type WidgetRuntimeError,
 } from '@/widgets/runtime/widget-error-boundary';
 import { type OpenWidgetDialog } from '@/widgets/sdk/gesture';
+import { type WidgetStateHost } from '@/widgets/sdk/state';
 import { type RenderWidgetTransactionTable } from '@/widgets/sdk/transaction-table-host';
 import { EllipsisVertical, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -37,6 +38,8 @@ export interface UserWidgetCellProps {
     definition: UserWidgetDefinition | undefined;
     gate: UserWidgetsGate;
     data: UserWidgetDataState;
+    /** The state its manifest declares; read-only while the dashboard is edited. */
+    state?: WidgetStateHost;
     caughtError: CaughtWidgetError | undefined;
     onError: (
         definition: UserWidgetDefinition,
@@ -123,6 +126,7 @@ export function UserWidgetCell({
     definition,
     gate,
     data,
+    state,
     caughtError,
     onError,
     canRevert,
@@ -183,6 +187,7 @@ export function UserWidgetCell({
                     <UserWidget
                         js={definition.js}
                         data={content.resolved.data}
+                        state={state}
                         size={placement.size}
                         frame={definition.manifest.frame}
                         onError={(caught) => onError(definition, caught)}

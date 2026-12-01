@@ -1404,7 +1404,7 @@ function CashflowChartPreview() {
  * number the server stopped serving.
  */
 const MCP_READ_TOOL_COUNT = 20;
-const MCP_WRITE_TOOL_COUNT = 30;
+const MCP_WRITE_TOOL_COUNT = 31;
 
 /**
  * The figures the assistant reports on in the preview conversation. The budgets

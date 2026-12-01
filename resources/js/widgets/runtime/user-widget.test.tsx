@@ -406,6 +406,48 @@ describe('useUserWidgetsGate', () => {
     );
 
     it.each([
+        ['writes', true, 1],
+        ['only reads', false, 0],
+    ])(
+        'draws its state and %s it from a click',
+        async (_case, canWrite, writes) => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            vi.stubGlobal('matchMedia', () => ({
+                matches: false,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+            }));
+            const write = vi.fn(() => true);
+            const TOGGLES = `import{jsx as j}from"react/jsx-runtime";import{Button as B,useWidgetState as s}from"@whisper-money/widget-sdk";export default function W(){const[on,set]=s("on");return j(B,{onClick:()=>set((v)=>!v),children:on?"On":"Off"})}`;
+
+            inApp(
+                <UserWidget
+                    js={TOGGLES}
+                    data={{}}
+                    state={{
+                        values: { on: true },
+                        write: canWrite ? write : undefined,
+                    }}
+                    size={{ width: '1/2', height: 'm' }}
+                />,
+            );
+
+            (await screen.findByRole('button', { name: 'On' })).click();
+
+            expect(write).toHaveBeenCalledTimes(writes);
+            if (writes > 0) {
+                const [key, update] = write.mock.calls[0] as unknown as [
+                    string,
+                    (previous: unknown) => unknown,
+                ];
+                expect(key).toBe('on');
+                expect(update(true)).toBe(false);
+            }
+            vi.unstubAllGlobals();
+        },
+    );
+
+    it.each([
         [true, 1],
         [false, 0],
     ])(

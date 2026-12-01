@@ -69,6 +69,7 @@ use App\Http\Controllers\UncategorizedPromptController;
 use App\Http\Controllers\Widgets\WidgetDataController;
 use App\Http\Controllers\Widgets\WidgetErrorController;
 use App\Http\Controllers\Widgets\WidgetRevisionController;
+use App\Http\Controllers\Widgets\WidgetStateController;
 use App\Models\Bank;
 use App\Support\Marketing\ComparisonPages;
 use App\Support\Marketing\IntegrationsPage;
@@ -332,13 +333,14 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
 
     // The widgets the user's agent writes: their data, read from the saved
     // manifest through the widget gateway, the runtime errors they raise and
-    // going back to an earlier revision.
+    // going back to an earlier revision, and the state the user writes from them.
     Route::get('dashboards/{dashboard}/widgets/data', [WidgetDataController::class, 'dashboard'])->name('dashboards.widgets.data');
     Route::prefix('widgets/{widget}')->name('widgets.')->group(function () {
         Route::get('data', [WidgetDataController::class, 'show'])->name('data');
         Route::middleware('block-shared')->group(function () {
             Route::post('errors', [WidgetErrorController::class, 'store'])->middleware('throttle:widget-errors')->name('errors.store');
             Route::post('revert', [WidgetRevisionController::class, 'revert'])->name('revert');
+            Route::patch('state', [WidgetStateController::class, 'update'])->middleware('throttle:widget-state')->name('state.update');
         });
     });
 

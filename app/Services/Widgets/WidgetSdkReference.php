@@ -51,6 +51,7 @@ class WidgetSdkReference
         'Draw bank logos with <BankLogo accountId /> from the SDK; there is no <img>.',
         'List transactions with <TransactionList transactions={…} /> from the SDK, not a hand-made Table: it draws the app\'s own list (newest first, a header per day with its total, each row with its category, account, labels and notes; the desktop table when the widget is wide enough, the phone\'s compact list otherwise) and blurs it in privacy mode. Shape it with its props (component_docs.TransactionList), never by mapping rows into Table cells.',
         'Handle empty data (a new user, a month without transactions) with a short message or <EmptyState>, never a blank chart.',
+        'State: when the user should change something from the widget and find it there next time (a month marked as not expected, a target they set), declare it in the manifest\'s state (manifest.state) and read it with const [value, setValue] = useWidgetState(\'key\') from the SDK, like useState: value is the stored one, or the declared default until the user writes it. Call setValue(next) or setValue((previous) => next) only from a click on the widget (an onClick), never from render, an effect or a timer: the widget redraws at once and the value is saved; if the save fails it goes back and the user is told. It returns true when it took the value and false (logging why) when it did not: outside a click, while the dashboard is being edited, in a preview (render_widget and the chat preview draw the stored values but never write), on a shared account, or for a key the manifest does not declare. Keep in state only what the user decides; data comes from useWidgetData(). E.g. { skippedMonths: { type: "array", of: "string", default: [] } } and <Button variant="ghost" size="sm" onClick={() => setSkipped((months) => (months.includes(month) ? months.filter((m) => m !== month) : [...months, month]))}>…</Button>.',
         'A saved widget can still fail on the dashboard. create_widget, update_widget and get_widget list in data_failures every data call the API refuses: fix those right away. A runtime error only shows up once the widget is placed and the user opens the dashboard; get_widget then returns it as last_error with the revision it came from. last_error: null means no error was caught yet, not that the widget works.',
     ];
 
@@ -215,6 +216,8 @@ class WidgetSdkReference
                 'dashboards_per_user' => Dashboard::MAX_PER_USER,
                 'widgets_per_dashboard' => Dashboard::MAX_WIDGETS,
                 'rows_per_paginated_call' => config()->integer('widgets.gateway.max_rows'),
+                'state_keys_per_widget' => WidgetStateSchema::MaxKeys,
+                'state_bytes_per_widget' => WidgetStateSchema::MaxBytes,
             ],
         ];
     }
@@ -225,7 +228,7 @@ class WidgetSdkReference
     private function manifest(): array
     {
         return [
-            'shape' => '{ name, size: { width, height, allowed_widths?, allowed_heights? }, frame?, data: { <key>: { endpoint, params?, paginate? } } }',
+            'shape' => '{ name, size: { width, height, allowed_widths?, allowed_heights? }, frame?, data: { <key>: { endpoint, params?, paginate? } }, state?: { <key>: { type, of?, default? } } }',
             'name' => 'Up to 80 characters, in the user\'s language.',
             'widths' => array_column(WidgetWidth::cases(), 'value'),
             'heights' => WidgetHeight::values(),
@@ -234,6 +237,9 @@ class WidgetSdkReference
             'frame' => 'What the dashboard draws around the widget. "card" (the default, when frame is left out) is a rounded, bordered bg-card box with no padding of its own, which the widget fills. "none" draws nothing, so the widget sits on the dashboard background: only for a row of KPI tiles that each draw their own card (see rules). Loading and error states keep the card either way.',
             'data' => 'Each key is a JavaScript identifier the widget reads from useWidgetData(). endpoint is "GET <path>" from the endpoints below, with path ids in params. paginate: "all" reads a whole list (only on listable endpoints, without limit/starting_after/ending_before), up to rows_per_paginated_call rows; past it the answer carries truncated: true. At most 20 calls.',
             'answer' => 'useWidgetData().<key> is the JSON body the API answers for that call, as documented for /api/v1 (a list read with paginate "all" is { data: [every row], truncated }). When a call fails (a param the endpoint refuses, an id that is not the user\'s), the dashboard shows that error in the widget\'s place instead of drawing it.',
+            'state' => 'Optional: what the widget keeps that the user changes from it (see rules), read and written with useWidgetState(key). Each key is a JavaScript identifier, at most '.WidgetStateSchema::MaxKeys.'. type is one of the state_types; "array" (a list) and "record" (an object by string keys of up to '.WidgetStateSchema::MaxRecordKeyLength.' characters) also take of, the type of their items, one of the state_item_types; nothing nests deeper. default is the value until the user writes one, of that type; without it a string starts "", a number 0, a boolean false, an array [] and a record {}. All the values of a widget together stay under '.WidgetStateSchema::MaxBytes.' bytes of JSON. It is kept with the widget, the same on every dashboard it is on, and get_widget returns it; set_widget_state writes it. An update_widget keeps every stored value its new state still accepts and drops the rest (listed in state_dropped_keys), so rename or retype a key only on purpose.',
+            'state_types' => WidgetStateSchema::Types,
+            'state_item_types' => WidgetStateSchema::ItemTypes,
             'variables' => array_map(fn (string $name): string => '{{'.$name.'}}', DashboardVariables::Names),
             'variables_note' => 'A param value may reference the range the dashboard shows, as "{{range.from}}" and "{{range.to}}" (Y-m-d). Without a range picked, it is the user\'s current month.',
             'example' => [
@@ -244,6 +250,20 @@ class WidgetSdkReference
                         'endpoint' => 'GET /analytics/aggregate',
                         'params' => ['group_by' => ['month'], 'types' => ['expense'], 'category_ids' => ['<category id>'], 'from' => '{{range.from}}', 'to' => '{{range.to}}'],
                     ],
+                ],
+            ],
+            'example_with_state' => [
+                'name' => 'Alquiler cobrado',
+                'size' => ['width' => '1/2', 'height' => 'm'],
+                'data' => [
+                    'rent' => [
+                        'endpoint' => 'GET /analytics/aggregate',
+                        'params' => ['group_by' => ['month'], 'types' => ['income'], 'category_ids' => ['<category id>'], 'from' => '{{range.from}}', 'to' => '{{range.to}}'],
+                    ],
+                ],
+                'state' => [
+                    'expectedRent' => ['type' => 'number', 'default' => 0],
+                    'skippedMonths' => ['type' => 'array', 'of' => 'string', 'default' => []],
                 ],
             ],
             'example_frameless' => [

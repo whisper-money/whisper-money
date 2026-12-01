@@ -7,6 +7,7 @@ use App\Enums\WidgetFrame;
 use App\Enums\WidgetHeight;
 use App\Enums\WidgetOrigin;
 use App\Enums\WidgetWidth;
+use App\Services\Widgets\WidgetStateSchema;
 use Database\Factories\WidgetDefinitionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -26,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string $user_id
  * @property string $name
  * @property array{name: string, size: array{width: string, height: string, allowed_widths?: list<string>, allowed_heights?: list<string>}, frame?: 'card'|'none', data: array<string, array{endpoint: string, params?: array<string, mixed>, paginate?: 'all'}>} $manifest
+ * @property array<string, array{value: mixed, updated_at: string}>|null $state the state keys written so far, each with its latest value
  * @property string $source
  * @property string $compiled_js
  * @property int $revision
@@ -45,6 +47,7 @@ class WidgetDefinition extends Model implements SizedWidget
         'user_id',
         'name',
         'manifest',
+        'state',
         'source',
         'compiled_js',
         'revision',
@@ -60,6 +63,7 @@ class WidgetDefinition extends Model implements SizedWidget
     {
         return [
             'manifest' => 'array',
+            'state' => 'array',
             'revision' => 'integer',
             'last_error' => 'array',
             'last_error_at' => 'datetime',
@@ -112,6 +116,17 @@ class WidgetDefinition extends Model implements SizedWidget
     public function frame(): WidgetFrame
     {
         return WidgetFrame::tryFrom($this->manifest['frame'] ?? '') ?? WidgetFrame::Card;
+    }
+
+    /**
+     * The value of every state key its manifest declares: the one last
+     * written, else the manifest's default.
+     *
+     * @return array<string, mixed>
+     */
+    public function stateValues(): array
+    {
+        return WidgetStateSchema::of($this->manifest)->values($this->state);
     }
 
     public function allowsSize(WidgetWidth $width, WidgetHeight $height): bool
