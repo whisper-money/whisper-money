@@ -101,3 +101,84 @@ it('leaves the page as before once the dialog closed from its own button', funct
 
     goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
 });
+
+/**
+ * Opens the user menu sheet from the bottom bar's More tab, with the tab
+ * tagged so a back that remounted the page shows as the tag being gone.
+ */
+function openUserMenuSheet(mixed $page): mixed
+{
+    $page->script("document.querySelector('[data-test=\"mobile-nav-more\"]').dataset.tag = 'kept'");
+
+    return $page->click('[data-test="mobile-nav-more"]')
+        ->assertVisible('[data-testid="user-menu-sheet"]');
+}
+
+function assertMenuNotRemounted(mixed $page): mixed
+{
+    return $page->assertPresent('[data-test="mobile-nav-more"][data-tag="kept"]');
+}
+
+it('closes the user menu sheet before leaving the page', function () {
+    $page = openUserMenuSheet(transactionsFromDashboard(390, 844));
+
+    assertMenuNotRemounted(goBack($page))
+        ->assertPathIs('/transactions')
+        ->assertMissing('[data-testid="user-menu-sheet"]');
+
+    goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
+});
+
+it('leaves a level of the user menu sheet, then the sheet, before leaving the page', function () {
+    $page = openUserMenuSheet(transactionsFromDashboard(390, 844))
+        ->click('[data-testid="user-menu-sheet"] [data-level="settings"]')
+        ->assertVisible('[data-testid="user-menu-sheet"] h2[tabindex="-1"]');
+
+    assertMenuNotRemounted(goBack($page))
+        ->assertPathIs('/transactions')
+        ->assertVisible('[data-testid="user-menu-sheet"] [data-level="settings"]')
+        ->assertMissing('[data-testid="user-menu-sheet"] h2[tabindex="-1"]');
+
+    assertMenuNotRemounted(goBack($page))
+        ->assertPathIs('/transactions')
+        ->assertMissing('[data-testid="user-menu-sheet"]');
+
+    goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
+});
+
+it('keeps the visit when an entry of the user menu sheet navigates', function () {
+    $page = openUserMenuSheet(transactionsFromDashboard(390, 844))
+        ->click('[data-testid="user-menu-sheet"] a[href$="/budgets"]')
+        ->wait(1)
+        ->assertPathIs('/budgets')
+        ->assertMissing('[data-testid="user-menu-sheet"]');
+
+    goBack($page)->assertPathIs('/transactions');
+    goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
+});
+
+it('keeps the visit when an entry inside a level of the user menu sheet navigates', function () {
+    $page = openUserMenuSheet(transactionsFromDashboard(390, 844))
+        ->click('[data-testid="user-menu-sheet"] [data-level="settings"]')
+        ->click('[data-testid="user-menu-sheet"] a[href$="/settings/connections"]')
+        ->wait(1)
+        ->assertPathIs('/settings/connections')
+        ->assertMissing('[data-testid="user-menu-sheet"]');
+
+    goBack($page)->assertPathIs('/transactions');
+    goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
+});
+
+it('keeps the visit when the entry tapped was already prefetched', function () {
+    // A prefetched visit can resolve before the sheet's entry is popped.
+    $page = openUserMenuSheet(transactionsFromDashboard(390, 844))
+        ->hover('[data-testid="user-menu-sheet"] a[href$="/budgets"]')
+        ->wait(2)
+        ->click('[data-testid="user-menu-sheet"] a[href$="/budgets"]')
+        ->wait(1)
+        ->assertPathIs('/budgets')
+        ->assertMissing('[data-testid="user-menu-sheet"]');
+
+    goBack($page)->assertPathIs('/transactions');
+    goBack($page)->assertPathIs('/dashboard')->assertNoJavascriptErrors();
+});

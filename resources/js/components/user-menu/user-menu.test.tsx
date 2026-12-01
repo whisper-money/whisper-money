@@ -1,4 +1,8 @@
 import { NavUser } from '@/components/nav-user';
+import {
+    installBackClosesOverlays,
+    resetBackClosesForTests,
+} from '@/hooks/use-back-closes';
 import { type User } from '@/types';
 import {
     act,
@@ -9,7 +13,7 @@ import {
     within,
 } from '@testing-library/react';
 import { type ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { page, mobile, togglePrivacyMode } = vi.hoisted(() => ({
     page: { props: {} as Record<string, unknown> },
@@ -624,5 +628,106 @@ describe('user menu (phone)', () => {
         expect(
             within(theme).getByRole('radio', { name: 'Light' }),
         ).toHaveAttribute('aria-checked', 'true');
+    });
+});
+
+describe('user menu sheet and the browser back', () => {
+    /** Stands in for Inertia's popstate handler, which remounts the page. */
+    const pageListener = vi.fn();
+
+    beforeEach(() => {
+        // The sheets the tests above left behind popped their entries.
+        resetBackClosesForTests();
+        // As app.tsx does: before the page's (Inertia's) listener.
+        installBackClosesOverlays();
+        window.history.replaceState({ page: 'dashboard' }, '', '/dashboard');
+        window.addEventListener('popstate', pageListener);
+        setPage();
+        mobile.value = true;
+    });
+
+    afterEach(() => {
+        window.removeEventListener('popstate', pageListener);
+        pageListener.mockClear();
+        resetBackClosesForTests();
+        vi.restoreAllMocks();
+    });
+
+    function openSheet() {
+        fireEvent.click(screen.getByRole('button', { name: /test user/i }));
+
+        return screen.getByTestId('user-menu-sheet');
+    }
+
+    /** vaul keeps the content mounted in jsdom: read the trigger instead. */
+    function sheetIsOpen(): boolean {
+        return (
+            screen
+                .getByRole('button', { name: /test user/i, hidden: true })
+                .getAttribute('aria-expanded') === 'true'
+        );
+    }
+
+    it('closes the sheet on back and stays on the page', async () => {
+        render(<NavUser />);
+        openSheet();
+
+        act(() => window.history.back());
+
+        await waitFor(() => expect(sheetIsOpen()).toBe(false));
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
+    it('returns from a level to the root, then closes the sheet', async () => {
+        render(<NavUser />);
+        const sheet = openSheet();
+        fireEvent.click(
+            within(sheet).getByRole('button', { name: /^settings/i }),
+        );
+
+        act(() => window.history.back());
+
+        await waitFor(() =>
+            expect(
+                within(sheet).getByRole('button', { name: /^settings/i }),
+            ).toBeInTheDocument(),
+        );
+        expect(sheetIsOpen()).toBe(true);
+
+        act(() => window.history.back());
+
+        await waitFor(() => expect(sheetIsOpen()).toBe(false));
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
+    it('pops the entries of a level and the sheet in one go when an entry is picked', async () => {
+        const go = vi.spyOn(window.history, 'go');
+        render(<NavUser />);
+        const sheet = openSheet();
+        fireEvent.click(
+            within(sheet).getByRole('button', { name: /^settings/i }),
+        );
+        fireEvent.click(
+            within(sheet).getByRole('link', { name: /connections/i }),
+        );
+
+        await waitFor(() => expect(go).toHaveBeenCalledWith(-2));
+        expect(go).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the history alone when a visit moved on before the sheet closed', () => {
+        const go = vi.spyOn(window.history, 'go');
+        render(<NavUser />);
+        const sheet = openSheet();
+        const budgets = within(sheet).getByRole('link', { name: /budgets/i });
+
+        act(() => {
+            // Inertia's visit has already pushed the new page.
+            window.history.pushState({ page: 'budgets' }, '', '/budgets');
+            fireEvent.click(budgets);
+        });
+
+        expect(go).not.toHaveBeenCalled();
+        expect(window.location.pathname).toBe('/budgets');
     });
 });
