@@ -12,7 +12,8 @@
  * - `formatter`: a function that receives values (never events), or a value.
  * - `handler`: a function without parameters.
  * - `callback`: a function with at most one parameter, declared in the widget
- *   (inline, a `const` arrow or function) or a `useState` setter. The SDK
+ *   (inline, a `const` arrow or function) or a `useState`/`useWidgetState`
+ *   setter. The SDK
  *   calls it with one plain value it chose (a string or a boolean), never an
  *   event or an element.
  * - `tick`: a boolean literal, or an object literal with font and fill keys.

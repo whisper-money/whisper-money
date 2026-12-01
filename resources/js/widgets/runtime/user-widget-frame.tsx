@@ -32,6 +32,7 @@ import {
     scopedTransactionTable,
     WidgetTransactionTableProvider,
 } from '../sdk/transaction-table-host';
+import { WidgetGestureHost } from '../sdk/user-gesture';
 import { type UserWidgetProps } from './user-widget';
 import {
     isWidgetCarded,
@@ -180,11 +181,16 @@ export default function UserWidgetFrame({
                     }}
                 >
                     <WidgetSdkProvider value={sdk}>
-                        <WidgetTransactionTableProvider
-                            render={transactionTable}
+                        <WidgetGestureHost
+                            canNavigate={canNavigate}
+                            openDialog={openDialog}
                         >
-                            <state.Widget />
-                        </WidgetTransactionTableProvider>
+                            <WidgetTransactionTableProvider
+                                render={transactionTable}
+                            >
+                                <state.Widget />
+                            </WidgetTransactionTableProvider>
+                        </WidgetGestureHost>
                     </WidgetSdkProvider>
                     <Settled onSettled={onSettled} />
                 </WidgetErrorBoundary>

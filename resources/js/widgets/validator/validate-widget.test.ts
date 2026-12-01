@@ -724,6 +724,14 @@ describe('validateWidget valid widgets', () => {
             ),
         ],
         [
+            'SDK callback given a useWidgetState setter',
+            `import { Switch, useWidgetState } from '@whisper-money/widget-sdk';
+export default function Widget() {
+    const [on, setOn] = useWidgetState('on');
+    return <Switch checked={on === true} onCheckedChange={setOn} />;
+}`,
+        ],
+        [
             'computed key through get()',
             widget('<div>{String(get(x, data.key))}</div>'),
         ],

@@ -282,10 +282,12 @@ function checkCallback(
         return;
     }
 
+    const prop = label.split(' ')[0];
+
     context.report(
         value,
         'handler',
-        `\`${label}\` must be a function declared in this file that takes the new value, e.g. ${label}={setValue} with a useState setter or ${label}={(value) => setValue(value)}. It receives a string or a boolean, never an event.`,
+        `\`${label}\` must be a function declared in this file that takes the new value: a useState or useWidgetState setter (${prop}={setValue}) or ${prop}={(value) => setValue(value)}. It receives a string or a boolean, never an event.`,
     );
 }
 

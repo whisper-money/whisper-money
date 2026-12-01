@@ -24,7 +24,7 @@ export type DownloadContent =
 export function download(filename: unknown, content: unknown): boolean {
     if (currentWidgetGesture() === null) {
         console.warn(
-            'wm.download() only works inside a click on the widget; the download was blocked.',
+            'wm.download() only works inside a user action on the widget; the download was blocked.',
         );
 
         return false;

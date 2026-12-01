@@ -12,14 +12,14 @@ import type { ComponentProps } from './component-props';
  * - `formatMoney(minorUnits, currency, options?)`: amounts arrive in minor units.
  * - `get(obj, key)`: computed-key access; only own properties, GET_FORBIDDEN_KEYS rejected.
  * - `cn(...classes)`: joins literal classes (the validator reads its arguments).
- * - `wm`: `{ download(filename, content), open(destination) }`, from a click
+ * - `wm`: `{ download(filename, content), open(destination) }`, from a user action
  *   only: `download` hands data to the user as a CSV, `open` takes them to an
  *   account, a budget or the transactions list with any of its filters
  *   (never a URL; see OpenTransactionsFilters in sdk/open.ts), or opens the
  *   app's new-transaction dialog or importer over the dashboard, optionally
  *   on an account (`{ newTransaction: { accountId? } }`, `{ import: { accountId? } }`).
  * - `useWidgetState(key)`: `[value, setValue]` for a state key the manifest
- *   declares, kept with the widget; `setValue` saves from a click only.
+ *   declares, kept with the widget; `setValue` saves from a user action only.
  */
 export const SDK_VALUES: ReadonlySet<string> = new Set([
     'useWidgetData',

@@ -183,7 +183,7 @@ describe('widget reference', function () {
             ->and($json['manifest']['shape'])->toContain('state?')
             ->and($json['manifest']['state_types'])->toBe(['string', 'number', 'boolean', 'array', 'record'])
             ->and($json['limits']['state_bytes_per_widget'])->toBe(16_384)
-            ->and(implode("\n", $json['rules']))->toContain('useWidgetState', 'only from a click', 'never write')
+            ->and(implode("\n", $json['rules']))->toContain('useWidgetState', 'only from a user action on the widget', 'never write')
             ->and(app(ManifestValidator::class)->validate($example)['state'])->toBe($example['state']);
 
         $source = <<<'TSX'
@@ -211,7 +211,7 @@ describe('widget reference', function () {
         expect($rules)->toContain(
             'wm.download(filename, content)',
             'wm.open(destination)',
-            'only work from a click',
+            'only work from a user action on the widget',
             '{ account: accountId }',
             '{ budget: budgetId }',
             '{ transactions: { categoryIds, categoryTypes, accountIds, labelIds, dateFrom, dateTo, cashflowBlock, amountMin, amountMax, currency, creditorName, debtorName, categorySource, search } }',

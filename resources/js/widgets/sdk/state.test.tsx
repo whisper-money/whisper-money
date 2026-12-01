@@ -103,7 +103,7 @@ describe('useWidgetState', () => {
         expect(result.current[1]('hi')).toBe(false);
         expect(write).not.toHaveBeenCalled();
         expect(warn).toHaveBeenCalledWith(
-            expect.stringContaining('only saves inside a click'),
+            expect.stringContaining('only saves inside a user action'),
         );
     });
 

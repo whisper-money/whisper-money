@@ -253,7 +253,7 @@ app is kept in their books.
   the user changes from it (a month marked as skipped, a target they type): its
   manifest declares each key under `state` with its type and default (see
   `get_widget_sdk`), the widget reads and writes it with `useWidgetState(key)`
-  from a click, and it is kept with the widget, the same on every dashboard.
+  from a user action (a click, a field committed), and it is kept with the widget, the same on every dashboard.
   It is the user's data, not code: `get_widget` returns its current values,
   `set_widget_state` writes them (no new revision), and an `update_widget` that
   drops a key or changes its type drops what was stored in it, listed in

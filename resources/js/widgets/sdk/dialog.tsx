@@ -16,6 +16,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { type ComponentType, type ReactNode, useState } from 'react';
 import { useWidgetCallback } from './callbacks';
 import { oneOf } from './props';
+import { useOpenWidgetGesture } from './user-gesture';
 import { PortalBoundary, WidgetScope } from './widget-scope';
 
 const DIALOG_SIZES = ['md', 'sm', 'lg'] as const;
@@ -66,6 +67,13 @@ export function Dialog({
     // An explicit undefined tells Radix the missing description is on purpose.
     const describedBy =
         subheading === null ? { 'aria-describedby': undefined } : {};
+    // Escape and a click outside close it without a click on the widget:
+    // they open the gesture its onOpenChange(false) then runs in.
+    const openGesture = useOpenWidgetGesture();
+    const closedByUser = {
+        onEscapeKeyDown: openGesture,
+        onPointerDownOutside: openGesture,
+    };
     const body = <WidgetScope className={className}>{children}</WidgetScope>;
 
     if (isMobile) {
@@ -75,6 +83,7 @@ export function Dialog({
                     <AppDrawerContent
                         data-slot="widget-dialog"
                         {...describedBy}
+                        {...closedByUser}
                     >
                         <AppDrawerHeader className="text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
                             <Heading
@@ -98,6 +107,7 @@ export function Dialog({
                     data-slot="widget-dialog"
                     className={DIALOG_WIDTH[oneOf(size, DIALOG_SIZES)]}
                     {...describedBy}
+                    {...closedByUser}
                 >
                     <AppDialogHeader>
                         <Heading

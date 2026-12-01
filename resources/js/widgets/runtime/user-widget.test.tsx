@@ -1,6 +1,7 @@
 import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
 import {
     act,
+    fireEvent,
     render,
     renderHook,
     screen,
@@ -374,6 +375,78 @@ describe('useUserWidgetsGate', () => {
         expect(onError).toHaveBeenCalledWith(
             expect.objectContaining({ phase: 'render', message: 'boom' }),
         );
+        vi.unstubAllGlobals();
+    });
+
+    it.each([
+        [
+            'Enter',
+            (input: HTMLElement) => fireEvent.keyDown(input, { key: 'Enter' }),
+        ],
+        ['blur', (input: HTMLElement) => fireEvent.blur(input)],
+    ])(
+        'saves state from an Input committed with %s, a user action that is not a click',
+        async (_how, commit) => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            vi.stubGlobal('matchMedia', () => ({
+                matches: false,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+            }));
+            const write = vi.fn(() => true);
+            const FIELD = `import{jsx as j}from"react/jsx-runtime";import{Input as I,useWidgetState as s}from"@whisper-money/widget-sdk";export default function W(){const[rent,set]=s("rent");return j(I,{"aria-label":"Rent",defaultValue:String(rent),onCommit:(v)=>set(Number(v))})}`;
+
+            inApp(
+                <UserWidget
+                    js={FIELD}
+                    data={{}}
+                    state={{ values: { rent: 1200 }, write }}
+                    size={{ width: '1/2', height: 'm' }}
+                />,
+            );
+
+            const input = await screen.findByRole('textbox', { name: 'Rent' });
+
+            fireEvent.focus(input);
+            fireEvent.change(input, { target: { value: '1300' } });
+
+            expect(write).not.toHaveBeenCalled();
+
+            commit(input);
+
+            expect(write).toHaveBeenCalledTimes(1);
+            const [key, update] = write.mock.calls[0] as unknown as [
+                string,
+                (previous: unknown) => unknown,
+            ];
+            expect(key).toBe('rent');
+            expect(update(1200)).toBe(1300);
+            vi.unstubAllGlobals();
+        },
+    );
+
+    it('saves nothing from a widget effect, a write no user made', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.stubGlobal('matchMedia', () => ({
+            matches: false,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }));
+        const write = vi.fn(() => true);
+        const ON_MOUNT = `import{jsx as j}from"react/jsx-runtime";import{useEffect as e}from"react";import{useWidgetState as s}from"@whisper-money/widget-sdk";export default function W(){const[rent,set]=s("rent");e(()=>{set(1)},[]);return j("p",{children:String(rent)})}`;
+
+        inApp(
+            <UserWidget
+                js={ON_MOUNT}
+                data={{}}
+                state={{ values: { rent: 1200 }, write }}
+                size={{ width: '1/2', height: 'm' }}
+            />,
+        );
+
+        expect(await screen.findByText('1200')).toBeInTheDocument();
+        expect(write).not.toHaveBeenCalled();
+        expect(warn).toHaveBeenCalled();
         vi.unstubAllGlobals();
     });
 

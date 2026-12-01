@@ -228,7 +228,7 @@ describe('wm.open', () => {
         expect(wm.open({ budget: BUDGET })).toBe(false);
         expect(router.visit).not.toHaveBeenCalled();
         expect(console.warn).toHaveBeenCalledWith(
-            expect.stringContaining('only works inside a click'),
+            expect.stringContaining('only works inside a user action'),
         );
     });
 

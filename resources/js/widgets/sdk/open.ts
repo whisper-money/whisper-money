@@ -23,7 +23,7 @@ export type { OpenTransactionsFilters } from './open-transactions';
  * filters (a category has no page of its own, so a category goes to its
  * transactions); or the new-transaction dialog or the importer, optionally on
  * an account. A dialog only fills in: nothing is saved or imported until the
- * user confirms there. Like `wm.download`, it only works inside a click on the
+ * user confirms there. Like `wm.download`, it only works inside a user action on the
  * widget (see gesture.ts), and only where the host lets the widget navigate:
  * never while the dashboard is edited, nor in the MCP preview. It returns
  * whether the visit started or the host took the ask for the dialog (which
@@ -120,7 +120,7 @@ export function open(destination: unknown): boolean {
 
     if (gesture === null) {
         console.warn(
-            'wm.open() only works inside a click on the widget (an onClick on a button, a row or an element); nothing was opened.',
+            'wm.open() only works inside a user action on the widget (an onClick, or the callback of an SDK control); nothing was opened.',
         );
 
         return false;

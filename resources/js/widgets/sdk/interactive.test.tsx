@@ -10,6 +10,7 @@ import { Component, type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type WidgetEnv, WidgetSdkProvider } from './context';
 import * as sdk from './index';
+import { type WidgetStateHost } from './state';
 
 const env: WidgetEnv = {
     theme: 'light',
@@ -52,7 +53,10 @@ class Boundary extends Component<
 }
 
 /** Mounted like the runtime does: inside `.wm-widget` and the SDK context. */
-function renderInWidget(children: ReactNode) {
+function renderInWidget(
+    children: ReactNode,
+    state: WidgetStateHost = { values: {} },
+) {
     return render(
         <div className="wm-widget" data-testid="widget">
             <Boundary>
@@ -63,6 +67,7 @@ function renderInWidget(children: ReactNode) {
                         accounts: {},
                         categories: [],
                         labels: [],
+                        state,
                     }}
                 >
                     {children}
@@ -466,5 +471,35 @@ describe('<Select>', () => {
         expect(screen.getByRole('combobox', { name: 'Day' })).toHaveTextContent(
             'Day 5',
         );
+    });
+});
+
+describe('state writes from an SDK control', () => {
+    function RentField() {
+        const [rent, setRent] = sdk.useWidgetState('rent');
+
+        return (
+            <sdk.Input
+                aria-label="Rent"
+                defaultValue={String(rent)}
+                onCommit={(value: string) => setRent(Number(value))}
+            />
+        );
+    }
+
+    it('saves nothing from an event the page dispatched itself', () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const write = vi.fn(() => true);
+
+        renderInWidget(<RentField />, { values: { rent: 1200 }, write });
+        const input = screen.getByRole('textbox', { name: 'Rent' });
+
+        // jsdom's events are untrusted, like a script's `el.blur()`.
+        fireEvent.focus(input);
+        fireEvent.change(input, { target: { value: '1300' } });
+        fireEvent.blur(input);
+        fireEvent.keyDown(input, { key: 'Enter' });
+
+        expect(write).not.toHaveBeenCalled();
     });
 });

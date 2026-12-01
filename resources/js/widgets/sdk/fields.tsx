@@ -24,6 +24,7 @@ import {
 } from 'react';
 import { useWidgetCallback } from './callbacks';
 import { ariaLabelOf, classNameOf, oneOf, textOf } from './props';
+import { useOpenWidgetGesture } from './user-gesture';
 import { PortalBoundary, WidgetScope } from './widget-scope';
 
 /**
@@ -80,6 +81,7 @@ export function Input({
     'aria-label'?: unknown;
 }) {
     const call = useWidgetCallback();
+    const openGesture = useOpenWidgetGesture();
     const [current, setCurrent] = useControllable(
         textOf(value),
         textOf(defaultValue) ?? '',
@@ -121,10 +123,18 @@ export function Input({
                 setCurrent(next);
                 call(onValueChange, next);
             }}
-            onBlur={commit}
+            onBlur={(event) => {
+                openGesture(event);
+                commit();
+            }}
             onKeyDown={(event) => {
-                // Enter that confirms an IME composition is not the user's commit.
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                // Enter that confirms an IME composition is not the user's
+                // commit. Escape commits before it closes the dialog around.
+                if (
+                    (event.key === 'Enter' || event.key === 'Escape') &&
+                    !event.nativeEvent.isComposing
+                ) {
+                    openGesture(event);
                     commit();
                 }
             }}
@@ -207,6 +217,7 @@ export function Select({
     children?: ReactNode;
 }) {
     const call = useWidgetCallback();
+    const openGesture = useOpenWidgetGesture();
 
     return (
         <AppSelect
@@ -218,11 +229,18 @@ export function Select({
             <AppSelectTrigger
                 aria-label={ariaLabelOf(ariaLabel)}
                 className={classNameOf(className)}
+                // A closed select also picks by typeahead.
+                onKeyDownCapture={openGesture}
             >
                 <AppSelectValue placeholder={textOf(placeholder)} />
             </AppSelectTrigger>
             <PortalBoundary>
-                <AppSelectContent data-slot="widget-select">
+                <AppSelectContent
+                    data-slot="widget-select"
+                    // A mouse picks an item on pointerup, not on a click.
+                    onPointerUpCapture={openGesture}
+                    onKeyDownCapture={openGesture}
+                >
                     <WidgetScope as="contents">{children}</WidgetScope>
                 </AppSelectContent>
             </PortalBoundary>
@@ -313,6 +331,7 @@ export function Tabs({
     children?: ReactNode;
 }) {
     const call = useWidgetCallback();
+    const openGesture = useOpenWidgetGesture();
     const idPrefix = useId();
     const list = tabsOf(tabs);
     const [selected, setSelected] = useControllable(
@@ -322,7 +341,11 @@ export function Tabs({
 
     return (
         <TabsContext.Provider value={{ value: selected, idPrefix }}>
-            <div className={cn('flex flex-col gap-4', classNameOf(className))}>
+            <div
+                className={cn('flex flex-col gap-4', classNameOf(className))}
+                // The arrow keys, Home and End select a tab without a click.
+                onKeyDownCapture={openGesture}
+            >
                 <SegmentedTabs
                     idPrefix={idPrefix}
                     tabs={list}

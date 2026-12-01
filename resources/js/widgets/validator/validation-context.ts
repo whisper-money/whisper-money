@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { SDK_MODULE } from './allowlist';
 import { unwrap } from './ast-helpers';
 import type { ComponentProps } from './component-props';
 
@@ -134,9 +135,10 @@ export class ValidationContext {
     }
 
     /**
-     * `setX` from `const [x, setX] = useState(…)` (React's own), the second
-     * element of a `const` array pattern initialised by `useState` imported
-     * from react.
+     * `setX` from `const [x, setX] = useState(…)` or
+     * `useWidgetState(…)`: the second element of a `const` array pattern
+     * initialised by React's `useState` or the SDK's `useWidgetState`, so a
+     * function the widget did not write.
      */
     isStateSetter(expression: ts.Expression): boolean {
         const node = unwrap(expression);
@@ -174,7 +176,12 @@ export class ValidationContext {
 
         return (
             ts.isCallExpression(initializer) &&
-            this.isImported(initializer.expression, 'react', 'useState')
+            (this.isImported(initializer.expression, 'react', 'useState') ||
+                this.isImported(
+                    initializer.expression,
+                    SDK_MODULE,
+                    'useWidgetState',
+                ))
         );
     }
 
