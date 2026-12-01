@@ -17,10 +17,7 @@ import {
     DrawerDescription,
     DrawerTitle,
 } from '@/components/ui/drawer';
-import {
-    installBackClosesOverlays,
-    resetBackClosesForTests,
-} from '@/hooks/use-back-closes';
+import { listenAsThePage } from '@/hooks/back-closes-test-page';
 import {
     act,
     fireEvent,
@@ -29,13 +26,19 @@ import {
     waitFor,
 } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-/** Stands in for Inertia's popstate handler, which remounts the page. */
-const pageListener = vi.fn();
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 function back() {
     act(() => window.history.back());
+}
+
+/** Back, then waits for the overlay with that role to be gone. */
+async function backCloses(role: 'dialog' | 'alertdialog') {
+    back();
+
+    await waitFor(() =>
+        expect(screen.queryByRole(role)).not.toBeInTheDocument(),
+    );
 }
 
 function UncontrolledDialog(props: { defaultOpen?: boolean }) {
@@ -72,19 +75,12 @@ function ConfirmInsideDialog() {
 }
 
 describe('the modal primitives and the browser back', () => {
+    const pageListener = listenAsThePage();
+
     beforeEach(() => {
-        installBackClosesOverlays();
         // A page to go back to.
         window.history.replaceState({ page: 'dashboard' }, '', '/dashboard');
         window.history.pushState({ page: 'transactions' }, '', '/start');
-        window.addEventListener('popstate', pageListener);
-    });
-
-    afterEach(() => {
-        window.removeEventListener('popstate', pageListener);
-        pageListener.mockClear();
-        resetBackClosesForTests();
-        vi.restoreAllMocks();
     });
 
     it('closes an uncontrolled dialog and stays on the page', async () => {
@@ -92,11 +88,7 @@ describe('the modal primitives and the browser back', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Open' }));
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-        back();
-
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-        );
+        await backCloses('dialog');
         expect(pageListener).not.toHaveBeenCalled();
     });
 
@@ -104,11 +96,7 @@ describe('the modal primitives and the browser back', () => {
         render(<UncontrolledDialog defaultOpen />);
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-        back();
-
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-        );
+        await backCloses('dialog');
         expect(pageListener).not.toHaveBeenCalled();
 
         back();
@@ -120,18 +108,10 @@ describe('the modal primitives and the browser back', () => {
         render(<ConfirmInsideDialog />);
         expect(screen.getByRole('alertdialog')).toBeInTheDocument();
 
-        back();
-
-        await waitFor(() =>
-            expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
-        );
+        await backCloses('alertdialog');
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-        back();
-
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-        );
+        await backCloses('dialog');
         expect(pageListener).not.toHaveBeenCalled();
     });
 

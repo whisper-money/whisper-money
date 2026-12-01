@@ -2,26 +2,56 @@ import { useEffect, useRef } from 'react';
 
 interface OverlayEntry {
     close: () => void;
-    /** Where the entry was pushed: gone once a visit has left that URL. */
+    /** The URL back lands on to close it: the page's, when it was pushed. */
     href: string;
+    /** Gives the overlay its entry, again after one was taken away. */
+    push: () => void;
 }
 
 /** The open overlays that own a history entry, innermost last. */
 const stack: OverlayEntry[] = [];
-/** Pops we caused ourselves, by closing an overlay from its own UI. */
+/** Pops we caused ourselves, to take overlay entries out of the history. */
 let silentPops = 0;
-/** Overlays that opened while one of our pops was still on its way. */
+/** Overlays waiting for our pops to land before they push their entry. */
 let pendingPushes: (() => void)[] = [];
 /**
- * History writes (Inertia's visits) made while one of our pops was on its
- * way, done again once it lands: the browser aims a `history.go` when it is
- * called, so the pop would otherwise land under them and undo the visit.
+ * History writes (Inertia's) made while one of our pops was on its way, done
+ * again once it lands, before any pending push: the browser aims a
+ * `history.go` when it is called, so the pop lands under them and drops them.
  */
 let writesInFlight: (() => void)[] = [];
+let stuckPopsTimer: ReturnType<typeof setTimeout> | undefined;
 let listening = false;
-/** The browser's own `pushState`, for the entries we push ourselves. */
-let pushEntry: History['pushState'] = (...args) =>
-    window.history.pushState(...args);
+
+/**
+ * A same-document pop lands within a task or two, even on a busy phone. One
+ * still missing after this never moved (a `go` past the start of the
+ * history), and waiting on it would swallow every back that follows.
+ */
+const STUCK_POPS_MS = 5000;
+/** How long an overlay has to close once back asked it to. */
+const REFUSED_CLOSE_MS = 100;
+
+/**
+ * The browser's own history writes, past whatever wraps them on the instance
+ * (analytics): our entries are copies, not visits.
+ */
+function nativePush(...args: Parameters<History['pushState']>): void {
+    History.prototype.pushState.apply(window.history, args);
+}
+
+function nativeReplace(...args: Parameters<History['replaceState']>): void {
+    History.prototype.replaceState.apply(window.history, args);
+}
+
+function settlePops(): void {
+    clearTimeout(stuckPopsTimer);
+    silentPops = 0;
+
+    const pushes = pendingPushes;
+    pendingPushes = [];
+    pushes.forEach((push) => push());
+}
 
 /**
  * Must run before Inertia's own popstate handler, so a pop that only closes
@@ -35,11 +65,9 @@ function onPopState(event: PopStateEvent): void {
 
         if (silentPops === 0) {
             const writes = writesInFlight;
-            const pushes = pendingPushes;
             writesInFlight = [];
-            pendingPushes = [];
             writes.forEach((write) => write());
-            pushes.forEach((push) => push());
+            settlePops();
         }
 
         return;
@@ -61,48 +89,82 @@ function onPopState(event: PopStateEvent): void {
 
     event.stopImmediatePropagation();
     top.close();
+    // An owner that refused to close (an operation still running) keeps its
+    // overlay open: it gets its entry back, so back stays on the page.
+    setTimeout(top.push, REFUSED_CLOSE_MS);
 }
 
 function popSilently(entries: number): void {
     silentPops++;
+    clearTimeout(stuckPopsTimer);
+    stuckPopsTimer = setTimeout(() => {
+        // Never landed, so the writes it held are still in place.
+        writesInFlight = [];
+        settlePops();
+    }, STUCK_POPS_MS);
     window.history.go(-entries);
 }
 
+/** Takes every overlay entry out, to push them again once the pop lands. */
+function takeEntriesOut(): void {
+    const entries = stack.splice(0);
+    pendingPushes.push(...entries.map((entry) => entry.push));
+    popSilently(entries.length);
+}
+
+function withoutHash(href: string): string {
+    return href.split('#')[0];
+}
+
 /**
- * Watches the history writes made by others (Inertia's visits). One made
- * while our pop is on its way is done again once the pop lands. A visit made
- * while overlays hold entries takes those entries out from under the new
- * page, so back from it returns to the page they opened on, in one step.
+ * Watches the history writes made by others (Inertia's). One made while our
+ * pop is on its way is done again once the pop lands. A visit made while
+ * overlays hold entries takes them out from under the new page, so back from
+ * it returns to the page they opened on, in one step. A URL replaced under
+ * open overlays (a filter, a dealt-with parameter) moves their entries onto
+ * it, so closing them does not bring the old one back.
  */
 function watchHistoryWrites(): void {
     const history = window.history;
     const push = history.pushState;
     const replace = history.replaceState;
-    pushEntry = (...args) => push.apply(history, args);
 
     history.pushState = function (...args) {
+        const from = window.location.href;
         push.apply(history, args);
 
-        const leftBehind = stack.length;
         const inFlight = silentPops > 0;
+        const visit = withoutHash(from) !== withoutHash(window.location.href);
+
+        if (inFlight) {
+            writesInFlight.push(() => nativePush(...args));
+        }
+
+        if (!visit || stack.length === 0) {
+            return;
+        }
+
+        const leftBehind = stack.length;
         stack.length = 0;
 
-        if (inFlight || leftBehind > 0) {
-            writesInFlight.push(() => push.apply(history, args));
+        if (!inFlight) {
+            writesInFlight.push(() => nativePush(...args));
         }
 
-        if (leftBehind > 0) {
-            // Mid-pop, the browser drops this entry; otherwise it is the
-            // topmost one to step back over.
-            popSilently(inFlight ? leftBehind : leftBehind + 1);
-        }
+        // Mid-pop, the browser drops this entry; otherwise it is the
+        // topmost one to step back over.
+        popSilently(inFlight ? leftBehind : leftBehind + 1);
     };
 
     history.replaceState = function (...args) {
+        const from = window.location.href;
         replace.apply(history, args);
 
         if (silentPops > 0) {
-            writesInFlight.push(() => replace.apply(history, args));
+            writesInFlight.push(() => nativeReplace(...args));
+        } else if (stack.length > 0 && window.location.href !== from) {
+            writesInFlight.push(() => nativeReplace(...args));
+            takeEntriesOut();
         }
     };
 }
@@ -130,23 +192,28 @@ export function installBackClosesOverlays(): void {
 function pushOverlay(close: () => void): () => void {
     installBackClosesOverlays();
 
-    const entry: OverlayEntry = { close, href: window.location.href };
     let released = false;
-    const push = () => {
-        if (released) {
-            return;
-        }
+    const entry: OverlayEntry = {
+        close,
+        href: window.location.href,
+        push: () => {
+            if (released || stack.includes(entry)) {
+                return;
+            }
 
-        entry.href = window.location.href;
-        pushEntry(window.history.state, '', entry.href);
-        stack.push(entry);
+            if (silentPops > 0) {
+                pendingPushes.push(entry.push);
+
+                return;
+            }
+
+            entry.href = window.location.href;
+            nativePush(window.history.state, '', entry.href);
+            stack.push(entry);
+        },
     };
 
-    if (silentPops > 0) {
-        pendingPushes.push(push);
-    } else {
-        push();
-    }
+    entry.push();
 
     return () => {
         released = true;
@@ -186,6 +253,7 @@ export function useBackCloses(open: boolean, onClose: () => void): void {
 
 /** Forgets every overlay, for tests. */
 export function resetBackClosesForTests(): void {
+    clearTimeout(stuckPopsTimer);
     stack.length = 0;
     silentPops = 0;
     pendingPushes = [];
