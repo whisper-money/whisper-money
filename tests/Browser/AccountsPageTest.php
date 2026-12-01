@@ -95,7 +95,7 @@ it('can update and view balance history from account details page', function () 
 
     $page->waitForText('Tracked Checking')
         ->click('Details →')
-        ->click('Update balance')
+        ->click('[data-slot="page-header"] button:has-text("Update balance")')
         ->assertValue('#balance-amount', '100000.00')
         ->fill('#balance-amount', '120000.00')
         ->click('#balance-date')
