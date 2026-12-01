@@ -37,6 +37,7 @@ export default function Rent() {
     const [committed, setCommitted] = useState('1200');
     const [isExpected, setIsExpected] = useState(true);
     const [day, setDay] = useState('1');
+    const [picked, setPicked] = useState<string | null>(null);
     const last = buckets.at(-1);
 
     return (
@@ -98,8 +99,8 @@ export default function Rent() {
                 />
             ) : null}
             <p className="text-xs text-muted-foreground">
-                {isExpected ? 'Esperado' : 'No esperado'} · {committed} € el
-                día {day}
+                {isExpected ? 'Esperado' : 'No esperado'} · {committed} € el día{' '}
+                {day}
             </p>
             <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
                 Ver más
@@ -119,28 +120,66 @@ export default function Rent() {
                     value={tab}
                     onValueChange={setTab}
                 >
-                    <TabsContent value="history" className="h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={buckets}>
-                                <XAxis
-                                    dataKey="month"
-                                    tickLine={false}
-                                    axisLine={false}
-                                />
-                                <Bar
-                                    dataKey="sum"
-                                    fill="var(--color-chart-1)"
-                                    radius={4}
-                                />
-                                <ChartTooltip
-                                    valueFormatter={(value) =>
-                                        privacyMode
-                                            ? '•••'
-                                            : formatMoney(value, 'EUR')
-                                    }
-                                />
-                            </BarChart>
-                        </ResponsiveContainer>
+                    <TabsContent
+                        value="history"
+                        className="flex flex-col gap-4"
+                    >
+                        <ul className="flex flex-col divide-y">
+                            {buckets.map((bucket) => (
+                                <li
+                                    key={bucket.month}
+                                    className="flex items-center justify-between gap-2 py-1"
+                                >
+                                    <span className="text-sm">
+                                        {bucket.month}
+                                        {picked === bucket.month
+                                            ? ' · revisado'
+                                            : ''}
+                                    </span>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label={`Opciones de ${bucket.month}`}
+                                        >
+                                            <MoreHorizontal size={16} />
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent>
+                                            <DropdownMenuItem
+                                                onSelect={() =>
+                                                    setPicked(bucket.month)
+                                                }
+                                            >
+                                                Marcar como revisado
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="h-64">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={buckets}>
+                                    <XAxis
+                                        dataKey="month"
+                                        tickLine={false}
+                                        axisLine={false}
+                                    />
+                                    <Bar
+                                        dataKey="sum"
+                                        fill="var(--color-chart-1)"
+                                        radius={4}
+                                    />
+                                    <ChartTooltip
+                                        valueFormatter={(value) =>
+                                            privacyMode
+                                                ? '•••'
+                                                : formatMoney(value, 'EUR')
+                                        }
+                                    />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
                     </TabsContent>
                     <TabsContent
                         value="settings"
@@ -174,7 +213,9 @@ export default function Rent() {
                             variant="ghost"
                             size="sm"
                             onClick={() =>
-                                wm.open({ transactions: { search: 'Alquiler' } })
+                                wm.open({
+                                    transactions: { search: 'Alquiler' },
+                                })
                             }
                         >
                             Ver movimientos
