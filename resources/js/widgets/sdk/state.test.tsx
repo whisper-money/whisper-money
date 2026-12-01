@@ -77,7 +77,7 @@ describe('useWidgetState', () => {
         click(() => {
             took = [
                 result.current[1](['2026-09']),
-                result.current[1]((months) => [
+                result.current[1]((months: unknown) => [
                     ...(months as string[]),
                     '2026-10',
                 ]),
