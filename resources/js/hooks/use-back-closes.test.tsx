@@ -152,6 +152,24 @@ describe('useBackCloses', () => {
         expect(pageListener).not.toHaveBeenCalled();
     });
 
+    it('waits for its pop to land before popping again', () => {
+        // WebKit folds a second `go` made before the first lands into it.
+        const { go, land } = holdTraversals();
+        const { rerender } = renderOverlays({ outer: true, inner: true });
+
+        rerender({ outer: true, inner: false });
+        rerender({ outer: false, inner: false });
+
+        expect(go).toHaveBeenCalledOnce();
+        expect(go).toHaveBeenLastCalledWith(-1);
+
+        land();
+
+        expect(go).toHaveBeenCalledTimes(2);
+        expect(go).toHaveBeenLastCalledWith(-1);
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
     it('moves its entry onto a URL replaced while it is open', () => {
         const { go, land } = holdTraversals();
         const { onCloseOuter } = renderOverlays({ outer: true, inner: false });

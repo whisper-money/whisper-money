@@ -10,8 +10,15 @@ interface OverlayEntry {
 
 /** The open overlays that own a history entry, innermost last. */
 const stack: OverlayEntry[] = [];
-/** Pops we caused ourselves, to take overlay entries out of the history. */
-let silentPops = 0;
+/**
+ * Whether a pop we caused ourselves (taking overlay entries out of the
+ * history) is on its way. Only one `history.go` is ever in flight: WebKit
+ * folds a second one called before the first lands into it, firing a single
+ * popstate, so further pops wait in `owedPops` until it lands.
+ */
+let popInFlight = false;
+/** Entries still to pop once the pop in flight lands. */
+let owedPops = 0;
 /** Overlays waiting for our pops to land before they push their entry. */
 let pendingPushes: (() => void)[] = [];
 /**
@@ -46,7 +53,8 @@ function nativeReplace(...args: Parameters<History['replaceState']>): void {
 
 function settlePops(): void {
     clearTimeout(stuckPopsTimer);
-    silentPops = 0;
+    popInFlight = false;
+    owedPops = 0;
 
     const pushes = pendingPushes;
     pendingPushes = [];
@@ -59,16 +67,21 @@ function settlePops(): void {
  * history entry, closing everything at once.
  */
 function onPopState(event: PopStateEvent): void {
-    if (silentPops > 0) {
-        silentPops--;
+    if (popInFlight) {
         event.stopImmediatePropagation();
 
-        if (silentPops === 0) {
-            const writes = writesInFlight;
-            writesInFlight = [];
-            writes.forEach((write) => write());
-            settlePops();
+        if (owedPops > 0) {
+            const entries = owedPops;
+            owedPops = 0;
+            goBack(entries);
+
+            return;
         }
+
+        const writes = writesInFlight;
+        writesInFlight = [];
+        writes.forEach((write) => write());
+        settlePops();
 
         return;
     }
@@ -94,8 +107,8 @@ function onPopState(event: PopStateEvent): void {
     setTimeout(top.push, REFUSED_CLOSE_MS);
 }
 
-function popSilently(entries: number): void {
-    silentPops++;
+function goBack(entries: number): void {
+    popInFlight = true;
     clearTimeout(stuckPopsTimer);
     stuckPopsTimer = setTimeout(() => {
         // Never landed, so the writes it held are still in place.
@@ -103,6 +116,14 @@ function popSilently(entries: number): void {
         settlePops();
     }, STUCK_POPS_MS);
     window.history.go(-entries);
+}
+
+function popSilently(entries: number): void {
+    if (popInFlight) {
+        owedPops += entries;
+    } else {
+        goBack(entries);
+    }
 }
 
 /** Takes every overlay entry out, to push them again once the pop lands. */
@@ -133,7 +154,7 @@ function watchHistoryWrites(): void {
         const from = window.location.href;
         push.apply(history, args);
 
-        const inFlight = silentPops > 0;
+        const inFlight = popInFlight;
         const visit = withoutHash(from) !== withoutHash(window.location.href);
 
         if (inFlight) {
@@ -160,7 +181,7 @@ function watchHistoryWrites(): void {
         const from = window.location.href;
         replace.apply(history, args);
 
-        if (silentPops > 0) {
+        if (popInFlight) {
             writesInFlight.push(() => nativeReplace(...args));
         } else if (stack.length > 0 && window.location.href !== from) {
             writesInFlight.push(() => nativeReplace(...args));
@@ -201,7 +222,7 @@ function pushOverlay(close: () => void): () => void {
                 return;
             }
 
-            if (silentPops > 0) {
+            if (popInFlight) {
                 pendingPushes.push(entry.push);
 
                 return;
@@ -255,7 +276,8 @@ export function useBackCloses(open: boolean, onClose: () => void): void {
 export function resetBackClosesForTests(): void {
     clearTimeout(stuckPopsTimer);
     stack.length = 0;
-    silentPops = 0;
+    popInFlight = false;
+    owedPops = 0;
     pendingPushes = [];
     writesInFlight = [];
 }
