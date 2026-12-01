@@ -46,6 +46,14 @@ export const GET_FORBIDDEN_KEYS: ReadonlySet<string> = new Set(
 
 const KEY_AND_CLASS = { key: 'value', className: 'className' } as const;
 
+/** The button that opens a dropdown menu or a popover. */
+const OVERLAY_TRIGGER: ComponentProps = {
+    ...KEY_AND_CLASS,
+    variant: 'value',
+    size: 'value',
+    disabled: 'value',
+};
+
 /**
  * SDK components and their closed list of props. UI primitives carry our
  * design tokens for light and dark mode.
@@ -95,6 +103,78 @@ export const SDK_COMPONENTS: Readonly<Record<string, ComponentProps>> = {
     Separator: { ...KEY_AND_CLASS, orientation: 'value' },
     Skeleton: KEY_AND_CLASS,
     EmptyState: { ...KEY_AND_CLASS, title: 'text', description: 'text' },
+    /**
+     * Interactive primitives. Every callback is a `callback` prop: the SDK
+     * calls it with the new value (a string or a boolean), never an event.
+     * Dialog is controlled (`open` + `onOpenChange`), a drawer on a phone,
+     * its children drawn in a portal inside a `.wm-widget` scope.
+     */
+    Dialog: {
+        key: 'value',
+        className: 'className',
+        open: 'value',
+        onOpenChange: 'callback',
+        title: 'text',
+        description: 'text',
+        size: 'value',
+    },
+    Label: KEY_AND_CLASS,
+    Input: {
+        ...KEY_AND_CLASS,
+        value: 'value',
+        defaultValue: 'value',
+        type: 'value',
+        placeholder: 'text',
+        disabled: 'value',
+        min: 'value',
+        max: 'value',
+        step: 'value',
+        onValueChange: 'callback',
+        onCommit: 'callback',
+    },
+    Switch: {
+        ...KEY_AND_CLASS,
+        checked: 'value',
+        defaultChecked: 'value',
+        onCheckedChange: 'callback',
+        disabled: 'value',
+    },
+    Select: {
+        ...KEY_AND_CLASS,
+        value: 'value',
+        defaultValue: 'value',
+        onValueChange: 'callback',
+        placeholder: 'text',
+        disabled: 'value',
+    },
+    SelectItem: { ...KEY_AND_CLASS, value: 'value', disabled: 'value' },
+    Tabs: {
+        ...KEY_AND_CLASS,
+        tabs: 'value',
+        value: 'value',
+        defaultValue: 'value',
+        onValueChange: 'callback',
+    },
+    TabsContent: { ...KEY_AND_CLASS, value: 'value' },
+    DropdownMenu: { key: 'value', open: 'value', onOpenChange: 'callback' },
+    DropdownMenuTrigger: OVERLAY_TRIGGER,
+    DropdownMenuContent: { key: 'value', align: 'value', side: 'value' },
+    DropdownMenuItem: {
+        ...KEY_AND_CLASS,
+        onSelect: 'handler',
+        variant: 'value',
+        disabled: 'value',
+    },
+    DropdownMenuLabel: KEY_AND_CLASS,
+    DropdownMenuSeparator: { key: 'value' },
+    Popover: { key: 'value', open: 'value', onOpenChange: 'callback' },
+    PopoverTrigger: OVERLAY_TRIGGER,
+    PopoverContent: {
+        ...KEY_AND_CLASS,
+        size: 'value',
+        align: 'value',
+        side: 'value',
+    },
     /**
      * The app's own transaction list (newest first, a band per day with its
      * total), drawn from the rows of `GET /transactions`. Its `description`

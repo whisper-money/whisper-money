@@ -270,6 +270,27 @@ describe('widget reference', function () {
 
         expect($compilation->ok)->toBeTrue(json_encode($compilation->errors) ?: '');
     });
+
+    it('documents <Dialog> and the interactive primitives: every Dialog prop, and an example that compiles', function () {
+        $json = dashboardToolJson(callDashboardTool(User::factory()->create(), GetWidgetSdk::class)->assertOk());
+        $docs = $json['component_docs']['Dialog'];
+        $components = $json['modules']['@whisper-money/widget-sdk']['components'];
+        $props = array_values(array_diff(array_keys($components['Dialog']), ['key']));
+
+        expect(implode("\n", $json['rules']))->toContain('<Dialog>', 'never an event', 'component_docs.Dialog')
+            ->and(array_keys($docs['props']))->toEqualCanonicalizing($props)
+            ->and($components['Input']['onCommit'])->toBe('callback')
+            ->and($components['DropdownMenuItem']['onSelect'])->toBe('handler')
+            ->and($docs['example']['source'])->toContain('<Dialog', '<Tabs', '<TabsContent', 'BarChart', '<DropdownMenuItem', '<Input');
+
+        foreach (['DropdownMenu', 'DropdownMenuTrigger', 'DropdownMenuContent', 'DropdownMenuItem', 'Popover', 'PopoverTrigger', 'PopoverContent', 'Tabs', 'TabsContent', 'Input', 'Switch', 'Select', 'SelectItem', 'Label'] as $component) {
+            expect($docs['summary'])->toContain("<{$component}");
+        }
+
+        $compilation = app(WidgetCompiler::class)->compile($docs['example']['source']);
+
+        expect($compilation->ok)->toBeTrue(json_encode($compilation->errors) ?: '');
+    });
 });
 
 describe('widgets', function () {

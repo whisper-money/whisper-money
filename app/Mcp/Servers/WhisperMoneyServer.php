@@ -246,7 +246,8 @@ app is kept in their books.
   default; or another `width`/`height`, in `light` or `dark`) and answers, for
   each device, with its `html`, compacted, and `diagnostics` measured in the
   browser: text cut off, content the cell clips or that is wider than it,
-  charts with no size or no series, a cell left mostly empty. Call it after
+  charts with no size or no series, a cell left mostly empty. It draws the
+  widget as it first renders, so a closed `Dialog` or menu is not in it. Call it after
   every save, review both the desktop and the phone render, fix what they
   find with `update_widget`, and render again. A widget can keep a little state
   the user changes from it (a month marked as skipped, a target they type): its

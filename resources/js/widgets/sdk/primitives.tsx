@@ -12,7 +12,8 @@ import { Separator as AppSeparator } from '@/components/ui/separator';
 import { Skeleton as AppSkeleton } from '@/components/ui/skeleton';
 import * as AppTable from '@/components/ui/table';
 import { cn } from '@/lib/utils';
-import { type ComponentType, type ReactNode, useState } from 'react';
+import { type ComponentType, type ReactNode } from 'react';
+import { useWidgetCallback } from './callbacks';
 import { classNameOf, finiteNumber, oneOf } from './props';
 
 /**
@@ -115,7 +116,7 @@ export function Badge({
     );
 }
 
-const BUTTON_VARIANTS = [
+export const BUTTON_VARIANTS = [
     'default',
     'secondary',
     'outline',
@@ -124,7 +125,7 @@ const BUTTON_VARIANTS = [
     'link',
 ] as const;
 
-const BUTTON_SIZES = ['default', 'sm', 'lg', 'icon', 'icon-sm'] as const;
+export const BUTTON_SIZES = ['default', 'sm', 'lg', 'icon', 'icon-sm'] as const;
 
 /**
  * Always `type="button"`. The handler is called with no arguments: a widget
@@ -145,11 +146,7 @@ export function Button({
     disabled?: unknown;
     onClick?: unknown;
 }) {
-    const [failure, setFailure] = useState<{ error: unknown } | null>(null);
-
-    if (failure) {
-        throw failure.error;
-    }
+    const call = useWidgetCallback();
 
     return (
         <AppButton
@@ -159,15 +156,7 @@ export function Button({
             size={oneOf(size, BUTTON_SIZES)}
             disabled={disabled === true}
             onClick={
-                typeof onClick === 'function'
-                    ? () => {
-                          try {
-                              onClick();
-                          } catch (error) {
-                              setFailure({ error });
-                          }
-                      }
-                    : undefined
+                typeof onClick === 'function' ? () => call(onClick) : undefined
             }
         >
             {children}

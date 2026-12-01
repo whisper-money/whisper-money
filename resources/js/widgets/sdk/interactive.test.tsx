@@ -1,0 +1,376 @@
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import { Component, type ReactNode, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type WidgetEnv, WidgetSdkProvider } from './context';
+import * as sdk from './index';
+
+const env: WidgetEnv = {
+    theme: 'light',
+    width: '1/2',
+    height: 'm',
+    isCompact: false,
+    privacyMode: false,
+    currency: 'EUR',
+    locale: 'es-ES',
+};
+
+function stubViewport({ phone }: { phone: boolean }) {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: phone && query.includes('max-width'),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+    }));
+}
+
+class Boundary extends Component<
+    { children: ReactNode },
+    { error: Error | null }
+> {
+    state = { error: null as Error | null };
+
+    static getDerivedStateFromError(error: Error) {
+        return { error };
+    }
+
+    render() {
+        return this.state.error ? (
+            <p role="alert">{this.state.error.message}</p>
+        ) : (
+            this.props.children
+        );
+    }
+}
+
+/** Mounted like the runtime does: inside `.wm-widget` and the SDK context. */
+function renderInWidget(children: ReactNode) {
+    return render(
+        <div className="wm-widget" data-testid="widget">
+            <Boundary>
+                <WidgetSdkProvider
+                    value={{
+                        data: { name: 'Piso centro' },
+                        env,
+                        accounts: {},
+                        categories: [],
+                        labels: [],
+                    }}
+                >
+                    {children}
+                </WidgetSdkProvider>
+            </Boundary>
+        </div>,
+    );
+}
+
+function DataName() {
+    return <span>{String(sdk.useWidgetData().name)}</span>;
+}
+
+beforeEach(() => stubViewport({ phone: false }));
+afterEach(() => vi.unstubAllGlobals());
+
+describe('<Dialog>', () => {
+    function Detail({ onOpenChange }: { onOpenChange?: () => void }) {
+        const [open, setOpen] = useState(false);
+
+        return (
+            <>
+                <sdk.Button onClick={() => setOpen(true)}>More</sdk.Button>
+                <sdk.Dialog
+                    open={open}
+                    onOpenChange={(next: boolean) => {
+                        onOpenChange?.();
+                        setOpen(next);
+                    }}
+                    title="Rent"
+                    description="Last months"
+                    size="lg"
+                >
+                    <p className="text-success">Inside</p>
+                    <DataName />
+                </sdk.Dialog>
+            </>
+        );
+    }
+
+    it('draws nothing while closed', () => {
+        renderInWidget(<Detail />);
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByText('Inside')).toBeNull();
+    });
+
+    it('portals its children into a .wm-widget scope, with the widget data', () => {
+        renderInWidget(<Detail />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'More' }));
+
+        const dialog = screen.getByRole('dialog', { name: 'Rent' });
+        const inside = within(dialog).getByText('Inside');
+        const scope = inside.closest('.wm-widget');
+
+        expect(scope).not.toBeNull();
+        expect(scope).toHaveAttribute('data-slot', 'widget-portal-scope');
+        // Out of the widget's cell, in the page's portal.
+        expect(screen.getByTestId('widget').contains(inside)).toBe(false);
+        expect(within(dialog).getByText('Piso centro')).toBeInTheDocument();
+        expect(within(dialog).getByText('Last months')).toBeInTheDocument();
+        expect(dialog.className).toContain('sm:max-w-3xl');
+    });
+
+    it('closes through onOpenChange with false, never an event', () => {
+        const onOpenChange = vi.fn();
+        const Spy = () => {
+            const [open, setOpen] = useState(true);
+
+            return (
+                <sdk.Dialog
+                    open={open}
+                    onOpenChange={(...args: unknown[]) => {
+                        onOpenChange(...args);
+                        setOpen(args[0] as boolean);
+                    }}
+                    title="Rent"
+                >
+                    Body
+                </sdk.Dialog>
+            );
+        };
+
+        renderInWidget(<Spy />);
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(onOpenChange.mock.calls[0]).toHaveLength(1);
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('is a bottom drawer on a phone', () => {
+        stubViewport({ phone: true });
+        renderInWidget(
+            <sdk.Dialog open title="Rent" onOpenChange={() => {}}>
+                <p>Inside</p>
+            </sdk.Dialog>,
+        );
+
+        const dialog = screen.getByRole('dialog', { name: 'Rent' });
+
+        expect(dialog).toHaveAttribute('data-vaul-drawer-direction', 'bottom');
+        expect(
+            within(dialog).getByText('Inside').closest('.wm-widget'),
+        ).not.toBeNull();
+    });
+});
+
+describe('<Input>', () => {
+    it('hands the widget strings, and commits once on Enter or blur', () => {
+        const onValueChange = vi.fn();
+        const onCommit = vi.fn();
+
+        renderInWidget(
+            <sdk.Input
+                type="number"
+                defaultValue={1200}
+                aria-label="Rent"
+                onValueChange={onValueChange}
+                onCommit={onCommit}
+            />,
+        );
+
+        const input = screen.getByRole('spinbutton', { name: 'Rent' });
+
+        fireEvent.focus(input);
+        fireEvent.change(input, { target: { value: '1300' } });
+
+        expect(onValueChange.mock.calls).toEqual([['1300']]);
+        expect(onCommit).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(input, { key: 'Enter' });
+        fireEvent.blur(input);
+
+        expect(onCommit.mock.calls).toEqual([['1300']]);
+
+        fireEvent.focus(input);
+        fireEvent.blur(input);
+
+        expect(onCommit).toHaveBeenCalledTimes(1);
+    });
+
+    it('follows the value the widget controls', () => {
+        function Controlled() {
+            const [value, setValue] = useState('a');
+
+            return (
+                <>
+                    <sdk.Input
+                        aria-label="Name"
+                        value={value}
+                        onValueChange={setValue}
+                    />
+                    <span>Value: {value}</span>
+                </>
+            );
+        }
+
+        renderInWidget(<Controlled />);
+        fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+            target: { value: 'ab' },
+        });
+
+        expect(screen.getByText('Value: ab')).toBeInTheDocument();
+    });
+});
+
+describe('<Switch>', () => {
+    it('hands the widget the new state, and rethrows what it throws', () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const onCheckedChange = vi.fn();
+
+        const { unmount } = renderInWidget(
+            <sdk.Label>
+                Expected
+                <sdk.Switch onCheckedChange={onCheckedChange} />
+            </sdk.Label>,
+        );
+
+        fireEvent.click(screen.getByRole('switch', { name: 'Expected' }));
+
+        expect(onCheckedChange.mock.calls).toEqual([[true]]);
+        expect(screen.getByRole('switch')).toHaveAttribute(
+            'aria-checked',
+            'true',
+        );
+        unmount();
+
+        renderInWidget(
+            <sdk.Switch
+                aria-label="Boom"
+                onCheckedChange={() => {
+                    throw new Error('boom');
+                }}
+            />,
+        );
+        fireEvent.click(screen.getByRole('switch', { name: 'Boom' }));
+
+        expect(screen.getByRole('alert')).toHaveTextContent('boom');
+    });
+});
+
+describe('<Tabs>', () => {
+    it('shows the selected tab and hands the widget its value', () => {
+        const onValueChange = vi.fn();
+
+        renderInWidget(
+            <sdk.Tabs
+                tabs={[
+                    { value: 'history', label: 'History' },
+                    { value: 'settings', label: 'Settings' },
+                    { label: 'No value' },
+                ]}
+                onValueChange={onValueChange}
+            >
+                <sdk.TabsContent value="history">Chart</sdk.TabsContent>
+                <sdk.TabsContent value="settings">Form</sdk.TabsContent>
+            </sdk.Tabs>,
+        );
+
+        expect(screen.getAllByRole('tab')).toHaveLength(2);
+        expect(screen.getByRole('tabpanel')).toHaveTextContent('Chart');
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+
+        expect(onValueChange.mock.calls).toEqual([['settings']]);
+        expect(screen.getByRole('tabpanel')).toHaveTextContent('Form');
+    });
+});
+
+describe('<DropdownMenu>', () => {
+    it('portals its items into a .wm-widget scope and calls onSelect with nothing', async () => {
+        const onSelect = vi.fn();
+
+        renderInWidget(
+            <sdk.DropdownMenu>
+                <sdk.DropdownMenuTrigger aria-label="More options">
+                    ...
+                </sdk.DropdownMenuTrigger>
+                <sdk.DropdownMenuContent>
+                    <sdk.DropdownMenuLabel>This month</sdk.DropdownMenuLabel>
+                    <sdk.DropdownMenuItem onSelect={onSelect}>
+                        Mark as not expected
+                    </sdk.DropdownMenuItem>
+                </sdk.DropdownMenuContent>
+            </sdk.DropdownMenu>,
+        );
+
+        fireEvent.keyDown(
+            screen.getByRole('button', { name: 'More options' }),
+            { key: 'Enter' },
+        );
+
+        const item = await screen.findByRole('menuitem', {
+            name: 'Mark as not expected',
+        });
+
+        expect(item.closest('.wm-widget')).not.toBeNull();
+        expect(screen.getByTestId('widget').contains(item)).toBe(false);
+
+        act(() => item.click());
+
+        expect(onSelect).toHaveBeenCalledTimes(1);
+        expect(onSelect).toHaveBeenCalledWith();
+        await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    });
+});
+
+describe('<Popover>', () => {
+    it('opens its panel in a .wm-widget scope, controlled by the widget', () => {
+        function Controlled() {
+            const [open, setOpen] = useState(false);
+
+            return (
+                <sdk.Popover open={open} onOpenChange={setOpen}>
+                    <sdk.PopoverTrigger>Info</sdk.PopoverTrigger>
+                    <sdk.PopoverContent size="sm">
+                        <p>Details</p>
+                    </sdk.PopoverContent>
+                </sdk.Popover>
+            );
+        }
+
+        renderInWidget(<Controlled />);
+        fireEvent.click(screen.getByRole('button', { name: 'Info' }));
+
+        const details = screen.getByText('Details');
+
+        expect(details.closest('.wm-widget')).not.toBeNull();
+        expect(
+            details.closest('[data-slot="widget-popover"]')?.className,
+        ).toContain('w-56');
+    });
+});
+
+describe('<Select>', () => {
+    it('shows the picked item and never draws one without a value', () => {
+        renderInWidget(
+            <sdk.Select value="5" aria-label="Day" onValueChange={() => {}}>
+                <sdk.SelectItem value="1">Day 1</sdk.SelectItem>
+                <sdk.SelectItem value="5">Day 5</sdk.SelectItem>
+                <sdk.SelectItem value="">Nothing</sdk.SelectItem>
+            </sdk.Select>,
+        );
+
+        expect(screen.getByRole('combobox', { name: 'Day' })).toHaveTextContent(
+            'Day 5',
+        );
+    });
+});

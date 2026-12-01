@@ -13,6 +13,7 @@ import { __ } from '@/utils/i18n';
 import { usePage } from '@inertiajs/react';
 import {
     type ComponentType,
+    type KeyboardEvent,
     useEffect,
     useLayoutEffect,
     useMemo,
@@ -152,6 +153,11 @@ export default function UserWidgetFrame({
             onClickCapture={(event) =>
                 beginWidgetGesture(event, { canNavigate, openDialog })
             }
+            onKeyDownCapture={(event) => {
+                if (isKeyThatClicks(event)) {
+                    beginWidgetGesture(event, { canNavigate, openDialog });
+                }
+            }}
             onClick={endWidgetGesture}
         >
             {state.status === 'loading' && (
@@ -184,6 +190,23 @@ export default function UserWidgetFrame({
                 </WidgetErrorBoundary>
             )}
         </div>
+    );
+}
+
+/**
+ * Enter or Space outside a text field: a menu item picks itself on them with
+ * `element.click()`, which the browser does not mark as trusted, so the click
+ * alone would not open a gesture. A native button's own keyboard click is
+ * trusted and needs none of this.
+ */
+function isKeyThatClicks(event: KeyboardEvent<HTMLElement>): boolean {
+    const target = event.target as HTMLElement;
+
+    return (
+        (event.key === 'Enter' || event.key === ' ') &&
+        !target.isContentEditable &&
+        target.tagName !== 'INPUT' &&
+        target.tagName !== 'TEXTAREA'
     );
 }
 

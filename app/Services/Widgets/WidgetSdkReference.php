@@ -48,6 +48,7 @@ class WidgetSdkReference
         'Regex literals work as usual (/^foo/i.test(text), text.replace(/-/g, \' \')). To build one from a value, call new RegExp(pattern, flags) or RegExp(pattern): the globals in constructor_only can only be called, never read from (RegExp.$1, RegExp.input) nor kept as a value (const R = RegExp). Escape text that comes from data before putting it in a pattern, text.replace(/[.*+?^${}()|[\\]\\\\]/g, \'\\\\$&\'), or match plain text with includes().',
         'Event handlers on native tags take no parameters; Recharts handlers and render props (content, shape, label, a custom dot) are not allowed. For a styled chart tooltip, put <ChartTooltip valueFormatter labelFormatter /> from the SDK inside the chart in place of <Tooltip>.',
         'The dashboard already draws a card around every widget: never draw a card, border or bg-card wrapper around the whole widget, and never nest cards inside it. When the widget is a row of KPI tiles that each draw their own card, set frame: "none" in the manifest and render a heading (title and subtitle) followed by the tiles directly, leaving the top right corner of the heading free for the dashboard\'s menu button. Every other widget (charts, tables, lists) keeps the default frame.',
+        'For a detail view or a few settings, use the SDK\'s interactive primitives, never a hand-made overlay: <Dialog> (a dialog on a computer, a bottom drawer on a phone), <DropdownMenu> for a row menu, <Popover>, <Tabs>, and the fields <Input>, <Switch>, <Select> and <Label>. Their callbacks (onValueChange, onCheckedChange, onOpenChange, onCommit) receive the new value (a string or a boolean), never an event: pass a useState setter (onValueChange={setTab}) or a function taking that value. A Dialog is controlled: keep open in useState, open it from a <Button onClick>, and close it in onOpenChange. Its children, and those of a menu or a popover, are part of the widget, so they share its state, its classes and useWidgetData(), and a click there counts as a click on the widget (wm.open and wm.download work from a <Button> or a <DropdownMenuItem onSelect>). Wrap a field in its <Label> (there are no ids). render_widget draws the widget as it first renders: a closed dialog, menu or popover is not in it. component_docs.Dialog has each prop and an example.',
         'Draw bank logos with <BankLogo accountId /> from the SDK; there is no <img>.',
         'List transactions with <TransactionList transactions={…} /> from the SDK, not a hand-made Table: it draws the app\'s own list (newest first, a header per day with its total, each row with its category, account, labels and notes; the desktop table when the widget is wide enough, the phone\'s compact list otherwise) and blurs it in privacy mode. Shape it with its props (component_docs.TransactionList), never by mapping rows into Table cells.',
         'Handle empty data (a new user, a month without transactions) with a short message or <EmptyState>, never a blank chart.',
@@ -112,6 +113,90 @@ class WidgetSdkReference
                                     limit={10}
                                     emptyTitle="Sin movimientos"
                                 />
+                            </div>
+                        );
+                    }
+                    TSX,
+            ],
+        ],
+        'Dialog' => [
+            'summary' => 'A detail view over the dashboard, for what does not fit the cell: a history chart, a breakdown, a few settings. A centred dialog on a computer and a bottom drawer on a phone, like the app\'s own; the widget picks its size and nothing else of the container. It is always controlled and draws nothing while closed. Its children are part of the widget (its state, its data, its classes) drawn above the page, so lay them out like the widget, with container variants that follow the dialog\'s width. The other interactive primitives: <DropdownMenu> with <DropdownMenuTrigger variant size aria-label> (a button the SDK draws: put an icon or a text in it), <DropdownMenuContent align side>, <DropdownMenuItem onSelect variant="destructive"? disabled>, <DropdownMenuLabel> and <DropdownMenuSeparator />; <Popover> with <PopoverTrigger> (like the menu\'s) and <PopoverContent size="sm|md|lg" align side>; <Tabs tabs={[{ value, label }]} value? defaultValue? onValueChange> with a <TabsContent value> per tab; <Input value? defaultValue? type="text|number" placeholder min max step onValueChange onCommit>, where onValueChange fires on every keystroke and onCommit(value) once the user presses Enter or leaves the field with a changed value, both with a string (Number(value) for a number); <Switch checked? defaultChecked? onCheckedChange>; <Select value? defaultValue? onValueChange placeholder> with <SelectItem value> children; <Label>, wrapping its field. Menus, popovers and tabs keep their own state unless given value/open. Name icon-only triggers and unlabelled fields with aria-label.',
+            'props' => [
+                'open' => 'Required. Whether it is open: a boolean the widget keeps in useState.',
+                'onOpenChange' => 'Required. Called with false when the user closes it (the X, Escape, a click outside, a swipe down on a phone): pass the setter, onOpenChange={setOpen}.',
+                'title' => 'Required. Its heading, a literal or template string.',
+                'description' => 'A line under the title.',
+                'size' => '"sm", "md" (the default) or "lg" (the width a chart needs). A phone always draws the full-width drawer.',
+                'className' => 'Classes for the box its children are laid out in, a flex column with a gap by default.',
+            ],
+            'example' => [
+                'manifest' => [
+                    'name' => 'Alquiler',
+                    'size' => ['width' => '1/3', 'height' => 'a', 'allowed_widths' => ['1/3', '1/2']],
+                    'data' => ['rent' => ['endpoint' => 'GET /analytics/aggregate', 'params' => ['group_by' => ['month'], 'types' => ['income'], 'label_ids' => ['<label id>'], 'from' => '{{range.from}}', 'to' => '{{range.to}}']]],
+                ],
+                'source' => <<<'TSX'
+                    import { Amount, Button, ChartTooltip, Dialog, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, formatMoney, Input, Label, Switch, Tabs, TabsContent, useWidgetData, useWidgetEnv } from '@whisper-money/widget-sdk';
+                    import { MoreHorizontal } from 'lucide-react';
+                    import { useState } from 'react';
+                    import { Bar, BarChart, ReferenceLine, ResponsiveContainer, XAxis } from 'recharts';
+
+                    export default function Rent() {
+                        const { buckets } = useWidgetData().rent.data;
+                        const { privacyMode } = useWidgetEnv();
+                        const [open, setOpen] = useState(false);
+                        const [tab, setTab] = useState('history');
+                        const [expected, setExpected] = useState('1200');
+                        const [isExpected, setIsExpected] = useState(true);
+                        const last = buckets.at(-1);
+
+                        if (!last) {
+                            return <EmptyState title="Sin cobros de alquiler" />;
+                        }
+
+                        return (
+                            <div className="flex flex-col gap-2 p-4">
+                                <div className="flex items-center justify-between gap-2">
+                                    <h3 className="text-sm font-medium text-muted-foreground">Alquiler de {last.month}</h3>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger variant="ghost" size="icon-sm" aria-label="Más opciones">
+                                            <MoreHorizontal size={16} />
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent>
+                                            <DropdownMenuItem onSelect={() => setIsExpected(!isExpected)}>
+                                                {isExpected ? 'Marcar como no esperado' : 'Marcar como esperado'}
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                                <Amount amount={last.sum} currency={last.currency} className="text-2xl font-semibold" />
+                                <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+                                    Ver más
+                                </Button>
+                                <Dialog open={open} onOpenChange={setOpen} title="Alquiler" description="Cobros de los últimos meses" size="lg">
+                                    <Tabs tabs={[{ value: 'history', label: 'Historial' }, { value: 'settings', label: 'Ajustes' }]} value={tab} onValueChange={setTab}>
+                                        <TabsContent value="history" className="h-64">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <BarChart data={buckets}>
+                                                    <XAxis dataKey="month" tickLine={false} axisLine={false} />
+                                                    <Bar dataKey="sum" fill="var(--color-chart-1)" radius={4} />
+                                                    <ReferenceLine y={Number(expected) * 100} stroke="var(--color-muted-foreground)" strokeDasharray="4 4" />
+                                                    <ChartTooltip valueFormatter={(value) => (privacyMode ? '•••' : formatMoney(value, last.currency))} />
+                                                </BarChart>
+                                            </ResponsiveContainer>
+                                        </TabsContent>
+                                        <TabsContent value="settings" className="flex flex-col gap-4">
+                                            <Label className="flex flex-col gap-2">
+                                                Alquiler mensual esperado
+                                                <Input type="number" min={0} value={expected} onValueChange={setExpected} />
+                                            </Label>
+                                            <Label className="flex items-center justify-between gap-2">
+                                                Este mes se espera cobro
+                                                <Switch checked={isExpected} onCheckedChange={setIsExpected} />
+                                            </Label>
+                                        </TabsContent>
+                                    </Tabs>
+                                </Dialog>
                             </div>
                         );
                     }

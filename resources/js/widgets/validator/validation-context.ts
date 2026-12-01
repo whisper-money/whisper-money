@@ -133,6 +133,51 @@ export class ValidationContext {
         return ts.isIdentifier(node) ? this.localFunctionOf(node) : null;
     }
 
+    /**
+     * `setX` from `const [x, setX] = useState(…)` (React's own), the second
+     * element of a `const` array pattern initialised by `useState` imported
+     * from react.
+     */
+    isStateSetter(expression: ts.Expression): boolean {
+        const node = unwrap(expression);
+
+        if (!ts.isIdentifier(node)) {
+            return false;
+        }
+
+        const symbol = this.checker.getSymbolAtLocation(node);
+        const declaration = symbol?.valueDeclaration;
+
+        if (
+            !symbol ||
+            !declaration ||
+            !this.isDeclaredInWidget(symbol) ||
+            !ts.isBindingElement(declaration) ||
+            !ts.isArrayBindingPattern(declaration.parent) ||
+            declaration.parent.elements.indexOf(declaration) !== 1 ||
+            declaration.dotDotDotToken !== undefined
+        ) {
+            return false;
+        }
+
+        const variable = declaration.parent.parent;
+
+        if (
+            !ts.isVariableDeclaration(variable) ||
+            !variable.initializer ||
+            (ts.getCombinedNodeFlags(variable) & ts.NodeFlags.Const) === 0
+        ) {
+            return false;
+        }
+
+        const initializer = unwrap(variable.initializer);
+
+        return (
+            ts.isCallExpression(initializer) &&
+            this.isImported(initializer.expression, 'react', 'useState')
+        );
+    }
+
     isFunctionValue(expression: ts.Expression): boolean {
         return this.resolveFunction(expression) !== null;
     }

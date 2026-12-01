@@ -85,8 +85,11 @@ describe('<UserWidget>', () => {
             />,
         );
 
+        // The first widget pays for transforming the whole runtime cold.
         expect(
-            await screen.findByText(/1\/3 EUR/, undefined, { timeout: 5000 }),
+            await screen.findByText(/1\/3 EUR/, undefined, {
+                timeout: 15_000,
+            }),
         ).toBeInTheDocument();
         expect(container.querySelector('.wm-widget')).toHaveAttribute(
             'data-status',
@@ -94,7 +97,7 @@ describe('<UserWidget>', () => {
         );
         expect(container.textContent).toContain('1.234,56');
         expect(onSettled).toHaveBeenCalledTimes(1);
-    });
+    }, 20_000);
 
     it('keeps a widget that throws inside its own cell and reports it', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -484,6 +487,41 @@ describe('useUserWidgetsGate', () => {
             vi.unstubAllGlobals();
         },
     );
+
+    it('opens a page from a click inside a Dialog, whose content is portaled into a .wm-widget scope', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.stubGlobal('matchMedia', () => ({
+            matches: false,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }));
+        const { router } = await import('@inertiajs/react');
+        vi.mocked(router.visit).mockClear();
+        const DIALOG = `import{jsx as j,jsxs as k}from"react/jsx-runtime";import{useState as s}from"react";import{Button as B,Dialog as D,useWidgetData as d,wm}from"@whisper-money/widget-sdk";export default function W(){const[o,set]=s(false);const{name}=d();return k("div",{children:[j(B,{onClick:()=>set(true),children:"More"}),k(D,{open:o,onOpenChange:set,title:"Detail",children:[j("p",{children:name}),j(B,{onClick:()=>wm.open({budget:"0198f0a1-7c3e-7a10-9b2c-1d2e3f4a5b6c"}),children:"Open budget"})]})]})}`;
+
+        const { container } = inApp(
+            <UserWidget
+                js={DIALOG}
+                data={{ name: 'Piso centro' }}
+                size={{ width: '1/2', height: 'm' }}
+                canNavigate
+            />,
+        );
+
+        (await screen.findByRole('button', { name: 'More' })).click();
+
+        const dialog = await screen.findByRole('dialog', { name: 'Detail' });
+        const name = await screen.findByText('Piso centro');
+
+        expect(dialog.contains(name)).toBe(true);
+        expect(container.contains(name)).toBe(false);
+        expect(name.closest('.wm-widget')).not.toBeNull();
+
+        act(() => screen.getByRole('button', { name: 'Open budget' }).click());
+
+        expect(router.visit).toHaveBeenCalledTimes(1);
+        vi.unstubAllGlobals();
+    });
 
     it('does not count leaving the page as a hang', () => {
         const { unmount } = renderHook(() => useUserWidgetsGate(['a']));
