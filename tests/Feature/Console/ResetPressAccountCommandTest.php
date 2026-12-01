@@ -28,6 +28,10 @@ test('demo:reset --press fails when the press account is not configured', functi
 test('demo:reset --press seeds a Spanish account that survives a re-run', function () {
     config(['subscriptions.enabled' => true]);
 
+    // The worst case for "the current month is not empty": the 1st, before any
+    // generated time of day. Pinned so the run does not depend on the clock.
+    $this->travelTo(now()->startOfMonth()->setTime(3, 0));
+
     $this->artisan('demo:reset --press')->assertSuccessful();
 
     $user = User::where('email', 'prensa@whisper.money')->first();

@@ -238,7 +238,14 @@ class DemoTransactionsProvider
             default => [],
         };
 
-        return array_filter($dates, fn (Carbon $date): bool => $date->lte($endDate) && $date->gte($startDate));
+        // Bounded by day, not by instant: dates are stored as Y-m-d, and every
+        // generator adds a time of day. Comparing instants dropped today's
+        // charges whenever the reset ran before that hour, which on the 1st left
+        // the month in progress empty.
+        $firstDay = $startDate->copy()->startOfDay();
+        $lastDay = $endDate->copy()->endOfDay();
+
+        return array_filter($dates, fn (Carbon $date): bool => $date->between($firstDay, $lastDay));
     }
 
     /**
