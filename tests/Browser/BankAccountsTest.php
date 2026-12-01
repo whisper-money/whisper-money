@@ -318,7 +318,7 @@ it('can edit an existing account from its page', function () {
 
     $page->click('Old Account Name')
         ->click('[aria-label="More options"]')
-        ->click('[role="menuitem"]:has-text("Edit account")')
+        ->click('[role="menuitem"]:has-text("Edit…")')
         ->assertSee('Edit Account')
         ->fill('#display_name', 'Updated Account Name')
         ->click('button[type="submit"]:has-text("Save")')
@@ -344,7 +344,7 @@ it('can clear the bank of an existing account via the edit dialog', function () 
 
     $page->click('Wallet')
         ->click('[aria-label="More options"]')
-        ->click('[role="menuitem"]:has-text("Edit account")')
+        ->click('[role="menuitem"]:has-text("Edit…")')
         ->assertSee('Edit Account')
         ->click('[data-testid="bank-select"]')
         ->click('[role="option"]:has-text("No bank")')
@@ -374,7 +374,7 @@ it('can delete an account from its page', function () {
 
     $page->click('Account To Delete')
         ->click('[aria-label="More options"]')
-        ->click('[role="menuitem"]:has-text("Edit account")')
+        ->click('[role="menuitem"]:has-text("Edit…")')
         ->click('Delete account')
         ->assertSee('Delete Account')
         ->fill('#confirm', 'DELETE')
