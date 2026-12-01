@@ -18,6 +18,7 @@ import {
     type HTMLAttributes,
     type ReactNode,
     type RefObject,
+    type TouchEvent,
     useEffect,
     useRef,
 } from 'react';
@@ -41,10 +42,31 @@ const ABOVE_TOASTS = 'z-[1000000000]';
 
 /**
  * A `Command` picker in a drawer: a taller list than the popover's 300px, and
- * rows tall enough for a thumb.
+ * rows tall enough for a thumb. Its list contains its own overscroll, which
+ * `keepTouchMoveFromScrollLock` counts on to keep the page behind still.
  */
 export const DRAWER_COMMAND_CLASS =
-    '[&_[cmdk-list]]:max-h-[55vh] [&_[cmdk-item]]:min-h-11 [&_[cmdk-input]]:text-base';
+    '[&_[cmdk-list]]:max-h-[55vh] [&_[cmdk-list]]:overscroll-contain [&_[cmdk-item]]:min-h-11 [&_[cmdk-input]]:text-base';
+
+/**
+ * Keeps a `touchmove` inside the drawer's body from reaching the scroll lock of
+ * the modal drawer, so a tap whose finger slides a few pixels still selects.
+ *
+ * The drawer is a modal Radix Dialog, which locks the page with
+ * react-remove-scroll: a `touchmove` listener on `document` that cancels the
+ * move when what is under the finger can't scroll that way — the list at its
+ * top and the finger moving down, which is what a sloppy tap does. Per the
+ * Touch Events spec a cancelled first `touchmove` lets the browser drop the
+ * click, and iOS does: the row highlights but cmdk's `onSelect` never runs.
+ *
+ * Stopped here, the event never bubbles past the portal to `document`. The
+ * page behind still can't scroll: the body and the list it scrolls are
+ * `overscroll-behavior: contain`. Only `touchmove` stops; vaul drags on pointer
+ * events, so the handle and header still swipe the drawer shut.
+ */
+function keepTouchMoveFromScrollLock(event: TouchEvent<HTMLElement>) {
+    event.stopPropagation();
+}
 
 /** A picker opened as a bottom drawer, with the header it shows there. */
 export interface PickerDrawer {
@@ -119,7 +141,11 @@ export function PopoverOrDrawer({
                         )}
                     </DrawerHeader>
                     <div
-                        className={cn('overflow-y-auto pb-3', drawerClassName)}
+                        onTouchMove={keepTouchMoveFromScrollLock}
+                        className={cn(
+                            'overflow-y-auto overscroll-contain pb-3',
+                            drawerClassName,
+                        )}
                     >
                         {children}
                     </div>
