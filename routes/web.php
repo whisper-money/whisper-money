@@ -334,9 +334,11 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
     // The widgets the user's agent writes: their data, read from the saved
     // manifest through the widget gateway, the runtime errors they raise and
     // going back to an earlier revision, and the state the user writes from them.
+    // A lazy data call is read on its own, when the widget loads it.
     Route::get('dashboards/{dashboard}/widgets/data', [WidgetDataController::class, 'dashboard'])->name('dashboards.widgets.data');
     Route::prefix('widgets/{widget}')->name('widgets.')->group(function () {
         Route::get('data', [WidgetDataController::class, 'show'])->name('data');
+        Route::get('data/{key}', [WidgetDataController::class, 'lazy'])->name('data.lazy');
         Route::middleware('block-shared')->group(function () {
             Route::post('errors', [WidgetErrorController::class, 'store'])->middleware('throttle:widget-errors')->name('errors.store');
             Route::post('revert', [WidgetRevisionController::class, 'revert'])->name('revert');

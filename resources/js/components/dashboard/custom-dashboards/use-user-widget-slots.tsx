@@ -17,6 +17,7 @@ import {
 import { dashboardActions } from './dashboard-actions';
 import { type UserWidgetSlots } from './dashboard-grid';
 import { userWidgetSizeRules, type PlacedWidget } from './grid-layout';
+import { useLazyWidgetDataStore } from './use-lazy-widget-data-store';
 import { useUserWidgetData } from './use-user-widget-data';
 import { useWidgetErrorReporter } from './use-widget-error-reporter';
 import { useWidgetStateStore } from './use-widget-state-store';
@@ -122,6 +123,8 @@ export function useUserWidgetSlots({
         data.userWidgets,
         !isEditing && !data.auth.isSharedAccount,
     );
+    // Lazy data is a read like the rest: loaded while arranging the dashboard too.
+    const lazyDataFor = useLazyWidgetDataStore(data.userWidgets);
 
     const slots: UserWidgetSlots = {
         label: (item) => data.userWidgets?.[item.definitionId]?.name ?? '',
@@ -139,6 +142,7 @@ export function useUserWidgetSlots({
                 gate={gate}
                 data={widgetData}
                 state={stateFor(item.definitionId)}
+                lazyData={lazyDataFor(item.definitionId)}
                 caughtError={errors[item.definitionId]}
                 onError={report}
                 canRevert={canEdit}

@@ -139,8 +139,25 @@ it('knows the parameters of every registered endpoint', function () {
 
 it('refuses unknown keys in a call', function () {
     expect(manifestErrors(manifestWith(['labels' => ['endpoint' => 'GET /labels', 'method' => 'POST']])))
-        ->toBe(['data.labels' => ['Each data call takes only endpoint, params and paginate.']]);
+        ->toBe(['data.labels' => ['Each data call takes only endpoint, params, paginate and lazy.']]);
 });
+
+it('takes lazy calls, checked like the others', function () {
+    $manifest = manifestWith([
+        'rent' => ['endpoint' => 'GET /analytics/aggregate', 'params' => ['group_by' => ['month'], 'from' => '{{range.from}}', 'to' => '{{range.to}}']],
+        'rentYear' => ['endpoint' => 'GET /analytics/aggregate', 'params' => ['group_by' => ['month'], 'from' => '{{range.from}}'], 'lazy' => true],
+        'rows' => ['endpoint' => 'GET /transactions', 'paginate' => 'all', 'lazy' => false],
+    ]);
+
+    expect(app(ManifestValidator::class)->validate($manifest))->toBe($manifest)
+        ->and(manifestErrors(manifestWith(['year' => ['endpoint' => 'GET /analytics/aggregate', 'params' => ['since' => 'x'], 'lazy' => true]])))
+        ->toHaveKey('data.year.params.since');
+});
+
+it('takes only true or false as lazy', function (mixed $lazy) {
+    expect(manifestErrors(manifestWith(['accounts' => ['endpoint' => 'GET /accounts', 'lazy' => $lazy]])))
+        ->toBe(['data.accounts.lazy' => ['lazy must be true (the widget loads the call with useLazyWidgetData()) or false.']]);
+})->with(['1' => 1, 'string' => 'true', 'list' => [[true]]]);
 
 describe('name and size', function () {
     it('needs a name, a size and at least one call', function () {

@@ -14,7 +14,8 @@ use Illuminate\Validation\Validator as ValidatorInstance;
  * Checks a widget manifest before it is saved: its name, its size among the
  * fixed ones, its frame, that every data call reads a registered endpoint with the
  * parameters it takes and only the dashboard variables that exist, and the
- * state keys it declares ({@see WidgetStateSchema}). The
+ * state keys it declares ({@see WidgetStateSchema}). A lazy call's params
+ * overridden at load time go through the same checks ({@see self::validateCall()}). The
  * messages are written for the agent that sent it, to fix and retry. The
  * parameter values themselves are validated when the gateway resolves them,
  * with the endpoint's own rules, since they may reference variables.
@@ -42,7 +43,7 @@ class ManifestValidator
      * The manifest, once valid.
      *
      * @param  array<mixed>  $manifest
-     * @return array{name: string, size: array{width: string, height: string, allowed_widths?: list<string>, allowed_heights?: list<string>}, frame?: 'card'|'none', data: array<string, array{endpoint: string, params?: array<string, mixed>, paginate?: 'all'}>, state?: array<string, array{type: string, of?: string, default?: mixed}>}
+     * @return array{name: string, size: array{width: string, height: string, allowed_widths?: list<string>, allowed_heights?: list<string>}, frame?: 'card'|'none', data: array<string, array{endpoint: string, params?: array<string, mixed>, paginate?: 'all', lazy?: bool}>, state?: array<string, array{type: string, of?: string, default?: mixed}>}
      *
      * @throws ValidationException
      */
@@ -61,10 +62,11 @@ class ManifestValidator
             'size.allowed_heights.*' => ['distinct', Rule::in($heights)],
             'frame' => ['sometimes', Rule::enum(WidgetFrame::class)],
             'data' => ['required', 'array', 'min:1', 'max:'.self::MaxCalls],
-            'data.*' => ['array:endpoint,params,paginate'],
+            'data.*' => ['array:endpoint,params,paginate,lazy'],
             'data.*.endpoint' => ['required', 'string'],
             'data.*.params' => ['sometimes', 'array'],
             'data.*.paginate' => ['sometimes', Rule::in(['all'])],
+            'data.*.lazy' => ['sometimes', 'boolean:strict'],
             'state' => ['sometimes', 'array', 'max:'.WidgetStateSchema::MaxKeys],
             'state.*' => ['array:type,of,default'],
             'state.*.type' => ['required', Rule::in(WidgetStateSchema::Types)],
@@ -77,8 +79,9 @@ class ManifestValidator
             'size.allowed_heights.*.in' => 'Every allowed height must be one of: '.implode(', ', $heights).'.',
             'frame.enum' => 'The frame must be "card" (the default) or "none".',
             'data.max' => 'A widget can declare at most :max data calls.',
-            'data.*.array' => 'Each data call takes only endpoint, params and paginate.',
+            'data.*.array' => 'Each data call takes only endpoint, params, paginate and lazy.',
             'data.*.paginate.in' => 'The only paginate value is "all", which reads the whole list.',
+            'data.*.lazy.boolean' => 'lazy must be true (the widget loads the call with useLazyWidgetData()) or false.',
             'state.max' => 'A widget can declare at most :max state keys.',
             'state.*.array' => 'Each state key takes only type, of and default.',
             'state.*.type.in' => 'A state type must be one of: '.implode(', ', WidgetStateSchema::Types).'.',
@@ -99,8 +102,24 @@ class ManifestValidator
             $this->checkState($validator, $manifest['state'] ?? []);
         });
 
-        /** @var array{name: string, size: array{width: string, height: string, allowed_widths?: list<string>, allowed_heights?: list<string>}, frame?: 'card'|'none', data: array<string, array{endpoint: string, params?: array<string, mixed>, paginate?: 'all'}>, state?: array<string, array{type: string, of?: string, default?: mixed}>} */
+        /** @var array{name: string, size: array{width: string, height: string, allowed_widths?: list<string>, allowed_heights?: list<string>}, frame?: 'card'|'none', data: array<string, array{endpoint: string, params?: array<string, mixed>, paginate?: 'all', lazy?: bool}>, state?: array<string, array{type: string, of?: string, default?: mixed}>} */
         return $validator->validate();
+    }
+
+    /**
+     * One data call, checked as a manifest's would be: the params of a lazy
+     * call once the widget's overrides are merged over the manifest's, so it
+     * reads nothing a manifest could not declare.
+     *
+     * @param  array{endpoint: string, params?: array<string, mixed>, paginate?: 'all', lazy?: bool}  $call
+     *
+     * @throws ValidationException
+     */
+    public function validateCall(string $key, array $call): void
+    {
+        $validator = Validator::make([], []);
+        $validator->after(fn (ValidatorInstance $validator) => $this->checkCall($validator, $key, $call));
+        $validator->validate();
     }
 
     /**

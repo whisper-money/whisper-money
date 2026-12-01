@@ -6,6 +6,7 @@ import { type AccountType } from '@/types/account';
 import { type Category } from '@/types/category';
 import { type Label } from '@/types/label';
 import { createContext, type ReactNode, useContext } from 'react';
+import { type LazyWidgetDataHost } from './lazy-data';
 import { type WidgetStateHost } from './state';
 
 /** What `useWidgetEnv()` tells a widget about where it is drawn. */
@@ -41,6 +42,11 @@ export interface WidgetSdkValue {
     labels: readonly Label[];
     /** The state the manifest declares, for `useWidgetState()`. */
     state: WidgetStateHost;
+    /**
+     * Reads the calls the manifest marks lazy, for `useLazyWidgetData()`;
+     * without it every load fails.
+     */
+    lazyData?: LazyWidgetDataHost;
 }
 
 const DEFAULT_VALUE: WidgetSdkValue = {
@@ -81,7 +87,10 @@ export function useWidgetSdk(): WidgetSdkValue {
     return useContext(WidgetSdkContext);
 }
 
-/** The data the widget's manifest declared, already resolved by the app. */
+/**
+ * The data the widget's manifest declared, already resolved by the app; the
+ * lazy calls are left out (`useLazyWidgetData()`).
+ */
 export function useWidgetData(): Readonly<Record<string, unknown>> {
     return useWidgetSdk().data;
 }

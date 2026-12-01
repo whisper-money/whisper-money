@@ -24,6 +24,7 @@ export {
 } from './fields';
 export { formatMoney } from './format-money';
 export { get } from './get';
+export { useLazyWidgetData } from './lazy-data';
 export {
     DropdownMenu,
     DropdownMenuContent,

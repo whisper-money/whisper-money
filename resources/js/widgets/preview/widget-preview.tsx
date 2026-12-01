@@ -10,6 +10,7 @@ import {
     type ComponentType,
     type CSSProperties,
     useEffect,
+    useMemo,
     useRef,
     useState,
 } from 'react';
@@ -27,6 +28,7 @@ import {
 import { ensureWidgetRuntime } from '../runtime/widget-runtime';
 import { type WidgetAccount, WidgetSdkProvider } from '../sdk/context';
 import { setDefaultMoneyLocale } from '../sdk/format-money';
+import { type LazyWidgetDataHost } from '../sdk/lazy-data';
 import { linkWidgetModuleInline } from './link-inline';
 
 /** What App\Services\Widgets\WidgetPreviewPayload builds. */
@@ -39,10 +41,21 @@ export interface WidgetPreviewPayload {
     frame: WidgetFrame;
     /** Each call's body, by the key the manifest gave it; null when too large. */
     data: Record<string, unknown> | null;
+    /**
+     * The body of each lazy call that answered, read with the manifest's own
+     * params; null when too large. Older payloads have none.
+     */
+    lazy_data?: Record<string, unknown> | null;
     data_too_large: boolean;
     /** The values of the state its manifest declares; the preview never writes them. */
     state?: Record<string, unknown>;
-    failures: { key: string; status: number; message: string }[];
+    /** The calls the API refused; a refused lazy call only fails its load(). */
+    failures: {
+        key: string;
+        status: number;
+        message: string;
+        lazy?: boolean;
+    }[];
     currency: string;
     locale: string;
     /** The user's chart palette, as the app sets it on `data-chart-color`. */
@@ -239,6 +252,40 @@ export function WidgetPreview({
 }
 
 /**
+ * `useLazyWidgetData()` in the preview, which reads nothing on demand: every
+ * load() answers what the payload was handed, the call read with the
+ * manifest's own params, whatever params it gets. So a widget that loads its
+ * lazy data from render or an effect draws it in render_widget, and the
+ * agent can check what its Dialog will show.
+ */
+export function previewLazyData(
+    payload: Pick<WidgetPreviewPayload, 'lazy_data' | 'failures'>,
+): LazyWidgetDataHost {
+    return {
+        load: async (name) => {
+            const failure = payload.failures.find(
+                (failure) => failure.lazy && failure.key === name,
+            );
+
+            if (failure !== undefined) {
+                throw new Error(failure.message);
+            }
+
+            if (
+                payload.lazy_data == null ||
+                !Object.hasOwn(payload.lazy_data, name)
+            ) {
+                throw new Error(
+                    `The manifest declares no lazy data call named "${name}".`,
+                );
+            }
+
+            return payload.lazy_data[name];
+        },
+    };
+}
+
+/**
  * The widget's cell alone, as the dashboard's grid holds it: what the chat
  * preview frames with its caption and render_widget photographs at the
  * cell's real size. `onPhone` draws it as the phone dashboard does, where
@@ -260,7 +307,8 @@ export function WidgetPreviewCell({
     onPhone?: boolean;
 }) {
     const state = useWidgetComponent(payload.js, onError);
-    const [failure] = payload.failures;
+    const failure = payload.failures.find((failure) => !failure.lazy);
+    const lazyData = useMemo(() => previewLazyData(payload), [payload]);
     const { crashed, markCrashed } = useWidgetCrash(payload);
 
     useEffect(() => {
@@ -321,6 +369,7 @@ export function WidgetPreviewCell({
                     value={{
                         data: payload.data,
                         state: { values: payload.state ?? {} },
+                        lazyData,
                         accounts: payload.accounts,
                         categories: payload.categories ?? [],
                         labels: payload.labels ?? [],

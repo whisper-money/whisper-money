@@ -2,6 +2,7 @@ import { type WidgetSize } from '@/components/dashboard/widgets/types';
 import { type WidgetFrame } from '@/types/dashboard';
 import { lazy, Suspense } from 'react';
 import { type OpenWidgetDialog } from '../sdk/gesture';
+import { type LazyWidgetDataHost } from '../sdk/lazy-data';
 import { type WidgetStateHost } from '../sdk/state';
 import { type RenderWidgetTransactionTable } from '../sdk/transaction-table-host';
 import { type WidgetRuntimeError } from './widget-error-boundary';
@@ -16,6 +17,11 @@ export interface UserWidgetProps {
      * or without its `write`, the widget only reads it.
      */
     state?: WidgetStateHost;
+    /**
+     * Reads the calls its manifest marks lazy, for `useLazyWidgetData()`.
+     * Without it every load fails.
+     */
+    lazyData?: LazyWidgetDataHost;
     size: WidgetSize;
     /** What the dashboard draws around it once it renders; a card by default. */
     frame?: WidgetFrame;
