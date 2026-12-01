@@ -39,6 +39,11 @@ resolve makes `createMixedTransactions` skip the row silently — no error.
 past the end, and every monthly template loses its occurrence in the month in
 progress — the current month ends up with no salary and no rent.
 
+Bound the generated dates by day (`startOfDay`/`endOfDay`), never by instant:
+every generator adds a time of day (08:00–20:00) and the row stores only
+`Y-m-d`, so an instant bound drops today's charges whenever the reset runs
+early — on the 1st, that empties the month in progress.
+
 ## Seeded accounts must stay out of metrics and mail
 The subscription is fake, so its `stripe_id` prefix (`sub_demo_`, `sub_press_`,
 `sub_e2e_`) is what `hasSeededSubscription()` and `cannotUseStripe()` read.
