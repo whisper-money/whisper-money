@@ -884,7 +884,7 @@ export function EditAccountDialog({
         return (
             <Drawer open={open} onOpenChange={onOpenChange}>
                 <DrawerContent className="max-h-[92dvh] data-[vaul-drawer-direction=bottom]:max-h-[92dvh]">
-                    <DrawerHeader className="text-left">
+                    <DrawerHeader className="text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
                         <DrawerTitle>{title}</DrawerTitle>
                         <DrawerDescription>{description}</DrawerDescription>
                     </DrawerHeader>
