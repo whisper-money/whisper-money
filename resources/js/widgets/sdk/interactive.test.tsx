@@ -188,6 +188,26 @@ describe('<Dialog>', () => {
         expect(onRowClick).not.toHaveBeenCalled();
     });
 
+    it('never bubbles focus inside it to the widget element around it', () => {
+        const onRowFocus = vi.fn();
+        const onRowBlur = vi.fn();
+
+        renderInWidget(
+            <div onFocus={onRowFocus} onBlur={onRowBlur}>
+                <sdk.Dialog open title="Rent" onOpenChange={() => {}}>
+                    <sdk.Button>Inside</sdk.Button>
+                </sdk.Dialog>
+            </div>,
+        );
+        const inside = screen.getByRole('button', { name: 'Inside' });
+
+        fireEvent.focus(inside);
+        fireEvent.blur(inside);
+
+        expect(onRowFocus).not.toHaveBeenCalled();
+        expect(onRowBlur).not.toHaveBeenCalled();
+    });
+
     it('is a bottom drawer on a phone', () => {
         stubViewport({ phone: true });
         renderInWidget(
@@ -428,6 +448,97 @@ describe('a Dialog opened from a menu item', () => {
 
         await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
         expect(dialog.contains(document.activeElement)).toBe(true);
+    });
+});
+
+/**
+ * A finger on a touch screen: Radix waits for the click that follows a touch
+ * pointerdown, on the document, before it treats it as outside a layer.
+ */
+function tap(element: Element) {
+    const pointerDown = new Event('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+    });
+
+    Object.defineProperty(pointerDown, 'pointerType', { value: 'touch' });
+    fireEvent(element, pointerDown);
+    fireEvent.click(element);
+}
+
+describe('a menu or popover opened inside a Dialog', () => {
+    // vaul captures the pointer of a press on the drawer; jsdom has no capture.
+    beforeEach(() => {
+        Element.prototype.setPointerCapture ??= () => {};
+        Element.prototype.releasePointerCapture ??= () => {};
+    });
+
+    function DetailWithMenus() {
+        const [open, setOpen] = useState(true);
+
+        return (
+            <sdk.Dialog open={open} onOpenChange={setOpen} title="Rent">
+                <sdk.DropdownMenu>
+                    <sdk.DropdownMenuTrigger aria-label="Row menu">
+                        ...
+                    </sdk.DropdownMenuTrigger>
+                    <sdk.DropdownMenuContent>
+                        <sdk.DropdownMenuItem>
+                            Mark as reviewed
+                        </sdk.DropdownMenuItem>
+                    </sdk.DropdownMenuContent>
+                </sdk.DropdownMenu>
+                <sdk.Popover>
+                    <sdk.PopoverTrigger>Info</sdk.PopoverTrigger>
+                    <sdk.PopoverContent>
+                        <p>Details</p>
+                    </sdk.PopoverContent>
+                </sdk.Popover>
+            </sdk.Dialog>
+        );
+    }
+
+    /** Radix starts listening for outside taps a tick after it opens. */
+    const nextTick = () =>
+        act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    it.each([
+        ['a phone', true],
+        ['a computer', false],
+    ])(
+        'closes the menu, and only the menu, on a tap outside it on %s',
+        async (_, phone) => {
+            stubViewport({ phone });
+            renderInWidget(<DetailWithMenus />);
+            const dialog = screen.getByRole('dialog', { name: 'Rent' });
+
+            fireEvent.keyDown(
+                within(dialog).getByRole('button', { name: 'Row menu' }),
+                { key: 'Enter' },
+            );
+            await screen.findByRole('menu');
+            await nextTick();
+
+            tap(within(dialog).getByText('Rent'));
+
+            await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+            expect(screen.getByRole('dialog', { name: 'Rent' })).toBeVisible();
+        },
+    );
+
+    it('closes the popover, and only the popover, on a tap outside it', async () => {
+        stubViewport({ phone: true });
+        renderInWidget(<DetailWithMenus />);
+        const dialog = screen.getByRole('dialog', { name: 'Rent' });
+
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Info' }));
+        await screen.findByText('Details');
+        await nextTick();
+
+        tap(within(dialog).getByText('Rent'));
+
+        await waitFor(() => expect(screen.queryByText('Details')).toBeNull());
+        expect(screen.getByRole('dialog', { name: 'Rent' })).toBeVisible();
     });
 });
 

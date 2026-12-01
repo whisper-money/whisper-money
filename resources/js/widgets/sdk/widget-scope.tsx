@@ -53,8 +53,15 @@ export function WidgetScope({
     );
 }
 
-function stopBubbling(event: SyntheticEvent): void {
-    event.stopPropagation();
+/**
+ * Stops the event in React's tree only. `stopPropagation()` would also stop
+ * the native event, before the document: Radix waits there for the click
+ * that follows a touch to close a menu, popover or select tapped outside of
+ * (and for focus leaving one), so a menu opened in a widget's dialog would
+ * stay open on a phone, with the page under it locked.
+ */
+function stopBubblingInReact(event: SyntheticEvent): void {
+    event.isPropagationStopped = () => true;
 }
 
 /**
@@ -64,16 +71,18 @@ function stopBubbling(event: SyntheticEvent): void {
  * row the menu sits in, and closing a dialog would click whatever is around
  * it. The runtime's gesture is opened in the capture phase, before this.
  * Only portaled content is inside, so it never stops a click on the widget.
+ * The page's own listeners still get the native event, as they do from any
+ * portal of the app.
  */
 export function PortalBoundary({ children }: { children?: ReactNode }) {
     return (
         <span
             data-slot="widget-portal-boundary"
             style={{ display: 'contents' }}
-            onClick={stopBubbling}
-            onDoubleClick={stopBubbling}
-            onFocus={stopBubbling}
-            onBlur={stopBubbling}
+            onClick={stopBubblingInReact}
+            onDoubleClick={stopBubblingInReact}
+            onFocus={stopBubblingInReact}
+            onBlur={stopBubblingInReact}
         >
             {children}
         </span>
