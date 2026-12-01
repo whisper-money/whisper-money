@@ -6,6 +6,7 @@ import {
     DrawerTitle,
 } from '@/components/ui/drawer';
 import { UserInfo } from '@/components/user-info';
+import { useBackCloses } from '@/hooks/use-back-closes';
 import { cn } from '@/lib/utils';
 import { type User } from '@/types';
 import { __ } from '@/utils/i18n';
@@ -140,6 +141,9 @@ function ChoiceCard<T extends string>({
  * button, since floating submenus do not work under a thumb.
  */
 export function UserMenuSheet({ open, onOpenChange, ...props }: SheetProps) {
+    // The phone's back closes the sheet instead of leaving the page.
+    useBackCloses(open, () => onOpenChange(false));
+
     return (
         <Drawer open={open} onOpenChange={onOpenChange}>
             <DrawerContent
@@ -189,6 +193,9 @@ function UserMenuSheetBody({
     }>({ level: 'root', from: null });
     const setLevel = (next: Level) =>
         setNavigation({ level: next, from: level });
+    // Back leaves a level for the root first; the sheet's own entry closes it
+    // on the next one.
+    useBackCloses(level !== 'root', () => setLevel('root'));
     const direction: LevelDirection = level === 'root' ? -1 : 1;
     const headingRef = useRef<HTMLHeadingElement>(null);
     const bodyRef = useRef<HTMLDivElement>(null);
