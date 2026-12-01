@@ -5,6 +5,7 @@ use App\Enums\PropertyType;
 use App\Jobs\GenerateHistoricalRealEstateBalancesJob;
 use App\Models\Account;
 use App\Models\Bank;
+use App\Models\LoanDetail;
 use App\Models\RealEstateDetail;
 use App\Models\User;
 
@@ -272,6 +273,68 @@ it('loads available loan accounts on real estate show page', function () {
             ->has('account.available_loan_accounts', 1)
             ->where('account.available_loan_accounts.0.id', $loanAccount->id)
         );
+});
+
+it('offers each loan account with its terms, so the edit dialog can show them once picked', function () {
+    $this->withoutVite();
+    actingAs($this->user);
+
+    $account = Account::factory()->realEstate()->create([
+        'user_id' => $this->user->id,
+    ]);
+
+    RealEstateDetail::factory()->create([
+        'account_id' => $account->id,
+    ]);
+
+    $loanAccount = Account::factory()->loan()->create([
+        'user_id' => $this->user->id,
+    ]);
+
+    LoanDetail::factory()->create([
+        'account_id' => $loanAccount->id,
+        'loan_term_months' => 240,
+    ]);
+
+    $this->get(route('accounts.show', $account))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('account.available_loan_accounts.0.id', $loanAccount->id)
+            ->where('account.available_loan_accounts.0.loan_detail.loan_term_months', 240)
+        );
+});
+
+it('keeps the property page open after editing its mortgage terms from there', function () {
+    actingAs($this->user);
+
+    $loanAccount = Account::factory()->loan()->create([
+        'user_id' => $this->user->id,
+    ]);
+
+    LoanDetail::factory()->create([
+        'account_id' => $loanAccount->id,
+        'annual_interest_rate' => 3.5,
+    ]);
+
+    $property = Account::factory()->realEstate()->create([
+        'user_id' => $this->user->id,
+    ]);
+
+    RealEstateDetail::factory()->create([
+        'account_id' => $property->id,
+        'linked_loan_account_id' => $loanAccount->id,
+    ]);
+
+    $this->from(route('accounts.show', $property))
+        ->patch(route('accounts.loan-detail.update', $loanAccount), [
+            'annual_interest_rate' => 2.1,
+        ])
+        ->assertRedirect(route('accounts.show', $property));
+
+    assertDatabaseHas('loan_details', [
+        'account_id' => $loanAccount->id,
+        'annual_interest_rate' => 2.1,
+    ]);
 });
 
 it('loads linked loan account with bank info on show page', function () {

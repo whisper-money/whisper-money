@@ -3528,5 +3528,16 @@
     "Archived accounts (:count)": "Comptes archivés (:count)",
     "Unarchive :name": "Désarchiver :name",
     "Mortgage owed amount": "Montant dû du prêt immobilier",
-    "Edit…": "Modifier…"
+    "Edit…": "Modifier…",
+    "Has errors": "Contient des erreurs",
+    "Property": "Bien",
+    "Pick the loan that pays for this property to see and edit its terms here.": "Choisissez le prêt qui finance ce bien pour voir et modifier ses conditions ici.",
+    "You have no loan accounts yet. Create one to link it here.": "Vous n’avez pas encore de compte de prêt. Créez-en un pour le lier ici.",
+    "Saved on the “:name” account. Its monthly payment and what is left are worked out again.": "Enregistré sur le compte « :name ». Sa mensualité et le capital restant sont recalculés.",
+    "No changes": "Aucune modification",
+    "Changes in 1 tab": "Modifications dans 1 onglet",
+    "Changes in :count tabs": "Modifications dans :count onglets",
+    "Edit :name": "Modifier :name",
+    "The account, the property and its mortgage, in one place.": "Le compte, le bien et son prêt immobilier, au même endroit.",
+    "The account and its loan terms, in one place.": "Le compte et les conditions du prêt, au même endroit."
 }

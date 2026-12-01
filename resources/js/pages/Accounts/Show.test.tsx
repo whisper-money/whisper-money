@@ -80,12 +80,13 @@ vi.mock('@/components/accounts/balances-modal', () => ({
     },
 }));
 
-vi.mock('@/components/accounts/edit-account-dialog', () => ({
-    EditAccountDialog: () => null,
-}));
+const editAccountDialog = vi.fn();
 
-vi.mock('@/components/accounts/edit-loan-detail-dialog', () => ({
-    EditLoanDetailDialog: () => null,
+vi.mock('@/components/accounts/edit-account-dialog', () => ({
+    EditAccountDialog: (props: Record<string, unknown>) => {
+        editAccountDialog(props);
+        return null;
+    },
 }));
 
 const importBalancesDrawer = vi.fn();
@@ -538,6 +539,101 @@ describe('AccountShow', () => {
             );
         });
 
+        describe('editing', () => {
+            const propertyDetail = {
+                id: 'detail-1',
+                property_type: 'residential' as const,
+                address: 'Main St 1',
+                purchase_price: 24500000,
+                purchase_date: '2019-03-14',
+                area_value: '86',
+                area_unit: 'sqm' as const,
+                notes: null,
+                revaluation_percentage: 2.5,
+                linked_loan_account_id: 'loan-1',
+                linked_loan_account: mortgagedProperty.linked_loan_account,
+                current_market_value: null,
+                current_loan_balance: null,
+            };
+            const loanDetail = {
+                id: 'loan-detail-1',
+                annual_interest_rate: '2.100',
+                loan_term_months: 360,
+                start_date: '2019-03-14',
+                original_amount: 19600000,
+                monthly_payment: 73500,
+                remaining_months: 280,
+            };
+            const detailedProperty = {
+                ...mortgagedProperty,
+                real_estate_detail: propertyDetail,
+                loan_detail: loanDetail,
+            };
+
+            /**
+             * The header, the property card and the mortgage card used to
+             * open three different editors; they now open one dialog, each
+             * on its own tab.
+             */
+            it('opens the edit dialog on the account tab from the header', async () => {
+                renderPage(detailedProperty);
+
+                const menu = await openMoreOptionsMenu();
+                fireEvent.click(within(menu).getByText('Edit…'));
+
+                expect(editAccountDialog).toHaveBeenLastCalledWith(
+                    expect.objectContaining({
+                        open: true,
+                        initialTab: 'account',
+                    }),
+                );
+            });
+
+            it('opens the edit dialog on the property tab from the property card', () => {
+                renderPage(detailedProperty);
+
+                const card = screen
+                    .getByText('Property Details')
+                    .closest('[data-slot="card"]') as HTMLElement;
+                fireEvent.click(
+                    within(card).getByRole('button', { name: 'Edit' }),
+                );
+
+                expect(editAccountDialog).toHaveBeenLastCalledWith(
+                    expect.objectContaining({
+                        open: true,
+                        initialTab: 'property',
+                    }),
+                );
+                // The card itself stays read-only.
+                expect(
+                    screen.queryByRole('button', { name: 'Save' }),
+                ).not.toBeInTheDocument();
+                expect(screen.getByText('Main St 1')).toBeInTheDocument();
+            });
+
+            it('opens the edit dialog on the mortgage tab from the loan card', () => {
+                renderPage(detailedProperty);
+
+                const card = screen
+                    .getByText('Loan Details')
+                    .closest('[data-slot="card"]') as HTMLElement;
+                fireEvent.click(
+                    within(card).getByRole('button', { name: 'Edit' }),
+                );
+
+                expect(editAccountDialog).toHaveBeenLastCalledWith(
+                    expect.objectContaining({
+                        open: true,
+                        initialTab: 'loan',
+                    }),
+                );
+                expect(
+                    screen.queryByRole('button', { name: 'Save' }),
+                ).not.toBeInTheDocument();
+            });
+        });
+
         it('fills the phone row with the update button next to the menu', () => {
             renderPage(property);
 
@@ -546,6 +642,30 @@ describe('AccountShow', () => {
                     .parentElement,
             ).toHaveClass('w-full', 'sm:w-auto');
         });
+    });
+
+    it('opens the edit dialog on the loan tab to add a loan its terms', () => {
+        renderPage({ ...baseAccount, type: 'loan', loan_detail: undefined });
+
+        const card = screen
+            .getByText('Loan Details')
+            .closest('[data-slot="card"]') as HTMLElement;
+        fireEvent.click(within(card).getByRole('button', { name: 'Add' }));
+
+        expect(editAccountDialog).toHaveBeenLastCalledWith(
+            expect.objectContaining({ open: true, initialTab: 'loan' }),
+        );
+    });
+
+    it('opens the edit dialog on the account tab from a checking account menu', async () => {
+        renderPage();
+
+        const menu = await openMoreOptionsMenu();
+        fireEvent.click(within(menu).getByText('Edit account'));
+
+        expect(editAccountDialog).toHaveBeenLastCalledWith(
+            expect.objectContaining({ open: true, initialTab: 'account' }),
+        );
     });
 
     it('hides transaction action for non-transactional accounts', () => {
