@@ -273,3 +273,136 @@ it('refuses every request but the page itself, local files included', function (
             ->not->toContain('local file: loaded');
     }
 });
+
+/**
+ * A widget whose detail Dialog loads its history (lazy data) from an effect
+ * and draws it in a chart on its default tab, beside a settings tab. Its
+ * dialogs start closed, and it never opens them on its own.
+ */
+function widgetWithHistoryDialog(User $user): WidgetDefinition
+{
+    return app(WidgetDefinitionService::class)->create($user, [
+        'name' => 'Supermercado',
+        'size' => ['width' => '1/3', 'height' => 'm', 'allowed_widths' => ['1/3', '1/2']],
+        'data' => [
+            'groceries' => ['endpoint' => 'GET /transactions', 'params' => ['from' => '2026-10-01'], 'paginate' => 'all'],
+            'history' => ['endpoint' => 'GET /transactions', 'params' => ['from' => '2026-01-01'], 'paginate' => 'all', 'lazy' => true],
+        ],
+    ], <<<'TSX'
+        import { Button, Dialog, Tabs, TabsContent, useLazyWidgetData, useWidgetData } from '@whisper-money/widget-sdk';
+        import { useEffect, useState } from 'react';
+        import { Bar, BarChart, ResponsiveContainer, XAxis } from 'recharts';
+
+        function History() {
+            const history = useLazyWidgetData('history');
+
+            useEffect(() => {
+                history.load();
+            }, []);
+
+            if (history.status !== 'success') {
+                return <div className="h-64 animate-pulse bg-muted">history: {history.status}</div>;
+            }
+
+            const totals = new Map();
+
+            for (const row of history.data.data) {
+                const month = row.transaction_date.slice(0, 7);
+                totals.set(month, (totals.get(month) ?? 0) + Math.abs(row.amount));
+            }
+
+            const months = [...totals.entries()].sort().map(([month, total]) => ({ month, total }));
+
+            return (
+                <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={months}>
+                            <XAxis dataKey="month" tickLine={false} axisLine={false} />
+                            <Bar dataKey="total" fill="var(--color-chart-1)" />
+                        </BarChart>
+                    </ResponsiveContainer>
+                </div>
+            );
+        }
+
+        export default function Groceries() {
+            const { groceries } = useWidgetData();
+            const [open, setOpen] = useState(false);
+            const [settingsOpen, setSettingsOpen] = useState(false);
+            const [tab, setTab] = useState('history');
+
+            return (
+                <div className="flex h-full flex-col gap-2 p-4">
+                    <h3 className="text-sm font-medium text-muted-foreground">Supermercado</h3>
+                    <p className="text-sm">Este mes: {groceries.data.length}</p>
+                    <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Ver más</Button>
+                    <Dialog open={open} onOpenChange={setOpen} title="Historial del súper" size="lg">
+                        <Tabs tabs={[{ value: 'history', label: 'Historial' }, { value: 'notes', label: 'Notas' }]} value={tab} onValueChange={setTab}>
+                            <TabsContent value="history"><History /></TabsContent>
+                            <TabsContent value="notes"><p>Notas del súper</p></TabsContent>
+                        </Tabs>
+                    </Dialog>
+                    <Dialog open={settingsOpen} onOpenChange={setSettingsOpen} title="Ajustes" size="sm">
+                        <p>Objetivo mensual</p>
+                    </Dialog>
+                </div>
+            );
+        }
+        TSX, WidgetOrigin::Mcp);
+}
+
+it('draws the cell alone by default, its dialogs closed', function () {
+    $user = userWithGroceries();
+    $widget = widgetWithHistoryDialog($user);
+
+    $json = renderWidgetForReal($user, $widget);
+
+    foreach ($json['renders'] as $render) {
+        expect($render['status'])->toBe('ready')
+            ->and($render)->not->toHaveKey('dialogs')
+            ->and($render['html'])->toContain('Este mes: 1')
+            ->not->toContain('Historial del súper');
+    }
+});
+
+it('draws every dialog open at its real size with open_dialogs, its lazy data loaded, the cell unchanged', function () {
+    $user = userWithGroceries();
+    $widget = widgetWithHistoryDialog($user);
+
+    $closed = renderWidgetForReal($user, $widget, ['device' => 'desktop']);
+    $json = renderWidgetForReal($user, $widget, ['open_dialogs' => true]);
+    ['desktop' => $desktop, 'phone' => $phone] = $json['renders'];
+
+    // The cell is drawn as without it: no overlay, no dialog inside it.
+    expect($json['rendered'])->toBeTrue()
+        ->and($desktop['html'])->toBe($closed['renders']['desktop']['html'])
+        ->and($desktop['diagnostics'])->toBe($closed['renders']['desktop']['diagnostics']);
+
+    expect($desktop['dialogs']['status'])->toBe('ready')
+        ->and($desktop['dialogs']['errors'])->toBe([])
+        ->and(array_column($desktop['dialogs']['drawn'], 'title'))->toBe(['Historial del súper', 'Ajustes'])
+        ->and(array_column($desktop['dialogs']['drawn'], 'size'))->toBe(['lg', 'sm'])
+        ->and(array_column($desktop['dialogs']['drawn'], 'drawn_as'))->toBe(['dialog', 'dialog']);
+
+    [$history, $settings] = $desktop['dialogs']['drawn'];
+
+    // A centred dialog at its width (lg is 48rem, sm 24rem) on a desktop screen.
+    expect($history['width_px'])->toBe(768)
+        ->and($settings['width_px'])->toBe(384)
+        // The history its effect loaded, in a chart, on the default tab.
+        ->and($history['html'])->toContain('recharts-bar-rectangle', '2026-08', '2026-10')
+        ->not->toContain('history: loading', 'Notas del súper')
+        ->and($history['html_truncated'])->toBeFalse()
+        ->and($history['diagnostics'])->toBe([])
+        ->and($settings['html'])->toContain('Objetivo mensual');
+
+    // On the phone, each one is the bottom drawer, as wide as the screen.
+    expect($phone['dialogs']['status'])->toBe('ready')
+        ->and(array_column($phone['dialogs']['drawn'], 'title'))->toBe(['Historial del súper', 'Ajustes'])
+        ->and($phone['dialogs']['drawn'][0]['width_px'])->toBe(390)
+        ->and(array_column($phone['dialogs']['drawn'], 'drawn_as'))->toBe(['drawer', 'drawer'])
+        ->and($phone['dialogs']['drawn'][0]['html'])->toContain('recharts-bar-rectangle', '2026-08', '2026-10')
+        ->and($phone['dialogs']['drawn'][0]['html_truncated'])->toBeFalse()
+        ->and($phone['dialogs']['drawn'][0]['diagnostics'])->toBe([])
+        ->and($json['next'])->toContain('Read each dialog\'s html too');
+});

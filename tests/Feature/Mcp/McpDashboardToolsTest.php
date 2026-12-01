@@ -624,15 +624,17 @@ describe('render_widget', function () {
      * @param  array<string, mixed>  $output
      * @param  array<string, array<string, mixed>>  $byDevice
      */
-    function fakeRenderBrowser(object $test, array $output, int $exitCode = 0, string $errorOutput = '', array $byDevice = []): void
+    function fakeRenderBrowser(object $test, array $output, int $exitCode = 0, string $errorOutput = '', array $byDevice = [], array $dialogs = []): void
     {
-        Process::fake(function (PendingProcess $process) use ($test, $output, $exitCode, $errorOutput, $byDevice) {
+        Process::fake(function (PendingProcess $process) use ($test, $output, $exitCode, $errorOutput, $byDevice, $dialogs) {
             $job = json_decode((string) file_get_contents((string) last($process->command)), true);
             $test->jobs[] = $job;
             $renders = array_map(fn (array $render): array => [
                 'device' => $render['device'],
                 ...$output,
                 ...($byDevice[$render['device']] ?? []),
+                // A device asked for its dialogs answers with what $dialogs says it drew.
+                ...(isset($render['dialogs']) ? ['dialogs' => $dialogs[$render['device']] ?? drawnDialogsOutput()] : []),
             ], $job['renders']);
 
             return Process::result((string) json_encode(['renders' => $renders]), $errorOutput, $exitCode);
@@ -653,6 +655,35 @@ describe('render_widget', function () {
             'content_height' => 120,
             'cell_height' => 256,
             'cell_width' => 604,
+            ...$overrides,
+        ];
+    }
+
+    /**
+     * What the page drawn with every Dialog open answers.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    function drawnDialogsOutput(array $overrides = []): array
+    {
+        return [
+            'timed_out' => false,
+            'console' => [],
+            'status' => 'ready',
+            'errors' => [],
+            'dialogs' => [[
+                'title' => 'Alquiler',
+                'size' => 'lg',
+                'drawn_as' => 'dialog',
+                'width_px' => 768,
+                'height_px' => 420,
+                'content_height_px' => 300,
+                'scrolls' => false,
+                'diagnostics' => [],
+                'truncated' => false,
+                'html' => '<div class="wm-widget"><p>Últimos meses</p></div>',
+            ]],
             ...$overrides,
         ];
     }
@@ -730,6 +761,121 @@ describe('render_widget', function () {
             ->and($this->jobs[0]['payload']['size'])->toBe(['width' => '1/1', 'height' => 'a']);
     });
 
+    it('draws every dialog open at each device\'s real size when asked, apart from the cell', function () {
+        $user = User::factory()->create();
+        $widget = savedMcpWidget($user);
+        fakeRenderBrowser($this, drawnWidgetOutput(), dialogs: ['phone' => drawnDialogsOutput([
+            'dialogs' => [[...drawnDialogsOutput()['dialogs'][0], 'width_px' => 390, 'height_px' => 500]],
+            'console' => [['type' => 'warning', 'text' => 'dialog only']],
+        ])]);
+
+        $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id, 'open_dialogs' => true])->assertOk());
+
+        [$job] = $this->jobs;
+        // The cell is drawn as always; the dialogs on a desktop screen and on the phone.
+        expect($job['renders'][0])->toBe([
+            'device' => 'desktop',
+            'cell' => ['width' => 604, 'height' => 256],
+            'viewport' => ['width' => 604, 'height' => 256],
+            'dialogs' => ['viewport' => ['width' => 1280, 'height' => 800]],
+        ])
+            ->and($job['renders'][1]['viewport'])->toBe(['width' => 390, 'height' => 844])
+            ->and($job['renders'][1]['dialogs'])->toBe(['viewport' => ['width' => 390, 'height' => 844]])
+            // The cell keeps its budget; the dialogs of a device get as much again.
+            ->and($job['max_html_length'])->toBe(15_000);
+
+        expect($json['rendered'])->toBeTrue()
+            ->and($json['renders']['desktop']['html'])->toBe('<div class="wm-widget"><p>Cuentas: 1</p></div>')
+            ->and($json['renders']['desktop']['dialogs'])->toBe([
+                'status' => 'ready',
+                'drawn' => [[
+                    'title' => 'Alquiler',
+                    'size' => 'lg',
+                    'drawn_as' => 'dialog',
+                    'width_px' => 768,
+                    'height_px' => 420,
+                    'content_height_px' => 300,
+                    'scrolls' => false,
+                    'diagnostics' => [],
+                    'html_truncated' => false,
+                    'html' => '<div class="wm-widget"><p>Últimos meses</p></div>',
+                ]],
+                'errors' => [],
+                'console' => [],
+            ])
+            ->and($json['renders']['phone']['dialogs']['drawn'][0]['width_px'])->toBe(390)
+            ->and($json['renders']['phone']['dialogs']['console'][0]['text'])->toBe('dialog only')
+            ->and($json['renders']['phone']['console'])->toBe([])
+            ->and($json['next'])->toContain('Read each dialog\'s html too');
+    });
+
+    it('leaves the dialogs out unless asked for', function () {
+        $user = User::factory()->create();
+        $widget = savedMcpWidget($user);
+        fakeRenderBrowser($this, drawnWidgetOutput());
+
+        $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id, 'open_dialogs' => false])->assertOk());
+
+        expect($this->jobs[0]['renders'][0])->not->toHaveKey('dialogs')
+            ->and($this->jobs[0]['max_html_length'])->toBe(15_000)
+            ->and($json['renders']['desktop'])->not->toHaveKey('dialogs')
+            ->and($json['next'])->not->toContain('dialog');
+    });
+
+    it('says what went wrong with the dialogs open', function (array $dialogs, string $next) {
+        $user = User::factory()->create();
+        $widget = savedMcpWidget($user);
+        fakeRenderBrowser($this, drawnWidgetOutput(), dialogs: ['desktop' => $dialogs, 'phone' => $dialogs]);
+
+        $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id, 'open_dialogs' => true])->assertOk());
+
+        // The cell drew fine: only the dialogs failed.
+        expect($json['rendered'])->toBeTrue()
+            ->and($json['next'])->toContain($next);
+    })->with([
+        'a crash inside one' => [drawnDialogsOutput([
+            'status' => 'crashed',
+            'errors' => [['phase' => 'render', 'message' => 'boom', 'stack' => "Error: boom\n    at D (data:text/javascript;base64,aW1wb3J0:9:1)", 'componentStack' => null]],
+        ]), 'With its dialogs open the widget failed on desktop and phone'],
+        'a timeout' => [['timed_out' => true, 'console' => []], 'With its dialogs open the widget failed on desktop and phone'],
+        'no dialog at all' => [drawnDialogsOutput(['dialogs' => []]), 'No Dialog was drawn on desktop and phone'],
+        'a layout problem' => [drawnDialogsOutput(['dialogs' => [[...drawnDialogsOutput()['dialogs'][0], 'diagnostics' => [['kind' => 'chart_empty', 'message' => 'No series.']]]]]), 'Fix the diagnostics of the dialogs on desktop and phone'],
+        'a dialog cut short' => [drawnDialogsOutput(['dialogs' => [[...drawnDialogsOutput()['dialogs'][0], 'truncated' => true]]]), 'The html of desktop and phone was cut short'],
+    ]);
+
+    it('makes the stack of an error in a dialog readable', function () {
+        $user = User::factory()->create();
+        $widget = savedMcpWidget($user);
+        fakeRenderBrowser($this, drawnWidgetOutput(), dialogs: ['desktop' => drawnDialogsOutput([
+            'status' => 'crashed',
+            'errors' => [['phase' => 'render', 'message' => 'boom', 'stack' => "Error: boom\n    at D (data:text/javascript;base64,aW1wb3J0:9:1)", 'componentStack' => null]],
+        ])]);
+
+        $json = dashboardToolJson(callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id, 'device' => 'desktop', 'open_dialogs' => true])->assertOk());
+
+        expect($json['renders']['desktop']['dialogs']['status'])->toBe('crashed')
+            ->and($json['renders']['desktop']['dialogs']['errors'][0]['stack'])->toContain('at D (widget.js:9:1)');
+    });
+
+    it('reports a browser that answers dialogs it was not asked for, or none it was', function (array $arguments, bool $answersDialogs) {
+        Exceptions::fake();
+        $user = User::factory()->create();
+        $widget = savedMcpWidget($user);
+        Process::fake(fn (PendingProcess $process) => Process::result((string) json_encode(['renders' => array_map(fn (array $render): array => [
+            'device' => $render['device'],
+            ...drawnWidgetOutput(),
+            ...($answersDialogs ? ['dialogs' => drawnDialogsOutput()] : []),
+        ], json_decode((string) file_get_contents((string) last($process->command)), true)['renders'])])));
+
+        callDashboardTool($user, RenderWidget::class, ['widget_id' => $widget->id, ...$arguments])
+            ->assertHasErrors(['an error on our side']);
+
+        Exceptions::assertReported(fn (RuntimeException $exception): bool => str_contains($exception->getMessage(), 'unexpected output shape'));
+    })->with([
+        'unasked' => [[], true],
+        'missing' => [['open_dialogs' => true], false],
+    ]);
+
     it('refuses a size, theme or device that does not exist', function (array $arguments) {
         $user = User::factory()->create();
         $widget = savedMcpWidget($user);
@@ -743,6 +889,7 @@ describe('render_widget', function () {
         'width' => [['width' => '2/3']],
         'theme' => [['theme' => 'sepia']],
         'device' => [['device' => 'tablet']],
+        'open_dialogs' => [['open_dialogs' => 'yes']],
     ]);
 
     it('passes on what is wrong with the layout and how to go on', function () {

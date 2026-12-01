@@ -13,13 +13,35 @@ import {
     DrawerTitle as AppDrawerTitle,
 } from '@/components/ui/drawer';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { type ComponentType, type ReactNode, useState } from 'react';
+import {
+    type ComponentType,
+    createContext,
+    type ReactNode,
+    useContext,
+    useState,
+} from 'react';
 import { useWidgetCallback } from './callbacks';
 import { oneOf } from './props';
 import { useOpenWidgetGesture } from './user-gesture';
 import { PortalBoundary, WidgetScope } from './widget-scope';
 
 const DIALOG_SIZES = ['md', 'sm', 'lg'] as const;
+
+/**
+ * Set by render_widget's host (resources/js/widgets/preview/render-mode.tsx)
+ * when the agent asks for `open_dialogs`: every Dialog is drawn open, whatever
+ * its `open` says. The SDK's index never exports it, so a widget cannot reach
+ * it.
+ */
+const DialogsForcedOpenContext = createContext(false);
+
+export function ForceDialogsOpen({ children }: { children?: ReactNode }) {
+    return (
+        <DialogsForcedOpenContext.Provider value={true}>
+            {children}
+        </DialogsForcedOpenContext.Provider>
+    );
+}
 
 /** `lg` leaves room for a chart; `md` is the app's usual dialog. */
 const DIALOG_WIDTH: Record<(typeof DIALOG_SIZES)[number], string> = {
@@ -58,10 +80,20 @@ export function Dialog({
     const call = useWidgetCallback();
     const isMobile = useIsMobile();
     const isOpen = useDismissible(open === true);
-    const changeOpen = (next: boolean) => {
-        isOpen.changed(next);
-        call(onOpenChange, next);
-    };
+    const forcedOpen = useContext(DialogsForcedOpenContext);
+    const chosenSize = oneOf(size, DIALOG_SIZES);
+    // Forced open, it is drawn for a look: not modal (no overlay over the
+    // widget, no focus trap, no other dialog hidden from it), never closed,
+    // and the widget's onOpenChange never hears of it.
+    const root = forcedOpen
+        ? { open: true, modal: false }
+        : {
+              open: isOpen.shown,
+              onOpenChange: (next: boolean) => {
+                  isOpen.changed(next);
+                  call(onOpenChange, next);
+              },
+          };
     const heading = typeof title === 'string' ? title : '';
     const subheading = typeof description === 'string' ? description : null;
     // An explicit undefined tells Radix the missing description is on purpose.
@@ -70,18 +102,18 @@ export function Dialog({
     // Escape and a click outside close it without a click on the widget:
     // they open the gesture its onOpenChange(false) then runs in.
     const openGesture = useOpenWidgetGesture();
-    const closedByUser = {
-        onEscapeKeyDown: openGesture,
-        onPointerDownOutside: openGesture,
-    };
+    const closedByUser = forcedOpen
+        ? {}
+        : { onEscapeKeyDown: openGesture, onPointerDownOutside: openGesture };
     const body = <WidgetScope className={className}>{children}</WidgetScope>;
 
     if (isMobile) {
         return (
             <PortalBoundary>
-                <AppDrawer open={isOpen.shown} onOpenChange={changeOpen}>
+                <AppDrawer {...root}>
                     <AppDrawerContent
                         data-slot="widget-dialog"
+                        data-size={chosenSize}
                         {...describedBy}
                         {...closedByUser}
                     >
@@ -102,10 +134,11 @@ export function Dialog({
 
     return (
         <PortalBoundary>
-            <AppDialog open={isOpen.shown} onOpenChange={changeOpen}>
+            <AppDialog {...root}>
                 <AppDialogContent
                     data-slot="widget-dialog"
-                    className={DIALOG_WIDTH[oneOf(size, DIALOG_SIZES)]}
+                    data-size={chosenSize}
+                    className={DIALOG_WIDTH[chosenSize]}
                     {...describedBy}
                     {...closedByUser}
                 >

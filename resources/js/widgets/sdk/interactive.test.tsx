@@ -8,7 +8,9 @@ import {
 } from '@testing-library/react';
 import { Component, type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { inspectOpenDialogs } from '../preview/render-mode';
 import { type WidgetEnv, WidgetSdkProvider } from './context';
+import { ForceDialogsOpen } from './dialog';
 import * as sdk from './index';
 import { type WidgetStateHost } from './state';
 
@@ -222,6 +224,123 @@ describe('<Dialog>', () => {
         expect(
             within(dialog).getByText('Inside').closest('.wm-widget'),
         ).not.toBeNull();
+    });
+});
+
+describe('<Dialog> forced open by render_widget (open_dialogs)', () => {
+    beforeEach(() => {
+        // jsdom lays nothing out and has no boxes for text.
+        Range.prototype.getBoundingClientRect = () =>
+            new DOMRect(0, 0, 100, 20);
+    });
+
+    function Detail({ onOpenChange }: { onOpenChange: () => void }) {
+        const [open, setOpen] = useState(false);
+
+        return (
+            <>
+                <p>Cell</p>
+                <sdk.Dialog
+                    open={open}
+                    onOpenChange={(next: boolean) => {
+                        onOpenChange();
+                        setOpen(next);
+                    }}
+                    title="Rent"
+                    size="lg"
+                >
+                    <DataName />
+                </sdk.Dialog>
+                <sdk.Dialog open={false} title="Settings" size="sm">
+                    <p>Fields</p>
+                </sdk.Dialog>
+            </>
+        );
+    }
+
+    it('draws every dialog open, whatever its open says, without telling the widget', () => {
+        const onOpenChange = vi.fn();
+
+        renderInWidget(
+            <ForceDialogsOpen>
+                <Detail onOpenChange={onOpenChange} />
+            </ForceDialogsOpen>,
+        );
+
+        const rent = screen.getByRole('dialog', { name: 'Rent' });
+
+        expect(within(rent).getByText('Piso centro')).toBeInTheDocument();
+        expect(rent).toHaveAttribute('data-size', 'lg');
+        expect(rent.className).toContain('sm:max-w-3xl');
+        expect(
+            screen.getByRole('dialog', { name: 'Settings' }),
+        ).toHaveAttribute('data-size', 'sm');
+        // No overlay over the cell, and nothing hidden from the page.
+        expect(
+            document.querySelector('[data-slot="dialog-overlay"]'),
+        ).toBeNull();
+        expect(screen.getByText('Cell')).toBeVisible();
+        expect(
+            screen.getByTestId('widget').closest('[aria-hidden]'),
+        ).toBeNull();
+
+        // Not closable either: forcing is the host's, not a user's.
+        fireEvent.click(within(rent).getByRole('button', { name: 'Close' }));
+        fireEvent.keyDown(rent, { key: 'Escape' });
+
+        expect(
+            screen.getByRole('dialog', { name: 'Rent' }),
+        ).toBeInTheDocument();
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('is the drawer on a phone', () => {
+        stubViewport({ phone: true });
+        renderInWidget(
+            <ForceDialogsOpen>
+                <Detail onOpenChange={() => {}} />
+            </ForceDialogsOpen>,
+        );
+
+        // vaul's drawer is always modal: the second hides the first from
+        // assistive tech, which render_widget lifts while it reads them.
+        const drawers = screen.getAllByRole('dialog', { hidden: true });
+
+        expect(drawers.map((drawer) => drawer.dataset.size)).toEqual([
+            'lg',
+            'sm',
+        ]);
+        drawers.forEach((drawer) =>
+            expect(drawer).toHaveAttribute(
+                'data-vaul-drawer-direction',
+                'bottom',
+            ),
+        );
+        expect(drawers[0]).toHaveAttribute('aria-hidden', 'true');
+        expect(inspectOpenDialogs(10_000).map((dialog) => dialog.html)).toEqual(
+            [expect.not.stringContaining(' aria-hidden='), expect.any(String)],
+        );
+        expect(drawers[0]).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('is read by render_widget: title, size and markup of each', () => {
+        renderInWidget(
+            <ForceDialogsOpen>
+                <Detail onOpenChange={() => {}} />
+            </ForceDialogsOpen>,
+        );
+
+        const [rent, settings] = inspectOpenDialogs(10_000);
+
+        expect(rent).toMatchObject({
+            title: 'Rent',
+            size: 'lg',
+            truncated: false,
+        });
+        expect(rent.html).toContain('Piso centro');
+        expect(settings).toMatchObject({ title: 'Settings', size: 'sm' });
+        expect(settings.html).toContain('Fields');
+        expect(settings.html).not.toContain('Piso centro');
     });
 });
 

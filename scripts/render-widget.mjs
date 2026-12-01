@@ -16,13 +16,20 @@
 // One browser draws every device asked for at once, each in a context of
 // its own: the desktop cell, and the phone's, in a phone-wide viewport.
 //
+// A device with `dialogs` is drawn a second time, in another context at that
+// viewport (a desktop screen, or the phone), with every SDK <Dialog> forced
+// open by the page (`open_dialogs`): what window.__whisperMoneyInspectDialogs()
+// reads of each goes in its `dialogs`. The first page, and so the cell's
+// capture, is the same with or without it.
+//
 // Usage:
 //   node scripts/render-widget.mjs <job.json>
 //
 // Job: { "html": "preview.html", "payload": {…}, "theme": "light",
 //        "renders": [
 //          { "device": "desktop", "cell": { "width": 395, "height": 256 },
-//            "viewport": { "width": 395, "height": 256 } },
+//            "viewport": { "width": 395, "height": 256 },
+//            "dialogs": { "viewport": { "width": 1280, "height": 800 } } },
 //          { "device": "phone", "cell": { "width": 342, "height": null,
 //            "min_height": 256 }, "viewport": { "width": 390, "height": 844 } }
 //        ],
@@ -30,7 +37,9 @@
 //
 // Prints one JSON object, `renders`: for each device, in the job's order,
 // what window.__whisperMoneyInspect() returns plus `device`, `console` (the
-// errors and warnings its page logged) and `timed_out`.
+// errors and warnings its page logged) and `timed_out`; with `dialogs` asked
+// for, also `dialogs`: what window.__whisperMoneyInspectDialogs() returns,
+// with that page's own `console` and `timed_out`.
 
 import { readFile } from 'node:fs/promises';
 import process from 'node:process';
@@ -59,10 +68,11 @@ const MAX_CONSOLE_MESSAGES = 10;
 const DEADLINE_MARGIN_MS = 5000;
 
 /** What each device answered, or will once it is done: its own console. */
-const results = job.renders.map(({ device }) => ({
+const results = job.renders.map(({ device, dialogs }) => ({
     device,
     timed_out: true,
     console: [],
+    ...(dialogs ? { dialogs: { timed_out: true, console: [] } } : {}),
 }));
 
 function logger(result) {
@@ -89,10 +99,29 @@ const deadline = setTimeout(() => {
     browser.close().catch(() => undefined);
 }, job.timeout_ms + DEADLINE_MARGIN_MS);
 
-async function draw(render, result) {
+/**
+ * What a page is opened to read: the cell as it first renders, or every
+ * Dialog forced open, which also waits for finite animations to end (a
+ * drawer sliding up moves what is measured).
+ */
+const CELL = {
+    inspect: (maxLength) => window.__whisperMoneyInspect(maxLength),
+    waitForAnimations: false,
+};
+const DIALOGS = {
+    inspect: (maxLength) => window.__whisperMoneyInspectDialogs(maxLength),
+    waitForAnimations: true,
+};
+
+/**
+ * Opens the page at `viewport` with `request` on window, waits for the cell to
+ * leave `loading` and the page to rest, and puts what `mode` reads in
+ * `result`.
+ */
+async function capture({ viewport, request, mode }, result) {
     const logged = logger(result);
     const context = await browser.newContext({
-        viewport: render.viewport,
+        viewport,
         deviceScaleFactor: 1,
         colorScheme: job.theme,
         // Recharts skips its animations then, so the chart is drawn at once.
@@ -115,17 +144,9 @@ async function draw(render, result) {
     });
     page.on('pageerror', (error) => logged('error', error.message));
 
-    await page.addInitScript(
-        (request) => {
-            window.__whisperMoneyRender = request;
-        },
-        {
-            payload: job.payload,
-            theme: job.theme,
-            device: render.device,
-            cell: render.cell,
-        },
-    );
+    await page.addInitScript((renderRequest) => {
+        window.__whisperMoneyRender = renderRequest;
+    }, request);
 
     try {
         await page.goto(pageUrl, { waitUntil: 'load' });
@@ -145,14 +166,30 @@ async function draw(render, result) {
             { timeout: job.timeout_ms },
         );
         await page.evaluate(
-            ([quietMs, maxMs]) =>
+            ([quietMs, maxMs, waitForAnimations]) =>
                 new Promise((resolve) => {
-                    let quiet = setTimeout(done, quietMs);
+                    // A finite animation still running (a drawer sliding up)
+                    // moves what is measured; an endless one (a skeleton's
+                    // pulse) never ends, so it is not waited for.
+                    const animating = () =>
+                        waitForAnimations &&
+                        document
+                            .getAnimations()
+                            .some(
+                                (animation) =>
+                                    animation.playState === 'running' &&
+                                    animation.effect?.getComputedTiming()
+                                        .endTime !== Infinity,
+                            );
+                    const settle = () => (animating() ? rearm() : done());
+                    let quiet = setTimeout(settle, quietMs);
                     const cap = setTimeout(done, maxMs);
-                    const observer = new MutationObserver(() => {
+                    const observer = new MutationObserver(rearm);
+
+                    function rearm() {
                         clearTimeout(quiet);
-                        quiet = setTimeout(done, quietMs);
-                    });
+                        quiet = setTimeout(settle, quietMs);
+                    }
 
                     function done() {
                         observer.disconnect();
@@ -168,11 +205,11 @@ async function draw(render, result) {
                         characterData: true,
                     });
                 }),
-            [QUIET_MS, MAX_SETTLE_MS],
+            [QUIET_MS, MAX_SETTLE_MS, mode.waitForAnimations],
         );
 
         const inspection = await page.evaluate(
-            (maxLength) => window.__whisperMoneyInspect(maxLength),
+            mode.inspect,
             job.max_html_length,
         );
 
@@ -183,6 +220,40 @@ async function draw(render, result) {
             throw error;
         }
     }
+}
+
+function draw(render, result) {
+    const request = {
+        payload: job.payload,
+        theme: job.theme,
+        device: render.device,
+        cell: render.cell,
+    };
+    const captures = [
+        capture(
+            {
+                viewport: render.viewport,
+                request,
+                mode: CELL,
+            },
+            result,
+        ),
+    ];
+
+    if (render.dialogs) {
+        captures.push(
+            capture(
+                {
+                    viewport: render.dialogs.viewport,
+                    request: { ...request, open_dialogs: true },
+                    mode: DIALOGS,
+                },
+                result.dialogs,
+            ),
+        );
+    }
+
+    return Promise.all(captures);
 }
 
 try {

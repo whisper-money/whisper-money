@@ -62,6 +62,13 @@ class WidgetRenderer
 
     private const int PHONE_PADDING = 24;
 
+    /**
+     * The screen a desktop's dialogs are drawn on (open_dialogs): one wide
+     * enough for the widest (`lg`, 48rem) and past the 768px breakpoint, so it
+     * is the centred dialog and not the phone's drawer.
+     */
+    private const array DESKTOP_VIEWPORT = ['width' => 1280, 'height' => 800];
+
     /** How wide every widget is on that phone. */
     public const int PHONE_CELL_WIDTH = self::PHONE_VIEWPORT['width'] - 2 * self::PHONE_PADDING;
 
@@ -70,7 +77,8 @@ class WidgetRenderer
 
     /**
      * Past this the markup is cut, and the answer says so. It is shared by
-     * the devices drawn, each getting an equal part.
+     * the devices drawn, each getting an equal part; with open_dialogs, a
+     * device's dialogs get as much again, so the cell is never cut shorter.
      */
     private const int MAX_HTML_LENGTH = 30_000;
 
@@ -81,12 +89,17 @@ class WidgetRenderer
     ) {}
 
     /**
+     * With $openDialogs each device is also drawn with every SDK Dialog
+     * forced open (whatever the widget's `open` says), at that device's real
+     * viewport, and its render gets a `dialogs` block; the cell's own capture
+     * is the same either way.
+     *
      * @param  non-empty-list<WidgetDevice>  $devices
-     * @return array{data_failures: list<array{key: string, status: int, message: string}>, renders: array<string, array{status: string, html: ?string, html_truncated: bool, diagnostics: list<array{kind: string, message: string, element?: string}>, errors: list<array<string, mixed>>, console: list<array{type: string, text: string}>, size: array<string, mixed>}>}
+     * @return array{data_failures: list<array{key: string, status: int, message: string}>, renders: array<string, array{status: string, html: ?string, html_truncated: bool, diagnostics: list<array{kind: string, message: string, element?: string}>, errors: list<array<string, mixed>>, console: list<array{type: string, text: string}>, size: array<string, mixed>, dialogs?: array{status: string, drawn: list<array<string, mixed>>, errors: list<array<string, mixed>>, console: list<array{type: string, text: string}>}}>}
      *
      * @throws WidgetRenderUnavailable when the browser broke or is busy, not the widget
      */
-    public function render(User $user, WidgetDefinition $widget, string $theme, array $devices, ?WidgetWidth $width = null, ?WidgetHeight $height = null): array
+    public function render(User $user, WidgetDefinition $widget, string $theme, array $devices, ?WidgetWidth $width = null, ?WidgetHeight $height = null, bool $openDialogs = false): array
     {
         $payload = $this->payloads->for($user, $widget);
         $size = [
@@ -98,12 +111,13 @@ class WidgetRenderer
             $device,
             WidgetWidth::from($size['width']),
             WidgetHeight::from($size['height']),
+            $openDialogs,
         ), $devices);
 
         $page = $this->preview->document()
             ?? throw $this->unavailable('the widget preview is not built (public/build/widget-preview); run `bun run build`');
 
-        $outputs = $this->withBrowserSlot($user, fn (): array => $this->draw($page, $payload, $theme, $jobs));
+        $outputs = $this->withBrowserSlot($user, fn (): array => $this->draw($page, $payload, $theme, $jobs, $openDialogs));
 
         $renders = [];
 
@@ -122,8 +136,8 @@ class WidgetRenderer
      */
     private function presentRender(array $output, array $size, array $cell): array
     {
-        return [
-            'status' => $output['timed_out'] ? 'timeout' : (string) $output['status'],
+        $render = [
+            'status' => $this->statusOf($output),
             'size' => [
                 ...$size,
                 'width_px' => $cell['width'],
@@ -140,28 +154,78 @@ class WidgetRenderer
             'html_truncated' => (bool) ($output['truncated'] ?? false),
             'html' => $output['html'] ?? null,
         ];
+
+        if (isset($output['dialogs'])) {
+            $render['dialogs'] = $this->presentDialogs($output['dialogs']);
+        }
+
+        return $render;
+    }
+
+    /**
+     * @param  array<string, mixed>  $output
+     */
+    private function statusOf(array $output): string
+    {
+        return $output['timed_out'] ? 'timeout' : (string) $output['status'];
+    }
+
+    /**
+     * What the page drawn with every Dialog open answered.
+     *
+     * @param  array<string, mixed>  $output
+     * @return array{status: string, drawn: list<array<string, mixed>>, errors: list<array<string, mixed>>, console: list<array{type: string, text: string}>}
+     */
+    private function presentDialogs(array $output): array
+    {
+        return [
+            'status' => $this->statusOf($output),
+            'drawn' => array_map(fn (array $dialog): array => [
+                'title' => $dialog['title'],
+                'size' => $dialog['size'],
+                'drawn_as' => $dialog['drawn_as'],
+                'width_px' => $dialog['width_px'],
+                'height_px' => $dialog['height_px'],
+                'content_height_px' => $dialog['content_height_px'],
+                'scrolls' => $dialog['scrolls'],
+                'diagnostics' => $dialog['diagnostics'],
+                'html_truncated' => (bool) $dialog['truncated'],
+                'html' => $dialog['html'],
+            ], $output['dialogs'] ?? []),
+            'errors' => $output['timed_out'] ? [[
+                'phase' => 'timeout',
+                'message' => 'The widget did not finish drawing with its dialogs open in time. Look for a loop that never ends or a render that never settles.',
+            ]] : $output['errors'],
+            'console' => $output['console'] ?? [],
+        ];
     }
 
     /**
      * What the browser is given to draw the widget on $device: its cell and
-     * the viewport around it.
+     * the viewport around it, and with $openDialogs the screen its dialogs
+     * are drawn open on.
      *
-     * @return array{device: string, cell: array{width: int, height: ?int, min_height?: ?int}, viewport: array{width: int, height: int}}
+     * @return array{device: string, cell: array{width: int, height: ?int, min_height?: ?int}, viewport: array{width: int, height: int}, dialogs?: array{viewport: array{width: int, height: int}}}
      */
-    private function renderJob(WidgetDevice $device, WidgetWidth $width, WidgetHeight $height): array
+    private function renderJob(WidgetDevice $device, WidgetWidth $width, WidgetHeight $height, bool $openDialogs = false): array
     {
         if ($device === WidgetDevice::Phone) {
-            return ['device' => $device->value, 'cell' => $this->phoneCellSize($height), 'viewport' => self::PHONE_VIEWPORT];
+            $job = ['device' => $device->value, 'cell' => $this->phoneCellSize($height), 'viewport' => self::PHONE_VIEWPORT];
+        } else {
+            $cell = $this->cellSize($width, $height);
+            $job = [
+                'device' => $device->value,
+                'cell' => $cell,
+                // An `a` cell is as tall as its content: give it room to grow into.
+                'viewport' => ['width' => $cell['width'], 'height' => $cell['height'] ?? 2000],
+            ];
         }
 
-        $cell = $this->cellSize($width, $height);
+        if ($openDialogs) {
+            $job['dialogs'] = ['viewport' => $device === WidgetDevice::Phone ? self::PHONE_VIEWPORT : self::DESKTOP_VIEWPORT];
+        }
 
-        return [
-            'device' => $device->value,
-            'cell' => $cell,
-            // An `a` cell is as tall as its content: give it room to grow into.
-            'viewport' => ['width' => $cell['width'], 'height' => $cell['height'] ?? 2000],
-        ];
+        return $job;
     }
 
     /**
@@ -238,10 +302,10 @@ class WidgetRenderer
 
     /**
      * @param  array<string, mixed>  $payload
-     * @param  list<array{device: string, cell: array<string, ?int>, viewport: array{width: int, height: int}}>  $jobs
+     * @param  list<array{device: string, cell: array<string, ?int>, viewport: array{width: int, height: int}, dialogs?: array<string, mixed>}>  $jobs
      * @return list<array<string, mixed>> what the browser answered for each job, in order
      */
-    private function draw(string $page, array $payload, string $theme, array $jobs): array
+    private function draw(string $page, array $payload, string $theme, array $jobs, bool $openDialogs): array
     {
         $timeoutSeconds = config()->integer('widgets.renderer.timeout');
         $jobFile = tempnam(sys_get_temp_dir(), 'wm-widget-')
@@ -277,14 +341,14 @@ class WidgetRenderer
         }
 
         // Stacks name the page by its scratch path, which means nothing to the agent.
-        return $this->parse(str_replace("file://{$html}", 'widget-preview', $result->output()), $jobs);
+        return $this->parse(str_replace("file://{$html}", 'widget-preview', $result->output()), $jobs, $openDialogs);
     }
 
     /**
      * @param  list<array{device: string}>  $jobs
      * @return list<array<string, mixed>>
      */
-    private function parse(string $output, array $jobs): array
+    private function parse(string $output, array $jobs, bool $openDialogs): array
     {
         try {
             $parsed = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
@@ -299,7 +363,7 @@ class WidgetRenderer
         }
 
         foreach ($renders as $render) {
-            if (! is_array($render) || ! is_bool($render['timed_out'] ?? null) || ! $this->wellFormed($render)) {
+            if (! is_array($render) || ! $this->wellFormed($render) || ! $this->dialogsWellFormed($render, $openDialogs)) {
                 throw $this->unavailable('unexpected output shape');
             }
         }
@@ -315,6 +379,10 @@ class WidgetRenderer
      */
     private function wellFormed(array $parsed): bool
     {
+        if (! is_bool($parsed['timed_out'] ?? null)) {
+            return false;
+        }
+
         if ($parsed['timed_out']) {
             return true;
         }
@@ -325,6 +393,36 @@ class WidgetRenderer
             && is_array($parsed['diagnostics'] ?? null)
             && is_array($parsed['errors'] ?? null)
             && array_filter($parsed['errors'], fn (mixed $error): bool => ! is_array($error)) === [];
+    }
+
+    /**
+     * What render-mode.tsx's dialog inspection answers, there exactly when
+     * the job asked for it.
+     *
+     * @param  array<mixed>  $parsed
+     */
+    private function dialogsWellFormed(array $parsed, bool $asked): bool
+    {
+        if (! $asked) {
+            return ! array_key_exists('dialogs', $parsed);
+        }
+
+        $dialogs = $parsed['dialogs'] ?? null;
+
+        if (! is_array($dialogs) || ! is_bool($dialogs['timed_out'] ?? null)) {
+            return false;
+        }
+
+        if ($dialogs['timed_out']) {
+            return true;
+        }
+
+        return is_string($dialogs['status'] ?? null)
+            && is_array($dialogs['errors'] ?? null)
+            && is_array($dialogs['dialogs'] ?? null)
+            && array_filter($dialogs['dialogs'], fn (mixed $dialog): bool => ! is_array($dialog)
+                || ! is_string($dialog['html'] ?? null)
+                || ! is_array($dialog['diagnostics'] ?? null)) === [];
     }
 
     /**

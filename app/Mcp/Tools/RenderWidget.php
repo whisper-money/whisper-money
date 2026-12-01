@@ -22,11 +22,13 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
  * Lets the agent that wrote a widget see it: drawn in a headless browser with
  * the user's data in its desktop dashboard cell and on a phone
  * ({@see WidgetRenderer}), it answers with the markup and the layout problems
- * measured on each. Both by default, so the phone is never forgotten.
+ * measured on each. Both by default, so the phone is never forgotten. With
+ * open_dialogs it also draws every Dialog of the widget open, so the agent
+ * can check what it put in one before the user opens it.
  */
 #[IsReadOnly]
 #[IsIdempotent]
-#[Description('Draw one of the user\'s widgets with their data on the desktop dashboard and on a phone, and get each one\'s HTML, layout problems (cut-off text, overflow, empty charts) and errors.')]
+#[Description('Draw a user\'s widget with their data on the desktop dashboard and a phone, its dialogs open if asked, and get each one\'s HTML, layout problems (cut-off text, overflow, empty charts) and errors.')]
 class RenderWidget extends McpTool
 {
     use GuardsCustomDashboards, PresentsWidgets;
@@ -51,6 +53,8 @@ class RenderWidget extends McpTool
                 ->description('Width of the desktop cell to draw it in; on a phone every widget takes the whole row. Defaults to the manifest\'s size.width; pass another of its allowed_widths to check it there.'),
             'height' => $schema->string()->enum(WidgetHeight::values())
                 ->description('Height of the cell (on a phone, the least it is). Defaults to the manifest\'s size.height.'),
+            'open_dialogs' => $schema->boolean()
+                ->description('Also draw every <Dialog> of the widget open, whatever its open prop says (the widget code is not changed and onOpenChange never runs), at its real size: the centred dialog at its sm, md or lg width on a desktop screen, the bottom drawer on the phone. Each device then gets a dialogs block: for each dialog its title, size, whether it is drawn as a dialog or a drawer, its box in px, the html of what the widget put in it, diagnostics, and the errors and console of that page. Lazy data loaded in the Dialog (from an effect or render) is drawn, answered with the manifest\'s params; tabs show their default tab. The cell is drawn as without it. Menus and popovers stay closed. Defaults to false.'),
         ];
     }
 
@@ -63,6 +67,7 @@ class RenderWidget extends McpTool
             'theme' => ['nullable', Rule::in(self::THEMES)],
             'width' => ['nullable', Rule::enum(WidgetWidth::class)],
             'height' => ['nullable', Rule::enum(WidgetHeight::class)],
+            'open_dialogs' => ['nullable', 'boolean'],
         ]);
 
         try {
@@ -73,6 +78,7 @@ class RenderWidget extends McpTool
                 $this->devices($validated['device'] ?? self::BOTH_DEVICES),
                 isset($validated['width']) ? WidgetWidth::from($validated['width']) : null,
                 isset($validated['height']) ? WidgetHeight::from($validated['height']) : null,
+                (bool) ($validated['open_dialogs'] ?? false),
             );
         } catch (WidgetRenderUnavailable $exception) {
             return Response::error($exception->getMessage());
@@ -81,11 +87,11 @@ class RenderWidget extends McpTool
         $renders = array_map(fn (array $drawn): array => [
             'rendered' => $drawn['status'] === 'ready',
             ...$drawn,
-            'errors' => array_map(fn (array $error): array => [
-                ...$error,
-                'stack' => $this->readableStack($error['stack'] ?? null),
-                'componentStack' => $this->readableStack($error['componentStack'] ?? null),
-            ], $drawn['errors']),
+            'errors' => $this->readableErrors($drawn['errors']),
+            ...(isset($drawn['dialogs']) ? ['dialogs' => [
+                ...$drawn['dialogs'],
+                'errors' => $this->readableErrors($drawn['dialogs']['errors']),
+            ]] : []),
         ], $render['renders']);
 
         return $this->json([
@@ -96,6 +102,19 @@ class RenderWidget extends McpTool
             'renders' => $renders,
             'next' => $this->next($render['data_failures'], $renders),
         ]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $errors
+     * @return list<array<string, mixed>>
+     */
+    private function readableErrors(array $errors): array
+    {
+        return array_map(fn (array $error): array => [
+            ...$error,
+            'stack' => $this->readableStack($error['stack'] ?? null),
+            'componentStack' => $this->readableStack($error['componentStack'] ?? null),
+        ], $errors);
     }
 
     /**
@@ -132,7 +151,35 @@ class RenderWidget extends McpTool
             return "The widget drew but reported errors on {$failing}: fix them with update_widget, then render it again.";
         }
 
-        return $this->layoutNext($renders).$this->truncationNote($renders);
+        return $this->layoutNext($renders).$this->dialogsNote($renders).$this->truncationNote($renders);
+    }
+
+    /**
+     * What to do about the dialogs drawn open, when they were asked for.
+     *
+     * @param  array<string, array<string, mixed>>  $renders
+     */
+    private function dialogsNote(array $renders): string
+    {
+        $withDialogs = array_filter($renders, fn (array $drawn): bool => isset($drawn['dialogs']));
+
+        if ($withDialogs === []) {
+            return '';
+        }
+
+        if (($broken = $this->devicesWhere($withDialogs, fn (array $drawn): bool => $drawn['dialogs']['status'] !== 'ready' || $drawn['dialogs']['errors'] !== [])) !== '') {
+            return " With its dialogs open the widget failed on {$broken}: read dialogs.errors, fix them with update_widget, then render it again.";
+        }
+
+        if (($none = $this->devicesWhere($withDialogs, fn (array $drawn): bool => $drawn['dialogs']['drawn'] === [])) !== '') {
+            return " No Dialog was drawn on {$none}: the widget renders none (one inside a condition that is false is not drawn).";
+        }
+
+        if (($faulty = $this->devicesWhere($withDialogs, fn (array $drawn): bool => array_any($drawn['dialogs']['drawn'], fn (array $dialog): bool => $dialog['diagnostics'] !== []))) !== '') {
+            return " Fix the diagnostics of the dialogs on {$faulty} that are not intended (kinds named after the cell mean the dialog there), then render it again.";
+        }
+
+        return ' Read each dialog\'s html too: it is what the user sees once they open it.';
     }
 
     /**
@@ -157,7 +204,8 @@ class RenderWidget extends McpTool
      */
     private function truncationNote(array $renders): string
     {
-        $cut = $this->devicesWhere($renders, fn (array $drawn): bool => $drawn['html_truncated']);
+        $cut = $this->devicesWhere($renders, fn (array $drawn): bool => $drawn['html_truncated']
+            || array_any($drawn['dialogs']['drawn'] ?? [], fn (array $dialog): bool => $dialog['html_truncated']));
 
         return $cut === '' ? '' : " The html of {$cut} was cut short: render one device at a time to read more of it.";
     }
