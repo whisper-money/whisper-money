@@ -240,6 +240,7 @@ describe('the MCP preview', function () {
         expect($payload['data'])->toHaveKeys(['accounts'])->not->toHaveKeys(['rows', 'broken'])
             ->and((array) $payload['lazy_data'])->toHaveKeys(['rows'])->not->toHaveKeys(['accounts', 'broken'])
             ->and($payload['failures'])->toHaveCount(1)
-            ->and($payload['failures'][0])->toMatchArray(['key' => 'broken', 'status' => 422, 'lazy' => true]);
+            ->and($payload['failures'][0])->toMatchArray(['key' => 'broken', 'status' => 422, 'lazy' => true])
+            ->and($payload['lazy_data_too_large'])->toBeFalse();
     });
 });

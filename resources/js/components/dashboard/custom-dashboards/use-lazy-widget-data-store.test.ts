@@ -30,16 +30,27 @@ describe('useLazyWidgetDataStore', () => {
 
     afterEach(() => vi.unstubAllGlobals());
 
-    function hostFor(widgets: Record<string, UserWidgetDefinition>, id = 'a') {
+    type Options = {
+        range?: { from: string; to: string };
+        refreshToken?: number;
+    };
+
+    function hostFor(
+        widgets: Record<string, UserWidgetDefinition>,
+        id = 'a',
+        options: Options = {},
+    ) {
         const { result, rerender } = renderHook(
-            ({ widgets }) => useLazyWidgetDataStore(widgets),
-            { initialProps: { widgets } },
+            ({ widgets, options }) => useLazyWidgetDataStore(widgets, options),
+            { initialProps: { widgets, options } },
         );
 
         return {
             host: () => result.current(id),
-            rerender: (next: Record<string, UserWidgetDefinition>) =>
-                rerender({ widgets: next }),
+            rerender: (
+                next: Record<string, UserWidgetDefinition>,
+                nextOptions: Options = options,
+            ) => rerender({ widgets: next, options: nextOptions }),
         };
     }
 
@@ -116,6 +127,27 @@ describe('useLazyWidgetDataStore', () => {
         await expect(
             host().load('year', { endpoint: 'GET /spaces' }),
         ).rejects.toThrow('GET /transactions has no parameter "endpoint".');
+    });
+
+    it("reads for the dashboard's range, and anew when it changes or the data refreshes", async () => {
+        const widgets = { a: definition('a') };
+        const range = { from: '2026-10-01', to: '2026-10-31' };
+        const { host, rerender } = hostFor(widgets, 'a', { range });
+
+        await host().load('year', {});
+        await host().load('year', {});
+        rerender(widgets, { range: { from: '2026-11-01', to: '2026-11-30' } });
+        await host().load('year', {});
+        rerender(widgets, {
+            range: { from: '2026-11-01', to: '2026-11-30' },
+            refreshToken: 1,
+        });
+        await host().load('year', {});
+
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        const url = new URL(fetchMock.mock.calls[0][0], 'http://x');
+        expect(url.searchParams.get('range[from]')).toBe('2026-10-01');
+        expect(url.searchParams.get('range[to]')).toBe('2026-10-31');
     });
 
     it('fails for a widget that is not on the page', async () => {

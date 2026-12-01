@@ -34,7 +34,8 @@ const WidgetDialogs = lazy(() => import('./widget-dialogs'));
  * Everything the grid needs to draw the user widgets of the dashboard on
  * screen: whether they may run (safe mode), their data in one request, their
  * runtime errors stored with them, a cell for each, the transactions table
- * a widget's `<TransactionList>` becomes, and the app's dialogs a widget's
+ * a widget's `<TransactionList>` becomes, the lazy data a widget loads on
+ * demand, and the app's dialogs a widget's
  * `wm.open()` opens over the dashboard (`dialogs`, drawn once for the page).
  */
 export function useUserWidgetSlots({
@@ -67,11 +68,13 @@ export function useUserWidgetSlots({
         [data.userWidgets],
     );
     const [refreshToken, setRefreshToken] = useState(0);
+    // The lazy data is read for the same range and refreshed with the rest.
+    const dataOptions = useMemo(() => ({ refreshToken }), [refreshToken]);
     const widgetData = useUserWidgetData(
         dashboard.id,
         definitions,
         gate.mode === 'run',
-        { refreshToken },
+        dataOptions,
     );
     const refresh = useCallback(
         () => setRefreshToken((count) => count + 1),
@@ -124,7 +127,7 @@ export function useUserWidgetSlots({
         !isEditing && !data.auth.isSharedAccount,
     );
     // Lazy data is a read like the rest: loaded while arranging the dashboard too.
-    const lazyDataFor = useLazyWidgetDataStore(data.userWidgets);
+    const lazyDataFor = useLazyWidgetDataStore(data.userWidgets, dataOptions);
 
     const slots: UserWidgetSlots = {
         label: (item) => data.userWidgets?.[item.definitionId]?.name ?? '',

@@ -46,6 +46,7 @@ export interface WidgetPreviewPayload {
      * params; null when too large. Older payloads have none.
      */
     lazy_data?: Record<string, unknown> | null;
+    lazy_data_too_large?: boolean;
     data_too_large: boolean;
     /** The values of the state its manifest declares; the preview never writes them. */
     state?: Record<string, unknown>;
@@ -259,7 +260,10 @@ export function WidgetPreview({
  * agent can check what its Dialog will show.
  */
 export function previewLazyData(
-    payload: Pick<WidgetPreviewPayload, 'lazy_data' | 'failures'>,
+    payload: Pick<
+        WidgetPreviewPayload,
+        'lazy_data' | 'lazy_data_too_large' | 'failures'
+    >,
 ): LazyWidgetDataHost {
     return {
         load: async (name) => {
@@ -269,6 +273,12 @@ export function previewLazyData(
 
             if (failure !== undefined) {
                 throw new Error(failure.message);
+            }
+
+            if (payload.lazy_data_too_large) {
+                throw new Error(
+                    'The lazy data is too large to preview here; the dashboard loads it.',
+                );
             }
 
             if (

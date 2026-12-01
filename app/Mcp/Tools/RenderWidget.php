@@ -121,7 +121,7 @@ class RenderWidget extends McpTool
     private function next(array $dataFailures, array $renders): string
     {
         if ($dataFailures !== []) {
-            return 'The dashboard draws an error in the widget\'s place for these calls: fix the data_failures in the manifest with update_widget, then render it again.';
+            return 'The dashboard draws an error in the widget\'s place for these calls (a lazy one, marked lazy: true, ends its load() in "error" instead): fix the data_failures in the manifest with update_widget, then render it again.';
         }
 
         if (($broken = $this->devicesWhere($renders, fn (array $drawn): bool => ! $drawn['rendered'])) !== '') {

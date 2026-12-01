@@ -64,29 +64,71 @@ export function lazyParamsKey(params: LazyWidgetDataParams): string {
     );
 }
 
+/** The dedupe key of a load, or why its params cannot be read. */
+function keyOf(
+    name: string,
+    params: LazyWidgetDataParams | undefined,
+): { key: string } | { error: string } {
+    if (params !== undefined && !isPlainObject(params)) {
+        return {
+            error: 'load(params) takes an object of the endpoint parameters, e.g. load({ from: "2026-01-01" }).',
+        };
+    }
+
+    try {
+        return { key: JSON.stringify([name, lazyParamsKey(params ?? {})]) };
+    } catch (error) {
+        return { error: messageOf(error) };
+    }
+}
+
+/** The load on its way or last settled: only it may set the result. */
+interface LatestLoad {
+    /** Null for params that could not be read: never reused. */
+    key: string | null;
+    /** A new host (the dashboard read its data anew) loads again. */
+    host: LazyWidgetDataHost;
+    failed: boolean;
+}
+
 /**
  * `useLazyWidgetData(name)`: a data call the manifest marks `lazy`, which
  * the dashboard does not read with the rest. Nothing is read until the
- * widget calls `load()`, from a click (a detail Dialog that opens) or from
- * render or an effect alike; the host reads it through the server, the
- * widget never touches the network.
+ * widget calls `load()`, from a click (a detail Dialog that opens) or an
+ * effect; the host reads it through the server, the widget never touches
+ * the network.
  */
 export function useLazyWidgetData(name: string): LazyWidgetData {
     const host = useWidgetSdk().lazyData ?? NO_LAZY_DATA;
     const [result, setResult] = useState<Result | null>(null);
-    /** The latest load, and whether it failed: only it may settle. */
-    const latest = useRef<{ key: string; failed: boolean } | null>(null);
+    const latest = useRef<LatestLoad | null>(null);
 
     const load = useCallback(
         (params?: LazyWidgetDataParams) => {
-            const fail = (key: string, error: unknown) => {
-                if (latest.current?.key !== key) {
+            const keyed = keyOf(name, params);
+            const key = 'key' in keyed ? keyed.key : null;
+            const previous = latest.current;
+
+            if (
+                key !== null &&
+                previous?.key === key &&
+                previous.host === host &&
+                !previous.failed
+            ) {
+                return;
+            }
+
+            const current: LatestLoad = { key, host, failed: false };
+            latest.current = current;
+
+            const fail = (error: unknown) => {
+                if (latest.current !== current) {
                     return;
                 }
 
                 const message = messageOf(error);
                 console.warn(`useLazyWidgetData('${name}'): ${message}`);
-                latest.current.failed = true;
+                current.failed = true;
                 setResult({
                     name,
                     status: 'error',
@@ -95,38 +137,16 @@ export function useLazyWidgetData(name: string): LazyWidgetData {
                 });
             };
 
-            if (params !== undefined && !isPlainObject(params)) {
-                const key = 'invalid-params';
-                latest.current = { key, failed: false };
-                fail(
-                    key,
-                    'load(params) takes an object of the endpoint parameters, e.g. load({ from: "2026-01-01" }).',
-                );
+            if ('error' in keyed) {
+                fail(keyed.error);
 
                 return;
             }
 
-            let key: string;
-
-            try {
-                key = JSON.stringify([name, lazyParamsKey(params ?? {})]);
-            } catch (error) {
-                key = 'unreadable-params';
-                latest.current = { key, failed: false };
-                fail(key, error);
-
-                return;
-            }
-
-            if (latest.current?.key === key && !latest.current.failed) {
-                return;
-            }
-
-            latest.current = { key, failed: false };
-            setResult((previous) => ({
+            setResult((shown) => ({
                 name,
                 status: 'loading',
-                data: previous?.name === name ? previous.data : undefined,
+                data: shown?.name === name ? shown.data : undefined,
             }));
 
             let loaded: Promise<unknown>;
@@ -137,14 +157,11 @@ export function useLazyWidgetData(name: string): LazyWidgetData {
                 loaded = Promise.reject(error);
             }
 
-            loaded.then(
-                (data) => {
-                    if (latest.current?.key === key) {
-                        setResult({ name, status: 'success', data });
-                    }
-                },
-                (error: unknown) => fail(key, error),
-            );
+            loaded.then((data) => {
+                if (latest.current === current) {
+                    setResult({ name, status: 'success', data });
+                }
+            }, fail);
         },
         [host, name],
     );

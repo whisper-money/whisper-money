@@ -38,7 +38,7 @@ class WidgetPreviewPayload
     public function __construct(private WidgetDefinitionService $widgets) {}
 
     /**
-     * @return array{widget_id: string, name: string, revision: int, js: string, size: array{width: string, height: string}, frame: 'card'|'none', data: array<string, mixed>|null, lazy_data: array<string, mixed>|null, data_too_large: bool, state: object, failures: list<array{key: string, status: int, message: string, lazy: bool}>, currency: string, locale: string, chart_color_scheme: string, accounts: array<string, array{type: string, bankName: string|null, bankLogo: string|null}>, categories: list<array<string, mixed>>, labels: list<array{id: string, name: string, color: string}>}
+     * @return array{widget_id: string, name: string, revision: int, js: string, size: array{width: string, height: string}, frame: 'card'|'none', data: array<string, mixed>|null, lazy_data: object|null, lazy_data_too_large: bool, data_too_large: bool, state: object, failures: list<array{key: string, status: int, message: string, lazy: bool}>, currency: string, locale: string, chart_color_scheme: string, accounts: array<string, array{type: string, bankName: string|null, bankLogo: string|null}>, categories: list<array<string, mixed>>, labels: list<array{id: string, name: string, color: string}>}
      */
     public function for(User $user, WidgetDefinition $widget): array
     {
@@ -48,7 +48,8 @@ class WidgetPreviewPayload
 
         $data = array_map(fn (array $answer): mixed => $answer['body'], $answers);
         $lazyData = $this->bodies($lazyAnswers);
-        $tooLarge = strlen((string) json_encode([$data, $lazyData])) > self::MaxDataBytes;
+        $tooLarge = $this->tooLarge($data);
+        $lazyTooLarge = $this->tooLarge($lazyData);
         $size = $widget->defaultSize();
 
         return [
@@ -59,7 +60,8 @@ class WidgetPreviewPayload
             'size' => ['width' => $size['width']->value, 'height' => $size['height']->value],
             'frame' => $widget->frame()->value,
             'data' => $tooLarge ? null : $data,
-            'lazy_data' => $tooLarge ? null : (object) $lazyData,
+            'lazy_data' => $lazyTooLarge ? null : (object) $lazyData,
+            'lazy_data_too_large' => $lazyTooLarge,
             'data_too_large' => $tooLarge,
             // Drawn as the user left it; the preview never writes it.
             'state' => (object) $widget->stateValues(),
@@ -81,6 +83,17 @@ class WidgetPreviewPayload
                 ->map(fn (Label $label): array => ['id' => $label->id, 'name' => $label->name, 'color' => $label->color])
                 ->all(),
         ];
+    }
+
+    /**
+     * Past MaxDataBytes, the data and the lazy data each on its own: a large
+     * lazy call never keeps the rest of the widget from drawing.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function tooLarge(array $data): bool
+    {
+        return strlen((string) json_encode($data)) > self::MaxDataBytes;
     }
 
     /**

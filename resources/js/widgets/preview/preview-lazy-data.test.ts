@@ -34,6 +34,16 @@ describe('previewLazyData', () => {
         );
     });
 
+    it('says when the lazy data was too large to hand over', async () => {
+        await expect(
+            previewLazyData({
+                lazy_data: null,
+                lazy_data_too_large: true,
+                failures: [],
+            }).load('year', {}),
+        ).rejects.toThrow('too large to preview');
+    });
+
     it('fails every load of an older payload that has no lazy data', async () => {
         await expect(
             previewLazyData({ failures: [] }).load('year', {}),

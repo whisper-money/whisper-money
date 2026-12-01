@@ -245,6 +245,33 @@ describe('useLazyWidgetData', () => {
         expect(load).toHaveBeenCalledTimes(2);
     });
 
+    it('loads the same params again once the host changes', async () => {
+        const load = vi.fn(() => Promise.resolve('data'));
+        const first = { load };
+        const second = { load };
+        let lazyData: LazyWidgetDataHost = first;
+        const { result, rerender } = renderHook(
+            () => useLazyWidgetData('year'),
+            {
+                wrapper: ({ children }: { children: ReactNode }) => (
+                    <WidgetSdkProvider value={sdkWith(lazyData)}>
+                        {children}
+                    </WidgetSdkProvider>
+                ),
+            },
+        );
+
+        act(() => result.current.load({ from: 'a' }));
+        await waitFor(() => expect(result.current.status).toBe('success'));
+        lazyData = second;
+        rerender();
+        act(() => result.current.load({ from: 'a' }));
+        act(() => result.current.load({ from: 'a' }));
+        await waitFor(() => expect(result.current.status).toBe('success'));
+
+        expect(load).toHaveBeenCalledTimes(2);
+    });
+
     it('starts idle again for another call name', async () => {
         const { result, rerender } = renderLazy('year', {
             load: () => Promise.resolve('year data'),
