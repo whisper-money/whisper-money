@@ -43,6 +43,7 @@ use App\Mcp\Tools\PlaceWidget;
 use App\Mcp\Tools\RemoveWidget;
 use App\Mcp\Tools\RenderWidget;
 use App\Mcp\Tools\SearchTransactions;
+use App\Mcp\Tools\SetWidgetState;
 use App\Mcp\Tools\SpendingByCategory;
 use App\Mcp\Tools\SpendingByLabel;
 use App\Mcp\Tools\SplitTransaction;
@@ -247,14 +248,22 @@ app is kept in their books.
   browser: text cut off, content the cell clips or that is wider than it,
   charts with no size or no series, a cell left mostly empty. Call it after
   every save, review both the desktop and the phone render, fix what they
-  find with `update_widget`, and render again.
+  find with `update_widget`, and render again. A widget can keep a little state
+  the user changes from it (a month marked as skipped, a target they type): its
+  manifest declares each key under `state` with its type and default (see
+  `get_widget_sdk`), the widget reads and writes it with `useWidgetState(key)`
+  from a click, and it is kept with the widget, the same on every dashboard.
+  It is the user's data, not code: `get_widget` returns its current values,
+  `set_widget_state` writes them (no new revision), and an `update_widget` that
+  drops a key or changes its type drops what was stored in it, listed in
+  `state_dropped_keys`.
 
 Write tools (create_account, update_account, create_transaction,
 update_transaction, delete_transaction, split_transaction,
 merge_transaction_splits, categorize_transaction, label_transaction,
 create_balance, apply_automation_rule, create_savings_goal, update_savings_goal,
-create_dashboard, create_widget, update_widget, place_widget, remove_widget
-and full CRUD for budgets, categories, labels and automation rules) require a
+create_dashboard, create_widget, update_widget, place_widget, remove_widget,
+set_widget_state and full CRUD for budgets, categories, labels and automation rules) require a
 read & write token; a read-only token can analyse data but never change it.
 Manual transactions can be created on any account, bank-connected ones included
 — a sync never removes them.
@@ -375,6 +384,7 @@ class WhisperMoneyServer extends Server
         UpdateWidget::class,
         PlaceWidget::class,
         RemoveWidget::class,
+        SetWidgetState::class,
     ];
 
     /** @var array<int, class-string<Server\Resource>> */

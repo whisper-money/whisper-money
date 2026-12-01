@@ -19,6 +19,7 @@ import { type UserWidgetSlots } from './dashboard-grid';
 import { userWidgetSizeRules, type PlacedWidget } from './grid-layout';
 import { useUserWidgetData } from './use-user-widget-data';
 import { useWidgetErrorReporter } from './use-widget-error-reporter';
+import { useWidgetStateStore } from './use-widget-state-store';
 import { UserWidgetCell } from './user-widget-cell';
 import { type WidgetDialogAsk } from './widget-dialogs';
 
@@ -116,6 +117,11 @@ export function useUserWidgetSlots({
     const { errors, report } = useWidgetErrorReporter(
         !data.auth.isSharedAccount,
     );
+    // Arranging the dashboard writes nothing, and a shared account never does.
+    const stateFor = useWidgetStateStore(
+        data.userWidgets,
+        !isEditing && !data.auth.isSharedAccount,
+    );
 
     const slots: UserWidgetSlots = {
         label: (item) => data.userWidgets?.[item.definitionId]?.name ?? '',
@@ -132,6 +138,7 @@ export function useUserWidgetSlots({
                 definition={data.userWidgets?.[item.definitionId]}
                 gate={gate}
                 data={widgetData}
+                state={stateFor(item.definitionId)}
                 caughtError={errors[item.definitionId]}
                 onError={report}
                 canRevert={canEdit}

@@ -176,6 +176,8 @@ export interface UserWidgetDefinition {
         size: UserWidgetManifestSize;
         frame?: WidgetFrame;
     } & Record<string, unknown>;
+    /** Every state key the manifest declares: its stored value, else the default. */
+    state: Record<string, unknown>;
     last_error: UserWidgetError | null;
     last_error_at: string | null;
     /** Newest first. */

@@ -17,6 +17,7 @@ const DEFINITION: UserWidgetDefinition = {
     revision: 3,
     js: '',
     manifest: { size: { width: '1/2', height: 'm' } },
+    state: {},
     last_error: {
         revision: 3,
         phase: 'render',

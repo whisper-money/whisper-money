@@ -97,6 +97,53 @@ class WidgetDefinitionService
     }
 
     /**
+     * Write state keys of $widget, for the user (from the widget) or their
+     * agent. Each value is checked against the key its manifest declares; the
+     * latest write of a key wins, and the others are left as they are. State
+     * is the user's data, not the widget's code: no revision is saved.
+     *
+     * @param  array<string, mixed>  $values
+     *
+     * @throws InvalidWidget
+     */
+    public function setState(WidgetDefinition $widget, array $values): WidgetDefinition
+    {
+        DB::transaction(function () use ($widget, $values): void {
+            $locked = $this->locked($widget);
+            $schema = WidgetStateSchema::of($locked->manifest);
+            $errors = [];
+
+            foreach ($values as $key => $value) {
+                $error = $schema->errorFor((string) $key, $value);
+
+                if ($error !== null) {
+                    $errors[] = ['path' => "state.{$key}", 'message' => $error];
+                }
+            }
+
+            if ($errors !== []) {
+                throw new InvalidWidget($errors);
+            }
+
+            $state = $locked->state ?? [];
+            $now = now()->toIso8601String();
+
+            foreach ($values as $key => $value) {
+                $state[(string) $key] = ['value' => $value, 'updated_at' => $now];
+            }
+
+            if (WidgetStateSchema::bytes(array_map(fn (array $entry): mixed => $entry['value'], $state)) > WidgetStateSchema::MaxBytes) {
+                throw InvalidWidget::at('state', 'The widget\'s state would weigh more than '.number_format(WidgetStateSchema::MaxBytes).' bytes of JSON, the most a widget may keep.', 'Keep less in it: drop entries that are no longer needed.');
+            }
+
+            // Not a change to the widget itself: its updated_at stays.
+            WidgetDefinition::query()->whereKey($locked->id)->update(['state' => json_encode($state, JSON_THROW_ON_ERROR)]);
+        });
+
+        return $widget->refresh();
+    }
+
+    /**
      * Place $widget on $dashboard, at $size or its manifest's default size.
      *
      * @param  array{width: WidgetWidth, height: WidgetHeight}|null  $size
@@ -260,6 +307,8 @@ class WidgetDefinitionService
         $widget->fill([
             'name' => $content->manifest['name'],
             ...$content->attributes(),
+            // What the user wrote survives a new manifest where it still fits.
+            'state' => WidgetStateSchema::of($content->manifest)->keep($widget->state) ?: null,
             'revision' => $number,
             // The error came from the code this revision replaces.
             'last_error' => null,

@@ -26,6 +26,7 @@ import {
 } from '../sdk/context';
 import { setDefaultMoneyLocale } from '../sdk/format-money';
 import { beginWidgetGesture, endWidgetGesture } from '../sdk/gesture';
+import { type WidgetStateHost } from '../sdk/state';
 import {
     scopedTransactionTable,
     WidgetTransactionTableProvider,
@@ -60,6 +61,7 @@ type LoadState =
 export default function UserWidgetFrame({
     js,
     data,
+    state: widgetState = NO_STATE,
     size,
     frame,
     onError,
@@ -70,7 +72,7 @@ export default function UserWidgetFrame({
     className,
 }: UserWidgetProps) {
     const [state, setState] = useState<LoadState>({ status: 'loading' });
-    const sdk = useWidgetSdkValue(data, size);
+    const sdk = useWidgetSdkValue(data, widgetState, size);
     const transactionTable = useMemo(
         () => scopedTransactionTable(renderTransactionTable, data),
         [renderTransactionTable, data],
@@ -201,9 +203,12 @@ function Settled({ onSettled }: { onSettled?: () => void }) {
 
 const NONE: readonly never[] = [];
 
+const NO_STATE: WidgetStateHost = { values: {} };
+
 /** Everything the SDK hands one widget, read from the page it is on. */
 function useWidgetSdkValue(
     data: Readonly<Record<string, unknown>>,
+    state: WidgetStateHost,
     size: WidgetSize,
 ): WidgetSdkValue {
     const { auth, accounts, categories, labels } = usePage<
@@ -224,6 +229,7 @@ function useWidgetSdkValue(
     return useMemo(
         () => ({
             data,
+            state,
             accounts: widgetAccounts,
             categories: categories ?? NONE,
             labels: labels ?? NONE,
@@ -239,6 +245,7 @@ function useWidgetSdkValue(
         }),
         [
             data,
+            state,
             widgetAccounts,
             categories,
             labels,

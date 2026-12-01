@@ -4,6 +4,7 @@ namespace App\Services\Widgets\Gateway;
 
 use App\Enums\WidgetFrame;
 use App\Enums\WidgetHeight;
+use App\Services\Widgets\WidgetStateSchema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -11,8 +12,9 @@ use Illuminate\Validation\Validator as ValidatorInstance;
 
 /**
  * Checks a widget manifest before it is saved: its name, its size among the
- * fixed ones, its frame, and that every data call reads a registered endpoint with the
- * parameters it takes and only the dashboard variables that exist. The
+ * fixed ones, its frame, that every data call reads a registered endpoint with the
+ * parameters it takes and only the dashboard variables that exist, and the
+ * state keys it declares ({@see WidgetStateSchema}). The
  * messages are written for the agent that sent it, to fix and retry. The
  * parameter values themselves are validated when the gateway resolves them,
  * with the endpoint's own rules, since they may reference variables.
@@ -40,7 +42,7 @@ class ManifestValidator
      * The manifest, once valid.
      *
      * @param  array<mixed>  $manifest
-     * @return array{name: string, size: array{width: string, height: string, allowed_widths?: list<string>, allowed_heights?: list<string>}, frame?: 'card'|'none', data: array<string, array{endpoint: string, params?: array<string, mixed>, paginate?: 'all'}>}
+     * @return array{name: string, size: array{width: string, height: string, allowed_widths?: list<string>, allowed_heights?: list<string>}, frame?: 'card'|'none', data: array<string, array{endpoint: string, params?: array<string, mixed>, paginate?: 'all'}>, state?: array<string, array{type: string, of?: string, default?: mixed}>}
      *
      * @throws ValidationException
      */
@@ -63,6 +65,10 @@ class ManifestValidator
             'data.*.endpoint' => ['required', 'string'],
             'data.*.params' => ['sometimes', 'array'],
             'data.*.paginate' => ['sometimes', Rule::in(['all'])],
+            'state' => ['sometimes', 'array', 'max:'.WidgetStateSchema::MaxKeys],
+            'state.*' => ['array:type,of,default'],
+            'state.*.type' => ['required', Rule::in(WidgetStateSchema::Types)],
+            'state.*.of' => ['sometimes', Rule::in(WidgetStateSchema::ItemTypes)],
         ], [
             'size.array' => 'The size takes only width, height, allowed_widths and allowed_heights.',
             'size.width.in' => 'The size.width must be one of: '.implode(', ', self::Widths).'.',
@@ -73,6 +79,10 @@ class ManifestValidator
             'data.max' => 'A widget can declare at most :max data calls.',
             'data.*.array' => 'Each data call takes only endpoint, params and paginate.',
             'data.*.paginate.in' => 'The only paginate value is "all", which reads the whole list.',
+            'state.max' => 'A widget can declare at most :max state keys.',
+            'state.*.array' => 'Each state key takes only type, of and default.',
+            'state.*.type.in' => 'A state type must be one of: '.implode(', ', WidgetStateSchema::Types).'.',
+            'state.*.of.in' => 'A state "of" must be one of: '.implode(', ', WidgetStateSchema::ItemTypes).'.',
         ]);
 
         $validator->after(function (ValidatorInstance $validator) use ($manifest): void {
@@ -85,9 +95,11 @@ class ManifestValidator
             foreach ($manifest['data'] as $key => $call) {
                 $this->checkCall($validator, (string) $key, $call);
             }
+
+            $this->checkState($validator, $manifest['state'] ?? []);
         });
 
-        /** @var array{name: string, size: array{width: string, height: string, allowed_widths?: list<string>, allowed_heights?: list<string>}, frame?: 'card'|'none', data: array<string, array{endpoint: string, params?: array<string, mixed>, paginate?: 'all'}>} */
+        /** @var array{name: string, size: array{width: string, height: string, allowed_widths?: list<string>, allowed_heights?: list<string>}, frame?: 'card'|'none', data: array<string, array{endpoint: string, params?: array<string, mixed>, paginate?: 'all'}>, state?: array<string, array{type: string, of?: string, default?: mixed}>} */
         return $validator->validate();
     }
 
@@ -108,7 +120,7 @@ class ManifestValidator
      */
     private function checkCall(ValidatorInstance $validator, string $key, array $call): void
     {
-        if (preg_match('/^[A-Za-z_$][A-Za-z0-9_$]*$/', $key) !== 1 || in_array($key, self::ReservedKeys, true)) {
+        if (! $this->isIdentifier($key)) {
             $validator->errors()->add("data.{$key}", "The data key \"{$key}\" must be a JavaScript identifier that is not a reserved word, such as \"spending\": the widget reads it from useWidgetData().");
         }
 
@@ -131,6 +143,54 @@ class ManifestValidator
         }
 
         $this->checkParams($validator, $key, $endpoint, $params);
+    }
+
+    private function isIdentifier(string $key): bool
+    {
+        return preg_match('/^[A-Za-z_$][A-Za-z0-9_$]*$/', $key) === 1 && ! in_array($key, self::ReservedKeys, true);
+    }
+
+    /**
+     * Each state key an identifier, `of` exactly where the type holds items,
+     * and the defaults of the right type and small enough to keep.
+     *
+     * @param  array<string|int, array{type: string, of?: string, default?: mixed}>  $state
+     */
+    private function checkState(ValidatorInstance $validator, array $state): void
+    {
+        $defaults = [];
+
+        foreach ($state as $key => $declaration) {
+            $key = (string) $key;
+            $field = "state.{$key}";
+
+            if (! $this->isIdentifier($key)) {
+                $validator->errors()->add($field, "The state key \"{$key}\" must be a JavaScript identifier that is not a reserved word, such as \"skippedMonths\".");
+            }
+
+            $holdsItems = in_array($declaration['type'], ['array', 'record'], true);
+
+            if ($holdsItems !== isset($declaration['of'])) {
+                $validator->errors()->add("{$field}.of", $holdsItems
+                    ? "A state key of type {$declaration['type']} needs \"of\", the type of its items: one of ".implode(', ', WidgetStateSchema::ItemTypes).'.'
+                    : "Only array and record state keys take \"of\"; {$declaration['type']} does not.");
+
+                continue;
+            }
+
+            $default = WidgetStateSchema::defaultOf($declaration);
+            $error = WidgetStateSchema::valueError($declaration, $default);
+
+            if ($error !== null) {
+                $validator->errors()->add("{$field}.default", "The default does not fit its type. {$error}");
+            }
+
+            $defaults[$key] = $default;
+        }
+
+        if (WidgetStateSchema::bytes($defaults) > WidgetStateSchema::MaxBytes) {
+            $validator->errors()->add('state', 'The state defaults weigh more than '.number_format(WidgetStateSchema::MaxBytes).' bytes of JSON together, the most a widget may keep.');
+        }
     }
 
     private function endpoint(ValidatorInstance $validator, string $key, string $name): ?Endpoint

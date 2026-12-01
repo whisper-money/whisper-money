@@ -18,7 +18,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
 #[RendersApp(WidgetPreview::class)]
-#[Description('Save a new revision of a widget: a new manifest, new TSX or both. Every dashboard it is on draws the new one. Use it to fix the last_error get_widget reports.')]
+#[Description('Save a new revision of a widget: a new manifest, new TSX or both. Every dashboard it is on draws the new one. Use it to fix the last_error get_widget reports. Lists stored state keys it drops.')]
 class UpdateWidget extends WriteTool
 {
     use GuardsCustomDashboards, PresentsWidgets;
@@ -51,6 +51,6 @@ class UpdateWidget extends WriteTool
             $validated['manifest'] ?? $widget->manifest,
             $validated['source'] ?? $widget->source,
             WidgetOrigin::Mcp,
-        ));
+        ), $widget);
     }
 }

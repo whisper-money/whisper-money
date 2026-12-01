@@ -14,6 +14,7 @@ function definition(revision: number): UserWidgetDefinition {
         revision,
         js: '',
         manifest: { size: { width: '1/2', height: 'm' } },
+        state: {},
         last_error: null,
         last_error_at: null,
         revisions: [],

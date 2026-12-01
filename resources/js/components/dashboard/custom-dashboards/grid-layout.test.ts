@@ -41,6 +41,7 @@ function definition(
         revision: 1,
         js: '',
         manifest: { size },
+        state: {},
         last_error: null,
         last_error_at: null,
         revisions: [],

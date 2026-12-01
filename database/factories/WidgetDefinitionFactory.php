@@ -53,6 +53,18 @@ class WidgetDefinitionFactory extends Factory
         ]);
     }
 
+    /**
+     * Keeping the state $declarations declare, by key.
+     *
+     * @param  array<string, array{type: string, of?: string, default?: mixed}>  $declarations
+     */
+    public function declaringState(array $declarations): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'manifest' => [...$attributes['manifest'], 'state' => $declarations],
+        ]);
+    }
+
     /** Drawn without the dashboard's card around it. */
     public function frameless(): static
     {

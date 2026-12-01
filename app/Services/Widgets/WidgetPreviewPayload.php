@@ -35,7 +35,7 @@ class WidgetPreviewPayload
     public function __construct(private WidgetDefinitionService $widgets) {}
 
     /**
-     * @return array{widget_id: string, name: string, revision: int, js: string, size: array{width: string, height: string}, frame: 'card'|'none', data: array<string, mixed>|null, data_too_large: bool, failures: list<array{key: string, status: int, message: string}>, currency: string, locale: string, chart_color_scheme: string, accounts: array<string, array{type: string, bankName: string|null, bankLogo: string|null}>, categories: list<array<string, mixed>>, labels: list<array{id: string, name: string, color: string}>}
+     * @return array{widget_id: string, name: string, revision: int, js: string, size: array{width: string, height: string}, frame: 'card'|'none', data: array<string, mixed>|null, data_too_large: bool, state: object, failures: list<array{key: string, status: int, message: string}>, currency: string, locale: string, chart_color_scheme: string, accounts: array<string, array{type: string, bankName: string|null, bankLogo: string|null}>, categories: list<array<string, mixed>>, labels: list<array{id: string, name: string, color: string}>}
      */
     public function for(User $user, WidgetDefinition $widget): array
     {
@@ -55,6 +55,8 @@ class WidgetPreviewPayload
             'frame' => $widget->frame()->value,
             'data' => $tooLarge ? null : $data,
             'data_too_large' => $tooLarge,
+            // Drawn as the user left it; the preview never writes it.
+            'state' => (object) $widget->stateValues(),
             'failures' => $this->failures($answers),
             'currency' => $user->currency_code ?? 'EUR',
             'locale' => $user->formatLocale(),

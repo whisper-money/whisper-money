@@ -158,6 +158,13 @@ class AppServiceProvider extends ServiceProvider
                 ->by($request->user()?->getAuthIdentifier().'|'.($widget instanceof WidgetDefinition ? $widget->id : $widget));
         });
 
+        // The state user widgets write, one key per click on a widget: two a
+        // second is more than a person clicks, and keeps a widget that writes
+        // in a loop from hammering the row.
+        RateLimiter::for('widget-state', function (Request $request): Limit {
+            return Limit::perMinute(120)->by((string) $request->user()?->getAuthIdentifier());
+        });
+
         // AI column-mapping suggestions are asked once per imported file, so 20
         // a minute per user is plenty. A named limiter keeps its own bucket: a
         // plain `throttle:20,1` would share (and double-count) the key of the

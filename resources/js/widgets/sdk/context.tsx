@@ -6,6 +6,7 @@ import { type AccountType } from '@/types/account';
 import { type Category } from '@/types/category';
 import { type Label } from '@/types/label';
 import { createContext, type ReactNode, useContext } from 'react';
+import { type WidgetStateHost } from './state';
 
 /** What `useWidgetEnv()` tells a widget about where it is drawn. */
 export interface WidgetEnv {
@@ -38,6 +39,8 @@ export interface WidgetSdkValue {
     categories: readonly Category[];
     /** The user's labels, for the names `<TransactionList>` draws. */
     labels: readonly Label[];
+    /** The state the manifest declares, for `useWidgetState()`. */
+    state: WidgetStateHost;
 }
 
 const DEFAULT_VALUE: WidgetSdkValue = {
@@ -54,6 +57,7 @@ const DEFAULT_VALUE: WidgetSdkValue = {
     accounts: {},
     categories: [],
     labels: [],
+    state: { values: {} },
 };
 
 const WidgetSdkContext = createContext<WidgetSdkValue>(DEFAULT_VALUE);
