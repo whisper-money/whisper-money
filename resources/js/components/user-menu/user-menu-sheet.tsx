@@ -141,9 +141,6 @@ function ChoiceCard<T extends string>({
  * button, since floating submenus do not work under a thumb.
  */
 export function UserMenuSheet({ open, onOpenChange, ...props }: SheetProps) {
-    // The phone's back closes the sheet instead of leaving the page.
-    useBackCloses(open, () => onOpenChange(false));
-
     return (
         <Drawer open={open} onOpenChange={onOpenChange}>
             <DrawerContent

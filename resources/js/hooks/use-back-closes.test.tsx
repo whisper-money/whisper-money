@@ -1,13 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-    installBackClosesOverlays,
-    resetBackClosesForTests,
-    useBackCloses,
-} from './use-back-closes';
-
-/** Stands in for Inertia's popstate handler, which remounts the page. */
-const pageListener = vi.fn();
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { listenAsThePage } from './back-closes-test-page';
+import { useBackCloses } from './use-back-closes';
 
 function renderOverlays(initial: { outer: boolean; inner: boolean }) {
     const onCloseOuter = vi.fn();
@@ -24,18 +18,10 @@ function renderOverlays(initial: { outer: boolean; inner: boolean }) {
 }
 
 describe('useBackCloses', () => {
-    beforeEach(() => {
-        // As app.tsx does: before the page's (Inertia's) listener.
-        installBackClosesOverlays();
-        window.history.replaceState({ page: 'transactions' }, '', '/start');
-        window.addEventListener('popstate', pageListener);
-    });
+    const pageListener = listenAsThePage();
 
-    afterEach(() => {
-        window.removeEventListener('popstate', pageListener);
-        pageListener.mockClear();
-        resetBackClosesForTests();
-        vi.restoreAllMocks();
+    beforeEach(() => {
+        window.history.replaceState({ page: 'transactions' }, '', '/start');
     });
 
     it('closes the open overlay on back without the page seeing the pop', async () => {
@@ -53,7 +39,13 @@ describe('useBackCloses', () => {
         const { onCloseOuter } = renderOverlays({ outer: true, inner: false });
 
         act(() => {
-            window.history.replaceState(null, '', '/elsewhere');
+            // The browser landing there, not a write of the app's.
+            History.prototype.replaceState.call(
+                window.history,
+                null,
+                '',
+                '/elsewhere',
+            );
             window.dispatchEvent(new PopStateEvent('popstate'));
         });
 
@@ -99,14 +91,156 @@ describe('useBackCloses', () => {
         expect(go).toHaveBeenCalledWith(-2);
     });
 
-    it('leaves history alone once a visit has moved on to another page', () => {
-        const go = vi.spyOn(window.history, 'go');
-        const { unmount } = renderOverlays({ outer: true, inner: false });
+    /**
+     * jsdom does not aim a traversal the way browsers do, so these hold
+     * `history.go` back and land its pop by hand; BackClosesOverlaysTest
+     * covers the real thing in Chromium.
+     */
+    function holdTraversals() {
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
+        // Back on the entry the overlays opened on, as the browser would be.
+        const land = () =>
+            act(() => {
+                History.prototype.replaceState.call(
+                    window.history,
+                    { page: 'transactions' },
+                    '',
+                    '/start',
+                );
+                window.dispatchEvent(new PopStateEvent('popstate'));
+            });
 
+        return { go, land };
+    }
+
+    it('takes the entries out from under a visit that moved on while open', () => {
+        const { go, land } = holdTraversals();
+        const { unmount } = renderOverlays({ outer: true, inner: true });
+
+        // Inertia's visit, pushed before the overlays closed.
         window.history.pushState({ page: 'dashboard' }, '', '/dashboard');
+
+        expect(go).toHaveBeenCalledOnce();
+        expect(go).toHaveBeenCalledWith(-3);
+
         unmount();
+        expect(go).toHaveBeenCalledOnce();
+
+        land();
+
+        expect(window.location.pathname).toBe('/dashboard');
+        expect(window.history.state).toEqual({ page: 'dashboard' });
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
+    it('does again the visit made while the pop of a closed overlay is on its way', () => {
+        const { go, land } = holdTraversals();
+        const { rerender } = renderOverlays({ outer: true, inner: false });
+
+        // Closes, then visits at once: the browser aims the pop before the
+        // visit's entry, and drops it.
+        rerender({ outer: false, inner: false });
+        expect(go).toHaveBeenCalledWith(-1);
+        window.history.pushState({ page: 'dashboard' }, '', '/dashboard');
+        window.history.replaceState({ page: 'dashboard', y: 1 }, '');
+        expect(go).toHaveBeenCalledOnce();
+
+        land();
+
+        expect(window.location.pathname).toBe('/dashboard');
+        expect(window.history.state).toEqual({ page: 'dashboard', y: 1 });
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
+    it('waits for its pop to land before popping again', () => {
+        // WebKit folds a second `go` made before the first lands into it.
+        const { go, land } = holdTraversals();
+        const { rerender } = renderOverlays({ outer: true, inner: true });
+
+        rerender({ outer: true, inner: false });
+        rerender({ outer: false, inner: false });
+
+        expect(go).toHaveBeenCalledOnce();
+        expect(go).toHaveBeenLastCalledWith(-1);
+
+        land();
+
+        expect(go).toHaveBeenCalledTimes(2);
+        expect(go).toHaveBeenLastCalledWith(-1);
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
+    it('moves its entry onto a URL replaced while it is open', () => {
+        const { go, land } = holdTraversals();
+        const { onCloseOuter } = renderOverlays({ outer: true, inner: false });
+
+        // A filter, or a dealt-with query parameter, written over the entry.
+        window.history.replaceState({ page: 'filtered' }, '', '/start?f=1');
+        expect(go).toHaveBeenCalledWith(-1);
+
+        land();
+
+        // The replace lands on the page's entry, and the overlay's copy of
+        // it goes back on top: back now closes onto the new URL.
+        expect(window.location.search).toBe('?f=1');
+        expect(window.history.state).toEqual({ page: 'filtered' });
+
+        act(() => window.dispatchEvent(new PopStateEvent('popstate')));
+        expect(onCloseOuter).toHaveBeenCalledOnce();
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
+    it('leaves the entries alone for a jump to a heading', () => {
+        const go = vi.spyOn(window.history, 'go');
+        renderOverlays({ outer: true, inner: false });
+
+        window.history.pushState(null, '', '#totals');
 
         expect(go).not.toHaveBeenCalled();
+    });
+
+    it('gets its entry back when its owner refuses to close', async () => {
+        const go = vi.spyOn(window.history, 'go');
+        const onCloseOuter = vi.fn();
+        // An owner busy with an operation: open whatever back asks.
+        const { unmount } = renderHook(() => useBackCloses(true, onCloseOuter));
+
+        act(() => window.history.back());
+        await waitFor(() => expect(onCloseOuter).toHaveBeenCalledOnce());
+        await new Promise((resolve) => setTimeout(resolve, 150));
+
+        // Back again is still the overlay's, not the page's.
+        act(() => window.history.back());
+        await waitFor(() => expect(onCloseOuter).toHaveBeenCalledTimes(2));
+        expect(pageListener).not.toHaveBeenCalled();
+
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        unmount();
+        expect(go).toHaveBeenCalledWith(-1);
+    });
+
+    it('stops waiting for a pop that never lands', () => {
+        vi.useFakeTimers();
+
+        try {
+            const { go } = holdTraversals();
+            const { rerender, onCloseOuter } = renderOverlays({
+                outer: true,
+                inner: false,
+            });
+
+            rerender({ outer: false, inner: false });
+            expect(go).toHaveBeenCalledWith(-1);
+            vi.advanceTimersByTime(5000);
+
+            // The next overlay pushes at once, and back closes it.
+            rerender({ outer: true, inner: false });
+            act(() => window.dispatchEvent(new PopStateEvent('popstate')));
+
+            expect(onCloseOuter).toHaveBeenCalledOnce();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('lets the page handle back once nothing is open', async () => {
