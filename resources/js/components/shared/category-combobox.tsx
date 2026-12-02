@@ -140,11 +140,14 @@ export function CategoryCombobox({
         setOpen(false);
     }
 
+    // In the drawer clearing the search also starts the list over from its
+    // top, rather than where it was scrolled before the search.
+    const isDrawer = drawer !== undefined;
     useEffect(() => {
-        if (filterValue && listRef.current) {
+        if ((filterValue || isDrawer) && listRef.current) {
             listRef.current.scrollTop = 0;
         }
-    }, [filterValue]);
+    }, [filterValue, isDrawer]);
 
     useEffect(() => {
         if (open && listRef.current) {

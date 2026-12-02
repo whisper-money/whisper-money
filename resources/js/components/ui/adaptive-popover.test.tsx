@@ -103,6 +103,10 @@ describe.each<DrawerLayout>(['panel', 'picker'])(
     },
 );
 
+/** The drawer's top: 16px under the status bar, `panned` px down the page. */
+const BELOW_STATUS_BAR = (panned: number) =>
+    `calc(${panned}px + env(safe-area-inset-top) + 16px)`;
+
 /** A visual viewport a phone's keyboard has shrunk by `keyboard` px. */
 function stubVisualViewport({
     keyboard,
@@ -145,24 +149,27 @@ describe('PopoverOrDrawer as a picker drawer', () => {
         render(<DrawerPicker layout="picker" onPick={() => {}} />);
         const drawer = await screen.findByTestId('picker-drawer');
 
-        expect(drawer).toHaveStyle({ top: '63px', bottom: '0px' });
+        const top = drawer.style.top;
+        expect(top).toBe(BELOW_STATUS_BAR(0));
+        expect(drawer.style.bottom).toBe('0px');
 
         act(() => {
             viewport.height = window.innerHeight - 300;
             viewport.dispatchEvent(new Event('resize'));
         });
 
-        expect(drawer).toHaveStyle({ top: '63px', bottom: '300px' });
+        expect(drawer.style.top).toBe(top);
+        expect(drawer.style.bottom).toBe('300px');
     });
 
     it('follows the screen when the browser pans it to show the field', async () => {
         stubVisualViewport({ keyboard: 300, offsetTop: 40 });
         render(<DrawerPicker layout="picker" onPick={() => {}} />);
 
-        expect(await screen.findByTestId('picker-drawer')).toHaveStyle({
-            top: '103px',
-            bottom: '300px',
-        });
+        const drawer = await screen.findByTestId('picker-drawer');
+
+        expect(drawer.style.top).toBe(BELOW_STATUS_BAR(40));
+        expect(drawer.style.bottom).toBe('300px');
     });
 
     it('leaves the panel drawer as it was, without a close button', async () => {

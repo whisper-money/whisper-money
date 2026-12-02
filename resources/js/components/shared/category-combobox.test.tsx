@@ -141,7 +141,11 @@ describe('CategoryCombobox as a drawer', () => {
             screen.getByText('No category matches “zzz”'),
         ).toBeInTheDocument();
 
+        const list = document.querySelector<HTMLElement>('[cmdk-list]')!;
+        list.scrollTop = 120;
         fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+
+        expect(list.scrollTop).toBe(0);
 
         expect(screen.getByPlaceholderText('Search categories...')).toHaveValue(
             '',

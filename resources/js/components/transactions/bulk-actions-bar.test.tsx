@@ -269,7 +269,7 @@ describe('BulkActionsBar on the phone', () => {
         });
 
         expect(screen.getByTestId('bulk-selected-count')).toHaveTextContent(
-            '3 transactions selected',
+            '3 transactions',
         );
         expect(
             screen.getByRole('button', { name: 'Labels' }),
@@ -289,7 +289,7 @@ describe('BulkActionsBar on the phone', () => {
         });
 
         expect(screen.getByTestId('bulk-selected-count')).toHaveTextContent(
-            '1 transaction selected',
+            '1 transaction',
         );
     });
 

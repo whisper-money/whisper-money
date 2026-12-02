@@ -45,8 +45,13 @@ export type PopoverAlign = ComponentProps<typeof PopoverContent>['align'];
  */
 const ABOVE_TOASTS = 'z-[1000000000]';
 
-/** How far below the top of the visible screen a picker drawer starts. */
-const PICKER_DRAWER_TOP_PX = 63;
+/**
+ * How far a picker drawer starts below the status bar. The status bar is the
+ * safe area's top inset in a home-screen app (`viewport-fit=cover`) and none in
+ * a browser tab, whose page already starts under it: on a 47pt status bar the
+ * drawer's top is the design's 63pt either way.
+ */
+const PICKER_DRAWER_GAP_PX = 16;
 
 /**
  * A picker drawer is one surface, near full screen: the drawer's own
@@ -336,8 +341,9 @@ function keyboardInset(): number {
 const atRest = () => 0;
 
 /**
- * Pins a fixed drawer between a set distance below the top of what is visible
- * and the top of the keyboard, or the bottom of the screen without one.
+ * Pins a fixed drawer between a set distance below the status bar, at the top
+ * of what is visible, and the top of the keyboard, or the bottom of the screen
+ * without one.
  *
  * A phone's keyboard shrinks the visual viewport but not the layout one a
  * `position: fixed` element is laid out in (iOS, and Android Chrome since
@@ -346,7 +352,7 @@ const atRest = () => 0;
  * focused field; the drawer's top and bottom follow them, and so the drawer
  * keeps its top whether the keyboard is up or not.
  */
-function useVisualViewportFrame(): { top: number; bottom: number } {
+function useVisualViewportFrame(): { top: string; bottom: number } {
     const top = useSyncExternalStore(
         subscribeToVisualViewport,
         visibleTop,
@@ -358,7 +364,10 @@ function useVisualViewportFrame(): { top: number; bottom: number } {
         atRest,
     );
 
-    return { top: top + PICKER_DRAWER_TOP_PX, bottom };
+    return {
+        top: `calc(${top}px + env(safe-area-inset-top) + ${PICKER_DRAWER_GAP_PX}px)`,
+        bottom,
+    };
 }
 
 type KeyboardHandoff = ReturnType<typeof useKeyboardHandoff>;
