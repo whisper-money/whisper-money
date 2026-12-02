@@ -31,6 +31,7 @@ import { __ } from '@/utils/i18n';
 import { Archive, Check, ChevronsUpDown, Plus, X } from 'lucide-react';
 import { useMemo, useRef, useState, type ReactElement } from 'react';
 
+/** Kept outside the component: react-hooks' purity rule rejects Math.random() in its body. */
 function pickRandomLabelColor(): LabelColor {
     return LABEL_COLORS[Math.floor(Math.random() * LABEL_COLORS.length)];
 }

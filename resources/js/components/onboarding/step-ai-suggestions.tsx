@@ -151,6 +151,8 @@ export function StepAiSuggestions({
     const isRunning = (data: SuggestionState | null): boolean =>
         data?.run?.status === 'pending' || data?.run?.status === 'processing';
 
+    // Named so the timeout can reschedule it without reading `poll` before
+    // it is declared.
     const poll = useCallback(
         async function pollOnce() {
             try {

@@ -280,9 +280,10 @@ describe('CashflowPage', () => {
                 .queryByText('Where your money goes · October 2026')
                 ?.closest('[data-slot="drawer-content"]');
 
-            expect(content?.getAttribute('data-state') ?? 'closed').toBe(
-                'closed',
-            );
+            expect(
+                content == null ||
+                    content.getAttribute('data-state') === 'closed',
+            ).toBe(true);
         });
     });
 });
