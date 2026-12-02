@@ -25,8 +25,7 @@ createServer((page) =>
             ).then((module) => module.default),
         setup: ({ App, props }) => {
             const initialPageProps = props.initialPage?.props as
-                | Partial<SharedData>
-                | undefined;
+                Partial<SharedData> | undefined;
             const initialUser = initialPageProps?.auth?.user ?? null;
             const initialIsAuthenticated = Boolean(initialUser);
             // Without this the server-rendered pass falls back to the CLDR

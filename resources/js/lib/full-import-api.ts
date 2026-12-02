@@ -156,8 +156,7 @@ export function requestErrorMessage(error: unknown, fallback: string): string {
 
     if (isAxiosError(error)) {
         const data = error.response?.data as
-            | { message?: string; errors?: Record<string, string[]> }
-            | undefined;
+            { message?: string; errors?: Record<string, string[]> } | undefined;
         const first = data?.errors ? Object.values(data.errors)[0]?.[0] : null;
 
         return first ?? data?.message ?? fallback;

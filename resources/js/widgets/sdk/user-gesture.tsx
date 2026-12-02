@@ -34,10 +34,7 @@ export function WidgetGestureHost({
 
 /** A React event, a DOM event, or the CustomEvent Radix wraps one in. */
 export type UserEvent =
-    | { nativeEvent?: { isTrusted?: boolean } }
-    | Event
-    | null
-    | undefined;
+    { nativeEvent?: { isTrusted?: boolean } } | Event | null | undefined;
 
 function asGestureEvent(event: UserEvent): {
     nativeEvent?: { isTrusted?: boolean };

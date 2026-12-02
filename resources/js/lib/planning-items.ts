@@ -55,24 +55,20 @@ export function mergePlanningItems(
     locale?: string,
 ): PlanningItem[] {
     const items: PlanningItem[] = [
-        ...budgets.map(
-            (budget): PlanningItem => ({
-                type: 'budget',
-                id: budget.id,
-                name: budget.name,
-                position: budget.position ?? null,
-                budget,
-            }),
-        ),
-        ...savingsGoals.map(
-            (goal): PlanningItem => ({
-                type: 'goal',
-                id: goal.id,
-                name: goal.name,
-                position: goal.position ?? null,
-                goal,
-            }),
-        ),
+        ...budgets.map((budget): PlanningItem => ({
+            type: 'budget',
+            id: budget.id,
+            name: budget.name,
+            position: budget.position ?? null,
+            budget,
+        })),
+        ...savingsGoals.map((goal): PlanningItem => ({
+            type: 'goal',
+            id: goal.id,
+            name: goal.name,
+            position: goal.position ?? null,
+            goal,
+        })),
     ];
 
     return items.sort((a, b) => {

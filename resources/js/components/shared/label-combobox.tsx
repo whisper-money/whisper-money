@@ -25,10 +25,15 @@ import {
     isArchivedLabel,
     LABEL_COLORS,
     type Label,
+    type LabelColor,
 } from '@/types/label';
 import { __ } from '@/utils/i18n';
 import { Archive, Check, ChevronsUpDown, Plus, X } from 'lucide-react';
 import { useMemo, useRef, useState, type ReactElement } from 'react';
+
+function pickRandomLabelColor(): LabelColor {
+    return LABEL_COLORS[Math.floor(Math.random() * LABEL_COLORS.length)];
+}
 
 interface LabelComboboxProps {
     value?: string[] | null;
@@ -114,8 +119,7 @@ export function LabelCombobox({
 
         setIsCreating(true);
         try {
-            const randomColor =
-                LABEL_COLORS[Math.floor(Math.random() * LABEL_COLORS.length)];
+            const randomColor = pickRandomLabelColor();
 
             const response = await fetch(store.url(), {
                 method: 'POST',

@@ -8,11 +8,7 @@ import { UUID } from './uuid';
  * been added or it is behind the ideal line. Nothing is late until then.
  */
 export type SavingsGoalStatus =
-    | 'ahead'
-    | 'on_track'
-    | 'behind'
-    | 'completed'
-    | 'starting';
+    'ahead' | 'on_track' | 'behind' | 'completed' | 'starting';
 
 export interface SavingsGoalStats {
     saved: number;
@@ -38,11 +34,7 @@ export type MonthlyTargetType = 'amount' | 'income_rate';
  * show what was saved but get no verdict.
  */
 export type MonthlySavingsStatus =
-    | 'met'
-    | 'missed'
-    | 'in_progress'
-    | 'partial'
-    | 'archived';
+    'met' | 'missed' | 'in_progress' | 'partial' | 'archived';
 
 /** One calendar month of a monthly goal, judged against its own target. */
 export interface MonthlySavingsMonth {

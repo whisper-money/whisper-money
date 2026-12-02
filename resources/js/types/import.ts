@@ -41,10 +41,7 @@ export interface TypeValueCount {
 
 /** The fields a file column can be mapped to and then reported on. */
 export type MappedField =
-    | 'transaction_date'
-    | 'description'
-    | 'amount'
-    | 'currency';
+    'transaction_date' | 'description' | 'amount' | 'currency';
 
 /** Why one row's cell could not be taken as written. */
 export interface RowFault {

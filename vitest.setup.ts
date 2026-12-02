@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { toast } from 'sonner';
 import { beforeEach } from 'vitest';
 
 const store = new Map<string, string>();
@@ -52,6 +53,12 @@ if (typeof window !== 'undefined') {
     Element.prototype.scrollIntoView ??= () => {};
 }
 
+/**
+ * sonner keeps its toasts in a module-level store that outlives a test, and a
+ * `<Toaster>` replays every still-active toast when it mounts. Without this, a
+ * toast one test raised would show up in the next test's toaster.
+ */
 beforeEach(() => {
     store.clear();
+    toast.dismiss();
 });

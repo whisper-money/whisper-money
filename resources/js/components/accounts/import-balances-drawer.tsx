@@ -493,8 +493,7 @@ export function ImportBalancesDrawer({
                 if (state.columnMapping.invested_amount) {
                     const rawInvested = parseAmount(
                         row[state.columnMapping.invested_amount] as
-                            | string
-                            | number,
+                            string | number,
                     );
                     if (rawInvested !== null) {
                         investedAmount = toMinorUnits(

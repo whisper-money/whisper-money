@@ -117,8 +117,7 @@ export function TransactionTableRowCells({
                 )
                 .map((cell, cellIndex) => {
                     const meta = cell.column.columnDef.meta as
-                        | ColumnMeta
-                        | undefined;
+                        ColumnMeta | undefined;
                     return (
                         <TableCell
                             key={cell.id}

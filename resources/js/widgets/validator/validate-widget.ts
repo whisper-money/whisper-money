@@ -229,8 +229,7 @@ class WidgetValidator {
         }
 
         const rule = RULES[node.kind] as
-            | ((context: ValidationContext, node: ts.Node) => void)
-            | undefined;
+            ((context: ValidationContext, node: ts.Node) => void) | undefined;
 
         if (rule) {
             rule(this.context, node);

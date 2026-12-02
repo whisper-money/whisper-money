@@ -71,9 +71,7 @@ export interface CancellationFlowAnswer {
 }
 
 type Step =
-    | { name: 'reason' }
-    | { name: 'offer'; index: number }
-    | { name: 'confirm' };
+    { name: 'reason' } | { name: 'offer'; index: number } | { name: 'confirm' };
 
 /**
  * The in-app way to cancel a running plan: one question, one offer matched to

@@ -14,9 +14,7 @@ export interface WidgetDialogRequest {
  * open in place, or why it is neither.
  */
 export type Resolved =
-    | { url: string }
-    | { dialog: WidgetDialogRequest }
-    | { error: string };
+    { url: string } | { dialog: WidgetDialogRequest } | { error: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

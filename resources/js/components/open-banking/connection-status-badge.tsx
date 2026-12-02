@@ -9,11 +9,7 @@ const statusConfig: Record<
     {
         label: string;
         variant:
-            | 'secondary'
-            | 'destructive'
-            | 'outline'
-            | 'success'
-            | 'warning';
+            'secondary' | 'destructive' | 'outline' | 'success' | 'warning';
         className?: string;
     }
 > = {

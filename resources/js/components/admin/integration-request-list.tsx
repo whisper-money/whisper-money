@@ -35,12 +35,7 @@ import { Check, Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 export type IntegrationRequestStatus =
-    | 'pending'
-    | 'approved'
-    | 'in_progress'
-    | 'rejected'
-    | 'not_doable'
-    | 'done';
+    'pending' | 'approved' | 'in_progress' | 'rejected' | 'not_doable' | 'done';
 
 export type AdminIntegrationRequest = {
     id: string;

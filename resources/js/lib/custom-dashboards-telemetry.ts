@@ -16,9 +16,7 @@ interface CallAnswer {
 
 /** What made the "Standard plan only" notice show. */
 export type UpgradePromptTrigger =
-    | 'new_dashboard'
-    | 'locked_dashboard'
-    | 'ai_dashboard_guide';
+    'new_dashboard' | 'locked_dashboard' | 'ai_dashboard_guide';
 
 export function trackDashboardCreated(): void {
     captureEvent('custom_dashboard_created', { source: 'web' });

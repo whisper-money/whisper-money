@@ -24,8 +24,7 @@ import { useState } from 'react';
 type StepStatus = 'done' | 'next' | 'todo';
 
 type StepAction =
-    | { label: string; href: string }
-    | { label: string; onClick: () => void };
+    { label: string; href: string } | { label: string; onClick: () => void };
 
 interface StepView {
     key: SetupChecklistStep['key'];
