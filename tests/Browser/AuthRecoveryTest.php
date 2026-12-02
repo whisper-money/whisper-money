@@ -132,11 +132,11 @@ it('reloads to the login page when the session died under an open screen', funct
         'balance' => 123456,
     ]);
 
-    AuthBrowserFlow::signInAndOpenDashboard($user);
-
     // The screen a reader leaves open: loaded while the session was alive, with
-    // a write behind a button they have not pressed yet.
-    $page = visit('/accounts');
+    // a write behind a button they have not pressed yet. Opened in the browser
+    // that signed in, not a fresh `visit()`: that browser holds the cookie that
+    // sends a returning reader to the login page rather than the sign-up page.
+    $page = AuthBrowserFlow::signInAndOpenDashboard($user)->navigate('/accounts');
 
     // The balances arrive as a deferred prop, and the dialog reads the last one
     // before it lets anyone type. Both of those reads belong on the near side of
