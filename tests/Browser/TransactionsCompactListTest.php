@@ -139,12 +139,12 @@ it('ticks a whole day from its band once rows are being picked', function () {
     $page->assertSee('Weekly groceries market')
         ->assertDontSee('Select day')
         ->click('[aria-label="Select Weekly groceries market"]')
-        ->assertSeeIn('[data-testid="bulk-selected-count"]', '1 selected')
+        ->assertSeeIn('[data-testid="bulk-selected-count"]', '1 transaction')
         // The first day is ticked already, so the first offer is the next day.
         // Exact text: a substring match would also catch "Deselect day".
         ->assertSee('Deselect day')
         ->click('button:text-is("Select day") >> nth=0')
-        ->assertSeeIn('[data-testid="bulk-selected-count"]', '2 selected')
+        ->assertSeeIn('[data-testid="bulk-selected-count"]', '2 transactions')
         ->assertAttribute('[aria-label="Select Monthly train pass"]', 'aria-pressed', 'true')
         ->assertNoJavascriptErrors();
 });
