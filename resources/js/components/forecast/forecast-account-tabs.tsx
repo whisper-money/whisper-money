@@ -41,11 +41,12 @@ interface ForecastAccountTabsProps {
 }
 
 /**
- * The account filter, on a computer and on a phone: a menu with
- * "Available money" (the day-to-day money, without the projection-only accounts) and "All
- * accounts", then the accounts the forecast covers (the ones it warns about, then the projection-only
- * ones), each with its type, trend and warning, and the way to choose the
- * accounts. Picking one shows it, as the URL says.
+ * The account filter, on a computer and on a phone: a menu with "Available
+ * money" (the day-to-day money, without the projection-only accounts) and
+ * "All accounts", then the accounts the forecast covers (the ones it warns
+ * about, then the projection-only ones), each with its type, trend and
+ * warning, and the way to choose the accounts. Picking one shows it, as the
+ * URL says.
  */
 export function ForecastAccountTabs({
     accounts,

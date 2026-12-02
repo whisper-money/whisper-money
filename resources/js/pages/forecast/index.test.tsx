@@ -1228,6 +1228,14 @@ describe('the "All accounts" view', () => {
         expect(
             screen.queryByText('Your plan · all accounts'),
         ).not.toBeInTheDocument();
+        expect(
+            screen.getByText(/Your categories adding up your available money/),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'your main categories, adding up your available money',
+            ),
+        ).toBeInTheDocument();
     });
 
     it('says nothing about projection-only accounts on "All accounts"', () => {
