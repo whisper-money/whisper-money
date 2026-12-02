@@ -1,11 +1,10 @@
 {
     "extends": "../tsconfig.json",
     "compilerOptions": {
-        "baseUrl": "..",
         "resolveJsonModule": true,
         "types": ["vitest/globals", "node"],
         "paths": {
-            "@/*": ["./resources/js/*"]
+            "@/*": ["../resources/js/*"]
         }
     },
     "include": [
