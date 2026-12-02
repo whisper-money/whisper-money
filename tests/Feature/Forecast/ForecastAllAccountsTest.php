@@ -290,7 +290,7 @@ it('opens on every account together when none is projection only', function () {
     expect(allForecastProps($this->actingAs($this->user)->get(route('forecast.index')))['forecast']['scope'])->toBe('all');
 });
 
-describe('"My accounts"', function () {
+describe('"Available money"', function () {
     beforeEach(function () {
         $this->broker = allForecastAccount($this->user, 'Broker', AccountType::Investment, 2000000);
         allForecastLine($this->user, $this->broker, 'Dividend', 10000, '2026-01-15');

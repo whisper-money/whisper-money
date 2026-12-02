@@ -135,7 +135,7 @@ class ForecastPresenter
     /**
      * Which view the page shows. Asked for, `all`, `mine` (`all` in its
      * place when no account is day-to-day money) or one account. By default
-     * the day-to-day money: the only such account, "My accounts" when it
+     * the day-to-day money: the only such account, "Available money" when it
      * leaves projection-only accounts out, else every account together; the
      * first account when all of them are projection only.
      *

@@ -89,7 +89,7 @@ describe('ForecastAccountTabs', () => {
 
         const menu = openMenu();
         expect(option('mine')).toHaveTextContent(
-            'My accountsPayroll, Daily, Savings box',
+            'Available moneyPayroll, Daily, Savings box',
         );
         expect(option('mine')).toHaveAttribute('aria-checked', 'false');
         expect(option('all')).toHaveTextContent(
@@ -185,7 +185,7 @@ describe('ForecastAccountTabs', () => {
     });
 });
 
-describe('"My accounts" in the filter', () => {
+describe('"Available money" in the filter', () => {
     it('names the accounts it counts and leads to them', () => {
         render(
             <ForecastAccountTabs
@@ -196,7 +196,7 @@ describe('"My accounts" in the filter', () => {
         );
 
         expect(trigger()).toHaveTextContent(
-            'My accounts · Payroll, Daily, Savings box',
+            'Available money · Payroll, Daily, Savings box',
         );
 
         openMenu();

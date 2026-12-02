@@ -556,8 +556,9 @@ function look(
 }
 
 /**
- * "Your plan · all accounts": the user's parent categories adding up every
- * account (each line and estimate says which account it is on), the
+ * "Your plan · all accounts" (or "· available money" on the `mine` view,
+ * which leaves the projection-only accounts out): the user's parent
+ * categories adding up every account it counts (each line and estimate says which account it is on), the
  * estimated growth, the transfers between the accounts, which leave the
  * total as it is, and how each account and the total close every month.
  * Tapping a figure edits it on its own account.
@@ -601,7 +602,11 @@ export function ForecastAllPlanTable({
 
     return (
         <PlanTableCard
-            title={__('Your plan · all accounts')}
+            title={
+                forecast.scope === 'mine'
+                    ? __('Your plan · available money')
+                    : __('Your plan · all accounts')
+            }
             description={__(
                 'Your categories adding up every account, from your last 3 months; tap a figure to change it on its account. Below, how each account closes.',
             )}

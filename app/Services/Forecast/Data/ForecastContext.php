@@ -33,7 +33,7 @@ final readonly class ForecastContext
     ) {}
 
     /**
-     * The same forecast over fewer of its accounts, as the "My accounts"
+     * The same forecast over fewer of its accounts, as the "Available money"
      * view reads it: each account keeps its projection, only what is
      * counted together changes.
      *

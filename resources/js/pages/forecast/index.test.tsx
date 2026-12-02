@@ -1192,7 +1192,7 @@ describe('the "All accounts" view', () => {
         ) as HTMLElement;
     }
 
-    it('opens "My accounts" with the projection-only accounts left out and said why', () => {
+    it('opens "Available money" with the projection-only accounts left out and said why', () => {
         const base = all();
         renderPage(
             all({
@@ -1214,7 +1214,7 @@ describe('the "All accounts" view', () => {
 
         expect(
             document.querySelector('[data-test="forecast-account-filter"]'),
-        ).toHaveTextContent('My accounts · Checking, Savings');
+        ).toHaveTextContent('Available money · Checking, Savings');
         expect(
             document.querySelector(
                 '[data-test="forecast-projection-only-note"]',
@@ -1222,10 +1222,20 @@ describe('the "All accounts" view', () => {
         ).toHaveTextContent(
             '401(k) is projection-only and not counted as money you can spend.',
         );
+        expect(
+            screen.getByText('Your plan · available money'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText('Your plan · all accounts'),
+        ).not.toBeInTheDocument();
     });
 
     it('says nothing about projection-only accounts on "All accounts"', () => {
         renderPage(all());
+
+        expect(
+            screen.getByText('Your plan · all accounts'),
+        ).toBeInTheDocument();
 
         expect(
             document.querySelector(
