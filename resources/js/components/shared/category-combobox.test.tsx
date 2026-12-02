@@ -100,7 +100,7 @@ describe('CategoryCombobox as a drawer', () => {
             .getAllByRole('option')
             .filter((option) => option.dataset.checked === 'true');
         expect(checked.map((option) => option.textContent)).toEqual([
-            'Groceries',
+            'GroceriesSelected',
         ]);
     });
 
@@ -115,6 +115,19 @@ describe('CategoryCombobox as a drawer', () => {
         expect(screen.getByRole('option')).toHaveStyle({
             paddingLeft: '12px',
         });
+    });
+
+    it('lists a matching parent with its subcategories, flat', async () => {
+        openDrawer();
+        await screen.findByRole('dialog', { name: 'Change category' });
+
+        typeSearch('food');
+
+        expect(listedOptions()).toEqual([
+            'Food',
+            'GroceriesFood',
+            'RestaurantsFood',
+        ]);
     });
 
     it('says so when nothing matches, and the clear button brings the list back', async () => {

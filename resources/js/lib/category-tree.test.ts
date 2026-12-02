@@ -226,6 +226,18 @@ describe('groupCategoryTree', () => {
     });
 });
 
+describe('searchCategoryTree without ancestors', () => {
+    it('keeps a match and its subcategories but not the parents of a match', () => {
+        const rows = flattenCategoryTree(buildCategoryTree(categories));
+
+        expect(
+            searchCategoryTree(rows, 'groceries', {
+                withAncestors: false,
+            }).map((row) => row.id),
+        ).toEqual(['groceries', 'coffee']);
+    });
+});
+
 describe('treeGuides', () => {
     it('joins each subcategory to its parent, ending the line at the last child', () => {
         const rows = flattenCategoryTree(buildCategoryTree(categories));

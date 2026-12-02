@@ -71,7 +71,7 @@ const PICKER_DRAWER_BODY_CLASS = cn(
     '[&_[data-slot=command-input-wrapper]]:mx-4 [&_[data-slot=command-input-wrapper]]:my-1.5 [&_[data-slot=command-input-wrapper]]:h-11 [&_[data-slot=command-input-wrapper]]:shrink-0 [&_[data-slot=command-input-wrapper]]:gap-2.5 [&_[data-slot=command-input-wrapper]]:rounded-xl [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:bg-muted [&_[data-slot=command-input-wrapper]]:px-3.5 [&_[data-slot=command-input-wrapper]]:text-muted-foreground',
     '[&_[data-slot=command-input-wrapper]>svg]:size-5 [&_[data-slot=command-input-wrapper]>svg]:opacity-100',
     '[&_[cmdk-input]]:h-full [&_[cmdk-input]]:py-0 [&_[cmdk-input]]:text-base [&_[cmdk-input]]:text-foreground [&_[cmdk-input]]:placeholder:text-muted-foreground',
-    '[&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:flex-1 [&_[cmdk-list]]:overscroll-contain [&_[cmdk-list]]:px-2 [&_[cmdk-list]]:pt-0.5 [&_[cmdk-list]]:pb-[calc(1.75rem+env(safe-area-inset-bottom))] [&_[cmdk-list]]:[scrollbar-width:none]',
+    '[&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:flex-1 [&_[cmdk-list]]:overscroll-contain [&_[cmdk-list]]:px-2 [&_[cmdk-list]]:pt-0.5 [&_[cmdk-list]]:pb-[calc(3.5rem+env(safe-area-inset-bottom))] [&_[cmdk-list]]:[scrollbar-width:none]',
     '[&_[cmdk-item]]:min-h-11',
 );
 

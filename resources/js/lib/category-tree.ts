@@ -209,11 +209,15 @@ function collectDescendants(id: UUID, childrenOf: Map<UUID, UUID[]>): UUID[] {
  * when its label matches, when it is an ancestor of a match (so a matching
  * child keeps its parent for context) or when it is a descendant of a match (so
  * searching a parent also lists its subcategories). The input order is kept.
+ *
+ * `withAncestors: false` drops the ancestors kept only for context, for a list
+ * that names each row's parent itself.
  */
 export function searchTree<T>(
     items: T[],
     query: string,
     accessors: TreeAccessors<T>,
+    { withAncestors = true }: { withAncestors?: boolean } = {},
 ): T[] {
     const needle = query.trim().toLowerCase();
     if (!needle) {
@@ -229,7 +233,7 @@ export function searchTree<T>(
         const id = accessors.id(item);
         visible.add(id);
 
-        let ancestor = parentOf.get(id);
+        let ancestor = withAncestors ? parentOf.get(id) : null;
         let guard = 0;
         while (ancestor != null && guard++ < 10) {
             visible.add(ancestor);
@@ -250,8 +254,9 @@ export function searchTree<T>(
 export function searchCategoryTree<T extends Category>(
     categories: T[],
     query: string,
+    options?: { withAncestors?: boolean },
 ): T[] {
-    return searchTree(categories, query, categoryAccessors);
+    return searchTree(categories, query, categoryAccessors, options);
 }
 
 /**
@@ -372,6 +377,9 @@ export type TreeGuide = 'through' | 'end' | null;
  * The guide columns of each row, for rows in display order (see
  * {@link flattenCategoryTree}): one per level above the row, outermost first,
  * so a top-level category has none and a subcategory has one.
+ *
+ * It needs the whole tree: a filtered list would end a branch's line at a
+ * child that is not its last.
  */
 export function treeGuides(rows: CategoryNode[]): TreeGuide[][] {
     const byId = new Map<UUID, CategoryNode>(rows.map((row) => [row.id, row]));

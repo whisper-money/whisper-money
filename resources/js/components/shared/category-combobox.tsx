@@ -287,21 +287,60 @@ export function CategoryCombobox({
     );
 }
 
-/** Where a row's content starts, per depth: 12px, then 38px per level. */
-const drawerRowIndent = (depth: number) => 12 + depth * 38;
-
 /**
- * The x of a guide column, under the middle of the icon of the level above:
- * a top-level icon is 32px wide, a subcategory's 26px; the line is 2px.
+ * The drawer rows' geometry in px, which the guide lines are drawn from: rows
+ * start 12px in and nest 38px per level; a top-level icon is 32px, a nested
+ * one 26px; a guide line is 2px.
  */
+const DRAWER_ROW = {
+    inset: 12,
+    nestStep: 38,
+    chip: 32,
+    nestedChip: 26,
+    guide: 2,
+} as const;
+
+const drawerChipSize = (depth: number) =>
+    depth > 0 ? DRAWER_ROW.nestedChip : DRAWER_ROW.chip;
+
+/** Where a row's content starts at this depth. */
+const drawerRowIndent = (depth: number) =>
+    DRAWER_ROW.inset + depth * DRAWER_ROW.nestStep;
+
+/** The x of a guide column: under the middle of the icon of that level. */
 const guideLeft = (level: number) =>
-    drawerRowIndent(level) + (level === 0 ? 16 : 13) - 1;
+    drawerRowIndent(level) + (drawerChipSize(level) - DRAWER_ROW.guide) / 2;
+
+/** A drawer row's round icon, sized for its depth. */
+function DrawerChip({
+    depth,
+    className,
+    children,
+}: {
+    depth: number;
+    className: string;
+    children: ReactNode;
+}) {
+    const size = drawerChipSize(depth);
+
+    return (
+        <span
+            className={cn(
+                'flex shrink-0 items-center justify-center rounded-full',
+                className,
+            )}
+            style={{ width: size, height: size }}
+        >
+            {children}
+        </span>
+    );
+}
 
 /**
  * The phone drawer's category rows: Uncategorized first and set apart, then
  * the tree, each subcategory indented under its parent and joined to it by a
- * guide line. While searching the list goes flat, every match a full row and
- * a subcategory naming its parent under it.
+ * guide line. While searching the list goes flat: every match and its
+ * subcategories as full rows, a subcategory naming its parent under it.
  */
 function CategoryDrawerOptions({
     nodes,
@@ -318,28 +357,32 @@ function CategoryDrawerOptions({
     showNone: boolean;
     onPick: (value: string) => void;
 }) {
-    const query = search.toLowerCase();
     const rows = useMemo(
-        () =>
-            query
-                ? nodes.filter((node) =>
-                      node.name.toLowerCase().includes(query),
-                  )
-                : nodes,
-        [nodes, query],
+        () => searchCategoryTree(nodes, search, { withAncestors: false }),
+        [nodes, search],
     );
     const guides = useMemo(
-        () => (query ? [] : treeGuides(nodes)),
-        [nodes, query],
+        () => (search ? [] : treeGuides(nodes)),
+        [nodes, search],
     );
 
     if (!showNone && rows.length === 0) {
         return (
             <EmptyState size="inline">
-                <EmptyStateTitle>{__('No results')}</EmptyStateTitle>
-                <EmptyStateDescription>
-                    {__('No category matches “:query”', { query: search })}
-                </EmptyStateDescription>
+                {search ? (
+                    <>
+                        <EmptyStateTitle>{__('No results')}</EmptyStateTitle>
+                        <EmptyStateDescription>
+                            {__('No category matches “:query”', {
+                                query: search,
+                            })}
+                        </EmptyStateDescription>
+                    </>
+                ) : (
+                    <EmptyStateDescription>
+                        {__('No category found.')}
+                    </EmptyStateDescription>
+                )}
             </EmptyState>
         );
     }
@@ -352,21 +395,23 @@ function CategoryDrawerOptions({
                     checked={value === 'null'}
                     onSelect={() => onPick('null')}
                     chip={
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                        <DrawerChip
+                            depth={0}
+                            className="bg-muted text-muted-foreground"
+                        >
                             <HelpCircle className="size-[17px]" />
-                        </span>
+                        </DrawerChip>
                     }
                     nameClassName="font-normal text-muted-foreground"
                 >
                     {noneLabel}
                 </CategoryDrawerRow>
             )}
-            {showNone && !query && rows.length > 0 && (
+            {showNone && !search && rows.length > 0 && (
                 <CommandSeparator className="mx-3 my-1" />
             )}
             {rows.map((node, index) => {
-                const nested = !query && node.depth > 0;
-                const parent = query && node.parent_id != null;
+                const depth = search ? 0 : node.depth;
 
                 return (
                     <CategoryDrawerRow
@@ -374,27 +419,24 @@ function CategoryDrawerOptions({
                         value={node.id}
                         checked={value === String(node.id)}
                         onSelect={() => onPick(String(node.id))}
-                        depth={nested ? node.depth : 0}
+                        depth={depth}
                         guides={guides[index]}
                         chip={
-                            <span
-                                className={cn(
-                                    'flex shrink-0 items-center justify-center rounded-full',
-                                    nested ? 'size-[26px]' : 'size-8',
-                                    getCategoryTintClasses(node.color),
-                                )}
+                            <DrawerChip
+                                depth={depth}
+                                className={getCategoryTintClasses(node.color)}
                             >
                                 <DynamicIcon
                                     name={node.icon}
                                     className={
-                                        nested ? 'size-3.5' : 'size-[17px]'
+                                        depth > 0 ? 'size-3.5' : 'size-[17px]'
                                     }
                                 />
-                            </span>
+                            </DrawerChip>
                         }
                         caption={
-                            parent
-                                ? getCategoryPath(node.parent_id!, nodes)
+                            search && node.parent_id != null
+                                ? getCategoryPath(node.parent_id, nodes)
                                 : undefined
                         }
                     >
@@ -449,10 +491,13 @@ function CategoryDrawerRow({
                             key={level}
                             aria-hidden="true"
                             className={cn(
-                                'absolute top-0 w-0.5 bg-border',
+                                'absolute top-0 bg-border',
                                 guide === 'end' ? 'bottom-1/2' : 'bottom-0',
                             )}
-                            style={{ left: guideLeft(level) }}
+                            style={{
+                                left: guideLeft(level),
+                                width: DRAWER_ROW.guide,
+                            }}
                         />
                     ),
             )}
@@ -474,11 +519,14 @@ function CategoryDrawerRow({
                 )}
             </span>
             {checked && (
-                <Check
-                    aria-hidden="true"
-                    className="size-[22px] text-foreground"
-                    strokeWidth={2.25}
-                />
+                <>
+                    <Check
+                        aria-hidden="true"
+                        className="size-[22px] text-foreground"
+                        strokeWidth={2.25}
+                    />
+                    <span className="sr-only">{__('Selected')}</span>
+                </>
             )}
         </CommandItem>
     );
