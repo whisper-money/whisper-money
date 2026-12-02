@@ -360,3 +360,42 @@ export function getCategoryPath(
 
     return names.join(separator);
 }
+
+/**
+ * One column of the guide that joins subcategories to their parent: a line
+ * running the full height of the row, one that stops at its middle (the row is
+ * the last child), or none (an ancestor's last child is already past).
+ */
+export type TreeGuide = 'through' | 'end' | null;
+
+/**
+ * The guide columns of each row, for rows in display order (see
+ * {@link flattenCategoryTree}): one per level above the row, outermost first,
+ * so a top-level category has none and a subcategory has one.
+ */
+export function treeGuides(rows: CategoryNode[]): TreeGuide[][] {
+    const byId = new Map<UUID, CategoryNode>(rows.map((row) => [row.id, row]));
+    const isLastChild = (node: CategoryNode): boolean => {
+        const siblings =
+            node.parent_id != null ? byId.get(node.parent_id)?.children : null;
+
+        return !siblings || siblings[siblings.length - 1]?.id === node.id;
+    };
+
+    return rows.map((row) => {
+        const guides: TreeGuide[] = [];
+        let node: CategoryNode | undefined = row;
+        while (node && node.depth > 0) {
+            const last = isLastChild(node);
+            if (node === row) {
+                guides.unshift(last ? 'end' : 'through');
+            } else {
+                guides.unshift(last ? null : 'through');
+            }
+            node =
+                node.parent_id != null ? byId.get(node.parent_id) : undefined;
+        }
+
+        return guides;
+    });
+}

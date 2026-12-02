@@ -3,8 +3,8 @@ import {
     expectFoodListedWithSubcategories,
     listedOptions,
 } from '@/lib/category-tree.fixture';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CategoryCombobox } from './category-combobox';
 
 function search(query: string) {
@@ -38,5 +38,129 @@ describe('CategoryCombobox search', () => {
         search('groc');
 
         expect(listedOptions()).toEqual(['Food', 'Groceries']);
+    });
+});
+
+function openDrawer(value: string | null = null) {
+    // vaul reads it when the drawer opens; jsdom ships none.
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const onValueChange = vi.fn();
+    render(
+        <CategoryCombobox
+            value={value}
+            onValueChange={onValueChange}
+            categories={categories}
+            drawer={{
+                title: 'Change category',
+                description: '1 transaction selected',
+            }}
+        />,
+    );
+    fireEvent.click(screen.getByRole('combobox'));
+
+    return { onValueChange };
+}
+
+function typeSearch(query: string) {
+    fireEvent.change(screen.getByPlaceholderText('Search categories...'), {
+        target: { value: query },
+    });
+}
+
+describe('CategoryCombobox as a drawer', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('lists Uncategorized apart, then the tree with subcategories indented under their parent', async () => {
+        openDrawer();
+
+        await screen.findByRole('dialog', { name: 'Change category' });
+        expect(listedOptions()).toEqual([
+            'Uncategorized',
+            'Food',
+            'Groceries',
+            'Restaurants',
+            'Transport',
+        ]);
+        expect(screen.getByRole('separator')).toBeInTheDocument();
+        expect(screen.getByRole('option', { name: 'Food' })).toHaveStyle({
+            paddingLeft: '12px',
+        });
+        expect(screen.getByRole('option', { name: 'Groceries' })).toHaveStyle({
+            paddingLeft: '50px',
+        });
+    });
+
+    it('marks the current category, not the row cmdk highlights first', async () => {
+        openDrawer('groceries');
+
+        await screen.findByRole('dialog', { name: 'Change category' });
+        const checked = screen
+            .getAllByRole('option')
+            .filter((option) => option.dataset.checked === 'true');
+        expect(checked.map((option) => option.textContent)).toEqual([
+            'Groceries',
+        ]);
+    });
+
+    it("flattens the list while searching and names a subcategory's parent under it", async () => {
+        openDrawer();
+        await screen.findByRole('dialog', { name: 'Change category' });
+
+        typeSearch('groc');
+
+        expect(listedOptions()).toEqual(['GroceriesFood']);
+        expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+        expect(screen.getByRole('option')).toHaveStyle({
+            paddingLeft: '12px',
+        });
+    });
+
+    it('says so when nothing matches, and the clear button brings the list back', async () => {
+        openDrawer();
+        await screen.findByRole('dialog', { name: 'Change category' });
+
+        typeSearch('zzz');
+
+        expect(screen.getByText('No results')).toBeInTheDocument();
+        expect(
+            screen.getByText('No category matches “zzz”'),
+        ).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+
+        expect(screen.getByPlaceholderText('Search categories...')).toHaveValue(
+            '',
+        );
+        expect(listedOptions()).toHaveLength(5);
+        expect(
+            screen.queryByRole('button', { name: 'Clear search' }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('picks a subcategory with a tap and closes', async () => {
+        const { onValueChange } = openDrawer();
+        const drawer = await screen.findByRole('dialog', {
+            name: 'Change category',
+        });
+
+        fireEvent.click(screen.getByRole('option', { name: 'Restaurants' }));
+
+        expect(onValueChange).toHaveBeenCalledWith('restaurants');
+        await waitFor(() =>
+            expect(drawer).toHaveAttribute('data-state', 'closed'),
+        );
+    });
+});
+
+describe('CategoryCombobox as a popover', () => {
+    it('keeps its rows and offers no clear button', () => {
+        search('food');
+
+        expect(listedOptions()).toEqual(['Food', 'Groceries', 'Restaurants']);
+        expect(
+            screen.queryByRole('button', { name: 'Clear search' }),
+        ).not.toBeInTheDocument();
     });
 });

@@ -46,6 +46,13 @@ export const BAR_DESTRUCTIVE_CLASS =
 const MENU_ITEM_CLASS =
     'h-12 gap-3 rounded-[10px] px-3 text-[15px] focus:bg-primary-foreground/10 focus:text-primary-foreground [&_svg:not([class*=text-])]:text-primary-foreground/70';
 
+/** "1 transaction selected" / ":count transactions selected". */
+function selectedTransactionsLabel(count: number): string {
+    return count === 1
+        ? __('1 transaction selected')
+        : __(':count transactions selected', { count });
+}
+
 /**
  * The phone's bulk-actions bar: one compact row pinned to the bottom while
  * rows are ticked, with Category and Labels opening their pickers as
@@ -72,7 +79,7 @@ export function MobileBulkActionsBar({
 
     const countLabel = isSelectingAll
         ? __('All matching filters')
-        : `${selectedCount} ${__('selected')}`;
+        : selectedTransactionsLabel(selectedCount);
 
     function selectAllMatching() {
         if (!selectionMode.allVisibleSelected) {

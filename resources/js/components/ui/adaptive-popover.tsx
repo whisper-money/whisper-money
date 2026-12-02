@@ -1,5 +1,7 @@
+import { Button } from '@/components/ui/button';
 import {
     Drawer,
+    DrawerClose,
     DrawerContent,
     DrawerDescription,
     DrawerHeader,
@@ -13,6 +15,8 @@ import {
 } from '@/components/ui/popover';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
+import { __ } from '@/utils/i18n';
+import { X } from 'lucide-react';
 import {
     type ComponentProps,
     type HTMLAttributes,
@@ -21,6 +25,7 @@ import {
     type TouchEvent,
     useEffect,
     useRef,
+    useSyncExternalStore,
 } from 'react';
 
 export type PopoverSide = ComponentProps<typeof PopoverContent>['side'];
@@ -40,13 +45,42 @@ export type PopoverAlign = ComponentProps<typeof PopoverContent>['align'];
  */
 const ABOVE_TOASTS = 'z-[1000000000]';
 
+/** How far below the top of the visible screen a picker drawer starts. */
+const PICKER_DRAWER_TOP_PX = 63;
+
 /**
- * A `Command` picker in a drawer: a taller list than the popover's 300px, and
- * rows tall enough for a thumb. Its list contains its own overscroll, which
- * `keepTouchMoveFromScrollLock` counts on to keep the page behind still.
+ * A picker drawer is one surface, near full screen: the drawer's own
+ * background behind the search and the list alike (no `bg-popover` box on top
+ * of it), a rounder top and a slimmer handle. Its top and bottom come from
+ * {@link useVisualViewportFrame}, so `max-h` and `mt` are lifted.
  */
-export const DRAWER_COMMAND_CLASS =
-    '[&_[cmdk-list]]:max-h-[55vh] [&_[cmdk-list]]:overscroll-contain [&_[cmdk-item]]:min-h-11 [&_[cmdk-input]]:text-base';
+const PICKER_DRAWER_CONTENT_CLASS = cn(
+    'data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none data-[vaul-drawer-direction=bottom]:rounded-t-[28px]',
+    '[&_[data-slot=drawer-handle]]:mt-2 [&_[data-slot=drawer-handle]]:h-[5px] [&_[data-slot=drawer-handle]]:w-10',
+);
+
+/**
+ * The `Command` inside a picker drawer: it fills the drawer and only its list
+ * scrolls, with rows tall enough for a thumb. The search is a filled 44px
+ * field with 16px text (iOS zooms into anything smaller). The list contains
+ * its own overscroll, which `keepTouchMoveFromScrollLock` counts on to keep
+ * the page behind still, and leaves room at its end for the fade.
+ */
+const PICKER_DRAWER_BODY_CLASS = cn(
+    '[&_[cmdk-root]]:min-h-0 [&_[cmdk-root]]:flex-1 [&_[cmdk-root]]:rounded-none [&_[cmdk-root]]:bg-transparent',
+    '[&_[data-slot=command-input-wrapper]]:mx-4 [&_[data-slot=command-input-wrapper]]:my-1.5 [&_[data-slot=command-input-wrapper]]:h-11 [&_[data-slot=command-input-wrapper]]:shrink-0 [&_[data-slot=command-input-wrapper]]:gap-2.5 [&_[data-slot=command-input-wrapper]]:rounded-xl [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:bg-muted [&_[data-slot=command-input-wrapper]]:px-3.5 [&_[data-slot=command-input-wrapper]]:text-muted-foreground',
+    '[&_[data-slot=command-input-wrapper]>svg]:size-5 [&_[data-slot=command-input-wrapper]>svg]:opacity-100',
+    '[&_[cmdk-input]]:h-full [&_[cmdk-input]]:py-0 [&_[cmdk-input]]:text-base [&_[cmdk-input]]:text-foreground [&_[cmdk-input]]:placeholder:text-muted-foreground',
+    '[&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:flex-1 [&_[cmdk-list]]:overscroll-contain [&_[cmdk-list]]:px-2 [&_[cmdk-list]]:pt-0.5 [&_[cmdk-list]]:pb-[calc(1.75rem+env(safe-area-inset-bottom))] [&_[cmdk-list]]:[scrollbar-width:none]',
+    '[&_[cmdk-item]]:min-h-11',
+);
+
+/**
+ * How a drawer opened by {@link PopoverOrDrawer} is laid out: `panel` is a
+ * plain sheet that grows with its content (the bell, the streak); `picker` is
+ * the near-full-screen search-and-list shell of the phone's pickers.
+ */
+export type DrawerLayout = 'panel' | 'picker';
 
 /**
  * Keeps a `touchmove` inside the drawer's body from reaching the scroll lock of
@@ -91,7 +125,7 @@ export function PopoverOrDrawer({
     align = 'end',
     modal = false,
     className,
-    drawerClassName,
+    drawerLayout = 'panel',
     triggerProps,
     contentProps,
     initialFocus,
@@ -110,8 +144,8 @@ export function PopoverOrDrawer({
     modal?: boolean;
     /** Classes of the popover. */
     className?: string;
-    /** Classes of the drawer's body. */
-    drawerClassName?: string;
+    /** How the drawer is laid out; the popover is the same either way. */
+    drawerLayout?: DrawerLayout;
     triggerProps?: HTMLAttributes<HTMLElement>;
     contentProps?: Omit<ComponentProps<typeof PopoverContent>, 'children'>;
     /**
@@ -121,6 +155,21 @@ export function PopoverOrDrawer({
     initialFocus?: RefObject<HTMLElement | null>;
 }) {
     const keyboardHandoff = useKeyboardHandoff(initialFocus);
+
+    if (asDrawer && drawerLayout === 'picker') {
+        return (
+            <PickerDrawer
+                open={open}
+                onOpenChange={onOpenChange}
+                trigger={trigger}
+                title={title}
+                description={description}
+                keyboardHandoff={keyboardHandoff}
+            >
+                {children}
+            </PickerDrawer>
+        );
+    }
 
     if (asDrawer) {
         return (
@@ -142,10 +191,7 @@ export function PopoverOrDrawer({
                     </DrawerHeader>
                     <div
                         onTouchMove={keepTouchMoveFromScrollLock}
-                        className={cn(
-                            'overflow-y-auto overscroll-contain pb-3',
-                            drawerClassName,
-                        )}
+                        className="overflow-y-auto overscroll-contain pb-3"
                     >
                         {children}
                     </div>
@@ -170,6 +216,152 @@ export function PopoverOrDrawer({
         </Popover>
     );
 }
+
+/**
+ * The phone's picker drawer: a left-aligned header with a close button, then
+ * the picker (a search field over a list) filling the rest of the drawer as
+ * one surface, its list fading out at the bottom.
+ */
+function PickerDrawer({
+    open,
+    onOpenChange,
+    trigger,
+    title,
+    description,
+    keyboardHandoff,
+    children,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    trigger: ReactNode;
+    title: string;
+    description?: string;
+    keyboardHandoff: KeyboardHandoff;
+    children: ReactNode;
+}) {
+    const frame = useVisualViewportFrame();
+
+    return (
+        // vaul's own keyboard handling (`repositionInputs`) resizes the drawer
+        // from its measured height and moves its bottom; the frame below does
+        // both from the visual viewport instead, so the top stays put.
+        <Drawer
+            open={open}
+            onOpenChange={onOpenChange}
+            repositionInputs={false}
+        >
+            <DrawerTrigger asChild onClick={keyboardHandoff.onTriggerClick}>
+                {trigger}
+            </DrawerTrigger>
+            <DrawerContent
+                className={cn(ABOVE_TOASTS, PICKER_DRAWER_CONTENT_CLASS)}
+                style={frame}
+                onOpenAutoFocus={keyboardHandoff.onOpenAutoFocus}
+                data-testid="picker-drawer"
+            >
+                <DrawerHeader className="flex-row items-center gap-3 pt-1 pr-2 pb-0 pl-5 text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <DrawerTitle className="truncate text-lg tracking-tight">
+                            {title}
+                        </DrawerTitle>
+                        {description && (
+                            <DrawerDescription className="truncate text-[13px]">
+                                {description}
+                            </DrawerDescription>
+                        )}
+                    </div>
+                    <DrawerClose asChild>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={__('Close')}
+                            className="size-11 shrink-0 rounded-full text-muted-foreground hover:bg-transparent dark:hover:bg-transparent"
+                        >
+                            <X className="size-5" />
+                        </Button>
+                    </DrawerClose>
+                </DrawerHeader>
+                <div
+                    onTouchMove={keepTouchMoveFromScrollLock}
+                    className={cn(
+                        'relative flex min-h-0 flex-1 flex-col overscroll-contain',
+                        PICKER_DRAWER_BODY_CLASS,
+                    )}
+                >
+                    {children}
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-linear-to-b from-transparent to-background to-70%"
+                    />
+                </div>
+            </DrawerContent>
+        </Drawer>
+    );
+}
+
+/** The parts of the visual viewport a picker drawer is framed by. */
+function subscribeToVisualViewport(onChange: () => void): () => void {
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', onChange);
+    viewport?.addEventListener('scroll', onChange);
+
+    return () => {
+        viewport?.removeEventListener('resize', onChange);
+        viewport?.removeEventListener('scroll', onChange);
+    };
+}
+
+/** Where the visible screen starts, in the page's fixed coordinates. */
+function visibleTop(): number {
+    return window.visualViewport?.offsetTop ?? 0;
+}
+
+/**
+ * How much of the bottom of the page the visible screen leaves out: the
+ * on-screen keyboard's height while it is up, 0 otherwise.
+ */
+function keyboardInset(): number {
+    const viewport = window.visualViewport;
+    if (!viewport) {
+        return 0;
+    }
+
+    return Math.max(
+        0,
+        Math.round(window.innerHeight - viewport.height - viewport.offsetTop),
+    );
+}
+
+const atRest = () => 0;
+
+/**
+ * Pins a fixed drawer between a set distance below the top of what is visible
+ * and the top of the keyboard, or the bottom of the screen without one.
+ *
+ * A phone's keyboard shrinks the visual viewport but not the layout one a
+ * `position: fixed` element is laid out in (iOS, and Android Chrome since
+ * 108), so `bottom: 0` would sit under the keyboard. The visual viewport
+ * reports both its height and how far the browser panned it to show the
+ * focused field; the drawer's top and bottom follow them, and so the drawer
+ * keeps its top whether the keyboard is up or not.
+ */
+function useVisualViewportFrame(): { top: number; bottom: number } {
+    const top = useSyncExternalStore(
+        subscribeToVisualViewport,
+        visibleTop,
+        atRest,
+    );
+    const bottom = useSyncExternalStore(
+        subscribeToVisualViewport,
+        keyboardInset,
+        atRest,
+    );
+
+    return { top: top + PICKER_DRAWER_TOP_PX, bottom };
+}
+
+type KeyboardHandoff = ReturnType<typeof useKeyboardHandoff>;
 
 /**
  * Focuses `target` when the drawer opens, so the phone's keyboard comes up.
