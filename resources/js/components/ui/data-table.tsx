@@ -7,10 +7,9 @@ import {
     useState,
 } from 'react';
 import {
-    ColumnDef,
+    type CellData,
     flexRender,
-    Row,
-    Table as TableType,
+    type RowData,
 } from '@tanstack/react-table';
 import {
     observeWindowOffset,
@@ -22,6 +21,11 @@ import {
     windowScroll,
 } from '@tanstack/react-virtual';
 
+import {
+    type AppColumnDef,
+    type AppRow,
+    type AppTable,
+} from '@/lib/table-features';
 import { cn } from '@/lib/utils';
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
 import {
@@ -33,16 +37,10 @@ import {
     TableRow,
 } from '@/components/ui/table';
 
-interface ColumnMeta {
-    isVirtual?: boolean;
-    cellClassName?: string;
-    cellStyle?: React.CSSProperties;
-}
-
 /** A run of consecutive rows that share a group key, e.g. a day. */
-export interface DataTableRowGroup<TData> {
+export interface DataTableRowGroup<TData extends RowData> {
     key: string;
-    rows: Row<TData>[];
+    rows: AppRow<TData>[];
 }
 
 /**
@@ -54,12 +52,12 @@ export interface DataTableMeasureProps {
     'data-index': number;
 }
 
-export type DataTableItem<TData> =
-    | { type: 'row'; row: Row<TData> }
+export type DataTableItem<TData extends RowData> =
+    | { type: 'row'; row: AppRow<TData> }
     | { type: 'group'; group: DataTableRowGroup<TData> };
 
-function buildItems<TData>(
-    rows: Row<TData>[],
+function buildItems<TData extends RowData>(
+    rows: AppRow<TData>[],
     groupRowsBy?: (row: TData) => string,
 ): DataTableItem<TData>[] {
     if (!groupRowsBy) {
@@ -94,14 +92,14 @@ function buildItems<TData>(
  * With `scrollsWithWindow` the page scrolls rather than `scrollRef`, which is
  * then only where the list starts.
  */
-export function useGroupedRowVirtualizer<TData>({
+export function useGroupedRowVirtualizer<TData extends RowData>({
     rows,
     groupRowsBy,
     scrollRef,
     scrollsWithWindow = false,
     estimateSize,
 }: {
-    rows: Row<TData>[];
+    rows: AppRow<TData>[];
     groupRowsBy?: (row: TData) => string;
     scrollRef: RefObject<HTMLDivElement | null>;
     scrollsWithWindow?: boolean;
@@ -175,12 +173,12 @@ export function useGroupedRowVirtualizer<TData>({
     return { items, rowVirtualizer, virtualRows, paddingTop, paddingBottom };
 }
 
-interface DataTableProps<TData, TValue> {
-    table: TableType<TData>;
-    columns: ColumnDef<TData, TValue>[];
+interface DataTableProps<TData extends RowData, TValue extends CellData> {
+    table: AppTable<TData>;
+    columns: AppColumnDef<TData, TValue>[];
     emptyMessage?: string;
     renderRow?: (
-        row: Row<TData>,
+        row: AppRow<TData>,
         virtualRow: VirtualItem,
         rowVirtualizer: Virtualizer<HTMLDivElement, Element>,
     ) => React.ReactNode;
@@ -197,7 +195,7 @@ interface DataTableProps<TData, TValue> {
     className?: string;
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable<TData extends RowData, TValue extends CellData>({
     table,
     columns,
     emptyMessage = 'No results found.',
@@ -243,8 +241,7 @@ export function DataTable<TData, TValue>({
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {
-                                    const meta = header.column.columnDef
-                                        .meta as ColumnMeta | undefined;
+                                    const meta = header.column.columnDef.meta;
                                     if (meta?.isVirtual) {
                                         return null;
                                     }
@@ -335,10 +332,9 @@ export function DataTable<TData, TValue>({
                                             {row
                                                 .getVisibleCells()
                                                 .map((cell) => {
-                                                    const meta = cell.column
-                                                        .columnDef.meta as
-                                                        | ColumnMeta
-                                                        | undefined;
+                                                    const meta =
+                                                        cell.column.columnDef
+                                                            .meta;
                                                     if (meta?.isVirtual) {
                                                         return null;
                                                     }

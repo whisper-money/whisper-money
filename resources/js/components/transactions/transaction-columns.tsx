@@ -1,5 +1,4 @@
 import { __ } from '@/utils/i18n';
-import { ColumnDef } from '@tanstack/react-table';
 import { MoreHorizontal } from 'lucide-react';
 
 import { CategoryCell } from '@/components/transactions/category-cell';
@@ -9,6 +8,7 @@ import {
     categoryColumn,
     descriptionColumn,
     type DisplayRow,
+    type TransactionColumn,
     visibilityColumns,
 } from '@/components/transactions/transaction-base-columns';
 import { TransactionRowDropdownMenuContent } from '@/components/transactions/transaction-row-dropdown-menu';
@@ -87,7 +87,7 @@ export function createTransactionColumns({
     displayRow,
     badgeOf,
     markOf,
-}: CreateColumnsOptions): ColumnDef<ServerTransaction>[] {
+}: CreateColumnsOptions): TransactionColumn[] {
     return [
         {
             id: 'select',

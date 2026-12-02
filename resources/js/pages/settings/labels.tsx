@@ -1,17 +1,18 @@
 import { index as categoriesIndex } from '@/actions/App/Http/Controllers/Settings/CategoryController';
+import {
+    type AppColumnDef,
+    type AppRow,
+    type AppTableFeatures,
+    appTableOptions,
+} from '@/lib/table-features';
 import { __ } from '@/utils/i18n';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
-    ColumnDef,
     ColumnFiltersState,
-    getCoreRowModel,
-    getFilteredRowModel,
-    getSortedRowModel,
-    Row,
-    SortingFn,
+    ColumnVisibilityState,
+    SortFn,
     SortingState,
-    useReactTable,
-    VisibilityState,
+    useTable,
 } from '@tanstack/react-table';
 import { ArrowUpDown, Tag } from 'lucide-react';
 import { useState } from 'react';
@@ -94,7 +95,7 @@ function labelDialogs(label: Label) {
  * Sorts by name, archived labels always after the rest whichever way the
  * column is sorted.
  */
-function archivedLastByName(desc: boolean): SortingFn<Label> {
+function archivedLastByName(desc: boolean): SortFn<AppTableFeatures, Label> {
     return (rowA, rowB) => {
         const archivedOrder =
             Number(isArchivedLabel(rowA.original)) -
@@ -112,7 +113,7 @@ function LabelActions({ label }: { label: Label }) {
     return <RowActionsDropdown {...labelDialogs(label)} />;
 }
 
-function LabelRow({ row }: { row: Row<Label> }) {
+function LabelRow({ row }: { row: AppRow<Label> }) {
     return (
         <RowWithActionsContextMenu row={row} {...labelDialogs(row.original)} />
     );
@@ -123,18 +124,17 @@ export default function Labels() {
         { id: 'name', desc: false },
     ]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
-        {},
-    );
+    const [columnVisibility, setColumnVisibility] =
+        useState<ColumnVisibilityState>({});
 
     const { labels } = usePage<{ labels: Label[] }>().props;
     const sortedDesc =
         sorting.find((sort) => sort.id === 'name')?.desc ?? false;
 
-    const columns: ColumnDef<Label>[] = [
+    const columns: AppColumnDef<Label>[] = [
         {
             accessorKey: 'name',
-            sortingFn: archivedLastByName(sortedDesc),
+            sortFn: archivedLastByName(sortedDesc),
             header: ({ column }) => {
                 return (
                     <Button
@@ -203,15 +203,13 @@ export default function Labels() {
         },
     ];
 
-    const table = useReactTable({
+    const table = useTable({
+        ...appTableOptions,
         data: labels,
         columns,
         onSortingChange: setSorting,
         onColumnFiltersChange: setColumnFilters,
         getRowId: (row) => row.id,
-        getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
         onColumnVisibilityChange: setColumnVisibility,
         state: {
             sorting,

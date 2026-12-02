@@ -14,8 +14,9 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { TableCell, TableRow } from '@/components/ui/table';
+import { type AppCell, type AppRow } from '@/lib/table-features';
 import { __ } from '@/utils/i18n';
-import { type Cell, flexRender, type Row } from '@tanstack/react-table';
+import { flexRender, type RowData } from '@tanstack/react-table';
 import { MoreHorizontal } from 'lucide-react';
 import { Fragment, type ReactNode, useState } from 'react';
 
@@ -146,10 +147,10 @@ export function RowActionsDropdown(props: RowActionDialogs) {
  * A settings table row that offers the same actions on right-click, staying
  * highlighted while its menu is open.
  */
-export function RowWithActionsContextMenu<TData>({
+export function RowWithActionsContextMenu<TData extends RowData>({
     row,
     ...dialogProps
-}: { row: Row<TData> } & RowActionDialogs) {
+}: { row: AppRow<TData> } & RowActionDialogs) {
     const { entries, dialogs } = useRowActions(dialogProps);
     const [contextMenuOpen, setContextMenuOpen] = useState(false);
 
@@ -163,19 +164,14 @@ export function RowWithActionsContextMenu<TData>({
                             'selected'
                         }
                     >
-                        {row
-                            .getVisibleCells()
-                            .map((cell: Cell<TData, unknown>) => (
-                                <TableCell
-                                    key={cell.id}
-                                    className="align-middle"
-                                >
-                                    {flexRender(
-                                        cell.column.columnDef.cell,
-                                        cell.getContext(),
-                                    )}
-                                </TableCell>
-                            ))}
+                        {row.getVisibleCells().map((cell: AppCell<TData>) => (
+                            <TableCell key={cell.id} className="align-middle">
+                                {flexRender(
+                                    cell.column.columnDef.cell,
+                                    cell.getContext(),
+                                )}
+                            </TableCell>
+                        ))}
                     </TableRow>
                 </ContextMenuTrigger>
                 <ContextMenuContent>

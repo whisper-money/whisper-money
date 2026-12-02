@@ -22,14 +22,11 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { type AppColumnDef, appTableOptions } from '@/lib/table-features';
 import { formatDateMedium } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Form } from '@inertiajs/react';
-import {
-    ColumnDef,
-    getCoreRowModel,
-    useReactTable,
-} from '@tanstack/react-table';
+import { useTable } from '@tanstack/react-table';
 import { type VariantProps } from 'class-variance-authority';
 import { Check, Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -245,7 +242,7 @@ function ChangeStatusDialog({ request }: { request: AdminIntegrationRequest }) {
 /** Hidden on a phone, where only the request, its status and actions fit. */
 const WIDE_ONLY = 'hidden sm:table-cell';
 
-const columns: ColumnDef<AdminIntegrationRequest>[] = [
+const columns: AppColumnDef<AdminIntegrationRequest>[] = [
     {
         accessorKey: 'name',
         header: () => __('Request'),
@@ -362,11 +359,11 @@ export function IntegrationRequestList({
         [requests, filter],
     );
 
-    const table = useReactTable({
+    const table = useTable({
+        ...appTableOptions,
         data: visible,
         columns,
         getRowId: (request) => request.id,
-        getCoreRowModel: getCoreRowModel(),
     });
 
     return (

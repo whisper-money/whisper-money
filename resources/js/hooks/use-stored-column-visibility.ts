@@ -1,9 +1,9 @@
-import { type VisibilityState } from '@tanstack/react-table';
+import { type ColumnVisibilityState } from '@tanstack/react-table';
 import { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
 
 const COLUMN_VISIBILITY_KEY = 'transactions-column-visibility';
 
-const DEFAULT_COLUMN_VISIBILITY: VisibilityState = {
+const DEFAULT_COLUMN_VISIBILITY: ColumnVisibilityState = {
     account: true,
     creditor_name: false,
     debtor_name: false,
@@ -11,7 +11,7 @@ const DEFAULT_COLUMN_VISIBILITY: VisibilityState = {
     notes: false,
 };
 
-function readColumnVisibility(): VisibilityState {
+function readColumnVisibility(): ColumnVisibilityState {
     if (typeof window === 'undefined') {
         return DEFAULT_COLUMN_VISIBILITY;
     }
@@ -35,11 +35,11 @@ function readColumnVisibility(): VisibilityState {
  * table, kept in localStorage.
  */
 export function useStoredColumnVisibility(): [
-    VisibilityState,
-    Dispatch<SetStateAction<VisibilityState>>,
+    ColumnVisibilityState,
+    Dispatch<SetStateAction<ColumnVisibilityState>>,
 ] {
     const [columnVisibility, setColumnVisibility] =
-        useState<VisibilityState>(readColumnVisibility);
+        useState<ColumnVisibilityState>(readColumnVisibility);
 
     useEffect(() => {
         try {

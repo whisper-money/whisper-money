@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useLocale } from '@/hooks/use-locale';
 import { COMPACT_LIST_MUTED_TEXT, DAY_BAND } from '@/lib/compact-list-style';
+import { type AppRow, type AppTable } from '@/lib/table-features';
 import {
     type DaySummary,
     type DaySummaryOf,
@@ -27,18 +28,14 @@ import { type SharedData } from '@/types';
 import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
 import { usePage } from '@inertiajs/react';
-import {
-    type Row,
-    type RowSelectionState,
-    type Table,
-} from '@tanstack/react-table';
+import { type RowSelectionState } from '@tanstack/react-table';
 import { type ComponentProps, useCallback } from 'react';
 
 interface TransactionDayHeaderProps {
-    table: Table<ServerTransaction>;
+    table: AppTable<ServerTransaction>;
     date: string;
     /** The loaded rows of this day, which its checkbox ticks. */
-    rows: Row<ServerTransaction>[];
+    rows: AppRow<ServerTransaction>[];
     /** How many transactions the whole day holds and their total, loaded or not. */
     summary: DaySummary;
     /**
@@ -53,14 +50,10 @@ interface TransactionDayHeaderProps {
 }
 
 /** The ids of the columns the table draws, virtual ones left out. */
-function renderedColumnIds(table: Table<ServerTransaction>): string[] {
+function renderedColumnIds(table: AppTable<ServerTransaction>): string[] {
     return table
         .getVisibleLeafColumns()
-        .filter(
-            (column) =>
-                !(column.columnDef.meta as { isVirtual?: boolean } | undefined)
-                    ?.isVirtual,
-        )
+        .filter((column) => !column.columnDef.meta?.isVirtual)
         .map((column) => column.id);
 }
 
@@ -142,8 +135,8 @@ export function DayTotal({
 
 /** Ticks or unticks every loaded row of one day, keeping the rest as they are. */
 function setDaySelected(
-    table: Table<ServerTransaction>,
-    rows: Row<ServerTransaction>[],
+    table: AppTable<ServerTransaction>,
+    rows: AppRow<ServerTransaction>[],
     checked: boolean,
 ) {
     table.setRowSelection((selection) => {
@@ -329,7 +322,7 @@ export function useTransactionDayHeaders({
     selectionActive,
     showTotals = true,
 }: {
-    table: Table<ServerTransaction>;
+    table: AppTable<ServerTransaction>;
     rowSelection: RowSelectionState;
     daySummaryOf: DaySummaryOf;
     layout: 'table' | 'list';
