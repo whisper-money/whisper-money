@@ -1,7 +1,8 @@
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
+import babel from '@rolldown/plugin-babel';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig } from 'vite';
 
@@ -27,6 +28,10 @@ export default defineConfig({
         // 'hidden' emits maps for upload but omits the sourceMappingURL comment,
         // so browsers never fetch them even in the window before they're deleted.
         sourcemap: sentryAuthToken ? 'hidden' : false,
+        // Vite 7's default ('baseline-widely-available' at the time). Vite 8
+        // raised it to Chrome 111 / Safari 16.4, which would stop lowering the
+        // syntax iOS 16.0-16.3 still needs: keep the floor we shipped with.
+        target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
     },
     plugins: [
         laravel({
@@ -40,11 +45,10 @@ export default defineConfig({
             ssr: 'resources/js/ssr.tsx',
             refresh: true,
         }),
-        react({
-            babel: {
-                plugins: ['babel-plugin-react-compiler'],
-            },
-        }),
+        react(),
+        // plugin-react 6 no longer runs Babel: React Compiler goes through
+        // @rolldown/plugin-babel with the preset it exports.
+        babel({ presets: [reactCompilerPreset()] }),
         tailwindcss(),
         wayfinder({
             formVariants: true,
@@ -81,7 +85,7 @@ export default defineConfig({
               ]
             : []),
     ],
-    esbuild: {
-        jsx: 'automatic',
+    oxc: {
+        jsx: { runtime: 'automatic' },
     },
 });
