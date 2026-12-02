@@ -5,8 +5,7 @@ import { format } from 'date-fns';
 
 /** Which charges a tab of the "Recurring charges" panel lists. */
 export type RecurringChargeTab =
-    | 'all'
-    | NonNullable<ForecastRecurringCharge['kind']>;
+    'all' | NonNullable<ForecastRecurringCharge['kind']>;
 
 /**
  * When the charge is due next, "next on 24 Dec"; a date already past means

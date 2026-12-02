@@ -284,12 +284,7 @@ export interface ImportStatus {
     source: FullImportSource;
     mode: FullImportMode;
     status:
-        | 'draft'
-        | 'queued'
-        | 'processing'
-        | 'completed'
-        | 'failed'
-        | 'undoing';
+        'draft' | 'queued' | 'processing' | 'completed' | 'failed' | 'undoing';
     file_name: string | null;
     error: string | null;
     created_at: string | null;

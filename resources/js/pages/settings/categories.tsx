@@ -181,8 +181,7 @@ export default function Categories() {
             cell: ({ row }) => {
                 const iconName = row.original.icon;
                 const IconComponent = Icons[iconName as keyof typeof Icons] as
-                    | Icons.LucideIcon
-                    | undefined;
+                    Icons.LucideIcon | undefined;
                 const Icon = IconComponent || Icons.Tag;
 
                 const depth = row.original.depth;

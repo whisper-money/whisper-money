@@ -273,14 +273,17 @@ describe('CashflowPage', () => {
             }),
         );
 
-        // vaul keeps the content mounted through its exit animation.
-        await waitFor(() =>
+        // vaul may keep the content mounted through its exit animation, or
+        // unmount it at once when there is none to wait for (as in jsdom).
+        await waitFor(() => {
+            const content = screen
+                .queryByText('Where your money goes · October 2026')
+                ?.closest('[data-slot="drawer-content"]');
+
             expect(
-                screen
-                    .getByText('Where your money goes · October 2026')
-                    .closest('[data-slot="drawer-content"]')
-                    ?.getAttribute('data-state'),
-            ).toBe('closed'),
-        );
+                content == null ||
+                    content.getAttribute('data-state') === 'closed',
+            ).toBe(true);
+        });
     });
 });

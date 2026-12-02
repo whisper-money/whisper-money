@@ -112,8 +112,7 @@ createInertiaApp({
     setup({ el, App, props }) {
         const root = createRoot(el);
         const initialPageProps = props.initialPage?.props as
-            | Partial<SharedData>
-            | undefined;
+            Partial<SharedData> | undefined;
         const initialUser = initialPageProps?.auth?.user ?? null;
         const initialIsAuthenticated = Boolean(initialUser);
         const initialChallenges = initialPageProps?.challenges ?? null;

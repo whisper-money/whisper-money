@@ -73,21 +73,17 @@ function groupRows(
 
     return [
         head,
-        ...group.items.map(
-            (line): AllPlanRow => ({
-                type: 'line',
-                id: `line:${line.id}`,
-                line,
-            }),
-        ),
-        ...group.estimates.map(
-            (estimate): AllPlanRow => ({
-                type: 'estimate',
-                id: `estimate:${group.key}:${estimate.accountId}`,
-                estimate,
-                group,
-            }),
-        ),
+        ...group.items.map((line): AllPlanRow => ({
+            type: 'line',
+            id: `line:${line.id}`,
+            line,
+        })),
+        ...group.estimates.map((estimate): AllPlanRow => ({
+            type: 'estimate',
+            id: `estimate:${group.key}:${estimate.accountId}`,
+            estimate,
+            group,
+        })),
     ];
 }
 
@@ -135,26 +131,22 @@ export function buildAllPlanRows(
             section: 'transfers',
         });
         rows.push(
-            ...plan.transfers.map(
-                (line): AllPlanRow => ({
-                    type: 'line',
-                    id: `line:${line.id}`,
-                    line,
-                }),
-            ),
+            ...plan.transfers.map((line): AllPlanRow => ({
+                type: 'line',
+                id: `line:${line.id}`,
+                line,
+            })),
         );
         rows.push({ type: 'effect', id: 'effect' });
     }
 
     rows.push({ type: 'section', id: 'section:closes', section: 'closes' });
     rows.push(
-        ...forecast.accountForecasts.map(
-            (account): AllPlanRow => ({
-                type: 'account',
-                id: `account:${account.id}`,
-                account,
-            }),
-        ),
+        ...forecast.accountForecasts.map((account): AllPlanRow => ({
+            type: 'account',
+            id: `account:${account.id}`,
+            account,
+        })),
     );
     rows.push({ type: 'total', id: 'total' });
 

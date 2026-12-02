@@ -125,13 +125,11 @@ export function buildPlanRows(
             section: 'transfers',
         });
         rows.push(
-            ...plan.transfers.map(
-                (line): PlanRow => ({
-                    type: 'line',
-                    id: `line:${line.id}`,
-                    line,
-                }),
-            ),
+            ...plan.transfers.map((line): PlanRow => ({
+                type: 'line',
+                id: `line:${line.id}`,
+                line,
+            })),
         );
 
         if (suggestion !== null) {

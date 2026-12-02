@@ -72,7 +72,7 @@ export function ForecastMonthChips({
         <div
             role="group"
             aria-label={__('Month')}
-            className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]"
+            className="-mx-4 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-0.5"
             data-test="forecast-month-chips"
         >
             {months.map((column) => {

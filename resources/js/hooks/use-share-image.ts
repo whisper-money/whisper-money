@@ -44,7 +44,7 @@ function probeFileSharing(): boolean {
 
 export function useShareImage() {
     const [sharing, setSharing] = useState(false);
-    const canShareFiles = useMemo(probeFileSharing, []);
+    const canShareFiles = useMemo(() => probeFileSharing(), []);
 
     const shareImage = useCallback(
         async ({

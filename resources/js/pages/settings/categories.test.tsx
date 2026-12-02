@@ -139,9 +139,9 @@ function menuItemLabels(): string[] {
 function submittedField(name: string): string | undefined {
     return screen
         .getByRole('dialog')
-        .querySelector<
-            HTMLInputElement | HTMLSelectElement
-        >(`input[name="${name}"], select[name="${name}"]`)?.value;
+        .querySelector<HTMLInputElement | HTMLSelectElement>(
+            `input[name="${name}"], select[name="${name}"]`,
+        )?.value;
 }
 
 function submittedCategoryId(): string | undefined {

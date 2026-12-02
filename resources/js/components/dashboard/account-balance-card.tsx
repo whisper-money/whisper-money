@@ -283,8 +283,7 @@ export function AccountBalanceCard({
                                                     date: string;
                                                     value: number;
                                                     investedAmount?:
-                                                        | number
-                                                        | null;
+                                                        number | null;
                                                     mortgageOwed?: number;
                                                 };
 

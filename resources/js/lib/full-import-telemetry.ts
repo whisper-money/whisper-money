@@ -174,13 +174,7 @@ export function shouldReportImportError(error: unknown): boolean {
 }
 
 export type ImportErrorStage =
-    | 'parse'
-    | 'plan'
-    | 'context'
-    | 'create'
-    | 'chunks'
-    | 'start'
-    | 'poll';
+    'parse' | 'plan' | 'context' | 'create' | 'chunks' | 'start' | 'poll';
 
 /** Send an unexpected failure to Sentry, with nothing of the file in it. */
 export function reportImportError(

@@ -106,8 +106,7 @@ async function pollReEvaluation(
  */
 export async function reEvaluateTransactionRules(
     payload?:
-        | { transaction_ids: string[] }
-        | { filters: Record<string, unknown> },
+        { transaction_ids: string[] } | { filters: Record<string, unknown> },
     options: ReEvaluationPollOptions = {},
 ): Promise<ReEvaluationOutcome> {
     const toastId = toast.loading(__('Applying rules…'));

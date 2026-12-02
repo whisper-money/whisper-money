@@ -5,9 +5,7 @@ export type BrokerAccountRole = 'cash' | 'portfolio';
 
 /** Which broker export a file is, once recognised. */
 export type BrokerFileKind =
-    | 'trade_republic'
-    | 'myinvestor_cash'
-    | 'myinvestor_securities';
+    'trade_republic' | 'myinvestor_cash' | 'myinvestor_securities';
 
 /**
  * Every row of a file's first sheet, header and title rows included, cell by

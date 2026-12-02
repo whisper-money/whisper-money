@@ -29,10 +29,7 @@ export type ForecastLineKind =
 
 /** `estimate`: a usual transfer between the user's accounts, read-only. */
 export type ForecastLineSource =
-    | 'detected'
-    | 'manual'
-    | 'suggested'
-    | 'estimate';
+    'detected' | 'manual' | 'suggested' | 'estimate';
 
 /**
  * The line an account with only a balance history is projected along, from

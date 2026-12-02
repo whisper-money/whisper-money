@@ -151,27 +151,32 @@ export function StepAiSuggestions({
     const isRunning = (data: SuggestionState | null): boolean =>
         data?.run?.status === 'pending' || data?.run?.status === 'processing';
 
-    const poll = useCallback(async () => {
-        try {
-            const { data } = await axios.get<SuggestionState>(show().url);
-            applyState(data);
-            if (!isRunning(data)) {
+    // Named so the timeout can reschedule it without reading `poll` before
+    // it is declared.
+    const poll = useCallback(
+        async function pollOnce() {
+            try {
+                const { data } = await axios.get<SuggestionState>(show().url);
+                applyState(data);
+                if (!isRunning(data)) {
+                    return;
+                }
+            } catch {
+                // Transient failure (network blip, expired session, 5xx). Keep
+                // retrying until the deadline instead of silently dying here.
+            }
+            // Guarantee the client never spins forever: if the run hasn't reached a
+            // terminal status in time (e.g. the worker was killed before it could
+            // mark the run failed), surface the failed state so the user can retry
+            // or skip.
+            if (Date.now() >= deadlineRef.current) {
+                setTimedOut(true);
                 return;
             }
-        } catch {
-            // Transient failure (network blip, expired session, 5xx). Keep
-            // retrying until the deadline instead of silently dying here.
-        }
-        // Guarantee the client never spins forever: if the run hasn't reached a
-        // terminal status in time (e.g. the worker was killed before it could
-        // mark the run failed), surface the failed state so the user can retry
-        // or skip.
-        if (Date.now() >= deadlineRef.current) {
-            setTimedOut(true);
-            return;
-        }
-        pollRef.current = setTimeout(poll, 3000);
-    }, [applyState]);
+            pollRef.current = setTimeout(pollOnce, 3000);
+        },
+        [applyState],
+    );
 
     const startPolling = useCallback(() => {
         setTimedOut(false);

@@ -101,12 +101,7 @@ import {
 } from 'react';
 
 type PlanningStep =
-    | 'file'
-    | 'existing'
-    | 'columns'
-    | 'accounts'
-    | 'categories'
-    | 'review';
+    'file' | 'existing' | 'columns' | 'accounts' | 'categories' | 'review';
 
 /** The progress screen turns into the done screen by itself once the job ends. */
 type Step = PlanningStep | 'progress';

@@ -33,8 +33,7 @@ import axios from 'axios';
 
 /** Where a part of the file goes: an account the user has, or one made for it on import. */
 export type AccountChoice =
-    | { kind: 'existing'; accountId: UUID }
-    | { kind: 'create' };
+    { kind: 'existing'; accountId: UUID } | { kind: 'create' };
 
 /** The portfolio can also be left out of the import altogether. */
 export type PortfolioChoice = AccountChoice | { kind: 'skip' };

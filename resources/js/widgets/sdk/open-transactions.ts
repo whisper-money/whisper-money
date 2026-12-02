@@ -48,8 +48,7 @@ type QueryValue = string | string[];
 type Query = Record<string, QueryValue>;
 
 type FilterParam =
-    | { name: string; value: QueryValue | null }
-    | { error: string };
+    { name: string; value: QueryValue | null } | { error: string };
 
 /** Reads one filter's value, given every filter for the ones that pair up. */
 type Parser = (

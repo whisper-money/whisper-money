@@ -42,27 +42,23 @@ export function buildChartSeries(
     const today = forecast.past[forecast.past.length - 1];
 
     return [
-        ...forecast.past.slice(0, -1).map(
-            (month): ForecastChartPoint => ({
-                ...month,
-                status: 'past',
-                band: null,
-            }),
-        ),
+        ...forecast.past.slice(0, -1).map((month): ForecastChartPoint => ({
+            ...month,
+            status: 'past',
+            band: null,
+        })),
         ...(current ? [projectedPoint(current, 'current', today)] : []),
         ...future.map((month) => projectedPoint(month, 'future')),
         ...forecast.months
             .filter((column) => column.status === 'locked')
-            .map(
-                (column): ForecastChartPoint => ({
-                    month: column.month,
-                    status: 'locked',
-                    income: null,
-                    expenses: null,
-                    close: null,
-                    band: null,
-                    min: null,
-                }),
-            ),
+            .map((column): ForecastChartPoint => ({
+                month: column.month,
+                status: 'locked',
+                income: null,
+                expenses: null,
+                close: null,
+                band: null,
+                min: null,
+            })),
     ];
 }

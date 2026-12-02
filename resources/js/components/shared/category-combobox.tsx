@@ -46,8 +46,7 @@ function getIconComponent(iconName?: string): LucideIcon | null {
         return iconCache.get(iconName)!;
     }
     const icon = Icons[iconName as keyof typeof Icons] as
-        | LucideIcon
-        | undefined;
+        LucideIcon | undefined;
     if (icon) {
         iconCache.set(iconName, icon);
     }
