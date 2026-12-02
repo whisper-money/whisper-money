@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\AccountType;
+use App\Http\Controllers\Settings\AccountController;
 use App\Models\Account;
 use App\Models\Bank;
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Http\Request;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
@@ -21,6 +23,15 @@ it('sends the old manage accounts page to the accounts page for good', function 
     $this->get('/settings/accounts')
         ->assertStatus(301)
         ->assertRedirect('/accounts');
+});
+
+it('still sends account creation to the store action once routes are cached', function () {
+    $router = app('router');
+    $cachedRoutes = $router->getRoutes()->toCompiledRouteCollection($router, app());
+
+    $route = $cachedRoutes->match(Request::create('/settings/accounts', 'POST'));
+
+    expect($route->getActionName())->toBe(AccountController::class.'@store');
 });
 
 it('can create a new account with plaintext name', function () {

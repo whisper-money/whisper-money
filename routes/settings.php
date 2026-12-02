@@ -23,6 +23,7 @@ use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SubscriptionPauseController;
 use App\Http\Controllers\TrialExtensionController;
 use Illuminate\Http\Request;
+use Illuminate\Routing\RedirectController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -48,8 +49,12 @@ Route::middleware('auth')->group(function () {
         ->name('user-password.update');
 
     // The old "Manage accounts" screen: everything it did now lives on the
-    // accounts page, so old links and docs land there.
-    Route::permanentRedirect('settings/accounts', '/accounts');
+    // accounts page, so old links and docs land there. GET only: a
+    // Route::permanentRedirect() answers every verb, and with the route cache
+    // it would win over the POST below and swallow account creation (#1481).
+    Route::get('settings/accounts', RedirectController::class)
+        ->defaults('destination', '/accounts')
+        ->defaults('status', 301);
     Route::post('settings/accounts', [AccountController::class, 'store'])->name('accounts.store');
     Route::patch('settings/accounts/{account}', [AccountController::class, 'update'])->name('accounts.update');
     Route::delete('settings/accounts/{account}', [AccountController::class, 'destroy'])->name('accounts.destroy');
