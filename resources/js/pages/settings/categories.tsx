@@ -2,7 +2,7 @@ import * as Icons from '@/lib/lucide-icons';
 import {
     type AppColumnDef,
     type AppRow,
-    appTableFeatures,
+    appTableOptions,
 } from '@/lib/table-features';
 import { __ } from '@/utils/i18n';
 import { Head, usePage } from '@inertiajs/react';
@@ -334,7 +334,7 @@ export default function Categories() {
     ];
 
     const table = useTable({
-        features: appTableFeatures,
+        ...appTableOptions,
         data: orderedCategories,
         columns,
         onSortingChange: setSorting,

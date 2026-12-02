@@ -1,12 +1,13 @@
 import {
     type ColumnVisibilityState,
+    type ExpandedState,
     type SortingState,
     useTable,
 } from '@tanstack/react-table';
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { type AppColumnDef, appTableFeatures } from './table-features';
+import { type AppColumnDef, appTableOptions } from './table-features';
 
 interface Item {
     id: string;
@@ -31,23 +32,28 @@ const columns: AppColumnDef<Item>[] = [
     { accessorKey: 'amount' },
 ];
 
-function useItemsTable() {
+function useItemsTable(data: Item[] = items) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnVisibility, setColumnVisibility] =
         useState<ColumnVisibilityState>({});
+    const [expanded, setExpanded] = useState<ExpandedState>({});
 
     const table = useTable({
-        features: appTableFeatures,
-        data: items,
+        ...appTableOptions,
+        data,
         columns,
         getRowId: (item) => item.id,
         getSubRows: (item) => item.children,
-        state: { sorting, columnVisibility },
+        state: { sorting, columnVisibility, expanded },
+        onExpandedChange: setExpanded,
         onSortingChange: setSorting,
         onColumnVisibilityChange: setColumnVisibility,
     });
 
-    return { table, columnVisibility };
+    // Read while rendering, as every table here does.
+    const rows = table.getRowModel().rows;
+
+    return { table, rows, columnVisibility, expanded };
 }
 
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
@@ -109,6 +115,19 @@ describe('appTableFeatures', () => {
             '3',
             '3a',
         ]);
+    });
+
+    it('keeps expanded rows expanded when the data changes, as v8 did', async () => {
+        const { result, rerender } = renderHook(
+            ({ data }) => useItemsTable(data),
+            { initialProps: { data: items } },
+        );
+
+        act(() => result.current.table.getRow('3').toggleExpanded(true));
+        await act(async () => rerender({ data: [...items] }));
+
+        expect(result.current.expanded).toEqual({ '3': true });
+        expect(ids(result.current.rows)).toContain('3a');
     });
 
     it('keeps column visibility keyed by column id, the shape stored for users', () => {

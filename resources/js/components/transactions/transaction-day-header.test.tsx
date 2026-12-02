@@ -1,6 +1,6 @@
 import { DataTable } from '@/components/ui/data-table';
 import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
-import { type AppColumnDef, appTableFeatures } from '@/lib/table-features';
+import { type AppColumnDef, appTableOptions } from '@/lib/table-features';
 import {
     type AmountInUserCurrency,
     type DaySummaryOf,
@@ -90,7 +90,7 @@ function TransactionsTable({
 }) {
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
     const table = useTable({
-        features: appTableFeatures,
+        ...appTableOptions,
         data: TRANSACTIONS,
         columns: COLUMNS,
         getRowId: (row) => row.id,

@@ -17,7 +17,7 @@ import { useStoredColumnVisibility } from '@/hooks/use-stored-column-visibility'
 import { useTransactionBulkActions } from '@/hooks/use-transaction-bulk-actions';
 import { useTransactionRowEditing } from '@/hooks/use-transaction-row-editing';
 import { PHONE_INSET } from '@/lib/compact-list-style';
-import { type AppRow, appTableFeatures } from '@/lib/table-features';
+import { type AppRow, appTableOptions } from '@/lib/table-features';
 import {
     type Account,
     type Bank,
@@ -304,7 +304,7 @@ export function TransactionTable({
     ]);
 
     const table = useTable({
-        features: appTableFeatures,
+        ...appTableOptions,
         data: source.rows,
         columns,
         onColumnFiltersChange: setColumnFilters,

@@ -2,8 +2,8 @@ import { index as categoriesIndex } from '@/actions/App/Http/Controllers/Setting
 import {
     type AppColumnDef,
     type AppRow,
-    appTableFeatures,
     type AppTableFeatures,
+    appTableOptions,
 } from '@/lib/table-features';
 import { __ } from '@/utils/i18n';
 import { Head, router, usePage } from '@inertiajs/react';
@@ -204,7 +204,7 @@ export default function Labels() {
     ];
 
     const table = useTable({
-        features: appTableFeatures,
+        ...appTableOptions,
         data: labels,
         columns,
         onSortingChange: setSorting,

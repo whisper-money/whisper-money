@@ -3,7 +3,7 @@ import {
     type AppCell,
     type AppColumnDef,
     type AppRow,
-    appTableFeatures,
+    appTableOptions,
 } from '@/lib/table-features';
 import { usePage } from '@inertiajs/react';
 import {
@@ -258,7 +258,7 @@ export function AutomationRulesDialog({
     ];
 
     const table = useTable({
-        features: appTableFeatures,
+        ...appTableOptions,
         data: rules,
         columns,
         onSortingChange: setSorting,

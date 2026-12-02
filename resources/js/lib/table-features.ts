@@ -75,6 +75,17 @@ export const appTableFeatures = tableFeatures({
 
 export type AppTableFeatures = typeof appTableFeatures;
 
+/**
+ * Spread first into every `useTable` call: the features, plus the v8
+ * behaviour v9 changed. v9 collapses every expanded row whenever `data`
+ * changes (v8 only did so for grouped rows, which no table here uses), so a
+ * forecast group would fold up on each edit of the plan.
+ */
+export const appTableOptions = {
+    features: appTableFeatures,
+    autoResetExpanded: false,
+} as const;
+
 /** The app's table types, bound to its feature set. */
 export type AppTable<TData extends RowData> = Table<AppTableFeatures, TData>;
 export type AppRow<TData extends RowData> = Row<AppTableFeatures, TData>;

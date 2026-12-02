@@ -31,7 +31,7 @@ import {
     type PlanSection,
 } from '@/lib/forecast/plan-rows';
 import {
-    appTableFeatures,
+    appTableOptions,
     type AppColumnDef,
     type AppRow,
 } from '@/lib/table-features';
@@ -539,7 +539,7 @@ export function ForecastPlanTable({
     );
 
     const table = useTable({
-        features: appTableFeatures,
+        ...appTableOptions,
         data: rows,
         columns,
         state: { expanded },

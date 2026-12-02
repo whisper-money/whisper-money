@@ -1,6 +1,6 @@
 import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
 import { type RowSelectionMode } from '@/hooks/use-mobile-selection-mode';
-import { type AppColumnDef, appTableFeatures } from '@/lib/table-features';
+import { type AppColumnDef, appTableOptions } from '@/lib/table-features';
 import { summarizeDay } from '@/lib/transaction-day-groups';
 import { type ServerTransaction } from '@/types/transaction';
 import { type RowSelectionState, useTable } from '@tanstack/react-table';
@@ -103,7 +103,7 @@ function TransactionsList({
 }) {
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
     const table = useTable({
-        features: appTableFeatures,
+        ...appTableOptions,
         data,
         columns: COLUMNS,
         getRowId: (row) => row.id,

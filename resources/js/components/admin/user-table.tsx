@@ -1,5 +1,5 @@
 import { SettingsTable } from '@/components/shared/settings-table';
-import { type AppColumnDef, appTableFeatures } from '@/lib/table-features';
+import { type AppColumnDef, appTableOptions } from '@/lib/table-features';
 import { formatDateMedium } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { useTable } from '@tanstack/react-table';
@@ -74,7 +74,7 @@ const userColumns: AppColumnDef<AdminUser>[] = [
 /** Users as the admin pages list them: who, where from, when they joined and were last here. */
 export function AdminUserTable({ users }: { users: AdminUser[] }) {
     const table = useTable({
-        features: appTableFeatures,
+        ...appTableOptions,
         data: users,
         columns: userColumns,
         getRowId: (user) => user.id,

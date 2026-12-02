@@ -15,7 +15,7 @@ import {
 } from '@/hooks/use-day-summaries';
 import { compareNewestFirst } from '@/hooks/use-in-memory-transaction-source';
 import { useTransactionLayout } from '@/hooks/use-transaction-layout';
-import { appTableFeatures } from '@/lib/table-features';
+import { appTableOptions } from '@/lib/table-features';
 import { type DaySummaryOf } from '@/lib/transaction-day-groups';
 import { cn } from '@/lib/utils';
 import { type Account, type Bank } from '@/types/account';
@@ -338,7 +338,7 @@ function ReadOnlyTransactionTable({
         [categories, labels, hiddenLabelId, badgeOf],
     );
     const table = useTable({
-        features: appTableFeatures,
+        ...appTableOptions,
         data: transactions,
         columns,
         getRowId: (transaction) => transaction.id,

@@ -2,7 +2,7 @@ import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
 import {
     type AppCellContext,
     type AppColumnDef,
-    appTableFeatures,
+    appTableOptions,
 } from '@/lib/table-features';
 import type { CreditCardPayment } from '@/types/account';
 import type { ServerTransaction } from '@/types/transaction';
@@ -51,7 +51,7 @@ function buildColumns(statementPayments?: Map<string, CreditCardPayment>) {
 describe('createTransactionColumns headings', () => {
     function Headings() {
         const table = useTable({
-            features: appTableFeatures,
+            ...appTableOptions,
             data: [],
             columns: buildColumns(),
             state: {

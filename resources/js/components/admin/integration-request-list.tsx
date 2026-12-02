@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { type AppColumnDef, appTableFeatures } from '@/lib/table-features';
+import { type AppColumnDef, appTableOptions } from '@/lib/table-features';
 import { formatDateMedium } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Form } from '@inertiajs/react';
@@ -360,7 +360,7 @@ export function IntegrationRequestList({
     );
 
     const table = useTable({
-        features: appTableFeatures,
+        ...appTableOptions,
         data: visible,
         columns,
         getRowId: (request) => request.id,
