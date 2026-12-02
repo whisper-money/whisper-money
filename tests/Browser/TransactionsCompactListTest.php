@@ -186,7 +186,7 @@ it('loads the next page of rows with the button below them', function () {
     $page->assertSee(TransactionsPageFixture::PAGE_SIZE.' transactions loaded')
         ->click('button:has-text("Load more")')
         ->assertSee('60 transactions loaded')
-        ->assertScript('window.scrollTo(0, document.documentElement.scrollHeight) ?? true')
+        ->assertScript('(window.scrollTo(0, document.documentElement.scrollHeight), true)')
         ->assertSee('Older movement 52')
         ->assertNoJavascriptErrors();
 });
