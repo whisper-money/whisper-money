@@ -15,13 +15,9 @@ const {
     const destroy = vi.fn();
     const setDebug = vi.fn();
     const setShowSwitch = vi.fn();
-    const constructor = vi.fn(() => ({
-        trigger,
-        cancel,
-        destroy,
-        setDebug,
-        setShowSwitch,
-    }));
+    const constructor = vi.fn(function () {
+        return { trigger, cancel, destroy, setDebug, setShowSwitch };
+    });
 
     return {
         cancelMock: cancel,

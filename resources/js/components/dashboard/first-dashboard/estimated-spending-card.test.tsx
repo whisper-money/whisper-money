@@ -59,9 +59,9 @@ describe('EstimatedSpendingCard', () => {
 
         const [rent] = screen.getAllByTestId('estimate-bar');
 
-        expect((rent.firstElementChild as HTMLElement).style.width).toBe(
-            `${(110000 / 169500) * 100}%`,
-        );
+        expect(
+            parseFloat((rent.firstElementChild as HTMLElement).style.width),
+        ).toBeCloseTo((110000 / 169500) * 100);
     });
 
     it('says how far over the guess the estimates already are', () => {
