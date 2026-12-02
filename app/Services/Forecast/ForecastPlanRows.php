@@ -109,6 +109,10 @@ class ForecastPlanRows
         foreach ($this->estimatesByGroup($estimates) as $section => $byGroup) {
             foreach ($byGroup as $key => $byAccount) {
                 foreach ($byAccount as $accountId => $accountEstimates) {
+                    if ($this->isSetToNothing($accountEstimates, $months) && ! isset($groups[$section][$key]['items'])) {
+                        continue;
+                    }
+
                     $row = $this->estimateRow($accountEstimates, $months);
 
                     if ($perAccountEstimates) {
@@ -397,6 +401,31 @@ class ForecastPlanRows
         }
 
         return $byGroup;
+    }
+
+    /**
+     * Whether the user set the estimate to zero in every month shown and the
+     * month in progress moved nothing on it: setting a category to zero
+     * removes it from the plan, unless lines of its own keep the group.
+     * EstimateCalculator only emits a month the user did not set when it
+     * moves money, so a row of nothing but zeros is one the user zeroed. The
+     * adjustment is kept, so the review sheet still lists it to be changed
+     * back.
+     *
+     * @param  list<CategoryEstimate>  $estimates
+     * @param  list<string>  $months
+     */
+    private function isSetToNothing(array $estimates, array $months): bool
+    {
+        $shown = array_flip($months);
+
+        foreach ($estimates as $estimate) {
+            if (isset($shown[$estimate->month]) && ($estimate->amount > 0 || $estimate->spent > 0)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
