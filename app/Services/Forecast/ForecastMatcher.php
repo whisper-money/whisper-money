@@ -225,13 +225,14 @@ class ForecastMatcher
     {
         $single = $items->reject(fn (ForecastItem $item): bool => $item->takesSeveralPayments());
 
-        return ForecastMatch::query()
+        $keys = ForecastMatch::query()
             ->whereIn('forecast_item_id', $single->modelKeys())
             ->where('transaction_id', '!=', $transaction->id)
             ->whereHas('transaction', fn ($query) => $query->where('account_id', $transaction->account_id))
             ->get(['forecast_item_id', 'occurrence_date'])
-            ->mapWithKeys(fn (ForecastMatch $match): array => [$this->occurrenceKey($match->forecast_item_id, $match->occurrence_date->toDateString()) => true])
-            ->all();
+            ->map(fn (ForecastMatch $match): string => $this->occurrenceKey($match->forecast_item_id, $match->occurrence_date->toDateString()));
+
+        return array_fill_keys($keys->all(), true);
     }
 
     private function occurrenceKey(string $itemId, string $occurrenceDate): string

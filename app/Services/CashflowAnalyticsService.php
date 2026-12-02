@@ -243,7 +243,7 @@ class CashflowAnalyticsService
 
         // Signed amounts all the way through the roll-up, so a parent nets its
         // children against each other before it picks a side.
-        $rolledUp = $this->tree->rollUp($netted->values()->all(), $userId, $drillParentId);
+        $rolledUp = $this->tree->rollUp($netted->all(), $userId, $drillParentId);
 
         return [
             $this->sankeyColumn($rolledUp, CategoryType::Income, $aggregates, $drillParentId),
@@ -336,7 +336,7 @@ class CashflowAnalyticsService
         // net, so a refund reads as a negative row instead of vanishing.
         $rolledUp = array_map(
             fn (array $item): array => [...$item, 'amount' => $this->orientToSide($item['amount'], $type)],
-            $this->tree->rollUp($categorized->values()->all(), $userId, $drillParentId),
+            $this->tree->rollUp($categorized->all(), $userId, $drillParentId),
         );
 
         return collect($this->appendUncategorized($rolledUp, $aggregates, $type, $drillParentId));
@@ -390,7 +390,7 @@ class CashflowAnalyticsService
      *
      * @param  Collection<int, CashflowAggregate>  $aggregates
      * @param  callable(Transaction): bool  $belongsToSide
-     * @return Collection<string, array{category_id: string, category: Category, amount: int}>
+     * @return Collection<int, array{category_id: ?string, category: Category|null, amount: int}>
      */
     private function netAmountsByCategory(Collection $aggregates, callable $belongsToSide): Collection
     {
@@ -401,7 +401,8 @@ class CashflowAnalyticsService
                 'category_id' => $categoryAggregates->first()->transaction->category_id,
                 'category' => $categoryAggregates->first()->transaction->category,
                 'amount' => CashflowAggregate::total($categoryAggregates),
-            ]);
+            ])
+            ->values();
     }
 
     /**

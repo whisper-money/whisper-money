@@ -624,8 +624,8 @@ Your transactions in a space over a date range, grouped by up to two dimensions 
 
 | Name | In | Type | Required | Description |
 | --- | --- | --- | --- | --- |
-| `group_by[]` | query | "day" \| "week" \| "month" \| "year" \| "category" \| "label" \| "account" \| "type" | No | Up to two dimensions to group by, at most one of them a period (`day`, `week`, `month` or `year`). A week is named by its Monday. Without it, the transactions are added up per currency only. Also takes a comma-separated list: `group_by=month,category`. |
-| `metrics[]` | query | "sum" \| "count" \| "avg" \| "min" \| "max" | No | What to work out over the amounts of each bucket. Defaults to `sum` and `count`. |
+| `group_by[]` | query | array of "day" \| "week" \| "month" \| "year" \| "category" \| "label" \| "account" \| "type" | No | Up to two dimensions to group by, at most one of them a period (`day`, `week`, `month` or `year`). A week is named by its Monday. Without it, the transactions are added up per currency only. Also takes a comma-separated list: `group_by=month,category`. |
+| `metrics[]` | query | array of "sum" \| "count" \| "avg" \| "min" \| "max" | No | What to work out over the amounts of each bucket. Defaults to `sum` and `count`. |
 | `from` | query | string (date) | Yes | The earliest transaction date, inclusive. |
 | `to` | query | string (date) | Yes | The latest transaction date, inclusive. Not before `from`. |
 | `category_ids[]` | query | array of string (uuid) | No | Only the transactions in any of these categories. |

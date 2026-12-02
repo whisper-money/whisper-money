@@ -53,7 +53,7 @@ class ForecastSuggestions
             ->where('user_id', $user->id)
             ->forSpace($spaceId)
             ->get(['kind', 'fingerprint'])
-            ->mapWithKeys(fn (ForecastDismissal $dismissal): array => [$dismissal->kind->value.'|'.$dismissal->fingerprint => true]);
+            ->map(fn (ForecastDismissal $dismissal): string => $dismissal->kind->value.'|'.$dismissal->fingerprint);
 
         $planned = ForecastItem::query()
             ->where('user_id', $user->id)
@@ -61,8 +61,8 @@ class ForecastSuggestions
             ->notArchived()
             ->whereNotNull('fingerprint')
             ->get(['account_id', 'fingerprint'])
-            ->mapWithKeys(fn (ForecastItem $item): array => [$item->account_id.'|'.$item->fingerprint => true]);
+            ->map(fn (ForecastItem $item): string => $item->account_id.'|'.$item->fingerprint);
 
-        return ['dismissed' => $dismissed->all(), 'planned' => $planned->all()];
+        return ['dismissed' => array_fill_keys($dismissed->all(), true), 'planned' => array_fill_keys($planned->all(), true)];
     }
 }

@@ -76,7 +76,7 @@ class CashflowAggregateQuery
         $grouped = $this->aggregates($transactions, $userCurrency, 'case '.implode(' ', $cases).' end', $bindings)
             ->groupBy(fn (CashflowAggregate $aggregate): string => (string) $aggregate->bucket);
 
-        return collect(array_keys($periods))->mapWithKeys(fn (string $name): array => [$name => $grouped->get($name, collect())]);
+        return collect(array_keys($periods))->mapWithKeys(fn (string $name): array => [$name => $grouped->get($name, new Collection)]);
     }
 
     /**
