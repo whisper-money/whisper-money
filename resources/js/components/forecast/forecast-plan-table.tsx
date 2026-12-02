@@ -30,6 +30,11 @@ import {
     type PlanRow,
     type PlanSection,
 } from '@/lib/forecast/plan-rows';
+import {
+    appTableFeatures,
+    type AppColumnDef,
+    type AppRow,
+} from '@/lib/table-features';
 import { cn } from '@/lib/utils';
 import {
     type ForecastData,
@@ -37,14 +42,7 @@ import {
     type ForecastTransferSuggestion,
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
-import {
-    getCoreRowModel,
-    getExpandedRowModel,
-    useReactTable,
-    type ColumnDef,
-    type ExpandedState,
-    type Row,
-} from '@tanstack/react-table';
+import { useTable, type ExpandedState } from '@tanstack/react-table';
 import { ChevronRightIcon } from 'lucide-react';
 import {
     createContext,
@@ -206,7 +204,7 @@ function RowHeader({
     row,
     currencyCode,
 }: {
-    row: Row<PlanRow>;
+    row: AppRow<PlanRow>;
     currencyCode: string;
 }) {
     const data = row.original;
@@ -530,25 +528,24 @@ export function ForecastPlanTable({
         [locale, forecast],
     );
 
-    const columns = useMemo<ColumnDef<PlanRow>[]>(
+    const columns = useMemo<AppColumnDef<PlanRow>[]>(
         () => [
             { id: 'concept' },
-            ...forecast.months.map((column): ColumnDef<PlanRow> => ({
+            ...forecast.months.map((column): AppColumnDef<PlanRow> => ({
                 id: column.month,
             })),
         ],
         [forecast.months],
     );
 
-    const table = useReactTable({
+    const table = useTable({
+        features: appTableFeatures,
         data: rows,
         columns,
         state: { expanded },
         onExpandedChange: setExpanded,
         getRowId: (row) => row.id,
         getSubRows: (row) => (row.type === 'group' ? row.subRows : undefined),
-        getCoreRowModel: getCoreRowModel(),
-        getExpandedRowModel: getExpandedRowModel(),
     });
 
     const allExpanded =

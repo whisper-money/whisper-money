@@ -8,24 +8,22 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import {
-    flexRender,
-    type Row,
-    type Table as TableType,
-} from '@tanstack/react-table';
+    type AppColumnMeta,
+    type AppRow,
+    type AppTable,
+} from '@/lib/table-features';
+import { flexRender, type RowData } from '@tanstack/react-table';
 import { type ReactNode } from 'react';
 
-/** Per-column styling, the same shape the virtualized DataTable reads. */
-interface ColumnMeta {
-    cellClassName?: string;
-}
-
 /** Exported so pages rendering their own rows can style cells the same way. */
-export function cellClassName(meta: unknown): string | undefined {
-    return (meta as ColumnMeta | undefined)?.cellClassName;
+export function cellClassName(
+    meta: AppColumnMeta | undefined,
+): string | undefined {
+    return meta?.cellClassName;
 }
 
 /** The row a table gets when it has no per-row context menu of its own. */
-function PlainRow<TData>({ row }: { row: Row<TData> }) {
+function PlainRow<TData extends RowData>({ row }: { row: AppRow<TData> }) {
     return (
         <TableRow>
             {row.getVisibleCells().map((cell) => (
@@ -49,14 +47,14 @@ function PlainRow<TData>({ row }: { row: Row<TData> }) {
  * to the row index otherwise, and because these lists reorder on rename, React
  * would hand a mounted row (and the edit dialog inside it) a different record.
  */
-export function SettingsTable<TData>({
+export function SettingsTable<TData extends RowData>({
     table,
     emptyMessage,
     renderRow = (row) => <PlainRow key={row.id} row={row} />,
 }: {
-    table: TableType<TData>;
+    table: AppTable<TData>;
     emptyMessage: string;
-    renderRow?: (row: Row<TData>) => ReactNode;
+    renderRow?: (row: AppRow<TData>) => ReactNode;
 }) {
     const rows = table.getRowModel().rows;
 

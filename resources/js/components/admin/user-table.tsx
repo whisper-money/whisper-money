@@ -1,11 +1,8 @@
 import { SettingsTable } from '@/components/shared/settings-table';
+import { type AppColumnDef, appTableFeatures } from '@/lib/table-features';
 import { formatDateMedium } from '@/utils/date';
 import { __ } from '@/utils/i18n';
-import {
-    ColumnDef,
-    getCoreRowModel,
-    useReactTable,
-} from '@tanstack/react-table';
+import { useTable } from '@tanstack/react-table';
 import { formatDistanceToNowStrict } from 'date-fns';
 
 export type AdminUser = {
@@ -21,7 +18,7 @@ export type AdminUser = {
 /** Hidden on a phone, where only who they are and when they were last here fit. */
 const WIDE_ONLY = 'hidden sm:table-cell';
 
-const userColumns: ColumnDef<AdminUser>[] = [
+const userColumns: AppColumnDef<AdminUser>[] = [
     {
         accessorKey: 'name',
         header: () => __('User'),
@@ -76,11 +73,11 @@ const userColumns: ColumnDef<AdminUser>[] = [
 
 /** Users as the admin pages list them: who, where from, when they joined and were last here. */
 export function AdminUserTable({ users }: { users: AdminUser[] }) {
-    const table = useReactTable({
+    const table = useTable({
+        features: appTableFeatures,
         data: users,
         columns: userColumns,
         getRowId: (user) => user.id,
-        getCoreRowModel: getCoreRowModel(),
     });
 
     return <SettingsTable table={table} emptyMessage={__('No users found.')} />;

@@ -15,6 +15,7 @@ import {
 } from '@/hooks/use-day-summaries';
 import { compareNewestFirst } from '@/hooks/use-in-memory-transaction-source';
 import { useTransactionLayout } from '@/hooks/use-transaction-layout';
+import { appTableFeatures } from '@/lib/table-features';
 import { type DaySummaryOf } from '@/lib/transaction-day-groups';
 import { cn } from '@/lib/utils';
 import { type Account, type Bank } from '@/types/account';
@@ -26,11 +27,7 @@ import {
     type TransactionSource,
 } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
-import {
-    getCoreRowModel,
-    type RowSelectionState,
-    useReactTable,
-} from '@tanstack/react-table';
+import { type RowSelectionState, useTable } from '@tanstack/react-table';
 import { Fragment, useMemo, useState } from 'react';
 import { safeLogoUrl } from './bank-logo';
 import { useWidgetSdk, type WidgetAccount } from './context';
@@ -340,10 +337,10 @@ function ReadOnlyTransactionTable({
             }),
         [categories, labels, hiddenLabelId, badgeOf],
     );
-    const table = useReactTable({
+    const table = useTable({
+        features: appTableFeatures,
         data: transactions,
         columns,
-        getCoreRowModel: getCoreRowModel(),
         getRowId: (transaction) => transaction.id,
         state: {
             rowSelection: NO_SELECTION,

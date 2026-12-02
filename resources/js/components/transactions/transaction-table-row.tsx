@@ -1,29 +1,19 @@
 import { TransactionRowContextMenuContent } from '@/components/transactions/transaction-row-context-menu';
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { TableCell, TableRow } from '@/components/ui/table';
+import { type AppRow } from '@/lib/table-features';
 import { type TransactionRowActionHandlers } from '@/lib/transaction-row-actions';
 import { cn } from '@/lib/utils';
 import { type ServerTransaction } from '@/types/transaction';
-import { flexRender, type Cell, type Row } from '@tanstack/react-table';
+import { flexRender } from '@tanstack/react-table';
 import { type VirtualItem, type Virtualizer } from '@tanstack/react-virtual';
-import {
-    useState,
-    type ComponentProps,
-    type CSSProperties,
-    type MouseEvent,
-} from 'react';
-
-interface ColumnMeta {
-    isVirtual?: boolean;
-    cellClassName?: string;
-    cellStyle?: CSSProperties;
-}
+import { useState, type ComponentProps, type MouseEvent } from 'react';
 
 const INTERACTIVE_TARGETS =
     'button, [role="checkbox"], [role="combobox"], [role="menuitem"], [role="option"], [cmdk-item], a, input, select, textarea, [data-radix-popper-content-wrapper]';
 
 interface TransactionTableRowProps extends TransactionRowActionHandlers {
-    row: Row<ServerTransaction>;
+    row: AppRow<ServerTransaction>;
     virtualRow: VirtualItem;
     rowVirtualizer: Virtualizer<HTMLDivElement, Element>;
     /** Marks a row that arrived since the last visit. */
@@ -111,13 +101,9 @@ export function TransactionTableRowCells({
         >
             {row
                 .getVisibleCells()
-                .filter(
-                    (cell: Cell<ServerTransaction, unknown>) =>
-                        !(cell.column.columnDef.meta as ColumnMeta)?.isVirtual,
-                )
+                .filter((cell) => !cell.column.columnDef.meta?.isVirtual)
                 .map((cell, cellIndex) => {
-                    const meta = cell.column.columnDef.meta as
-                        ColumnMeta | undefined;
+                    const meta = cell.column.columnDef.meta;
                     return (
                         <TableCell
                             key={cell.id}

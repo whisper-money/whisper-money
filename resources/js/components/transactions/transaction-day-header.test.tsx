@@ -1,5 +1,6 @@
 import { DataTable } from '@/components/ui/data-table';
 import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
+import { type AppColumnDef, appTableFeatures } from '@/lib/table-features';
 import {
     type AmountInUserCurrency,
     type DaySummaryOf,
@@ -7,11 +8,9 @@ import {
 } from '@/lib/transaction-day-groups';
 import { type ServerTransaction } from '@/types/transaction';
 import {
-    type ColumnDef,
-    getCoreRowModel,
+    type ColumnVisibilityState,
     type RowSelectionState,
-    useReactTable,
-    type VisibilityState,
+    useTable,
 } from '@tanstack/react-table';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
@@ -57,7 +56,7 @@ const TRANSACTIONS = [
     },
 ] as ServerTransaction[];
 
-const COLUMNS: ColumnDef<ServerTransaction>[] = [
+const COLUMNS: AppColumnDef<ServerTransaction>[] = [
     { id: 'select', cell: () => null },
     {
         id: 'transaction_date',
@@ -84,17 +83,17 @@ function TransactionsTable({
         ),
     onSelectionChange = () => {},
 }: {
-    columnVisibility?: VisibilityState;
+    columnVisibility?: ColumnVisibilityState;
     amountInUserCurrency?: AmountInUserCurrency;
     daySummaryOf?: DaySummaryOf;
     onSelectionChange?: (selection: RowSelectionState) => void;
 }) {
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-    const table = useReactTable({
+    const table = useTable({
+        features: appTableFeatures,
         data: TRANSACTIONS,
         columns: COLUMNS,
         getRowId: (row) => row.id,
-        getCoreRowModel: getCoreRowModel(),
         onRowSelectionChange: (updater) =>
             setRowSelection((previous) => {
                 const next =

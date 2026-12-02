@@ -1,13 +1,12 @@
 import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
+import {
+    type AppCellContext,
+    type AppColumnDef,
+    appTableFeatures,
+} from '@/lib/table-features';
 import type { CreditCardPayment } from '@/types/account';
 import type { ServerTransaction } from '@/types/transaction';
-import {
-    type CellContext,
-    type ColumnDef,
-    flexRender,
-    getCoreRowModel,
-    useReactTable,
-} from '@tanstack/react-table';
+import { flexRender, useTable } from '@tanstack/react-table';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createTransactionColumns } from './transaction-columns';
@@ -16,7 +15,7 @@ vi.mock('@/hooks/use-locale', () => ({
     useLocale: () => 'en-US',
 }));
 
-function categoryClassName(columns: ColumnDef<ServerTransaction>[]): string {
+function categoryClassName(columns: AppColumnDef<ServerTransaction>[]): string {
     const category = columns.find(
         (column) =>
             'accessorKey' in column && column.accessorKey === 'category_id',
@@ -51,10 +50,10 @@ function buildColumns(statementPayments?: Map<string, CreditCardPayment>) {
 
 describe('createTransactionColumns headings', () => {
     function Headings() {
-        const table = useReactTable({
+        const table = useTable({
+            features: appTableFeatures,
             data: [],
             columns: buildColumns(),
-            getCoreRowModel: getCoreRowModel(),
             state: {
                 columnVisibility: { creditor_name: true, debtor_name: true },
             },
@@ -117,14 +116,14 @@ describe('createTransactionColumns amount', () => {
             <PrivacyModeProvider>
                 {(
                     amount?.cell as (
-                        context: CellContext<ServerTransaction, unknown>,
+                        context: AppCellContext<ServerTransaction, unknown>,
                     ) => React.ReactNode
                 )?.({
                     row: {
                         getValue: () => transaction.amount,
                         original: transaction,
                     },
-                } as unknown as CellContext<ServerTransaction, unknown>)}
+                } as unknown as AppCellContext<ServerTransaction, unknown>)}
             </PrivacyModeProvider>,
         );
 
@@ -156,12 +155,12 @@ describe('createTransactionColumns statement payments', () => {
             <PrivacyModeProvider>
                 {(
                     description?.cell as (
-                        context: CellContext<ServerTransaction, unknown>,
+                        context: AppCellContext<ServerTransaction, unknown>,
                     ) => React.ReactNode
                 )?.({
                     row: { original: transaction },
-                    table: { getState: () => ({ columnVisibility: {} }) },
-                } as unknown as CellContext<ServerTransaction, unknown>)}
+                    table: { store: { state: { columnVisibility: {} } } },
+                } as unknown as AppCellContext<ServerTransaction, unknown>)}
             </PrivacyModeProvider>,
         );
     }
@@ -267,7 +266,7 @@ describe('createTransactionColumns description mark', () => {
             <PrivacyModeProvider>
                 {(
                     description?.cell as (
-                        context: CellContext<ServerTransaction, unknown>,
+                        context: AppCellContext<ServerTransaction, unknown>,
                     ) => React.ReactNode
                 )?.({
                     row: {
@@ -278,8 +277,8 @@ describe('createTransactionColumns description mark', () => {
                             notes: null,
                         },
                     },
-                    table: { getState: () => ({ columnVisibility: {} }) },
-                } as unknown as CellContext<ServerTransaction, unknown>)}
+                    table: { store: { state: { columnVisibility: {} } } },
+                } as unknown as AppCellContext<ServerTransaction, unknown>)}
             </PrivacyModeProvider>,
         );
     }

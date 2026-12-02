@@ -1,17 +1,17 @@
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
+import {
+    type AppCell,
+    type AppColumnDef,
+    type AppRow,
+    appTableFeatures,
+} from '@/lib/table-features';
 import { usePage } from '@inertiajs/react';
 import {
-    Cell,
-    ColumnDef,
     ColumnFiltersState,
+    ColumnVisibilityState,
     flexRender,
-    getCoreRowModel,
-    getFilteredRowModel,
-    getSortedRowModel,
-    Row,
     SortingState,
-    useReactTable,
-    VisibilityState,
+    useTable,
 } from '@tanstack/react-table';
 import { MoreHorizontal } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -131,7 +131,7 @@ function AutomationRuleRow({
     categories,
     labels,
 }: {
-    row: Row<AutomationRule>;
+    row: AppRow<AutomationRule>;
     categories: Category[];
     labels: Label[];
 }) {
@@ -153,7 +153,7 @@ function AutomationRuleRow({
                     >
                         {row
                             .getVisibleCells()
-                            .map((cell: Cell<AutomationRule, unknown>) => (
+                            .map((cell: AppCell<AutomationRule>) => (
                                 <TableCell key={cell.id}>
                                     {flexRender(
                                         cell.column.columnDef.cell,
@@ -224,11 +224,10 @@ export function AutomationRulesDialog({
     );
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
-        {},
-    );
+    const [columnVisibility, setColumnVisibility] =
+        useState<ColumnVisibilityState>({});
 
-    const columns: ColumnDef<AutomationRule>[] = [
+    const columns: AppColumnDef<AutomationRule>[] = [
         {
             accessorKey: 'title',
             header: __('Title'),
@@ -258,15 +257,13 @@ export function AutomationRulesDialog({
         },
     ];
 
-    const table = useReactTable({
+    const table = useTable({
+        features: appTableFeatures,
         data: rules,
         columns,
         onSortingChange: setSorting,
         onColumnFiltersChange: setColumnFilters,
         getRowId: (row) => row.id,
-        getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
         onColumnVisibilityChange: setColumnVisibility,
         state: {
             sorting,

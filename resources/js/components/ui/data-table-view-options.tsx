@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Table as TableType } from '@tanstack/react-table';
+import { type RowData } from '@tanstack/react-table';
 import { SlidersHorizontal } from 'lucide-react';
 
 import { __ } from '@/utils/i18n';
@@ -10,16 +10,17 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { type AppTable } from '@/lib/table-features';
 import { cn } from '@/lib/utils';
 
-interface DataTableViewOptionsProps<TData> {
-    table: TableType<TData>;
+interface DataTableViewOptionsProps<TData extends RowData> {
+    table: AppTable<TData>;
     hideColumnTextOnMobile?: boolean
     /** A ghost icon button, for the end of a toolbar. */
     iconOnly?: boolean
 }
 
-export function DataTableViewOptions<TData>({
+export function DataTableViewOptions<TData extends RowData>({
     table,
     hideColumnTextOnMobile = true,
     iconOnly = false,
@@ -58,7 +59,7 @@ export function DataTableViewOptions<TData>({
                     const label: string =
                         typeof column.columnDef.header === 'string'
                             ? column.columnDef.header
-                            : ((column.columnDef.meta as Record<string, unknown>)?.label as string) ?? column.id.replace(/_/g, ' ');
+                            : column.columnDef.meta?.label ?? column.id.replace(/_/g, ' ');
 
                     return (
                         <DropdownMenuCheckboxItem
