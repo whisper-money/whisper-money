@@ -7,6 +7,20 @@ import {
 } from "@/components/shortcuts/shortcut-layer"
 import { cn } from "@/lib/utils"
 
+/**
+ * vaul's Root, with its iOS `usePreventScroll` turned off by default.
+ *
+ * On iOS that hook (a react-aria port) scrolls the page to the top when the
+ * drawer opens, then turns itself off as soon as a drag starts (`onPress` sets
+ * `isDragging`) and restores the page's scroll mid-touch. vaul measures the
+ * drag with `event.pageY`, which includes the page scroll, so with the page
+ * scrolled down a tap whose finger moves a few px reads as a long swipe down:
+ * the drawer closes and the click never reaches the row (a picker's option is
+ * never applied). Radix's RemoveScroll already locks the page behind.
+ *
+ * The prop name is inverted: vaul defaults `disablePreventScroll` to `true`,
+ * and `false` is what turns the hook off. A caller can still override it.
+ */
 function Drawer({
     ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
@@ -14,6 +28,7 @@ function Drawer({
         <ShortcutLayerRoot
             root={DrawerPrimitive.Root}
             data-slot="drawer"
+            disablePreventScroll={false}
             {...props}
         />
     )
