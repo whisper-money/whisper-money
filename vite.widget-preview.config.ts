@@ -75,11 +75,11 @@ export default defineConfig({
         // Anything the CSS or the code references is inlined: the HTML is all
         // the iframe gets.
         assetsInlineLimit: Number.MAX_SAFE_INTEGER,
-        rollupOptions: {
+        rolldownOptions: {
             input: 'resources/js/widgets/preview/main.tsx',
             output: {
                 format: 'es',
-                inlineDynamicImports: true,
+                codeSplitting: false,
                 entryFileNames: 'widget-preview.js',
                 assetFileNames: 'widget-preview[extname]',
             },
