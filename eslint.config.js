@@ -39,6 +39,36 @@ export default [
             'no-restricted-imports': [
                 'error',
                 {
+                    paths: [
+                        {
+                            // lucide 1.0 dropped its brand icons; categories and
+                            // widgets still name them (resources/js/lib/lucide-icons.ts).
+                            name: 'lucide-react',
+                            importNames: [
+                                'Chrome',
+                                'Chromium',
+                                'Codepen',
+                                'Codesandbox',
+                                'Dribbble',
+                                'Facebook',
+                                'Figma',
+                                'Framer',
+                                'Github',
+                                'Gitlab',
+                                'Instagram',
+                                'Linkedin',
+                                'Pocket',
+                                'RailSymbol',
+                                'Slack',
+                                'Trello',
+                                'Twitch',
+                                'Twitter',
+                                'Youtube',
+                            ],
+                            message:
+                                'Look an icon up by name, or import a brand icon, from @/lib/lucide-icons: it keeps the icons lucide 1.0 removed.',
+                        },
+                    ],
                     patterns: [
                         {
                             group: ['@headlessui/*'],

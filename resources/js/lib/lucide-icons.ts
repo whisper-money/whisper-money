@@ -12,6 +12,7 @@ import { createLucideIcon } from 'lucide-react';
  *
  * Look an icon up by name through this module, never through `lucide-react`.
  */
+// eslint-disable-next-line no-restricted-imports -- this module is the one place that wraps lucide-react whole.
 export * from 'lucide-react';
 
 export const Chromium = createLucideIcon('chromium', [
