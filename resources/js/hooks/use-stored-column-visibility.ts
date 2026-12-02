@@ -1,4 +1,3 @@
-import {} from '@/lib/table-features';
 import { type ColumnVisibilityState } from '@tanstack/react-table';
 import { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
 
