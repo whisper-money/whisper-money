@@ -289,7 +289,7 @@ class ForecastAllAccountsPresenter
 
     /**
      * The groups with only the lines and estimates of the accounts the view
-     * counts: the "My accounts" view leaves the projection-only ones out.
+     * counts: the "Available money" view leaves the projection-only ones out.
      *
      * @param  list<array<string, mixed>>  $groups
      * @return list<array<string, mixed>>
@@ -309,7 +309,7 @@ class ForecastAllAccountsPresenter
 
     /**
      * The transfers that move money in or out of an account the view counts:
-     * one between two projection-only accounts is left out of "My accounts".
+     * one between two projection-only accounts is left out of "Available money".
      *
      * @param  list<array<string, mixed>>  $transfers
      * @return list<array<string, mixed>>

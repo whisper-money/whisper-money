@@ -60,14 +60,22 @@ interface ForecastAllPlanTableProps {
 
 type Section = Extract<AllPlanRow, { type: 'section' }>['section'];
 
-function sectionLabel(section: Section): { name: string; hint: string } {
+function sectionLabel(
+    section: Section,
+    scope: ForecastAllData['scope'],
+): { name: string; hint: string } {
     switch (section) {
         case 'income':
             return { name: __('Income'), hint: '' };
         case 'expenses':
             return {
                 name: __('Expenses'),
-                hint: __('your main categories, adding up every account'),
+                hint:
+                    scope === 'mine'
+                        ? __(
+                              'your main categories, adding up your available money',
+                          )
+                        : __('your main categories, adding up every account'),
             };
         case 'transfers':
             return {
@@ -556,11 +564,12 @@ function look(
 }
 
 /**
- * "Your plan · all accounts": the user's parent categories adding up every
- * account (each line and estimate says which account it is on), the
- * estimated growth, the transfers between the accounts, which leave the
- * total as it is, and how each account and the total close every month.
- * Tapping a figure edits it on its own account.
+ * "Your plan · all accounts", or "· available money" on the `mine` view,
+ * which leaves the projection-only accounts out: the user's parent
+ * categories adding up every account it counts (each line and estimate says
+ * which account it is on), the estimated growth, the transfers between the
+ * accounts, which leave the total as it is, and how each account and the
+ * total close every month. Tapping a figure edits it on its own account.
  */
 export function ForecastAllPlanTable({
     forecast,
@@ -601,10 +610,20 @@ export function ForecastAllPlanTable({
 
     return (
         <PlanTableCard
-            title={__('Your plan · all accounts')}
-            description={__(
-                'Your categories adding up every account, from your last 3 months; tap a figure to change it on its account. Below, how each account closes.',
-            )}
+            title={
+                forecast.scope === 'mine'
+                    ? __('Your plan · available money')
+                    : __('Your plan · all accounts')
+            }
+            description={
+                forecast.scope === 'mine'
+                    ? __(
+                          'Your categories adding up your available money, from your last 3 months; tap a figure to change it on its account. Below, how each account closes.',
+                      )
+                    : __(
+                          'Your categories adding up every account, from your last 3 months; tap a figure to change it on its account. Below, how each account closes.',
+                      )
+            }
             allExpanded={allExpanded}
             headerAction={headerAction}
             onToggleAll={
@@ -647,7 +666,7 @@ export function ForecastAllPlanTable({
                     return (
                         <SectionHeading
                             key={row.id}
-                            {...sectionLabel(row.section)}
+                            {...sectionLabel(row.section, forecast.scope)}
                             colSpan={colSpan}
                         />
                     );

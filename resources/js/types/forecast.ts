@@ -380,7 +380,8 @@ export interface ForecastAllPlan {
 
 /**
  * Several accounts together: `all` of them, or `mine`, the day-to-day money
- * (every account but the projection-only ones), which the page opens on.
+ * (every account but the projection-only ones), which the page opens on and
+ * the filter calls "Available money".
  */
 export interface ForecastAllData extends ForecastBase {
     scope: 'all' | 'mine';
