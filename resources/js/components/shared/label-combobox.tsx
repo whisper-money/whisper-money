@@ -5,7 +5,6 @@ import {
 } from '@/components/shared/label-combobox-state';
 import { LabelIcon } from '@/components/shared/label-icon';
 import {
-    DRAWER_COMMAND_CLASS,
     PopoverOrDrawer,
     type PickerDrawer,
 } from '@/components/ui/adaptive-popover';
@@ -179,7 +178,7 @@ export function LabelCombobox({
             onOpenChange={setOpen}
             align="start"
             className="w-[300px]"
-            drawerClassName={DRAWER_COMMAND_CLASS}
+            drawerLayout="picker"
             initialFocus={searchRef}
             trigger={
                 trigger ?? (
@@ -265,6 +264,7 @@ export function LabelCombobox({
                     placeholder={__('Search or create labels...')}
                     value={inputValue}
                     onValueChange={setInputValue}
+                    onClear={drawer ? () => setInputValue('') : undefined}
                 />
 
                 <CommandList>

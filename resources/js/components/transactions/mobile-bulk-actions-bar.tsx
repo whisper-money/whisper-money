@@ -46,6 +46,23 @@ export const BAR_DESTRUCTIVE_CLASS =
 const MENU_ITEM_CLASS =
     'h-12 gap-3 rounded-[10px] px-3 text-[15px] focus:bg-primary-foreground/10 focus:text-primary-foreground [&_svg:not([class*=text-])]:text-primary-foreground/70';
 
+/** "1 transaction selected" / ":count transactions selected": the drawers' subtitle. */
+function selectedTransactionsLabel(count: number): string {
+    return count === 1
+        ? __('1 transaction selected')
+        : __(':count transactions selected', { count });
+}
+
+/**
+ * "1 transaction" / ":count transactions": short enough for the bar beside its
+ * buttons, where being in selection mode already says they are selected.
+ */
+function selectedCountLabel(count: number): string {
+    return count === 1
+        ? __('1 transaction')
+        : __(':count transactions', { count });
+}
+
 /**
  * The phone's bulk-actions bar: one compact row pinned to the bottom while
  * rows are ticked, with Category and Labels opening their pickers as
@@ -72,7 +89,10 @@ export function MobileBulkActionsBar({
 
     const countLabel = isSelectingAll
         ? __('All matching filters')
-        : `${selectedCount} ${__('selected')}`;
+        : selectedCountLabel(selectedCount);
+    const drawerDescription = isSelectingAll
+        ? countLabel
+        : selectedTransactionsLabel(selectedCount);
 
     function selectAllMatching() {
         if (!selectionMode.allVisibleSelected) {
@@ -101,7 +121,7 @@ export function MobileBulkActionsBar({
                 onCategoryChange={onCategoryChange}
                 drawer={{
                     title: __('Change category'),
-                    description: countLabel,
+                    description: drawerDescription,
                 }}
                 trigger={
                     <Button
@@ -122,7 +142,7 @@ export function MobileBulkActionsBar({
                 onLabelCreated={onLabelCreated}
                 drawer={{
                     title: __('Add labels'),
-                    description: countLabel,
+                    description: drawerDescription,
                 }}
                 trigger={
                     <Button

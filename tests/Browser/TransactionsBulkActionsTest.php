@@ -237,11 +237,11 @@ it('selects a row from its category circle and then by tapping rows on a phone',
         ->assertMissing('[data-test="mobile-bulk-actions-bar"]')
         ->assertMissing('[aria-label="Select row"]')
         ->click('[aria-label="Select Weekly groceries market"]')
-        ->assertSeeIn('[data-testid="bulk-selected-count"]', '1 selected')
+        ->assertSeeIn('[data-testid="bulk-selected-count"]', '1 transaction')
         // The bar takes the bottom nav's place rather than sitting over it.
         ->assertMissing('[data-test="mobile-nav"]')
         ->click('[data-testid="transaction-list-row"]:has-text("Coffee subscription")')
-        ->assertSeeIn('[data-testid="bulk-selected-count"]', '2 selected')
+        ->assertSeeIn('[data-testid="bulk-selected-count"]', '2 transactions')
         // A tap toggles the row; it does not open the edit dialog.
         ->assertDontSee('Edit Transaction')
         ->click('[data-testid="bulk-category-trigger"]')
@@ -279,11 +279,11 @@ it('ticks a row on a long press and clears the selection from the menu on a phon
         })()
     JS);
 
-    $page->assertSeeIn('[data-testid="bulk-selected-count"]', '1 selected')
+    $page->assertSeeIn('[data-testid="bulk-selected-count"]', '1 transaction')
         ->click('[data-testid="bulk-more-actions"]')
         ->assertSee('Delete 1')
         ->click('[role="menuitem"]:has-text("Select all visible")')
-        ->assertSeeIn('[data-testid="bulk-selected-count"]', '8 selected')
+        ->assertSeeIn('[data-testid="bulk-selected-count"]', '8 transactions')
         // Radix keeps the menu mounted through its exit animation. Pressing ⋯
         // before it is gone reopens the menu, and the leaving menu's
         // outside-press handler then closes it again.

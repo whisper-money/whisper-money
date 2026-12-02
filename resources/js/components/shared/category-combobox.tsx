@@ -1,5 +1,4 @@
 import {
-    DRAWER_COMMAND_CLASS,
     type PickerDrawer,
     PopoverOrDrawer,
 } from '@/components/ui/adaptive-popover';
@@ -10,17 +9,29 @@ import {
     CommandInput,
     CommandItem,
     CommandList,
+    CommandSeparator,
 } from '@/components/ui/command';
-import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
+import {
+    EmptyState,
+    EmptyStateDescription,
+    EmptyStateTitle,
+} from '@/components/ui/empty-state';
 import {
     buildCategoryTree,
+    type CategoryNode,
     flattenCategoryTree,
     getCategoryPath,
     searchCategoryTree,
+    type TreeGuide,
+    treeGuides,
 } from '@/lib/category-tree';
 import * as Icons from '@/lib/lucide-icons';
 import { cn } from '@/lib/utils';
-import { type Category, getCategoryColorClasses } from '@/types/category';
+import {
+    type Category,
+    getCategoryColorClasses,
+    getCategoryTintClasses,
+} from '@/types/category';
 import { __ } from '@/utils/i18n';
 import {
     Check,
@@ -124,11 +135,19 @@ export function CategoryCombobox({
             'uncategorized'.includes(query));
     const hasResults = visibleNodes.length > 0 || showNone;
 
+    function pick(picked: string) {
+        onValueChange(picked);
+        setOpen(false);
+    }
+
+    // In the drawer clearing the search also starts the list over from its
+    // top, rather than where it was scrolled before the search.
+    const isDrawer = drawer !== undefined;
     useEffect(() => {
-        if (filterValue && listRef.current) {
+        if ((filterValue || isDrawer) && listRef.current) {
             listRef.current.scrollTop = 0;
         }
-    }, [filterValue]);
+    }, [filterValue, isDrawer]);
 
     useEffect(() => {
         if (open && listRef.current) {
@@ -149,7 +168,7 @@ export function CategoryCombobox({
             onOpenChange={setOpen}
             align="start"
             className="w-72"
-            drawerClassName={DRAWER_COMMAND_CLASS}
+            drawerLayout="picker"
             initialFocus={searchRef}
             trigger={
                 trigger ?? (
@@ -190,73 +209,329 @@ export function CategoryCombobox({
                     placeholder={__('Search categories...')}
                     value={filterValue}
                     onValueChange={setFilterValue}
+                    onClear={drawer ? () => setFilterValue('') : undefined}
                 />
 
                 <CommandList ref={listRef}>
-                    {!hasResults && (
-                        <EmptyState size="inline">
-                            <EmptyStateDescription>
-                                {__('No category found.')}
-                            </EmptyStateDescription>
-                        </EmptyState>
+                    {drawer ? (
+                        <CategoryDrawerOptions
+                            nodes={orderedNodes}
+                            search={filterValue.trim()}
+                            value={value}
+                            noneLabel={noneLabel}
+                            showNone={showNone}
+                            onPick={pick}
+                        />
+                    ) : (
+                        <>
+                            {!hasResults && (
+                                <EmptyState size="inline">
+                                    <EmptyStateDescription>
+                                        {__('No category found.')}
+                                    </EmptyStateDescription>
+                                </EmptyState>
+                            )}
+                            {showNone && (
+                                <CommandItem
+                                    value="uncategorized"
+                                    onSelect={() => pick('null')}
+                                >
+                                    <div className="flex items-center gap-2">
+                                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                            <HelpCircle className="h-3 w-3 text-zinc-500" />
+                                        </div>
+                                        <span>{noneLabel}</span>
+                                    </div>
+                                    <Check
+                                        className={cn(
+                                            'ml-auto h-4 w-4',
+                                            value === 'null'
+                                                ? 'opacity-100'
+                                                : 'opacity-0',
+                                        )}
+                                    />
+                                </CommandItem>
+                            )}
+                            {visibleNodes.map((category) => (
+                                <CommandItem
+                                    key={category.id}
+                                    value={getCategoryPath(
+                                        category.id,
+                                        categories,
+                                    )}
+                                    onSelect={() => pick(String(category.id))}
+                                >
+                                    <div
+                                        className="flex items-center gap-2"
+                                        style={{
+                                            paddingLeft: `${category.depth * 1.25}rem`,
+                                        }}
+                                    >
+                                        <CategoryIcon category={category} />
+                                        <span className="truncate">
+                                            {category.name}
+                                        </span>
+                                    </div>
+                                    <Check
+                                        className={cn(
+                                            'ml-auto h-4 w-4',
+                                            value === String(category.id)
+                                                ? 'opacity-100'
+                                                : 'opacity-0',
+                                        )}
+                                    />
+                                </CommandItem>
+                            ))}
+                        </>
                     )}
-                    {showNone && (
-                        <CommandItem
-                            value="uncategorized"
-                            onSelect={() => {
-                                onValueChange('null');
-                                setOpen(false);
-                            }}
-                        >
-                            <div className="flex items-center gap-2">
-                                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                    <HelpCircle className="h-3 w-3 text-zinc-500" />
-                                </div>
-                                <span>{noneLabel}</span>
-                            </div>
-                            <Check
-                                className={cn(
-                                    'ml-auto h-4 w-4',
-                                    value === 'null'
-                                        ? 'opacity-100'
-                                        : 'opacity-0',
-                                )}
-                            />
-                        </CommandItem>
-                    )}
-                    {visibleNodes.map((category) => (
-                        <CommandItem
-                            key={category.id}
-                            value={getCategoryPath(category.id, categories)}
-                            onSelect={() => {
-                                onValueChange(String(category.id));
-                                setOpen(false);
-                            }}
-                        >
-                            <div
-                                className="flex items-center gap-2"
-                                style={{
-                                    paddingLeft: `${category.depth * 1.25}rem`,
-                                }}
-                            >
-                                <CategoryIcon category={category} />
-                                <span className="truncate">
-                                    {category.name}
-                                </span>
-                            </div>
-                            <Check
-                                className={cn(
-                                    'ml-auto h-4 w-4',
-                                    value === String(category.id)
-                                        ? 'opacity-100'
-                                        : 'opacity-0',
-                                )}
-                            />
-                        </CommandItem>
-                    ))}
                 </CommandList>
             </Command>
         </PopoverOrDrawer>
+    );
+}
+
+/**
+ * The drawer rows' geometry in px, which the guide lines are drawn from: rows
+ * start 12px in and nest 38px per level; a top-level icon is 32px, a nested
+ * one 26px; a guide line is 2px.
+ */
+const DRAWER_ROW = {
+    inset: 12,
+    nestStep: 38,
+    chip: 32,
+    nestedChip: 26,
+    guide: 2,
+} as const;
+
+const drawerChipSize = (depth: number) =>
+    depth > 0 ? DRAWER_ROW.nestedChip : DRAWER_ROW.chip;
+
+/** Where a row's content starts at this depth. */
+const drawerRowIndent = (depth: number) =>
+    DRAWER_ROW.inset + depth * DRAWER_ROW.nestStep;
+
+/** The x of a guide column: under the middle of the icon of that level. */
+const guideLeft = (level: number) =>
+    drawerRowIndent(level) + (drawerChipSize(level) - DRAWER_ROW.guide) / 2;
+
+/** A drawer row's round icon, sized for its depth. */
+function DrawerChip({
+    depth,
+    className,
+    children,
+}: {
+    depth: number;
+    className: string;
+    children: ReactNode;
+}) {
+    const size = drawerChipSize(depth);
+
+    return (
+        <span
+            className={cn(
+                'flex shrink-0 items-center justify-center rounded-full',
+                className,
+            )}
+            style={{ width: size, height: size }}
+        >
+            {children}
+        </span>
+    );
+}
+
+/**
+ * The phone drawer's category rows: Uncategorized first and set apart, then
+ * the tree, each subcategory indented under its parent and joined to it by a
+ * guide line. While searching the list goes flat: every match and its
+ * subcategories as full rows, a subcategory naming its parent under it.
+ */
+function CategoryDrawerOptions({
+    nodes,
+    search,
+    value,
+    noneLabel,
+    showNone,
+    onPick,
+}: {
+    nodes: CategoryNode[];
+    search: string;
+    value: string | null;
+    noneLabel: string;
+    showNone: boolean;
+    onPick: (value: string) => void;
+}) {
+    const rows = useMemo(
+        () => searchCategoryTree(nodes, search, { withAncestors: false }),
+        [nodes, search],
+    );
+    const guides = useMemo(
+        () => (search ? [] : treeGuides(nodes)),
+        [nodes, search],
+    );
+
+    if (!showNone && rows.length === 0) {
+        return (
+            <EmptyState size="inline">
+                {search ? (
+                    <>
+                        <EmptyStateTitle>{__('No results')}</EmptyStateTitle>
+                        <EmptyStateDescription>
+                            {__('No category matches “:query”', {
+                                query: search,
+                            })}
+                        </EmptyStateDescription>
+                    </>
+                ) : (
+                    <EmptyStateDescription>
+                        {__('No category found.')}
+                    </EmptyStateDescription>
+                )}
+            </EmptyState>
+        );
+    }
+
+    return (
+        <>
+            {showNone && (
+                <CategoryDrawerRow
+                    value="uncategorized"
+                    checked={value === 'null'}
+                    onSelect={() => onPick('null')}
+                    chip={
+                        <DrawerChip
+                            depth={0}
+                            className="bg-muted text-muted-foreground"
+                        >
+                            <HelpCircle className="size-[17px]" />
+                        </DrawerChip>
+                    }
+                    nameClassName="font-normal text-muted-foreground"
+                >
+                    {noneLabel}
+                </CategoryDrawerRow>
+            )}
+            {showNone && !search && rows.length > 0 && (
+                <CommandSeparator className="mx-3 my-1" />
+            )}
+            {rows.map((node, index) => {
+                const depth = search ? 0 : node.depth;
+
+                return (
+                    <CategoryDrawerRow
+                        key={node.id}
+                        value={node.id}
+                        checked={value === String(node.id)}
+                        onSelect={() => onPick(String(node.id))}
+                        depth={depth}
+                        guides={guides[index]}
+                        chip={
+                            <DrawerChip
+                                depth={depth}
+                                className={getCategoryTintClasses(node.color)}
+                            >
+                                <DynamicIcon
+                                    name={node.icon}
+                                    className={
+                                        depth > 0 ? 'size-3.5' : 'size-[17px]'
+                                    }
+                                />
+                            </DrawerChip>
+                        }
+                        caption={
+                            search && node.parent_id != null
+                                ? getCategoryPath(node.parent_id, nodes)
+                                : undefined
+                        }
+                    >
+                        {node.name}
+                    </CategoryDrawerRow>
+                );
+            })}
+        </>
+    );
+}
+
+function CategoryDrawerRow({
+    value,
+    checked,
+    onSelect,
+    chip,
+    depth = 0,
+    guides = [],
+    caption,
+    nameClassName,
+    children,
+}: {
+    value: string;
+    checked: boolean;
+    onSelect: () => void;
+    chip: ReactNode;
+    depth?: number;
+    guides?: TreeGuide[];
+    caption?: string;
+    nameClassName?: string;
+    children: ReactNode;
+}) {
+    return (
+        <CommandItem
+            value={value}
+            onSelect={onSelect}
+            data-checked={checked}
+            className={cn(
+                'gap-3 rounded-xl py-1.5 pr-3 text-base',
+                depth > 0 ? 'min-h-11' : 'min-h-13!',
+                // cmdk highlights its first row on open: on a phone that
+                // reads as picked, so only the checked row gets a background.
+                'active:bg-muted/70 data-[selected=true]:bg-transparent',
+                checked && 'bg-muted data-[selected=true]:bg-muted',
+            )}
+            style={{ paddingLeft: drawerRowIndent(depth) }}
+        >
+            {guides.map(
+                (guide, level) =>
+                    guide && (
+                        <span
+                            key={level}
+                            aria-hidden="true"
+                            className={cn(
+                                'absolute top-0 bg-border',
+                                guide === 'end' ? 'bottom-1/2' : 'bottom-0',
+                            )}
+                            style={{
+                                left: guideLeft(level),
+                                width: DRAWER_ROW.guide,
+                            }}
+                        />
+                    ),
+            )}
+            {chip}
+            <span className="flex min-w-0 flex-1 flex-col gap-px">
+                <span
+                    className={cn(
+                        'truncate leading-[1.3] font-medium',
+                        depth > 0 && 'text-[15px]',
+                        nameClassName,
+                    )}
+                >
+                    {children}
+                </span>
+                {caption && (
+                    <span className="truncate text-[13px] text-muted-foreground">
+                        {caption}
+                    </span>
+                )}
+            </span>
+            {checked && (
+                <>
+                    <Check
+                        aria-hidden="true"
+                        className="size-[22px] text-foreground"
+                        strokeWidth={2.25}
+                    />
+                    <span className="sr-only">{__('Selected')}</span>
+                </>
+            )}
+        </CommandItem>
     );
 }
 

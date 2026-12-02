@@ -269,7 +269,7 @@ describe('BulkActionsBar on the phone', () => {
         });
 
         expect(screen.getByTestId('bulk-selected-count')).toHaveTextContent(
-            '3 selected',
+            '3 transactions',
         );
         expect(
             screen.getByRole('button', { name: 'Labels' }),
@@ -280,6 +280,17 @@ describe('BulkActionsBar on the phone', () => {
 
         expect(onReEvaluateRules).not.toHaveBeenCalled();
         expect(onClear).not.toHaveBeenCalled();
+    });
+
+    it('counts a single ticked row in the singular', () => {
+        renderBar({
+            selectedCount: 1,
+            selectionMode: mobileSelection({ selectedCount: 1 }),
+        });
+
+        expect(screen.getByTestId('bulk-selected-count')).toHaveTextContent(
+            '1 transaction',
+        );
     });
 
     it('renders nothing while no row is ticked', () => {
@@ -297,7 +308,10 @@ describe('BulkActionsBar on the phone', () => {
 
         fireEvent.click(screen.getByTestId('bulk-category-trigger'));
 
-        expect(await screen.findByText('Change category')).toBeInTheDocument();
+        const drawer = await screen.findByRole('dialog', {
+            name: 'Change category',
+        });
+        expect(drawer).toHaveAccessibleDescription('3 transactions selected');
 
         fireEvent.click(await screen.findByText('Groceries'));
 

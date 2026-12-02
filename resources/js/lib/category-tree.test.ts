@@ -10,6 +10,7 @@ import {
     searchCategoryTree,
     searchTree,
     toggleCategorySelection,
+    treeGuides,
 } from './category-tree';
 
 function category(id: string, parent_id: string | null): Category {
@@ -222,5 +223,45 @@ describe('groupCategoryTree', () => {
         expect(
             idsOf(groupCategoryTree(searchCategoryTree(rows, 'coffee'))),
         ).toEqual([['food', ['food', 'groceries', 'coffee']]]);
+    });
+});
+
+describe('searchCategoryTree without ancestors', () => {
+    it('keeps a match and its subcategories but not the parents of a match', () => {
+        const rows = flattenCategoryTree(buildCategoryTree(categories));
+
+        expect(
+            searchCategoryTree(rows, 'groceries', {
+                withAncestors: false,
+            }).map((row) => row.id),
+        ).toEqual(['groceries', 'coffee']);
+    });
+});
+
+describe('treeGuides', () => {
+    it('joins each subcategory to its parent, ending the line at the last child', () => {
+        const rows = flattenCategoryTree(buildCategoryTree(categories));
+
+        expect(
+            rows.map((row) => [row.id, treeGuides(rows)[rows.indexOf(row)]]),
+        ).toEqual([
+            ['drinks', []],
+            ['food', []],
+            ['groceries', ['through']],
+            ['coffee', ['through', 'end']],
+            ['restaurants', ['end']],
+        ]);
+    });
+
+    it('leaves no line under the last child of a branch that has children of its own', () => {
+        const rows = flattenCategoryTree(
+            buildCategoryTree([
+                category('a', null),
+                category('a1', 'a'),
+                category('a1x', 'a1'),
+            ]),
+        );
+
+        expect(treeGuides(rows)).toEqual([[], ['end'], [null, 'end']]);
     });
 });

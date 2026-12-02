@@ -4691,5 +4691,10 @@
     "Changes in :count tabs": "Cambios en :count pestañas",
     "Edit :name": "Editar :name",
     "The account, the property and its mortgage, in one place.": "La cuenta, la propiedad y su hipoteca, en un mismo sitio.",
-    "The account and its loan terms, in one place.": "La cuenta y las condiciones del préstamo, en un mismo sitio."
+    "The account and its loan terms, in one place.": "La cuenta y las condiciones del préstamo, en un mismo sitio.",
+    "1 transaction selected": "1 movimiento seleccionado",
+    ":count transactions selected": ":count movimientos seleccionados",
+    "No results": "Sin resultados",
+    "No category matches “:query”": "Ninguna categoría coincide con «:query»",
+    "Clear search": "Borrar búsqueda"
 }

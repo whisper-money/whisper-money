@@ -3544,5 +3544,10 @@
     "Changes in :count tabs": "Modifications dans :count onglets",
     "Edit :name": "Modifier :name",
     "The account, the property and its mortgage, in one place.": "Le compte, le bien et son prêt immobilier, au même endroit.",
-    "The account and its loan terms, in one place.": "Le compte et les conditions du prêt, au même endroit."
+    "The account and its loan terms, in one place.": "Le compte et les conditions du prêt, au même endroit.",
+    "1 transaction selected": "1 transaction sélectionnée",
+    ":count transactions selected": ":count transactions sélectionnées",
+    "No results": "Aucun résultat",
+    "No category matches “:query”": "Aucune catégorie ne correspond à « :query »",
+    "Clear search": "Effacer la recherche"
 }
