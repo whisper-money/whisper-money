@@ -12,7 +12,7 @@ export default defineConfig({
             'resources/js/**/*.test.{ts,tsx}',
             'videos/src/**/*.test.{ts,tsx}',
         ],
-        setupFiles: ['./vitest.setup.ts'],
+        setupFiles: ['./vitest.polyfills.ts', './vitest.setup.ts'],
     },
     resolve: {
         alias: {

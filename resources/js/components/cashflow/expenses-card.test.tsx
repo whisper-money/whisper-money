@@ -51,7 +51,9 @@ describe('ExpensesCard', () => {
         const fixed = container.querySelector<HTMLElement>(
             '[data-segment="fixed"]',
         );
-        expect(fixed?.style.width).toBe(`${(90000 / 132000) * 100}%`);
+        expect(parseFloat(fixed?.style.width ?? '')).toBeCloseTo(
+            (90000 / 132000) * 100,
+        );
     });
 
     it('leaves a block that went negative out of the bar', () => {
@@ -69,9 +71,12 @@ describe('ExpensesCard', () => {
 
         expect(container.querySelector('[data-segment="fixed"]')).toBeNull();
         expect(
-            container.querySelector<HTMLElement>('[data-segment="variable"]')
-                ?.style.width,
-        ).toBe(`${(8000 / 12000) * 100}%`);
+            parseFloat(
+                container.querySelector<HTMLElement>(
+                    '[data-segment="variable"]',
+                )?.style.width ?? '',
+            ),
+        ).toBeCloseTo((8000 / 12000) * 100);
     });
 
     it('reads the whole expense as general when no budget split came back', () => {

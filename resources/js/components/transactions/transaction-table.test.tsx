@@ -124,7 +124,9 @@ describe('TransactionTable', () => {
         observe = vi.fn();
         vi.stubGlobal(
             'IntersectionObserver',
-            vi.fn(() => ({ observe, disconnect: vi.fn() })),
+            vi.fn(function () {
+                return { observe, disconnect: vi.fn() };
+            }),
         );
     });
 

@@ -83,7 +83,9 @@ describe('PostSaveApplyRulePrompt', () => {
     beforeEach(() => {
         vi.stubGlobal(
             'IntersectionObserver',
-            vi.fn(() => ({ observe: vi.fn(), disconnect: vi.fn() })),
+            vi.fn(function () {
+                return { observe: vi.fn(), disconnect: vi.fn() };
+            }),
         );
         vi.stubGlobal(
             'fetch',

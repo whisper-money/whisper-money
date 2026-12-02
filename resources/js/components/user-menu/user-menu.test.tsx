@@ -323,7 +323,7 @@ describe('user menu (desktop)', () => {
 
         fireEvent.animationStart(help);
 
-        expect(help.style.transformOrigin).toBe('0 140px');
+        expect(help.style.transformOrigin).toBe('0px 140px');
     });
 
     it('offers a shared account only the settings it can open', () => {
