@@ -9,6 +9,13 @@ parameters:
 
     level: 5
 
+    # PHPStan otherwise derives the PHP version from composer.json's `php: ^8.3`
+    # and rejects PHP 8.4 syntax the app already relies on (e.g. properties in
+    # interfaces). The app runs on PHP 8.5 locally, in CI and in production.
+    phpVersion:
+        min: 80400
+        max: 80599
+
     reportUnmatchedIgnoredErrors: false
 
     unused_public:

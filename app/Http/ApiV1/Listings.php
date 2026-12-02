@@ -112,7 +112,7 @@ class Listings
             Budget::query()->whereBelongsTo($user)->notArchived()->with([
                 'categories:id,name',
                 'labels:id,name',
-                'currentPeriods' => fn (Relation $periods) => $periods->withSum('budgetTransactions', 'amount'),
+                'currentPeriods' => fn (Relation $periods) => $periods->getQuery()->withSum('budgetTransactions', 'amount'),
             ]),
             Listing::NewestFirst,
             BudgetResource::class,
