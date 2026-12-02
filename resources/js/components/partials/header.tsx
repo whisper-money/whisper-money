@@ -1,9 +1,10 @@
+import { Github } from '@/lib/lucide-icons';
 import { cn, resolveUrl } from '@/lib/utils';
 import { dashboard, home, login } from '@/routes';
 import { type SharedData } from '@/types';
 import { __ } from '@/utils/i18n';
 import { Link, usePage } from '@inertiajs/react';
-import { BirdIcon, Github, LogIn, StarIcon } from 'lucide-react';
+import { BirdIcon, LogIn, StarIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import DiscordIcon from '../icons/DiscordIcon';
 import { Button } from '../ui/button';

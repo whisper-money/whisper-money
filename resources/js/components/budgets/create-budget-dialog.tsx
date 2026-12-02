@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { useControllableOpen } from '@/hooks/use-controllable-open';
 import { buildCategoryTree, flattenCategoryTree } from '@/lib/category-tree';
+import * as Icons from '@/lib/lucide-icons';
 import { cn } from '@/lib/utils';
 import { SharedData } from '@/types';
 import {
@@ -43,7 +44,6 @@ import { Category, getCategoryColorClasses } from '@/types/category';
 import { assignableLabels, getLabelColorClasses, Label } from '@/types/label';
 import { __ } from '@/utils/i18n';
 import { router, usePage } from '@inertiajs/react';
-import * as Icons from 'lucide-react';
 import React, { useState } from 'react';
 
 interface Props {

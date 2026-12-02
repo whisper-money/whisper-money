@@ -20,6 +20,7 @@ import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { categoryChartColor } from '@/lib/chart-colors';
 import { fetchJson } from '@/lib/fetch-json';
+import * as Icons from '@/lib/lucide-icons';
 import { captureEvent } from '@/lib/posthog';
 import { cn } from '@/lib/utils';
 import { SharedData } from '@/types';
@@ -31,7 +32,6 @@ import {
 import { toLocalDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Link, usePage } from '@inertiajs/react';
-import * as Icons from 'lucide-react';
 import { HelpCircle, LucideIcon, Minus } from 'lucide-react';
 import { useCallback } from 'react';
 

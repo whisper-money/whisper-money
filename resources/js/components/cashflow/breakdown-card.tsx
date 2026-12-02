@@ -22,6 +22,7 @@ import {
 import { useExpandableCategories } from '@/hooks/use-expandable-categories';
 import { categoryChartColor } from '@/lib/chart-colors';
 import { fetchJson } from '@/lib/fetch-json';
+import * as Icons from '@/lib/lucide-icons';
 import { cn } from '@/lib/utils';
 import {
     getCategoryColorClasses,
@@ -30,7 +31,6 @@ import {
 } from '@/types/category';
 import { __ } from '@/utils/i18n';
 import { format } from 'date-fns';
-import * as Icons from 'lucide-react';
 import { LucideIcon } from 'lucide-react';
 import { useCallback } from 'react';
 

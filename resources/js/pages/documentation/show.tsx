@@ -14,6 +14,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { Github } from '@/lib/lucide-icons';
 import { cn } from '@/lib/utils';
 import { dashboard, login } from '@/routes';
 import { type SharedData } from '@/types';
@@ -31,7 +32,6 @@ import {
     ArrowRightIcon,
     BirdIcon,
     ChevronDownIcon,
-    Github,
     MenuIcon,
 } from 'lucide-react';
 import { useState } from 'react';

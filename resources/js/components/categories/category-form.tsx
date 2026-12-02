@@ -12,6 +12,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import * as Icons from '@/lib/lucide-icons';
 import {
     CATEGORY_COLORS,
     CATEGORY_ICONS,
@@ -25,7 +26,6 @@ import { type UUID } from '@/types/uuid';
 import { __ } from '@/utils/i18n';
 import { type RouteFormDefinition } from '@/wayfinder';
 import { Form } from '@inertiajs/react';
-import * as Icons from 'lucide-react';
 import { useState } from 'react';
 
 interface CategoryFormProps {

@@ -32,6 +32,7 @@ import { useExpandableCategories } from '@/hooks/use-expandable-categories';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { categoryChartColor } from '@/lib/chart-colors';
+import * as Icons from '@/lib/lucide-icons';
 import {
     filtersFingerprint,
     serializeFilters,
@@ -50,7 +51,6 @@ import { formatDate, formatMonthFromYearMonth } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import axios from 'axios';
 import { format, parseISO } from 'date-fns';
-import * as Icons from 'lucide-react';
 import {
     Check,
     HelpCircle,
