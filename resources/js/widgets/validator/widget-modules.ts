@@ -1,4 +1,4 @@
-import * as lucide from 'lucide-react';
+import * as lucide from '@/lib/lucide-icons';
 import { REACT_EXPORTS, SDK_MODULE } from './allowlist';
 import {
     type ComponentProps,

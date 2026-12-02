@@ -56,7 +56,11 @@ Sentry.init({
     environment: import.meta.env.MODE,
     integrations: [],
     tracesSampleRate: 0,
-    sendDefaultPii: true,
+    // v11 replaced `sendDefaultPii: true` with `dataCollection`, whose default
+    // (unset) collects the same data, IP inference included. It also started
+    // attaching a synthetic stack trace to captureMessage() and non-Error
+    // captures, which regroups those issues; false keeps v10's behaviour.
+    attachStacktrace: false,
     beforeSend(event) {
         if (
             isChunkLoadErrorEvent(event) ||

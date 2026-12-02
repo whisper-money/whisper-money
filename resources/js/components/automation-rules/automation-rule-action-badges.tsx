@@ -1,9 +1,9 @@
 import { LabelBadges } from '@/components/shared/label-combobox';
 import { Badge } from '@/components/ui/badge';
+import * as Icons from '@/lib/lucide-icons';
 import { type AutomationRule, getRuleActions } from '@/types/automation-rule';
 import { getCategoryColorClasses } from '@/types/category';
 import { __ } from '@/utils/i18n';
-import * as Icons from 'lucide-react';
 
 export function AutomationRuleActionBadges({ rule }: { rule: AutomationRule }) {
     const actions = getRuleActions(rule);

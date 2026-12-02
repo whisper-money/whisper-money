@@ -24,7 +24,7 @@ export async function createWidgetModuleRegistry(
         import('react'),
         import('react/jsx-runtime'),
         import('recharts'),
-        import('lucide-react'),
+        import('@/lib/lucide-icons'),
     ]);
 
     return {

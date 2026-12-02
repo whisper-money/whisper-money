@@ -1,5 +1,5 @@
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
-import * as Icons from 'lucide-react';
+import * as Icons from '@/lib/lucide-icons';
 import { useMemo, useState } from 'react';
 
 import { BankLogo } from '@/components/bank-logo';
