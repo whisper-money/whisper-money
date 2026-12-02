@@ -11,6 +11,9 @@ use App\Services\Ai\CategoryCatalog;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Laravel\Ai\Responses\Data\Meta;
+use Laravel\Ai\Responses\Data\TextUsage;
+use Laravel\Ai\Responses\StructuredTextResponse;
 
 beforeEach(function () {
     $this->evalStorage = sys_get_temp_dir().'/ai-eval-test-'.uniqid();
@@ -121,6 +124,34 @@ it('prices jev by the tokens it reports, rate-limited retries included', functio
 
     Http::assertSentCount(3);
     Sleep::assertSleptTimes(1);
+});
+
+it('prices gemini by the full token counts its response reports, cached and thinking tokens included', function () {
+    config()->set('ai_categorization.model', 'gemini-2.5-flash');
+
+    TransactionCategorizationAgent::fake([
+        fn (): StructuredTextResponse => new StructuredTextResponse(
+            ['results' => [
+                ['ref' => $this->mercadona->id, 'category_index' => ($this->indexOf)($this->groceries), 'confidence' => 0.95, 'merchant_unambiguous' => true],
+                ['ref' => $this->burger->id, 'category_index' => ($this->indexOf)($this->restaurants), 'confidence' => 0.95, 'merchant_unambiguous' => true],
+            ]],
+            '{}',
+            new TextUsage(
+                inputTokens: 1_000_000,
+                outputTokens: 1_000_000,
+                cacheReadInputTokens: 400_000,
+                reasoningTokens: 600_000,
+            ),
+            new Meta('gemini', 'gemini-2.5-flash'),
+        ),
+    ])->preventStrayPrompts();
+
+    // $0.30 per million input tokens plus $2.50 per million output tokens: the
+    // cached and thinking tokens are already inside those counts, never added twice.
+    $this->artisan('ai:categorization-eval', ['--backend' => ['gemini'], '--seed' => 1])
+        ->expectsConfirmation('Send them to the selected providers?', 'yes')
+        ->expectsOutputToContain('$2.8000')
+        ->assertSuccessful();
 });
 
 it('refuses to evaluate jev without an api key', function () {

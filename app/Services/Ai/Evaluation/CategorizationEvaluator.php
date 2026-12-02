@@ -225,7 +225,8 @@ class CategorizationEvaluator
 
     /**
      * Gemini's tokens come from the agent's response, Jev's from each HTTP
-     * response body. Gemini bills thinking tokens as output.
+     * response body. The agent's input count already includes cached tokens
+     * and its output count the thinking tokens Gemini bills as output.
      */
     private function listenForUsage(): void
     {
@@ -238,10 +239,7 @@ class CategorizationEvaluator
         $this->events->listen(AgentPrompted::class, function (AgentPrompted $event): void {
             $usage = $event->response->usage;
 
-            $this->measuring?->addUsage(
-                $usage->promptTokens + $usage->cacheReadInputTokens + $usage->cacheWriteInputTokens,
-                $usage->completionTokens + $usage->reasoningTokens,
-            );
+            $this->measuring?->addUsage($usage->inputTokens, $usage->outputTokens);
         });
 
         $this->events->listen(ResponseReceived::class, function (ResponseReceived $event): void {
