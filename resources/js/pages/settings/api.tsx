@@ -69,24 +69,34 @@ function CreateApiTokenDialog({ disabled }: { disabled: boolean }) {
         name: string;
         scope: TokenScope;
         expiry: TokenExpiry;
+        password: string;
     }>({
         name: '',
         scope: 'read',
         expiry: '90_days',
+        password: '',
     });
+
+    // Closing the dialog drops what was typed, the password above all.
+    function changeOpen(next: boolean) {
+        setOpen(next);
+
+        if (!next) {
+            form.reset();
+            form.clearErrors();
+        }
+    }
 
     function createToken(event: React.FormEvent) {
         event.preventDefault();
         form.post(store().url, {
-            onSuccess: () => {
-                form.reset();
-                setOpen(false);
-            },
+            onSuccess: () => changeOpen(false),
+            onError: () => form.reset('password'),
         });
     }
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={changeOpen}>
             <DialogTrigger asChild>
                 <Button size="sm" disabled={disabled}>
                     <Plus className="h-4 w-4" />

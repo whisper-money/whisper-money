@@ -44,9 +44,9 @@ it('refuses token changes from both shared accounts', function (string $account)
     $user = User::factory()->create(['email' => "{$account}@example.test"]);
     $token = $user->createToken('API', ['api:read'])->accessToken;
 
-    actingAs($user)->post(route('api-tokens.store'), ['name' => 'Shared', 'scope' => 'read'])
+    actingAs($user)->post(route('api-tokens.store'), ['password' => 'password', 'name' => 'Shared', 'scope' => 'read'])
         ->assertSessionHasErrors('demo');
-    actingAs($user)->post(route('api-tokens.rotate', $token->id))
+    actingAs($user)->post(route('api-tokens.rotate', $token->id), ['password' => 'password'])
         ->assertSessionHasErrors('demo');
     actingAs($user)->delete(route('api-tokens.destroy', $token->id))
         ->assertSessionHasErrors('demo');
@@ -58,7 +58,7 @@ it('creates a token for the scope picked and flashes the secret once', function 
     $user = User::factory()->create();
 
     actingAs($user)
-        ->post(route('api-tokens.store'), ['name' => 'Script', 'scope' => $scope])
+        ->post(route('api-tokens.store'), ['password' => 'password', 'name' => 'Script', 'scope' => $scope])
         ->assertRedirect(route('api-tokens.index'))
         ->assertSessionHas('api_token', fn (string $plain): bool => str_starts_with($plain, 'wm_api_'));
 
@@ -76,7 +76,7 @@ it('sets the expiry picked, 90 days when none is sent', function (?string $expir
     $user = User::factory()->create();
 
     actingAs($user)
-        ->post(route('api-tokens.store'), array_filter(['name' => 'Script', 'scope' => 'read', 'expiry' => $expiry]))
+        ->post(route('api-tokens.store'), array_filter(['password' => 'password', 'name' => 'Script', 'scope' => 'read', 'expiry' => $expiry]))
         ->assertSessionHasNoErrors();
 
     expect($user->tokens()->sole()->expires_at?->toDateTimeString())
@@ -104,9 +104,9 @@ it('requires a Standard plan to create or rotate a token, but not to revoke one'
     $user = User::factory()->create();
     $token = $user->createToken('Lapsed', ['api:read'])->accessToken;
 
-    actingAs($user)->post(route('api-tokens.store'), ['name' => 'Free', 'scope' => 'read'])
+    actingAs($user)->post(route('api-tokens.store'), ['password' => 'password', 'name' => 'Free', 'scope' => 'read'])
         ->assertForbidden();
-    actingAs($user)->post(route('api-tokens.rotate', $token->id))
+    actingAs($user)->post(route('api-tokens.rotate', $token->id), ['password' => 'password'])
         ->assertForbidden();
 
     expect($user->tokens()->sole()->is($token))->toBeTrue();
@@ -122,7 +122,7 @@ it('lets a Pro account create a token', function () {
     $user = User::factory()->subscribed()->create();
 
     actingAs($user)
-        ->post(route('api-tokens.store'), ['name' => 'Pro', 'scope' => 'read'])
+        ->post(route('api-tokens.store'), ['password' => 'password', 'name' => 'Pro', 'scope' => 'read'])
         ->assertSessionHas('api_token');
 });
 
@@ -134,7 +134,7 @@ it('rotates a token keeping its name, abilities and lifetime', function () {
     Carbon::setTestNow('2026-01-20 00:00:00');
 
     actingAs($user)
-        ->post(route('api-tokens.rotate', $token->id))
+        ->post(route('api-tokens.rotate', $token->id), ['password' => 'password'])
         ->assertSessionHas('api_token', fn (string $plain): bool => str_starts_with($plain, 'wm_api_'));
 
     $fresh = $user->tokens()->sole();
@@ -149,7 +149,7 @@ it('rotates a token that never expires into one that never expires', function ()
     $user = User::factory()->create();
     $token = $user->createToken('Forever', ['api:read'])->accessToken;
 
-    actingAs($user)->post(route('api-tokens.rotate', $token->id));
+    actingAs($user)->post(route('api-tokens.rotate', $token->id), ['password' => 'password']);
 
     expect($user->tokens()->sole()->expires_at)->toBeNull();
 });
@@ -159,7 +159,7 @@ it('cannot rotate or revoke another user\'s token', function (string $method, st
     $token = $other->createToken('X', ['api:read'])->accessToken;
 
     actingAs(User::factory()->create())
-        ->{$method}(route($route, $token->id))
+        ->{$method}(route($route, $token->id), ['password' => 'password'])
         ->assertForbidden();
 
     expect($other->tokens()->sole()->is($token))->toBeTrue();
@@ -196,7 +196,7 @@ it('cannot rotate or revoke an MCP or wildcard token from the API screen', funct
     $token = $user->createToken('Other', $abilities)->accessToken;
 
     actingAs($user)
-        ->{$method}(route($route, $token->id))
+        ->{$method}(route($route, $token->id), ['password' => 'password'])
         ->assertNotFound();
 
     expect($user->tokens()->sole()->is($token))->toBeTrue();
@@ -211,7 +211,7 @@ it('cannot rotate or revoke an MCP or wildcard token from the API screen', funct
 it('issues a token that authenticates at the API and is refused by the MCP server', function () {
     $user = User::factory()->create();
 
-    actingAs($user)->post(route('api-tokens.store'), ['name' => 'Script', 'scope' => 'read_write']);
+    actingAs($user)->post(route('api-tokens.store'), ['password' => 'password', 'name' => 'Script', 'scope' => 'read_write']);
     $plain = session('api_token');
 
     app('auth')->forgetGuards();
@@ -235,7 +235,7 @@ it('refuses to rotate an expired token, so it cannot be revived', function () {
     Carbon::setTestNow('2026-03-01 00:00:00');
 
     actingAs($user)
-        ->post(route('api-tokens.rotate', $token->id))
+        ->post(route('api-tokens.rotate', $token->id), ['password' => 'password'])
         ->assertSessionHasErrors('token')
         ->assertSessionMissing('api_token');
 
@@ -247,7 +247,7 @@ it('keeps only the old token when rotating it fails halfway', function () {
     $token = $user->createToken('Script', ['api:read'])->accessToken;
     PersonalAccessToken::deleting(fn () => throw new RuntimeException('Delete failed.'));
 
-    expect(fn () => actingAs($user)->withoutExceptionHandling()->post(route('api-tokens.rotate', $token->id)))
+    expect(fn () => actingAs($user)->withoutExceptionHandling()->post(route('api-tokens.rotate', $token->id), ['password' => 'password']))
         ->toThrow(RuntimeException::class, 'Delete failed.');
 
     expect($user->tokens()->sole()->is($token))->toBeTrue();

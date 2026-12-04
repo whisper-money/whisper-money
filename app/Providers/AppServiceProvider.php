@@ -23,6 +23,7 @@ use App\Services\Discord\DiscordWebhook;
 use App\Services\Widgets\Gateway\WidgetDataGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\StatefulGuard;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -171,6 +172,30 @@ class AppServiceProvider extends ServiceProvider
         // `throttle:300,1` around every API route.
         RateLimiter::for('import-column-suggestions', function (Request $request): Limit {
             return Limit::perMinute(20)->by((string) $request->user()?->getAuthIdentifier());
+        });
+
+        // Changes that require password confirmation (a new login e-mail, a
+        // new or rotated access token): six password attempts a minute per
+        // user, like changing the password. Only requests that carry a
+        // password count, so saving the profile without changing the e-mail
+        // is never throttled. The press account is shared by several people
+        // at once and its password is public, so it gets a wider bucket.
+        RateLimiter::for('password-confirmation', function (Request $request): Limit {
+            $user = $request->user();
+
+            if ($user === null || ! $request->filled('password')) {
+                return Limit::none();
+            }
+
+            // Answered as a validation error on the password field, so the
+            // form shows it in place instead of a bare 429 page.
+            return Limit::perMinute($user->isRestrictedSharedAccount() ? 60 : 6)
+                ->by((string) $user->getAuthIdentifier())
+                ->response(fn (Request $request, array $headers): RedirectResponse => back()->withErrors([
+                    'password' => __('Too many attempts. Try again in :seconds seconds.', [
+                        'seconds' => $headers['Retry-After'] ?? 60,
+                    ]),
+                ]));
         });
 
         // Each "import from your computer" link is an email in somebody's

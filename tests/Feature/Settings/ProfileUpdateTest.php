@@ -24,6 +24,7 @@ test('profile information can be updated', function () {
             'name' => 'Test User',
             'email' => 'test@example.com',
             'currency_code' => 'EUR',
+            'password' => 'password',
         ]);
 
     $response
@@ -47,6 +48,7 @@ test('profile accepts a newly supported primary currency', function (string $cur
             'name' => 'Test User',
             'email' => 'test@example.com',
             'currency_code' => $currency,
+            'password' => 'password',
             ...$extra,
         ]);
 
@@ -92,6 +94,85 @@ test('email verification status is unchanged when the email address is unchanged
         ->assertRedirect(route('account.edit'));
 
     expect($user->refresh()->email_verified_at)->not->toBeNull();
+});
+
+test('changing the email address requires the current password', function (array $payload) {
+    $user = User::factory()->create();
+    $originalEmail = $user->email;
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => 'Test User',
+            'email' => 'new@example.com',
+            'currency_code' => 'EUR',
+            ...$payload,
+        ])
+        ->assertSessionHasErrors('password');
+
+    expect($user->refresh()->email)->toBe($originalEmail);
+    expect($user->email_verified_at)->not->toBeNull();
+})->with([
+    'missing password' => [[]],
+    'empty password' => [['password' => '']],
+    'wrong password' => [['password' => 'wrong-password']],
+]);
+
+test('the email address changes with the current password, which is not saved as a new one', function () {
+    $user = User::factory()->create();
+    $originalHash = $user->password;
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => 'Test User',
+            'email' => 'new@example.com',
+            'currency_code' => 'EUR',
+            'password' => 'password',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('account.edit'));
+
+    $user->refresh();
+
+    expect($user->email)->toBe('new@example.com');
+    expect($user->email_verified_at)->toBeNull();
+    expect($user->password)->toBe($originalHash);
+});
+
+test('the rest of the profile saves without a password when the email address is unchanged', function () {
+    $user = User::factory()->create(['currency_code' => 'USD']);
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => 'Renamed',
+            'email' => $user->email,
+            'currency_code' => 'EUR',
+            'locale' => 'es',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('account.edit'));
+
+    $user->refresh();
+
+    expect($user->name)->toBe('Renamed');
+    expect($user->currency_code)->toBe('EUR');
+    expect($user->locale?->value ?? $user->locale)->toBe('es');
+});
+
+test('saving the profile without changing the email address is never throttled', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 8) as $save) {
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => "Save {$save}",
+                'email' => $user->email,
+                'currency_code' => 'EUR',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('account.edit'));
+    }
+
+    expect($user->refresh()->name)->toBe('Save 8');
 });
 
 test('user can delete their account', function () {
@@ -319,7 +400,7 @@ test('the reader can pick the region their amounts are written in', function () 
         ->actingAs($user)
         ->patch(route('profile.update'), [
             'name' => 'Test User',
-            'email' => 'test@example.com',
+            'email' => $user->email,
             'currency_code' => 'EUR',
             'format_locale' => 'es-MX',
         ]);
@@ -339,7 +420,7 @@ test('a region the app does not offer is rejected rather than stored', function 
         ->actingAs($user)
         ->patch(route('profile.update'), [
             'name' => 'Test User',
-            'email' => 'test@example.com',
+            'email' => $user->email,
             'currency_code' => 'EUR',
             'format_locale' => $region,
         ]);

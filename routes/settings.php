@@ -34,7 +34,7 @@ Route::middleware('auth')->group(function () {
     // Blocked on shared accounts: this is where the e-mail address (and so the
     // login) and the seeded locale would be changed.
     Route::patch('settings/profile', [ProfileController::class, 'update'])
-        ->middleware('block-shared')
+        ->middleware(['throttle:password-confirmation', 'block-shared'])
         ->name('profile.update');
     Route::patch('settings/timezone', [TimezoneController::class, 'update'])->name('timezone.update');
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])
@@ -88,10 +88,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('deny-framing')
         ->name('mcp.index');
     Route::post('settings/mcp/tokens', [McpTokenController::class, 'store'])
-        ->middleware('block-demo')
+        ->middleware(['throttle:password-confirmation', 'block-demo'])
         ->name('mcp.tokens.store');
     Route::post('settings/mcp/tokens/{token}/rotate', [McpTokenController::class, 'rotate'])
-        ->middleware('block-demo')
+        ->middleware(['throttle:password-confirmation', 'block-demo'])
         ->name('mcp.tokens.rotate');
     Route::delete('settings/mcp/tokens/{token}', [McpTokenController::class, 'destroy'])
         ->middleware('block-demo')
@@ -106,10 +106,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('deny-framing')
         ->name('api-tokens.index');
     Route::post('settings/api/tokens', [ApiTokenController::class, 'store'])
-        ->middleware('block-shared')
+        ->middleware(['throttle:password-confirmation', 'block-shared'])
         ->name('api-tokens.store');
     Route::post('settings/api/tokens/{token}/rotate', [ApiTokenController::class, 'rotate'])
-        ->middleware('block-shared')
+        ->middleware(['throttle:password-confirmation', 'block-shared'])
         ->name('api-tokens.rotate');
     Route::delete('settings/api/tokens/{token}', [ApiTokenController::class, 'destroy'])
         ->middleware('block-shared')

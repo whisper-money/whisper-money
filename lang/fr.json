@@ -3549,5 +3549,7 @@
     ":count transactions selected": ":count transactions sélectionnées",
     "No results": "Aucun résultat",
     "No category matches “:query”": "Aucune catégorie ne correspond à « :query »",
-    "Clear search": "Effacer la recherche"
+    "Clear search": "Effacer la recherche",
+    "Enter your current password to change your email address.": "Saisissez votre mot de passe actuel pour changer votre adresse e-mail.",
+    "Too many attempts. Try again in :seconds seconds.": "Trop de tentatives. Réessayez dans :seconds secondes."
 }

@@ -1,5 +1,6 @@
 import PasswordController from '@/actions/App/Http/Controllers/Settings/PasswordController';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { CurrentPasswordField } from '@/components/current-password-field';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
@@ -114,6 +115,10 @@ export default function Account({
             })),
         [currencies.profile],
     );
+    // Changing the login e-mail requires password confirmation, so the
+    // password field appears only once the typed address differs.
+    const [email, setEmail] = useState(auth.user.email);
+    const changesEmail = email !== auth.user.email;
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
@@ -145,6 +150,8 @@ export default function Account({
                         options={{
                             preserveScroll: true,
                         }}
+                        resetOnError={['password']}
+                        resetOnSuccess={['password']}
                         className="space-y-6"
                     >
                         {({ processing, recentlySuccessful, errors }) => (
@@ -178,6 +185,9 @@ export default function Account({
                                         type="email"
                                         className="mt-1 block w-full"
                                         defaultValue={auth.user.email}
+                                        onChange={(event) =>
+                                            setEmail(event.target.value)
+                                        }
                                         name="email"
                                         required
                                         autoComplete="username"
@@ -189,6 +199,16 @@ export default function Account({
                                         message={errors.email}
                                     />
                                 </div>
+
+                                {changesEmail && (
+                                    <CurrentPasswordField
+                                        id="email-change-password"
+                                        hint={__(
+                                            'Enter your current password to change your email address.',
+                                        )}
+                                        error={errors.password}
+                                    />
+                                )}
 
                                 <PreferenceSelect
                                     name="currency_code"

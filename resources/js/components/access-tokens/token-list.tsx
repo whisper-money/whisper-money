@@ -1,7 +1,8 @@
 import {
-    ConfirmTokenAction,
     confirmedActionVisitOptions,
+    ConfirmTokenAction,
     formatDate,
+    PasswordConfirmTokenAction,
 } from '@/components/access-tokens/confirm-action';
 import { type TokenScope } from '@/components/access-tokens/create-token-form';
 import { Badge } from '@/components/ui/badge';
@@ -88,20 +89,14 @@ export function TokenList({
                     </div>
                     <div className="flex items-center gap-2">
                         {canRotate && !token.expired && (
-                            <ConfirmTokenAction
+                            <PasswordConfirmTokenAction
                                 icon={RefreshCw}
                                 label={__('Rotate')}
                                 title={__('Rotate this token?')}
                                 description={__(
                                     'Rotating gives you a new secret and cancels the old one. Anything using the current token stops working until you reconnect it with the new secret.',
                                 )}
-                                onConfirm={() =>
-                                    router.post(
-                                        rotateUrl(token.id),
-                                        {},
-                                        confirmedActionVisitOptions,
-                                    )
-                                }
+                                url={rotateUrl(token.id)}
                             />
                         )}
                         <ConfirmTokenAction
