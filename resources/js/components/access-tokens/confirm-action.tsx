@@ -42,7 +42,7 @@ interface TokenActionProps {
 }
 
 /**
- * The button that opens a token action's dialog, and the dialog's heading.
+ * The button that opens a token action's dialog.
  */
 function TokenActionTrigger({
     icon: Icon,
@@ -63,6 +63,9 @@ function TokenActionTrigger({
     );
 }
 
+/**
+ * The title and description at the top of a token action's dialog.
+ */
 function TokenActionHeader({
     title,
     description,
