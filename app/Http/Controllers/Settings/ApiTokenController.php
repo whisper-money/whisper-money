@@ -7,6 +7,7 @@ use App\Enums\PlanFeature;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Settings\Concerns\ManagesAccessTokens;
 use App\Http\Controllers\Settings\Concerns\ManagesConnectedApps;
+use App\Http\Requests\Settings\RotateAccessTokenRequest;
 use App\Http\Requests\Settings\StoreApiTokenRequest;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -83,7 +84,7 @@ class ApiTokenController extends Controller
      * 90 days), and a token that never expired still never does. Like
      * creating one, it needs a Standard plan; revoking does not.
      */
-    public function rotate(Request $request, PersonalAccessToken $token): RedirectResponse
+    public function rotate(RotateAccessTokenRequest $request, PersonalAccessToken $token): RedirectResponse
     {
         $this->authorizeOwnership($request, $token);
 

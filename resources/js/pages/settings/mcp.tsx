@@ -108,9 +108,14 @@ export default function Mcp() {
         Boolean(newToken),
     );
 
-    const form = useForm<{ name: string; scope: TokenScope }>({
+    const form = useForm<{
+        name: string;
+        scope: TokenScope;
+        password: string;
+    }>({
         name: '',
         scope: 'read',
+        password: '',
     });
 
     function createToken(event: React.FormEvent) {
@@ -118,7 +123,8 @@ export default function Mcp() {
         // No preserveScroll: the one-time secret renders above the developer
         // section this form lives in, so staying put would hide it.
         form.post(store().url, {
-            onSuccess: () => form.setData('name', ''),
+            onSuccess: () => form.reset('name', 'password'),
+            onError: () => form.reset('password'),
         });
     }
 

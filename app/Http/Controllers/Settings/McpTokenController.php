@@ -6,6 +6,7 @@ use App\Enums\AccessTokenType;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Settings\Concerns\ManagesAccessTokens;
 use App\Http\Controllers\Settings\Concerns\ManagesConnectedApps;
+use App\Http\Requests\Settings\RotateAccessTokenRequest;
 use App\Http\Requests\Settings\StoreMcpTokenRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,7 +71,7 @@ class McpTokenController extends Controller
      * name and abilities (and so the `wm_mcp_` prefix), so a leaked token can be
      * replaced without reconfiguring intent.
      */
-    public function rotate(Request $request, PersonalAccessToken $token): RedirectResponse
+    public function rotate(RotateAccessTokenRequest $request, PersonalAccessToken $token): RedirectResponse
     {
         $this->authorizeOwnership($request, $token);
 

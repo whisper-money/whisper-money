@@ -87,7 +87,7 @@ it('lets the press account manage its own MCP tokens', function () {
 
     $this->get(route('mcp.index'))->assertOk();
 
-    $this->post(route('mcp.tokens.store'), ['name' => 'Claude', 'scope' => 'read_write'])
+    $this->post(route('mcp.tokens.store'), ['password' => '123456789', 'name' => 'Claude', 'scope' => 'read_write'])
         ->assertRedirect(route('mcp.index'))
         ->assertSessionHasNoErrors();
 });

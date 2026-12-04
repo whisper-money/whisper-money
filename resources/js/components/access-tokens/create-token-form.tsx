@@ -1,3 +1,4 @@
+import { CurrentPasswordField } from '@/components/current-password-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -66,16 +67,17 @@ export function TokenOptionSelect<T extends string>({
  * form, which may carry more fields (an expiry) rendered as `children`.
  */
 export interface TokenFormState {
-    data: { name: string; scope: TokenScope };
-    setData(field: 'name' | 'scope', value: string): void;
+    data: { name: string; scope: TokenScope; password: string };
+    setData(field: 'name' | 'scope' | 'password', value: string): void;
     processing: boolean;
-    errors: { name?: string };
+    errors: { name?: string; password?: string };
 }
 
 /**
- * The form that creates a personal access token: a name and its access
- * (read only, or read & write). Extra settings, such as an expiry, go in
- * `children`, between the access and the submit button.
+ * The form that creates a personal access token: a name, its access (read
+ * only, or read & write) and the user's current password, since creating a
+ * token requires password confirmation. Extra settings, such as an expiry, go
+ * in `children`, between the access and the password.
  */
 export function CreateTokenForm({
     form,
@@ -121,15 +123,23 @@ export function CreateTokenForm({
                     layout={layout}
                 />
                 {children}
+                <CurrentPasswordField
+                    id="token-password"
+                    className={cn(layout === 'inline' && 'sm:w-48')}
+                    value={form.data.password}
+                    onChange={(e) => form.setData('password', e.target.value)}
+                />
                 <Button type="submit" disabled={form.processing}>
                     {__('Create token')}
                 </Button>
             </form>
-            {form.errors.name && (
-                <p className="mt-2 text-sm text-destructive">
-                    {form.errors.name}
-                </p>
-            )}
+            {[form.errors.name, form.errors.password]
+                .filter(Boolean)
+                .map((error) => (
+                    <p key={error} className="mt-2 text-sm text-destructive">
+                        {error}
+                    </p>
+                ))}
         </>
     );
 }

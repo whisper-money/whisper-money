@@ -69,10 +69,12 @@ function CreateApiTokenDialog({ disabled }: { disabled: boolean }) {
         name: string;
         scope: TokenScope;
         expiry: TokenExpiry;
+        password: string;
     }>({
         name: '',
         scope: 'read',
         expiry: '90_days',
+        password: '',
     });
 
     function createToken(event: React.FormEvent) {
@@ -82,6 +84,7 @@ function CreateApiTokenDialog({ disabled }: { disabled: boolean }) {
                 form.reset();
                 setOpen(false);
             },
+            onError: () => form.reset('password'),
         });
     }
 

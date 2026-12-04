@@ -47,9 +47,7 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $data = $request->validated();
-
-        $request->user()->fill($data);
+        $request->user()->fill($request->profileAttributes());
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;

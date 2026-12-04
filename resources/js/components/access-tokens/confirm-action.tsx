@@ -1,3 +1,4 @@
+import { CurrentPasswordField } from '@/components/current-password-field';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -11,7 +12,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { __ } from '@/utils/i18n';
+import { useForm } from '@inertiajs/react';
 import { type LucideIcon } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 
 export function formatDate(value: string | null): string {
@@ -30,50 +33,143 @@ export const confirmedActionVisitOptions = {
         toast.error(Object.values(errors)[0] ?? __('Something went wrong.')),
 };
 
-/**
- * A token or app action that asks for confirmation first, since rotating and
- * revoking cut off whatever uses the current secret.
- */
-export function ConfirmTokenAction({
-    icon: Icon,
-    label,
-    title,
-    description,
-    destructive = false,
-    onConfirm,
-}: {
+interface TokenActionProps {
     icon: LucideIcon;
     label: string;
     title: string;
     description: string;
     destructive?: boolean;
-    onConfirm: () => void;
-}) {
+}
+
+/**
+ * The button that opens a token action's dialog, and the dialog's heading.
+ */
+function TokenActionTrigger({
+    icon: Icon,
+    label,
+    destructive = false,
+}: Omit<TokenActionProps, 'title' | 'description'>) {
+    return (
+        <AlertDialogTrigger asChild>
+            <Button
+                variant="outline"
+                size="sm"
+                className={destructive ? 'text-destructive' : undefined}
+            >
+                <Icon className="h-4 w-4" />
+                {label}
+            </Button>
+        </AlertDialogTrigger>
+    );
+}
+
+function TokenActionHeader({
+    title,
+    description,
+}: Pick<TokenActionProps, 'title' | 'description'>) {
+    return (
+        <AlertDialogHeader>
+            <AlertDialogTitle>{title}</AlertDialogTitle>
+            <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+    );
+}
+
+/**
+ * A token or app action that asks for confirmation first, since revoking cuts
+ * off whatever uses the current secret.
+ */
+export function ConfirmTokenAction({
+    label,
+    title,
+    description,
+    onConfirm,
+    ...trigger
+}: TokenActionProps & { onConfirm: () => void }) {
     return (
         <AlertDialog>
-            <AlertDialogTrigger asChild>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    className={destructive ? 'text-destructive' : undefined}
-                >
-                    <Icon className="h-4 w-4" />
-                    {label}
-                </Button>
-            </AlertDialogTrigger>
+            <TokenActionTrigger label={label} {...trigger} />
             <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>{title}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {description}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
+                <TokenActionHeader title={title} description={description} />
                 <AlertDialogFooter>
                     <AlertDialogCancel>{__('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction onClick={onConfirm}>
                         {label}
                     </AlertDialogAction>
                 </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+}
+
+/**
+ * A token action that requires password confirmation (rotating, which issues
+ * a fresh secret): the dialog asks for the current password and posts it to
+ * `url`. A wrong password keeps the dialog open with the error under the
+ * field; any other refusal closes it with a toast, like `ConfirmTokenAction`.
+ */
+export function PasswordConfirmTokenAction({
+    url,
+    label,
+    title,
+    description,
+    ...trigger
+}: TokenActionProps & { url: string }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ password: '' });
+
+    function changeOpen(next: boolean) {
+        setOpen(next);
+
+        if (!next) {
+            form.reset();
+            form.clearErrors();
+        }
+    }
+
+    function confirm(event: FormEvent) {
+        event.preventDefault();
+        form.post(url, {
+            ...confirmedActionVisitOptions,
+            onSuccess: () => changeOpen(false),
+            onError: (errors) => {
+                form.reset('password');
+
+                if (!errors.password) {
+                    changeOpen(false);
+                    confirmedActionVisitOptions.onError(errors);
+                }
+            },
+        });
+    }
+
+    return (
+        <AlertDialog open={open} onOpenChange={changeOpen}>
+            <TokenActionTrigger label={label} {...trigger} />
+            <AlertDialogContent>
+                <form onSubmit={confirm} className="grid gap-4">
+                    <TokenActionHeader
+                        title={title}
+                        description={description}
+                    />
+                    <CurrentPasswordField
+                        id="token-action-password"
+                        value={form.data.password}
+                        onChange={(e) =>
+                            form.setData('password', e.target.value)
+                        }
+                        error={form.errors.password}
+                        autoFocus
+                    />
+                    <AlertDialogFooter>
+                        <AlertDialogCancel type="button">
+                            {__('Cancel')}
+                        </AlertDialogCancel>
+                        <Button type="submit" disabled={form.processing}>
+                            {label}
+                        </Button>
+                    </AlertDialogFooter>
+                </form>
             </AlertDialogContent>
         </AlertDialog>
     );
