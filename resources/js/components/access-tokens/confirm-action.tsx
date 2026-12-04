@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { __ } from '@/utils/i18n';
 import { useForm } from '@inertiajs/react';
 import { type LucideIcon } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 
 export function formatDate(value: string | null): string {
@@ -117,6 +117,7 @@ export function PasswordConfirmTokenAction({
 }: TokenActionProps & { url: string }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ password: '' });
+    const passwordInput = useRef<HTMLInputElement>(null);
 
     function changeOpen(next: boolean) {
         setOpen(next);
@@ -127,7 +128,7 @@ export function PasswordConfirmTokenAction({
         }
     }
 
-    function confirm(event: FormEvent) {
+    function submitPassword(event: FormEvent) {
         event.preventDefault();
         form.post(url, {
             ...confirmedActionVisitOptions,
@@ -135,7 +136,9 @@ export function PasswordConfirmTokenAction({
             onError: (errors) => {
                 form.reset('password');
 
-                if (!errors.password) {
+                if (errors.password) {
+                    passwordInput.current?.focus();
+                } else {
                     changeOpen(false);
                     confirmedActionVisitOptions.onError(errors);
                 }
@@ -146,20 +149,24 @@ export function PasswordConfirmTokenAction({
     return (
         <AlertDialog open={open} onOpenChange={changeOpen}>
             <TokenActionTrigger label={label} {...trigger} />
-            <AlertDialogContent>
-                <form onSubmit={confirm} className="grid gap-4">
+            <AlertDialogContent
+                onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+                    passwordInput.current?.focus();
+                }}
+            >
+                <form onSubmit={submitPassword} className="grid gap-4">
                     <TokenActionHeader
                         title={title}
                         description={description}
                     />
                     <CurrentPasswordField
-                        id="token-action-password"
+                        ref={passwordInput}
                         value={form.data.password}
                         onChange={(e) =>
                             form.setData('password', e.target.value)
                         }
                         error={form.errors.password}
-                        autoFocus
                     />
                     <AlertDialogFooter>
                         <AlertDialogCancel type="button">

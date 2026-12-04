@@ -124,22 +124,20 @@ export function CreateTokenForm({
                 />
                 {children}
                 <CurrentPasswordField
-                    id="token-password"
                     className={cn(layout === 'inline' && 'sm:w-48')}
                     value={form.data.password}
                     onChange={(e) => form.setData('password', e.target.value)}
+                    error={form.errors.password}
                 />
                 <Button type="submit" disabled={form.processing}>
                     {__('Create token')}
                 </Button>
             </form>
-            {[form.errors.name, form.errors.password]
-                .filter(Boolean)
-                .map((error) => (
-                    <p key={error} className="mt-2 text-sm text-destructive">
-                        {error}
-                    </p>
-                ))}
+            {form.errors.name && (
+                <p className="mt-2 text-sm text-destructive">
+                    {form.errors.name}
+                </p>
+            )}
         </>
     );
 }

@@ -50,7 +50,7 @@ class ProfileUpdateRequest extends FormRequest
      * login e-mail requires password confirmation; saving the rest of the
      * profile with the same e-mail does not.
      */
-    public function changesEmail(): bool
+    protected function changesEmail(): bool
     {
         return $this->input('email') !== $this->user()->email;
     }

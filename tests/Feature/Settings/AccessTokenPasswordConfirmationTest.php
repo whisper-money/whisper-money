@@ -75,3 +75,22 @@ it('revokes a token without asking for the password', function (string $routes, 
 
     expect($user->tokens()->count())->toBe(0);
 })->with('token surfaces');
+
+it('throttles password attempts after six a minute', function (string $routes) {
+    $user = User::factory()->create();
+
+    foreach (range(1, 6) as $attempt) {
+        actingAs($user)
+            ->post(route("{$routes}.store"), ['name' => 'Script', 'scope' => 'read', 'password' => 'wrong-password'])
+            ->assertSessionHasErrors('password');
+    }
+
+    actingAs($user)
+        ->post(route("{$routes}.store"), ['name' => 'Script', 'scope' => 'read', 'password' => 'password'])
+        ->assertTooManyRequests();
+
+    expect($user->tokens()->count())->toBe(0);
+})->with([
+    'API' => ['api-tokens'],
+    'MCP' => ['mcp.tokens'],
+]);

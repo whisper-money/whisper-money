@@ -158,6 +158,23 @@ test('the rest of the profile saves without a password when the email address is
     expect($user->locale?->value ?? $user->locale)->toBe('es');
 });
 
+test('saving the profile without changing the email address is never throttled', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 8) as $save) {
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => "Save {$save}",
+                'email' => $user->email,
+                'currency_code' => 'EUR',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('account.edit'));
+    }
+
+    expect($user->refresh()->name)->toBe('Save 8');
+});
+
 test('user can delete their account', function () {
     $this->travelTo(now()->setDate(2026, 4, 22)->setTime(10, 51, 24));
 
