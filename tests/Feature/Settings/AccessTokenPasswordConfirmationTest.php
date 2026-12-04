@@ -87,7 +87,8 @@ it('throttles password attempts after six a minute', function (string $routes) {
 
     actingAs($user)
         ->post(route("{$routes}.store"), ['name' => 'Script', 'scope' => 'read', 'password' => 'password'])
-        ->assertTooManyRequests();
+        ->assertRedirect()
+        ->assertSessionHasErrors(['password' => 'Too many attempts. Try again in 60 seconds.']);
 
     expect($user->tokens()->count())->toBe(0);
 })->with([

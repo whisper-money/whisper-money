@@ -4697,5 +4697,6 @@
     "No results": "Sin resultados",
     "No category matches “:query”": "Ninguna categoría coincide con «:query»",
     "Clear search": "Borrar búsqueda",
-    "Enter your current password to change your email address.": "Introduce tu contraseña actual para cambiar tu dirección de correo electrónico."
+    "Enter your current password to change your email address.": "Introduce tu contraseña actual para cambiar tu dirección de correo electrónico.",
+    "Too many attempts. Try again in :seconds seconds.": "Demasiados intentos. Inténtalo de nuevo en :seconds segundos."
 }

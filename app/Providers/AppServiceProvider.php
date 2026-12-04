@@ -23,6 +23,7 @@ use App\Services\Discord\DiscordWebhook;
 use App\Services\Widgets\Gateway\WidgetDataGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\StatefulGuard;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -186,8 +187,15 @@ class AppServiceProvider extends ServiceProvider
                 return Limit::none();
             }
 
+            // Answered as a validation error on the password field, so the
+            // form shows it in place instead of a bare 429 page.
             return Limit::perMinute($user->isRestrictedSharedAccount() ? 60 : 6)
-                ->by((string) $user->getAuthIdentifier());
+                ->by((string) $user->getAuthIdentifier())
+                ->response(fn (Request $request, array $headers): RedirectResponse => back()->withErrors([
+                    'password' => __('Too many attempts. Try again in :seconds seconds.', [
+                        'seconds' => $headers['Retry-After'] ?? 60,
+                    ]),
+                ]));
         });
 
         // Each "import from your computer" link is an email in somebody's
