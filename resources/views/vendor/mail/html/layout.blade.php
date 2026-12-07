@@ -37,6 +37,12 @@ width: 100% !important;
 {!! $head ?? '' !!}
 </head>
 <body>
+@isset($preheader)
+{{-- The preview line a mailbox shows next to the subject. First in the body so
+     the client reads it before the header's logo, hidden, and padded so the
+     rest of the preview is not filled with the email's first lines. --}}
+<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: transparent; opacity: 0;">{{ $preheader }}{!! str_repeat('&#847;&zwnj;&nbsp;', 60) !!}</div>
+@endisset
 
 <table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>

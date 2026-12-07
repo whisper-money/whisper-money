@@ -156,4 +156,38 @@ return [
         'name' => env('MAIL_DRIP_FROM_NAME', 'Álvaro and Víctor'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Newsletter Senders
+    |--------------------------------------------------------------------------
+    |
+    | The closed list of identities a newsletter can be sent from, keyed by
+    | what `newsletters.sender` stores. Replies go back to the sender itself,
+    | unless `reply_to` names another key: nobody reads no-reply@, so replies
+    | to it land in the shared hi@ inbox.
+    |
+    */
+
+    'newsletter_default_sender' => 'hi',
+
+    'newsletter_senders' => [
+        'hi' => [
+            'address' => env('MAIL_NEWSLETTER_HI_ADDRESS', 'hi@whisper.money'),
+            'name' => env('MAIL_NEWSLETTER_HI_NAME', 'Álvaro y Víctor'),
+        ],
+        'no_reply' => [
+            'address' => env('MAIL_NEWSLETTER_NO_REPLY_ADDRESS', 'no-reply@whisper.money'),
+            'name' => env('MAIL_NEWSLETTER_NO_REPLY_NAME', 'Whisper Money'),
+            'reply_to' => 'hi',
+        ],
+        'victor' => [
+            'address' => env('MAIL_NEWSLETTER_VICTOR_ADDRESS', 'victor@whisper.money'),
+            'name' => env('MAIL_NEWSLETTER_VICTOR_NAME', 'Víctor de Whisper Money'),
+        ],
+        'alvaro' => [
+            'address' => env('MAIL_NEWSLETTER_ALVARO_ADDRESS', 'alvaro@whisper.money'),
+            'name' => env('MAIL_NEWSLETTER_ALVARO_NAME', 'Álvaro de Whisper Money'),
+        ],
+    ],
+
 ];
