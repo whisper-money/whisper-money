@@ -63,7 +63,7 @@ export default defineConfig({
                       // project (see app.tsx Sentry.init using SENTRY_LARAVEL_DSN),
                       // so maps must be uploaded there to symbolicate them.
                       project: 'php-laravel',
-                      // CI creates and finalizes the release with sentry-cli;
+                      // CI creates and finalizes the release with the Sentry CLI;
                       // naming it here ties the uploaded maps to the same
                       // release instead of a git SHA the Docker build can't see
                       // (`|| undefined` so an empty ARG falls back to the default).
