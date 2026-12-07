@@ -46,6 +46,17 @@ trait MarketingUnsubscribe
      */
     protected function marketingUnsubscribeUrl(): string
     {
-        return URL::signedRoute('marketing.unsubscribe', ['user' => $this->user->id]);
+        return URL::signedRoute('marketing.unsubscribe', $this->marketingUnsubscribeParameters());
+    }
+
+    /**
+     * What the link is signed for. A mailable may add to it (a newsletter adds
+     * the copy it came in), and anything added is covered by the signature.
+     *
+     * @return array<string, string>
+     */
+    protected function marketingUnsubscribeParameters(): array
+    {
+        return ['user' => $this->user->id];
     }
 }

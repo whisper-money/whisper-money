@@ -42,6 +42,7 @@ use App\Http\Controllers\IntegrationsController;
 use App\Http\Controllers\LoanDetailController;
 use App\Http\Controllers\MonthlySummaryController;
 use App\Http\Controllers\MonthlySummaryShareController;
+use App\Http\Controllers\NewsletterOpenController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OnboardingImportLinkController;
@@ -76,6 +77,7 @@ use App\Models\Bank;
 use App\Support\Marketing\ComparisonPages;
 use App\Support\Marketing\IntegrationsPage;
 use App\Support\Marketing\MarketingContent;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -502,17 +504,30 @@ Route::get('s/{token}', MonthlySummaryShareController::class)
 // One-click unsubscribe. GET for the footer link, POST for RFC 8058 clients
 // that unsubscribe from the mailbox without a browser. Which preference the
 // link switches off is fixed by the route, never read from the query string.
+// The signature is the authorisation, so there is no CSRF check: a mailbox
+// provider's one-click POST carries no token and would otherwise get a 419.
 Route::match(['get', 'post'], 'unsubscribe/monthly-summary/{user}', EmailUnsubscribeController::class)
     ->defaults('preference', 'monthly_summary')
     ->middleware('signed')
+    ->withoutMiddleware(PreventRequestForgery::class)
     ->name('monthly-summaries.unsubscribe');
 
 Route::match(['get', 'post'], 'unsubscribe/achievements/{user}', EmailUnsubscribeController::class)
     ->defaults('preference', 'achievements')
     ->middleware('signed')
+    ->withoutMiddleware(PreventRequestForgery::class)
     ->name('achievements.unsubscribe');
 
 Route::match(['get', 'post'], 'unsubscribe/marketing/{user}', EmailUnsubscribeController::class)
     ->defaults('preference', 'marketing')
     ->middleware('signed')
+    ->withoutMiddleware(PreventRequestForgery::class)
     ->name('marketing.unsubscribe');
+
+// A newsletter's open pixel. Signed per recipient, but checked in the
+// controller rather than by `signed`: a mail client must always get the GIF,
+// never a 403. Outside the `web` group so a hit starts no session, sets no
+// cookie and needs no CSRF token.
+Route::get('newsletters/open/{recipientId}', NewsletterOpenController::class)
+    ->withoutMiddleware('web')
+    ->name('newsletters.open');
