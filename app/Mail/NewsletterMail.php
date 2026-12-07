@@ -23,13 +23,18 @@ use Illuminate\Mail\Mailables\Headers;
  * fallback and the footer keeps a placeholder link, so the preview still shows
  * it. `$recipient` is the row the send is tracked on, null for previews and
  * test sends.
+ *
+ * Narrows the `$user` that {@see MarketingUnsubscribe} declares: here it may
+ * be null, and the unsubscribe half is only used when it is not.
+ *
+ * @property User|null $user
  */
 class NewsletterMail extends Mailable
 {
     use MarketingUnsubscribe;
 
     /** What `{name}` stands for in the newsletter's subject, preheader and body. */
-    public const NAME_PLACEHOLDER = '{name}';
+    private const NAME_PLACEHOLDER = '{name}';
 
     public function __construct(
         public Newsletter $newsletter,

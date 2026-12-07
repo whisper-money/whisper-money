@@ -38,7 +38,7 @@ class NewsletterAudience
                 ->where('user_settings.notify_marketing', false))
             ->whereNotExists(fn (QueryBuilder $query) => $query->select(DB::raw(1))
                 ->from((new SuppressedEmailAddress)->getTable())
-                ->whereColumn('suppressed_email_addresses.email', DB::raw('LOWER(users.email)')));
+                ->whereRaw('suppressed_email_addresses.email = LOWER(users.email)'));
     }
 
     /**

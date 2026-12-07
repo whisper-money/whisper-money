@@ -44,6 +44,8 @@ class NewsletterService
      * Claim a draft and fan it out in the background.
      *
      * @throws LogicException when the newsletter is not a draft
+     *
+     * @api called by the admin panel
      */
     public function sendNow(Newsletter $newsletter): void
     {
@@ -65,6 +67,8 @@ class NewsletterService
     /**
      * @throws LogicException when the newsletter is not a draft
      * @throws InvalidArgumentException when `$at` is not in the future
+     *
+     * @api called by the admin panel
      */
     public function schedule(Newsletter $newsletter, CarbonInterface $at): void
     {
@@ -82,6 +86,8 @@ class NewsletterService
      *
      * @throws LogicException when the newsletter is not scheduled (or the
      *                        scheduler already claimed it)
+     *
+     * @api called by the admin panel
      */
     public function unschedule(Newsletter $newsletter): void
     {
@@ -137,6 +143,8 @@ class NewsletterService
      * Send both language versions to one address, for the admin to check
      * before sending for real. No recipient row and no marketing checks.
      * Given a user, `{name}` and the unsubscribe link are theirs.
+     *
+     * @api called by the admin panel
      */
     public function sendTest(Newsletter $newsletter, User|string $to): void
     {
@@ -149,13 +157,19 @@ class NewsletterService
 
     /**
      * The email exactly as a reader would get it, for the admin preview.
+     *
+     * @api called by the admin panel
      */
     public function renderHtml(Newsletter $newsletter, string $locale, ?User $user = null): string
     {
         return (new NewsletterMail($newsletter, $locale, $user))->render();
     }
 
-    /** @return array{es: int, en: int} */
+    /**
+     * @return array{es: int, en: int}
+     *
+     * @api called by the admin panel
+     */
     public function audienceCountByLocale(): array
     {
         return $this->audience->countByLocale();
