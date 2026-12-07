@@ -488,7 +488,11 @@ jobs:
           fetch-depth: 0
 
       - name: Install Sentry CLI
-        run: curl -sL https://sentry.io/get-cli/ | bash
+        env:
+          SENTRY_VERSION: 4.6.0
+        run: |
+          curl -fsS https://cli.sentry.dev/install | SENTRY_INSTALL_DIR="$HOME/.local/bin" bash -s -- --no-modify-path --no-completions --no-agent-skills
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Create Sentry release
         env:
@@ -496,12 +500,14 @@ jobs:
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: |
-          if ! sentry-cli releases info "$SENTRY_RELEASE" >/dev/null 2>&1; then
-            sentry-cli releases new "$SENTRY_RELEASE"
+          release="$SENTRY_ORG/$SENTRY_RELEASE"
+
+          if ! sentry release view "$release" >/dev/null 2>&1; then
+            sentry release create "$release" --project "$SENTRY_PROJECT"
           fi
 
-          sentry-cli releases set-commits "$SENTRY_RELEASE" --auto --ignore-missing
-          sentry-cli releases finalize "$SENTRY_RELEASE"
+          sentry release set-commits "$release" --auto
+          sentry release finalize "$release"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
