@@ -10,6 +10,8 @@ use App\Mail\UpdateEmail;
 use App\Models\User;
 use App\Models\UserSetting;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
@@ -200,3 +202,12 @@ it('queues a campaign as marketing unless told it is operational', function (arr
     'marketing by default' => [[], true],
     'a notice with --operational' => [['--operational' => true], false],
 ]);
+
+it('takes a one-click POST without a CSRF token', function (string $route): void {
+    // The suite skips CSRF checks, so assert the route is outside them: a
+    // mailbox provider's RFC 8058 POST carries no token.
+    $router = app(Router::class);
+
+    expect($router->gatherRouteMiddleware($router->getRoutes()->getByName($route)))
+        ->not->toContain(PreventRequestForgery::class);
+})->with(['marketing.unsubscribe', 'monthly-summaries.unsubscribe', 'achievements.unsubscribe']);
