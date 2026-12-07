@@ -1,4 +1,9 @@
 <x-mail::layout>
+{{-- Preview text --}}
+@isset($preheader)
+<x-slot:preheader>{{ $preheader }}</x-slot:preheader>
+@endisset
+
 {{-- Header --}}
 <x-slot:header>
 <x-mail::header :url="config('app.url')">

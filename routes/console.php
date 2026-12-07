@@ -58,6 +58,9 @@ Schedule::command('stats:ai-cohort-report')->monthlyOn(1, '09:00')->timezone('Eu
 // middle of their night. Each pass sends to whoever it is 9am for, and the
 // command is a no-op outside the 3rd-to-10th window.
 Schedule::command('email:monthly-summary')->hourly();
+// Newsletters the admin scheduled: claimed atomically, so an overlapping run
+// or a manual "send now" cannot send one twice.
+Schedule::command('newsletters:send-scheduled')->everyMinute()->withoutOverlapping();
 // A full import that never got started keeps the rows the browser staged for
 // it; a day on, nobody is coming back to finish that upload.
 Schedule::command('model:prune', ['--model' => [Import::class]])->dailyAt('04:45')->timezone('Europe/Madrid');
