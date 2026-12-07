@@ -5,6 +5,8 @@ use App\Features\RecurringChargesInTransactions;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\Admin\IntegrationRequestController as AdminIntegrationRequestController;
+use App\Http\Controllers\Admin\NewsletterController as AdminNewsletterController;
+use App\Http\Controllers\Admin\NewsletterDeliveryController as AdminNewsletterDeliveryController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AgentDocsController;
@@ -477,6 +479,16 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('admin/integration-requests', [AdminIntegrationRequestController::class, 'index'])->name('admin.integration-requests.index');
     Route::post('admin/run', [AdminController::class, 'run'])->name('admin.run');
     Route::patch('admin/integration-requests/{integrationRequest}', [AdminIntegrationRequestController::class, 'update'])->name('admin.integration-requests.update');
+    Route::get('admin/newsletters', [AdminNewsletterController::class, 'index'])->name('admin.newsletters.index');
+    Route::get('admin/newsletters/create', [AdminNewsletterController::class, 'create'])->name('admin.newsletters.create');
+    Route::post('admin/newsletters', [AdminNewsletterController::class, 'store'])->name('admin.newsletters.store');
+    Route::post('admin/newsletters/preview', [AdminNewsletterDeliveryController::class, 'preview'])->name('admin.newsletters.preview');
+    Route::get('admin/newsletters/{newsletter}', [AdminNewsletterController::class, 'show'])->name('admin.newsletters.show');
+    Route::put('admin/newsletters/{newsletter}', [AdminNewsletterController::class, 'update'])->name('admin.newsletters.update');
+    Route::delete('admin/newsletters/{newsletter}', [AdminNewsletterController::class, 'destroy'])->name('admin.newsletters.destroy');
+    Route::post('admin/newsletters/{newsletter}/test', [AdminNewsletterDeliveryController::class, 'test'])->name('admin.newsletters.test');
+    Route::post('admin/newsletters/{newsletter}/send', [AdminNewsletterDeliveryController::class, 'send'])->name('admin.newsletters.send');
+    Route::post('admin/newsletters/{newsletter}/unschedule', [AdminNewsletterDeliveryController::class, 'unschedule'])->name('admin.newsletters.unschedule');
 });
 
 require __DIR__.'/settings.php';

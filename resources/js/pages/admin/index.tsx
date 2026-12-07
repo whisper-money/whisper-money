@@ -1,4 +1,5 @@
 import { index as integrationRequestsIndex } from '@/actions/App/Http/Controllers/Admin/IntegrationRequestController';
+import { index as newslettersIndex } from '@/actions/App/Http/Controllers/Admin/NewsletterController';
 import { index as usersIndex } from '@/actions/App/Http/Controllers/Admin/UserController';
 import { index, run } from '@/actions/App/Http/Controllers/AdminController';
 import {
@@ -293,10 +294,24 @@ function PendingIntegrationRequests({
     );
 }
 
+function Newsletters() {
+    return (
+        <section>
+            <SectionHeading
+                title={__('Newsletters')}
+                description={__(
+                    'Write, schedule and send the product newsletter.',
+                )}
+                href={newslettersIndex().url}
+            />
+        </section>
+    );
+}
+
 /**
  * Internal tools, behind the ADMIN_EMAIL account. Read-only on the user side;
  * it writes only whichever curated Artisan command was picked and the status
- * of integration requests.
+ * of integration requests. Newsletters have their own pages.
  */
 export default function Admin({
     commands,
@@ -325,6 +340,7 @@ export default function Admin({
                     <PendingIntegrationRequests
                         requests={integrationRequests}
                     />
+                    <Newsletters />
                 </div>
             </div>
         </AppLayout>

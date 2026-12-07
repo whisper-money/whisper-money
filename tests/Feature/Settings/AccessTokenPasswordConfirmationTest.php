@@ -77,6 +77,9 @@ it('revokes a token without asking for the password', function (string $routes, 
 })->with('token surfaces');
 
 it('throttles password attempts after six a minute', function (string $routes) {
+    // Frozen: on a slow runner the seven hashed attempts cross a second, and
+    // the lockout would read 59 seconds instead of 60.
+    $this->freezeTime();
     $user = User::factory()->create();
 
     foreach (range(1, 6) as $attempt) {
