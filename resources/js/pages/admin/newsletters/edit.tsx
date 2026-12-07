@@ -386,9 +386,12 @@ export default function NewsletterEditor({
                                         locale={locale}
                                         data={form.data}
                                         errors={form.errors}
-                                        setField={(field, value) =>
-                                            form.setData(field, value)
-                                        }
+                                        setField={(field, value) => {
+                                            form.setData(field, value);
+                                            // The message (and the tab's dot)
+                                            // goes once the field is touched.
+                                            form.clearErrors(field);
+                                        }}
                                     />
                                 </div>
                             </form>
