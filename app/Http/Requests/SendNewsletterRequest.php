@@ -62,11 +62,30 @@ class SendNewsletterRequest extends FormRequest
                     $validator->errors()->add('confirmation', __('Type :word to confirm.', ['word' => self::confirmationWord()]));
                 }
 
-                if (! $this->sendsNow() && ! $this->scheduledAt()->isFuture()) {
-                    $validator->errors()->add('scheduled_at', __('Pick a time in the future.'));
+                if (! $this->sendsNow()) {
+                    $this->validateScheduledAt($validator);
                 }
             },
         ];
+    }
+
+    /**
+     * Future, and a time Madrid clocks actually show: the hour skipped when
+     * summer time starts would otherwise be moved an hour on, silently.
+     */
+    private function validateScheduledAt(Validator $validator): void
+    {
+        $at = $this->scheduledAt();
+
+        if ($at->format(self::DATETIME_FORMAT) !== $this->input('scheduled_at')) {
+            $validator->errors()->add('scheduled_at', __('That time does not exist in :zone: the clocks go forward then.', ['zone' => self::TIMEZONE]));
+
+            return;
+        }
+
+        if (! $at->isFuture()) {
+            $validator->errors()->add('scheduled_at', __('Pick a time in the future.'));
+        }
     }
 
     public function sendsNow(): bool

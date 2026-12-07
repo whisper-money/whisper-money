@@ -21,7 +21,7 @@ import { __ } from '@/utils/i18n';
 import { router, useForm } from '@inertiajs/react';
 import { Send } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { nowForDateTimeInput } from './format';
+import { nextMinuteForDateTimeInput } from './format';
 import { toastFlash } from './toast-flash';
 import { type NewsletterLocale } from './types';
 
@@ -65,6 +65,24 @@ function AudienceSummary({
     );
 }
 
+function audienceNote(
+    counting: boolean,
+    failed: boolean,
+    audience: NewsletterAudience | null,
+): string {
+    if (failed) {
+        return __('Could not count the audience. Close and open again.');
+    }
+
+    if (!counting && audience !== null && audience.es + audience.en === 0) {
+        return __('Nobody would get it: no one keeps product news on.');
+    }
+
+    return __(
+        'Counted now. The list is taken again when it goes out, so a scheduled send may reach a few more or fewer.',
+    );
+}
+
 /**
  * "Send now" or "schedule", in one dialog that shows who would get it and
  * makes the admin type the confirmation word before the button wakes up.
@@ -85,6 +103,7 @@ export function SendNewsletterDialog({
 }) {
     const [open, setOpen] = useState(false);
     const [counting, setCounting] = useState(false);
+    const [countFailed, setCountFailed] = useState(false);
     const form = useForm<{
         when: When;
         scheduled_at: string;
@@ -93,7 +112,11 @@ export function SendNewsletterDialog({
 
     const confirmed =
         form.data.confirmation.trim().toUpperCase() === confirmationWord;
+    // Never sent blind: the count must be in, and someone must be in it.
+    const hasAudience =
+        !counting && audience !== null && audience.es + audience.en > 0;
     const canSubmit =
+        hasAudience &&
         confirmed &&
         (form.data.when === 'now' || form.data.scheduled_at !== '') &&
         !form.processing;
@@ -104,8 +127,11 @@ export function SendNewsletterDialog({
         if (next) {
             // A fresh count every time: the audience moves between opens.
             setCounting(true);
+            setCountFailed(false);
             router.reload({
                 only: ['audience'],
+                onError: () => setCountFailed(true),
+                onNetworkError: () => setCountFailed(true),
                 onFinish: () => setCounting(false),
             });
         } else {
@@ -144,7 +170,14 @@ export function SendNewsletterDialog({
                         </DialogDescription>
                     </DialogHeader>
 
-                    <AudienceSummary audience={counting ? null : audience} />
+                    <div className="grid gap-2">
+                        <AudienceSummary
+                            audience={counting || countFailed ? null : audience}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            {audienceNote(counting, countFailed, audience)}
+                        </p>
+                    </div>
 
                     <div className="grid gap-2">
                         <Label>{__('When')}</Label>
@@ -176,7 +209,7 @@ export function SendNewsletterDialog({
                                 id="scheduled_at"
                                 type="datetime-local"
                                 value={form.data.scheduled_at}
-                                min={nowForDateTimeInput(timeZone)}
+                                min={nextMinuteForDateTimeInput(timeZone)}
                                 onChange={(event) =>
                                     form.setData(
                                         'scheduled_at',

@@ -17,7 +17,7 @@ beforeEach(function (): void {
     $this->admin = User::factory()->create(['email' => 'admin@whisper.test', 'name' => 'Ada']);
 });
 
-test('the preview renders the unsaved draft in both languages with the real layout', function (): void {
+test('the preview renders the unsaved draft in both languages with the real layout and no live unsubscribe link', function (): void {
     $this->actingAs($this->admin)
         ->postJson('/admin/newsletters/preview', [
             'subject_es' => 'Asunto',
@@ -27,7 +27,10 @@ test('the preview renders the unsaved draft in both languages with the real layo
         ])
         ->assertOk()
         ->assertJsonStructure(['es', 'en'])
-        ->assertJsonPath('es', fn (string $html) => str_contains($html, 'Hola Ada')
+        // Rendered for no reader: a click in the frame must not reach the
+        // admin's own one-click unsubscribe link.
+        ->assertJsonPath('es', fn (string $html) => str_contains($html, 'Hola,')
+            && ! str_contains($html, 'unsubscribe/marketing')
             && str_contains($html, '>Nuevo</strong>')
             && str_contains($html, '<html'));
 });
@@ -125,6 +128,34 @@ test('a schedule must be in the future, in Madrid time', function (string $at): 
 
     expect($newsletter->fresh()->status)->toBe(NewsletterStatus::Draft);
 })->with(['2026-12-07T10:30', '2026-12-07T11:00', '2026-12-01T12:00', 'tomorrow', '']);
+
+test('a time skipped by the change to summer time is refused, not shifted', function (): void {
+    Carbon::setTestNow('2027-03-01 10:00:00');
+    $newsletter = Newsletter::factory()->create();
+
+    $this->actingAs($this->admin)
+        ->post("/admin/newsletters/{$newsletter->id}/send", [
+            'when' => 'later',
+            // Madrid goes from 02:00 straight to 03:00 on 28 March 2027.
+            'scheduled_at' => '2027-03-28T02:30',
+            'confirmation' => 'SEND',
+        ])
+        ->assertSessionHasErrors('scheduled_at');
+
+    expect($newsletter->fresh()->status)->toBe(NewsletterStatus::Draft);
+});
+
+test('a failing mailer on a test send comes back as a message', function (): void {
+    $newsletter = Newsletter::factory()->create();
+    $this->mock(NewsletterService::class)
+        ->shouldReceive('sendTest')
+        ->once()
+        ->andThrow(new RuntimeException('SES said no'));
+
+    $this->actingAs($this->admin)
+        ->post("/admin/newsletters/{$newsletter->id}/test")
+        ->assertSessionHas('error', 'Could not send the test: SES said no');
+});
 
 test('sending something that is no longer a draft is refused with a message', function (): void {
     $newsletter = Newsletter::factory()->sent()->create();

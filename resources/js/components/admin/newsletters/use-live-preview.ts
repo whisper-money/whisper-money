@@ -1,4 +1,5 @@
 import { preview } from '@/actions/App/Http/Controllers/Admin/NewsletterDeliveryController';
+import { HttpCancelledError } from '@inertiajs/core';
 import { useHttp } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { type NewsletterPreviews } from './types';
@@ -19,23 +20,33 @@ export type NewsletterFields = {
 /**
  * Both versions of the email as the server renders them, for what is typed
  * now, saved or not. Re-rendered a moment after typing stops; the last good
- * render stays on screen while the next one is on its way.
+ * render stays on screen while the next one is on its way, or when it fails
+ * (a field over its limit, a lost connection), flagged as out of date.
  */
-export function useLivePreview(
-    fields: NewsletterFields,
-): NewsletterPreviews | null {
+export function useLivePreview(fields: NewsletterFields): {
+    previews: NewsletterPreviews | null;
+    /** The last render failed: what is on screen is older than the text. */
+    failed: boolean;
+} {
     const http = useHttp<NewsletterFields, NewsletterPreviews>(fields);
     const [previews, setPreviews] = useState<NewsletterPreviews | null>(null);
+    const [failed, setFailed] = useState(false);
     const key = JSON.stringify(fields);
 
     const render = useEffectEvent((latest: NewsletterFields) => {
         http.cancel();
         http.transform(() => latest);
         http.post(preview().url)
-            .then(setPreviews)
-            // A field over its limit, or a request overtaken by the next
-            // keystroke: keep showing the last render.
-            .catch(() => {});
+            .then((rendered) => {
+                setPreviews(rendered);
+                setFailed(false);
+            })
+            .catch((error: unknown) => {
+                // Overtaken by the next keystroke: that one renders instead.
+                if (!(error instanceof HttpCancelledError)) {
+                    setFailed(true);
+                }
+            });
     });
 
     useEffect(() => {
@@ -47,5 +58,5 @@ export function useLivePreview(
         return () => clearTimeout(timer);
     }, [key]);
 
-    return previews;
+    return { previews, failed };
 }

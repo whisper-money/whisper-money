@@ -9,10 +9,10 @@ use App\Http\Requests\SendNewsletterRequest;
 use App\Models\Newsletter;
 use App\Services\Newsletter\NewsletterService;
 use App\Support\Admin\AdminNewsletterRow;
+use App\Support\Admin\NewsletterPreviews;
 use App\Support\Admin\NewsletterStats;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,7 +55,7 @@ class NewsletterController extends Controller
      * The editor for a draft; the read-only page, with its stats once it is
      * going out, for everything else.
      */
-    public function show(Request $request, Newsletter $newsletter): Response
+    public function show(Newsletter $newsletter): Response
     {
         if ($newsletter->status->isEditable()) {
             return $this->editor($newsletter);
@@ -65,7 +65,9 @@ class NewsletterController extends Controller
 
         return Inertia::render('admin/newsletters/show', [
             'newsletter' => AdminNewsletterRow::detail($newsletter),
-            'previews' => $this->previews($newsletter, $request),
+            // A closure: the page polls `stats` while copies go out, and
+            // rendering both emails on every poll would be thrown away.
+            'previews' => fn (): array => NewsletterPreviews::for($newsletter),
             'stats' => $isOut ? NewsletterStats::for($newsletter) : null,
             'timezone' => SendNewsletterRequest::TIMEZONE,
         ]);
@@ -77,7 +79,7 @@ class NewsletterController extends Controller
      */
     public function update(SaveNewsletterRequest $request, Newsletter $newsletter): RedirectResponse
     {
-        $updated = $this->drafts($newsletter)->update([...$request->validated(), 'updated_at' => now()]);
+        $updated = $this->drafts($newsletter)->update($request->validated());
 
         if ($updated === 0) {
             return back()->with('error', __('Only a draft can be edited.'));
@@ -116,15 +118,5 @@ class NewsletterController extends Controller
             // Counted when the send dialog opens, not on every page load.
             'audience' => Inertia::optional(fn (): array => $this->newsletters->audienceCountByLocale()),
         ]);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function previews(Newsletter $newsletter, Request $request): array
-    {
-        return collect(Newsletter::LOCALES)
-            ->mapWithKeys(fn (string $locale): array => [$locale => $this->newsletters->renderHtml($newsletter, $locale, $request->user())])
-            ->all();
     }
 }

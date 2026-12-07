@@ -16,6 +16,7 @@ import {
 } from '@/components/admin/newsletters/send-newsletter-dialog';
 import { toastFlash } from '@/components/admin/newsletters/toast-flash';
 import {
+    NEWSLETTER_LOCALES,
     type NewsletterDetail,
     type NewsletterLocale,
     type NewsletterSender,
@@ -24,6 +25,8 @@ import {
     useLivePreview,
     type NewsletterFields,
 } from '@/components/admin/newsletters/use-live-preview';
+import { useNewsletterAction } from '@/components/admin/newsletters/use-newsletter-action';
+import { useUnsavedChangesGuard } from '@/components/admin/newsletters/use-unsaved-changes-guard';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import {
@@ -54,7 +57,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { __ } from '@/utils/i18n';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { FlaskConical, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
@@ -154,11 +157,17 @@ function LocaleFields({
 }
 
 function DeleteDraftButton({ newsletterId }: { newsletterId: string }) {
+    const { busy, run } = useNewsletterAction(destroy(newsletterId));
+
     return (
         <AlertDialog>
             <AlertDialogTrigger asChild>
-                <Button variant="outline" className="text-destructive">
-                    <Trash2 />
+                <Button
+                    variant="outline"
+                    className="text-destructive"
+                    disabled={busy}
+                >
+                    {busy ? <Spinner /> : <Trash2 />}
                     {__('Delete')}
                 </Button>
             </AlertDialogTrigger>
@@ -173,14 +182,7 @@ function DeleteDraftButton({ newsletterId }: { newsletterId: string }) {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>{__('Cancel')}</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="destructive"
-                        onClick={() =>
-                            router.visit(destroy(newsletterId), {
-                                onSuccess: toastFlash,
-                            })
-                        }
-                    >
+                    <AlertDialogAction variant="destructive" onClick={run}>
                         {__('Delete')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
@@ -197,25 +199,30 @@ function SendTestButton({
     newsletterId: string;
     disabled: boolean;
 }) {
-    const [sending, setSending] = useState(false);
+    const { busy, run } = useNewsletterAction(test(newsletterId));
 
     return (
-        <Button
-            variant="outline"
-            disabled={disabled || sending}
-            onClick={() =>
-                router.visit(test(newsletterId), {
-                    preserveScroll: true,
-                    onStart: () => setSending(true),
-                    onFinish: () => setSending(false),
-                    onSuccess: toastFlash,
-                })
-            }
-        >
-            {sending ? <Spinner /> : <FlaskConical />}
+        <Button variant="outline" disabled={disabled || busy} onClick={run}>
+            {busy ? <Spinner /> : <FlaskConical />}
             {__('Send test')}
         </Button>
     );
+}
+
+function editorDescription(
+    newsletter: NewsletterDetail | null,
+    isDirty: boolean,
+    email: string,
+): string {
+    if (newsletter === null) {
+        return __('Save the draft to send a test or send it.');
+    }
+
+    if (isDirty) {
+        return __('Save your changes to send a test or send it.');
+    }
+
+    return __('A test goes to :email in both languages.', { email });
 }
 
 /**
@@ -232,12 +239,21 @@ export default function NewsletterEditor({
 }: Props) {
     const { auth } = usePage<SharedData>().props;
     const form = useForm<NewsletterFields>(
-        initialFields(newsletter, defaultSender),
+        initialFields(
+            newsletter,
+            // A default the config no longer lists would leave the picker
+            // blank and the save refused with no way to tell why.
+            senders.some((sender) => sender.key === defaultSender)
+                ? defaultSender
+                : (senders[0]?.key ?? defaultSender),
+        ),
     );
     const [locale, setLocale] = useState<NewsletterLocale>('es');
-    const previews = useLivePreview(form.data);
+    const { previews, failed: previewFailed } = useLivePreview(form.data);
     const title = newsletter ? __('Edit newsletter') : __('New newsletter');
     const canSend = newsletter !== null && !form.isDirty;
+
+    useUnsavedChangesGuard(form.isDirty);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Admin', href: index().url },
@@ -249,7 +265,7 @@ export default function NewsletterEditor({
     ];
 
     const errorMarkers = Object.fromEntries(
-        (['es', 'en'] as const).map((tab) => [
+        NEWSLETTER_LOCALES.map((tab) => [
             tab,
             Object.keys(form.errors).some((field) =>
                 field.endsWith(`_${tab}`),
@@ -277,13 +293,11 @@ export default function NewsletterEditor({
             <div className="flex flex-col gap-8 p-6">
                 <PageHeader
                     title={title}
-                    description={
-                        canSend
-                            ? __('A test goes to :email in both languages.', {
-                                  email: auth.user.email,
-                              })
-                            : __('Save the draft to send a test or send it.')
-                    }
+                    description={editorDescription(
+                        newsletter,
+                        form.isDirty,
+                        auth.user.email,
+                    )}
                     actions={
                         <>
                             {newsletter && (
@@ -384,6 +398,7 @@ export default function NewsletterEditor({
                     <div className="lg:sticky lg:top-6 lg:self-start">
                         <NewsletterPreview
                             html={previews ? previews[locale] : null}
+                            failed={previewFailed}
                         />
                     </div>
                 </div>

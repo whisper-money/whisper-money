@@ -9,13 +9,13 @@ import { LocaleTabs } from '@/components/admin/newsletters/locale-tabs';
 import { NewsletterPreview } from '@/components/admin/newsletters/newsletter-preview';
 import { NewsletterStatsCard } from '@/components/admin/newsletters/newsletter-stats';
 import { NewsletterStatusBadge } from '@/components/admin/newsletters/newsletter-status-badge';
-import { toastFlash } from '@/components/admin/newsletters/toast-flash';
 import {
     type NewsletterDetail,
     type NewsletterLocale,
     type NewsletterPreviews,
     type NewsletterStats,
 } from '@/components/admin/newsletters/types';
+import { useNewsletterAction } from '@/components/admin/newsletters/use-newsletter-action';
 import HeadingSmall from '@/components/heading-small';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ import { useLocale } from '@/hooks/use-locale';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { __ } from '@/utils/i18n';
-import { Head, router, usePoll } from '@inertiajs/react';
+import { Head, usePoll } from '@inertiajs/react';
 import { Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -57,21 +57,10 @@ function useTimingLine(newsletter: NewsletterDetail, timeZone: string): string {
 }
 
 function UnscheduleButton({ newsletterId }: { newsletterId: string }) {
-    const [busy, setBusy] = useState(false);
+    const { busy, run } = useNewsletterAction(unschedule(newsletterId));
 
     return (
-        <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() =>
-                router.visit(unschedule(newsletterId), {
-                    preserveScroll: true,
-                    onStart: () => setBusy(true),
-                    onFinish: () => setBusy(false),
-                    onSuccess: toastFlash,
-                })
-            }
-        >
+        <Button variant="outline" disabled={busy} onClick={run}>
             {busy ? <Spinner /> : <Undo2 />}
             {__('Unschedule')}
         </Button>

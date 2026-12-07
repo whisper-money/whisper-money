@@ -186,14 +186,14 @@ test('a draft opens in the editor and anything else read-only', function (string
     ['sent', 'admin/newsletters/show'],
 ]);
 
-test('a scheduled newsletter shows both rendered versions and no stats yet', function (): void {
+test('a scheduled newsletter shows both rendered versions, with no live unsubscribe link, and no stats yet', function (): void {
     $newsletter = Newsletter::factory()->scheduled()->create();
 
     $this->actingAs($this->admin)
         ->get("/admin/newsletters/{$newsletter->id}")
         ->assertInertia(fn ($page) => $page
             ->where('stats', null)
-            ->where('previews.es', fn (string $html) => str_contains($html, 'Hola Ada'))
-            ->where('previews.en', fn (string $html) => str_contains($html, 'Hi Ada'))
+            ->where('previews.es', fn (string $html) => str_contains($html, 'Hola,') && ! str_contains($html, 'unsubscribe/marketing'))
+            ->where('previews.en', fn (string $html) => str_contains($html, 'Hi,') && ! str_contains($html, 'unsubscribe/marketing'))
         );
 });

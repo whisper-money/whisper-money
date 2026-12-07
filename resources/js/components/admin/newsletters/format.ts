@@ -14,8 +14,12 @@ export function formatInTimeZone(
     }).format(new Date(iso));
 }
 
-/** `yyyy-MM-ddTHH:mm` for "now" in `timeZone`: the `min` of a datetime-local input. */
-export function nowForDateTimeInput(timeZone: string): string {
+/**
+ * `yyyy-MM-ddTHH:mm` for the next minute in `timeZone`: the `min` of a
+ * datetime-local input. The current minute has already begun, so the server
+ * would refuse it as past.
+ */
+export function nextMinuteForDateTimeInput(timeZone: string): string {
     const parts = Object.fromEntries(
         new Intl.DateTimeFormat('en-CA', {
             timeZone,
@@ -26,7 +30,7 @@ export function nowForDateTimeInput(timeZone: string): string {
             minute: '2-digit',
             hourCycle: 'h23',
         })
-            .formatToParts(new Date())
+            .formatToParts(new Date(Date.now() + 60_000))
             .map((part) => [part.type, part.value]),
     );
 

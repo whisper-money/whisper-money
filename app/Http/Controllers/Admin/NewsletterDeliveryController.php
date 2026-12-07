@@ -7,12 +7,14 @@ use App\Http\Requests\PreviewNewsletterRequest;
 use App\Http\Requests\SendNewsletterRequest;
 use App\Models\Newsletter;
 use App\Services\Newsletter\NewsletterService;
+use App\Support\Admin\NewsletterPreviews;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use LogicException;
+use Throwable;
 
 /**
  * Everything that gets a newsletter out of the editor: the live preview, the
@@ -25,18 +27,11 @@ class NewsletterDeliveryController extends Controller
     public function __construct(private NewsletterService $newsletters) {}
 
     /**
-     * Both language versions of the unsaved draft, rendered with the real
-     * email layout and the admin as the reader.
+     * Both language versions of the unsaved draft, as the editor has it now.
      */
     public function preview(PreviewNewsletterRequest $request): JsonResponse
     {
-        $draft = new Newsletter($request->validated());
-
-        return response()->json(
-            collect(Newsletter::LOCALES)
-                ->mapWithKeys(fn (string $locale): array => [$locale => $this->newsletters->renderHtml($draft, $locale, $request->user())])
-                ->all(),
-        );
+        return response()->json(NewsletterPreviews::for(new Newsletter($request->validated())));
     }
 
     /**
@@ -44,7 +39,15 @@ class NewsletterDeliveryController extends Controller
      */
     public function test(Request $request, Newsletter $newsletter): RedirectResponse
     {
-        $this->newsletters->sendTest($newsletter, $request->user());
+        try {
+            $this->newsletters->sendTest($newsletter, $request->user());
+        } catch (Throwable $exception) {
+            // The mailer is called in the request: a refusal from it is a
+            // message for the admin, not a 500 page.
+            report($exception);
+
+            return back()->with('error', __('Could not send the test: :reason', ['reason' => $exception->getMessage()]));
+        }
 
         return back()->with('success', __('Test sent to :email (Spanish and English).', ['email' => $request->user()->email]));
     }

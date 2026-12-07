@@ -4739,7 +4739,7 @@
     "Results": "Resultados",
     "SEND": "ENVIAR",
     "Save draft": "Guardar borrador",
-    "Save the draft to send a test or send it.": "Guarda el borrador para enviar una prueba o enviarlo.",
+    "Save the draft to send a test or send it.": "Guarda el borrador para enviar una prueba o enviarla.",
     "Schedule": "Programar",
     "Scheduled": "Programado",
     "Scheduled / sent (:zone)": "Programada / enviada (:zone)",
@@ -4764,5 +4764,14 @@
     "When": "Cuándo",
     "Write, schedule and send the product newsletter.": "Escribe, programa y envía la newsletter del producto.",
     "of :count recipients": "de :count destinatarios",
-    "{name} becomes the reader's name. Add images by URL: ![](https://…)": "{name} se cambia por el nombre del lector. Añade imágenes por URL: ![](https://…)"
+    "{name} becomes the reader's name. Add images by URL: ![](https://…)": "{name} se cambia por el nombre del lector. Añade imágenes por URL: ![](https://…)",
+    "Leave without saving your changes?": "¿Salir sin guardar los cambios?",
+    "Save your changes to send a test or send it.": "Guarda los cambios para enviar una prueba o enviarla.",
+    "The preview could not be updated.": "No se pudo actualizar la vista previa.",
+    "Previewed for a reader without a name. The test send uses yours.": "Vista previa para un lector sin nombre. La prueba usa el tuyo.",
+    "Could not count the audience. Close and open again.": "No se pudo contar la audiencia. Cierra y vuelve a abrir.",
+    "Nobody would get it: no one keeps product news on.": "No le llegaría a nadie: nadie tiene activadas las novedades del producto.",
+    "Counted now. The list is taken again when it goes out, so a scheduled send may reach a few more or fewer.": "Contado ahora. La lista se vuelve a sacar al enviarla, así que un envío programado puede llegar a algunos más o menos.",
+    "Could not send the test: :reason": "No se pudo enviar la prueba: :reason",
+    "That time does not exist in :zone: the clocks go forward then.": "Esa hora no existe en :zone: ese día se adelantan los relojes."
 }
