@@ -12,10 +12,13 @@ import AuthLayout from '@/layouts/auth-layout';
 
 interface ResetPasswordProps {
     token: string;
-    email: string;
+    /** Null when the reset link was opened without its `?email=` query. */
+    email: string | null;
 }
 
 export default function ResetPassword({ token, email }: ResetPasswordProps) {
+    const hasEmail = Boolean(email);
+
     return (
         <AuthLayout
             title={__('Reset password')}
@@ -25,7 +28,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
 
             <Form
                 {...update.form()}
-                transform={(data) => ({ ...data, token, email })}
+                transform={(data) => ({ ...data, token })}
                 resetOnSuccess={['password', 'password_confirmation']}
             >
                 {({ processing, errors }) => (
@@ -37,9 +40,16 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                                 type="email"
                                 name="email"
                                 autoComplete="email"
-                                value={email}
                                 className="mt-1 block w-full"
-                                readOnly
+                                value={email || undefined}
+                                readOnly={hasEmail}
+                                required={!hasEmail}
+                                autoFocus={!hasEmail}
+                                placeholder={
+                                    hasEmail
+                                        ? undefined
+                                        : __('email@example.com')
+                                }
                             />
 
                             <InputError
@@ -55,7 +65,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                                 name="password"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
-                                autoFocus
+                                autoFocus={hasEmail}
                                 placeholder={__('Password')}
                             />
 
