@@ -68,6 +68,7 @@ it('drops the placeholder naturally when the reader has no name', function (stri
     ['Hi {name}, welcome back.', 'Hi, welcome back.'],
     ['Thanks, {name}.', 'Thanks.'],
     ['{name}, look at this.', 'look at this.'],
+    ['Thanks, **{name}**.', 'Thanks.'],
 ]);
 
 it('puts the name in the subject and preheader as plain text', function (): void {

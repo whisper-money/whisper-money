@@ -3,6 +3,7 @@
 namespace App\Services\Newsletter;
 
 use App\Jobs\SendNewsletterJob;
+use App\Models\Newsletter;
 use App\Models\SuppressedEmailAddress;
 use App\Models\User;
 use App\Models\UserSetting;
@@ -19,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * (the soft-delete scope), not on the SES suppression list, and "Product news
  * and offers" not switched off (no settings row counts as on). The shared
  * accounts (demo, press and the app-store reviewer) are left out, since nobody
- * reads their inbox. {@see SendNewsletterJob} checks the per-user
+ * reads their inbox. The reviewer is added here rather than to
+ * {@see User::sharedAccountEmails()}, which `email:update` also uses. {@see SendNewsletterJob} checks the per-user
  * rules again right before sending, for whoever changed their mind meanwhile.
  */
 class NewsletterAudience
@@ -47,8 +49,17 @@ class NewsletterAudience
      */
     public function countByLocale(): array
     {
-        $spanish = $this->query()->where('users.locale', 'es')->count();
+        $counts = ['es' => 0, 'en' => 0];
 
-        return ['es' => $spanish, 'en' => $this->query()->count() - $spanish];
+        $this->query()
+            ->toBase()
+            ->selectRaw('users.locale as locale, count(*) as aggregate')
+            ->groupBy('users.locale')
+            ->get()
+            ->each(function (object $row) use (&$counts): void {
+                $counts[Newsletter::localeFor($row->locale)] += (int) $row->aggregate;
+            });
+
+        return $counts;
     }
 }

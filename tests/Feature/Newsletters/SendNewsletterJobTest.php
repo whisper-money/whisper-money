@@ -106,13 +106,31 @@ it('skips a reader who bounced or left after the fan-out', function (string $cha
     expect($recipient->fresh()->status)->toBe(NewsletterRecipientStatus::Skipped);
 })->with(['suppressed', 'deleted']);
 
-it('marks the copy failed once it runs out of retries, from a fresh instance', function (): void {
+it('does not send again a copy whose earlier run died mid-send', function (): void {
+    Mail::fake();
+    $recipient = NewsletterRecipient::factory()->create(['status' => NewsletterRecipientStatus::Sending]);
+
+    (new SendNewsletterJob($recipient->id))->handle();
+
+    Mail::assertNothingSent();
+    expect($recipient->fresh()->status)->toBe(NewsletterRecipientStatus::Sending);
+});
+
+it('puts the copy back in the queue when the mailer throws, so the retry sends it', function (): void {
     $recipient = NewsletterRecipient::factory()->create();
+    Mail::shouldReceive('to')->once()->andThrow(new RuntimeException('SES throttled'));
+
+    expect(fn () => (new SendNewsletterJob($recipient->id))->handle())->toThrow(RuntimeException::class)
+        ->and($recipient->fresh()->status)->toBe(NewsletterRecipientStatus::Queued);
+});
+
+it('marks the copy failed once it runs out of retries, from a fresh instance', function (NewsletterRecipientStatus $status): void {
+    $recipient = NewsletterRecipient::factory()->create(['status' => $status]);
 
     (new SendNewsletterJob($recipient->id))->failed(new RuntimeException('SES down'));
 
     expect($recipient->fresh()->status)->toBe(NewsletterRecipientStatus::Failed);
-});
+})->with([NewsletterRecipientStatus::Queued, NewsletterRecipientStatus::Sending]);
 
 it('keeps a sent copy sent when a stray failure comes in', function (): void {
     $recipient = NewsletterRecipient::factory()->sent()->create();

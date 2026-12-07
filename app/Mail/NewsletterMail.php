@@ -107,11 +107,12 @@ class NewsletterMail extends Mailable
     /**
      * The no-name fallback, the same in both languages: the placeholder goes
      * together with the comma or space that tied it to the sentence, so
-     * "Hola {name}," reads "Hola," and "Thanks, {name}." reads "Thanks.".
+     * "Hola {name}," reads "Hola," and "Thanks, **{name}**." reads "Thanks.".
      */
     private function withoutPlaceholder(string $text): string
     {
-        $placeholder = preg_quote(self::NAME_PLACEHOLDER, '/');
+        // The placeholder, with any bold or italic markers wrapped around it.
+        $placeholder = '(?<em>[*_]{0,3})'.preg_quote(self::NAME_PLACEHOLDER, '/').'\\k<em>';
 
         return (string) preg_replace(
             ["/^([ \\t]*){$placeholder}[ \\t]*,?[ \\t]*/m", "/[ \\t]*,?[ \\t]*{$placeholder}/"],

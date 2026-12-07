@@ -11,7 +11,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Mail\SentMessage;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\RateLimited;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mime\Message;
 use Throwable;
@@ -22,8 +22,8 @@ use Throwable;
  *
  * Carries the row's id rather than the model, so a job that outlives its row
  * does nothing instead of failing to unserialize. Only a `queued` row is sent,
- * under a lock, so the same job dispatched twice (a fan-out retried after a
- * crash) still sends once.
+ * and claiming it is atomic (see {@see claim()}), so the same job dispatched
+ * twice (a fan-out retried after a crash) still sends once.
  */
 class SendNewsletterJob implements ShouldQueue
 {
@@ -70,39 +70,11 @@ class SendNewsletterJob implements ShouldQueue
 
     public function handle(): void
     {
-        $lock = Cache::lock("newsletter-recipient:{$this->recipientId}", 120);
-
-        if (! $lock->get()) {
+        if (! $this->claim()) {
             return;
         }
 
-        try {
-            $this->send();
-        } finally {
-            $lock->release();
-        }
-    }
-
-    /**
-     * Runs on a fresh instance (see .ai/rules/jobs.md), so it goes back to the
-     * row by id. A copy that was sent or skipped in the meantime keeps that.
-     */
-    public function failed(?Throwable $exception): void
-    {
-        NewsletterRecipient::query()
-            ->whereKey($this->recipientId)
-            ->where('status', NewsletterRecipientStatus::Queued)
-            ->update(['status' => NewsletterRecipientStatus::Failed, 'updated_at' => now()]);
-    }
-
-    private function send(): void
-    {
-        $recipient = NewsletterRecipient::query()->with(['newsletter', 'user'])->find($this->recipientId);
-
-        if ($recipient?->status !== NewsletterRecipientStatus::Queued) {
-            return;
-        }
-
+        $recipient = NewsletterRecipient::query()->with(['newsletter', 'user'])->findOrFail($this->recipientId);
         $user = $recipient->user;
 
         // The audience was resolved at fan-out; a reader may have opted out,
@@ -113,15 +85,54 @@ class SendNewsletterJob implements ShouldQueue
             return;
         }
 
-        $sent = Mail::to($user)
-            ->locale($recipient->locale)
-            ->send(new NewsletterMail($recipient->newsletter, $recipient->locale, $user, $recipient));
+        try {
+            // The locale goes on the pending mail too: `Mail::to($user)` would
+            // otherwise put the reader's own (say `fr`) over the version's.
+            $sent = Mail::to($user)
+                ->locale($recipient->locale)
+                ->send(new NewsletterMail($recipient->newsletter, $recipient->locale, $user, $recipient));
+        } catch (Throwable $exception) {
+            // Nothing went out, so the retry may claim the row again.
+            $recipient->update(['status' => NewsletterRecipientStatus::Queued]);
+
+            throw $exception;
+        }
 
         $recipient->update([
             'status' => NewsletterRecipientStatus::Sent,
             'sent_at' => now(),
             'ses_message_id' => self::sesMessageId($sent),
         ]);
+    }
+
+    /**
+     * Runs on a fresh instance (see .ai/rules/jobs.md), so it goes back to the
+     * row by id. A copy that was sent or skipped in the meantime keeps that.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        Log::warning('Newsletter copy failed after its retries', [
+            'newsletter_recipient_id' => $this->recipientId,
+            'exception' => $exception?->getMessage(),
+        ]);
+
+        NewsletterRecipient::query()
+            ->whereKey($this->recipientId)
+            ->whereIn('status', [NewsletterRecipientStatus::Queued, NewsletterRecipientStatus::Sending])
+            ->update(['status' => NewsletterRecipientStatus::Failed, 'updated_at' => now()]);
+    }
+
+    /**
+     * Move the row from `queued` to `sending` in one conditional UPDATE. Only
+     * one run can win it, so a job dispatched twice, or retried after the mail
+     * went out but before the row said so, never sends a second copy.
+     */
+    private function claim(): bool
+    {
+        return NewsletterRecipient::query()
+            ->whereKey($this->recipientId)
+            ->where('status', NewsletterRecipientStatus::Queued)
+            ->update(['status' => NewsletterRecipientStatus::Sending, 'updated_at' => now()]) === 1;
     }
 
     /**

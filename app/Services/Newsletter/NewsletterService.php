@@ -15,6 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
 use LogicException;
+use Throwable;
 
 /**
  * Everything the admin panel does with a newsletter once it is written:
@@ -31,6 +32,12 @@ class NewsletterService
     /** How many recipient rows are written per INSERT. */
     private const INSERT_CHUNK = 500;
 
+    /**
+     * How long a newsletter may sit in `sending` before its fan-out counts as
+     * lost: well past the job's timeout times its tries.
+     */
+    private const STALLED_AFTER_MINUTES = 60;
+
     public function __construct(private NewsletterAudience $audience) {}
 
     /**
@@ -40,7 +47,9 @@ class NewsletterService
      */
     public function sendNow(Newsletter $newsletter): void
     {
-        $this->claimForSending($newsletter, NewsletterStatus::Draft);
+        if (! $this->claimForSending($newsletter, NewsletterStatus::Draft)) {
+            throw $this->refusal(NewsletterStatus::Draft, NewsletterStatus::Sending);
+        }
     }
 
     /**
@@ -50,13 +59,7 @@ class NewsletterService
      */
     public function sendScheduled(Newsletter $newsletter): bool
     {
-        try {
-            $this->claimForSending($newsletter, NewsletterStatus::Scheduled);
-        } catch (LogicException) {
-            return false;
-        }
-
-        return true;
+        return $this->claimForSending($newsletter, NewsletterStatus::Scheduled);
     }
 
     /**
@@ -69,7 +72,7 @@ class NewsletterService
             throw new InvalidArgumentException('A newsletter can only be scheduled for a time in the future.');
         }
 
-        $this->transition($newsletter, NewsletterStatus::Draft, NewsletterStatus::Scheduled, [
+        $this->transitionOrFail($newsletter, NewsletterStatus::Draft, NewsletterStatus::Scheduled, [
             'scheduled_at' => $at->copy()->utc(),
         ]);
     }
@@ -82,9 +85,29 @@ class NewsletterService
      */
     public function unschedule(Newsletter $newsletter): void
     {
-        $this->transition($newsletter, NewsletterStatus::Scheduled, NewsletterStatus::Draft, [
+        $this->transitionOrFail($newsletter, NewsletterStatus::Scheduled, NewsletterStatus::Draft, [
             'scheduled_at' => null,
         ]);
+    }
+
+    /**
+     * Queue the fan-out again for newsletters left in `sending` for longer
+     * than a fan-out can take: the job ran out of retries, or a deploy lost
+     * it. Re-running it is safe (see {@see dispatch()}). Returns how many.
+     */
+    public function resumeStalled(): int
+    {
+        $stalled = Newsletter::query()
+            ->where('status', NewsletterStatus::Sending)
+            ->where('updated_at', '<=', now()->subMinutes(self::STALLED_AFTER_MINUTES))
+            ->get();
+
+        $stalled->each(function (Newsletter $newsletter): void {
+            $newsletter->touch();
+            DispatchNewsletterJob::dispatch($newsletter);
+        });
+
+        return $stalled->count();
     }
 
     /**
@@ -139,36 +162,61 @@ class NewsletterService
     }
 
     /**
-     * @throws LogicException when the newsletter is not in `$from`
+     * Claim the newsletter and queue its fan-out. If the job cannot be queued
+     * the claim is undone, so the newsletter is not left in `sending` with
+     * nothing to move it on.
      */
-    private function claimForSending(Newsletter $newsletter, NewsletterStatus $from): void
+    private function claimForSending(Newsletter $newsletter, NewsletterStatus $from): bool
     {
-        $this->transition($newsletter, $from, NewsletterStatus::Sending);
+        if (! $this->transition($newsletter, $from, NewsletterStatus::Sending)) {
+            return false;
+        }
 
-        DispatchNewsletterJob::dispatch($newsletter);
+        try {
+            DispatchNewsletterJob::dispatch($newsletter);
+        } catch (Throwable $exception) {
+            $this->transition($newsletter, NewsletterStatus::Sending, $from);
+
+            throw $exception;
+        }
+
+        return true;
     }
 
     /**
      * Move the newsletter between states with an UPDATE that only matches
      * while it is still in `$from`, so a concurrent change cannot be
-     * overwritten.
+     * overwritten. False when it was no longer in `$from`.
      *
      * @param  array<string, mixed>  $attributes
-     *
-     * @throws LogicException when the newsletter is no longer in `$from`
      */
-    private function transition(Newsletter $newsletter, NewsletterStatus $from, NewsletterStatus $to, array $attributes = []): void
+    private function transition(Newsletter $newsletter, NewsletterStatus $from, NewsletterStatus $to, array $attributes = []): bool
     {
         $updated = Newsletter::query()
             ->whereKey($newsletter->getKey())
             ->where('status', $from)
             ->update([...$attributes, 'status' => $to, 'updated_at' => now()]);
 
-        if ($updated === 0) {
-            throw new LogicException("Only a {$from->value} newsletter can become {$to->value}.");
-        }
-
         $newsletter->refresh();
+
+        return $updated === 1;
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     *
+     * @throws LogicException when the newsletter is no longer in `$from`
+     */
+    private function transitionOrFail(Newsletter $newsletter, NewsletterStatus $from, NewsletterStatus $to, array $attributes = []): void
+    {
+        if (! $this->transition($newsletter, $from, $to, $attributes)) {
+            throw $this->refusal($from, $to);
+        }
+    }
+
+    private function refusal(NewsletterStatus $from, NewsletterStatus $to): LogicException
+    {
+        return new LogicException("Only a {$from->value} newsletter can become {$to->value}.");
     }
 
     private function createRecipients(Newsletter $newsletter): void

@@ -10,7 +10,7 @@ class SendScheduledNewslettersCommand extends Command
 {
     protected $signature = 'newsletters:send-scheduled';
 
-    protected $description = 'Send every scheduled newsletter whose time has come';
+    protected $description = 'Send every scheduled newsletter whose time has come, and resume any stalled fan-out';
 
     public function handle(NewsletterService $newsletters): int
     {
@@ -22,6 +22,12 @@ class SendScheduledNewslettersCommand extends Command
                 $sent++;
             }
         });
+
+        $resumed = $newsletters->resumeStalled();
+
+        if ($resumed > 0) {
+            $this->warn("Resumed the fan-out of {$resumed} newsletter(s) stuck in sending.");
+        }
 
         if ($sent === 0) {
             $this->info('No scheduled newsletters are due.');

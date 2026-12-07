@@ -71,6 +71,26 @@ it('never sends the same newsletter twice', function (): void {
     expect($newsletter->recipients()->count())->toBe(2);
 });
 
+it('undoes the claim when the fan-out cannot be queued', function (): void {
+    Queue::shouldReceive('connection')->andThrow(new RuntimeException('queue down'));
+    $newsletter = Newsletter::factory()->create();
+
+    expect(fn () => newsletters()->sendNow($newsletter))->toThrow(RuntimeException::class)
+        ->and($newsletter->fresh()->status)->toBe(NewsletterStatus::Draft);
+});
+
+it('resumes a fan-out stalled in sending, and leaves a recent one alone', function (): void {
+    Queue::fake();
+    $stalled = Newsletter::factory()->sending()->create();
+    Newsletter::query()->whereKey($stalled->id)->update(['updated_at' => now()->subHours(2)]);
+    Newsletter::factory()->sending()->create();
+
+    expect(newsletters()->resumeStalled())->toBe(1);
+
+    Queue::assertPushed(DispatchNewsletterJob::class, 1);
+    Queue::assertPushed(DispatchNewsletterJob::class, fn (DispatchNewsletterJob $job) => $job->newsletter->is($stalled));
+});
+
 it('resolves the audience when it sends, not when it is scheduled', function (): void {
     Mail::fake();
     $newsletter = Newsletter::factory()->create();
