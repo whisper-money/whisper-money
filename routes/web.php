@@ -40,6 +40,7 @@ use App\Http\Controllers\IntegrationsController;
 use App\Http\Controllers\LoanDetailController;
 use App\Http\Controllers\MonthlySummaryController;
 use App\Http\Controllers\MonthlySummaryShareController;
+use App\Http\Controllers\NewsletterOpenController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OnboardingImportLinkController;
@@ -504,3 +505,11 @@ Route::match(['get', 'post'], 'unsubscribe/marketing/{user}', EmailUnsubscribeCo
     ->defaults('preference', 'marketing')
     ->middleware('signed')
     ->name('marketing.unsubscribe');
+
+// A newsletter's open pixel. Signed per recipient, but checked in the
+// controller rather than by `signed`: a mail client must always get the GIF,
+// never a 403. Outside the `web` group so a hit starts no session, sets no
+// cookie and needs no CSRF token.
+Route::get('newsletters/open/{recipient}', NewsletterOpenController::class)
+    ->withoutMiddleware('web')
+    ->name('newsletters.open');

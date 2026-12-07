@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\NewsletterRecipient;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -60,6 +61,10 @@ class EmailUnsubscribeController extends Controller
             [$chosen['column'] => false],
         );
 
+        if ($preference === 'marketing') {
+            $this->recordNewsletterUnsubscribe($user, $request->query('recipient'));
+        }
+
         if ($request->isMethod('post')) {
             // One-click clients want an empty 200, not a page.
             return response('', 200);
@@ -69,5 +74,25 @@ class EmailUnsubscribeController extends Controller
             'title' => $chosen['title'],
             'body' => $chosen['body'],
         ])->render());
+    }
+
+    /**
+     * A newsletter's link names the copy it came in, so the unsubscribe is put
+     * down to that newsletter. The parameter is covered by the signature, and
+     * the row must still be this user's. Only the first unsubscribe counts;
+     * a link without the parameter (any other marketing email, an old
+     * newsletter) records nothing.
+     */
+    private function recordNewsletterUnsubscribe(User $user, mixed $recipient): void
+    {
+        if (! is_string($recipient) || $recipient === '') {
+            return;
+        }
+
+        NewsletterRecipient::query()
+            ->whereKey($recipient)
+            ->where('user_id', $user->id)
+            ->whereNull('unsubscribed_at')
+            ->update(['unsubscribed_at' => now()]);
     }
 }

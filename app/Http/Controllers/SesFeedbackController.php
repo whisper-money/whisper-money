@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\SuppressionReason;
+use App\Models\NewsletterRecipient;
 use App\Models\SuppressedEmailAddress;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -63,7 +64,8 @@ class SesFeedbackController extends Controller
     }
 
     /**
-     * Only permanent bounces and complaints suppress. Everything else — a
+     * Only permanent bounces and complaints suppress, and a permanent bounce
+     * on a newsletter copy is also recorded on it. Everything else — a
      * delivery, a transient bounce, an `Undetermined` one — is left alone: SES
      * retries the transient ones itself, and suppressing on a guess would
      * silence mailboxes that are working.
@@ -82,7 +84,25 @@ class SesFeedbackController extends Controller
 
         if ($type === 'Bounce' && data_get($message, 'bounce.bounceType') === 'Permanent') {
             $this->suppressAll(data_get($message, 'bounce.bouncedRecipients'), SuppressionReason::Bounce);
+            $this->recordNewsletterBounce((string) data_get($message, 'mail.messageId', ''));
         }
+    }
+
+    /**
+     * If the bounced message was a newsletter copy, mark that copy bounced.
+     * SES's message id is what the send stored, so a bounce on any other email
+     * matches no row and costs one indexed lookup.
+     */
+    private function recordNewsletterBounce(string $messageId): void
+    {
+        if ($messageId === '') {
+            return;
+        }
+
+        NewsletterRecipient::query()
+            ->where('ses_message_id', $messageId)
+            ->whereNull('bounced_at')
+            ->update(['bounced_at' => now()]);
     }
 
     private function suppressAll(mixed $recipients, SuppressionReason $reason): void

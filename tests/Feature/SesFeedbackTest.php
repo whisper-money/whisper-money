@@ -3,6 +3,7 @@
 use App\Enums\SuppressionReason;
 use App\Jobs\Drip\SendWelcomeEmailJob;
 use App\Mail\Drip\WelcomeEmail;
+use App\Models\NewsletterRecipient;
 use App\Models\SuppressedEmailAddress;
 use App\Models\User;
 use App\Models\UserMailLog;
@@ -248,4 +249,41 @@ it('lets other MessageSending listeners run', function () {
     Mail::to($user->email)->send(new WelcomeEmail($user));
 
     expect($reached)->toBeTrue();
+});
+
+it('marks the newsletter copy a permanent bounce was for, and still suppresses', function () {
+    $recipient = NewsletterRecipient::factory()->sent()->create();
+    $untouched = NewsletterRecipient::factory()->sent()->create();
+
+    postToSnsWebhook(snsNotification([
+        ...bounceMessage('Permanent', 'gone@example.com'),
+        'mail' => ['messageId' => $recipient->ses_message_id],
+    ]))->assertOk();
+
+    expect($recipient->fresh()->bounced_at)->not->toBeNull()
+        ->and($untouched->fresh()->bounced_at)->toBeNull()
+        ->and(SuppressedEmailAddress::isSuppressed('gone@example.com'))->toBeTrue();
+});
+
+it('records no newsletter bounce for an unmatched message, a transient bounce or a complaint', function () {
+    $recipient = NewsletterRecipient::factory()->sent()->create();
+
+    postToSnsWebhook(snsNotification([
+        ...bounceMessage('Permanent', 'gone@example.com'),
+        'mail' => ['messageId' => 'some-other-email'],
+    ]))->assertOk();
+    postToSnsWebhook(snsNotification([
+        ...bounceMessage('Transient', 'full@example.com'),
+        'mail' => ['messageId' => $recipient->ses_message_id],
+    ]))->assertOk();
+    postToSnsWebhook(snsNotification([
+        'notificationType' => 'Complaint',
+        'mail' => ['messageId' => $recipient->ses_message_id],
+        'complaint' => ['complainedRecipients' => [['emailAddress' => 'angry@example.com']]],
+    ]))->assertOk();
+
+    expect($recipient->fresh()->bounced_at)->toBeNull()
+        ->and(SuppressedEmailAddress::isSuppressed('gone@example.com'))->toBeTrue()
+        ->and(SuppressedEmailAddress::isSuppressed('full@example.com'))->toBeFalse()
+        ->and(SuppressedEmailAddress::isSuppressed('angry@example.com'))->toBeTrue();
 });

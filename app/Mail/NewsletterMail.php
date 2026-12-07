@@ -11,6 +11,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
+use Illuminate\Support\Facades\URL;
 
 /**
  * One language version of a {@see Newsletter}, personalised for one reader.
@@ -69,8 +70,24 @@ class NewsletterMail extends Mailable
                 'preheaderText' => $preheader === null ? null : $this->personalizePlainText($preheader),
                 'body' => $this->personalizeMarkdown($this->newsletter->bodyFor($this->locale)),
                 'unsubscribeUrl' => $this->user ? $this->marketingUnsubscribeUrl() : '#',
+                'openPixelUrl' => $this->recipient
+                    ? URL::signedRoute('newsletters.open', ['recipient' => $this->recipient->id])
+                    : null,
             ],
         );
+    }
+
+    /**
+     * The trait's link, plus the recipient row when there is one, so an
+     * unsubscribe from this copy is put down to this newsletter. It is part of
+     * the signature, so it can't be edited into another reader's row.
+     */
+    protected function marketingUnsubscribeUrl(): string
+    {
+        return URL::signedRoute('marketing.unsubscribe', array_filter([
+            'user' => $this->user?->id,
+            'recipient' => $this->recipient?->id,
+        ]));
     }
 
     /**
