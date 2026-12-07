@@ -52,7 +52,7 @@ function NewsletterSummary({ newsletter }: { newsletter: AdminNewsletter }) {
 
     return (
         <span className="text-sm whitespace-nowrap text-muted-foreground">
-            {__(':sent sent · :rate opened', {
+            {__(':sent sent · :rate opened (est.)', {
                 sent: newsletter.sent_count.toLocaleString(locale),
                 rate: openRate,
             })}

@@ -37,9 +37,10 @@ class AdminNewsletterRow
         return [
             ...self::essentials($newsletter),
             'created_at' => $newsletter->created_at?->toIso8601String(),
-            'recipients_count' => (int) $newsletter->recipients_count,
-            'sent_count' => (int) $newsletter->sent_count,
-            'opened_count' => (int) $newsletter->opened_count,
+            // Aliased withCount columns, which the model's properties don't name.
+            'recipients_count' => (int) $newsletter->getAttribute('recipients_count'),
+            'sent_count' => (int) $newsletter->getAttribute('sent_count'),
+            'opened_count' => (int) $newsletter->getAttribute('opened_count'),
         ];
     }
 

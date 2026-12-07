@@ -4699,8 +4699,6 @@
     "Clear search": "Borrar búsqueda",
     "Enter your current password to change your email address.": "Introduce tu contraseña actual para cambiar tu dirección de correo electrónico.",
     "Too many attempts. Try again in :seconds seconds.": "Demasiados intentos. Inténtalo de nuevo en :seconds segundos.",
-    ":count unique opens": ":count aperturas únicas",
-    ":sent sent · :rate opened": ":sent enviados · :rate abiertos",
     "A test goes to :email in both languages.": "La prueba se envía a :email en los dos idiomas.",
     "At a date and time": "En una fecha y hora",
     "Back to draft.": "Vuelve a ser un borrador.",
@@ -4729,8 +4727,6 @@
     "Only a draft can be deleted.": "Solo se puede borrar un borrador.",
     "Only a draft can be edited.": "Solo se puede editar un borrador.",
     "Only a draft can be sent or scheduled.": "Solo se puede enviar o programar un borrador.",
-    "Open rate": "Tasa de apertura",
-    "Opens are inflated: Apple Mail privacy protection opens every email it receives.": "Las aperturas están infladas: la protección de privacidad de Apple Mail abre cada email que recibe.",
     "Pick a time in the future.": "Elige una hora en el futuro.",
     "Preheader": "Preheader",
     "Queued": "En cola",
@@ -4758,7 +4754,6 @@
     "Test sent to :email (Spanish and English).": "Prueba enviada a :email (español e inglés).",
     "The line inboxes show after the subject.": "La línea que muestran las bandejas de entrada tras el asunto.",
     "Type :word to confirm": "Escribe :word para confirmar",
-    "Unique opens": "Aperturas únicas",
     "Unschedule": "Desprogramar",
     "Unsubscribed": "Bajas",
     "When": "Cuándo",
@@ -4773,5 +4768,10 @@
     "Nobody would get it: no one keeps product news on.": "No le llegaría a nadie: nadie tiene activadas las novedades del producto.",
     "Counted now. The list is taken again when it goes out, so a scheduled send may reach a few more or fewer.": "Contado ahora. La lista se vuelve a sacar al enviarla, así que un envío programado puede llegar a algunos más o menos.",
     "Could not send the test: :reason": "No se pudo enviar la prueba: :reason",
-    "That time does not exist in :zone: the clocks go forward then.": "Esa hora no existe en :zone: ese día se adelantan los relojes."
+    "That time does not exist in :zone: the clocks go forward then.": "Esa hora no existe en :zone: ese día se adelantan los relojes.",
+    "Unique opens (estimated)": "Aperturas únicas (estimadas)",
+    "Open rate (estimated)": "Tasa de apertura (estimada)",
+    ":count unique opens (estimated)": ":count aperturas únicas (estimadas)",
+    ":sent sent · :rate opened (est.)": ":sent enviados · :rate abiertos (est.)",
+    "Opens are estimates: Apple Mail privacy protection and Gmail's image proxy load emails nobody read, and readers who block images never count.": "Las aperturas son estimadas: la protección de privacidad de Apple Mail y el proxy de imágenes de Gmail cargan emails que nadie ha leído, y quien bloquea las imágenes nunca cuenta."
 }

@@ -42,9 +42,9 @@ function useMetrics(): Metric[] {
         { label: __('Sent'), value: count('sent') },
         { label: __('Skipped'), value: count('skipped') },
         { label: __('Failed'), value: count('failed') },
-        { label: __('Unique opens'), value: count('opened') },
+        { label: __('Unique opens (estimated)'), value: count('opened') },
         {
-            label: __('Open rate'),
+            label: __('Open rate (estimated)'),
             value: (b) =>
                 b.open_rate === null ? '—' : formatPercent(b.open_rate, locale),
         },
@@ -74,7 +74,7 @@ function TotalTiles({ total }: { total: NewsletterStatsBreakdown }) {
             </StatTile>
             <StatTile variant="muted">
                 <StatTileLabel asChild>
-                    <dt>{__('Open rate')}</dt>
+                    <dt>{__('Open rate (estimated)')}</dt>
                 </StatTileLabel>
                 <StatTileValue asChild>
                     <dd>
@@ -84,7 +84,7 @@ function TotalTiles({ total }: { total: NewsletterStatsBreakdown }) {
                     </dd>
                 </StatTileValue>
                 <StatTileDescription>
-                    {__(':count unique opens', {
+                    {__(':count unique opens (estimated)', {
                         count: total.opened.toLocaleString(locale),
                     })}
                 </StatTileDescription>
@@ -129,7 +129,7 @@ export function NewsletterStatsCard({ stats }: { stats: Stats }) {
             <HeadingSmall
                 title={__('Results')}
                 description={__(
-                    'Opens are inflated: Apple Mail privacy protection opens every email it receives.',
+                    "Opens are estimates: Apple Mail privacy protection and Gmail's image proxy load emails nobody read, and readers who block images never count.",
                 )}
             />
 
