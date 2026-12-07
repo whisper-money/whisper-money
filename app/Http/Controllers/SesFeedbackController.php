@@ -84,25 +84,22 @@ class SesFeedbackController extends Controller
 
         if ($type === 'Bounce' && data_get($message, 'bounce.bounceType') === 'Permanent') {
             $this->suppressAll(data_get($message, 'bounce.bouncedRecipients'), SuppressionReason::Bounce);
-            $this->recordNewsletterBounce((string) data_get($message, 'mail.messageId', ''));
+            $this->recordNewsletterBounce($message);
         }
     }
 
     /**
      * If the bounced message was a newsletter copy, mark that copy bounced.
-     * SES's message id is what the send stored, so a bounce on any other email
-     * matches no row and costs one indexed lookup.
+     *
+     * @param  array<string, mixed>  $message
      */
-    private function recordNewsletterBounce(string $messageId): void
+    private function recordNewsletterBounce(array $message): void
     {
-        if ($messageId === '') {
-            return;
-        }
+        $messageId = (string) data_get($message, 'mail.messageId', '');
 
-        NewsletterRecipient::query()
-            ->where('ses_message_id', $messageId)
-            ->whereNull('bounced_at')
-            ->update(['bounced_at' => now()]);
+        if ($messageId !== '') {
+            NewsletterRecipient::recordBounce($messageId);
+        }
     }
 
     private function suppressAll(mixed $recipients, SuppressionReason $reason): void

@@ -71,23 +71,28 @@ class NewsletterMail extends Mailable
                 'body' => $this->personalizeMarkdown($this->newsletter->bodyFor($this->locale)),
                 'unsubscribeUrl' => $this->user ? $this->marketingUnsubscribeUrl() : '#',
                 'openPixelUrl' => $this->recipient
-                    ? URL::signedRoute('newsletters.open', ['recipient' => $this->recipient->id])
+                    ? URL::signedRoute('newsletters.open', ['recipientId' => $this->recipient->id])
                     : null,
             ],
         );
     }
 
     /**
-     * The trait's link, plus the recipient row when there is one, so an
+     * The trait's parameters, plus the recipient row when there is one, so an
      * unsubscribe from this copy is put down to this newsletter. It is part of
      * the signature, so it can't be edited into another reader's row.
+     *
+     * @return array<string, string>
      */
-    protected function marketingUnsubscribeUrl(): string
+    protected function marketingUnsubscribeParameters(): array
     {
-        return URL::signedRoute('marketing.unsubscribe', array_filter([
-            'user' => $this->user?->id,
-            'recipient' => $this->recipient?->id,
-        ]));
+        $parameters = ['user' => (string) $this->user?->id];
+
+        if ($this->recipient) {
+            $parameters['recipient'] = $this->recipient->id;
+        }
+
+        return $parameters;
     }
 
     /**

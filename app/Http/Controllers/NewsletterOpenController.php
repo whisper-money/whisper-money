@@ -6,7 +6,6 @@ use App\Mail\NewsletterMail;
 use App\Models\NewsletterRecipient;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The open pixel at the bottom of a {@see NewsletterMail}: one transparent
@@ -26,10 +25,10 @@ class NewsletterOpenController extends Controller
     /** A transparent 1×1 GIF. */
     private const PIXEL = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-    public function __invoke(Request $request, string $recipient): Response
+    public function __invoke(Request $request, string $recipientId): Response
     {
         if ($request->hasValidSignature()) {
-            $this->recordOpen($recipient);
+            NewsletterRecipient::recordOpen($recipientId);
         }
 
         return response((string) base64_decode(self::PIXEL), 200, [
@@ -38,20 +37,5 @@ class NewsletterOpenController extends Controller
             'Pragma' => 'no-cache',
             'Expires' => '0',
         ]);
-    }
-
-    /**
-     * The first hit sets `opened_at`, every hit counts. A missing row matches
-     * nothing, so the UPDATE is the whole lookup.
-     */
-    private function recordOpen(string $recipient): void
-    {
-        NewsletterRecipient::query()
-            ->whereKey($recipient)
-            ->toBase()
-            ->update([
-                'open_count' => DB::raw('open_count + 1'),
-                'opened_at' => DB::raw(sprintf("COALESCE(opened_at, '%s')", now()->format('Y-m-d H:i:s'))),
-            ]);
     }
 }

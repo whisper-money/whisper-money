@@ -78,9 +78,8 @@ class EmailUnsubscribeController extends Controller
 
     /**
      * A newsletter's link names the copy it came in, so the unsubscribe is put
-     * down to that newsletter. The parameter is covered by the signature, and
-     * the row must still be this user's. Only the first unsubscribe counts;
-     * a link without the parameter (any other marketing email, an old
+     * down to that newsletter. The parameter is covered by the signature. A
+     * link without the parameter (any other marketing email, an old
      * newsletter) records nothing.
      */
     private function recordNewsletterUnsubscribe(User $user, mixed $recipient): void
@@ -89,10 +88,6 @@ class EmailUnsubscribeController extends Controller
             return;
         }
 
-        NewsletterRecipient::query()
-            ->whereKey($recipient)
-            ->where('user_id', $user->id)
-            ->whereNull('unsubscribed_at')
-            ->update(['unsubscribed_at' => now()]);
+        NewsletterRecipient::recordUnsubscribe($recipient, $user->id);
     }
 }

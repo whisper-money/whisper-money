@@ -510,6 +510,6 @@ Route::match(['get', 'post'], 'unsubscribe/marketing/{user}', EmailUnsubscribeCo
 // controller rather than by `signed`: a mail client must always get the GIF,
 // never a 403. Outside the `web` group so a hit starts no session, sets no
 // cookie and needs no CSRF token.
-Route::get('newsletters/open/{recipient}', NewsletterOpenController::class)
+Route::get('newsletters/open/{recipientId}', NewsletterOpenController::class)
     ->withoutMiddleware('web')
     ->name('newsletters.open');

@@ -21,7 +21,7 @@ function trackedRecipient(): NewsletterRecipient
 
 function openPixelUrl(NewsletterRecipient $recipient): string
 {
-    return URL::signedRoute('newsletters.open', ['recipient' => $recipient->id]);
+    return URL::signedRoute('newsletters.open', ['recipientId' => $recipient->id]);
 }
 
 function assertIsPixel(TestResponse $response): void
@@ -55,10 +55,10 @@ it('serves the pixel but records nothing for a tampered, unsigned or unknown lin
     $other = trackedRecipient();
 
     $tampered = str_replace($recipient->id, $other->id, openPixelUrl($recipient));
-    $unknown = URL::signedRoute('newsletters.open', ['recipient' => '00000000-0000-0000-0000-000000000000']);
+    $unknown = URL::signedRoute('newsletters.open', ['recipientId' => '00000000-0000-0000-0000-000000000000']);
 
     assertIsPixel($this->get($tampered));
-    assertIsPixel($this->get(route('newsletters.open', ['recipient' => $recipient->id])));
+    assertIsPixel($this->get(route('newsletters.open', ['recipientId' => $recipient->id])));
     assertIsPixel($this->get(openPixelUrl($recipient).'x'));
     assertIsPixel($this->get($unknown));
     assertIsPixel($this->get('/newsletters/open/not-a-uuid'));
