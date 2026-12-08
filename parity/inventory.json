@@ -8270,8 +8270,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null,
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/pages.rs:11",
             "covered_by": []
         },
         {
@@ -17928,8 +17928,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null,
+            "rust_status": "partial",
+            "rust_ref": "rust/src/routes/web.rs:11",
             "covered_by": []
         },
         {
