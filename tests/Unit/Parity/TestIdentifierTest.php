@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Parity\Coverage\CoverageReport;
 use App\Services\Parity\Tests\Suite;
 use App\Services\Parity\Tests\TestFileScanner;
 use App\Services\Parity\Tests\TestIdentifier;
@@ -95,3 +96,43 @@ it('derives from source the IDs pest reports in JUnit, for real test files', fun
     )
         ->and(junitTestIds($root, $files))->toBe($fromSource);
 });
+
+it('names a test the way coverage data records it', function (string $id, string $name) {
+    expect(TestIdentifier::coverageName($id))->toBe($name);
+})->with([
+    'plain' => ['tests/Feature/FooTest.php::it works', 'P\Tests\Feature\FooTest::__pest_evaluable_it_works'],
+    'nested folder' => ['tests/Unit/Parity/BarTest.php::it works', 'P\Tests\Unit\Parity\BarTest::__pest_evaluable_it_works'],
+    'describes' => ['tests/Feature/FooTest.php::outer > inner > it works', 'P\Tests\Feature\FooTest::__pest_evaluable__outer__→__inner__→_it_works'],
+    'underscores and punctuation' => ['tests/Feature/FooTest.php::it reads snake_case, too', 'P\Tests\Feature\FooTest::__pest_evaluable_it_reads_snake__case__too'],
+]);
+
+it('drops the dataset row from a coverage test name', function () {
+    expect(TestIdentifier::withoutDataset('P\Tests\FooTest::__pest_evaluable_it_works#(1, \'a\') #2'))->toBe('P\Tests\FooTest::__pest_evaluable_it_works')
+        ->and(TestIdentifier::withoutDataset('P\Tests\FooTest::__pest_evaluable_it_works'))->toBe('P\Tests\FooTest::__pest_evaluable_it_works');
+});
+
+it('names from source the tests pest records coverage under, for a real test file', function () {
+    $root = dirname(__DIR__, 3);
+    $file = 'tests/Fixtures/Parity/IdentifierSampleTest.php';
+    $report = tempnam(sys_get_temp_dir(), 'parity-coverage-').'.php';
+
+    // Coverage of the sample file itself, so that every test of it records some.
+    $process = new Process(
+        [PHP_BINARY, '-d', 'pcov.enabled=1', '-d', "pcov.directory={$root}/".dirname($file), 'vendor/bin/pest', $file, '--coverage-filter='.dirname($file), "--coverage-php={$report}"],
+        $root,
+        ['TESTCONTAINERS' => 'false', 'PARATEST' => false, 'TEST_TOKEN' => false, 'UNIQUE_TEST_TOKEN' => false],
+        timeout: 120,
+    );
+    $process->mustRun();
+
+    $names = CoverageReport::fromFile($report, $root)->testNames();
+    unlink($report);
+
+    $fromSource = array_map(TestIdentifier::coverageName(...), sourceTestIds($root, [$file]));
+    $recorded = array_values(array_unique(array_map(TestIdentifier::withoutDataset(...), $names)));
+    sort($recorded);
+    sort($fromSource);
+
+    // A todo never runs, so it records no coverage.
+    expect($recorded)->toBe(array_values(array_filter($fromSource, fn (string $name): bool => ! str_contains($name, 'lists_a_todo'))));
+})->skip(! extension_loaded('pcov'), 'needs the pcov extension');

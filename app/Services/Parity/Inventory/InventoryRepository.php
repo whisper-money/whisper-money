@@ -2,6 +2,7 @@
 
 namespace App\Services\Parity\Inventory;
 
+use App\Services\Parity\JsonFile;
 use JsonException;
 use RuntimeException;
 
@@ -44,29 +45,23 @@ class InventoryRepository
      *
      * @param  list<InventoryItem>  $items
      * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
+     * @param  array<string, array<string, mixed>>  $recorded  see `merge()`
      */
-    public function render(string $path, array $items, array $rust): string
+    public function render(string $path, array $items, array $rust, array $recorded = []): string
     {
-        return $this->encode($this->merge($this->read($path), $items, $rust));
+        return $this->encode($this->merge($this->read($path), $items, $rust, $recorded));
     }
 
     /**
      * @param  list<InventoryItem>  $items
      * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
+     * @param  array<string, array<string, mixed>>  $recorded  see `merge()`
      *
      * @throws RuntimeException when the file can't be written
      */
-    public function write(string $path, array $items, array $rust): void
+    public function write(string $path, array $items, array $rust, array $recorded = []): void
     {
-        $contents = $this->render($path, $items, $rust);
-
-        if (! is_dir(dirname($path)) && ! mkdir(dirname($path), 0755, true)) {
-            throw new RuntimeException("Cannot create the directory of {$path}.");
-        }
-
-        if (file_put_contents($path, $contents) === false) {
-            throw new RuntimeException("Cannot write {$path}.");
-        }
+        JsonFile::put($path, $this->render($path, $items, $rust, $recorded));
     }
 
     /**
@@ -92,15 +87,19 @@ class InventoryRepository
      * @param  array<string, array<string, mixed>>  $existing
      * @param  list<InventoryItem>  $items
      * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
+     * @param  array<string, array<string, mixed>>  $recorded  fields a later step records now, by item
+     *                                                         id: they replace the ones on disk, but
+     *                                                         never the generated fields nor the Rust ones
      * @return list<array<string, mixed>>
      */
-    public function merge(array $existing, array $items, array $rust): array
+    public function merge(array $existing, array $items, array $rust, array $recorded = []): array
     {
-        $merged = array_map(function (InventoryItem $item) use ($existing, $rust): array {
+        $merged = array_map(function (InventoryItem $item) use ($existing, $rust, $recorded): array {
             $generated = ['id' => $item->id, 'kind' => $item->kind, 'source' => $item->source, 'signature' => $item->signature];
-            $recorded = array_diff_key($existing[$item->id] ?? [], $generated);
+            $onDisk = array_diff_key($existing[$item->id] ?? [], $generated);
+            $now = array_diff_key($recorded[$item->id] ?? [], $generated);
 
-            return $generated + array_merge(self::DEFAULTS, $recorded, $rust[$item->id] ?? self::NOT_IN_RUST);
+            return $generated + array_merge(self::DEFAULTS, $onDisk, $now, $rust[$item->id] ?? self::NOT_IN_RUST);
         }, $items);
 
         usort($merged, fn (array $a, array $b): int => strcmp($a['id'], $b['id']));
@@ -113,10 +112,7 @@ class InventoryRepository
      */
     public function encode(array $items): string
     {
-        return json_encode(
-            ['items' => $items],
-            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
-        )."\n";
+        return JsonFile::encode(['items' => $items]);
     }
 
     /**

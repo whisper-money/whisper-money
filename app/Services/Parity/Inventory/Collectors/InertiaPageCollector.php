@@ -57,10 +57,12 @@ class InertiaPageCollector implements Collector
     }
 
     /**
+     * Every render call, in file order.
+     *
      * @return iterable<array{string, string, list<string>|null}> page, source and prop keys
      *                                                            (null when not a literal array)
      */
-    private function renders(): iterable
+    public function renders(): iterable
     {
         foreach ($this->files->in(['app', 'routes'], 'Inertia::render') as $file) {
             foreach ($this->files->find($file, StaticCall::class) as $call) {
