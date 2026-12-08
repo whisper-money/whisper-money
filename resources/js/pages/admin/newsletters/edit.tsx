@@ -28,7 +28,6 @@ import {
 import { useNewsletterAction } from '@/components/admin/newsletters/use-newsletter-action';
 import { useUnsavedChangesGuard } from '@/components/admin/newsletters/use-unsaved-changes-guard';
 import InputError from '@/components/input-error';
-import { PageHeader } from '@/components/page-header';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -54,6 +53,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import AdminLayout from '@/layouts/admin/layout';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { __ } from '@/utils/i18n';
@@ -290,50 +290,46 @@ export default function NewsletterEditor({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={title} />
 
-            <div className="flex flex-col gap-8 p-6">
-                <PageHeader
-                    title={title}
-                    description={editorDescription(
-                        newsletter,
-                        form.isDirty,
-                        auth.user.email,
-                    )}
-                    actions={
-                        <>
-                            {newsletter && (
-                                <DeleteDraftButton
-                                    newsletterId={newsletter.id}
-                                />
-                            )}
-                            {newsletter && (
-                                <SendTestButton
-                                    newsletterId={newsletter.id}
-                                    disabled={!canSend}
-                                />
-                            )}
-                            {newsletter && (
-                                <SendNewsletterDialog
-                                    newsletterId={newsletter.id}
-                                    audience={audience ?? null}
-                                    timeZone={timezone}
-                                    confirmationWord={confirmationWord}
-                                    disabled={!canSend}
-                                />
-                            )}
-                            <Button
-                                type="submit"
-                                form={FORM_ID}
-                                variant={newsletter ? 'outline' : 'default'}
-                                disabled={form.processing}
-                            >
-                                {form.processing && <Spinner />}
-                                {__('Save draft')}
-                            </Button>
-                        </>
-                    }
-                />
-
-                <div className="grid gap-6 lg:grid-cols-2">
+            <AdminLayout
+                title={title}
+                description={editorDescription(
+                    newsletter,
+                    form.isDirty,
+                    auth.user.email,
+                )}
+                actions={
+                    <>
+                        {newsletter && (
+                            <DeleteDraftButton newsletterId={newsletter.id} />
+                        )}
+                        {newsletter && (
+                            <SendTestButton
+                                newsletterId={newsletter.id}
+                                disabled={!canSend}
+                            />
+                        )}
+                        {newsletter && (
+                            <SendNewsletterDialog
+                                newsletterId={newsletter.id}
+                                audience={audience ?? null}
+                                timeZone={timezone}
+                                confirmationWord={confirmationWord}
+                                disabled={!canSend}
+                            />
+                        )}
+                        <Button
+                            type="submit"
+                            form={FORM_ID}
+                            variant={newsletter ? 'outline' : 'default'}
+                            disabled={form.processing}
+                        >
+                            {form.processing && <Spinner />}
+                            {__('Save draft')}
+                        </Button>
+                    </>
+                }
+            >
+                <div className="grid gap-6 xl:grid-cols-2">
                     <Card>
                         <CardContent>
                             <form
@@ -398,14 +394,14 @@ export default function NewsletterEditor({
                         </CardContent>
                     </Card>
 
-                    <div className="lg:sticky lg:top-6 lg:self-start">
+                    <div className="xl:sticky xl:top-6 xl:self-start">
                         <NewsletterPreview
                             html={previews ? previews[locale] : null}
                             failed={previewFailed}
                         />
                     </div>
                 </div>
-            </div>
+            </AdminLayout>
         </AppLayout>
     );
 }

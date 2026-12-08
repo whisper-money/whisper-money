@@ -17,11 +17,11 @@ import {
 } from '@/components/admin/newsletters/types';
 import { useNewsletterAction } from '@/components/admin/newsletters/use-newsletter-action';
 import HeadingSmall from '@/components/heading-small';
-import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { segmentedPanelProps } from '@/components/ui/segmented-tabs';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocale } from '@/hooks/use-locale';
+import AdminLayout from '@/layouts/admin/layout';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { __ } from '@/utils/i18n';
@@ -107,22 +107,20 @@ export default function NewsletterShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={newsletter.subject_es} />
 
-            <div className="flex flex-col gap-8 p-6">
-                <PageHeader
-                    title={newsletter.subject_es}
-                    description={
-                        <span className="flex flex-wrap items-center gap-2">
-                            <NewsletterStatusBadge status={newsletter.status} />
-                            {timing}
-                        </span>
-                    }
-                    actions={
-                        newsletter.status === 'scheduled' && (
-                            <UnscheduleButton newsletterId={newsletter.id} />
-                        )
-                    }
-                />
-
+            <AdminLayout
+                title={newsletter.subject_es}
+                description={
+                    <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                        <NewsletterStatusBadge status={newsletter.status} />
+                        {timing}
+                    </span>
+                }
+                actions={
+                    newsletter.status === 'scheduled' && (
+                        <UnscheduleButton newsletterId={newsletter.id} />
+                    )
+                }
+            >
                 {stats && <NewsletterStatsCard stats={stats} />}
 
                 <section className="flex flex-col gap-4">
@@ -144,7 +142,7 @@ export default function NewsletterShow({
                         <NewsletterPreview html={previews[locale]} />
                     </div>
                 </section>
-            </div>
+            </AdminLayout>
         </AppLayout>
     );
 }
