@@ -31,6 +31,10 @@ The future backend of Whisper Money, built with Laravel for Rust. It is being po
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
+## Parity markers
+
+Every piece of code that implements an item of `../parity/inventory.json` (a route, an Inertia page, a job, a command, an MCP tool…) gets a `// @parity <id>` line comment directly above it, with the item's `id` copied from that file; add ` partial` at the end when it doesn't do everything the PHP app does yet, and say what is missing in a comment. Then run `php artisan parity:inventory` at the repository root and commit `parity/inventory.json`. The markers are the only source of `rust_status`: never edit it in the JSON. See "Parity markers" in `README.md`.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:

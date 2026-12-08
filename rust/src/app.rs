@@ -19,6 +19,7 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<model::Users<User>>();
         })
         .with_routing(|routing, _| {
+            // @parity route:GET /up
             routing.web(routes::web::routes).health("/up");
 
             #[cfg(feature = "test-hooks")]

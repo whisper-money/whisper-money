@@ -8,9 +8,9 @@ use RuntimeException;
 /**
  * Reads and writes `parity/inventory.json`. Writing merges with what is
  * already on disk: the generated fields of every item (`kind`, `source`,
- * `signature`) are replaced, while everything other steps recorded on it
- * (`rust_status`, `rust_ref`, `covered_by`, and any field they add) is kept
- * for items whose id still exists.
+ * `signature`) are replaced, and so are `rust_status` and `rust_ref`, which
+ * the Rust markers own. Everything other steps recorded on an item
+ * (`covered_by`, and any field they add) is kept for items whose id still exists.
  */
 class InventoryRepository
 {
@@ -19,6 +19,8 @@ class InventoryRepository
         'rust_ref' => null,
         'covered_by' => [],
     ];
+
+    private const array NOT_IN_RUST = ['rust_status' => 'missing', 'rust_ref' => null];
 
     /**
      * @return array<string, array<string, mixed>> items keyed by id
@@ -41,20 +43,22 @@ class InventoryRepository
      * The document `write()` would put at $path: $items merged with what is there.
      *
      * @param  list<InventoryItem>  $items
+     * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
      */
-    public function render(string $path, array $items): string
+    public function render(string $path, array $items, array $rust): string
     {
-        return $this->encode($this->merge($this->read($path), $items));
+        return $this->encode($this->merge($this->read($path), $items, $rust));
     }
 
     /**
      * @param  list<InventoryItem>  $items
+     * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
      *
      * @throws RuntimeException when the file can't be written
      */
-    public function write(string $path, array $items): void
+    public function write(string $path, array $items, array $rust): void
     {
-        $contents = $this->render($path, $items);
+        $contents = $this->render($path, $items, $rust);
 
         if (! is_dir(dirname($path)) && ! mkdir(dirname($path), 0755, true)) {
             throw new RuntimeException("Cannot create the directory of {$path}.");
@@ -87,15 +91,16 @@ class InventoryRepository
     /**
      * @param  array<string, array<string, mixed>>  $existing
      * @param  list<InventoryItem>  $items
+     * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
      * @return list<array<string, mixed>>
      */
-    public function merge(array $existing, array $items): array
+    public function merge(array $existing, array $items, array $rust): array
     {
-        $merged = array_map(function (InventoryItem $item) use ($existing): array {
+        $merged = array_map(function (InventoryItem $item) use ($existing, $rust): array {
             $generated = ['id' => $item->id, 'kind' => $item->kind, 'source' => $item->source, 'signature' => $item->signature];
             $recorded = array_diff_key($existing[$item->id] ?? [], $generated);
 
-            return $generated + array_merge(self::DEFAULTS, $recorded);
+            return $generated + array_merge(self::DEFAULTS, $recorded, $rust[$item->id] ?? self::NOT_IN_RUST);
         }, $items);
 
         usort($merged, fn (array $a, array $b): int => strcmp($a['id'], $b['id']));

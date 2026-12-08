@@ -11,7 +11,7 @@ afterEach(function () {
 });
 
 test('a new item gets the default rust status and no coverage', function () {
-    $merged = app(InventoryRepository::class)->merge([], [InventoryItem::make('job', 'App\Jobs\A', 'app/Jobs/A.php:9')]);
+    $merged = app(InventoryRepository::class)->merge([], [InventoryItem::make('job', 'App\Jobs\A', 'app/Jobs/A.php:9')], []);
 
     expect($merged)->toBe([[
         'id' => 'job:App\Jobs\A',
@@ -24,7 +24,7 @@ test('a new item gets the default rust status and no coverage', function () {
     ]]);
 });
 
-test('merging keeps the fields other steps own, refreshes the generated ones and drops vanished items', function () {
+test('merging keeps the fields other steps own, refreshes the generated ones and the Rust status, and drops vanished items', function () {
     $existing = [
         'job:App\Jobs\A' => [
             'id' => 'job:App\Jobs\A',
@@ -40,17 +40,18 @@ test('merging keeps the fields other steps own, refreshes the generated ones and
     $merged = app(InventoryRepository::class)->merge($existing, [
         InventoryItem::make('job', 'App\Jobs\B', 'app/Jobs/B.php:5'),
         InventoryItem::make('job', 'App\Jobs\A', 'app/Jobs/A.php:9', ['constructor' => []]),
-    ]);
+    ], ['job:App\Jobs\B' => ['rust_status' => 'partial', 'rust_ref' => 'rust/src/jobs/b.rs:7']]);
 
     expect(array_column($merged, 'id'))->toBe(['job:App\Jobs\A', 'job:App\Jobs\B'])
         ->and($merged[0])->toMatchArray([
             'source' => 'app/Jobs/A.php:9',
             'signature' => ['constructor' => []],
-            'rust_status' => 'done',
-            'rust_ref' => 'rust/src/jobs/a.rs:3',
+            'rust_status' => 'missing',
+            'rust_ref' => null,
             'covered_by' => ['tests/Feature/ATest.php::it works'],
             'notes' => 'a field a later step added',
-        ]);
+        ])
+        ->and($merged[1])->toMatchArray(['rust_status' => 'partial', 'rust_ref' => 'rust/src/jobs/b.rs:7']);
 });
 
 test('lists the vanished ids that had progress recorded on them', function () {
@@ -71,7 +72,7 @@ test('writes pretty-printed JSON it can read back', function () {
     $path = base_path(INVENTORY_SCRATCH.'/inventory.json');
     $repository = app(InventoryRepository::class);
 
-    $repository->write($path, [InventoryItem::make('route', 'GET /a', 'routes/web.php:3', ['uri' => '/a'])]);
+    $repository->write($path, [InventoryItem::make('route', 'GET /a', 'routes/web.php:3', ['uri' => '/a'])], []);
 
     expect(File::get($path))->toContain("{\n    \"items\": [")->toEndWith("}\n")->toContain('"uri": "/a"')
         ->and($repository->read($path))->toHaveKey('route:GET /a');
