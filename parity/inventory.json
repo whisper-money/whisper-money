@@ -1405,15 +1405,56 @@
             "covered_by": []
         },
         {
+            "id": "command:parity:classify",
+            "kind": "command",
+            "source": "app/Console/Commands/ParityClassifyCommand.php:13",
+            "signature": {
+                "class": "App\\Console\\Commands\\ParityClassifyCommand",
+                "arguments": [],
+                "options": [
+                    "--root=",
+                    "--output=",
+                    "--overrides="
+                ],
+                "aliases": []
+            },
+            "rust_status": "missing",
+            "rust_ref": null,
+            "covered_by": []
+        },
+        {
             "id": "command:parity:inventory",
             "kind": "command",
-            "source": "app/Console/Commands/ParityInventoryCommand.php:10",
+            "source": "app/Console/Commands/ParityInventoryCommand.php:14",
             "signature": {
                 "class": "App\\Console\\Commands\\ParityInventoryCommand",
                 "arguments": [],
                 "options": [
                     "--output=",
+                    "--rust=",
                     "--check"
+                ],
+                "aliases": []
+            },
+            "rust_status": "missing",
+            "rust_ref": null,
+            "covered_by": []
+        },
+        {
+            "id": "command:parity:schema",
+            "kind": "command",
+            "source": "app/Console/Commands/ParitySchemaCommand.php:16",
+            "signature": {
+                "class": "App\\Console\\Commands\\ParitySchemaCommand",
+                "arguments": [],
+                "options": [
+                    "--connection=",
+                    "--php-database=",
+                    "--rust-database=",
+                    "--output=",
+                    "--php-only",
+                    "--check",
+                    "--min="
                 ],
                 "aliases": []
             },
@@ -2456,7 +2497,7 @@
             "kind": "config",
             "source": "app/Console/Commands/AgentDatabaseCommand.php:28",
             "signature": {
-                "files": 2
+                "files": 3
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -7864,8 +7905,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null,
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/pages.rs:4",
             "covered_by": []
         },
         {
@@ -16988,8 +17029,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null,
+            "rust_status": "partial",
+            "rust_ref": "rust/src/routes/web.rs:8",
             "covered_by": []
         },
         {
@@ -18003,8 +18044,8 @@
                 "middleware": [],
                 "vendor": "laravel/framework"
             },
-            "rust_status": "missing",
-            "rust_ref": null,
+            "rust_status": "done",
+            "rust_ref": "rust/src/app.rs:23",
             "covered_by": []
         },
         {
