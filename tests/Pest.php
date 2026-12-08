@@ -24,6 +24,7 @@ use App\Services\Forecast\ForecastCalendar;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -41,6 +42,7 @@ use Stripe\Service\InvoiceService;
 use Stripe\Service\SubscriptionService;
 use Stripe\StripeClient;
 use Stripe\Subscription;
+use Tests\Support\Parity\ParityTarget;
 use Tests\TestCase;
 
 /*
@@ -54,8 +56,10 @@ use Tests\TestCase;
 |
 */
 
+// The Rust server is another process: it can't see rows inside a test's transaction, so against
+// Rust the tables a test filled are truncated before the next one instead.
 pest()->extend(TestCase::class)
-    ->use(RefreshDatabase::class)
+    ->use(ParityTarget::isRust() ? DatabaseTruncation::class : RefreshDatabase::class)
     ->in('Feature', 'Browser', 'Performance');
 
 pest()->browser()->timeout(15000);

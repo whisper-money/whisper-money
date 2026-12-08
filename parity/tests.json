@@ -45267,6 +45267,352 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/Inventory/ArrayKeysTest.php::reads the keys a method builds its array with, skipping nested option arrays",
+        "file": "tests/Feature/Parity/Inventory/ArrayKeysTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::a redirect route points at the route file that declares it",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::api resources list their top-level fields",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::commands are the app commands with their arguments and options",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::config keys read with a literal key are listed once",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::every item carries its collector kind and a path:line source",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::features, enums and middleware are described",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::form requests list their rule keys, read from code or by calling rules()",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::inertia pages list the props passed to them",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::jobs, events, notifications and mailables are their concrete classes",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::listeners list the events they handle, closures included",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::mcp tools and resources carry their input schema or uri",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::observers are the model hooks, a trait hook listing the models using it",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::policies list the model they guard and their abilities",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::routes are the app routes plus the packages it is built on",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/CollectorsTest.php::schedule entries are keyed by what runs, with when in the signature",
+        "file": "tests/Feature/Parity/Inventory/CollectorsTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::a new item gets the default rust status and no coverage",
+        "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::lists the vanished ids that had progress recorded on them",
+        "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::merging keeps the fields other steps own, refreshes the generated ones and the Rust status, and drops vanished items",
+        "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::reading a missing file gives an empty inventory",
+        "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::writes pretty-printed JSON it can read back",
+        "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php::--check passes on a fresh inventory and fails on a stale one, writing nothing",
+        "file": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php::refuses markers of unknown ids or malformed ones, writing nothing",
+        "file": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php::refuses two items with the same id",
+        "file": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php::running it twice changes nothing, and keeps what later steps recorded",
+        "file": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php::takes the Rust status of every item from the markers, and the share Rust implements per kind",
+        "file": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php::warns about vanished ids that had progress recorded on them",
+        "file": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php::writes the inventory sorted by id and prints a summary per kind",
+        "file": "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/RustMarkersTest.php::an item with several markers takes the best status, and its first marker of that status as ref",
+        "file": "tests/Feature/Parity/Inventory/RustMarkersTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/RustMarkersTest.php::lists every marker without an id or without code right below it",
+        "file": "tests/Feature/Parity/Inventory/RustMarkersTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/RustMarkersTest.php::reads the markers of every .rs file, pointing each at the code below it",
+        "file": "tests/Feature/Parity/Inventory/RustMarkersTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/RustMarkersTest.php::refuses a missing directory, which would mark every item missing",
+        "file": "tests/Feature/Parity/Inventory/RustMarkersTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/RustMarkersTest.php::reports markers of ids the inventory has not, and the other markers of an id marked done",
+        "file": "tests/Feature/Parity/Inventory/RustMarkersTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/RustMarkersTest.php::the share of items Rust implements counts a partial item half",
+        "file": "tests/Feature/Parity/Inventory/RustMarkersTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it applies manual overrides last and reports the ones that match no test",
         "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
         "suite": "Feature",
@@ -45328,6 +45674,382 @@
         "class": "in-process",
         "reasons": [
             "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/ParitySchemaCommandTest.php::it builds only the PHP schema with --php-only, without cargo and without writing a diff",
+        "file": "tests/Feature/Parity/ParitySchemaCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/ParitySchemaCommandTest.php::it diffs the schema the PHP migrations build with the one the Rust migrations build",
+        "file": "tests/Feature/Parity/ParitySchemaCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/ParitySchemaCommandTest.php::it exits 0 without --check, however far apart the schemas are",
+        "file": "tests/Feature/Parity/ParitySchemaCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/ParitySchemaCommandTest.php::it fails with a hint when cargo is missing",
+        "file": "tests/Feature/Parity/ParitySchemaCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/ParitySchemaCommandTest.php::it needs a --min between 0 and 100 with --check",
+        "file": "tests/Feature/Parity/ParitySchemaCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/ParitySchemaCommandTest.php::it only drops databases named as parity scratch databases",
+        "file": "tests/Feature/Parity/ParitySchemaCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/ParitySchemaCommandTest.php::it passes --check when the identical tables reach the floor",
+        "file": "tests/Feature/Parity/ParitySchemaCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/ParitySchemaCommandTest.php::it refuses to drop the connection's own database",
+        "file": "tests/Feature/Parity/ParitySchemaCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "needs-hook:config",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it fails loudly when a hook does",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it forwards the method, path, query and headers, and skips the CSRF check",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it keeps the session cookie the server sets for the next requests",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it logs in through the login-as hook and keeps its session",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it sends a JSON body as it is",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it sends form fields url-encoded",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it sends the cookies a test sets along with the session",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it starts every test with an empty jar and a running clock",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it uploads files as multipart",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::response > it is no Inertia response when the server sent no page",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::response > it keeps the status, headers and body",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::response > it points redirects at the PHP app URL",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::response > it reads an Inertia page written in a data-page attribute",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::response > it reads the Inertia page of a full visit",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::response > it reads the Inertia page of an Inertia visit",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::response > it reads the cookies the server sets",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::session > it opens the session cookie with the shared key",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::session > it reads nothing from a cookie it cannot open",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::session > it turns flashed validation errors into the bag the assertions read",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::skipping > it can still keep Pest from running afterEach hooks for a test skipped before boot",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::skipping > it names a running test the way parity/tests.json does",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::skipping > it reads the committed classification",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::skipping > it runs portable tests, needs-hook reasons included",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::skipping > it skips in-process tests and says why",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::skipping > it skips tests the classification does not know yet",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::target > it refuses a target it does not know",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::target > it runs against PHP unless told otherwise",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::target > it runs against Rust with PARITY_TARGET=rust",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
             "no-http-call"
         ],
         "rust_port": null
@@ -45874,6 +46596,30 @@
         "reasons": [
             "no-http-call"
         ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/PublicPagesTest.php::it answers the health check",
+        "file": "tests/Feature/PublicPagesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/PublicPagesTest.php::it shows the privacy policy to a guest",
+        "file": "tests/Feature/PublicPagesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/PublicPagesTest.php::it shows the terms of service to a guest",
+        "file": "tests/Feature/PublicPagesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
         "rust_port": null
     },
     {
@@ -57686,6 +58432,56 @@
     {
         "id": "tests/Unit/Mcp/ToolAnnotationsTest.php::it marks every update and delete tool as destructive",
         "file": "tests/Unit/Mcp/ToolAnnotationsTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/SchemaDifferTest.php::it lists the differing entries of each section with null on the side that lacks them",
+        "file": "tests/Unit/Parity/SchemaDifferTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/SchemaDifferTest.php::it reports every table of either side, sorted, with its status",
+        "file": "tests/Unit/Parity/SchemaDifferTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/SchemaDifferTest.php::it rounds the percentage and counts two empty schemas as identical",
+        "file": "tests/Unit/Parity/SchemaDifferTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/SchemaNormalizerTest.php::it keeps the column order of a composite foreign key",
+        "file": "tests/Unit/Parity/SchemaNormalizerTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/SchemaNormalizerTest.php::it normalizes tables, columns, indexes and foreign keys, sorted by name",
+        "file": "tests/Unit/Parity/SchemaNormalizerTest.php",
         "suite": "Unit",
         "class": "in-process",
         "reasons": [

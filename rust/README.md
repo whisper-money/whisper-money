@@ -5,7 +5,7 @@ The future backend of Whisper Money, built with [Laravel for Rust](https://larav
 `v1.0.0`, once the parity scorecard says it does everything the PHP app does. Until then the PHP
 app is the reference: same MySQL database, same React frontend.
 
-It implements almost nothing yet: `/up`, one Inertia page (`/privacy`) and the test hooks below.
+It implements almost nothing yet: `/up`, two Inertia pages (`/privacy`, `/terms`) and the test hooks below.
 What it implements is tracked with [parity markers](#parity-markers).
 
 ## How it fits in the repository
@@ -93,6 +93,54 @@ to create databases and the `mysql` client must be installed.
 
 CI runs the same commands in the `rust` job of `.github/workflows/ci.yml`, when `rust/**`,
 `database/schema/**` or the workflow changes.
+
+## Running Pest against Rust
+
+The PHP app's Pest suite is the reference for what the Rust app must do. With
+`PARITY_TARGET=rust` it runs against the Rust server: factories and database assertions still use
+the shared MySQL database, but every HTTP request a test makes (`get`, `post`, `json`, …) goes to
+the Rust server over the network, and its response comes back as the same `TestResponse`. Without
+the variable (`PARITY_TARGET=php`, the default) nothing changes.
+
+```sh
+composer test:rust                                        # Feature and Performance suites
+composer test:rust -- tests/Feature/PublicPagesTest.php   # one file
+composer test:rust -- --parallel                          # one Rust server per worker
+```
+
+Each test process builds the server once (`cargo build --features test-hooks`, here in `rust/`),
+starts `target/debug/whisper-money` on a free port against its own test database, waits for
+`/_test/health` and stops it when the process exits. To use a server you started yourself instead,
+set `PARITY_RUST_URL` (such as `PARITY_RUST_URL=http://127.0.0.1:8000`). That server must read the
+database the tests write, so run the tests with `TESTCONTAINERS=false` against the database in
+`.env`, without `--parallel` (the driver refuses both together), and give the server the PHP app's
+`APP_KEY`. A server the driver starts logs to `parity-rust-server-<port>.log` in the system's
+temporary directory, and stops when its test process exits or dies.
+
+What the driver (`tests/Support/Parity/`) does in rust mode:
+
+- **Which tests run.** Only tests `parity/tests.json` classifies as portable. The others are
+  skipped with the reason, so the run reports pass or fail for portable tests only. Portable tests
+  whose reasons include `needs-hook:*` run, and may fail until the driver supports that hook.
+  Regenerate the classification with `php artisan parity:classify` after adding tests.
+- **Database.** The Rust server is another process and can't see a test's transaction, so
+  `RefreshDatabase` gives way to `DatabaseTruncation`: before each test, the tables the previous
+  one filled are truncated.
+- **Requests.** Sent with the test's headers, cookies and body (JSON, form fields or multipart
+  uploads), plus `Sec-Fetch-Site: same-origin` in place of a CSRF token. Redirects aren't
+  followed unless the test asks for it, and a redirect to the Rust server's URL is rewritten to the
+  PHP app's `APP_URL`, so `assertRedirect()` compares like with like.
+- **Sessions.** Each test starts with an empty cookie jar and the clock running
+  (`/_test/clock`). `actingAs()` and `be()` call `/_test/login-as` and keep the session cookie it
+  sets; only the session guard is supported. The server runs with the PHP app's `APP_KEY`, so the
+  driver opens the session cookie after each response and copies it into the PHP session store:
+  `assertSessionHas()` and `assertSessionHasErrors()` read what Rust stored. What a test puts in
+  the PHP session itself (`withSession()`, `session([...])`) never reaches Rust and is replaced by
+  Rust's session after the next request. `actingAs()` also logs in in process, so the test's own
+  `auth()->user()` keeps working; `assertAuthenticated()` therefore checks the PHP guard, not
+  Rust's session.
+- **Inertia.** `assertInertia()` reads the page from the HTML of a full visit or from the JSON of
+  a visit sent with `X-Inertia: true`.
 
 ## Test hooks
 

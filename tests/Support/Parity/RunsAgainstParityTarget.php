@@ -1,0 +1,171 @@
+<?php
+
+namespace Tests\Support\Parity;
+
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Testing\TestResponse;
+use InvalidArgumentException;
+use Pest\Plugins\Tia\Enums\ReplayType;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
+
+/**
+ * Lets the suite run against the Rust server (`PARITY_TARGET=rust`): HTTP test requests go to it
+ * over the network and come back as the same `TestResponse`, `actingAs()` logs in on the Rust
+ * side, and tests that can't run remotely are skipped. With `PARITY_TARGET=php` (the default)
+ * every method here falls through to Laravel's, untouched.
+ *
+ * @mixin TestCase
+ */
+trait RunsAgainstParityTarget
+{
+    private ?RustClient $rustClient = null;
+
+    /**
+     * Skips a test `parity/tests.json` doesn't call portable. Runs before the application boots,
+     * so a skipped test costs no database work.
+     */
+    protected function skipWhenNotPortableToRust(): void
+    {
+        if (! ParityTarget::isRust() || ! property_exists(static::class, '__filename')) {
+            return;
+        }
+
+        $reason = PortableTests::default()->skipReason(
+            PortableTests::idFor(static::$__filename, $this->getPrintableTestCaseMethodName()),
+        );
+
+        if ($reason !== null) {
+            $this->skipAfterEachHooks();
+            $this->markTestSkipped($reason);
+        }
+    }
+
+    /**
+     * Pest still runs a file's `afterEach` when `setUp` skips a test, and those hooks expect the
+     * application (and whatever `beforeEach` made), neither of which a test skipped this early has.
+     * Pest skips them for a test its TIA replay skipped: take the same path.
+     */
+    private function skipAfterEachHooks(): void
+    {
+        if (property_exists($this, '__replay')) {
+            (fn () => $this->__replay = ReplayType::Skipped)->call($this);
+        }
+    }
+
+    /**
+     * Called by Laravel's `setUpTraits()`, after the database traits have prepared the database the
+     * Rust server will read.
+     */
+    protected function setUpRunsAgainstParityTarget(): void
+    {
+        if (! ParityTarget::isRust()) {
+            return;
+        }
+
+        $server = RustServer::for($this->rustServerEnvironment(...));
+
+        $this->rustClient = new RustClient($server->url);
+        $this->rustClient->startTest();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        if ($this->rustClient === null) {
+            return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+        }
+
+        $request = SymfonyRequest::create(
+            $this->prepareUrlForRequest($uri), $method, $parameters, $cookies,
+            array_merge($files, $this->extractFilesFromDataArray($parameters)),
+            array_replace($this->serverVariables, $server), $content,
+        );
+
+        $response = RustResponse::toTestResponse(
+            $this->rustClient->send($request),
+            $request,
+            $this->rustClient->baseUrl(),
+            (string) config('app.url'),
+        );
+
+        $this->mirrorRustSession();
+
+        return $this->followRedirects ? $this->followRedirects($response) : $response;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function be(Authenticatable $user, $guard = null)
+    {
+        if ($this->rustClient !== null) {
+            if ($guard !== null && $guard !== 'web') {
+                throw new InvalidArgumentException("The Rust target logs in on the session guard only, not [{$guard}].");
+            }
+
+            $this->rustClient->loginAs((string) $user->getAuthIdentifier());
+        }
+
+        // The test itself may still read auth()->user(), so log in in process too.
+        return parent::be($user, $guard);
+    }
+
+    /**
+     * Copies the session Rust keeps in its cookie into the PHP session store, which the session
+     * assertions read.
+     */
+    private function mirrorRustSession(): void
+    {
+        $store = $this->app['session.store'];
+        $name = (string) config('session.cookie');
+        $cookie = $this->rustClient?->cookies()->getCookieByName($name);
+
+        $store->flush();
+
+        if ($cookie !== null) {
+            $store->put(RustSession::attributes((string) $cookie->getValue(), $name, $this->app['encrypter']));
+        }
+    }
+
+    /**
+     * How a server this process starts is configured: the database this test process uses, and the
+     * PHP app's key, URL and session cookie, so cookies and redirects mean the same on both sides.
+     *
+     * @return array<string, string>
+     */
+    private function rustServerEnvironment(): array
+    {
+        $database = config('database.connections.'.config('database.default'));
+
+        if (($database['driver'] ?? null) !== 'mysql') {
+            throw new RuntimeException('The Rust target needs the MySQL test database: it has no SQLite driver.');
+        }
+
+        return [
+            'APP_NAME' => (string) config('app.name'),
+            'APP_ENV' => 'testing',
+            'APP_KEY' => (string) config('app.key'),
+            'APP_DEBUG' => 'true',
+            'APP_URL' => (string) config('app.url'),
+            'APP_BASE_PATH' => '..',
+            'LOG_CHANNEL' => 'stderr',
+            'LOG_LEVEL' => 'warn',
+            'DB_HOST' => $database['host'] === 'localhost' ? '127.0.0.1' : (string) $database['host'],
+            'DB_PORT' => (string) $database['port'],
+            'DB_DATABASE' => (string) $database['database'],
+            'DB_USERNAME' => (string) $database['username'],
+            'DB_PASSWORD' => (string) $database['password'],
+            'SESSION_DRIVER' => 'cookie',
+            'SESSION_COOKIE' => (string) config('session.cookie'),
+            'CACHE_STORE' => 'memory',
+            'QUEUE_CONNECTION' => 'sync',
+            'MAIL_MAILER' => 'log',
+            'BCRYPT_ROUNDS' => '4',
+            'INERTIA_SSR' => 'false',
+        ];
+    }
+}

@@ -79,6 +79,12 @@
             "@php artisan config:clear --ansi",
             "@php artisan test"
         ],
+        "test:rust": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan config:clear --ansi @no_additional_args",
+            "@putenv PARITY_TARGET=rust",
+            "@php artisan test --exclude-testsuite=Unit,Browser"
+        ],
         "e2e:banking": [
             "Composer\\Config::disableProcessTimeout",
             "node tests/Browser/live/connect-bank.mjs"

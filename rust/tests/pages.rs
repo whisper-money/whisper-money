@@ -11,6 +11,16 @@ async fn the_privacy_page_renders_the_php_apps_react_page(app: Application) {
 }
 
 #[laravel::test]
+async fn the_terms_page_renders_the_php_apps_react_page(app: Application) {
+    app.get("/terms")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("terms")
+        .has("appUrl");
+}
+
+#[laravel::test]
 async fn the_health_check_responds(app: Application) {
     app.get("/up").await.assert_ok();
 }
