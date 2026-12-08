@@ -1,0 +1,130 @@
+<?php
+
+use Illuminate\Support\Facades\File;
+use Symfony\Component\Console\Command\Command;
+
+const PARITY_CLASSIFY_ROOT = 'storage/framework/testing/parity-classify';
+
+/**
+ * Writes a file into the scratch project the command scans through --root.
+ */
+function parityProjectFile(string $path, string $contents): void
+{
+    File::ensureDirectoryExists(dirname(base_path(PARITY_CLASSIFY_ROOT."/{$path}")));
+    File::put(base_path(PARITY_CLASSIFY_ROOT."/{$path}"), $contents);
+}
+
+/**
+ * @return list<array<string, mixed>>
+ */
+function parityClassification(): array
+{
+    return json_decode(File::get(base_path(PARITY_CLASSIFY_ROOT.'/parity/tests.json')), true);
+}
+
+beforeEach(function () {
+    parityProjectFile('tests/Pest.php', <<<'PHP'
+        <?php
+        function visitAccounts() { return test()->get('/accounts'); }
+        PHP);
+
+    parityProjectFile('tests/Feature/AccountsTest.php', <<<'PHP'
+        <?php
+        it('lists accounts', function () { visitAccounts()->assertOk(); });
+        describe('totals', function () {
+            test('are computed', function () { expect(app(Totals::class)->sum())->toBe(0); });
+        });
+        PHP);
+
+    parityProjectFile('tests/Unit/MoneyTest.php', <<<'PHP'
+        <?php
+        it('formats', fn () => expect(1)->toBe(1))->with([1, 2]);
+        PHP);
+
+    parityProjectFile('tests/Fixtures/IgnoredTest.php', "<?php\nit('is no test of any suite', fn () => null);\n");
+});
+
+afterEach(function () {
+    File::deleteDirectory(base_path(PARITY_CLASSIFY_ROOT));
+});
+
+it('writes every test of every suite, sorted by ID, with its class and reasons', function () {
+    $this->artisan('parity:classify', ['--root' => base_path(PARITY_CLASSIFY_ROOT)])
+        ->expectsOutputToContain('Wrote 3 tests to parity/tests.json.')
+        ->assertExitCode(Command::SUCCESS);
+
+    expect(parityClassification())->toBe([
+        [
+            'id' => 'tests/Feature/AccountsTest.php::it lists accounts',
+            'file' => 'tests/Feature/AccountsTest.php',
+            'suite' => 'Feature',
+            'class' => 'portable',
+            'reasons' => [],
+            'rust_port' => null,
+        ],
+        [
+            'id' => 'tests/Feature/AccountsTest.php::totals > are computed',
+            'file' => 'tests/Feature/AccountsTest.php',
+            'suite' => 'Feature',
+            'class' => 'in-process',
+            'reasons' => ['no-http-call'],
+            'rust_port' => null,
+        ],
+        [
+            'id' => 'tests/Unit/MoneyTest.php::it formats',
+            'file' => 'tests/Unit/MoneyTest.php',
+            'suite' => 'Unit',
+            'class' => 'in-process',
+            'reasons' => ['unit-suite'],
+            'rust_port' => null,
+        ],
+    ]);
+});
+
+it('prints a summary per suite and class', function () {
+    $this->artisan('parity:classify', ['--root' => base_path(PARITY_CLASSIFY_ROOT)])
+        ->expectsTable(['Suite', 'portable', 'in-process', 'total'], [
+            ['Feature', 1, 1, 2],
+            ['Unit', 0, 1, 1],
+            ['Browser', 0, 0, 0],
+            ['Performance', 0, 0, 0],
+            ['Total', 1, 2, 3],
+        ])
+        ->assertExitCode(Command::SUCCESS);
+});
+
+it('applies manual overrides last and reports the ones that match no test', function () {
+    parityProjectFile('parity/classification-overrides.json', json_encode([
+        'tests/Feature/AccountsTest.php::totals > are computed' => ['class' => 'portable', 'reason' => 'the remote driver covers it'],
+        'tests/Feature/AccountsTest.php::it was renamed' => ['class' => 'in-process', 'reason' => 'stale'],
+    ]));
+
+    $this->artisan('parity:classify', ['--root' => base_path(PARITY_CLASSIFY_ROOT)])
+        ->expectsOutputToContain('Overrides matching no test')
+        ->expectsOutputToContain('tests/Feature/AccountsTest.php::it was renamed')
+        ->assertExitCode(Command::SUCCESS);
+
+    expect(collect(parityClassification())->firstWhere('id', 'tests/Feature/AccountsTest.php::totals > are computed'))
+        ->class->toBe('portable')
+        ->reasons->toBe(['no-http-call', 'override: the remote driver covers it']);
+});
+
+it('refuses an override without a valid class and reason', function () {
+    parityProjectFile('parity/classification-overrides.json', json_encode([
+        'tests/Unit/MoneyTest.php::it formats' => ['class' => 'remote'],
+    ]));
+
+    $this->artisan('parity:classify', ['--root' => base_path(PARITY_CLASSIFY_ROOT)])
+        ->expectsOutputToContain('needs a class (portable|in-process) and a reason')
+        ->assertExitCode(Command::INVALID);
+
+    expect(File::exists(base_path(PARITY_CLASSIFY_ROOT.'/parity/tests.json')))->toBeFalse();
+});
+
+it('warns about tests whose ID cannot be derived statically', function () {
+    parityProjectFile('tests/Feature/DynamicTest.php', "<?php\nit(sprintf('is %s', 'dynamic'), fn () => null);\n");
+
+    $this->artisan('parity:classify', ['--root' => base_path(PARITY_CLASSIFY_ROOT)])
+        ->expectsOutputToContain('tests/Feature/DynamicTest.php:2')
+        ->assertExitCode(Command::SUCCESS);
+});
