@@ -22,6 +22,26 @@ beforeEach(function () {
     config(['subscriptions.enabled' => false]);
 });
 
+/**
+ * Waits until the history is back on the entry it held before a dialog opened.
+ *
+ * An open dialog owns a history entry (see useBackCloses), and closing it from
+ * its own form pops that entry with a `history.go(-1)` fired after the page
+ * already shows the result. A navigation started while that pop is on its way
+ * gets aborted by it (net::ERR_ABORTED), so this has to come first.
+ */
+function waitForDialogEntryToBePopped(mixed $page, int $entryIndex): void
+{
+    $page->script(<<<JS
+        new Promise((resolve) => {
+            const check = () => navigation.currentEntry.index === {$entryIndex}
+                ? resolve(true)
+                : setTimeout(check, 10);
+            check();
+        })
+        JS);
+}
+
 it('archives an account off the accounts page and the dashboard, and brings it back', function () {
     $user = PlanningFixtures::user();
     $kept = PlanningFixtures::account($user, 'Everyday Checking');
@@ -32,10 +52,10 @@ it('archives an account off the accounts page and the dashboard, and brings it b
 
     actingAs($user);
 
-    $page = visit("/accounts/{$archived->id}");
+    $page = visit("/accounts/{$archived->id}")->assertSee('Old Savings');
+    $entryBeforeDialog = $page->script('navigation.currentEntry.index');
 
-    $page->assertSee('Old Savings')
-        ->click('[aria-label="More options"]')
+    $page->click('[aria-label="More options"]')
         ->click('[role="menuitem"]:has-text("Archive account")')
         ->assertSee('Archive account')
         ->assertSee('It disappears from the dashboard and from the accounts page.')
@@ -44,6 +64,8 @@ it('archives an account off the accounts page and the dashboard, and brings it b
         ->assertNoJavascriptErrors();
 
     expect($archived->fresh()->archived_at)->not->toBeNull();
+
+    waitForDialogEntryToBePopped($page, $entryBeforeDialog);
 
     $page->navigate('/dashboard')
         ->assertSee('Everyday Checking')
