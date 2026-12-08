@@ -6,6 +6,11 @@ import {
     type AdminIntegrationRequest,
 } from '@/components/admin/integration-request-list';
 import {
+    OverviewKpis,
+    type NextNewsletter,
+    type RecentSignups,
+} from '@/components/admin/overview-kpis';
+import {
     SignupChart,
     type SignupChartData,
 } from '@/components/admin/signup-chart';
@@ -23,6 +28,8 @@ interface Props {
     signupChart: SignupChartData;
     latestUsers: AdminUser[];
     userCount: number;
+    recentSignups: RecentSignups;
+    nextNewsletter: NextNewsletter | null;
     integrationRequests: AdminIntegrationRequest[];
 }
 
@@ -53,7 +60,7 @@ function SectionHeading({
 
 function LatestUsers({ users, total }: { users: AdminUser[]; total: number }) {
     return (
-        <section className="space-y-4">
+        <section className="min-w-0 space-y-4">
             <SectionHeading
                 title={__('Latest sign-ups')}
                 description={__(':count users in total.', {
@@ -73,9 +80,9 @@ function PendingIntegrationRequests({
     requests: AdminIntegrationRequest[];
 }) {
     return (
-        <section className="space-y-4">
+        <section className="min-w-0 space-y-4">
             <SectionHeading
-                title={__('Integration requests')}
+                title={__('Pending integration requests')}
                 description={__('Pending review: :count', {
                     count: requests.length,
                 })}
@@ -88,13 +95,15 @@ function PendingIntegrationRequests({
 }
 
 /**
- * The admin landing page: sign-ups, the newest users and the integration
- * requests waiting for review. Commands and newsletters have their own pages.
+ * The admin landing page: the headline figures, sign-ups over time, the
+ * newest users and the integration requests waiting for review.
  */
 export default function Admin({
     signupChart,
     latestUsers,
     userCount,
+    recentSignups,
+    nextNewsletter,
     integrationRequests,
 }: Props) {
     return (
@@ -102,9 +111,19 @@ export default function Admin({
             <Head title={__('Admin')} />
 
             <AdminLayout title={__('Overview')}>
+                <OverviewKpis
+                    userCount={userCount}
+                    recentSignups={recentSignups}
+                    pendingIntegrationRequests={integrationRequests.length}
+                    nextNewsletter={nextNewsletter}
+                />
                 <SignupChart chart={signupChart} />
-                <LatestUsers users={latestUsers} total={userCount} />
-                <PendingIntegrationRequests requests={integrationRequests} />
+                <div className="grid gap-8 lg:grid-cols-2">
+                    <LatestUsers users={latestUsers} total={userCount} />
+                    <PendingIntegrationRequests
+                        requests={integrationRequests}
+                    />
+                </div>
             </AdminLayout>
         </AppLayout>
     );

@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\IntegrationRequestStatus;
+use App\Enums\NewsletterStatus;
 use App\Http\Requests\RunAdminCommandRequest;
+use App\Http\Requests\SendNewsletterRequest;
+use App\Models\Newsletter;
 use App\Models\User;
 use App\Services\Admin\SignupChart;
 use App\Support\Admin\AdminIntegrationRequestRow;
@@ -75,7 +78,12 @@ class AdminController extends Controller
     /**
      * The newest sign-ups the page lists; the rest are on /admin/users.
      */
-    private const LATEST_USERS = 10;
+    private const LATEST_USERS = 5;
+
+    /**
+     * The days the sign-ups tile counts, compared with the same span before it.
+     */
+    private const SIGNUP_WINDOW_DAYS = 7;
 
     /**
      * Every allowed command line, mapped to whether it takes arguments.
@@ -102,6 +110,8 @@ class AdminController extends Controller
                 ->map(AdminUserRow::from(...))
                 ->all(),
             'userCount' => fn (): int => User::query()->count(),
+            'recentSignups' => fn (): array => $this->recentSignups(),
+            'nextNewsletter' => fn (): ?array => $this->nextNewsletter($request),
             'integrationRequests' => fn (): array => $this->pendingIntegrationRequests(),
         ]);
     }
@@ -116,6 +126,50 @@ class AdminController extends Controller
             'commands' => self::COMMANDS,
             'result' => session('commandResult'),
         ]);
+    }
+
+    /**
+     * Sign-ups in the last seven days, and in the seven before them.
+     *
+     * @return array{current: int, previous: int}
+     */
+    private function recentSignups(): array
+    {
+        $windowStart = now()->subDays(self::SIGNUP_WINDOW_DAYS);
+        $previousStart = now()->subDays(self::SIGNUP_WINDOW_DAYS * 2);
+
+        return [
+            'current' => User::query()->where('created_at', '>=', $windowStart)->count(),
+            'previous' => User::query()
+                ->where('created_at', '>=', $previousStart)
+                ->where('created_at', '<', $windowStart)
+                ->count(),
+        ];
+    }
+
+    /**
+     * The scheduled newsletter that goes out first, in the admin's language,
+     * or null when none is waiting.
+     *
+     * @return array{id: string, subject: string, scheduled_at: string, timezone: string}|null
+     */
+    private function nextNewsletter(Request $request): ?array
+    {
+        $newsletter = Newsletter::query()
+            ->where('status', NewsletterStatus::Scheduled)
+            ->orderBy('scheduled_at')
+            ->first();
+
+        if ($newsletter === null) {
+            return null;
+        }
+
+        return [
+            'id' => $newsletter->id,
+            'subject' => $newsletter->subjectFor((string) $request->user()?->locale),
+            'scheduled_at' => $newsletter->scheduled_at?->toIso8601String() ?? '',
+            'timezone' => SendNewsletterRequest::TIMEZONE,
+        ];
     }
 
     /**
