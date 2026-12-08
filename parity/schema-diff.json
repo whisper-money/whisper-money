@@ -1,0 +1,270 @@
+{
+    "summary": {
+        "tables": 86,
+        "identical": 0,
+        "different": 0,
+        "missing_in_rust": 86,
+        "extra_in_rust": 0,
+        "identical_percent": 0.0
+    },
+    "tables": {
+        "account_balances": {
+            "status": "missing_in_rust"
+        },
+        "account_import_configs": {
+            "status": "missing_in_rust"
+        },
+        "accounts": {
+            "status": "missing_in_rust"
+        },
+        "achievements": {
+            "status": "missing_in_rust"
+        },
+        "ai_consents": {
+            "status": "missing_in_rust"
+        },
+        "api_requests": {
+            "status": "missing_in_rust"
+        },
+        "automation_rule_labels": {
+            "status": "missing_in_rust"
+        },
+        "automation_rules": {
+            "status": "missing_in_rust"
+        },
+        "banking_connections": {
+            "status": "missing_in_rust"
+        },
+        "banking_sync_logs": {
+            "status": "missing_in_rust"
+        },
+        "banks": {
+            "status": "missing_in_rust"
+        },
+        "budget_category": {
+            "status": "missing_in_rust"
+        },
+        "budget_label": {
+            "status": "missing_in_rust"
+        },
+        "budget_periods": {
+            "status": "missing_in_rust"
+        },
+        "budget_transactions": {
+            "status": "missing_in_rust"
+        },
+        "budgets": {
+            "status": "missing_in_rust"
+        },
+        "cache": {
+            "status": "missing_in_rust"
+        },
+        "cache_locks": {
+            "status": "missing_in_rust"
+        },
+        "cancellation_survey_responses": {
+            "status": "missing_in_rust"
+        },
+        "categories": {
+            "status": "missing_in_rust"
+        },
+        "category_corrections": {
+            "status": "missing_in_rust"
+        },
+        "credit_card_details": {
+            "status": "missing_in_rust"
+        },
+        "dashboard_widgets": {
+            "status": "missing_in_rust"
+        },
+        "dashboards": {
+            "status": "missing_in_rust"
+        },
+        "exchange_rates": {
+            "status": "missing_in_rust"
+        },
+        "failed_invoices": {
+            "status": "missing_in_rust"
+        },
+        "failed_jobs": {
+            "status": "missing_in_rust"
+        },
+        "features": {
+            "status": "missing_in_rust"
+        },
+        "forecast_account_settings": {
+            "status": "missing_in_rust"
+        },
+        "forecast_alerts": {
+            "status": "missing_in_rust"
+        },
+        "forecast_dismissals": {
+            "status": "missing_in_rust"
+        },
+        "forecast_estimate_adjustments": {
+            "status": "missing_in_rust"
+        },
+        "forecast_excluded_transactions": {
+            "status": "missing_in_rust"
+        },
+        "forecast_item_overrides": {
+            "status": "missing_in_rust"
+        },
+        "forecast_item_versions": {
+            "status": "missing_in_rust"
+        },
+        "forecast_items": {
+            "status": "missing_in_rust"
+        },
+        "forecast_matches": {
+            "status": "missing_in_rust"
+        },
+        "forecast_recurring_drops": {
+            "status": "missing_in_rust"
+        },
+        "forecast_recurring_kinds": {
+            "status": "missing_in_rust"
+        },
+        "forecast_recurring_views": {
+            "status": "missing_in_rust"
+        },
+        "forecast_review_completions": {
+            "status": "missing_in_rust"
+        },
+        "forecast_snapshots": {
+            "status": "missing_in_rust"
+        },
+        "free_plan_survey_responses": {
+            "status": "missing_in_rust"
+        },
+        "import_chunks": {
+            "status": "missing_in_rust"
+        },
+        "imports": {
+            "status": "missing_in_rust"
+        },
+        "integration_request_votes": {
+            "status": "missing_in_rust"
+        },
+        "integration_requests": {
+            "status": "missing_in_rust"
+        },
+        "job_batches": {
+            "status": "missing_in_rust"
+        },
+        "jobs": {
+            "status": "missing_in_rust"
+        },
+        "label_transaction": {
+            "status": "missing_in_rust"
+        },
+        "labels": {
+            "status": "missing_in_rust"
+        },
+        "loan_details": {
+            "status": "missing_in_rust"
+        },
+        "mcp_tool_calls": {
+            "status": "missing_in_rust"
+        },
+        "monthly_summaries": {
+            "status": "missing_in_rust"
+        },
+        "newsletter_recipients": {
+            "status": "missing_in_rust"
+        },
+        "newsletters": {
+            "status": "missing_in_rust"
+        },
+        "notifications": {
+            "status": "missing_in_rust"
+        },
+        "oauth_access_tokens": {
+            "status": "missing_in_rust"
+        },
+        "oauth_auth_codes": {
+            "status": "missing_in_rust"
+        },
+        "oauth_clients": {
+            "status": "missing_in_rust"
+        },
+        "oauth_device_codes": {
+            "status": "missing_in_rust"
+        },
+        "oauth_refresh_tokens": {
+            "status": "missing_in_rust"
+        },
+        "password_reset_tokens": {
+            "status": "missing_in_rust"
+        },
+        "personal_access_tokens": {
+            "status": "missing_in_rust"
+        },
+        "real_estate_details": {
+            "status": "missing_in_rust"
+        },
+        "rule_suggestions": {
+            "status": "missing_in_rust"
+        },
+        "saved_filters": {
+            "status": "missing_in_rust"
+        },
+        "savings_goal_periods": {
+            "status": "missing_in_rust"
+        },
+        "savings_goals": {
+            "status": "missing_in_rust"
+        },
+        "sessions": {
+            "status": "missing_in_rust"
+        },
+        "space_invitations": {
+            "status": "missing_in_rust"
+        },
+        "space_user": {
+            "status": "missing_in_rust"
+        },
+        "spaces": {
+            "status": "missing_in_rust"
+        },
+        "stuck_cohort_snapshots": {
+            "status": "missing_in_rust"
+        },
+        "subscription_items": {
+            "status": "missing_in_rust"
+        },
+        "subscriptions": {
+            "status": "missing_in_rust"
+        },
+        "suggestion_runs": {
+            "status": "missing_in_rust"
+        },
+        "suppressed_email_addresses": {
+            "status": "missing_in_rust"
+        },
+        "transactions": {
+            "status": "missing_in_rust"
+        },
+        "user_active_days": {
+            "status": "missing_in_rust"
+        },
+        "user_leads": {
+            "status": "missing_in_rust"
+        },
+        "user_mail_logs": {
+            "status": "missing_in_rust"
+        },
+        "user_settings": {
+            "status": "missing_in_rust"
+        },
+        "users": {
+            "status": "missing_in_rust"
+        },
+        "widget_definitions": {
+            "status": "missing_in_rust"
+        },
+        "widget_revisions": {
+            "status": "missing_in_rust"
+        }
+    }
+}
