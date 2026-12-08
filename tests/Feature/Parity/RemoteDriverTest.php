@@ -136,10 +136,10 @@ describe('client', function () {
             ->and($sent[1]->getHeaderLine('Cookie'))->toBe('whisper_money_session=first');
     });
 
-    it('starts every test with an empty jar and a running clock', function () {
+    it('starts every test with an empty jar and a reset server', function () {
         [$client, $sent] = rustDriverClient([
             new PsrResponse(200, ['Set-Cookie' => 'whisper_money_session=old; Path=/']),
-            new PsrResponse(200, [], '{"now":"2030-01-01T00:00:00.000000+00:00","frozen":false}'),
+            new PsrResponse(200, [], '{"now":"2030-01-01T00:00:00.000000+00:00"}'),
             new PsrResponse(200),
         ]);
 
@@ -147,8 +147,8 @@ describe('client', function () {
         $client->startTest();
         $client->send(SymfonyRequest::create('http://localhost/privacy'));
 
-        expect((string) $sent[1]->getUri())->toBe(RUST_DRIVER_URL.'/_test/clock')
-            ->and(json_decode((string) $sent[1]->getBody(), true))->toBe(['now' => null])
+        expect((string) $sent[1]->getUri())->toBe(RUST_DRIVER_URL.'/_test/reset')
+            ->and($sent[1]->getMethod())->toBe('POST')
             ->and($sent[2]->getHeaderLine('Cookie'))->toBe('');
     });
 

@@ -6,13 +6,19 @@ use crate::http::handlers::test_hooks;
 /// The routes are in the `web` group, so `login-as` starts the same session as a real login. The
 /// parity driver isn't a browser and has no CSRF token, so they skip the CSRF check.
 pub fn routes(route: &mut Router) {
-    route.prefix("/_test").group(|route| {
-        route.get("/health", test_hooks::health);
-        route
-            .post("/login-as", test_hooks::login_as)
-            .without_middleware::<PreventRequestForgery>();
-        route
-            .post("/clock", test_hooks::clock)
-            .without_middleware::<PreventRequestForgery>();
-    });
+    route
+        .prefix("/_test")
+        .without_middleware::<PreventRequestForgery>()
+        .group(|route| {
+            route.get("/health", test_hooks::health);
+            route.post("/login-as", test_hooks::login_as);
+            route.post("/clock", test_hooks::clock);
+            route.post("/reset", test_hooks::reset);
+            route.post("/config", test_hooks::config);
+            route.post("/fake", test_hooks::fake);
+            route.get("/captured/{kind}", test_hooks::captured);
+            route.post("/http-stubs", test_hooks::http_stubs);
+            route.get("/http-requests", test_hooks::http_requests);
+            route.post("/probe", test_hooks::probe);
+        });
 }

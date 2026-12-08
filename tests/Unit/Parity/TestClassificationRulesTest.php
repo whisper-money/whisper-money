@@ -91,7 +91,7 @@ it('marks query counting in-process', function () {
         ->toBe(['class' => 'in-process', 'reasons' => ['query-count']]);
 });
 
-it('keeps tests using fakes, the clock or config overrides portable, naming the hook they need', function (string $code, string $hook) {
+it('keeps tests using fakes, the clock or config overrides portable, naming the hook they need or that there is none', function (string $code, string $hook) {
     expect(classifyBody("\$this->get('/');\n{$code}"))
         ->toBe(['class' => 'portable', 'reasons' => [$hook]]);
 })->with([
@@ -101,6 +101,8 @@ it('keeps tests using fakes, the clock or config overrides portable, naming the 
     'Notification::fake' => ['Notification::fake();', 'needs-hook:Notification::fake'],
     'Event::fakeFor' => ['Event::fakeFor(fn () => null);', 'needs-hook:Event::fake'],
     'Bus::fake' => ['Bus::fake();', 'needs-hook:Bus::fake'],
+    'Storage::fake' => ['Storage::fake("local");', 'no-hook:Storage::fake'],
+    'Exceptions::fake' => ['Exceptions::fake();', 'no-hook:Exceptions::fake'],
     'travelTo' => ['$this->travelTo(now());', 'needs-hook:clock'],
     'freezeTime' => ['$this->freezeTime();', 'needs-hook:clock'],
     'Carbon::setTestNow' => ['Carbon\Carbon::setTestNow("2026-01-01");', 'needs-hook:clock'],

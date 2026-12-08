@@ -35,6 +35,10 @@ The future backend of Whisper Money, built with Laravel for Rust. It is being po
 
 Every piece of code that implements an item of `../parity/inventory.json` (a route, an Inertia page, a job, a command, an MCP tool…) gets a `// @parity <id>` line comment directly above it, with the item's `id` copied from that file; add ` partial` at the end when it doesn't do everything the PHP app does yet, and say what is missing in a comment. Then run `php artisan parity:inventory` at the repository root and commit `parity/inventory.json`. The markers are the only source of `rust_status`: never edit it in the JSON. See "Parity markers" in `README.md`.
 
+## Parity test hooks
+
+The PHP suite also runs against this app (`composer test:rust`) and changes things through the `/_test/*` hooks. Read a config key a PHP test may set through `parity::config()` and list it in `parity::CONFIG_KEYS`; give each mailable, notification, job and event that ports a PHP class `impl parity::PortOf` and list it in `src/test_hooks/captured.rs`; send outbound HTTP through `laravel::http::client`. See "Running Pest against Rust" in `README.md`.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:
