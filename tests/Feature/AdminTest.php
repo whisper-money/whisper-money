@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\IntegrationRequestStatus;
 use App\Http\Controllers\AdminController;
+use App\Models\IntegrationRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +33,55 @@ test('the admin account gets the page', function () {
     $this->actingAs(admin())
         ->get('/admin')
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('admin/index'));
+        ->assertInertia(fn ($page) => $page->component('admin/index')
+            ->missing('commands')
+            ->missing('result'));
+});
+
+test('the commands page lists the curated commands for the admin', function () {
+    $this->actingAs(admin())
+        ->get(route('admin.commands.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('admin/commands')
+            ->where('commands.Diagnostics.banking:health', true)
+            ->where('commands.Maintenance.demo:reset', false)
+            ->where('result', null));
+});
+
+test('the commands page is a 404 for anyone but the admin', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('admin.commands.index'))
+        ->assertNotFound();
+});
+
+test('every admin page counts the integration requests waiting for review', function (string $route) {
+    IntegrationRequest::factory()->count(2)->create(['status' => IntegrationRequestStatus::Pending]);
+    IntegrationRequest::factory()->create(['status' => IntegrationRequestStatus::Approved]);
+
+    $this->actingAs(admin())
+        ->get(route($route))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('pendingIntegrationRequestCount', 2));
+})->with([
+    'admin.index',
+    'admin.commands.index',
+    'admin.users.index',
+    'admin.integration-requests.index',
+    'admin.newsletters.index',
+    'admin.newsletters.create',
+]);
+
+test('pages outside admin do not count integration requests', function () {
+    DB::enableQueryLog();
+
+    $this->actingAs(admin())
+        ->get('/settings/appearance')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->missing('pendingIntegrationRequestCount'));
+
+    $queries = collect(DB::getQueryLog())->pluck('query');
+
+    expect($queries->filter(fn (string $query): bool => str_contains($query, 'integration_requests')))->toBeEmpty();
 });
 
 test('nobody is an admin while ADMIN_EMAIL is unset', function (?string $adminEmail) {
@@ -244,11 +294,21 @@ test('a command that throws is reported as a failed run, keeping what it printed
             && str_contains($result['output'], 'The provider timed out'));
 });
 
-test('the result of a run is handed back to the page', function () {
+test('a run from the commands page goes back to it', function () {
+    Artisan::partialMock()->shouldReceive('call')->once()->andReturn(0);
+
+    $this->actingAs(admin())
+        ->from(route('admin.commands.index'))
+        ->post('/admin/run', ['command' => 'resend:sync'])
+        ->assertRedirect(route('admin.commands.index'));
+});
+
+test('the result of a run is handed back to the commands page', function () {
     $this->actingAs(admin())
         ->withSession(['commandResult' => ['command' => 'resend:sync', 'exit_code' => 0, 'output' => 'Done.', 'duration_ms' => 12, 'ran_at' => now()->toIso8601String()]])
-        ->get('/admin')
-        ->assertInertia(fn ($page) => $page->where('result.output', 'Done.'));
+        ->get(route('admin.commands.index'))
+        ->assertInertia(fn ($page) => $page->component('admin/commands')
+            ->where('result.output', 'Done.'));
 });
 
 test('a run leaves the process execution limit where it found it', function () {

@@ -20,7 +20,7 @@ use Throwable;
 class AdminController extends Controller
 {
     /**
-     * The only commands /admin will run, grouped the way the page lists them.
+     * The only commands /admin/commands will run, grouped the way the page lists them.
      * The key is the command line itself, so one that would otherwise post to
      * Discord is pinned here to its console-only form. The value says whether
      * the free-text arguments field may add anything to it: `false` is for the
@@ -94,7 +94,6 @@ class AdminController extends Controller
     public function index(Request $request, SignupChart $signupChart): Response
     {
         return Inertia::render('admin/index', [
-            'commands' => self::COMMANDS,
             'signupChart' => fn (): array => $signupChart->for(PeriodSelection::fromRequest($request)),
             'latestUsers' => fn (): array => User::query()
                 ->latest()
@@ -104,6 +103,17 @@ class AdminController extends Controller
                 ->all(),
             'userCount' => fn (): int => User::query()->count(),
             'integrationRequests' => fn (): array => $this->pendingIntegrationRequests(),
+        ]);
+    }
+
+    /**
+     * The command runner, with the output of the last run: `run` redirects
+     * back here and flashes it.
+     */
+    public function commands(): Response
+    {
+        return Inertia::render('admin/commands', [
+            'commands' => self::COMMANDS,
             'result' => session('commandResult'),
         ]);
     }

@@ -1,8 +1,8 @@
 import { index as usersIndex } from '@/actions/App/Http/Controllers/Admin/UserController';
 import { index } from '@/actions/App/Http/Controllers/AdminController';
 import { AdminUserTable, type AdminUser } from '@/components/admin/user-table';
-import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import AdminLayout from '@/layouts/admin/layout';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { __ } from '@/utils/i18n';
@@ -57,14 +57,12 @@ export default function AdminUsers({ users }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={__('Users')} />
 
-            <div className="flex flex-col gap-8 p-6">
-                <PageHeader
-                    title={__('Users')}
-                    description={__(':count users, newest first.', {
-                        count: users.total.toLocaleString(),
-                    })}
-                />
-
+            <AdminLayout
+                title={__('Users')}
+                description={__(':count users, newest first.', {
+                    count: users.total.toLocaleString(),
+                })}
+            >
                 <section className="space-y-4">
                     <AdminUserTable users={users.data} />
 
@@ -88,7 +86,7 @@ export default function AdminUsers({ users }: Props) {
                         </div>
                     </div>
                 </section>
-            </div>
+            </AdminLayout>
         </AppLayout>
     );
 }

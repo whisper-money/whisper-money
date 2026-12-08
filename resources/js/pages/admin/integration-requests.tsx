@@ -4,7 +4,7 @@ import {
     IntegrationRequestList,
     type AdminIntegrationRequest,
 } from '@/components/admin/integration-request-list';
-import { PageHeader } from '@/components/page-header';
+import AdminLayout from '@/layouts/admin/layout';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { __ } from '@/utils/i18n';
@@ -30,21 +30,19 @@ export default function AdminIntegrationRequests({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={__('Integration requests')} />
 
-            <div className="flex flex-col gap-8 p-6">
-                <PageHeader
-                    title={__('Integration requests')}
-                    description={__(':count requests, most voted first.', {
-                        count: integrationRequests.length.toLocaleString(),
-                    })}
-                />
-
+            <AdminLayout
+                title={__('Integration requests')}
+                description={__(':count requests, most voted first.', {
+                    count: integrationRequests.length.toLocaleString(),
+                })}
+            >
                 <section>
                     <IntegrationRequestList
                         requests={integrationRequests}
                         filterable
                     />
                 </section>
-            </div>
+            </AdminLayout>
         </AppLayout>
     );
 }

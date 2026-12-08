@@ -479,6 +479,7 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('admin', [AdminController::class, 'index'])->name('admin.index');
     Route::get('admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
     Route::get('admin/integration-requests', [AdminIntegrationRequestController::class, 'index'])->name('admin.integration-requests.index');
+    Route::get('admin/commands', [AdminController::class, 'commands'])->name('admin.commands.index');
     Route::post('admin/run', [AdminController::class, 'run'])->name('admin.run');
     Route::patch('admin/integration-requests/{integrationRequest}', [AdminIntegrationRequestController::class, 'update'])->name('admin.integration-requests.update');
     Route::get('admin/newsletters', [AdminNewsletterController::class, 'index'])->name('admin.newsletters.index');

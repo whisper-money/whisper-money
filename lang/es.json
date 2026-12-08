@@ -4773,5 +4773,11 @@
     "Open rate (estimated)": "Tasa de apertura (estimada)",
     ":count unique opens (estimated)": ":count aperturas únicas (estimadas)",
     ":sent sent · :rate opened (est.)": ":sent enviados · :rate abiertos (est.)",
-    "Opens are estimates: Apple Mail privacy protection and Gmail's image proxy load emails nobody read, and readers who block images never count.": "Las aperturas son estimadas: la protección de privacidad de Apple Mail y el proxy de imágenes de Gmail cargan emails que nadie ha leído, y quien bloquea las imágenes nunca cuenta."
+    "Opens are estimates: Apple Mail privacy protection and Gmail's image proxy load emails nobody read, and readers who block images never count.": "Las aperturas son estimadas: la protección de privacidad de Apple Mail y el proxy de imágenes de Gmail cargan emails que nadie ha leído, y quien bloquea las imágenes nunca cuenta.",
+    "Communication": "Comunicación",
+    "Tools": "Herramientas",
+    "Commands": "Comandos",
+    "Available commands": "Comandos disponibles",
+    "Pick one to load it into the runner.": "Elige uno para cargarlo en el ejecutor.",
+    "Artisan commands that finish in seconds, run from here.": "Comandos de Artisan que terminan en segundos, ejecutados desde aquí."
 }
