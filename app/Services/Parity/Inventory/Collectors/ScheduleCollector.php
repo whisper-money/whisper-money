@@ -9,8 +9,9 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 
 /**
- * Every scheduled task (`routes/console.php`), keyed by what runs and when:
- * `schedule:<command> @ <cron expression>`.
+ * Every scheduled task (`routes/console.php`), keyed by what runs:
+ * `schedule:<command line>`. When it runs is in the signature, so changing a
+ * cadence keeps the id.
  */
 class ScheduleCollector implements Collector
 {
@@ -28,10 +29,13 @@ class ScheduleCollector implements Collector
 
     public function collect(): iterable
     {
+        /** @var array<string, int> $seen how many earlier events each source needle matched */
+        $seen = [];
+
         foreach ($this->schedule->events() as $event) {
             $task = $this->task($event);
 
-            yield InventoryItem::make($this->kind(), "{$task} @ {$event->expression}", $this->source($task), [
+            yield InventoryItem::make($this->kind(), $task, $this->source($task, $seen), [
                 'task' => $task,
                 'expression' => $event->expression,
                 'timezone' => is_string($event->timezone) ? $event->timezone : $event->timezone?->getName(),
@@ -42,14 +46,22 @@ class ScheduleCollector implements Collector
     }
 
     /**
-     * The line scheduling $task: the whole command line when it is written
-     * as one string, else the first line naming the command.
+     * The line scheduling $task: the one with the whole command line when it
+     * is written as one string, else the line naming the command. Events are
+     * read in the file's order, so the nth event naming a command is on the
+     * nth line naming it.
+     *
+     * @param  array<string, int>  $seen
      */
-    private function source(string $task): string
+    private function source(string $task, array &$seen): string
     {
-        return $this->sources->lineOf(self::SCHEDULE_FILE, "'{$task}'")
-            ?? $this->sources->lineOf(self::SCHEDULE_FILE, "'".strtok($task, ' '))
-            ?? self::SCHEDULE_FILE.':1';
+        $needle = $this->sources->lineOf(self::SCHEDULE_FILE, "'{$task}'") !== null ? "'{$task}'" : "'".strtok($task, ' ');
+        $index = $seen[$needle] = ($seen[$needle] ?? -1) + 1;
+
+        $lines = $this->sources->linesOf(self::SCHEDULE_FILE, $needle);
+
+        // Events a loop schedules share its one line.
+        return $lines[min($index, count($lines) - 1)] ?? self::SCHEDULE_FILE.':1';
     }
 
     /**

@@ -37,16 +37,26 @@ class SourceLocator
      */
     public function lineOf(string $file, string $needle): ?string
     {
-        $path = base_path($file);
-        $lines = is_file($path) ? file($path) : [];
+        return $this->linesOf($file, $needle)[0] ?? null;
+    }
 
-        foreach ($lines ?: [] as $index => $line) {
+    /**
+     * Every line of $file (relative to the repository root) that contains $needle, as sources.
+     *
+     * @return list<string>
+     */
+    public function linesOf(string $file, string $needle): array
+    {
+        $path = base_path($file);
+        $sources = [];
+
+        foreach ((is_file($path) ? file($path) : false) ?: [] as $index => $line) {
             if (str_contains($line, $needle)) {
-                return $file.':'.($index + 1);
+                $sources[] = $file.':'.($index + 1);
             }
         }
 
-        return null;
+        return $sources;
     }
 
     /**

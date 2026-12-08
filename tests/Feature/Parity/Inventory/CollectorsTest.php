@@ -98,11 +98,15 @@ test('jobs, events, notifications and mailables are their concrete classes', fun
         ->and(inventoryOf(NotificationCollector::class))->toHaveKey('notification:App\Notifications\AchievementUnlocked');
 });
 
-test('schedule entries are keyed by task and cron expression', function () {
-    $item = inventoryOf(ScheduleCollector::class)['schedule:budgets:generate-periods @ 0 * * * *'];
+test('schedule entries are keyed by what runs, with when in the signature', function () {
+    $schedule = inventoryOf(ScheduleCollector::class);
+    $item = $schedule['schedule:budgets:generate-periods'];
 
-    expect($item->signature)->toMatchArray(['task' => 'budgets:generate-periods', 'without_overlapping' => true])
-        ->and($item->source)->toStartWith('routes/console.php:');
+    expect($item->signature)->toMatchArray(['task' => 'budgets:generate-periods', 'expression' => '0 * * * *', 'without_overlapping' => true])
+        ->and($item->source)->toStartWith('routes/console.php:')
+        // The same command scheduled twice points at each of its own lines.
+        ->and($schedule["schedule:model:prune --model='App\\Models\\Import'"]->source)
+        ->not->toBe($schedule["schedule:model:prune --model='App\\Models\\ApiRequest'"]->source);
 });
 
 test('mcp tools and resources carry their input schema or uri', function () {
@@ -128,9 +132,10 @@ test('observers are the model hooks, a trait hook listing the models using it', 
 });
 
 test('policies list the model they guard and their abilities', function () {
-    expect(inventoryOf(PolicyCollector::class)['policy:App\Policies\AccountPolicy']->signature)
-        ->toMatchArray(['model' => 'App\Models\Account'])
-        ->and(inventoryOf(PolicyCollector::class)['policy:App\Policies\AccountPolicy']->signature['abilities'])->toContain('view', 'update');
+    $policy = inventoryOf(PolicyCollector::class)['policy:App\Policies\AccountPolicy'];
+
+    expect($policy->signature['models'])->toBe(['App\Models\Account'])
+        ->and($policy->signature['abilities'])->toContain('view', 'update');
 });
 
 test('features, enums and middleware are described', function () {
@@ -171,5 +176,5 @@ test('config keys read with a literal key are listed once', function () {
     $config = inventoryOf(ConfigKeyCollector::class);
 
     expect($config)->toHaveKey('config:achievements.fallback_currency')
-        ->and($config['config:achievements.fallback_currency']->signature['reads'])->toBeGreaterThanOrEqual(1);
+        ->and($config['config:achievements.fallback_currency']->signature['files'])->toBeGreaterThanOrEqual(1);
 });

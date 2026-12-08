@@ -2,17 +2,22 @@
 
 namespace App\Services\Parity\Inventory\Collectors;
 
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use ReflectionClass;
 use ReflectionMethod;
 
 /**
- * Every policy under `app/Policies`, with the model it guards (by Laravel's
- * naming convention) and its abilities: the public methods it declares.
+ * Every policy under `app/Policies`, with the models the Gate resolves it for
+ * (registered or discovered by name) and its abilities: the public methods it
+ * declares.
  */
 class PolicyCollector extends ClassCollector
 {
     private const array NOT_ABILITIES = ['before', 'after'];
+
+    /** @var array<string, list<string>>|null policy class => models */
+    private ?array $models = null;
 
     public function kind(): string
     {
@@ -26,8 +31,6 @@ class PolicyCollector extends ClassCollector
 
     protected function signature(ReflectionClass $class): array
     {
-        $model = 'App\\Models\\'.Str::beforeLast($class->getShortName(), 'Policy');
-
         $abilities = collect($class->getMethods(ReflectionMethod::IS_PUBLIC))
             ->filter(fn (ReflectionMethod $method): bool => $method->getDeclaringClass()->getName() === $class->getName()
                 && ! $method->isStatic()
@@ -39,8 +42,30 @@ class PolicyCollector extends ClassCollector
             ->all();
 
         return [
-            'model' => class_exists($model) ? $model : null,
+            'models' => $this->models()[$class->getName()] ?? [],
             'abilities' => $abilities,
         ];
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function models(): array
+    {
+        if ($this->models !== null) {
+            return $this->models;
+        }
+
+        $this->models = [];
+
+        foreach ($this->classes->all('Models') as $model) {
+            $policy = $model->isSubclassOf(Model::class) && $model->isInstantiable() ? Gate::getPolicyFor($model->getName()) : null;
+
+            if ($policy !== null) {
+                $this->models[$policy::class][] = $model->getName();
+            }
+        }
+
+        return $this->models;
     }
 }

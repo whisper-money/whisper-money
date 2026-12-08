@@ -7,7 +7,6 @@ use App\Services\Parity\Inventory\Support\ClassScanner;
 use App\Services\Parity\Inventory\Support\PhpFiles;
 use App\Services\Parity\Inventory\Support\SourceLocator;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
-use PhpParser\Node;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
@@ -74,31 +73,14 @@ class ObserverCollector implements Collector
         $isHook = $call->class instanceof Name && $call->class->toLowerString() === 'static'
             && $call->name instanceof Identifier && in_array($call->name->toString(), self::EVENTS, true);
 
-        $method = $this->enclosing($call, ClassMethod::class);
-        $class = $this->enclosing($call, ClassLike::class);
+        $method = $this->files->enclosing($call, ClassMethod::class);
+        $class = $this->files->enclosing($call, ClassLike::class);
 
         if (! $isHook || $method === null || ! str_starts_with($method->name->toString(), 'boot') || $class?->namespacedName === null) {
             return null;
         }
 
         return $class->namespacedName->toString();
-    }
-
-    /**
-     * @template T of Node
-     *
-     * @param  class-string<T>  $type
-     * @return T|null
-     */
-    private function enclosing(Node $node, string $type): ?Node
-    {
-        for ($parent = $node->getAttribute('parent'); $parent instanceof Node; $parent = $parent->getAttribute('parent')) {
-            if ($parent instanceof $type) {
-                return $parent;
-            }
-        }
-
-        return null;
     }
 
     /**

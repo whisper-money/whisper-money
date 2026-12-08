@@ -3,6 +3,7 @@
 namespace App\Services\Parity\Inventory\Collectors;
 
 use App\Services\Parity\Inventory\InventoryItem;
+use App\Services\Parity\Inventory\Support\ArrayKeys;
 use App\Services\Parity\Inventory\Support\PhpFiles;
 use App\Services\Parity\Inventory\Support\SourceLocator;
 use Inertia\Inertia;
@@ -24,6 +25,7 @@ class InertiaPageCollector implements Collector
     public function __construct(
         private PhpFiles $files,
         private SourceLocator $sources,
+        private ArrayKeys $keys,
     ) {}
 
     public function kind(): string
@@ -88,18 +90,6 @@ class InertiaPageCollector implements Collector
             return [];
         }
 
-        if (! $props->value instanceof Array_) {
-            return null;
-        }
-
-        $keys = [];
-
-        foreach ($props->value->items as $item) {
-            if ($item?->key instanceof String_) {
-                $keys[] = $item->key->value;
-            }
-        }
-
-        return $keys;
+        return $props->value instanceof Array_ ? $this->keys->keysOf($props->value) : null;
     }
 }

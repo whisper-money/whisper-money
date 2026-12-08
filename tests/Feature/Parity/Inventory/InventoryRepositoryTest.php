@@ -35,6 +35,7 @@ test('merging keeps the fields other steps own, refreshes the generated ones and
         ],
         'job:App\Jobs\Gone' => ['id' => 'job:App\Jobs\Gone', 'rust_status' => 'done'],
     ];
+    $existing['job:App\Jobs\A']['notes'] = 'a field a later step added';
 
     $merged = app(InventoryRepository::class)->merge($existing, [
         InventoryItem::make('job', 'App\Jobs\B', 'app/Jobs/B.php:5'),
@@ -48,7 +49,22 @@ test('merging keeps the fields other steps own, refreshes the generated ones and
             'rust_status' => 'done',
             'rust_ref' => 'rust/src/jobs/a.rs:3',
             'covered_by' => ['tests/Feature/ATest.php::it works'],
+            'notes' => 'a field a later step added',
         ]);
+});
+
+test('lists the vanished ids that had progress recorded on them', function () {
+    $path = base_path(INVENTORY_SCRATCH.'/inventory.json');
+    File::ensureDirectoryExists(dirname($path));
+    File::put($path, json_encode(['items' => [
+        ['id' => 'job:Kept', 'rust_status' => 'done'],
+        ['id' => 'job:Untouched', 'rust_status' => 'missing', 'rust_ref' => null, 'covered_by' => []],
+        ['id' => 'job:Started', 'rust_status' => 'partial'],
+        ['id' => 'job:Covered', 'covered_by' => ['tests/Feature/ATest.php::it works']],
+    ]]));
+
+    expect(app(InventoryRepository::class)->orphans($path, [InventoryItem::make('job', 'Kept', 'app/Jobs/Kept.php:1')]))
+        ->toBe(['job:Started', 'job:Covered']);
 });
 
 test('writes pretty-printed JSON it can read back', function () {

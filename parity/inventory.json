@@ -1412,7 +1412,8 @@
                 "class": "App\\Console\\Commands\\ParityInventoryCommand",
                 "arguments": [],
                 "options": [
-                    "--output="
+                    "--output=",
+                    "--check"
                 ],
                 "aliases": []
             },
@@ -1729,7 +1730,7 @@
             "kind": "config",
             "source": "app/Services/Achievements/Ladders.php:27",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1740,7 +1741,7 @@
             "kind": "config",
             "source": "app/Services/Achievements/Ladders.php:25",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1751,7 +1752,7 @@
             "kind": "config",
             "source": "app/Services/Achievements/Rarity.php:36",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1762,7 +1763,7 @@
             "kind": "config",
             "source": "app/Services/Achievements/HistoryBuilder.php:93",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1773,7 +1774,7 @@
             "kind": "config",
             "source": "app/Services/Achievements/Evaluator.php:284",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1784,7 +1785,7 @@
             "kind": "config",
             "source": "app/Services/Ai/AiCategorizationGate.php:16",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1795,7 +1796,7 @@
             "kind": "config",
             "source": "app/Console/Commands/CategorizeBackfillCommand.php:49",
             "signature": {
-                "reads": 4
+                "files": 4
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1806,7 +1807,7 @@
             "kind": "config",
             "source": "app/Services/Ai/CategorizeTransactions.php:74",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1817,7 +1818,7 @@
             "kind": "config",
             "source": "app/Services/Ai/JevCategorizationBackend.php:163",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1828,7 +1829,7 @@
             "kind": "config",
             "source": "app/Console/Commands/EvaluateCategorizationCommand.php:159",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1839,7 +1840,7 @@
             "kind": "config",
             "source": "app/Services/Ai/GeminiCategorizationBackend.php:47",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1850,7 +1851,7 @@
             "kind": "config",
             "source": "app/Services/Ai/Evaluation/BackendRun.php:75",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1861,7 +1862,7 @@
             "kind": "config",
             "source": "app/Services/Ai/GeminiCategorizationBackend.php:36",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1872,7 +1873,7 @@
             "kind": "config",
             "source": "app/Jobs/CategorizeImportedTransactionsJob.php:57",
             "signature": {
-                "reads": 6
+                "files": 6
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1883,7 +1884,7 @@
             "kind": "config",
             "source": "app/Services/Ai/RecurringChargeKindClassifier.php:130",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1894,7 +1895,7 @@
             "kind": "config",
             "source": "app/Services/Ai/CategorizeTransactions.php:204",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1905,7 +1906,7 @@
             "kind": "config",
             "source": "app/Console/Commands/EvaluateCategorizationCommand.php:160",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1916,7 +1917,7 @@
             "kind": "config",
             "source": "app/Http/Middleware/HandleInertiaRequests.php:113",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1927,7 +1928,7 @@
             "kind": "config",
             "source": "app/Services/Ai/ImportColumnSuggester.php:106",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1938,7 +1939,7 @@
             "kind": "config",
             "source": "app/Services/Ai/ImportColumnSuggester.php:78",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1949,7 +1950,7 @@
             "kind": "config",
             "source": "app/Services/Ai/AiImportMappingGate.php:16",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1960,7 +1961,7 @@
             "kind": "config",
             "source": "app/Services/Ai/AiImportMappingGate.php:18",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1971,7 +1972,7 @@
             "kind": "config",
             "source": "app/Services/Ai/ImportColumnSuggester.php:220",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1982,7 +1983,7 @@
             "kind": "config",
             "source": "app/Services/Ai/ImportColumnSuggester.php:140",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -1993,7 +1994,7 @@
             "kind": "config",
             "source": "app/Services/Ai/ImportColumnSuggester.php:109",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2004,7 +2005,7 @@
             "kind": "config",
             "source": "app/Services/MonthlySummary/AnalysisWriter.php:100",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2015,7 +2016,7 @@
             "kind": "config",
             "source": "app/Services/MonthlySummary/AnalysisWriter.php:47",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2026,7 +2027,7 @@
             "kind": "config",
             "source": "app/Services/MonthlySummary/AnalysisWriter.php:153",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2037,7 +2038,7 @@
             "kind": "config",
             "source": "app/Services/MonthlySummary/AnalysisWriter.php:145",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2048,7 +2049,7 @@
             "kind": "config",
             "source": "app/Services/MonthlySummary/AnalysisWriter.php:144",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2059,7 +2060,7 @@
             "kind": "config",
             "source": "app/Services/MonthlySummary/AnalysisWriter.php:146",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2070,7 +2071,7 @@
             "kind": "config",
             "source": "app/Services/Ai/ReportSummarizer.php:57",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2081,7 +2082,7 @@
             "kind": "config",
             "source": "app/Services/Ai/ReportSummarizer.php:56",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2092,7 +2093,7 @@
             "kind": "config",
             "source": "app/Services/Ai/ReportSummarizer.php:58",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2103,7 +2104,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/Ai/RuleSuggestionController.php:177",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2114,7 +2115,7 @@
             "kind": "config",
             "source": "app/Services/Ai/RuleSuggestionGuard.php:42",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2125,7 +2126,7 @@
             "kind": "config",
             "source": "app/Models/AiConsent.php:60",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2136,7 +2137,7 @@
             "kind": "config",
             "source": "app/Services/Ai/AiCohortReportCollector.php:122",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2147,7 +2148,7 @@
             "kind": "config",
             "source": "app/Services/Ai/LaravelAiRuleSuggestionGenerator.php:21",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2158,7 +2159,7 @@
             "kind": "config",
             "source": "app/Services/Ai/RuleSuggestionAggregator.php:72",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2169,7 +2170,7 @@
             "kind": "config",
             "source": "app/Services/Ai/RuleSuggestionAggregator.php:71",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2180,7 +2181,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/Ai/RuleSuggestionController.php:217",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2191,7 +2192,7 @@
             "kind": "config",
             "source": "app/Services/Ai/LaravelAiRuleSuggestionGenerator.php:97",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2202,7 +2203,7 @@
             "kind": "config",
             "source": "app/Services/Ai/AiRuleLearner.php:194",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2213,7 +2214,7 @@
             "kind": "config",
             "source": "app/Services/Ai/AiRuleLearner.php:242",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2224,7 +2225,7 @@
             "kind": "config",
             "source": "app/Services/Ai/LaravelAiRuleSuggestionGenerator.php:96",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2235,7 +2236,7 @@
             "kind": "config",
             "source": "app/Services/Ai/AiCohortReportCollector.php:123",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2246,7 +2247,7 @@
             "kind": "config",
             "source": "app/Services/Ai/AiCohortReportCollector.php:54",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2257,7 +2258,7 @@
             "kind": "config",
             "source": "app/Services/Ai/RuleSuggestionAvailability.php:72",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2268,7 +2269,7 @@
             "kind": "config",
             "source": "app/Models/User.php:1085",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2279,7 +2280,7 @@
             "kind": "config",
             "source": "app/Http/Middleware/HandleInertiaRequests.php:534",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2290,7 +2291,7 @@
             "kind": "config",
             "source": "app/Console/Commands/ResetDemoAccountCommand.php:96",
             "signature": {
-                "reads": 3
+                "files": 3
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2301,7 +2302,7 @@
             "kind": "config",
             "source": "app/Http/Middleware/HandleInertiaRequests.php:535",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2312,7 +2313,7 @@
             "kind": "config",
             "source": "app/Http/Middleware/HandleInertiaRequests.php:90",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2323,7 +2324,7 @@
             "kind": "config",
             "source": "app/Console/Commands/PreviewMonthlySummaryCommand.php:304",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2334,7 +2335,7 @@
             "kind": "config",
             "source": "app/Services/Newsletter/NewsletterAudience.php:34",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2345,7 +2346,7 @@
             "kind": "config",
             "source": "app/Http/Middleware/TrackLastActiveAt.php:157",
             "signature": {
-                "reads": 5
+                "files": 5
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2356,7 +2357,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/AgentDocsController.php:28",
             "signature": {
-                "reads": 9
+                "files": 9
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2367,7 +2368,7 @@
             "kind": "config",
             "source": "app/Http/Middleware/HandleInertiaRequests.php:92",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2378,7 +2379,7 @@
             "kind": "config",
             "source": "app/Actions/Fortify/CreateNewUser.php:38",
             "signature": {
-                "reads": 5
+                "files": 5
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2389,7 +2390,7 @@
             "kind": "config",
             "source": "app/Notifications/VerifyEmailNotification.php:33",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2400,7 +2401,7 @@
             "kind": "config",
             "source": "app/Enums/BankingProvider.php:57",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2411,7 +2412,7 @@
             "kind": "config",
             "source": "app/Services/Banking/Sync/EnableBankingSyncer.php:277",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2422,7 +2423,7 @@
             "kind": "config",
             "source": "app/Console/Commands/SendSubscriptionResumingEmailsCommand.php:64",
             "signature": {
-                "reads": 5
+                "files": 5
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2433,7 +2434,7 @@
             "kind": "config",
             "source": "app/Services/CurrencyOptions.php:86",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2444,7 +2445,7 @@
             "kind": "config",
             "source": "app/Services/CurrencyOptions.php:97",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2455,7 +2456,7 @@
             "kind": "config",
             "source": "app/Console/Commands/AgentDatabaseCommand.php:28",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2466,7 +2467,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/DocumentationController.php:127",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2477,7 +2478,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/DocumentationController.php:145",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2488,7 +2489,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/DocumentationController.php:155",
             "signature": {
-                "reads": 3
+                "files": 3
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2499,7 +2500,7 @@
             "kind": "config",
             "source": "app/Console/Commands/GenerateApiDocsCommand.php:17",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2510,7 +2511,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/DocumentationController.php:171",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2521,7 +2522,7 @@
             "kind": "config",
             "source": "app/Support/Documentation/DocumentationMarkdown.php:266",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2532,7 +2533,7 @@
             "kind": "config",
             "source": "app/Services/FormatLocaleOptions.php:72",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2543,7 +2544,7 @@
             "kind": "config",
             "source": "app/Services/FormatLocaleOptions.php:70",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2554,7 +2555,7 @@
             "kind": "config",
             "source": "app/Services/FormatLocaleOptions.php:23",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2565,7 +2566,7 @@
             "kind": "config",
             "source": "app/Models/User.php:669",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2576,7 +2577,7 @@
             "kind": "config",
             "source": "app/Console/Commands/SendAiConsentFollowUpEmailsCommand.php:24",
             "signature": {
-                "reads": 12
+                "files": 12
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2587,7 +2588,7 @@
             "kind": "config",
             "source": "app/Mail/BankNoticeEmail.php:58",
             "signature": {
-                "reads": 3
+                "files": 3
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2598,7 +2599,7 @@
             "kind": "config",
             "source": "app/Mail/BankNoticeEmail.php:59",
             "signature": {
-                "reads": 3
+                "files": 3
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2609,7 +2610,7 @@
             "kind": "config",
             "source": "app/Actions/Fortify/CreateNewUser.php:89",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2620,7 +2621,7 @@
             "kind": "config",
             "source": "app/Mail/BankTransactionsSyncedEmail.php:48",
             "signature": {
-                "reads": 5
+                "files": 5
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2631,7 +2632,7 @@
             "kind": "config",
             "source": "app/Mail/BankTransactionsSyncedEmail.php:49",
             "signature": {
-                "reads": 5
+                "files": 5
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2642,7 +2643,7 @@
             "kind": "config",
             "source": "app/Console/Commands/DraftNewsletterCommand.php:34",
             "signature": {
-                "reads": 3
+                "files": 3
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2653,7 +2654,7 @@
             "kind": "config",
             "source": "app/Models/Newsletter.php:121",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2664,7 +2665,7 @@
             "kind": "config",
             "source": "app/Console/Commands/BankHealthCommand.php:591",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2675,7 +2676,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/OAuth/RegisterController.php:60",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2686,7 +2687,7 @@
             "kind": "config",
             "source": "app/Support/VerifiedOAuthApps.php:24",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2697,7 +2698,7 @@
             "kind": "config",
             "source": "app/Console/Commands/SendMonthlySummariesCommand.php:241",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2708,7 +2709,7 @@
             "kind": "config",
             "source": "app/Console/Commands/SendMonthlySummariesCommand.php:105",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2719,7 +2720,7 @@
             "kind": "config",
             "source": "app/Console/Commands/PreviewMonthlySummaryCommand.php:173",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2730,7 +2731,7 @@
             "kind": "config",
             "source": "app/Services/Browser/HeadlessChromium.php:30",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2741,7 +2742,7 @@
             "kind": "config",
             "source": "app/Console/Commands/SendMonthlySummariesCommand.php:104",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2752,7 +2753,7 @@
             "kind": "config",
             "source": "app/Providers/AppServiceProvider.php:75",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2763,7 +2764,7 @@
             "kind": "config",
             "source": "app/Services/Forecast/ForecastAudience.php:62",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2774,7 +2775,7 @@
             "kind": "config",
             "source": "app/Providers/ApiDocumentationServiceProvider.php:29",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2785,7 +2786,7 @@
             "kind": "config",
             "source": "app/Console/Commands/SendAiCohortReportCommand.php:69",
             "signature": {
-                "reads": 3
+                "files": 3
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2796,7 +2797,7 @@
             "kind": "config",
             "source": "app/Console/Commands/SendAiCohortReportCommand.php:70",
             "signature": {
-                "reads": 4
+                "files": 4
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2807,7 +2808,7 @@
             "kind": "config",
             "source": "app/Providers/AppServiceProvider.php:60",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2818,7 +2819,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/OpenBanking/InstitutionController.php:19",
             "signature": {
-                "reads": 3
+                "files": 3
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2829,7 +2830,7 @@
             "kind": "config",
             "source": "app/Providers/AppServiceProvider.php:61",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2840,7 +2841,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:49",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2851,7 +2852,7 @@
             "kind": "config",
             "source": "app/Console/Commands/ResendSyncCommand.php:17",
             "signature": {
-                "reads": 3
+                "files": 3
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2862,7 +2863,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/SesFeedbackController.php:32",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2873,7 +2874,7 @@
             "kind": "config",
             "source": "app/Services/Ai/JevCategorizationBackend.php:70",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2884,7 +2885,7 @@
             "kind": "config",
             "source": "app/Console/Commands/EvaluateCategorizationCommand.php:94",
             "signature": {
-                "reads": 3
+                "files": 3
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2895,7 +2896,7 @@
             "kind": "config",
             "source": "app/Services/Ai/JevClient.php:38",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2906,7 +2907,7 @@
             "kind": "config",
             "source": "app/Services/Ai/JevClient.php:29",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2917,7 +2918,7 @@
             "kind": "config",
             "source": "app/Services/AuthEntryPointService.php:112",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2928,7 +2929,7 @@
             "kind": "config",
             "source": "app/Services/AuthEntryPointService.php:116",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2939,7 +2940,7 @@
             "kind": "config",
             "source": "app/Services/AuthEntryPointService.php:113",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2950,7 +2951,7 @@
             "kind": "config",
             "source": "app/Http/Middleware/HandleInertiaRequests.php:118",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2961,7 +2962,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/SubscriptionController.php:212",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2972,7 +2973,7 @@
             "kind": "config",
             "source": "app/Console/Commands/SendAiCohortReportCommand.php:43",
             "signature": {
-                "reads": 17
+                "files": 17
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2983,7 +2984,7 @@
             "kind": "config",
             "source": "app/Models/User.php:299",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -2994,7 +2995,7 @@
             "kind": "config",
             "source": "app/Actions/Fortify/CreateNewUser.php:121",
             "signature": {
-                "reads": 4
+                "files": 4
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3005,7 +3006,7 @@
             "kind": "config",
             "source": "app/Actions/Subscription/SwapLatamToStandard.php:56",
             "signature": {
-                "reads": 7
+                "files": 7
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3016,7 +3017,7 @@
             "kind": "config",
             "source": "app/Console/Commands/EnsureLaunchCouponsCommand.php:28",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3027,7 +3028,7 @@
             "kind": "config",
             "source": "app/Console/Commands/EnsureLaunchCouponsCommand.php:29",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3038,7 +3039,7 @@
             "kind": "config",
             "source": "app/Console/Commands/SyncStripePricesCommand.php:108",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3049,7 +3050,7 @@
             "kind": "config",
             "source": "app/Http/Middleware/HandleInertiaRequests.php:119",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3060,7 +3061,7 @@
             "kind": "config",
             "source": "app/Services/Subscriptions/CancellationOffers.php:132",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3071,7 +3072,7 @@
             "kind": "config",
             "source": "app/Actions/Subscription/ApplyRetentionCoupon.php:39",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3082,7 +3083,7 @@
             "kind": "config",
             "source": "app/Services/Subscriptions/CancellationOffers.php:131",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3093,7 +3094,7 @@
             "kind": "config",
             "source": "app/Models/User.php:236",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3104,7 +3105,7 @@
             "kind": "config",
             "source": "app/Services/Subscriptions/SecondOfferDiscount.php:33",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3115,7 +3116,7 @@
             "kind": "config",
             "source": "app/Services/Subscriptions/SecondOfferDiscount.php:54",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3126,7 +3127,7 @@
             "kind": "config",
             "source": "app/Services/Subscriptions/SecondOfferDiscount.php:27",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3137,7 +3138,7 @@
             "kind": "config",
             "source": "app/Services/Subscriptions/SecondOfferDiscount.php:32",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3148,7 +3149,7 @@
             "kind": "config",
             "source": "app/Models/User.php:1003",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3159,7 +3160,7 @@
             "kind": "config",
             "source": "app/Services/Widgets/WidgetCompiler.php:41",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3170,7 +3171,7 @@
             "kind": "config",
             "source": "app/Services/Widgets/WidgetCompiler.php:32",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3181,7 +3182,7 @@
             "kind": "config",
             "source": "app/Providers/AppServiceProvider.php:158",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3192,7 +3193,7 @@
             "kind": "config",
             "source": "app/Providers/AppServiceProvider.php:148",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3203,7 +3204,7 @@
             "kind": "config",
             "source": "app/Services/Widgets/Gateway/WidgetDataGateway.php:120",
             "signature": {
-                "reads": 2
+                "files": 2
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3214,7 +3215,7 @@
             "kind": "config",
             "source": "app/Services/Widgets/WidgetRenderer.php:285",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -3225,7 +3226,7 @@
             "kind": "config",
             "source": "app/Services/Widgets/WidgetRenderer.php:277",
             "signature": {
-                "reads": 1
+                "files": 1
             },
             "rust_status": "missing",
             "rust_ref": null,
@@ -12942,8 +12943,7 @@
                     "App\\Http\\Middleware\\HandleInertiaRequests",
                     "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
                     "App\\Http\\Middleware\\TrackLastActiveAt",
-                    "App\\Http\\Middleware\\BlockSharedAccountActions:auto",
-                    "Laravel\\Boost\\Middleware\\InjectBoost"
+                    "App\\Http\\Middleware\\BlockSharedAccountActions:auto"
                 ]
             },
             "rust_status": "missing",
@@ -13124,7 +13124,9 @@
             "kind": "policy",
             "source": "app/Policies/AccountPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\Account",
+                "models": [
+                    "App\\Models\\Account"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13144,7 +13146,9 @@
             "kind": "policy",
             "source": "app/Policies/AutomationRulePolicy.php:7",
             "signature": {
-                "model": "App\\Models\\AutomationRule",
+                "models": [
+                    "App\\Models\\AutomationRule"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13164,7 +13168,9 @@
             "kind": "policy",
             "source": "app/Policies/BudgetPolicy.php:8",
             "signature": {
-                "model": "App\\Models\\Budget",
+                "models": [
+                    "App\\Models\\Budget"
+                ],
                 "abilities": [
                     "archive",
                     "create",
@@ -13185,7 +13191,9 @@
             "kind": "policy",
             "source": "app/Policies/CategoryPolicy.php:7",
             "signature": {
-                "model": "App\\Models\\Category",
+                "models": [
+                    "App\\Models\\Category"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13205,7 +13213,9 @@
             "kind": "policy",
             "source": "app/Policies/DashboardPolicy.php:15",
             "signature": {
-                "model": "App\\Models\\Dashboard",
+                "models": [
+                    "App\\Models\\Dashboard"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13224,7 +13234,9 @@
             "kind": "policy",
             "source": "app/Policies/ForecastAccountSettingPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\ForecastAccountSetting",
+                "models": [
+                    "App\\Models\\ForecastAccountSetting"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13242,7 +13254,9 @@
             "kind": "policy",
             "source": "app/Policies/ForecastAlertPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\ForecastAlert",
+                "models": [
+                    "App\\Models\\ForecastAlert"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13260,7 +13274,9 @@
             "kind": "policy",
             "source": "app/Policies/ForecastDismissalPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\ForecastDismissal",
+                "models": [
+                    "App\\Models\\ForecastDismissal"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13278,7 +13294,9 @@
             "kind": "policy",
             "source": "app/Policies/ForecastEstimateAdjustmentPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\ForecastEstimateAdjustment",
+                "models": [
+                    "App\\Models\\ForecastEstimateAdjustment"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13296,7 +13314,9 @@
             "kind": "policy",
             "source": "app/Policies/ForecastExcludedTransactionPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\ForecastExcludedTransaction",
+                "models": [
+                    "App\\Models\\ForecastExcludedTransaction"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13314,7 +13334,9 @@
             "kind": "policy",
             "source": "app/Policies/ForecastItemOverridePolicy.php:9",
             "signature": {
-                "model": "App\\Models\\ForecastItemOverride",
+                "models": [
+                    "App\\Models\\ForecastItemOverride"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13332,7 +13354,9 @@
             "kind": "policy",
             "source": "app/Policies/ForecastItemPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\ForecastItem",
+                "models": [
+                    "App\\Models\\ForecastItem"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13350,7 +13374,9 @@
             "kind": "policy",
             "source": "app/Policies/ForecastItemVersionPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\ForecastItemVersion",
+                "models": [
+                    "App\\Models\\ForecastItemVersion"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13368,7 +13394,9 @@
             "kind": "policy",
             "source": "app/Policies/ForecastMatchPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\ForecastMatch",
+                "models": [
+                    "App\\Models\\ForecastMatch"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13386,7 +13414,9 @@
             "kind": "policy",
             "source": "app/Policies/ForecastSnapshotPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\ForecastSnapshot",
+                "models": [
+                    "App\\Models\\ForecastSnapshot"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13404,7 +13434,9 @@
             "kind": "policy",
             "source": "app/Policies/ImportPolicy.php:9",
             "signature": {
-                "model": "App\\Models\\Import",
+                "models": [
+                    "App\\Models\\Import"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13424,7 +13456,9 @@
             "kind": "policy",
             "source": "app/Policies/LabelPolicy.php:7",
             "signature": {
-                "model": "App\\Models\\Label",
+                "models": [
+                    "App\\Models\\Label"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13444,7 +13478,9 @@
             "kind": "policy",
             "source": "app/Policies/RealEstateDetailPolicy.php:8",
             "signature": {
-                "model": "App\\Models\\RealEstateDetail",
+                "models": [
+                    "App\\Models\\RealEstateDetail"
+                ],
                 "abilities": [
                     "delete",
                     "update",
@@ -13460,7 +13496,9 @@
             "kind": "policy",
             "source": "app/Policies/SavingsGoalPolicy.php:8",
             "signature": {
-                "model": "App\\Models\\SavingsGoal",
+                "models": [
+                    "App\\Models\\SavingsGoal"
+                ],
                 "abilities": [
                     "archive",
                     "create",
@@ -13481,7 +13519,9 @@
             "kind": "policy",
             "source": "app/Policies/TransactionPolicy.php:7",
             "signature": {
-                "model": "App\\Models\\Transaction",
+                "models": [
+                    "App\\Models\\Transaction"
+                ],
                 "abilities": [
                     "create",
                     "delete",
@@ -13501,7 +13541,9 @@
             "kind": "policy",
             "source": "app/Policies/WidgetDefinitionPolicy.php:15",
             "signature": {
-                "model": "App\\Models\\WidgetDefinition",
+                "models": [
+                    "App\\Models\\WidgetDefinition"
+                ],
                 "abilities": [
                     "create",
                     "readData",
@@ -22485,7 +22527,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:achievements:sweep @ 30 4 * * *",
+            "id": "schedule:achievements:sweep",
             "kind": "schedule",
             "source": "routes/console.php:39",
             "signature": {
@@ -22500,7 +22542,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:banking:cancel-free-enablebanking @ 0 18 31 * *",
+            "id": "schedule:banking:cancel-free-enablebanking",
             "kind": "schedule",
             "source": "routes/console.php:42",
             "signature": {
@@ -22515,7 +22557,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:banking:health --email @ 30 9 * * *",
+            "id": "schedule:banking:health --email",
             "kind": "schedule",
             "source": "routes/console.php:53",
             "signature": {
@@ -22530,7 +22572,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:banking:sync @ 0 */6 * * *",
+            "id": "schedule:banking:sync",
             "kind": "schedule",
             "source": "routes/console.php:40",
             "signature": {
@@ -22545,7 +22587,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:banks:check-logos @ 0 0 * * 0",
+            "id": "schedule:banks:check-logos",
             "kind": "schedule",
             "source": "routes/console.php:41",
             "signature": {
@@ -22560,7 +22602,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:budgets:generate-periods @ 0 * * * *",
+            "id": "schedule:budgets:generate-periods",
             "kind": "schedule",
             "source": "routes/console.php:11",
             "signature": {
@@ -22575,7 +22617,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:demo:reset --press @ 0 4 * * *",
+            "id": "schedule:demo:reset --press",
             "kind": "schedule",
             "source": "routes/console.php:29",
             "signature": {
@@ -22590,7 +22632,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:demo:reset --review @ 10 4 * * *",
+            "id": "schedule:demo:reset --review",
             "kind": "schedule",
             "source": "routes/console.php:33",
             "signature": {
@@ -22605,7 +22647,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:ai-consent-follow-up @ 15 10 * * *",
+            "id": "schedule:email:ai-consent-follow-up",
             "kind": "schedule",
             "source": "routes/console.php:46",
             "signature": {
@@ -22620,7 +22662,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:connection-expiring @ 50 9 * * *",
+            "id": "schedule:email:connection-expiring",
             "kind": "schedule",
             "source": "routes/console.php:49",
             "signature": {
@@ -22635,7 +22677,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:inactive-banked @ 47 9 * * *",
+            "id": "schedule:email:inactive-banked",
             "kind": "schedule",
             "source": "routes/console.php:48",
             "signature": {
@@ -22650,7 +22692,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:inactive-no-bank @ 45 9 * * *",
+            "id": "schedule:email:inactive-no-bank",
             "kind": "schedule",
             "source": "routes/console.php:47",
             "signature": {
@@ -22665,7 +22707,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:monthly-summary @ 0 * * * *",
+            "id": "schedule:email:monthly-summary",
             "kind": "schedule",
             "source": "routes/console.php:60",
             "signature": {
@@ -22680,7 +22722,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:payment-failed-reminders @ 5 10 * * *",
+            "id": "schedule:email:payment-failed-reminders",
             "kind": "schedule",
             "source": "routes/console.php:51",
             "signature": {
@@ -22695,7 +22737,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:paywall-follow-up @ 0 10 * * *",
+            "id": "schedule:email:paywall-follow-up",
             "kind": "schedule",
             "source": "routes/console.php:45",
             "signature": {
@@ -22710,7 +22752,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:subscription-resuming @ 55 9 * * *",
+            "id": "schedule:email:subscription-resuming",
             "kind": "schedule",
             "source": "routes/console.php:50",
             "signature": {
@@ -22725,7 +22767,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:update 'black-friday-2026' --audience='unsubscribed' --subject='40% off Whisper Money until 1 December' --exclude-demo --no-interaction @ 0 9 27 11 *",
+            "id": "schedule:email:update 'black-friday-2026' --audience='unsubscribed' --subject='40% off Whisper Money until 1 December' --exclude-demo --no-interaction",
             "kind": "schedule",
             "source": "routes/console.php:82",
             "signature": {
@@ -22740,7 +22782,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:update 'black-friday-last-day-2026' --audience='unsubscribed' --subject='Last day: 40% off ends tonight' --exclude-demo --no-interaction @ 0 9 1 12 *",
+            "id": "schedule:email:update 'black-friday-last-day-2026' --audience='unsubscribed' --subject='Last day: 40% off ends tonight' --exclude-demo --no-interaction",
             "kind": "schedule",
             "source": "routes/console.php:82",
             "signature": {
@@ -22755,7 +22797,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:email:user-emails-report @ 5 9 1 * *",
+            "id": "schedule:email:user-emails-report",
             "kind": "schedule",
             "source": "routes/console.php:52",
             "signature": {
@@ -22770,7 +22812,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:forecast:refresh @ 0 * * * *",
+            "id": "schedule:forecast:refresh",
             "kind": "schedule",
             "source": "routes/console.php:24",
             "signature": {
@@ -22785,7 +22827,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:loans:generate-balances @ 0 0 1 * *",
+            "id": "schedule:loans:generate-balances",
             "kind": "schedule",
             "source": "routes/console.php:44",
             "signature": {
@@ -22800,9 +22842,9 @@
             "covered_by": []
         },
         {
-            "id": "schedule:model:prune --model='App\\Models\\ApiRequest' @ 50 4 * * *",
+            "id": "schedule:model:prune --model='App\\Models\\ApiRequest'",
             "kind": "schedule",
-            "source": "routes/console.php:66",
+            "source": "routes/console.php:69",
             "signature": {
                 "task": "model:prune --model='App\\Models\\ApiRequest'",
                 "expression": "50 4 * * *",
@@ -22815,7 +22857,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:model:prune --model='App\\Models\\Import' @ 45 4 * * *",
+            "id": "schedule:model:prune --model='App\\Models\\Import'",
             "kind": "schedule",
             "source": "routes/console.php:66",
             "signature": {
@@ -22830,7 +22872,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:newsletters:send-scheduled @ * * * * *",
+            "id": "schedule:newsletters:send-scheduled",
             "kind": "schedule",
             "source": "routes/console.php:63",
             "signature": {
@@ -22845,7 +22887,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:real-estate:apply-revaluation @ 0 0 1 * *",
+            "id": "schedule:real-estate:apply-revaluation",
             "kind": "schedule",
             "source": "routes/console.php:43",
             "signature": {
@@ -22860,7 +22902,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:savings-goals:generate-periods @ 0 * * * *",
+            "id": "schedule:savings-goals:generate-periods",
             "kind": "schedule",
             "source": "routes/console.php:19",
             "signature": {
@@ -22875,7 +22917,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:stats:ai-cohort-report @ 0 9 1 * *",
+            "id": "schedule:stats:ai-cohort-report",
             "kind": "schedule",
             "source": "routes/console.php:55",
             "signature": {
@@ -22890,7 +22932,7 @@
             "covered_by": []
         },
         {
-            "id": "schedule:stats:daily-report @ 0 9 * * *",
+            "id": "schedule:stats:daily-report",
             "kind": "schedule",
             "source": "routes/console.php:54",
             "signature": {

@@ -17,6 +17,12 @@ class MiddlewareCollector implements Collector
 {
     private const string BOOTSTRAP_FILE = 'bootstrap/app.php';
 
+    /**
+     * Dev tooling that adds itself to groups only in some environments; left
+     * out so the inventory reads the same wherever it is generated.
+     */
+    private const array DEV_ONLY = ['Laravel\\Boost\\'];
+
     public function __construct(
         private Router $router,
         private SourceLocator $sources,
@@ -35,7 +41,10 @@ class MiddlewareCollector implements Collector
 
         foreach ($this->router->getMiddlewareGroups() as $group => $middleware) {
             yield InventoryItem::make($this->kind(), "group:{$group}", $this->groupSource($group), [
-                'middleware' => array_values($middleware),
+                'middleware' => array_values(array_filter(
+                    $middleware,
+                    fn (string $entry): bool => ! Str::startsWith($entry, self::DEV_ONLY),
+                )),
             ]);
         }
     }

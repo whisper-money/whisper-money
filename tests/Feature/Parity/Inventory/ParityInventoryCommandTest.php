@@ -49,6 +49,32 @@ test('running it twice changes nothing, and keeps what later steps recorded', fu
     expect($item['rust_status'])->toBe('done');
 });
 
+test('--check passes on a fresh inventory and fails on a stale one, writing nothing', function () {
+    $output = INVENTORY_COMMAND_SCRATCH.'/inventory.json';
+    $path = base_path($output);
+
+    $this->artisan('parity:inventory', ['--output' => $output, '--check' => true])->assertFailed();
+    expect(File::exists($path))->toBeFalse();
+
+    $this->artisan('parity:inventory', ['--output' => $output])->assertSuccessful();
+    $this->artisan('parity:inventory', ['--output' => $output, '--check' => true])->assertSuccessful();
+
+    File::put($path, str_replace('"kind": "route"', '"kind": "stale"', File::get($path)));
+    $this->artisan('parity:inventory', ['--output' => $output, '--check' => true])
+        ->expectsOutputToContain('out of date')
+        ->assertFailed();
+});
+
+test('warns about vanished ids that had progress recorded on them', function () {
+    $output = INVENTORY_COMMAND_SCRATCH.'/inventory.json';
+    File::ensureDirectoryExists(dirname(base_path($output)));
+    File::put(base_path($output), json_encode(['items' => [['id' => 'job:App\Jobs\Renamed', 'rust_status' => 'done']]]));
+
+    $this->artisan('parity:inventory', ['--output' => $output])
+        ->expectsOutputToContain('job:App\Jobs\Renamed')
+        ->assertSuccessful();
+});
+
 test('refuses two items with the same id', function () {
     app(InventoryGenerator::class)->generate([DuplicateIdCollector::class]);
 })->throws(LogicException::class, 'Duplicate inventory id [fixture:same]');

@@ -15,11 +15,14 @@ use PhpParser\Node\Scalar\String_;
 /**
  * Every config key `app/` reads with a literal key: `config('a.b')`,
  * `config()->string('a.b')` and `Config::get('a.b')`. The source is the first
- * read, in file order; `reads` counts the files that read it.
+ * read, in file order; `files` counts the files that read it.
  */
 class ConfigKeyCollector implements Collector
 {
     private const array READERS = ['get', 'string', 'integer', 'float', 'boolean', 'array', 'collection'];
+
+    /** Text every reader contains (`config(`, `Config::`): files without it aren't parsed. */
+    private const string MARKER = 'onfig';
 
     public function __construct(
         private PhpFiles $files,
@@ -36,7 +39,7 @@ class ConfigKeyCollector implements Collector
         /** @var array<string, list<string>> $reads key => sources */
         $reads = [];
 
-        foreach ($this->files->in(['app'], 'onfig') as $file) {
+        foreach ($this->files->in(['app'], self::MARKER) as $file) {
             foreach ($this->files->find($file, Node\Expr\CallLike::class) as $call) {
                 $key = $this->key($call);
 
@@ -48,7 +51,7 @@ class ConfigKeyCollector implements Collector
 
         foreach ($reads as $key => $sources) {
             yield InventoryItem::make($this->kind(), $key, $sources[0], [
-                'reads' => count(array_unique(array_map(fn (string $source): string => strtok($source, ':'), $sources))),
+                'files' => count(array_unique(array_map(fn (string $source): string => strtok($source, ':'), $sources))),
             ]);
         }
     }

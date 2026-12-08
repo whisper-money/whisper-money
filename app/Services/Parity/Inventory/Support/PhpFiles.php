@@ -96,6 +96,25 @@ class PhpFiles
     }
 
     /**
+     * The closest ancestor of $node that is a $type, if any.
+     *
+     * @template T of Node
+     *
+     * @param  class-string<T>  $type
+     * @return T|null
+     */
+    public function enclosing(Node $node, string $type): ?Node
+    {
+        for ($parent = $node->getAttribute('parent'); $parent instanceof Node; $parent = $parent->getAttribute('parent')) {
+            if ($parent instanceof $type) {
+                return $parent;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param  list<Node\Stmt>  $ast
      * @return list<Node\Stmt>
      */

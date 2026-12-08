@@ -53,9 +53,11 @@ class ArrayKeys
     }
 
     /**
+     * The string keys of an array literal, in order.
+     *
      * @return list<string>
      */
-    private function keysOf(Array_ $array): array
+    public function keysOf(Array_ $array): array
     {
         $keys = [];
 
