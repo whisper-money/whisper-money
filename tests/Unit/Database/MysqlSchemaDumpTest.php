@@ -5,63 +5,52 @@
  * migrations added after it, so a migration missing from the dump is a table or column they
  * never see. Comparing the dump's `migrations` rows with the migration files is enough to tell.
  */
-const SCHEMA_DUMP_REFRESH_COMMAND = 'DB_DATABASE=schema_dump_tmp php artisan migrate --force --schema-path=/dev/null'
-    .' && DB_DATABASE=schema_dump_tmp php artisan schema:dump';
 
 /**
- * @return list<string>
+ * The migration names a schema dump marks as run, sorted.
+ *
+ * @var Closure(string): list<string>
  */
-function migrationsInSchemaDump(string $dump): array
-{
+$migrationsInDump = function (string $dump): array {
     preg_match_all("/^INSERT INTO `migrations` .* VALUES \\(\\d+,'([^']+)',\\d+\\);$/m", (string) file_get_contents($dump), $matches);
 
     return collect($matches[1])->sort()->values()->all();
-}
+};
 
-/**
- * @return list<string>
- */
-function migrationFiles(string $directory): array
-{
-    return collect(glob($directory.'/*.php'))
-        ->map(fn (string $path): string => basename($path, '.php'))
-        ->sort()
-        ->values()
-        ->all();
-}
-
-test('the schema dump lists every migration file', function (): void {
+test('the schema dump lists every migration file', function () use ($migrationsInDump): void {
     $root = dirname(__DIR__, 3);
-    $dumped = migrationsInSchemaDump($root.'/database/schema/mysql-schema.sql');
-    $files = migrationFiles($root.'/database/migrations');
+    $dumped = $migrationsInDump($root.'/database/schema/mysql-schema.sql');
+    $files = collect(glob($root.'/database/migrations/*.php'))
+        ->map(fn (string $path): string => basename($path, '.php'))
+        ->all();
 
     $missing = array_values(array_diff($files, $dumped));
-    $removed = array_values(array_diff($dumped, $files));
+    $withoutFile = array_values(array_diff($dumped, $files));
 
-    expect($missing)->toBe([], sprintf(
-        "database/schema/mysql-schema.sql is stale: it lacks %d migration(s) (%s).\n"
-        ."Refresh it from a database that does not exist yet (it is created), then drop that database:\n  %s",
-        count($missing),
-        implode(', ', $missing),
-        SCHEMA_DUMP_REFRESH_COMMAND,
-    ));
-    expect($removed)->toBe([], sprintf(
-        "database/schema/mysql-schema.sql lists migration(s) with no file (%s).\n"
-        ."Refresh it from a database that does not exist yet (it is created), then drop that database:\n  %s",
-        implode(', ', $removed),
-        SCHEMA_DUMP_REFRESH_COMMAND,
-    ));
+    // `--schema-path=/dev/null` keeps `migrate` from loading the stale dump first, so the new
+    // one is built from the migrations alone. `migrate` creates the database when it is missing.
+    expect(['missing from the dump' => $missing, 'in the dump without a file' => $withoutFile])->toBe(
+        ['missing from the dump' => [], 'in the dump without a file' => []],
+        "database/schema/mysql-schema.sql does not match database/migrations. Refresh it from a database that\n"
+        ."does not exist yet (also on a merge conflict in the dump: regenerate it, don't merge it by hand):\n"
+        ."  DB_DATABASE=schema_dump_tmp php artisan migrate --force --schema-path=/dev/null\n"
+        ."  DB_DATABASE=schema_dump_tmp php artisan schema:dump\n"
+        .'then drop the schema_dump_tmp database.',
+    );
 });
 
-test('it reads the migration names from the dump', function (): void {
-    $dump = tempnam(sys_get_temp_dir(), 'dump');
-    file_put_contents($dump, implode("\n", [
-        'CREATE TABLE `migrations` (`id` int);',
-        "INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (2,'2026_01_02_000000_b',1);",
-        "INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1,'2026_01_01_000000_a',1);",
-    ]));
+test('it reads the migration names from the dump', function () use ($migrationsInDump): void {
+    $dump = (string) tempnam(sys_get_temp_dir(), 'dump');
 
-    expect(migrationsInSchemaDump($dump))->toBe(['2026_01_01_000000_a', '2026_01_02_000000_b']);
+    try {
+        file_put_contents($dump, implode("\n", [
+            'CREATE TABLE `migrations` (`id` int);',
+            "INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (2,'2026_01_02_000000_b',1);",
+            "INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1,'2026_01_01_000000_a',1);",
+        ]));
 
-    unlink($dump);
+        expect($migrationsInDump($dump))->toBe(['2026_01_01_000000_a', '2026_01_02_000000_b']);
+    } finally {
+        unlink($dump);
+    }
 });
