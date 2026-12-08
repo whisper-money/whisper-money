@@ -64,7 +64,7 @@ trait RunsAgainstParityTarget
             return;
         }
 
-        $server = RustServer::for($this->rustServerEnvironment());
+        $server = RustServer::for($this->rustServerEnvironment(...));
 
         $this->rustClient = new RustClient($server->url);
         $this->rustClient->startTest();

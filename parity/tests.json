@@ -45523,6 +45523,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::skipping > it can still keep Pest from running afterEach hooks for a test skipped before boot",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::skipping > it names a running test the way parity/tests.json does",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",

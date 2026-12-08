@@ -2,6 +2,7 @@
 
 namespace Tests\Support\Parity;
 
+use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use RuntimeException;
@@ -15,7 +16,7 @@ use Symfony\Component\Process\Process;
  * One server serves one test at a time and holds one clock, so each test process (each
  * `--parallel` worker) starts its own, on a free port, against its own database. It is started
  * lazily by the first test, once that test has created the worker's database, and stopped when
- * the process exits.
+ * the process exits, or when it dies without exiting cleanly.
  */
 final class RustServer
 {
@@ -23,18 +24,34 @@ final class RustServer
 
     private const int BOOT_TIMEOUT_SECONDS = 30;
 
+    /**
+     * Runs the server with its output in a log file (a pipe nobody reads would fill up and block
+     * it), and stops it when the PHP process that started it is gone, even after a `kill -9`
+     * that runs no shutdown function. Arguments: server binary, log file, PHP process ID.
+     */
+    private const string SUPERVISOR = <<<'SH'
+        "$1" >"$2" 2>&1 &
+        server=$!
+        trap 'kill $server 2>/dev/null; exit 0' INT TERM
+        while kill -0 "$3" 2>/dev/null && kill -0 $server 2>/dev/null; do sleep 1; done
+        kill $server 2>/dev/null
+        SH;
+
     private static ?self $running = null;
 
-    private static bool $built = false;
-
-    private function __construct(public readonly string $url, private readonly ?Process $process = null) {}
+    private function __construct(
+        public readonly string $url,
+        private readonly ?Process $process = null,
+        private readonly ?string $log = null,
+    ) {}
 
     /**
      * The server for this process, started on first use.
      *
-     * @param  array<string, string>  $environment  What a started server runs with (database, app key…).
+     * @param  Closure(): array<string, string>  $environment  What a started server runs with
+     *                                                         (database, app key…), read only when one is started.
      */
-    public static function for(array $environment): self
+    public static function for(Closure $environment): self
     {
         if (self::$running !== null) {
             return self::$running;
@@ -42,15 +59,24 @@ final class RustServer
 
         $external = ParityTarget::environment('PARITY_RUST_URL');
 
+        if ($external !== null && ParityTarget::environment('TEST_TOKEN') !== null) {
+            throw new RuntimeException('PARITY_RUST_URL serves one test at a time: run without --parallel, or unset it so each worker starts its own server.');
+        }
+
         return self::$running = $external !== null
             ? new self(rtrim($external, '/'))
-            : self::start($environment);
+            : self::start($environment());
+    }
+
+    public function stop(): void
+    {
+        $this->process?->stop(5);
     }
 
     /**
      * `rust/` at the repository root: the Cargo package, and the working directory of the server.
      */
-    public static function directory(): string
+    private static function directory(): string
     {
         return dirname(__DIR__, 3).'/rust';
     }
@@ -59,25 +85,14 @@ final class RustServer
      * Builds the server with the `/_test/*` hooks. Cargo holds a lock on the target directory, so
      * parallel workers that ask at once wait for one build and find the rest already done.
      */
-    public static function build(): void
+    private static function build(): void
     {
-        if (self::$built) {
-            return;
-        }
-
         $build = new Process([self::cargo(), 'build', '--features', 'test-hooks'], self::directory(), timeout: null);
         $build->run();
 
         if (! $build->isSuccessful()) {
             throw new RuntimeException("Building the Rust server failed:\n".$build->getErrorOutput());
         }
-
-        self::$built = true;
-    }
-
-    public function stop(): void
-    {
-        $this->process?->stop(5);
     }
 
     /**
@@ -88,10 +103,10 @@ final class RustServer
         self::build();
 
         $port = self::freePort();
-        $url = "http://127.0.0.1:{$port}";
+        $log = sys_get_temp_dir()."/parity-rust-server-{$port}.log";
 
         $process = new Process(
-            [self::directory().'/target/debug/'.self::BINARY],
+            ['sh', '-c', self::SUPERVISOR, 'parity-rust-server', self::directory().'/target/debug/'.self::BINARY, $log, (string) getmypid()],
             self::directory(),
             [
                 ...$environment,
@@ -102,9 +117,10 @@ final class RustServer
             ],
             timeout: null,
         );
+        $process->disableOutput();
         $process->start();
 
-        $server = new self($url, $process);
+        $server = new self("http://127.0.0.1:{$port}", $process, $log);
 
         register_shutdown_function($server->stop(...));
 
@@ -120,7 +136,7 @@ final class RustServer
 
         while (microtime(true) < $deadline) {
             if ($this->process?->isRunning() === false) {
-                throw new RuntimeException("The Rust server exited while starting:\n".$this->process->getErrorOutput());
+                throw new RuntimeException("The Rust server exited while starting:\n".$this->logTail());
             }
 
             try {
@@ -136,7 +152,14 @@ final class RustServer
 
         $this->stop();
 
-        throw new RuntimeException("The Rust server at {$this->url} wasn't healthy after ".self::BOOT_TIMEOUT_SECONDS." seconds:\n".$this->process?->getErrorOutput());
+        throw new RuntimeException("The Rust server at {$this->url} wasn't healthy after ".self::BOOT_TIMEOUT_SECONDS." seconds:\n".$this->logTail());
+    }
+
+    private function logTail(): string
+    {
+        $log = $this->log === null ? false : @file_get_contents($this->log);
+
+        return $log === false ? '' : substr($log, -4000);
     }
 
     /**

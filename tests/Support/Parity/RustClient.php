@@ -162,7 +162,7 @@ final class RustClient
         $parts = [];
 
         foreach ($fields as $key => $value) {
-            $name = $prefix === '' ? (string) $key : "{$prefix}[{$key}]";
+            $name = self::fieldName($prefix, $key);
 
             $parts = [...$parts, ...(is_array($value)
                 ? $this->multipartFields($value, $name)
@@ -181,7 +181,7 @@ final class RustClient
         $parts = [];
 
         foreach ($files as $key => $file) {
-            $name = $prefix === '' ? (string) $key : "{$prefix}[{$key}]";
+            $name = self::fieldName($prefix, $key);
 
             if (is_array($file)) {
                 $parts = [...$parts, ...$this->multipartFiles($file, $name)];
@@ -198,6 +198,14 @@ final class RustClient
         }
 
         return $parts;
+    }
+
+    /**
+     * `key`, or `prefix[key]` inside an array field, as PHP's form parsing reads them back.
+     */
+    private static function fieldName(string $prefix, int|string $key): string
+    {
+        return $prefix === '' ? (string) $key : "{$prefix}[{$key}]";
     }
 
     /**

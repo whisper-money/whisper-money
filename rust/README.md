@@ -113,7 +113,9 @@ starts `target/debug/whisper-money` on a free port against its own test database
 `/_test/health` and stops it when the process exits. To use a server you started yourself instead,
 set `PARITY_RUST_URL` (such as `PARITY_RUST_URL=http://127.0.0.1:8000`). That server must read the
 database the tests write, so run the tests with `TESTCONTAINERS=false` against the database in
-`.env`, without `--parallel`, and give the server the PHP app's `APP_KEY`.
+`.env`, without `--parallel` (the driver refuses both together), and give the server the PHP app's
+`APP_KEY`. A server the driver starts logs to `parity-rust-server-<port>.log` in the system's
+temporary directory, and stops when its test process exits or dies.
 
 What the driver (`tests/Support/Parity/`) does in rust mode:
 
@@ -132,7 +134,11 @@ What the driver (`tests/Support/Parity/`) does in rust mode:
   (`/_test/clock`). `actingAs()` and `be()` call `/_test/login-as` and keep the session cookie it
   sets; only the session guard is supported. The server runs with the PHP app's `APP_KEY`, so the
   driver opens the session cookie after each response and copies it into the PHP session store:
-  `assertSessionHas()` and `assertSessionHasErrors()` read what Rust stored.
+  `assertSessionHas()` and `assertSessionHasErrors()` read what Rust stored. What a test puts in
+  the PHP session itself (`withSession()`, `session([...])`) never reaches Rust and is replaced by
+  Rust's session after the next request. `actingAs()` also logs in in process, so the test's own
+  `auth()->user()` keeps working; `assertAuthenticated()` therefore checks the PHP guard, not
+  Rust's session.
 - **Inertia.** `assertInertia()` reads the page from the HTML of a full visit or from the JSON of
   a visit sent with `X-Inertia: true`.
 

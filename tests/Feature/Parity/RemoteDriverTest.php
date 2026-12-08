@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
+use Pest\Plugins\Tia\Enums\ReplayType;
 use PHPUnit\Framework\AssertionFailedError;
 use Psr\Http\Message\RequestInterface;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
@@ -107,6 +108,12 @@ describe('skipping', function () {
     it('names a running test the way parity/tests.json does', function () {
         expect(PortableTests::idFor(base_path('tests/Feature/AccountsTest.php'), '`accounts` → `index` → it lists accounts with data set "(1)"'))
             ->toBe('tests/Feature/AccountsTest.php::accounts > index > it lists accounts');
+    });
+
+    it('can still keep Pest from running afterEach hooks for a test skipped before boot', function () {
+        // Canary for a Pest upgrade: RunsAgainstParityTarget sets this private property.
+        expect(property_exists($this, '__replay'))->toBeTrue()
+            ->and(enum_exists(ReplayType::class))->toBeTrue();
     });
 
     it('reads the committed classification', function () {
