@@ -1,0 +1,44 @@
+{
+    "gaps": {
+        "command": [
+            "command:app:backfill-user-currency-code",
+            "command:e2e:banking-fixture",
+            "command:email:test-scheduled-drip"
+        ],
+        "inertia": [
+            "inertia:settings/full-import-wizard"
+        ],
+        "mailable": [
+            "mailable:App\\Mail\\BankHealthAlertEmail",
+            "mailable:App\\Mail\\BankingConnectionExpiredEmail",
+            "mailable:App\\Mail\\Drip\\MonthlySummaryReminderEmail"
+        ],
+        "middleware": [
+            "middleware:alias:ability"
+        ],
+        "policy": [
+            "policy:App\\Policies\\RealEstateDetailPolicy"
+        ],
+        "route": [
+            "route:DELETE /oauth/authorize",
+            "route:DELETE /user/two-factor-authentication",
+            "route:GET /email/verify",
+            "route:GET /email/verify/{id}/{hash}",
+            "route:GET /forgot-password",
+            "route:GET /stripe/payment/{id}",
+            "route:GET /two-factor-challenge",
+            "route:GET /user/confirm-password",
+            "route:GET /user/confirmed-password-status",
+            "route:GET /user/two-factor-qr-code",
+            "route:GET /user/two-factor-recovery-codes",
+            "route:GET /user/two-factor-secret-key",
+            "route:PATCH /api/transactions/bulk",
+            "route:POST /oauth/authorize",
+            "route:POST /oauth/token/refresh",
+            "route:POST /user/confirm-password",
+            "route:POST /user/confirmed-two-factor-authentication",
+            "route:POST /user/two-factor-authentication",
+            "route:POST /user/two-factor-recovery-codes"
+        ]
+    }
+}
