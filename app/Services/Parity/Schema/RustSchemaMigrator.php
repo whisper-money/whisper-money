@@ -24,6 +24,13 @@ readonly class RustSchemaMigrator
         'PATH', 'HOME', 'TMPDIR', 'CARGO_HOME', 'RUSTUP_HOME', 'CARGO_TARGET_DIR', 'CARGO_TERM_COLOR', 'CARGO_INCREMENTAL',
     ];
 
+    public const string MISSING_CARGO = 'cargo is not installed, so the Rust migrations cannot run: install Rust (https://rustup.rs) or pass --php-only.';
+
+    /**
+     * A cold `cargo run` compiles the whole app first.
+     */
+    private const int TIMEOUT_SECONDS = 1800;
+
     public function __construct(private string $directory = 'rust') {}
 
     /**
@@ -41,16 +48,14 @@ readonly class RustSchemaMigrator
      */
     public function migrate(ParityDatabase $database): void
     {
-        $cargo = $this->cargo() ?? throw new RuntimeException('cargo is not installed: install Rust (https://rustup.rs) or pass --php-only.');
+        $cargo = $this->cargo() ?? throw new RuntimeException(self::MISSING_CARGO);
         $emptyDump = (string) tempnam(sys_get_temp_dir(), 'parity-empty-schema-');
 
         try {
             $result = Process::path(base_path($this->directory))
-                ->timeout(1800)
-                ->run([
-                    'env', '-i', ...$this->environment($database),
-                    $cargo, 'run', '--quiet', '--', 'migrate:fresh', '--force', "--schema-path={$emptyDump}",
-                ]);
+                ->env($this->environment($database))
+                ->timeout(self::TIMEOUT_SECONDS)
+                ->run([$cargo, 'run', '--quiet', '--', 'migrate:fresh', '--force', "--schema-path={$emptyDump}"]);
         } finally {
             File::delete($emptyDump);
         }
@@ -61,24 +66,18 @@ readonly class RustSchemaMigrator
     }
 
     /**
-     * A clean environment (`env -i`): the PHP app's own variables (`LOG_CHANNEL`, `DB_*`,
-     * `DATABASE_URL`…) would otherwise reach the Rust app, which reads several of the same names
-     * with other allowed values. Only the toolchain's variables and the parity database pass.
+     * A clean environment: the PHP app's own variables (`LOG_CHANNEL`, `DB_*`, `DATABASE_URL`…)
+     * would otherwise reach the Rust app, which reads several of the same names with other
+     * allowed values. Every inherited variable is unset (`false`) except the toolchain's, and the
+     * parity database's settings are added.
      *
-     * @return list<string>
+     * @return array<string, string|false>
      */
     private function environment(ParityDatabase $database): array
     {
-        $variables = ['APP_ENV' => 'local', ...$database->environment()];
+        $inherited = [...$_SERVER, ...$_ENV, ...getenv()];
+        $unset = array_fill_keys(array_keys(array_diff_key($inherited, array_flip(self::INHERITED_VARIABLES))), false);
 
-        foreach (self::INHERITED_VARIABLES as $name) {
-            $value = getenv($name);
-
-            if ($value !== false) {
-                $variables[$name] = $value;
-            }
-        }
-
-        return array_map(fn (string $name, string $value): string => "{$name}={$value}", array_keys($variables), $variables);
+        return [...$unset, 'APP_ENV' => 'local', ...$database->environment()];
     }
 }

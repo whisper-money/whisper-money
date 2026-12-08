@@ -160,16 +160,30 @@ it('fails with a hint when cargo is missing', function () {
         ->assertExitCode(Command::FAILURE);
 });
 
-it('needs --min with --check', function () {
-    $this->artisan('parity:schema', ['--check' => true])
-        ->expectsOutputToContain('--check needs --min=<percent>.')
+it('needs a --min between 0 and 100 with --check', function (array $min) {
+    $this->artisan('parity:schema', ['--check' => true, ...$min])
+        ->expectsOutputToContain('--check needs --min=<percent>, between 0 and 100.')
         ->assertExitCode(Command::INVALID);
-});
+})->with([
+    'missing' => [[]],
+    'not a number' => [['--min' => 'high']],
+    'above 100' => [['--min' => 150]],
+    'negative' => [['--min' => -1]],
+]);
+
+it('only drops databases named as parity scratch databases', function (string $name) {
+    fakeSchemaMigrator(PhpSchemaMigrator::class, fn () => throw new LogicException('must not migrate'));
+
+    $this->artisan('parity:schema', ['--php-only' => true, '--php-database' => $name])
+        ->expectsOutputToContain('is not a parity database name')
+        ->assertExitCode(Command::FAILURE);
+})->with(['mysql', 'sys', 'whisper_money', 'parity', 'parity-php']);
 
 it('refuses to drop the connection\'s own database', function () {
-    fakeSchemaMigrator(PhpSchemaMigrator::class, fn () => null);
+    fakeSchemaMigrator(PhpSchemaMigrator::class, fn () => throw new LogicException('must not migrate'));
+    config(['database.connections.parity_named_app' => [...config('database.connections.mysql'), 'database' => 'app_parity_main']]);
 
-    $this->artisan('parity:schema', ['--php-only' => true, '--php-database' => DB::connection()->getDatabaseName()])
+    $this->artisan('parity:schema', ['--php-only' => true, '--connection' => 'parity_named_app', '--php-database' => 'app_parity_main'])
         ->expectsOutputToContain("connection's own database")
         ->assertExitCode(Command::FAILURE);
 });

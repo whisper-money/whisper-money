@@ -24,12 +24,9 @@ final class SchemaDiffer
      */
     public function diff(array $php, array $rust): array
     {
-        $names = array_unique([...array_keys($php), ...array_keys($rust)]);
-        sort($names, SORT_STRING);
-
         $tables = [];
 
-        foreach ($names as $name) {
+        foreach ($this->names($php, $rust) as $name) {
             $tables[$name] = match (true) {
                 ! isset($rust[$name]) => ['status' => TableStatus::MissingInRust->value],
                 ! isset($php[$name]) => ['status' => TableStatus::ExtraInRust->value],
@@ -72,12 +69,9 @@ final class SchemaDiffer
      */
     private function changes(array $php, array $rust): array
     {
-        $names = array_unique([...array_keys($php), ...array_keys($rust)]);
-        sort($names, SORT_STRING);
-
         $changes = [];
 
-        foreach ($names as $name) {
+        foreach ($this->names($php, $rust) as $name) {
             $phpEntry = $php[$name] ?? null;
             $rustEntry = $rust[$name] ?? null;
 
@@ -87,6 +81,21 @@ final class SchemaDiffer
         }
 
         return $changes;
+    }
+
+    /**
+     * The keys of either side, sorted.
+     *
+     * @param  array<string, mixed>  $php
+     * @param  array<string, mixed>  $rust
+     * @return list<string>
+     */
+    private function names(array $php, array $rust): array
+    {
+        $names = array_values(array_unique([...array_keys($php), ...array_keys($rust)]));
+        sort($names, SORT_STRING);
+
+        return $names;
     }
 
     /**

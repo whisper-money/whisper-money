@@ -15,14 +15,17 @@ namespace App\Services\Parity\Schema;
  * @phpstan-type ForeignKey array{columns: list<string>, references: array{table: string, columns: list<string>}, on_update: string, on_delete: string}
  * @phpstan-type Table array{options: array{engine: ?string, collation: ?string}, columns: array<string, Column>, indexes: array<string, Index>, foreign_keys: array<string, ForeignKey>}
  * @phpstan-type Schema array<string, Table>
+ * @phpstan-type ColumnRow array{table_name: string, column_name: string, column_type: string, is_nullable: string, column_default: ?string, extra: ?string, collation_name: ?string, generation_expression: ?string}
+ * @phpstan-type IndexRow array{table_name: string, index_name: string, non_unique: int|string, seq_in_index: int|string, column_name: ?string, sub_part: int|string|null, expression: ?string, index_type: string}
+ * @phpstan-type ForeignKeyRow array{table_name: string, constraint_name: string, column_name: string, ordinal_position: int|string, referenced_table_name: string, referenced_column_name: string, update_rule: string, delete_rule: string}
  */
 final class SchemaNormalizer
 {
     /**
      * @param  iterable<array{table_name: string, engine: ?string, table_collation: ?string}>  $tables
-     * @param  iterable<array{table_name: string, column_name: string, column_type: string, is_nullable: string, column_default: ?string, extra: ?string, collation_name: ?string, generation_expression: ?string}>  $columns
-     * @param  iterable<array{table_name: string, index_name: string, non_unique: int|string, seq_in_index: int|string, column_name: ?string, sub_part: int|string|null, expression: ?string, index_type: string}>  $indexes
-     * @param  iterable<array{table_name: string, constraint_name: string, column_name: string, ordinal_position: int|string, referenced_table_name: string, referenced_column_name: string, update_rule: string, delete_rule: string}>  $foreignKeys
+     * @param  iterable<ColumnRow>  $columns
+     * @param  iterable<IndexRow>  $indexes
+     * @param  iterable<ForeignKeyRow>  $foreignKeys
      * @param  list<string>  $ignoredTables
      * @return Schema
      */
@@ -95,7 +98,7 @@ final class SchemaNormalizer
     }
 
     /**
-     * @param  iterable<array{table_name: string, index_name: string, non_unique: int|string, seq_in_index: int|string, column_name: ?string, sub_part: int|string|null, expression: ?string, index_type: string}>  $rows
+     * @param  iterable<IndexRow>  $rows
      * @return array<string, array<string, Index>> by table, then index name
      */
     private function indexes(iterable $rows): array
@@ -137,7 +140,7 @@ final class SchemaNormalizer
     }
 
     /**
-     * @param  iterable<array{table_name: string, constraint_name: string, column_name: string, ordinal_position: int|string, referenced_table_name: string, referenced_column_name: string, update_rule: string, delete_rule: string}>  $rows
+     * @param  iterable<ForeignKeyRow>  $rows
      * @return array<string, array<string, ForeignKey>> by table, then constraint name
      */
     private function foreignKeys(iterable $rows): array

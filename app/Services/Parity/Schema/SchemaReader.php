@@ -29,6 +29,7 @@ final readonly class SchemaReader
         $database = DB::connection($connection);
         $schema = $database->getDatabaseName();
 
+        // Every column is aliased in lowercase: MySQL 8 names information_schema columns in uppercase.
         return $this->normalizer->normalize(
             $this->rows($database, <<<'SQL'
                 select table_name as table_name, engine as engine, table_collation as table_collation

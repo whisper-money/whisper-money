@@ -8,6 +8,7 @@ use App\Services\Parity\Schema\RustSchemaMigrator;
 use App\Services\Parity\Schema\SchemaDiffer;
 use App\Services\Parity\Schema\SchemaReader;
 use Illuminate\Console\Command;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use RuntimeException;
@@ -27,14 +28,16 @@ class ParitySchemaCommand extends Command
 
     public function handle(SchemaReader $reader, SchemaDiffer $differ, PhpSchemaMigrator $php, RustSchemaMigrator $rust): int
     {
-        if ($this->option('check') && ! is_numeric($this->option('min'))) {
-            $this->components->error('--check needs --min=<percent>.');
+        $min = $this->option('min');
+
+        if ($this->option('check') && (! is_numeric($min) || $min < 0 || $min > 100)) {
+            $this->components->error('--check needs --min=<percent>, between 0 and 100.');
 
             return static::INVALID;
         }
 
         if (! $this->option('php-only') && $rust->cargo() === null) {
-            $this->components->error('cargo is not installed, so the Rust migrations cannot run. Install Rust (https://rustup.rs) or pass --php-only.');
+            $this->components->error(RustSchemaMigrator::MISSING_CARGO);
 
             return static::FAILURE;
         }
@@ -51,7 +54,7 @@ class ParitySchemaCommand extends Command
             }
 
             $rustSchema = $this->build($reader, $connection, (string) $this->option('rust-database'), $rust->migrate(...));
-        } catch (InvalidArgumentException|RuntimeException $exception) {
+        } catch (InvalidArgumentException|QueryException|RuntimeException $exception) {
             $this->components->error($exception->getMessage());
 
             return static::FAILURE;
@@ -62,7 +65,12 @@ class ParitySchemaCommand extends Command
         $path = str_starts_with($output, '/') ? $output : base_path($output);
 
         File::ensureDirectoryExists(dirname($path));
-        File::put($path, json_encode($diff, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION)."\n");
+
+        if (File::put($path, json_encode($diff, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION)."\n") === false) {
+            $this->components->error("Could not write {$path}.");
+
+            return static::FAILURE;
+        }
 
         $summary = $diff['summary'];
         $this->table(

@@ -18,9 +18,8 @@ final readonly class ParityDatabase
     ) {}
 
     /**
-     * @throws InvalidArgumentException when the name is not a plain identifier, the base
-     *                                  connection is not MySQL, or the name is the base
-     *                                  connection's own database
+     * @throws InvalidArgumentException when the base connection is not MySQL, or the name has no
+     *                                  `parity_` in it or is the base connection's own database
      */
     public static function recreate(string $baseConnection, string $database): self
     {
@@ -30,13 +29,18 @@ final readonly class ParityDatabase
             throw new InvalidArgumentException("The connection [{$baseConnection}] is not a MySQL connection.");
         }
 
-        if (preg_match('/^[A-Za-z0-9_]+$/', $database) !== 1) {
-            throw new InvalidArgumentException("[{$database}] is not a valid database name: use letters, digits and underscores.");
+        // The database gets dropped: only names marked as parity scratch databases are accepted,
+        // so a typo can't name an app's or MySQL's own schema.
+        if (preg_match('/^[A-Za-z0-9_]*parity_[A-Za-z0-9_]+$/', $database) !== 1) {
+            throw new InvalidArgumentException("[{$database}] is not a parity database name: it gets dropped, so it must contain `parity_` and only letters, digits and underscores.");
         }
 
         if ($database === $config['database']) {
             throw new InvalidArgumentException("[{$database}] is the [{$baseConnection}] connection's own database: pick another name, it gets dropped.");
         }
+
+        // A `url` would override the database name set below.
+        unset($config['url']);
 
         $server = "parity_server_{$baseConnection}";
         config(["database.connections.{$server}" => [...$config, 'database' => null]]);
