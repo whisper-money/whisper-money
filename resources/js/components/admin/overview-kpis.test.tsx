@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { type ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children }: { href: string; children: ReactNode }) => (
@@ -26,7 +26,23 @@ function renderKpis(
     );
 }
 
+const scheduled = {
+    id: 'abc',
+    subject: 'December news',
+    scheduled_at: '2026-12-10T08:00:00+00:00',
+    timezone: 'Europe/Madrid',
+};
+
 describe('OverviewKpis', () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-08T12:00:00Z'));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it('shows the totals and the change against the previous week', () => {
         renderKpis();
 
@@ -69,14 +85,7 @@ describe('OverviewKpis', () => {
     });
 
     it('shows the next newsletter with its date and subject, linking to it', () => {
-        renderKpis({
-            nextNewsletter: {
-                id: 'abc',
-                subject: 'December news',
-                scheduled_at: '2026-12-10T08:00:00+00:00',
-                timezone: 'Europe/Madrid',
-            },
-        });
+        renderKpis({ nextNewsletter: scheduled });
 
         expect(screen.getByText('Dec 10, 2026, 9:00 AM')).toBeTruthy();
         expect(
@@ -85,5 +94,12 @@ describe('OverviewKpis', () => {
                 .closest('a')
                 ?.getAttribute('href'),
         ).toBe('/admin/newsletters/abc');
+    });
+
+    it('flags a scheduled newsletter whose time has passed', () => {
+        vi.setSystemTime(new Date('2026-12-11T12:00:00Z'));
+        renderKpis({ nextNewsletter: scheduled });
+
+        expect(screen.getByText('Overdue ·', { exact: false })).toBeTruthy();
     });
 });

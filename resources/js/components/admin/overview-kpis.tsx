@@ -82,6 +82,14 @@ function SignupDelta({ current, previous }: RecentSignups) {
     );
 }
 
+/**
+ * Still scheduled after its time: the scheduler sends due newsletters every
+ * minute, so one left behind means the send is stuck.
+ */
+function isOverdue(newsletter: NextNewsletter): boolean {
+    return new Date(newsletter.scheduled_at).getTime() < Date.now();
+}
+
 function NextNewsletterTile({
     newsletter,
 }: {
@@ -110,7 +118,13 @@ function NextNewsletterTile({
                     locale,
                 )}
             </StatTileValue>
-            <StatTileDescription className="truncate">
+            <StatTileDescription
+                className="truncate"
+                title={newsletter.subject}
+            >
+                {isOverdue(newsletter) && (
+                    <span className="text-warning">{__('Overdue')} · </span>
+                )}
                 {newsletter.subject}
             </StatTileDescription>
         </KpiCard>

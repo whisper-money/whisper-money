@@ -81,6 +81,12 @@ class AdminController extends Controller
     private const LATEST_USERS = 5;
 
     /**
+     * The most voted pending integration requests the page lists; the rest
+     * are on /admin/integration-requests, and the page's count covers them all.
+     */
+    private const TOP_PENDING_INTEGRATION_REQUESTS = 5;
+
+    /**
      * The days the sign-ups tile counts, compared with the same span before it.
      */
     private const SIGNUP_WINDOW_DAYS = 7;
@@ -157,24 +163,25 @@ class AdminController extends Controller
     {
         $newsletter = Newsletter::query()
             ->where('status', NewsletterStatus::Scheduled)
+            ->whereNotNull('scheduled_at')
             ->orderBy('scheduled_at')
             ->first();
 
-        if ($newsletter === null) {
+        if ($newsletter?->scheduled_at === null) {
             return null;
         }
 
         return [
             'id' => $newsletter->id,
             'subject' => $newsletter->subjectFor((string) $request->user()?->locale),
-            'scheduled_at' => $newsletter->scheduled_at?->toIso8601String() ?? '',
+            'scheduled_at' => $newsletter->scheduled_at->toIso8601String(),
             'timezone' => SendNewsletterRequest::TIMEZONE,
         ];
     }
 
     /**
-     * The integration requests waiting for review, most voted first; the
-     * rest are on /admin/integration-requests.
+     * The most voted integration requests waiting for review; the rest are
+     * on /admin/integration-requests.
      *
      * @return list<array<string, mixed>>
      */
@@ -182,6 +189,7 @@ class AdminController extends Controller
     {
         return AdminIntegrationRequestRow::query()
             ->where('status', IntegrationRequestStatus::Pending)
+            ->limit(self::TOP_PENDING_INTEGRATION_REQUESTS)
             ->get()
             ->map(AdminIntegrationRequestRow::from(...))
             ->all();

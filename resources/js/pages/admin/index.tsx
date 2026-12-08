@@ -31,6 +31,8 @@ interface Props {
     recentSignups: RecentSignups;
     nextNewsletter: NextNewsletter | null;
     integrationRequests: AdminIntegrationRequest[];
+    /** Shared on every admin page by EnsureUserIsAdmin. */
+    pendingIntegrationRequestCount: number;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Admin', href: index().url }];
@@ -76,15 +78,17 @@ function LatestUsers({ users, total }: { users: AdminUser[]; total: number }) {
 
 function PendingIntegrationRequests({
     requests,
+    total,
 }: {
     requests: AdminIntegrationRequest[];
+    total: number;
 }) {
     return (
         <section className="min-w-0 space-y-4">
             <SectionHeading
                 title={__('Pending integration requests')}
                 description={__('Pending review: :count', {
-                    count: requests.length,
+                    count: total.toLocaleString(),
                 })}
                 href={integrationRequestsIndex().url}
             />
@@ -105,6 +109,7 @@ export default function Admin({
     recentSignups,
     nextNewsletter,
     integrationRequests,
+    pendingIntegrationRequestCount,
 }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -114,7 +119,7 @@ export default function Admin({
                 <OverviewKpis
                     userCount={userCount}
                     recentSignups={recentSignups}
-                    pendingIntegrationRequests={integrationRequests.length}
+                    pendingIntegrationRequests={pendingIntegrationRequestCount}
                     nextNewsletter={nextNewsletter}
                 />
                 <SignupChart chart={signupChart} />
@@ -122,6 +127,7 @@ export default function Admin({
                     <LatestUsers users={latestUsers} total={userCount} />
                     <PendingIntegrationRequests
                         requests={integrationRequests}
+                        total={pendingIntegrationRequestCount}
                     />
                 </div>
             </AdminLayout>
