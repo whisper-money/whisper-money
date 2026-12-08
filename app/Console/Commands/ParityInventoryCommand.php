@@ -60,7 +60,7 @@ class ParityInventoryCommand extends Command
         try {
             $markers = $scanner->scan((string) $this->option('rust'));
         } catch (InvalidRustMarkersException $exception) {
-            $this->components->error('These Rust parity markers are malformed:');
+            $this->components->error('Cannot read the Rust parity markers:');
             $this->components->bulletList($exception->problems);
 
             return null;
