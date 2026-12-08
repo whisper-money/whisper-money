@@ -45267,6 +45267,209 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::fails with a hint when there is no coverage file",
+        "file": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::lists the tests it could not name when verbose",
+        "file": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::records the tests covering each item, with the Rust statuses and what other steps recorded",
+        "file": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::running it twice gives the same files",
+        "file": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::the report reads files relative to the repository root, whatever the run reduced them to",
+        "file": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::writes nothing and names the items whose code is gone",
+        "file": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::writes nothing when the Rust markers are not valid",
+        "file": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::writes the uncovered items by kind to gaps.json and prints a summary",
+        "file": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::a closure route maps to the closure body, not the lines that define it",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::a controller route maps to its action method",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::a form request maps to rules()",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::a mailable maps to every method it writes but its constructor",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::a model hook maps to its closure body",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::a render call keeps the lines of a closure body, not the ones that run when the closure is defined",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::an MCP tool maps to its own code, not the base handle() every tool shares nor the schema every listing reads",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::an inertia page maps to its render call",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::an item whose code is gone is reported, not guessed",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::classes run as a unit of work map to their entry point",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Coverage/RegionResolverTest.php::coverage cannot tell for declarations and framework-only routes",
+        "file": "tests/Feature/Parity/Coverage/RegionResolverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/Inventory/ArrayKeysTest.php::reads the keys a method builds its array with, skipping nested option arrays",
         "file": "tests/Feature/Parity/Inventory/ArrayKeysTest.php",
         "suite": "Feature",
@@ -45428,6 +45631,16 @@
     },
     {
         "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::a new item gets the default rust status and no coverage",
+        "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::a step records its fields over the ones on disk, never over the generated or the Rust ones",
         "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -58640,7 +58853,37 @@
         "rust_port": null
     },
     {
+        "id": "tests/Unit/Parity/TestIdentifierTest.php::it drops the dataset row from a coverage test name",
+        "file": "tests/Unit/Parity/TestIdentifierTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Unit/Parity/TestIdentifierTest.php::it joins the file, the describes and the test name",
+        "file": "tests/Unit/Parity/TestIdentifierTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/TestIdentifierTest.php::it names a test the way coverage data records it",
+        "file": "tests/Unit/Parity/TestIdentifierTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/TestIdentifierTest.php::it names from source the tests pest records coverage under, for a real test file",
         "file": "tests/Unit/Parity/TestIdentifierTest.php",
         "suite": "Unit",
         "class": "in-process",
