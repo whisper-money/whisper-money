@@ -12,7 +12,7 @@ use LogicException;
 class InventoryGenerator
 {
     /** @var list<class-string<Collector>> */
-    public const array COLLECTORS = [
+    private const array COLLECTORS = [
         Collectors\ApiResourceCollector::class,
         Collectors\CommandCollector::class,
         Collectors\ConfigKeyCollector::class,

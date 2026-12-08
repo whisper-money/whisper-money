@@ -62,7 +62,7 @@ class ArrayKeys
         $keys = [];
 
         foreach ($array->items as $item) {
-            if ($item?->key instanceof String_) {
+            if ($item->key instanceof String_) {
                 $keys[] = $item->key->value;
             }
         }

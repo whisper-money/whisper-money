@@ -14,7 +14,7 @@ use RuntimeException;
  */
 class InventoryRepository
 {
-    public const array DEFAULTS = [
+    private const array DEFAULTS = [
         'rust_status' => 'missing',
         'rust_ref' => null,
         'covered_by' => [],
@@ -77,11 +77,11 @@ class InventoryRepository
     {
         $current = array_flip(array_map(fn (InventoryItem $item): string => $item->id, $items));
 
-        return array_values(array_keys(array_filter(
+        return array_keys(array_filter(
             $this->read($path),
             fn (array $item, string $id): bool => ! isset($current[$id]) && $this->hasProgress($item),
             ARRAY_FILTER_USE_BOTH,
-        )));
+        ));
     }
 
     /**

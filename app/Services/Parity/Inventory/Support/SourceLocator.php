@@ -12,7 +12,7 @@ use ReflectionFunctionAbstract;
 class SourceLocator
 {
     /**
-     * @param  ReflectionClass<object>|ReflectionFunctionAbstract  $reflection
+     * @param  ReflectionClass<covariant object>|ReflectionFunctionAbstract  $reflection
      */
     public function of(ReflectionClass|ReflectionFunctionAbstract $reflection): string
     {

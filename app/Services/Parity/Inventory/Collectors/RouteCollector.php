@@ -22,7 +22,7 @@ use ReflectionMethod;
 class RouteCollector implements Collector
 {
     /** Packages whose routes are part of the app's surface. */
-    public const array KEPT_PACKAGES = [
+    private const array KEPT_PACKAGES = [
         'laravel/cashier',
         'laravel/fortify',
         'laravel/mcp',
@@ -30,7 +30,7 @@ class RouteCollector implements Collector
     ];
 
     /** Framework routes the app relies on, by URI. */
-    public const array KEPT_FRAMEWORK_URIS = ['up'];
+    private const array KEPT_FRAMEWORK_URIS = ['up'];
 
     public function __construct(
         private Router $router,
