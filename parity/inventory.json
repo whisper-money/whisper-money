@@ -1425,7 +1425,7 @@
         {
             "id": "command:parity:inventory",
             "kind": "command",
-            "source": "app/Console/Commands/ParityInventoryCommand.php:14",
+            "source": "app/Console/Commands/ParityInventoryCommand.php:13",
             "signature": {
                 "class": "App\\Console\\Commands\\ParityInventoryCommand",
                 "arguments": [],
@@ -7905,8 +7905,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/pages.rs:4",
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/pages.rs:5",
             "covered_by": []
         },
         {

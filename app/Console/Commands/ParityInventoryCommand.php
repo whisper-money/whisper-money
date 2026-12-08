@@ -6,7 +6,6 @@ use App\Services\Parity\Inventory\InventoryGenerator;
 use App\Services\Parity\Inventory\InventoryItem;
 use App\Services\Parity\Inventory\InventoryRepository;
 use App\Services\Parity\Inventory\Rust\InvalidRustMarkersException;
-use App\Services\Parity\Inventory\Rust\RustMarker;
 use App\Services\Parity\Inventory\Rust\RustMarkerScanner;
 use App\Services\Parity\Inventory\Rust\RustStatuses;
 use Illuminate\Console\Command;
@@ -70,14 +69,14 @@ class ParityInventoryCommand extends Command
         $rust = RustStatuses::resolve($markers, array_map(fn (InventoryItem $item): string => $item->id, $items));
 
         if ($rust->unknown !== []) {
-            $this->components->error('These Rust parity markers claim ids the inventory doesn\'t have (a typo, or the PHP item was renamed):');
+            $this->components->error('These Rust parity markers claim ids the inventory doesn\'t have (a typo in the id or in its status, which is `partial` or `done`; or the PHP item was renamed):');
             $this->components->bulletList($rust->unknown);
 
             return null;
         }
 
-        foreach ($rust->duplicates as $id => $refs) {
-            $this->components->warn("[{$id}] is marked done in more than one place: ".implode(', ', $refs).'.');
+        foreach ($rust->conflicts as $id => $claims) {
+            $this->components->warn("[{$id}] is marked done, and marked again elsewhere: ".implode(', ', $claims).'. Remove the stale markers.');
         }
 
         return $rust;
@@ -100,23 +99,13 @@ class ParityInventoryCommand extends Command
     }
 
     /**
-     * Items per kind, and how much of them Rust implements: a done item
-     * counts 1, a partial one 0.5.
+     * Items per kind, and how much of them Rust implements.
      *
      * @param  list<InventoryItem>  $items
      */
     private function summary(array $items, RustStatuses $rust): void
     {
-        $score = fn (InventoryItem $item): float => match ($rust->byId[$item->id]['rust_status'] ?? null) {
-            RustMarker::DONE => 1.0,
-            RustMarker::PARTIAL => 0.5,
-            default => 0.0,
-        };
-        $row = fn (string $kind, array $items): array => [
-            $kind,
-            count($items),
-            sprintf('%.1f %%', array_sum(array_map($score, $items)) / max(1, count($items)) * 100),
-        ];
+        $row = fn (string $kind, array $group): array => [$kind, count($group), sprintf('%.1f %%', $rust->share($group) * 100)];
 
         $this->table(['Kind', 'Items', 'Rust'], collect($items)
             ->groupBy(fn (InventoryItem $item): string => $item->kind)

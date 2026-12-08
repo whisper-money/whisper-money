@@ -58,16 +58,20 @@ pub async fn show(/* … */) -> Page {
 ```
 
 - `// @parity <id>` claims the item is **done**; `// @parity <id> partial` that it is only in part.
-  Say what is missing in a comment next to a `partial` marker.
+  Say what is missing in a comment above a `partial` marker. The status is lowercase.
+  (`///` and `//!` comments work too, but a plain `//` keeps the marker out of the docs.)
 - `<id>` is the item's `id` in `parity/inventory.json`, copied as is (`route:GET /up`,
   `job:App\Jobs\SyncBankingConnectionJob`, `mcp:tool:list_labels`, `command:achievements:sweep`).
-- Only comments may separate a marker from its code (more markers, doc comments): a blank line
-  after a marker is an error. `rust_ref` is the `path:line` of that code.
-- Items with no marker are `missing`. When two markers claim one item, `done` wins over `partial`;
-  two `done` markers are reported as a warning.
+- Only comments may separate a marker from its code (more markers, doc comments): a blank line or a
+  closing brace after a marker is an error. `rust_ref` is the `path:line` of that code, attributes
+  such as `#[...]` included. Markers only count in `rust/src`, never on test code.
+- Items with no marker are `missing`. When several markers claim one item, `done` wins over
+  `partial`, and an item marked `done` that has any other marker is reported as a warning: once
+  the work is done, remove the stale markers. Several `partial` markers are fine.
 - `parity:inventory` fails, writing nothing, when a marker is malformed or names an id the
-  inventory doesn't have (a typo, or a PHP item that was renamed). `--check` also fails while the
-  committed `parity/inventory.json` doesn't match the markers.
+  inventory doesn't have (a typo, or a PHP item that was renamed), or when the markers' directory
+  (`rust/src`, or `--rust=<dir>`) doesn't exist. `--check` also fails while the committed
+  `parity/inventory.json` doesn't match the markers.
 
 After adding or changing markers, run `php artisan parity:inventory` and commit
 `parity/inventory.json`. It prints how much of each kind Rust implements (done counts 1, partial 0.5).

@@ -45,7 +45,7 @@ class InventoryRepository
      * @param  list<InventoryItem>  $items
      * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
      */
-    public function render(string $path, array $items, array $rust = []): string
+    public function render(string $path, array $items, array $rust): string
     {
         return $this->encode($this->merge($this->read($path), $items, $rust));
     }
@@ -56,7 +56,7 @@ class InventoryRepository
      *
      * @throws RuntimeException when the file can't be written
      */
-    public function write(string $path, array $items, array $rust = []): void
+    public function write(string $path, array $items, array $rust): void
     {
         $contents = $this->render($path, $items, $rust);
 
@@ -94,7 +94,7 @@ class InventoryRepository
      * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
      * @return list<array<string, mixed>>
      */
-    public function merge(array $existing, array $items, array $rust = []): array
+    public function merge(array $existing, array $items, array $rust): array
     {
         $merged = array_map(function (InventoryItem $item) use ($existing, $rust): array {
             $generated = ['id' => $item->id, 'kind' => $item->kind, 'source' => $item->source, 'signature' => $item->signature];

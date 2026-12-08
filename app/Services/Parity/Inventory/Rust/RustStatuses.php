@@ -2,6 +2,8 @@
 
 namespace App\Services\Parity\Inventory\Rust;
 
+use App\Services\Parity\Inventory\InventoryItem;
+
 /**
  * The `rust_status` and `rust_ref` of every inventory item, from the Rust
  * markers: an item with no marker is `missing`. When several markers claim
@@ -13,12 +15,12 @@ final readonly class RustStatuses
     /**
      * @param  array<string, array{rust_status: string, rust_ref: string}>  $byId
      * @param  list<string>  $unknown  `ref: id` of markers whose id isn't in the inventory
-     * @param  array<string, list<string>>  $duplicates  refs of every `done` marker, for ids claimed `done` more than once
+     * @param  array<string, list<string>>  $conflicts  refs of every marker of the ids marked `done` more than once, or both `done` and `partial`
      */
     public function __construct(
         public array $byId,
         public array $unknown,
-        public array $duplicates,
+        public array $conflicts,
     ) {}
 
     /**
@@ -28,9 +30,9 @@ final readonly class RustStatuses
     public static function resolve(array $markers, array $ids): self
     {
         $known = array_flip($ids);
-        $byId = [];
+        $best = [];
         $unknown = [];
-        $done = [];
+        $claimsById = [];
 
         foreach ($markers as $marker) {
             if (! isset($known[$marker->id])) {
@@ -39,19 +41,58 @@ final readonly class RustStatuses
                 continue;
             }
 
-            if ($marker->status === RustMarker::DONE) {
-                $done[$marker->id][] = $marker->ref;
-            }
+            $claimsById[$marker->id][] = $marker;
+            $current = $best[$marker->id] ?? null;
 
-            $current = $byId[$marker->id] ?? null;
-
-            if ($current === null || ($current['rust_status'] === RustMarker::PARTIAL && $marker->status === RustMarker::DONE)) {
-                $byId[$marker->id] = ['rust_status' => $marker->status, 'rust_ref' => $marker->ref];
+            if ($current === null || $marker->status->weight() > $current->status->weight()) {
+                $best[$marker->id] = $marker;
             }
         }
 
-        ksort($byId, SORT_STRING);
+        ksort($best, SORT_STRING);
 
-        return new self($byId, $unknown, array_filter($done, fn (array $refs): bool => count($refs) > 1));
+        $conflicts = array_map(
+            fn (array $claims): array => array_map(fn (RustMarker $marker): string => "{$marker->ref} ({$marker->status->value})", $claims),
+            array_filter($claimsById, self::conflicting(...)),
+        );
+
+        return new self(
+            array_map(fn (RustMarker $marker): array => ['rust_status' => $marker->status->value, 'rust_ref' => $marker->ref], $best),
+            $unknown,
+            $conflicts,
+        );
+    }
+
+    public function of(string $id): RustStatus
+    {
+        return RustStatus::from($this->byId[$id]['rust_status'] ?? RustStatus::Missing->value);
+    }
+
+    /**
+     * The share of $items Rust implements, from 0 to 1: a done item counts
+     * 1, a partial one 0.5.
+     *
+     * @param  list<InventoryItem>  $items
+     */
+    public function share(array $items): float
+    {
+        if ($items === []) {
+            return 0.0;
+        }
+
+        return array_sum(array_map(fn (InventoryItem $item): float => $this->of($item->id)->weight(), $items)) / count($items);
+    }
+
+    /**
+     * Whether the markers of one id disagree or repeat a `done` claim: once
+     * the work is done, the other markers are stale.
+     *
+     * @param  list<RustMarker>  $markers
+     */
+    private static function conflicting(array $markers): bool
+    {
+        $done = count(array_filter($markers, fn (RustMarker $marker): bool => $marker->status === RustStatus::Done));
+
+        return $done > 0 && count($markers) > 1;
     }
 }

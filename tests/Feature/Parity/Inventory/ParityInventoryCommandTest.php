@@ -89,7 +89,7 @@ test('takes the Rust status of every item from the markers, and the share Rust i
     ]]));
 
     $this->artisan('parity:inventory', ['--output' => $output, '--rust' => INVENTORY_COMMAND_RUST.'/valid'])
-        ->expectsOutputToContain('[route:GET /up] is marked done in more than one place')
+        ->expectsOutputToContain('[route:GET /up] is marked done, and marked again elsewhere')
         ->expectsOutputToContain('inertia')
         ->expectsOutputToContain('%')
         ->assertSuccessful();
@@ -119,4 +119,5 @@ test('refuses markers of unknown ids or malformed ones, writing nothing', functi
 })->with([
     'unknown id' => ['unknown', INVENTORY_COMMAND_RUST.'/unknown/lib.rs:5: route:GET /no-such-route'],
     'malformed' => ['malformed', 'is not directly above the code that implements it'],
+    'missing directory' => ['missing', 'is not a directory'],
 ]);

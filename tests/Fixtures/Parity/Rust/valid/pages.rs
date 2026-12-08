@@ -4,5 +4,5 @@ pub async fn privacy() -> Page {
     inertia::render("privacy", ())
 }
 
-// @parity route:GET /up done
+//! @parity route:GET /up done
 pub async fn health() {}

@@ -9,13 +9,9 @@ namespace App\Services\Parity\Inventory\Rust;
  */
 final readonly class RustMarker
 {
-    public const string DONE = 'done';
-
-    public const string PARTIAL = 'partial';
-
     public function __construct(
         public string $id,
-        public string $status,
+        public RustStatus $status,
         public string $ref,
     ) {}
 }

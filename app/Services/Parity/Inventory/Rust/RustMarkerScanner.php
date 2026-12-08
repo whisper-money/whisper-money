@@ -13,7 +13,7 @@ use Symfony\Component\Finder\Finder;
  */
 class RustMarkerScanner
 {
-    private const string MARKER = '/^\s*\/\/\/?\s*@parity\b(?<rest>.*)$/';
+    private const string MARKER = '/^\s*\/\/[\/!]?\s*@parity\b(?<rest>.*)$/';
 
     public function __construct(private SourceLocator $locator) {}
 
@@ -23,20 +23,22 @@ class RustMarkerScanner
      *
      * @return list<RustMarker>
      *
-     * @throws InvalidRustMarkersException when a marker has no id or no code below it
+     * @throws InvalidRustMarkersException when $directory doesn't exist (reading
+     *                                     no markers would mark every item missing),
+     *                                     or a marker has no id or no code below it
      */
     public function scan(string $directory = 'rust/src'): array
     {
-        $directory = str_starts_with($directory, '/') ? $directory : base_path($directory);
+        $path = str_starts_with($directory, '/') ? $directory : base_path($directory);
 
-        if (! is_dir($directory)) {
-            return [];
+        if (! is_dir($path)) {
+            throw new InvalidRustMarkersException(["{$directory} is not a directory."]);
         }
 
         $markers = [];
         $problems = [];
 
-        foreach ($this->files($directory) as $file) {
+        foreach ($this->files($path) as $file) {
             [$found, $invalid] = $this->scanFile($file);
             array_push($markers, ...$found);
             array_push($problems, ...$invalid);
@@ -57,7 +59,7 @@ class RustMarkerScanner
         $files = [];
 
         foreach (Finder::create()->files()->in($directory)->name('*.rs')->contains('@parity') as $file) {
-            $files[] = $file->getRealPath();
+            $files[] = $file->getPathname();
         }
 
         sort($files);
@@ -96,14 +98,14 @@ class RustMarkerScanner
     /**
      * The id and status of a marker's text, or null when it has no `kind:key` id.
      *
-     * @return array{string, string}|null
+     * @return array{string, RustStatus}|null
      */
     private function parse(string $text): ?array
     {
-        $status = RustMarker::DONE;
+        $status = RustStatus::Done;
 
         if (preg_match('/^(?<id>.+?)\s+(?<status>partial|done)$/', $text, $match) === 1) {
-            [$text, $status] = [$match['id'], $match['status']];
+            [$text, $status] = [$match['id'], RustStatus::from($match['status'])];
         }
 
         return preg_match('/^[a-z-]+:\S/', $text) === 1 ? [$text, $status] : null;
@@ -111,7 +113,7 @@ class RustMarkerScanner
 
     /**
      * The 1-based number of the first line after $index that isn't a comment,
-     * or null when a blank line or the end of the file comes first.
+     * or null when a blank line, a closing brace or the end of the file comes first.
      *
      * @param  list<string>  $lines
      */
@@ -120,7 +122,7 @@ class RustMarkerScanner
         for ($next = $index + 1; $next < count($lines); $next++) {
             $line = trim($lines[$next]);
 
-            if ($line === '') {
+            if ($line === '' || str_starts_with($line, '}')) {
                 return null;
             }
 

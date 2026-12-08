@@ -11,7 +11,7 @@ afterEach(function () {
 });
 
 test('a new item gets the default rust status and no coverage', function () {
-    $merged = app(InventoryRepository::class)->merge([], [InventoryItem::make('job', 'App\Jobs\A', 'app/Jobs/A.php:9')]);
+    $merged = app(InventoryRepository::class)->merge([], [InventoryItem::make('job', 'App\Jobs\A', 'app/Jobs/A.php:9')], []);
 
     expect($merged)->toBe([[
         'id' => 'job:App\Jobs\A',
@@ -72,7 +72,7 @@ test('writes pretty-printed JSON it can read back', function () {
     $path = base_path(INVENTORY_SCRATCH.'/inventory.json');
     $repository = app(InventoryRepository::class);
 
-    $repository->write($path, [InventoryItem::make('route', 'GET /a', 'routes/web.php:3', ['uri' => '/a'])]);
+    $repository->write($path, [InventoryItem::make('route', 'GET /a', 'routes/web.php:3', ['uri' => '/a'])], []);
 
     expect(File::get($path))->toContain("{\n    \"items\": [")->toEndWith("}\n")->toContain('"uri": "/a"')
         ->and($repository->read($path))->toHaveKey('route:GET /a');
