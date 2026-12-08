@@ -6,6 +6,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -17,6 +18,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -27,7 +29,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -38,6 +41,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -49,6 +53,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -71,7 +76,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -81,7 +87,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -91,7 +98,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -101,7 +109,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -111,7 +120,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -121,7 +131,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -131,7 +142,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -143,6 +155,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -157,6 +170,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -171,6 +185,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -185,6 +200,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -197,7 +213,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -207,7 +224,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -217,7 +235,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -227,7 +246,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -237,7 +257,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -248,6 +269,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -271,6 +293,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake",
             "needs-hook:config"
         ],
@@ -283,6 +306,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake",
             "needs-hook:config"
         ],
@@ -333,7 +357,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -344,6 +369,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -355,6 +381,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -366,6 +393,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -377,6 +405,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -388,6 +417,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -399,6 +429,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -410,6 +441,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -421,6 +453,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -432,6 +465,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -443,6 +477,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -454,6 +489,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -465,6 +501,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -476,6 +513,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -487,6 +525,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:Notification::fake"
         ],
         "rust_port": null
@@ -498,6 +537,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -509,6 +549,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -521,6 +562,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -532,6 +574,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -543,6 +586,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -555,6 +599,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -566,6 +611,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -577,6 +623,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -588,6 +635,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -600,6 +648,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -611,6 +660,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -622,6 +672,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -632,7 +683,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -642,7 +694,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -652,7 +705,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -662,7 +716,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -672,7 +727,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -682,7 +738,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -692,7 +749,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -702,7 +760,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -713,6 +772,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -723,7 +783,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -733,7 +794,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -745,6 +807,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -757,6 +820,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -769,6 +833,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -781,6 +846,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -806,6 +872,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -831,6 +898,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -843,6 +911,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -855,6 +924,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -867,6 +937,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -879,6 +950,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -917,6 +989,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -928,6 +1001,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -939,6 +1013,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -949,7 +1024,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -959,7 +1035,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -969,7 +1046,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -979,7 +1057,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -989,7 +1068,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -999,7 +1079,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1009,7 +1090,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1067,7 +1149,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1077,7 +1160,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1087,7 +1171,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1097,7 +1182,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1107,7 +1193,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1117,7 +1204,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1127,7 +1215,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1137,7 +1226,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1147,7 +1237,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1157,7 +1248,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1167,7 +1259,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1177,7 +1270,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1187,7 +1281,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1197,7 +1292,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1207,7 +1303,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1217,7 +1314,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1228,6 +1326,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -1238,7 +1337,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1596,7 +1696,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1607,6 +1708,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -1618,6 +1720,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -1629,6 +1732,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -1639,7 +1743,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1649,7 +1754,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1659,7 +1765,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1669,7 +1776,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1679,7 +1787,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1689,7 +1798,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1699,7 +1809,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1709,7 +1820,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1781,6 +1893,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -1795,6 +1908,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -1809,6 +1923,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -1823,6 +1938,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -1837,6 +1953,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -1851,6 +1968,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -1865,6 +1983,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Storage::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -1877,7 +1996,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1887,7 +2007,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1897,7 +2018,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1907,7 +2029,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1917,7 +2040,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -1929,6 +2053,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -1941,6 +2066,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -1953,6 +2079,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -1965,6 +2092,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -1977,6 +2105,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -1989,6 +2118,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2001,6 +2131,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2013,6 +2144,7 @@
         "reasons": [
             "browser",
             "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2023,7 +2155,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2033,7 +2166,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2043,7 +2177,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2053,7 +2188,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2063,7 +2199,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2073,7 +2210,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2083,7 +2221,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2093,7 +2232,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2104,6 +2244,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2114,7 +2255,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2125,6 +2267,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2136,6 +2279,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2146,7 +2290,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2156,7 +2301,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2167,6 +2313,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2177,7 +2324,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2188,6 +2336,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2199,6 +2348,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2209,7 +2359,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2219,7 +2370,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2229,7 +2381,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2239,7 +2392,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2250,6 +2404,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2261,6 +2416,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2272,6 +2428,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2283,6 +2440,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2293,7 +2451,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2303,7 +2462,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2313,7 +2473,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2324,6 +2485,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2335,6 +2497,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2346,6 +2509,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2357,6 +2521,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2368,6 +2533,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2379,6 +2545,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2390,6 +2557,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2401,6 +2569,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2411,7 +2580,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2422,6 +2592,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2433,6 +2604,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2444,6 +2616,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2455,6 +2628,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2465,7 +2639,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2475,7 +2650,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2485,7 +2661,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2495,7 +2672,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2505,7 +2683,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2515,7 +2694,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2525,7 +2705,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2536,6 +2717,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2548,6 +2730,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2560,6 +2743,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2572,6 +2756,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2584,6 +2769,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2596,6 +2782,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2608,6 +2795,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2620,6 +2808,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2632,6 +2821,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2644,6 +2834,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2656,6 +2847,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2667,6 +2859,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2678,6 +2871,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2689,6 +2883,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2700,6 +2895,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2711,6 +2907,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2721,7 +2918,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2731,7 +2929,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -2742,6 +2941,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2753,6 +2953,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2764,6 +2965,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2775,6 +2977,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2786,6 +2989,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2797,6 +3001,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2808,6 +3013,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2819,6 +3025,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2830,6 +3037,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2841,6 +3049,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2852,6 +3061,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2863,6 +3073,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2874,6 +3085,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2885,6 +3097,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2896,6 +3109,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2907,6 +3121,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2918,6 +3133,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2929,6 +3145,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2940,6 +3157,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2951,6 +3169,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2962,6 +3181,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2973,6 +3193,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2984,6 +3205,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -2995,6 +3217,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3006,6 +3229,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3017,6 +3241,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3028,6 +3253,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3039,6 +3265,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3050,6 +3277,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3061,6 +3289,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3072,6 +3301,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3083,6 +3313,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3094,6 +3325,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3105,6 +3337,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3116,6 +3349,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3127,6 +3361,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3137,7 +3372,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -3147,7 +3383,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -3157,7 +3394,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -3167,7 +3405,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -3177,7 +3416,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -3187,7 +3427,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -3197,7 +3438,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -3207,7 +3449,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -3217,7 +3460,8 @@
         "suite": "Browser",
         "class": "portable",
         "reasons": [
-            "browser"
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -3228,6 +3472,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3239,6 +3484,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -3250,6 +3496,7 @@
         "class": "portable",
         "reasons": [
             "browser",
+            "needs-hook:Http::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -4224,6 +4471,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "needs-hook:config"
         ],
@@ -4235,6 +4483,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -4246,6 +4495,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4256,6 +4506,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4266,6 +4517,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "needs-hook:config"
         ],
@@ -4277,6 +4529,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4287,6 +4540,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4297,6 +4551,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4307,6 +4562,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "needs-hook:config"
         ],
@@ -4318,6 +4574,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "needs-hook:config"
         ],
@@ -4329,6 +4586,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4339,6 +4597,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4349,6 +4608,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4359,6 +4619,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4369,6 +4630,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4379,6 +4641,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake"
         ],
         "rust_port": null
@@ -4609,6 +4872,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -4620,6 +4884,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -4631,6 +4896,8 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -4642,6 +4909,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -4653,6 +4921,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -4664,6 +4933,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -4675,6 +4945,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -4686,6 +4957,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -4697,6 +4969,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "needs-hook:config"
         ],
@@ -6283,6 +6556,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6294,6 +6568,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6305,7 +6580,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:Queue::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6318,6 +6595,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6329,8 +6607,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6343,6 +6623,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6355,6 +6636,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6367,6 +6649,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6378,6 +6661,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6390,6 +6674,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6411,6 +6696,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:Queue::fake",
             "no-http-call"
         ],
@@ -6464,6 +6750,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:Queue::fake",
             "no-http-call"
         ],
@@ -6734,6 +7021,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -6829,6 +7117,7 @@
         "class": "in-process",
         "reasons": [
             "artisan",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6841,6 +7130,7 @@
         "class": "in-process",
         "reasons": [
             "artisan",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6853,6 +7143,7 @@
         "class": "in-process",
         "reasons": [
             "artisan",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -6865,6 +7156,7 @@
         "class": "in-process",
         "reasons": [
             "artisan",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -6875,6 +7167,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -6885,6 +7178,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -6971,6 +7265,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -6981,6 +7276,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -7265,6 +7561,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -7298,6 +7595,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -7572,6 +7870,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7583,6 +7882,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7594,6 +7894,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7604,7 +7905,9 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7615,7 +7918,9 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7627,6 +7932,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7637,6 +7943,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -7648,7 +7955,9 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7660,6 +7969,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "needs-hook:config"
         ],
@@ -7672,6 +7982,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7683,6 +7994,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7693,7 +8005,9 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "needs-hook:config"
         ],
@@ -7706,6 +8020,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7716,6 +8031,8 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Exceptions::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7727,6 +8044,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7738,6 +8056,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7749,6 +8068,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7760,6 +8080,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7770,6 +8091,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7781,6 +8103,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7791,7 +8114,9 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7802,6 +8127,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7812,6 +8138,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7823,6 +8150,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -7834,6 +8162,7 @@
         "class": "portable",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -10721,6 +11050,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake",
             "no-http-call"
         ],
@@ -10742,6 +11072,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake",
             "no-http-call"
         ],
@@ -10753,6 +11084,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake"
         ],
         "rust_port": null
@@ -10955,6 +11287,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake",
             "no-http-call"
         ],
@@ -10966,6 +11299,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake",
             "no-http-call"
         ],
@@ -10977,6 +11311,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake",
             "no-http-call"
         ],
@@ -11008,6 +11343,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake",
             "no-http-call"
         ],
@@ -11073,6 +11409,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake"
         ],
         "rust_port": null
@@ -11113,6 +11450,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake",
             "no-http-call"
         ],
@@ -11134,6 +11472,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake",
             "no-http-call"
         ],
@@ -11155,6 +11494,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Queue::fake"
         ],
         "rust_port": null
@@ -14111,6 +14451,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -14824,6 +15165,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -14835,6 +15177,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -14846,6 +15189,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -14857,6 +15201,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -14868,6 +15213,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -14879,6 +15225,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -21512,6 +21859,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "mcp-harness",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -28479,6 +28827,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -28568,6 +28917,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -30425,6 +30775,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -32128,6 +32479,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32138,6 +32490,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32148,6 +32501,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32158,6 +32512,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32168,6 +32523,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32178,6 +32534,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:clock"
         ],
@@ -32189,6 +32546,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:clock"
         ],
@@ -32200,6 +32558,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-http-call"
@@ -32212,6 +32571,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-http-call"
@@ -32224,6 +32584,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32234,6 +32595,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32244,6 +32606,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32254,6 +32617,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -32265,6 +32629,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -32276,6 +32641,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -32287,6 +32653,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32297,6 +32664,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32317,6 +32685,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32327,7 +32696,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32338,7 +32709,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32349,7 +32722,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32360,7 +32735,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32371,7 +32748,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32382,7 +32761,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32393,7 +32774,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32404,7 +32787,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32415,7 +32800,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32426,7 +32813,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32437,7 +32826,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Exceptions::fake",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32448,7 +32840,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Exceptions::fake",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32459,7 +32854,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Exceptions::fake",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32470,7 +32868,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32481,7 +32881,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32492,7 +32894,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -32504,7 +32908,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "mocks",
+            "needs-hook:Process::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -32515,6 +32921,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32525,6 +32932,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32535,6 +32943,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32545,6 +32954,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32555,6 +32965,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32565,6 +32976,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32575,6 +32987,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32585,6 +32998,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32595,6 +33009,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32605,6 +33020,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32615,6 +33031,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32625,6 +33042,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -32636,6 +33054,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32646,6 +33065,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32656,6 +33076,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32666,6 +33087,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32676,6 +33098,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32686,6 +33109,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32696,6 +33120,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32706,6 +33131,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32716,6 +33142,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32726,6 +33153,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32736,6 +33164,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32746,6 +33175,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32756,6 +33186,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -32806,6 +33237,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -32817,6 +33249,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32829,6 +33262,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32841,6 +33275,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32853,6 +33288,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32876,6 +33312,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32888,6 +33325,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32912,6 +33350,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32924,6 +33363,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32936,6 +33376,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32948,6 +33389,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32960,6 +33402,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -32972,6 +33415,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call"
@@ -33105,6 +33549,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33115,6 +33560,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33125,6 +33571,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33135,6 +33582,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33145,6 +33593,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33155,6 +33604,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33165,6 +33615,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33175,6 +33626,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33185,6 +33637,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33195,6 +33648,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33205,6 +33659,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33215,6 +33670,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33225,6 +33681,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -33236,6 +33693,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33246,6 +33704,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33256,6 +33715,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -33267,6 +33727,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33277,6 +33738,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33287,6 +33749,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33297,6 +33760,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33307,6 +33771,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -33318,6 +33783,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -33329,6 +33795,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -33340,6 +33807,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33350,6 +33818,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -33361,6 +33830,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33371,6 +33841,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33381,6 +33852,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33391,6 +33863,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33401,6 +33874,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33411,6 +33885,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -33422,6 +33897,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33432,6 +33908,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33442,6 +33919,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake"
         ],
         "rust_port": null
@@ -33452,6 +33930,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake"
         ],
         "rust_port": null
@@ -33462,6 +33941,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33472,6 +33952,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33483,6 +33964,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33493,6 +33975,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33503,6 +33986,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33513,6 +33997,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33523,6 +34008,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33533,6 +34019,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33543,6 +34030,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33553,6 +34041,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33563,6 +34052,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33573,6 +34063,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -33584,6 +34075,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:clock",
             "no-http-call",
             "query-count"
@@ -33596,6 +34088,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33606,6 +34099,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33616,6 +34110,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33627,6 +34122,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33637,6 +34133,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33647,6 +34144,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33657,6 +34155,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33677,6 +34176,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33687,6 +34187,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -33698,6 +34199,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -33741,6 +34243,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33752,6 +34255,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33763,6 +34267,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33774,6 +34279,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33785,6 +34291,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33796,6 +34303,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33807,6 +34315,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33818,6 +34327,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33829,6 +34339,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33840,6 +34351,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33851,6 +34363,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33862,6 +34375,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
             "no-http-call"
@@ -33874,6 +34388,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33885,6 +34400,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33896,6 +34412,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
             "no-http-call"
@@ -33908,6 +34425,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-http-call"
@@ -33920,6 +34438,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33931,6 +34450,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33942,6 +34462,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33953,6 +34474,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33964,6 +34486,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33975,6 +34498,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33986,6 +34510,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -33997,6 +34522,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34008,6 +34534,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34019,6 +34546,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34030,6 +34558,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34041,6 +34570,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34052,6 +34582,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
             "no-http-call"
@@ -34064,6 +34595,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34075,6 +34607,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34086,6 +34619,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34097,6 +34631,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34108,6 +34643,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34119,6 +34655,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34130,6 +34667,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34141,6 +34679,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34152,6 +34691,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34163,6 +34703,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34174,6 +34715,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34185,6 +34727,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34196,6 +34739,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34207,6 +34751,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34218,6 +34763,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34229,6 +34775,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34240,6 +34787,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34251,6 +34799,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34262,6 +34811,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34273,6 +34823,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34284,6 +34835,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34295,6 +34847,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34306,6 +34859,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34317,6 +34871,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34328,6 +34883,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34339,6 +34895,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34350,6 +34907,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34361,6 +34919,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34372,6 +34931,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34383,6 +34943,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34394,6 +34955,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34405,6 +34967,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34416,6 +34979,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34427,6 +34991,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34438,6 +35003,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34449,6 +35015,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34460,6 +35027,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34471,6 +35039,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34482,6 +35051,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34493,6 +35063,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34504,6 +35075,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34515,6 +35087,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34526,6 +35099,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34537,6 +35111,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34548,6 +35123,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34559,6 +35135,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34570,6 +35147,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34581,6 +35159,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34592,6 +35171,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34603,6 +35183,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config",
             "no-http-call"
@@ -34615,6 +35196,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34626,6 +35208,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34637,6 +35220,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34648,6 +35232,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34659,6 +35244,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -34670,6 +35256,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:Http::fake",
             "no-http-call"
         ],
@@ -35700,6 +36287,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -35711,6 +36299,8 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -35722,6 +36312,8 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -35734,6 +36326,8 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -35805,6 +36399,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -35816,6 +36411,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -35827,6 +36423,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -35838,6 +36435,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -35849,6 +36447,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -35860,6 +36459,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -35871,6 +36471,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -35882,6 +36483,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Process::fake",
             "needs-hook:Storage::fake",
             "no-http-call"
         ],
@@ -35937,7 +36539,8 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "needs-hook:Sleep::fake"
         ],
         "rust_port": null
     },
@@ -35948,6 +36551,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -35959,6 +36563,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -35970,6 +36575,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -35982,6 +36588,7 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -35995,6 +36602,7 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36006,6 +36614,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36017,6 +36626,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36028,6 +36638,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36039,8 +36650,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -36053,6 +36666,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36064,6 +36678,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -36075,6 +36690,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36086,6 +36702,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36097,6 +36714,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -36111,6 +36729,7 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36122,6 +36741,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -36135,6 +36755,7 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36146,6 +36767,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -36158,6 +36780,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36169,6 +36792,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -36182,6 +36806,7 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36192,7 +36817,8 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "needs-hook:Sleep::fake"
         ],
         "rust_port": null
     },
@@ -36203,6 +36829,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36214,6 +36841,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36225,6 +36853,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -36237,8 +36866,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -36251,8 +36882,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -36265,6 +36898,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36276,6 +36910,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -36288,6 +36923,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36299,6 +36935,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -36309,7 +36946,8 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "needs-hook:Sleep::fake"
         ],
         "rust_port": null
     },
@@ -39350,6 +39988,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -39362,6 +40001,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -39374,6 +40014,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -40245,6 +40886,7 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40256,6 +40898,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40267,6 +40910,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40278,6 +40922,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40289,6 +40934,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40461,6 +41107,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40472,6 +41119,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40483,6 +41131,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40494,6 +41143,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40505,6 +41155,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40516,6 +41167,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40527,6 +41179,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40538,6 +41191,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40549,6 +41203,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40560,6 +41215,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40571,6 +41227,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40582,6 +41239,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40593,6 +41251,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40604,6 +41263,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40615,6 +41275,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40626,6 +41287,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40637,6 +41299,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40648,6 +41311,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -40908,6 +41572,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -40920,6 +41585,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -40932,6 +41598,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -40944,6 +41611,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -40956,6 +41624,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -40968,6 +41637,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -40980,6 +41650,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -40992,6 +41663,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -41004,6 +41676,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -41016,6 +41689,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "needs-hook:clock",
             "no-http-call"
         ],
@@ -42121,6 +42795,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -42200,6 +42875,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42288,7 +42964,8 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
-            "needs-hook:Http::fake"
+            "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake"
         ],
         "rust_port": null
     },
@@ -42384,6 +43061,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42395,6 +43073,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42406,6 +43085,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42418,6 +43098,7 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42429,6 +43110,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42440,6 +43122,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42451,6 +43134,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42463,6 +43147,7 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42475,6 +43160,7 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42486,6 +43172,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42498,6 +43185,7 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42510,6 +43198,7 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42521,6 +43210,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42532,6 +43222,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -42543,6 +43234,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -43510,6 +44202,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -43521,6 +44214,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -43532,6 +44226,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -43543,6 +44238,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Sleep::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -44473,6 +45169,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "no-http-call"
         ],
         "rust_port": null
@@ -44592,7 +45289,7 @@
         "rust_port": null
     },
     {
-        "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it refuses an override without a valid class and reason",
+        "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it refuses overrides that are not an object of valid classes and reasons",
         "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -44615,6 +45312,17 @@
     },
     {
         "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it writes every test of every suite, sorted by ID, with its class and reasons",
+        "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it writes to an absolute output path",
         "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -49804,6 +50512,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -49815,6 +50524,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -49837,6 +50547,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "mcp-harness",
             "needs-hook:config",
             "no-http-call"
         ],
@@ -55433,6 +56144,7 @@
         "class": "in-process",
         "reasons": [
             "mocks",
+            "needs-hook:Exceptions::fake",
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-http-call"
@@ -55789,6 +56501,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -55809,6 +56522,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
+            "needs-hook:Exceptions::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -56341,6 +57055,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56351,6 +57066,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56361,6 +57077,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56371,6 +57088,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56381,6 +57099,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56391,6 +57110,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56401,6 +57121,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56411,6 +57132,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56421,6 +57143,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56431,6 +57154,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56441,6 +57165,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56451,6 +57176,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56461,6 +57187,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56471,6 +57198,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56481,6 +57209,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56491,6 +57220,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56501,6 +57231,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56511,6 +57242,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56521,6 +57253,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56531,6 +57264,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56541,6 +57275,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56551,6 +57286,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56561,6 +57297,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -56571,6 +57308,7 @@
         "suite": "Performance",
         "class": "in-process",
         "reasons": [
+            "needs-hook:config",
             "query-count"
         ],
         "rust_port": null
@@ -57067,6 +57805,26 @@
     },
     {
         "id": "tests/Unit/Parity/TestClassificationRulesTest.php::it marks query counting in-process",
+        "file": "tests/Unit/Parity/TestClassificationRulesTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/TestClassificationRulesTest.php::it reads the suite hooks tests/Pest.php registers, by suite",
+        "file": "tests/Unit/Parity/TestClassificationRulesTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/TestClassificationRulesTest.php::it sets MCP harness tests apart from other tests without a request",
         "file": "tests/Unit/Parity/TestClassificationRulesTest.php",
         "suite": "Unit",
         "class": "in-process",

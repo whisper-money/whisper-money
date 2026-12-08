@@ -28,12 +28,15 @@ final readonly class TestCatalog
         $calls = new CallFinder;
         $helpers = new HelperFunctionIndex($calls);
         $discovered = [];
+        $suiteHooks = [];
 
         foreach ($this->files($root) as $file => $suite) {
             $ast = $this->scanner->parse((string) file_get_contents("{$root}/{$file}"));
             $helpers->add($ast);
 
-            if ($suite !== null) {
+            if ($suite === null) {
+                $suiteHooks = $this->scanner->suiteHooks($ast);
+            } else {
                 $discovered = [...$discovered, ...$this->scanner->tests($file, $suite, $ast)];
             }
         }
@@ -44,9 +47,12 @@ final readonly class TestCatalog
         foreach ($discovered as $test) {
             if (isset($tests[$test->id])) {
                 $duplicates[] = $test->id;
+
+                continue;
             }
 
-            $classification = $this->classifier->classify(new TestScope($test->suite, $calls->in($helpers->expand($test->scope))));
+            $scope = [...$test->scope, ...$suiteHooks[$test->suite->value] ?? []];
+            $classification = $this->classifier->classify(new TestScope($test->suite, $calls->in($helpers->expand($scope))));
 
             $tests[$test->id] = [
                 'id' => $test->id,
@@ -71,7 +77,7 @@ final readonly class TestCatalog
     }
 
     /**
-     * Test files by suite, plus `tests/Pest.php` (suite null) for its helper functions.
+     * Test files by suite, plus `tests/Pest.php` (suite null) for its helper functions and suite hooks.
      *
      * @return iterable<string, Suite|null>
      */

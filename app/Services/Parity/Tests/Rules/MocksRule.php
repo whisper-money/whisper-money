@@ -25,6 +25,6 @@ final class MocksRule implements ClassificationRule
             || $test->staticCalls(['App'], self::CONTAINER_METHODS) !== []
             || $test->callsMethodOn(['app', '$this->app'], self::CONTAINER_METHODS);
 
-        return $mocks ? [Reason::inProcess('mocks')] : [];
+        return $mocks ? [Reason::inProcessOnly('mocks')] : [];
     }
 }

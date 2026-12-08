@@ -10,10 +10,10 @@ final readonly class Reason
 {
     public function __construct(
         public string $name,
-        public bool $inProcess,
+        public bool $keepsInProcess,
     ) {}
 
-    public static function inProcess(string $name): self
+    public static function inProcessOnly(string $name): self
     {
         return new self($name, true);
     }

@@ -108,6 +108,23 @@ it('keeps tests using fakes, the clock or config overrides portable, naming the 
     'Config::set' => ['Config::set("app.name", "x");', 'needs-hook:config'],
 ]);
 
+it('sets MCP harness tests apart from other tests without a request', function () {
+    expect(classifyBody('WhisperMoneyServer::actingAs($user)->tool(ListAccounts::class)->assertOk();'))
+        ->toBe(['class' => 'in-process', 'reasons' => ['mcp-harness', 'no-http-call']]);
+});
+
+it('reads the suite hooks tests/Pest.php registers, by suite', function () {
+    $scanner = new TestFileScanner;
+    $hooks = $scanner->suiteHooks($scanner->parse(<<<'PHP'
+        <?php
+        pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature', 'Browser');
+        pest()->beforeEach(function () { Http::fake(); })->in('Feature', 'Browser');
+        pest()->afterEach(function () { config(['a' => 1]); })->in('Performance');
+        PHP));
+
+    expect(array_map(count(...), $hooks))->toBe(['Feature' => 1, 'Browser' => 1, 'Performance' => 1]);
+});
+
 it('does not count reading config as an override', function () {
     expect(classifyBody('$this->get(config("app.url"));'))
         ->toBe(['class' => 'portable', 'reasons' => []]);

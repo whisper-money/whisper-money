@@ -24,12 +24,12 @@ final readonly class ClassificationOverrides
 
         $decoded = json_decode((string) file_get_contents($path), true);
 
-        if (! is_array($decoded)) {
+        if (! is_array($decoded) || ($decoded !== [] && array_is_list($decoded))) {
             throw new InvalidArgumentException("{$path} is not a JSON object.");
         }
 
         foreach ($decoded as $id => $override) {
-            if (! in_array($override['class'] ?? null, [TestClassifier::PORTABLE, TestClassifier::IN_PROCESS], true) || ! is_string($override['reason'] ?? null)) {
+            if (! is_array($override) || Portability::tryFrom($override['class'] ?? '') === null || ! is_string($override['reason'] ?? null)) {
                 throw new InvalidArgumentException("{$path}: override for \"{$id}\" needs a class (portable|in-process) and a reason.");
             }
         }

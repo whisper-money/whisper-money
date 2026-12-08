@@ -26,6 +26,8 @@ beforeEach(function () {
     parityProjectFile('tests/Pest.php', <<<'PHP'
         <?php
         function visitAccounts() { return test()->get('/accounts'); }
+        pest()->beforeEach(function () { config(['cache.limiter' => 'array']); })->in('Unit');
+        pest()->extend(Tests\TestCase::class)->in('Feature');
         PHP);
 
     parityProjectFile('tests/Feature/AccountsTest.php', <<<'PHP'
@@ -75,10 +77,19 @@ it('writes every test of every suite, sorted by ID, with its class and reasons',
             'file' => 'tests/Unit/MoneyTest.php',
             'suite' => 'Unit',
             'class' => 'in-process',
-            'reasons' => ['unit-suite'],
+            'reasons' => ['needs-hook:config', 'unit-suite'],
             'rust_port' => null,
         ],
     ]);
+});
+
+it('writes to an absolute output path', function () {
+    $output = base_path(PARITY_CLASSIFY_ROOT.'/elsewhere/tests.json');
+
+    $this->artisan('parity:classify', ['--root' => base_path(PARITY_CLASSIFY_ROOT), '--output' => $output])
+        ->assertExitCode(Command::SUCCESS);
+
+    expect(json_decode(File::get($output), true))->toHaveCount(3);
 });
 
 it('prints a summary per suite and class', function () {
@@ -109,17 +120,19 @@ it('applies manual overrides last and reports the ones that match no test', func
         ->reasons->toBe(['no-http-call', 'override: the remote driver covers it']);
 });
 
-it('refuses an override without a valid class and reason', function () {
-    parityProjectFile('parity/classification-overrides.json', json_encode([
-        'tests/Unit/MoneyTest.php::it formats' => ['class' => 'remote'],
-    ]));
+it('refuses overrides that are not an object of valid classes and reasons', function (array $overrides, string $error) {
+    parityProjectFile('parity/classification-overrides.json', json_encode($overrides));
 
     $this->artisan('parity:classify', ['--root' => base_path(PARITY_CLASSIFY_ROOT)])
-        ->expectsOutputToContain('needs a class (portable|in-process) and a reason')
+        ->expectsOutputToContain($error)
         ->assertExitCode(Command::INVALID);
 
     expect(File::exists(base_path(PARITY_CLASSIFY_ROOT.'/parity/tests.json')))->toBeFalse();
-});
+})->with([
+    'unknown class' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'remote', 'reason' => 'x']], 'needs a class (portable|in-process) and a reason'],
+    'missing reason' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'portable']], 'needs a class (portable|in-process) and a reason'],
+    'not an object' => [[['class' => 'portable', 'reason' => 'x']], 'is not a JSON object'],
+]);
 
 it('warns about tests whose ID cannot be derived statically', function () {
     parityProjectFile('tests/Feature/DynamicTest.php', "<?php\nit(sprintf('is %s', 'dynamic'), fn () => null);\n");

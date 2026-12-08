@@ -12,6 +12,6 @@ final class UnitSuiteRule implements ClassificationRule
 {
     public function reasons(TestScope $test): array
     {
-        return $test->suite === Suite::Unit ? [Reason::inProcess('unit-suite')] : [];
+        return $test->suite === Suite::Unit ? [Reason::inProcessOnly('unit-suite')] : [];
     }
 }

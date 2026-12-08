@@ -8,6 +8,7 @@ use App\Services\Parity\Tests\Rules\ClassificationRule;
 use App\Services\Parity\Tests\Rules\ClockRule;
 use App\Services\Parity\Tests\Rules\ConfigRule;
 use App\Services\Parity\Tests\Rules\FakesRule;
+use App\Services\Parity\Tests\Rules\McpHarnessRule;
 use App\Services\Parity\Tests\Rules\MocksRule;
 use App\Services\Parity\Tests\Rules\NoHttpCallRule;
 use App\Services\Parity\Tests\Rules\QueryCountRule;
@@ -20,10 +21,6 @@ use App\Services\Parity\Tests\Rules\UnitSuiteRule;
  */
 final readonly class TestClassifier
 {
-    public const string PORTABLE = 'portable';
-
-    public const string IN_PROCESS = 'in-process';
-
     /**
      * @param  list<ClassificationRule>  $rules
      */
@@ -33,6 +30,7 @@ final readonly class TestClassifier
         new MocksRule,
         new ArtisanRule,
         new NoHttpCallRule,
+        new McpHarnessRule,
         new QueryCountRule,
         new FakesRule,
         new ClockRule,
@@ -50,12 +48,12 @@ final readonly class TestClassifier
             $reasons = [...$reasons, ...$rule->reasons($test)];
         }
 
-        $inProcess = array_filter($reasons, fn (Reason $reason): bool => $reason->inProcess) !== [];
+        $inProcess = array_filter($reasons, fn (Reason $reason): bool => $reason->keepsInProcess) !== [];
         $names = array_values(array_unique(array_map(fn (Reason $reason): string => $reason->name, $reasons)));
         sort($names);
 
         return [
-            'class' => $inProcess ? self::IN_PROCESS : self::PORTABLE,
+            'class' => ($inProcess ? Portability::InProcess : Portability::Portable)->value,
             'reasons' => $names,
         ];
     }

@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
@@ -62,6 +63,52 @@ final class TestFileScanner
     public function tests(string $file, Suite $suite, array $ast): array
     {
         return $this->collect($file, $suite, $ast, [], [], true);
+    }
+
+    /**
+     * The hooks `tests/Pest.php` registers for whole suites, such as
+     * `pest()->beforeEach(fn () => ...)->in('Feature', 'Browser')`, by suite name.
+     *
+     * @param  list<Stmt>  $ast
+     * @return array<string, list<Node>>
+     */
+    public function suiteHooks(array $ast): array
+    {
+        $hooks = [];
+
+        foreach ($this->rootCalls($ast) as [$statement, $name]) {
+            $methods = $name === 'pest' ? $this->chainedMethods($statement->expr) : [];
+
+            if (array_intersect(array_keys($methods), self::HOOKS) === []) {
+                continue;
+            }
+
+            foreach ($methods['in'] ?? [] as $suite) {
+                $hooks[$suite][] = $statement;
+            }
+        }
+
+        return $hooks;
+    }
+
+    /**
+     * The methods chained onto a call, lowercased, each with its literal string arguments.
+     *
+     * @return array<string, list<string>>
+     */
+    private function chainedMethods(Expr $expr): array
+    {
+        $methods = [];
+
+        while ($expr instanceof MethodCall && $expr->name instanceof Identifier) {
+            $methods[$expr->name->toLowerString()] = array_values(array_filter(array_map(
+                fn (Node $arg): ?string => $arg instanceof Arg ? $this->literal($arg->value) : null,
+                $expr->args,
+            ), is_string(...)));
+            $expr = $expr->var;
+        }
+
+        return $methods;
     }
 
     /**

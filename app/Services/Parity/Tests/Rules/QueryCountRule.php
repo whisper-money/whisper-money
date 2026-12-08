@@ -15,6 +15,6 @@ final class QueryCountRule implements ClassificationRule
         $countsQueries = $test->staticCalls(['DB'], ['listen', 'enableQueryLog', 'getQueryLog']) !== []
             || $test->callsTestCase(['expectsDatabaseQueryCount']);
 
-        return $countsQueries ? [Reason::inProcess('query-count')] : [];
+        return $countsQueries ? [Reason::inProcessOnly('query-count')] : [];
     }
 }

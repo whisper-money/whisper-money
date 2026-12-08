@@ -15,6 +15,6 @@ final class ArtisanRule implements ClassificationRule
         $runsArtisan = $test->callsTestCase(['artisan'])
             || $test->staticCalls(['Artisan'], ['call', 'queue']) !== [];
 
-        return $runsArtisan ? [Reason::inProcess('artisan')] : [];
+        return $runsArtisan ? [Reason::inProcessOnly('artisan')] : [];
     }
 }

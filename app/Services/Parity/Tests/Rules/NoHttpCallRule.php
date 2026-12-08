@@ -25,6 +25,6 @@ final class NoHttpCallRule implements ClassificationRule
             return [];
         }
 
-        return $test->callsTestCase(self::HTTP_METHODS) ? [] : [Reason::inProcess('no-http-call')];
+        return $test->callsTestCase(self::HTTP_METHODS) ? [] : [Reason::inProcessOnly('no-http-call')];
     }
 }

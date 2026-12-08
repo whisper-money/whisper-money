@@ -33,13 +33,10 @@ final class CallFinder
      */
     public function in(array $nodes): array
     {
-        $calls = [];
-
-        foreach ($nodes as $node) {
-            $calls = [...$calls, ...($this->calls[spl_object_id($node)] ??= $this->find($node))];
-        }
-
-        return $calls;
+        return array_merge(...array_map(
+            fn (Node $node): array => $this->calls[spl_object_id($node)] ??= $this->find($node),
+            $nodes,
+        ));
     }
 
     /**

@@ -10,7 +10,7 @@ use App\Services\Parity\Tests\TestScope;
  */
 final class FakesRule implements ClassificationRule
 {
-    private const array FACADES = ['Http', 'Queue', 'Mail', 'Notification', 'Event', 'Bus', 'Storage'];
+    private const array FACADES = ['Http', 'Queue', 'Mail', 'Notification', 'Event', 'Bus', 'Storage', 'Process', 'Exceptions', 'Sleep'];
 
     private const array FAKE_METHODS = ['fake', 'fakeFor', 'fakeExcept', 'fakeExceptFor'];
 

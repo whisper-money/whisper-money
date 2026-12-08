@@ -3,10 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Services\Parity\Tests\ClassificationOverrides;
+use App\Services\Parity\Tests\Portability;
 use App\Services\Parity\Tests\Suite;
 use App\Services\Parity\Tests\TestCatalog;
-use App\Services\Parity\Tests\TestClassifier;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 
 class ParityClassifyCommand extends Command
@@ -20,10 +21,10 @@ class ParityClassifyCommand extends Command
 
     public function handle(TestCatalog $catalog): int
     {
-        $root = rtrim($this->option('root') ?: base_path(), '/');
+        $root = rtrim($this->option('root') ?: base_path(), '/') ?: '/';
 
         try {
-            $overrides = ClassificationOverrides::fromFile("{$root}/{$this->option('overrides')}");
+            $overrides = ClassificationOverrides::fromFile($this->path($root, $this->option('overrides')));
         } catch (InvalidArgumentException $exception) {
             $this->components->error($exception->getMessage());
 
@@ -32,18 +33,33 @@ class ParityClassifyCommand extends Command
 
         $result = $catalog->build($root, $overrides);
 
-        $output = "{$root}/{$this->option('output')}";
-        @mkdir(dirname($output), 0755, true);
-        file_put_contents($output, json_encode($result['tests'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
+        $output = $this->path($root, $this->option('output'));
+        $json = json_encode($result['tests'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n";
+
+        File::ensureDirectoryExists(dirname($output));
+
+        if (File::put($output, $json) === false) {
+            $this->components->error("Could not write {$output}.");
+
+            return static::FAILURE;
+        }
 
         $this->summary($result['tests']);
         $this->warnAbout('Tests whose name is not a literal string (their ID cannot match JUnit)', $result['dynamic_names']);
-        $this->warnAbout('Tests sharing an ID (only the last one is kept)', $result['duplicate_ids']);
+        $this->warnAbout('Tests sharing an ID (only the first one is kept)', $result['duplicate_ids']);
         $this->warnAbout("Overrides matching no test in {$this->option('overrides')}", $result['unknown_overrides']);
 
         $this->components->info(sprintf('Wrote %d tests to %s.', count($result['tests']), $this->option('output')));
 
         return static::SUCCESS;
+    }
+
+    /**
+     * An option's path: absolute as given, otherwise relative to the scanned root.
+     */
+    private function path(string $root, string $path): string
+    {
+        return str_starts_with($path, '/') ? $path : rtrim($root, '/')."/{$path}";
     }
 
     /**
@@ -55,7 +71,7 @@ class ParityClassifyCommand extends Command
 
         foreach ([...array_map(fn (Suite $suite): string => $suite->value, Suite::cases()), null] as $suite) {
             $inSuite = array_filter($tests, fn (array $test): bool => $suite === null || $test['suite'] === $suite);
-            $portable = count(array_filter($inSuite, fn (array $test): bool => $test['class'] === TestClassifier::PORTABLE));
+            $portable = count(array_filter($inSuite, fn (array $test): bool => $test['class'] === Portability::Portable->value));
 
             $rows[] = [$suite ?? 'Total', $portable, count($inSuite) - $portable, count($inSuite)];
         }
