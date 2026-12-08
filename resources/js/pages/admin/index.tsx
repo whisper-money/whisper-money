@@ -123,12 +123,17 @@ export default function Admin({
                     nextNewsletter={nextNewsletter}
                 />
                 <SignupChart chart={signupChart} />
-                <div className="grid gap-8 lg:grid-cols-2">
-                    <LatestUsers users={latestUsers} total={userCount} />
-                    <PendingIntegrationRequests
-                        requests={integrationRequests}
-                        total={pendingIntegrationRequestCount}
-                    />
+                {/* Side by side only when each half still fits its table's
+                    compact columns: a container query, since the sidebar and
+                    the admin nav take a varying share of the viewport. */}
+                <div className="@container">
+                    <div className="grid gap-8 @min-[52rem]:grid-cols-2">
+                        <LatestUsers users={latestUsers} total={userCount} />
+                        <PendingIntegrationRequests
+                            requests={integrationRequests}
+                            total={pendingIntegrationRequestCount}
+                        />
+                    </div>
                 </div>
             </AdminLayout>
         </AppLayout>

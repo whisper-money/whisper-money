@@ -239,8 +239,12 @@ function ChangeStatusDialog({ request }: { request: AdminIntegrationRequest }) {
     );
 }
 
-/** Hidden on a phone, where only the request, its status and actions fit. */
-const WIDE_ONLY = 'hidden sm:table-cell';
+/**
+ * Hidden when the table is narrow (a phone, or the overview's half-width
+ * column), where only the request, its status and actions fit. A container
+ * query: the table's own width decides, not the viewport's.
+ */
+const WIDE_ONLY = 'hidden @2xl:table-cell';
 
 const columns: AppColumnDef<AdminIntegrationRequest>[] = [
     {
@@ -256,7 +260,7 @@ const columns: AppColumnDef<AdminIntegrationRequest>[] = [
                 >
                     {row.original.name}
                 </a>
-                <div className="max-w-32 truncate font-mono text-xs text-muted-foreground sm:max-w-none">
+                <div className="max-w-32 truncate font-mono text-xs text-muted-foreground @2xl:max-w-none">
                     {row.original.submitted_by ?? '—'}
                 </div>
             </div>
@@ -367,7 +371,7 @@ export function IntegrationRequestList({
     });
 
     return (
-        <div className="space-y-4">
+        <div className="@container space-y-4">
             {filterable && (
                 <Select
                     value={filter}

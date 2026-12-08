@@ -149,32 +149,34 @@ export function OverviewKpis({
     const locale = useLocale();
 
     return (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <KpiCard href={usersIndex().url}>
-                <StatTileLabel>{__('Users')}</StatTileLabel>
-                <StatTileValue>
-                    {userCount.toLocaleString(locale)}
-                </StatTileValue>
-            </KpiCard>
+        <div className="@container">
+            <div className="grid grid-cols-2 gap-4 @2xl:grid-cols-4">
+                <KpiCard href={usersIndex().url}>
+                    <StatTileLabel>{__('Users')}</StatTileLabel>
+                    <StatTileValue>
+                        {userCount.toLocaleString(locale)}
+                    </StatTileValue>
+                </KpiCard>
 
-            <KpiCard>
-                <StatTileLabel>{__('Sign-ups · 7 days')}</StatTileLabel>
-                <StatTileValue>
-                    {recentSignups.current.toLocaleString(locale)}
-                </StatTileValue>
-                <StatTileDescription>
-                    <SignupDelta {...recentSignups} />
-                </StatTileDescription>
-            </KpiCard>
+                <KpiCard>
+                    <StatTileLabel>{__('Sign-ups · 7 days')}</StatTileLabel>
+                    <StatTileValue>
+                        {recentSignups.current.toLocaleString(locale)}
+                    </StatTileValue>
+                    <StatTileDescription>
+                        <SignupDelta {...recentSignups} />
+                    </StatTileDescription>
+                </KpiCard>
 
-            <KpiCard href={integrationRequestsIndex().url}>
-                <StatTileLabel>{__('Pending integrations')}</StatTileLabel>
-                <StatTileValue>
-                    {pendingIntegrationRequests.toLocaleString(locale)}
-                </StatTileValue>
-            </KpiCard>
+                <KpiCard href={integrationRequestsIndex().url}>
+                    <StatTileLabel>{__('Pending integrations')}</StatTileLabel>
+                    <StatTileValue>
+                        {pendingIntegrationRequests.toLocaleString(locale)}
+                    </StatTileValue>
+                </KpiCard>
 
-            <NextNewsletterTile newsletter={nextNewsletter} />
+                <NextNewsletterTile newsletter={nextNewsletter} />
+            </div>
         </div>
     );
 }
