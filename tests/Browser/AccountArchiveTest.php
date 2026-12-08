@@ -32,14 +32,23 @@ beforeEach(function () {
  */
 function waitForDialogEntryToBePopped(mixed $page, int $entryIndex): void
 {
-    $page->script(<<<JS
+    $popped = $page->script(<<<JS
         new Promise((resolve) => {
-            const check = () => navigation.currentEntry.index === {$entryIndex}
-                ? resolve(true)
-                : setTimeout(check, 10);
+            const deadline = performance.now() + 5000;
+            const check = () => {
+                if (navigation.currentEntry.index === {$entryIndex}) {
+                    resolve(true);
+                } else if (performance.now() > deadline) {
+                    resolve(false);
+                } else {
+                    setTimeout(check, 10);
+                }
+            };
             check();
         })
         JS);
+
+    expect($popped)->toBeTrue('The dialog never popped its history entry.');
 }
 
 it('archives an account off the accounts page and the dashboard, and brings it back', function () {
@@ -53,7 +62,7 @@ it('archives an account off the accounts page and the dashboard, and brings it b
     actingAs($user);
 
     $page = visit("/accounts/{$archived->id}")->assertSee('Old Savings');
-    $entryBeforeDialog = $page->script('navigation.currentEntry.index');
+    $entryBeforeDialog = (int) $page->script('navigation.currentEntry.index');
 
     $page->click('[aria-label="More options"]')
         ->click('[role="menuitem"]:has-text("Archive account")')
