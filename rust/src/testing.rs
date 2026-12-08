@@ -5,11 +5,7 @@ use laravel::foundation::ApplicationBuilder;
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
 pub fn create() -> Application {
-    #[cfg(feature = "test-hooks")]
-    return crate::test_hooks::create(configure()).unwrap_or_else(|error| panic!("{error}"));
-
-    #[cfg(not(feature = "test-hooks"))]
-    configure().create()
+    crate::build(configure()).unwrap_or_else(|error| panic!("{error}"))
 }
 
 pub fn configure() -> ApplicationBuilder {

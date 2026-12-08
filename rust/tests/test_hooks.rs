@@ -20,11 +20,11 @@ async fn the_clock_freezes_and_runs_again(app: Application) {
         .json(json!({ "now": "2030-01-02T03:04:05+00:00" }))
         .await
         .assert_ok()
-        .assert_json(json!({ "now": "2030-01-02T03:04:05Z", "frozen": true }));
+        .assert_json(json!({ "now": "2030-01-02T03:04:05.000000+00:00", "frozen": true }));
 
     app.get("/_test/health")
         .await
-        .assert_json_path("now", "2030-01-02T03:04:05Z");
+        .assert_json_path("now", "2030-01-02T03:04:05.000000+00:00");
 
     let response = app.post("/_test/clock").json(json!({ "now": null })).await;
     response.assert_ok().assert_json_path("frozen", false);
@@ -85,4 +85,24 @@ async fn login_as_requires_a_uuid(app: Application) {
         .json(json!({ "user_id": 42 }))
         .await
         .assert_unprocessable();
+}
+
+#[laravel::test]
+async fn the_hooks_accept_requests_without_a_csrf_token(app: Application) {
+    // Test requests say they're same-origin, which passes the CSRF check: say otherwise.
+    app.post("/_test/clock")
+        .header("sec-fetch-site", "cross-site")
+        .json(json!({ "now": null }))
+        .await
+        .assert_ok();
+}
+
+#[test]
+fn the_hooks_refuse_to_run_outside_local_and_testing() {
+    for environment in ["production", "staging"] {
+        let error = app::build(app::testing::configure().with_env("APP_ENV", environment))
+            .expect_err("the hooks must not start");
+
+        assert!(error.to_string().contains(environment), "{error}");
+    }
 }

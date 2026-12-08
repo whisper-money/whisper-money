@@ -1,3 +1,5 @@
+use std::error::Error;
+
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
@@ -27,4 +29,17 @@ pub fn configure() -> ApplicationBuilder {
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
         })
+}
+
+/// Builds the application, with the `/_test/*` hooks attached when the `test-hooks` feature is on.
+///
+/// # Errors
+///
+/// Fails when the application can't start.
+pub fn build(builder: ApplicationBuilder) -> Result<Application, Box<dyn Error>> {
+    #[cfg(feature = "test-hooks")]
+    return crate::test_hooks::create(builder);
+
+    #[cfg(not(feature = "test-hooks"))]
+    Ok(builder.try_create()?)
 }

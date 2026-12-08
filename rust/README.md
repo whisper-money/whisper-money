@@ -62,24 +62,36 @@ CI runs the same commands in the `rust` job of `.github/workflows/ci.yml`, when 
 ## Test hooks
 
 The `test-hooks` Cargo feature mounts `/_test/*` routes so the PHP test suite can drive the Rust
-server over HTTP (the Pest remote driver). It is off by default, and a release build with it
-fails to compile, so the routes never reach production.
+server over HTTP (the Pest remote driver). They let anyone log in as any user, so they are fenced
+three ways: the feature is off by default, a release build with it fails to compile, and the
+server refuses to start with it unless `APP_ENV` is `local` or `testing`. Keep such a server on
+loopback (the default `SERVER_HOST`).
 
 ```sh
 cargo run --features test-hooks
 ```
 
-The routes are in the `web` middleware group, so they share the app's session cookie, and they
-skip the CSRF check. Send JSON bodies with `Content-Type: application/json` and
-`Accept: application/json`, so validation errors come back as `422` JSON instead of a redirect.
-Times are RFC 3339 in UTC, with up to nanosecond precision.
+The routes are in the `web` middleware group, so they share the app's session cookie
+(`whisper_money_session`, encrypted; with `SESSION_DRIVER=cookie` the whole session lives in it, so
+replay the cookie jar as it was last set). The hooks skip the CSRF check. Other routes don't: send
+`Sec-Fetch-Site: same-origin` with a driver's `POST`, `PUT`, `PATCH` and `DELETE` requests, which
+Laravel accepts in place of a CSRF token. Send JSON bodies with `Content-Type: application/json`
+and `Accept: application/json`, so validation errors come back as `422` JSON instead of a redirect.
+
+Times in responses are ISO 8601 in UTC with microseconds, as Carbon's `toIso8601String()` writes
+them with microseconds (`2030-01-02T03:04:05.000000+00:00`). Times in requests may be any RFC 3339
+time.
+
+One server holds one clock and serves one test at a time: run one Rust process per parallel
+worker. Between tests, a driver starts a new cookie jar (a guest session) and sends
+`{ "now": null }` to the clock.
 
 ### `GET /_test/health`
 
 Whether the server is up, the application's current time, and who the session is logged in as.
 
 ```json
-{ "status": "ok", "now": "2026-12-08T21:10:22.977942Z", "user_id": null }
+{ "status": "ok", "now": "2026-12-08T21:10:22.977942+00:00", "user_id": null }
 ```
 
 `user_id` is the logged-in user's UUID, or `null` for a guest.

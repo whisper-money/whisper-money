@@ -1,12 +1,17 @@
 //! Support for the `/_test/*` routes, compiled only with the `test-hooks` feature.
 
+use std::error::Error;
 use std::sync::{Arc, OnceLock};
 
 use laravel::Application;
-use laravel::foundation::{ApplicationBuilder, StartupError};
+use laravel::config::app::Environment;
+use laravel::foundation::ApplicationBuilder;
 
 /// The running application, so `/_test/clock` can move its clock: Laravel only exposes time
 /// travel on [`Application`].
+///
+/// The application owns the container that holds this handle, so the two never drop. That's fine
+/// for a test server and for tests.
 #[derive(Default)]
 pub struct TestClock(OnceLock<Application>);
 
@@ -27,8 +32,9 @@ impl TestClock {
 ///
 /// # Errors
 ///
-/// Fails when the application can't start, as [`ApplicationBuilder::try_create`] does.
-pub fn create(builder: ApplicationBuilder) -> Result<Application, StartupError> {
+/// Fails when the application can't start, or when `APP_ENV` is anything but `local` or
+/// `testing`: the hooks let anyone log in as any user.
+pub fn create(builder: ApplicationBuilder) -> Result<Application, Box<dyn Error>> {
     let clock = Arc::new(TestClock::default());
     let registered = Arc::clone(&clock);
     let application = builder
@@ -36,6 +42,15 @@ pub fn create(builder: ApplicationBuilder) -> Result<Application, StartupError> 
             app.instance_as(registered);
         })
         .try_create()?;
+
+    let environment = &application.config().app.env;
+    if !matches!(environment, Environment::Local | Environment::Testing) {
+        return Err(format!(
+            "the `test-hooks` feature only runs with APP_ENV=local or APP_ENV=testing, not {}",
+            environment.as_str()
+        )
+        .into());
+    }
 
     clock
         .0

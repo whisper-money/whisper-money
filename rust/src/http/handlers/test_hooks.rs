@@ -14,11 +14,12 @@ use crate::test_hooks::TestClock;
 pub async fn health(auth: Auth<User>) -> laravel::Result<Json<Value>> {
     Ok(Json(json!({
         "status": "ok",
-        "now": laravel::now().timestamp(),
+        "now": now(),
         "user_id": auth.id().await?,
     })))
 }
 
+/// Anyone may call the hooks: they only exist in builds with the `test-hooks` feature.
 #[laravel::input]
 #[validate(anyone)]
 pub struct LoginAs {
@@ -53,5 +54,11 @@ pub async fn clock(clock: Inject<TestClock>, Valid(input): Valid<TravelTo>) -> J
         None => application.travel_back(),
     };
 
-    Json(json!({ "now": laravel::now().timestamp(), "frozen": input.now.is_some() }))
+    Json(json!({ "now": now(), "frozen": input.now.is_some() }))
+}
+
+/// The application's time as Carbon's `toIso8601String()` writes it, with microseconds: PHP's
+/// `DateTime` reads no more than six fractional digits.
+fn now() -> String {
+    laravel::now().strftime("%Y-%m-%dT%H:%M:%S%.6f%:z").to_string()
 }
