@@ -4779,5 +4779,13 @@
     "Internal tools, for admins only.": "Herramientas internas, solo para administradores.",
     "Available commands": "Comandos disponibles",
     "Pick one to load it into the runner.": "Elige uno para cargarlo en el ejecutor.",
-    "Artisan commands that finish in seconds, run from here.": "Comandos de Artisan que terminan en segundos, ejecutados desde aquí."
+    "Artisan commands that finish in seconds, run from here.": "Comandos de Artisan que terminan en segundos, ejecutados desde aquí.",
+    "Sign-ups · 7 days": "Registros · 7 días",
+    ":delta vs previous week": ":delta frente a la semana anterior",
+    "Same as previous week": "Igual que la semana anterior",
+    "Pending integrations": "Integraciones pendientes",
+    "Next newsletter": "Próxima newsletter",
+    "None scheduled": "Ninguna programada",
+    "Pending integration requests": "Solicitudes de integración pendientes",
+    "Overdue": "Con retraso"
 }

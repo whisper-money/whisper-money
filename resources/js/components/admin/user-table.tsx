@@ -15,8 +15,12 @@ export type AdminUser = {
     last_active_at: string | null;
 };
 
-/** Hidden on a phone, where only who they are and when they were last here fit. */
-const WIDE_ONLY = 'hidden sm:table-cell';
+/**
+ * Hidden when the table is narrow (a phone, or the overview's half-width
+ * column), where only who they are and when they were last here fit. A
+ * container query: the table's own width decides, not the viewport's.
+ */
+const WIDE_ONLY = 'hidden @2xl:table-cell';
 
 const userColumns: AppColumnDef<AdminUser>[] = [
     {
@@ -57,7 +61,7 @@ const userColumns: AppColumnDef<AdminUser>[] = [
     {
         id: 'last_active_at',
         header: () => __('Last active'),
-        meta: { cellClassName: 'text-right sm:text-left' },
+        meta: { cellClassName: 'text-right @2xl:text-left' },
         cell: ({ row }) => (
             <span className="text-sm whitespace-nowrap text-muted-foreground">
                 {row.original.last_active_at
@@ -80,5 +84,9 @@ export function AdminUserTable({ users }: { users: AdminUser[] }) {
         getRowId: (user) => user.id,
     });
 
-    return <SettingsTable table={table} emptyMessage={__('No users found.')} />;
+    return (
+        <div className="@container">
+            <SettingsTable table={table} emptyMessage={__('No users found.')} />
+        </div>
+    );
 }

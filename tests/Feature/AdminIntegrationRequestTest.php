@@ -28,6 +28,18 @@ test('the admin page lists only the pending requests, most voted first', functio
         );
 });
 
+test('the admin page lists the five most voted pending requests but counts them all', function () {
+    IntegrationRequest::factory()->count(7)->create();
+
+    $this->actingAs($this->admin)
+        ->get('/admin')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('integrationRequests', 5)
+            ->where('pendingIntegrationRequestCount', 7)
+        );
+});
+
 test('the integration requests page lists every request, most voted first', function () {
     $voter = User::factory()->create();
     $approved = IntegrationRequest::factory()->approved()->create();

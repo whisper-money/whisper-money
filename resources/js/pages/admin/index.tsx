@@ -6,6 +6,11 @@ import {
     type AdminIntegrationRequest,
 } from '@/components/admin/integration-request-list';
 import {
+    OverviewKpis,
+    type NextNewsletter,
+    type RecentSignups,
+} from '@/components/admin/overview-kpis';
+import {
     SignupChart,
     type SignupChartData,
 } from '@/components/admin/signup-chart';
@@ -23,7 +28,11 @@ interface Props {
     signupChart: SignupChartData;
     latestUsers: AdminUser[];
     userCount: number;
+    recentSignups: RecentSignups;
+    nextNewsletter: NextNewsletter | null;
     integrationRequests: AdminIntegrationRequest[];
+    /** Shared on every admin page by EnsureUserIsAdmin. */
+    pendingIntegrationRequestCount: number;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Admin', href: index().url }];
@@ -53,7 +62,7 @@ function SectionHeading({
 
 function LatestUsers({ users, total }: { users: AdminUser[]; total: number }) {
     return (
-        <section className="space-y-4">
+        <section className="min-w-0 space-y-4">
             <SectionHeading
                 title={__('Latest sign-ups')}
                 description={__(':count users in total.', {
@@ -69,15 +78,17 @@ function LatestUsers({ users, total }: { users: AdminUser[]; total: number }) {
 
 function PendingIntegrationRequests({
     requests,
+    total,
 }: {
     requests: AdminIntegrationRequest[];
+    total: number;
 }) {
     return (
-        <section className="space-y-4">
+        <section className="min-w-0 space-y-4">
             <SectionHeading
-                title={__('Integration requests')}
+                title={__('Pending integration requests')}
                 description={__('Pending review: :count', {
-                    count: requests.length,
+                    count: total.toLocaleString(),
                 })}
                 href={integrationRequestsIndex().url}
             />
@@ -88,23 +99,42 @@ function PendingIntegrationRequests({
 }
 
 /**
- * The admin landing page: sign-ups, the newest users and the integration
- * requests waiting for review. Commands and newsletters have their own pages.
+ * The admin landing page: the headline figures, sign-ups over time, the
+ * newest users and the integration requests waiting for review.
  */
 export default function Admin({
     signupChart,
     latestUsers,
     userCount,
+    recentSignups,
+    nextNewsletter,
     integrationRequests,
+    pendingIntegrationRequestCount,
 }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={__('Admin')} />
 
             <AdminLayout title={__('Overview')}>
+                <OverviewKpis
+                    userCount={userCount}
+                    recentSignups={recentSignups}
+                    pendingIntegrationRequests={pendingIntegrationRequestCount}
+                    nextNewsletter={nextNewsletter}
+                />
                 <SignupChart chart={signupChart} />
-                <LatestUsers users={latestUsers} total={userCount} />
-                <PendingIntegrationRequests requests={integrationRequests} />
+                {/* Side by side only when each half still fits its table's
+                    compact columns: a container query, since the sidebar and
+                    the admin nav take a varying share of the viewport. */}
+                <div className="@container">
+                    <div className="grid gap-8 @min-[52rem]:grid-cols-2">
+                        <LatestUsers users={latestUsers} total={userCount} />
+                        <PendingIntegrationRequests
+                            requests={integrationRequests}
+                            total={pendingIntegrationRequestCount}
+                        />
+                    </div>
+                </div>
             </AdminLayout>
         </AppLayout>
     );

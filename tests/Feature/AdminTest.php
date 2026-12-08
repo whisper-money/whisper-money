@@ -3,6 +3,7 @@
 use App\Enums\IntegrationRequestStatus;
 use App\Http\Controllers\AdminController;
 use App\Models\IntegrationRequest;
+use App\Models\Newsletter;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -113,7 +114,7 @@ test('ADMIN_EMAIL can list several admins, comma-separated', function () {
     $this->actingAs($other)->get('/admin')->assertNotFound();
 });
 
-test('the page lists the ten newest users and how many there are', function () {
+test('the page lists the five newest users and how many there are', function () {
     $admin = admin();
     $newest = User::factory()->create(['created_at' => now()->addMinute()]);
     User::factory()->count(12)->create(['created_at' => now()->subDay()]);
@@ -122,11 +123,63 @@ test('the page lists the ten newest users and how many there are', function () {
         ->get('/admin')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->has('latestUsers', 10)
+            ->has('latestUsers', 5)
             ->where('latestUsers.0.id', $newest->id)
             ->where('userCount', 14)
             ->missing('users')
         );
+});
+
+test('the page counts sign-ups in the last seven days against the seven before', function () {
+    $this->travelTo('2026-11-27 12:00:00');
+    $admin = admin();
+    User::factory()->count(3)->create(['created_at' => '2026-11-24 09:00:00']);
+    User::factory()->create(['created_at' => '2026-11-20 12:00:01']);
+    User::factory()->count(2)->create(['created_at' => '2026-11-15 09:00:00']);
+    // Exactly fourteen days ago is still the previous week; before that, neither.
+    User::factory()->create(['created_at' => '2026-11-13 12:00:00']);
+    User::factory()->create(['created_at' => '2026-11-01 09:00:00']);
+
+    $this->actingAs($admin)
+        ->get('/admin')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            // The admin signed up just now: one of the five this week.
+            ->where('recentSignups.current', 5)
+            ->where('recentSignups.previous', 3)
+            ->where('userCount', 9)
+        );
+});
+
+test('the page shows the scheduled newsletter that goes out first, in the admin\'s language', function () {
+    $this->travelTo('2026-11-27 12:00:00');
+    Newsletter::factory()->scheduled(now()->addDays(5))->create(['subject_es' => 'Más tarde', 'subject_en' => 'Later']);
+    $first = Newsletter::factory()->scheduled(now()->addDays(2))->create(['subject_es' => 'Pronto', 'subject_en' => 'Soon']);
+    Newsletter::factory()->create(['subject_en' => 'A draft']);
+    Newsletter::factory()->sent()->create(['subject_en' => 'Already out']);
+
+    $admin = admin();
+    $admin->forceFill(['locale' => 'es'])->save();
+
+    $this->actingAs($admin)
+        ->get('/admin')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('nextNewsletter.id', $first->id)
+            ->where('nextNewsletter.subject', 'Pronto')
+            ->where('nextNewsletter.scheduled_at', '2026-11-29T12:00:00+00:00')
+            ->where('nextNewsletter.timezone', 'Europe/Madrid')
+        );
+});
+
+test('the next newsletter is null when none is scheduled', function () {
+    Newsletter::factory()->create();
+    Newsletter::factory()->sent()->create();
+
+    $this->actingAs(admin())
+        ->get('/admin')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('nextNewsletter', null));
 });
 
 test('the page opens the chart on the month in progress', function () {
@@ -182,11 +235,14 @@ test('a partial reload of the chart computes nothing else', function () {
         ->assertOk()
         ->assertJsonPath('props.signupChart.period', '2025')
         ->assertJsonMissingPath('props.latestUsers')
+        ->assertJsonMissingPath('props.recentSignups')
+        ->assertJsonMissingPath('props.nextNewsletter')
         ->assertJsonMissingPath('props.integrationRequests');
 
     $queries = collect(DB::getQueryLog())->pluck('query');
 
-    expect($queries->filter(fn (string $query): bool => str_contains($query, 'integration_requests')))->toBeEmpty();
+    expect($queries->filter(fn (string $query): bool => str_contains($query, 'integration_requests')))->toBeEmpty()
+        ->and($queries->filter(fn (string $query): bool => str_contains($query, 'newsletters')))->toBeEmpty();
 });
 
 test('a command that is not on the curated list is rejected', function () {
