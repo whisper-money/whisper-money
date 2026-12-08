@@ -28,9 +28,7 @@ class ParitySchemaCommand extends Command
 
     public function handle(SchemaReader $reader, SchemaDiffer $differ, PhpSchemaMigrator $php, RustSchemaMigrator $rust): int
     {
-        $min = $this->option('min');
-
-        if ($this->option('check') && (! is_numeric($min) || $min < 0 || $min > 100)) {
+        if ($this->option('check') && ! $this->validFloor($this->option('min'))) {
             $this->components->error('--check needs --min=<percent>, between 0 and 100.');
 
             return static::INVALID;
@@ -62,13 +60,8 @@ class ParitySchemaCommand extends Command
 
         $diff = $differ->diff($phpSchema, $rustSchema);
         $output = $this->option('output');
-        $path = str_starts_with($output, '/') ? $output : base_path($output);
 
-        File::ensureDirectoryExists(dirname($path));
-
-        if (File::put($path, json_encode($diff, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION)."\n") === false) {
-            $this->components->error("Could not write {$path}.");
-
+        if (! $this->write(str_starts_with($output, '/') ? $output : base_path($output), $diff)) {
             return static::FAILURE;
         }
 
@@ -80,6 +73,27 @@ class ParitySchemaCommand extends Command
         $this->components->info(sprintf('%s%% identical tables. Wrote %s.', $this->percent($summary['identical_percent']), $output));
 
         return $this->verdict($summary['identical_percent']);
+    }
+
+    private function validFloor(mixed $min): bool
+    {
+        return is_numeric($min) && $min >= 0 && $min <= 100;
+    }
+
+    /**
+     * @param  array<string, mixed>  $diff
+     */
+    private function write(string $path, array $diff): bool
+    {
+        File::ensureDirectoryExists(dirname($path));
+
+        if (File::put($path, json_encode($diff, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION)."\n") === false) {
+            $this->components->error("Could not write {$path}.");
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
