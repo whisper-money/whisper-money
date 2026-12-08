@@ -1063,16 +1063,30 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * The ADMIN_EMAIL account: the only one that can open /admin, and the only
-     * one whose integration requests are approved on the spot. Fails closed,
-     * so with ADMIN_EMAIL unset nobody is an admin - not even a user whose own
-     * email is empty.
+     * The ADMIN_EMAIL accounts, a comma-separated list: the only ones that can
+     * open /admin, and the only ones whose integration requests are approved
+     * on the spot. Matched case-insensitively. Fails closed, so with
+     * ADMIN_EMAIL unset nobody is an admin - not even a user whose own email
+     * is empty.
      */
     public function isAdmin(): bool
     {
-        $adminEmail = config('app.admin_email');
+        return filled($this->email)
+            && in_array(mb_strtolower($this->email), self::adminEmails(), true);
+    }
 
-        return filled($adminEmail) && $this->email === $adminEmail;
+    /**
+     * The addresses in ADMIN_EMAIL, trimmed and lowercased, blanks dropped.
+     *
+     * @return list<string>
+     */
+    public static function adminEmails(): array
+    {
+        return collect(explode(',', (string) config('app.admin_email')))
+            ->map(fn (string $email): string => mb_strtolower(trim($email)))
+            ->filter()
+            ->values()
+            ->all();
     }
 
     public function preferredLocale(): string

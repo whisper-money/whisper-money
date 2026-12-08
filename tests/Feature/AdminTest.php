@@ -47,6 +47,22 @@ test('nobody is an admin while ADMIN_EMAIL is unset', function (?string $adminEm
     $this->actingAs($user)->get('/admin')->assertNotFound();
 })->with([null, '']);
 
+test('ADMIN_EMAIL can list several admins, comma-separated', function () {
+    config(['app.admin_email' => ' first@whisper.test , Second@Whisper.test,,']);
+
+    $first = User::factory()->create(['email' => 'first@whisper.test']);
+    $second = User::factory()->create(['email' => 'second@whisper.test']);
+    $other = User::factory()->create(['email' => 'other@whisper.test']);
+
+    expect($first->isAdmin())->toBeTrue()
+        ->and($second->isAdmin())->toBeTrue()
+        ->and($other->isAdmin())->toBeFalse()
+        ->and(User::adminEmails())->toBe(['first@whisper.test', 'second@whisper.test']);
+
+    $this->actingAs($second)->get('/admin')->assertOk();
+    $this->actingAs($other)->get('/admin')->assertNotFound();
+});
+
 test('the page lists the ten newest users and how many there are', function () {
     $admin = admin();
     $newest = User::factory()->create(['created_at' => now()->addMinute()]);
