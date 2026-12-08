@@ -184,7 +184,10 @@ export function CommandRunner({
                                         {__('(optional)')}
                                     </span>
                                 </Label>
+                                {/* Keyed by command: arguments typed for one
+                                    command never ride along to the next. */}
                                 <Input
+                                    key={command}
                                     id="arguments"
                                     name="arguments"
                                     className={CONTROL_HEIGHT}

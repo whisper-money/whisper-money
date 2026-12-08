@@ -98,9 +98,7 @@ export default function AdminLayout({
         <div className="flex flex-col gap-8 p-6">
             <PageHeader
                 title={__('Admin')}
-                description={__(
-                    'Internal tools. Only the ADMIN_EMAIL account can open this page.',
-                )}
+                description={__('Internal tools, for admins only.')}
             />
 
             <div className="flex flex-col gap-6 lg:flex-row lg:gap-12">

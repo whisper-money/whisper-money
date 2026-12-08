@@ -146,7 +146,9 @@ export function SectionNav({
                     onValueChange={(value) => router.visit(value)}
                 >
                     <SelectTrigger
-                        className="h-11 bg-muted font-medium [&>svg:last-child]:opacity-100"
+                        // The open page's icon and count stay in the list:
+                        // the trigger already leads with the menu icon.
+                        className="h-11 bg-muted font-medium [&_[data-slot=select-value]_[data-slot=badge]]:hidden [&_[data-slot=select-value]_svg]:hidden [&>svg:last-child]:opacity-100"
                         data-testid={`${testIdPrefix}-mobile-nav-trigger`}
                     >
                         <div className="flex w-full flex-row items-center gap-2">

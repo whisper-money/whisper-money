@@ -203,7 +203,6 @@
     "I don't, and that's the problem": "No lo llevo, y ese es el problema",
     "In my head": "En mi cabeza",
     "Indexa and Coinbase connect with a token": "Indexa y Coinbase se conectan con un token",
-    "Internal tools. Only the ADMIN_EMAIL account can open this page.": "Herramientas internas. Solo la cuenta de ADMIN_EMAIL puede abrir esta página.",
     "Keep more at the end of the month": "Llegar a fin de mes con más",
     "Last active": "Última actividad",
     "Let's build the picture": "Vamos a montar la foto completa",
@@ -4777,6 +4776,7 @@
     "Communication": "Comunicación",
     "Tools": "Herramientas",
     "Commands": "Comandos",
+    "Internal tools, for admins only.": "Herramientas internas, solo para administradores.",
     "Available commands": "Comandos disponibles",
     "Pick one to load it into the runner.": "Elige uno para cargarlo en el ejecutor.",
     "Artisan commands that finish in seconds, run from here.": "Comandos de Artisan que terminan en segundos, ejecutados desde aquí."

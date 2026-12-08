@@ -90,7 +90,9 @@ export default function AdminCommands({ commands, result }: Props) {
 
     const select = (line: string) => {
         setCommand(line);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        document
+            .getElementById('command')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
     return (
