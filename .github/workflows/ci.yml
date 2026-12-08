@@ -424,10 +424,73 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: password
 
+  # The Laravel Rust app in rust/ (the v1.x migration target). Runs only when
+  # rust/, the schema dump its tests load, or this workflow changes.
+  rust:
+    runs-on: ubuntu-24.04
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    defaults:
+      run:
+        working-directory: rust
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      # Each test copies this database (testing_<N>) and loads
+      # database/schema/mysql-schema.sql into it with the mysql client.
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Toolchain
+        # Reads the pinned version and components from rust/rust-toolchain.toml.
+        run: rustup toolchain install && rustc --version
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            rust/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('rust/rust-toolchain.toml', 'rust/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Check Formatting
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Clippy (test hooks)
+        run: cargo clippy --all-targets --features test-hooks -- -D warnings
+
+      - name: Tests
+        run: cargo test
+
+      - name: Tests (test hooks)
+        run: cargo test --features test-hooks
+
   changes:
     runs-on: ubuntu-24.04
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      rust: ${{ steps.filter.outputs.rust }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -465,6 +528,11 @@ jobs:
               - 'docker-compose.production.yml'
               - 'docker-compose.production.local.yml'
               - 'templates/coolify/**'
+              - '.github/workflows/ci.yml'
+            # The Rust app builds its test databases from the PHP schema dump.
+            rust:
+              - 'rust/**'
+              - 'database/schema/**'
               - '.github/workflows/ci.yml'
 
   build-image:
