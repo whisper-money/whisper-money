@@ -1,0 +1,27 @@
+[package]
+name = "whisper-money"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+# Keep `app` as the library name: Laravel for Rust discovers services in the `app` crate.
+[lib]
+name = "app"
+
+[features]
+# Mounts the `/_test/*` routes the PHP parity driver uses (see README.md). Debug builds only:
+# a release build with this feature fails to compile.
+test-hooks = []
+
+[dependencies]
+laravel-rust = { version = "0.3", features = ["database-mysql"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

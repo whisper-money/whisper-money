@@ -1,0 +1,18 @@
+use laravel::http::middleware::PreventRequestForgery;
+use laravel::prelude::*;
+
+use crate::http::handlers::test_hooks;
+
+/// The routes are in the `web` group, so `login-as` starts the same session as a real login. The
+/// parity driver isn't a browser and has no CSRF token, so they skip the CSRF check.
+pub fn routes(route: &mut Router) {
+    route.prefix("/_test").group(|route| {
+        route.get("/health", test_hooks::health);
+        route
+            .post("/login-as", test_hooks::login_as)
+            .without_middleware::<PreventRequestForgery>();
+        route
+            .post("/clock", test_hooks::clock)
+            .without_middleware::<PreventRequestForgery>();
+    });
+}

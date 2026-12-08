@@ -1,0 +1,22 @@
+use laravel::testing::prelude::*;
+
+#[laravel::test]
+async fn the_privacy_page_renders_the_php_apps_react_page(app: Application) {
+    app.get("/privacy")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("privacy")
+        .has("appUrl");
+}
+
+#[laravel::test]
+async fn the_health_check_responds(app: Application) {
+    app.get("/up").await.assert_ok();
+}
+
+#[cfg(not(feature = "test-hooks"))]
+#[laravel::test]
+async fn the_test_hooks_are_not_mounted_without_the_feature(app: Application) {
+    app.get("/_test/health").await.assert_not_found();
+}
