@@ -486,6 +486,75 @@ jobs:
       - name: Tests (test hooks)
         run: cargo test --features test-hooks
 
+  # Builds the schema with the PHP migrations and with the Rust migrations on
+  # two empty databases and diffs them table by table (parity/schema-diff.json,
+  # uploaded as an artifact). Reports only: not a required check, and exits 0
+  # whatever the score until the parity ratchet sets a floor with --check --min.
+  parity-schema:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP & Composer Deps
+        uses: ./.github/actions/setup-php-deps
+
+      - name: Install Rust Toolchain
+        # Reads the pinned version and components from rust/rust-toolchain.toml.
+        working-directory: rust
+        run: rustup toolchain install && rustc --version
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            rust/target
+          key: cargo-${{ runner.os }}-parity-schema-${{ hashFiles('rust/rust-toolchain.toml', 'rust/Cargo.lock') }}
+          # Falls back to the `rust` job's cache, which holds the same debug build.
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Copy Environment File
+        run: cp .env.example .env
+
+      - name: Generate Application Key
+        run: php artisan key:generate
+
+      - name: Schema Diff
+        # The two databases (parity_php, parity_rust) are created next to
+        # `testing` on the MySQL service and dropped once read.
+        run: php artisan parity:schema
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: testing
+          DB_USERNAME: root
+          DB_PASSWORD: password
+
+      - name: Upload Schema Diff
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-schema-diff
+          path: parity/schema-diff.json
+          retention-days: 14
+
   changes:
     runs-on: ubuntu-24.04
     outputs:
