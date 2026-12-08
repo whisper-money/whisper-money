@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Mail\BrokenBankLogosReportEmail;
 use App\Models\Bank;
+use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -58,17 +59,17 @@ class CheckBankLogosCommand extends Command
 
         $this->info("Cleared broken logos for {$updatedCount} bank(s).");
 
-        $adminEmail = (string) config('mail.admin_email');
+        $adminEmails = User::adminEmails();
 
-        if ($adminEmail === '') {
+        if ($adminEmails === []) {
             $this->warn('ADMIN_EMAIL is not configured. Skipping report email.');
 
             return self::SUCCESS;
         }
 
-        Mail::to($adminEmail)->send(new BrokenBankLogosReportEmail($updatedBanks));
+        Mail::to($adminEmails)->send(new BrokenBankLogosReportEmail($updatedBanks));
 
-        $this->info("Sent broken logo report to {$adminEmail}.");
+        $this->info('Sent broken logo report to '.implode(', ', $adminEmails).'.');
 
         return self::SUCCESS;
     }

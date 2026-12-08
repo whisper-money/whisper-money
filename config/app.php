@@ -137,8 +137,9 @@ return [
     ],
 
     /*
-     * The single account allowed into /admin. Unset means nobody is an admin:
-     * User::isAdmin() fails closed rather than matching an empty email.
+     * The accounts allowed into /admin, comma-separated. Unset means nobody is
+     * an admin: User::isAdmin() fails closed rather than matching an empty
+     * email.
      */
     'admin_email' => env('ADMIN_EMAIL'),
 
