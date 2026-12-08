@@ -27,7 +27,8 @@ class ParityCoverageCommand extends Command
         {--from=build/parity-coverage.php : The per-test coverage file written by `pest --coverage-php`}
         {--inventory=parity/inventory.json : The inventory to regenerate and record `covered_by` in}
         {--tests=parity/tests.json : The test catalog that names the tests}
-        {--gaps=parity/gaps.json : Where to write the items no test covers}';
+        {--gaps=parity/gaps.json : Where to write the items no test covers}
+        {--rust=rust/src : Where to read the Rust `// @parity` markers from, as `parity:inventory` does}';
 
     protected $description = 'Record which tests cover each inventory item and list the gaps, from a per-test coverage run';
 
@@ -110,7 +111,7 @@ class ParityCoverageCommand extends Command
     private function rustStatuses(RustMarkerScanner $scanner, array $items): ?RustStatuses
     {
         try {
-            $rust = RustStatuses::resolve($scanner->scan(), array_map(fn (InventoryItem $item): string => $item->id, $items));
+            $rust = RustStatuses::resolve($scanner->scan((string) $this->option('rust')), array_map(fn (InventoryItem $item): string => $item->id, $items));
         } catch (InvalidRustMarkersException) {
             return null;
         }
