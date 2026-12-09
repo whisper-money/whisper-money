@@ -806,6 +806,16 @@
         "tests/Feature/Parity/Score/ParityScoreCommandTest.php::vacuous tests > a test with no line in the sidecar is vacuous too, and an in-process one never is",
         "tests/Feature/Parity/Score/ParityScoreCommandTest.php::writes a Markdown scorecard for a PR comment"
     ],
+    "command:parity:progress": [
+        "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::--check fails on a stale README, and writes nothing",
+        "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::--check fails once the baseline grows",
+        "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::--check passes on a current README",
+        "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::gives the same README when run again",
+        "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::ignores a marker quoted inside a line",
+        "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::refuses a README without its markers",
+        "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::refuses a missing or malformed input",
+        "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::writes the progress between the README markers, leaving the rest of the README alone"
+    ],
     "command:parity:schema": [
         "tests/Feature/Parity/ParitySchemaCommandTest.php::it builds only the PHP schema with --php-only, without cargo and without writing a diff",
         "tests/Feature/Parity/ParitySchemaCommandTest.php::it diffs the schema the PHP migrations build with the one the Rust migrations build",
@@ -2966,8 +2976,7 @@
         "tests/Feature/TransactionTest.php::users can edit the amount, date and account of a manually created transaction",
         "tests/Feature/TransactionTest.php::users can update their own transaction category",
         "tests/Feature/TransactionTest.php::users can update transaction notes",
-        "tests/Feature/TransactionTest.php::users cannot edit the amount or account of an imported transaction but can move its date",
-        "tests/Feature/TransactionTest.php::when budget with label exists, updating transaction with that label assigns it to budget"
+        "tests/Feature/TransactionTest.php::users cannot edit the amount or account of an imported transaction but can move its date"
     ],
     "feature:App\\Features\\Forecast": [
         "tests/Feature/AccountBalanceBulkStoreTest.php::it drops the invested amount on account types that do not track it",
@@ -35077,8 +35086,7 @@
         "tests/Feature/TransactionTest.php::users can edit the amount, date and account of a manually created transaction",
         "tests/Feature/TransactionTest.php::users can update their own transaction category",
         "tests/Feature/TransactionTest.php::users can update transaction notes",
-        "tests/Feature/TransactionTest.php::users cannot edit the amount or account of an imported transaction but can move its date",
-        "tests/Feature/TransactionTest.php::when budget with label exists, updating transaction with that label assigns it to budget"
+        "tests/Feature/TransactionTest.php::users cannot edit the amount or account of an imported transaction but can move its date"
     ],
     "observer:App\\Models\\User::created": [
         "tests/Feature/AccountBalanceBulkStoreTest.php::it drops the invested amount on account types that do not track it",
