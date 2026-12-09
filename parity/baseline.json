@@ -1,6 +1,8 @@
 {
     "schema_floor": 0,
     "tests": [
+        "tests/Browser/PublicPagesTest.php::it shows the privacy policy to a guest",
+        "tests/Browser/PublicPagesTest.php::it shows the terms of service to a guest",
         "tests/Feature/PublicPagesTest.php::it answers the health check",
         "tests/Feature/PublicPagesTest.php::it shows the privacy policy to a guest",
         "tests/Feature/PublicPagesTest.php::it shows the terms of service to a guest"
