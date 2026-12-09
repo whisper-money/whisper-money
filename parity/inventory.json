@@ -3320,8 +3320,8 @@
                     "Variable": "variable"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/budget.rs:10"
         },
         {
             "id": "enum:App\\Enums\\BudgetNotificationType",
@@ -3335,8 +3335,8 @@
                     "OverLimit": "over_limit"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/budget.rs:20"
         },
         {
             "id": "enum:App\\Enums\\BudgetPeriodType",
@@ -3352,8 +3352,8 @@
                     "Quarterly": "quarterly"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/budget.rs:30"
         },
         {
             "id": "enum:App\\Enums\\CancellationOffer",
@@ -4052,8 +4052,8 @@
                     "IncomeRate": "income_rate"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/savings_goal.rs:19"
         },
         {
             "id": "enum:App\\Enums\\NewsletterRecipientStatus",
@@ -4224,8 +4224,8 @@
                     "Reset": "reset"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/budget.rs:75"
         },
         {
             "id": "enum:App\\Enums\\RuleOrigin",
@@ -4268,8 +4268,8 @@
                     "Monthly": "monthly"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/savings_goal.rs:7"
         },
         {
             "id": "enum:App\\Enums\\SavingsGoalMonthStatus",
@@ -4285,8 +4285,8 @@
                     "Archived": "archived"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/savings_goal.rs:30"
         },
         {
             "id": "enum:App\\Enums\\SignupPlan",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:427"
+            "rust_ref": "rust/src/models/user.rs:445"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -12485,7 +12485,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/transaction.rs:140"
+            "rust_ref": "rust/src/models/transaction.rs:141"
         },
         {
             "id": "observer:App\\Models\\User::created",

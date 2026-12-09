@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 0.7,
-        "passing": 44,
+        "percent": 0.9,
+        "passing": 56,
         "php_passing": 5926,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5406,
-                "passing": 26,
-                "percent": 0.5
+                "passing": 38,
+                "percent": 0.7
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 3.3,
+        "percent": 3.9,
         "items": 1168,
-        "done": 38,
+        "done": 45,
         "partial": 2,
-        "missing": 1128,
+        "missing": 1121,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -63,11 +63,11 @@
             },
             {
                 "kind": "enum",
-                "percent": 36.1,
+                "percent": 44.6,
                 "items": 83,
-                "done": 30,
+                "done": 37,
                 "partial": 0,
-                "missing": 53
+                "missing": 46
             },
             {
                 "kind": "event",
@@ -209,11 +209,11 @@
             },
             {
                 "domain": "Enums",
-                "percent": 35.7,
+                "percent": 44,
                 "items": 84,
-                "done": 30,
+                "done": 37,
                 "partial": 0,
-                "missing": 54
+                "missing": 47
             },
             {
                 "domain": "Events",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 44,
+        "tests": 56,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -839,7 +839,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 3117,
+        "count": 3105,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -912,9 +912,8 @@
             "tests/Feature/BrokerImportsFlagCleanupTest.php": 1,
             "tests/Feature/BudgetHistoricalAssignmentTest.php": 9,
             "tests/Feature/BudgetNotificationTest.php": 12,
-            "tests/Feature/BudgetOwnerTimezoneTest.php": 7,
-            "tests/Feature/BudgetPeriodDateTest.php": 1,
-            "tests/Feature/BudgetPeriodServiceTest.php": 15,
+            "tests/Feature/BudgetOwnerTimezoneTest.php": 5,
+            "tests/Feature/BudgetPeriodServiceTest.php": 14,
             "tests/Feature/BudgetSnapshotCurrencyTest.php": 7,
             "tests/Feature/BudgetTransactionServiceTest.php": 40,
             "tests/Feature/CalculateBalancesOnImportFlagCleanupTest.php": 1,
@@ -1158,9 +1157,8 @@
             "tests/Feature/RuleEngineParityTest.php": 1,
             "tests/Feature/Rules/StorableDateTest.php": 3,
             "tests/Feature/SanctumAbilityMiddlewareTest.php": 4,
-            "tests/Feature/SavingsGoalCountingTest.php": 3,
             "tests/Feature/SavingsGoalOwnerTimezoneTest.php": 10,
-            "tests/Feature/SavingsGoalTest.php": 12,
+            "tests/Feature/SavingsGoalTest.php": 7,
             "tests/Feature/SendAiCohortReportCommandTest.php": 10,
             "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php": 7,
             "tests/Feature/SendDailyStatsReportCommandTest.php": 4,
