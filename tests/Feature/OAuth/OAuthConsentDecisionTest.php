@@ -57,9 +57,9 @@ test('denying the consent screen sends the client access_denied and the state, a
 
 test('a consent decision without a pending authorization request is refused', function (string $method) {
     $this->actingAs(User::factory()->create())
-        ->{$method}('/oauth/authorize', ['auth_token' => 'not-a-token', 'state' => 'state-token'])
+        ->call($method, '/oauth/authorize', ['auth_token' => 'not-a-token', 'state' => 'state-token'])
         ->assertForbidden();
-})->with(['post', 'delete']);
+})->with(['POST', 'DELETE']);
 
 test('a consent decision with the wrong auth token is refused and drops the pending request', function (string $method) {
     $user = User::factory()->create();
@@ -69,16 +69,16 @@ test('a consent decision with the wrong auth token is refused and drops the pend
     $consent = requestOAuthConsent($user, $client, ['mcp:use'], $challenge)->assertOk();
 
     $this->actingAs($user)
-        ->{$method}('/oauth/authorize', ['auth_token' => 'not-the-token', 'client_id' => $client->id, 'state' => 'state-token'])
+        ->call($method, '/oauth/authorize', ['auth_token' => 'not-the-token', 'client_id' => $client->id, 'state' => 'state-token'])
         ->assertForbidden();
 
-    $this->{$method}('/oauth/authorize', ['auth_token' => consentAuthToken($consent), 'client_id' => $client->id, 'state' => 'state-token'])
+    $this->call($method, '/oauth/authorize', ['auth_token' => consentAuthToken($consent), 'client_id' => $client->id, 'state' => 'state-token'])
         ->assertForbidden();
-})->with(['post', 'delete']);
+})->with(['POST', 'DELETE']);
 
 test('a consent decision needs a signed-in user', function (string $method) {
-    $this->{$method}('/oauth/authorize', ['auth_token' => 'token'])->assertRedirect(route('register'));
-})->with(['post', 'delete']);
+    $this->call($method, '/oauth/authorize', ['auth_token' => 'token'])->assertRedirect(route('register'));
+})->with(['POST', 'DELETE']);
 
 test('refreshing the transient token sets a fresh laravel_token cookie', function () {
     $response = $this->actingAs(User::factory()->create())

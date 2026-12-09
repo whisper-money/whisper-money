@@ -8212,6 +8212,78 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::an item with only its id fails the request with a server error",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::it drops fields the request does not validate",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::it leaves a field out of the update when the item does not send it",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::it needs a signed-in user",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::it refuses a deleted transaction",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::it refuses an id that matches no transaction",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::it refuses the whole batch when one transaction is not the user's",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::it rewrites the description and notes of each transaction",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::it validates the batch",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Api/TransactionDuplicateCheckTest.php::it does not leak another users account",
         "file": "tests/Feature/Api/TransactionDuplicateCheckTest.php",
         "suite": "Feature",
@@ -11667,6 +11739,66 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Auth/EmailVerificationTest.php::the signed-in verification link leaves an already verified user as is",
+        "file": "tests/Feature/Auth/EmailVerificationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Event::fake"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/EmailVerificationTest.php::the signed-in verification link needs a signed-in user",
+        "file": "tests/Feature/Auth/EmailVerificationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/EmailVerificationTest.php::the signed-in verification link refuses a wrong hash, another user or a missing signature",
+        "file": "tests/Feature/Auth/EmailVerificationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/EmailVerificationTest.php::the signed-in verification link verifies the email",
+        "file": "tests/Feature/Auth/EmailVerificationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Event::fake"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/EmailVerificationTest.php::the verification notice is only for signed-in users",
+        "file": "tests/Feature/Auth/EmailVerificationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/EmailVerificationTest.php::the verification notice renders for an unverified user",
+        "file": "tests/Feature/Auth/EmailVerificationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/EmailVerificationTest.php::the verification notice sends a verified user to the dashboard",
+        "file": "tests/Feature/Auth/EmailVerificationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Auth/EmailVerificationTest.php::unverified user is redirected to verification notice from protected routes",
         "file": "tests/Feature/Auth/EmailVerificationTest.php",
         "suite": "Feature",
@@ -11763,6 +11895,86 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Auth/PasswordConfirmationTest.php::a wrong password is a 422 for JSON requests",
+        "file": "tests/Feature/Auth/PasswordConfirmationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordConfirmationTest.php::a wrong password is refused",
+        "file": "tests/Feature/Auth/PasswordConfirmationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordConfirmationTest.php::confirming the password needs a signed-in user",
+        "file": "tests/Feature/Auth/PasswordConfirmationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordConfirmationTest.php::the confirm password screen is only for signed-in users",
+        "file": "tests/Feature/Auth/PasswordConfirmationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordConfirmationTest.php::the confirm password screen renders",
+        "file": "tests/Feature/Auth/PasswordConfirmationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordConfirmationTest.php::the confirmed password status is false until the password is confirmed",
+        "file": "tests/Feature/Auth/PasswordConfirmationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordConfirmationTest.php::the confirmed password status needs a signed-in user",
+        "file": "tests/Feature/Auth/PasswordConfirmationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordConfirmationTest.php::the right password answers JSON requests with an empty 201",
+        "file": "tests/Feature/Auth/PasswordConfirmationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordConfirmationTest.php::the right password confirms it and goes back to where the user was headed",
+        "file": "tests/Feature/Auth/PasswordConfirmationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordConfirmationTest.php::the right password goes to the home path when nothing was intended",
+        "file": "tests/Feature/Auth/PasswordConfirmationTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Auth/PasswordResetTest.php::password can be reset with the email typed in the form when the link has none",
         "file": "tests/Feature/Auth/PasswordResetTest.php",
         "suite": "Feature",
@@ -11796,6 +12008,32 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordResetTest.php::the forgot password screen is only for guests",
+        "file": "tests/Feature/Auth/PasswordResetTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordResetTest.php::the forgot password screen renders",
+        "file": "tests/Feature/Auth/PasswordResetTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/PasswordResetTest.php::the forgot password screen shows the status after a link was sent",
+        "file": "tests/Feature/Auth/PasswordResetTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Notification::fake"
+        ],
         "rust_port": null
     },
     {
@@ -11948,6 +12186,174 @@
             "needs-hook:Queue::fake",
             "needs-hook:config"
         ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::a valid code confirms two-factor",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::a valid code confirms two-factor with an empty 200 for JSON requests",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::a wrong code does not confirm two-factor",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::disabling two-factor answers JSON requests with an empty 200",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::disabling two-factor clears the secret, the codes and the confirmation",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::enabling two-factor again keeps the secret already set",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::enabling two-factor answers JSON requests with an empty 200",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::enabling two-factor stores an unconfirmed secret and eight recovery codes",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::logging in with two-factor on lands on the challenge page",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::regenerating the recovery codes answers JSON requests with an empty 200",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::regenerating the recovery codes replaces all eight",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the QR code is an SVG for the pending secret",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the QR code is empty while two-factor is off",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the challenge page is not for a signed-in user",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the challenge page sends a visitor who has not logged in back to the login form",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the recovery codes are an empty list while two-factor is off",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the recovery codes are listed decrypted",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the secret key endpoint is a 404 while two-factor is off",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the secret key endpoint returns the decrypted secret",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the two-factor endpoints ask for the password first",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the two-factor endpoints send a first-time guest to the sign-up form",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
         "rust_port": null
     },
     {
@@ -16938,6 +17344,38 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php::it finds no user to backfill, as every user has a currency",
+        "file": "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php::it has nothing to do on an empty database",
+        "file": "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php::it relies on a column that cannot be null",
+        "file": "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Console/BankHealthCommandTest.php::a bank that connects for others is not broken for the users it rejected",
         "file": "tests/Feature/Console/BankHealthCommandTest.php",
         "suite": "Feature",
@@ -17517,6 +17955,95 @@
     {
         "id": "tests/Feature/Console/DeleteManualAccountDataCommandTest.php::shows error when user not found",
         "file": "tests/Feature/Console/DeleteManualAccountDataCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/E2eBankingFixtureCommandTest.php::it expires the latest connection",
+        "file": "tests/Feature/Console/E2eBankingFixtureCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "needs-hook:clock",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/E2eBankingFixtureCommandTest.php::it fails on an unknown action",
+        "file": "tests/Feature/Console/E2eBankingFixtureCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/E2eBankingFixtureCommandTest.php::it fails to expire when the user has no connection",
+        "file": "tests/Feature/Console/E2eBankingFixtureCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/E2eBankingFixtureCommandTest.php::it inspects nothing for a user without connections or an unknown email",
+        "file": "tests/Feature/Console/E2eBankingFixtureCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/E2eBankingFixtureCommandTest.php::it inspects the latest connection of a user",
+        "file": "tests/Feature/Console/E2eBankingFixtureCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/E2eBankingFixtureCommandTest.php::it refuses to run outside local and testing",
+        "file": "tests/Feature/Console/E2eBankingFixtureCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/E2eBankingFixtureCommandTest.php::it reseeds the same users from a clean slate, restoring a deleted one",
+        "file": "tests/Feature/Console/E2eBankingFixtureCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/E2eBankingFixtureCommandTest.php::it seeds a subscribed onboarding user and a subscribed onboarded user, both able to log in",
+        "file": "tests/Feature/Console/E2eBankingFixtureCommandTest.php",
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
@@ -19988,6 +20515,71 @@
         "class": "in-process",
         "reasons": [
             "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php::it deletes only the onboarding drip mail logs with --force",
+        "file": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "needs-hook:Queue::fake",
+            "needs-hook:clock",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php::it fails for an email no user has",
+        "file": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "needs-hook:Queue::fake",
+            "needs-hook:clock",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php::it keeps the user's mail logs without --force",
+        "file": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "needs-hook:Queue::fake",
+            "needs-hook:clock",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php::it queues the five drip emails for the user on their delays",
+        "file": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "needs-hook:Queue::fake",
+            "needs-hook:clock",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php::it says nothing about deleting with --force when there was nothing to delete",
+        "file": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "needs-hook:Queue::fake",
+            "needs-hook:clock",
             "no-http-call"
         ],
         "rust_port": null
@@ -28691,6 +29283,14 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/FullImport/FullImportEligibilityTest.php::it opens the wizard inside the window",
+        "file": "tests/Feature/FullImport/FullImportEligibilityTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/FullImport/FullImportEligibilityTest.php::it refuses the endpoints and hides the page outside the window",
         "file": "tests/Feature/FullImport/FullImportEligibilityTest.php",
         "suite": "Feature",
@@ -28713,6 +29313,24 @@
         "class": "in-process",
         "reasons": [
             "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/FullImport/FullImportEligibilityTest.php::it sends a guest away from the wizard",
+        "file": "tests/Feature/FullImport/FullImportEligibilityTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/FullImport/FullImportEligibilityTest.php::it sends the wizard back to the Settings page when the feature is off",
+        "file": "tests/Feature/FullImport/FullImportEligibilityTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -32203,6 +32821,126 @@
     {
         "id": "tests/Feature/LoggingConfigTest.php::file log channels are created group-writable",
         "file": "tests/Feature/LoggingConfigTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/BankHealthAlertEmailTest.php::a provider-wide outage tells the reader to check Enable Banking first",
+        "file": "tests/Feature/Mail/BankHealthAlertEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/BankHealthAlertEmailTest.php::it is sent right away, not queued, and carries no attachments",
+        "file": "tests/Feature/Mail/BankHealthAlertEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/BankHealthAlertEmailTest.php::one broken bank is named in the subject",
+        "file": "tests/Feature/Mail/BankHealthAlertEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/BankHealthAlertEmailTest.php::several broken banks are counted in the subject",
+        "file": "tests/Feature/Mail/BankHealthAlertEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/BankHealthAlertEmailTest.php::the body lists each bank with its reason and a dry-run command ready to paste",
+        "file": "tests/Feature/Mail/BankHealthAlertEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it asks the user to reconnect the bank by name, with a button to do it",
+        "file": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it goes out on the emails queue, rate limited and retried",
+        "file": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it is translated into the locale it is rendered in",
+        "file": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it carries a signed one-click unsubscribe link, in the body and in the headers",
+        "file": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it goes out on the emails queue, rate limited and retried",
+        "file": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it is translated into the app locale, the month name included",
+        "file": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it names the month and the deadline the summary goes out on anyway",
+        "file": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php",
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
@@ -38862,6 +39600,62 @@
         "reasons": [
             "needs-hook:config"
         ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/OAuth/OAuthConsentDecisionTest.php::a consent decision needs a signed-in user",
+        "file": "tests/Feature/OAuth/OAuthConsentDecisionTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/OAuth/OAuthConsentDecisionTest.php::a consent decision with the wrong auth token is refused and drops the pending request",
+        "file": "tests/Feature/OAuth/OAuthConsentDecisionTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/OAuth/OAuthConsentDecisionTest.php::a consent decision without a pending authorization request is refused",
+        "file": "tests/Feature/OAuth/OAuthConsentDecisionTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/OAuth/OAuthConsentDecisionTest.php::approving the consent screen sends the client a code and the state",
+        "file": "tests/Feature/OAuth/OAuthConsentDecisionTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/OAuth/OAuthConsentDecisionTest.php::denying the consent screen sends the client access_denied and the state, and no code",
+        "file": "tests/Feature/OAuth/OAuthConsentDecisionTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/OAuth/OAuthConsentDecisionTest.php::refreshing the transient token needs a signed-in user",
+        "file": "tests/Feature/OAuth/OAuthConsentDecisionTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/OAuth/OAuthConsentDecisionTest.php::refreshing the transient token sets a fresh laravel_token cookie",
+        "file": "tests/Feature/OAuth/OAuthConsentDecisionTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
         "rust_port": null
     },
     {
@@ -47995,6 +48789,36 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/RealEstateDetailPolicyTest.php::another user may not view, update or delete the property details",
+        "file": "tests/Feature/RealEstateDetailPolicyTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/RealEstateDetailPolicyTest.php::the account owner may view, update and delete the property details",
+        "file": "tests/Feature/RealEstateDetailPolicyTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/RealEstateDetailPolicyTest.php::the policy is the one registered for real estate details",
+        "file": "tests/Feature/RealEstateDetailPolicyTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/RealEstateTest.php::it can create a real estate account with a linked loan",
         "file": "tests/Feature/RealEstateTest.php",
         "suite": "Feature",
@@ -48817,6 +49641,46 @@
         "class": "in-process",
         "reasons": [
             "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/SanctumAbilityMiddlewareTest.php::a request without a token is unauthenticated",
+        "file": "tests/Feature/SanctumAbilityMiddlewareTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "override: mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/SanctumAbilityMiddlewareTest.php::a signed-in session passes, as its transient token carries every ability",
+        "file": "tests/Feature/SanctumAbilityMiddlewareTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "override: mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/SanctumAbilityMiddlewareTest.php::a token with any one of the listed abilities passes",
+        "file": "tests/Feature/SanctumAbilityMiddlewareTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "override: mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/SanctumAbilityMiddlewareTest.php::a token with none of the listed abilities is refused",
+        "file": "tests/Feature/SanctumAbilityMiddlewareTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "override: mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
         ],
         "rust_port": null
     },
@@ -54698,6 +55562,77 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
+            "needs-hook:config"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it is a 404 for a payment Stripe does not know",
+        "file": "tests/Feature/Subscriptions/CashierPaymentPageTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it is open to guests and signed-in users alike",
+        "file": "tests/Feature/Subscriptions/CashierPaymentPageTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it preselects the source type the redirect names when the intent allows it",
+        "file": "tests/Feature/Subscriptions/CashierPaymentPageTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it refuses a redirect to another host or scheme",
+        "file": "tests/Feature/Subscriptions/CashierPaymentPageTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it says the last attempt failed when Stripe redirects back with a failure",
+        "file": "tests/Feature/Subscriptions/CashierPaymentPageTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it sends the back button to a same-host redirect",
+        "file": "tests/Feature/Subscriptions/CashierPaymentPageTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it shows the payment with its amount and the intent the page needs",
+        "file": "tests/Feature/Subscriptions/CashierPaymentPageTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks",
             "needs-hook:config"
         ],
         "rust_port": null

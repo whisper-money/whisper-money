@@ -1,1 +1,18 @@
-{}
+{
+    "tests/Feature/SanctumAbilityMiddlewareTest.php::a request without a token is unauthenticated": {
+        "class": "in-process",
+        "reason": "mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
+    },
+    "tests/Feature/SanctumAbilityMiddlewareTest.php::a signed-in session passes, as its transient token carries every ability": {
+        "class": "in-process",
+        "reason": "mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
+    },
+    "tests/Feature/SanctumAbilityMiddlewareTest.php::a token with any one of the listed abilities passes": {
+        "class": "in-process",
+        "reason": "mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
+    },
+    "tests/Feature/SanctumAbilityMiddlewareTest.php::a token with none of the listed abilities is refused": {
+        "class": "in-process",
+        "reason": "mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
+    }
+}

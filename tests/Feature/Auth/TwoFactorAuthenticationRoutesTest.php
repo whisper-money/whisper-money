@@ -34,30 +34,30 @@ function currentTwoFactorCode(User $user): string
 test('the two-factor endpoints ask for the password first', function (string $method, string $route) {
     $user = User::factory()->withoutTwoFactor()->create();
 
-    $this->actingAs($user)->{$method}(route($route))
+    $this->actingAs($user)->call($method, route($route))
         ->assertRedirect(route('password.confirm'));
 
-    $this->{$method.'Json'}(route($route))
+    $this->json($method, route($route))
         ->assertStatus(423)
         ->assertJsonPath('message', 'Password confirmation required.');
 })->with([
-    'enable' => ['post', 'two-factor.enable'],
-    'confirm' => ['post', 'two-factor.confirm'],
-    'disable' => ['delete', 'two-factor.disable'],
-    'qr code' => ['get', 'two-factor.qr-code'],
-    'secret key' => ['get', 'two-factor.secret-key'],
-    'recovery codes' => ['get', 'two-factor.recovery-codes'],
-    'regenerate recovery codes' => ['post', 'two-factor.regenerate-recovery-codes'],
+    'enable' => ['POST', 'two-factor.enable'],
+    'confirm' => ['POST', 'two-factor.confirm'],
+    'disable' => ['DELETE', 'two-factor.disable'],
+    'qr code' => ['GET', 'two-factor.qr-code'],
+    'secret key' => ['GET', 'two-factor.secret-key'],
+    'recovery codes' => ['GET', 'two-factor.recovery-codes'],
+    'regenerate recovery codes' => ['POST', 'two-factor.regenerate-recovery-codes'],
 ]);
 
 test('the two-factor endpoints send a first-time guest to the sign-up form', function (string $method, string $route) {
-    $this->{$method}(route($route))->assertRedirect(route('register'));
+    $this->call($method, route($route))->assertRedirect(route('register'));
 
-    $this->{$method.'Json'}(route($route))->assertUnauthorized();
+    $this->json($method, route($route))->assertUnauthorized();
 })->with([
-    'enable' => ['post', 'two-factor.enable'],
-    'qr code' => ['get', 'two-factor.qr-code'],
-    'disable' => ['delete', 'two-factor.disable'],
+    'enable' => ['POST', 'two-factor.enable'],
+    'qr code' => ['GET', 'two-factor.qr-code'],
+    'disable' => ['DELETE', 'two-factor.disable'],
 ]);
 
 test('enabling two-factor stores an unconfirmed secret and eight recovery codes', function () {
