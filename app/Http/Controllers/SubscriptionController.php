@@ -82,6 +82,7 @@ class SubscriptionController extends Controller
             'canUseFreePlan' => $canUseFreePlan,
             'canEscapeToFreePlan' => $user->canEscapeToFreePlan(),
             'canManageConnectionsForFreePlan' => $this->isFormerSubscriberWithBanks($user, $hasBankConnections),
+            'source' => UpsellSource::forPaywall($request->query('source')),
         ]);
     }
 

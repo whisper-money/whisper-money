@@ -28,7 +28,8 @@ export function SeePlansButton({
     return (
         <Button asChild className={className}>
             <Link
-                href={subscribe().url}
+                // Credits a checkout on the paywall to this prompt.
+                href={subscribe({ query: { source: 'custom_dashboard' } }).url}
                 onClick={() => trackUpgradeClicked(trigger)}
             >
                 {__('See plans')}
