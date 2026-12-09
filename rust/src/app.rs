@@ -5,7 +5,8 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{
-    HandleInertiaRequests, block_shared_account_hijacks, handle_appearance, set_locale, track_last_active_at,
+    APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, block_shared_account_hijacks,
+    handle_appearance, set_locale, track_last_active_at,
 };
 use crate::models::User;
 use crate::routes;
@@ -34,14 +35,14 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, _| {
             // The frontend writes these itself and the root view reads them before any script runs.
             middleware.replace(EncryptCookies::except([
-                "appearance",
-                "sidebar_state",
-                "chart-color-scheme",
+                APPEARANCE_COOKIE,
+                SIDEBAR_COOKIE,
+                CHART_COLOR_SCHEME_COOKIE,
             ]));
 
             // Partial: Sentry doesn't learn the request's user (`SetSentryUser`), and no `Link`
             // header preloads the page's assets (`AddLinkHeadersForPreloadedAssets`). The middleware
-            // that write to the user run before the shared props are read, so the page shows the
+            // that writes to the user runs before the shared props are read, so the page shows the
             // user as they leave it, as in PHP, where the props are read after them.
             // @parity middleware:group:web partial
             middleware.web(|web| {

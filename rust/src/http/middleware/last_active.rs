@@ -2,7 +2,7 @@ use laravel::db::{self, values};
 use laravel::http::{Next, middleware};
 use laravel::model::update;
 use laravel::prelude::*;
-use laravel::time::{SignedDuration, Timestamp, ZonedDateTime, civil, tz};
+use laravel::time::{SignedDuration, Timestamp, civil, tz};
 
 use crate::http::current_user;
 use crate::models::User;
@@ -14,6 +14,32 @@ const THROTTLE_SECONDS: i64 = 300;
 enum Span {
     Day,
     Week,
+}
+
+impl Span {
+    fn length(self) -> SignedDuration {
+        SignedDuration::from_hours(match self {
+            Self::Day => 24,
+            Self::Week => 24 * 7,
+        })
+    }
+
+    /// Whether two instants fall in the same day, or ISO week, in the timezone.
+    fn holds_both(self, first: Timestamp, second: Timestamp, timezone: &tz::TimeZone) -> bool {
+        let (first, second) = (
+            first.to_zoned_datetime(timezone.clone()).date(),
+            second.to_zoned_datetime(timezone.clone()).date(),
+        );
+
+        match self {
+            Self::Day => first == second,
+            Self::Week => {
+                let (first, second) = (first.iso_week_date(), second.iso_week_date());
+
+                first.year() == second.year() && first.week() == second.week()
+            }
+        }
+    }
 }
 
 /// Records when the user was last active and carries their visit streaks forward, before the
@@ -34,18 +60,19 @@ pub async fn track_last_active_at(mut request: Request, next: Next) -> laravel::
 async fn track(user: &mut User) -> laravel::Result<()> {
     let now = laravel::now().timestamp();
     let last_active_at = user.last_active_at;
+    let timezone = timezone_of(user);
     let new_utc_day = last_active_at.is_none_or(|last| utc_date(last) != utc_date(now));
 
     if let Some(last) = last_active_at
         && !new_utc_day
-        && same_span(user, last, now, Span::Day)
+        && Span::Day.holds_both(last, now, &timezone)
         && last > now - SignedDuration::from_secs(THROTTLE_SECONDS)
     {
         return Ok(());
     }
 
-    let visit_streak = streak(user, last_active_at, now, Span::Day, user.visit_streak);
-    let visit_week_streak = streak(user, last_active_at, now, Span::Week, user.visit_week_streak);
+    let visit_streak = streak(user.visit_streak, last_active_at, now, Span::Day, &timezone);
+    let visit_week_streak = streak(user.visit_week_streak, last_active_at, now, Span::Week, &timezone);
 
     update!(user {
         visit_streak: visit_streak,
@@ -67,47 +94,26 @@ async fn track(user: &mut User) -> laravel::Result<()> {
 }
 
 /// One more when the span before this one counted, one when the run is broken or never started.
-fn streak(user: &User, last_active_at: Option<Timestamp>, now: Timestamp, span: Span, current: u16) -> u16 {
+fn streak(current: u16, last_active_at: Option<Timestamp>, now: Timestamp, span: Span, timezone: &tz::TimeZone) -> u16 {
     let Some(last) = last_active_at else {
         return 1;
     };
 
-    if same_span(user, last, now, span) {
-        return current.max(1);
-    }
-
-    let previous = now
-        - SignedDuration::from_hours(match span {
-            Span::Day => 24,
-            Span::Week => 24 * 7,
-        });
-
-    if same_span(user, last, previous, span) {
+    if span.holds_both(last, now, timezone) {
+        current.max(1)
+    } else if span.holds_both(last, now - span.length(), timezone) {
         current.saturating_add(1)
     } else {
         1
     }
 }
 
-/// Whether two instants fall in the same day, or ISO week, where the user lives.
-fn same_span(user: &User, first: Timestamp, second: Timestamp, span: Span) -> bool {
-    let (first, second) = (local(user, first), local(user, second));
-
-    match span {
-        Span::Day => first.date() == second.date(),
-        Span::Week => {
-            let (first, second) = (first.date().iso_week_date(), second.date().iso_week_date());
-
-            first.year() == second.year() && first.week() == second.week()
-        }
-    }
-}
-
-fn local(user: &User, instant: Timestamp) -> ZonedDateTime {
+/// Where the user lives, for their days and weeks: UTC when they never said or it's unknown.
+fn timezone_of(user: &User) -> tz::TimeZone {
     user.timezone
         .as_deref()
-        .and_then(|timezone| instant.in_tz(timezone).ok())
-        .unwrap_or_else(|| instant.to_zoned_datetime(tz::TimeZone::UTC))
+        .and_then(|timezone| tz::TimeZone::get(timezone).ok())
+        .unwrap_or(tz::TimeZone::UTC)
 }
 
 fn utc_date(instant: Timestamp) -> civil::Date {

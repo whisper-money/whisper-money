@@ -9,12 +9,15 @@ use crate::config::accounts::Accounts;
 use crate::config::services::Services;
 use crate::config::subscriptions::Subscriptions;
 use crate::http::current_user;
-use crate::http::middleware::appearance::{appearance, chart_color_scheme};
+use crate::http::middleware::appearance::{DEFAULT_CHART_COLOR_SCHEME, appearance, chart_color_scheme};
 use crate::http::middleware::language::current_language;
 use crate::http::middleware::shared_queries;
 use crate::locale::{self, TranslationFile, Translations};
 use crate::models::User;
 use crate::{currencies, parity, pricing};
+
+/// The cookie the sidebar's toggle writes (unencrypted, see `src/app.rs`).
+pub const SIDEBAR_COOKIE: &str = "sidebar_state";
 
 /// The props shared with every page, read on every request: `App\Http\Middleware\HandleInertiaRequests`.
 pub struct HandleInertiaRequests;
@@ -82,7 +85,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             || user
                 .as_ref()
                 .is_some_and(|user| user.is_restricted_demo_account(&accounts));
-        let sidebar_open = request.cookie("sidebar_state").is_none_or(|state| state == "true");
+        let sidebar_open = request.cookie(SIDEBAR_COOKIE).is_none_or(|state| state == "true");
         let is_subscription_flow = request.path() == "/subscribe" || request.path().starts_with("/subscribe/");
         let translations = Translations::of(&language);
 
@@ -104,7 +107,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             aiCategorizationUpsellRate => services.ai_categorization_upsell_rate,
             aiImportMappingEnabled => false,
             pricing => pricing(user.as_ref(), &subscriptions),
-            chartColorScheme => chart_settings.as_ref().map_or("colorful", |settings| settings.chart_color_scheme.as_str()),
+            chartColorScheme => chart_settings.as_ref().map_or(DEFAULT_CHART_COLOR_SCHEME, |settings| settings.chart_color_scheme.as_str()),
             includeLoansInNetWorthChart => chart_settings.as_ref().is_some_and(|settings| settings.include_loans_in_net_worth_chart),
             includeRealEstateInNetWorthChart => chart_settings.as_ref().is_some_and(|settings| settings.include_real_estate_in_net_worth_chart),
             sidebarOpen => sidebar_open,

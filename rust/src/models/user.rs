@@ -74,10 +74,6 @@ pub struct User {
 }
 
 impl User {
-    pub fn is_onboarded(&self) -> bool {
-        self.onboarded_at.is_some()
-    }
-
     /// Whether the user is one of the ADMIN_EMAIL accounts, matched case-insensitively.
     pub fn is_admin(&self, accounts: &Accounts) -> bool {
         !self.email.is_empty() && accounts.admin_emails.contains(&self.email.to_lowercase())
