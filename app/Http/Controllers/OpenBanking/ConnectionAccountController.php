@@ -12,6 +12,7 @@ use App\Models\Bank;
 use App\Models\BankingConnection;
 use App\Services\AccountUserCurrencyService;
 use App\Services\Banking\Formatters\AccountNameFormatter;
+use App\Support\BankLogo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -48,7 +49,7 @@ class ConnectionAccountController extends Controller
 
         $bank = Bank::firstOrCreate(
             ['name' => $connection->aspsp_name, 'user_id' => null],
-            ['name' => $connection->aspsp_name, 'logo' => $connection->aspsp_logo],
+            ['name' => $connection->aspsp_name, 'logo' => BankLogo::acceptedOrNull($connection->aspsp_logo)],
         );
 
         $currentHolder = $connection->accounts()->where('external_account_id', $uid)->first();

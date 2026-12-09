@@ -4,6 +4,7 @@ use App\Contracts\BankingProviderInterface;
 use App\Enums\AccountType;
 use App\Jobs\SyncBankingConnectionJob;
 use App\Models\Account;
+use App\Models\Bank;
 use App\Models\BankingConnection;
 use App\Models\Transaction;
 use App\Models\User;
@@ -156,6 +157,28 @@ test('map create stores the user currency when the bank reports the XXX placehol
     expect(Account::query()->where('external_account_id', 'xxx-uid')->sole()->currency_code)->toBe('MXN');
     expect($user->refresh()->currency_code)->toBe('MXN');
 })->with(['XXX' => 'XXX', 'lowercase xxx' => 'xxx', 'missing' => null]);
+
+test('map create does not give the shared bank a logo from an unknown host', function () {
+    Queue::fake();
+
+    $user = onboardedUser();
+    $connection = BankingConnection::factory()->create([
+        'user_id' => $user->id,
+        'aspsp_name' => 'Unlisted Logo Bank',
+        'aspsp_logo' => 'https://example.com/logo.png',
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.connection-accounts.map', $connection), [
+            'bank_account_uid' => 'new-uid',
+            'action' => 'create',
+            'name' => 'New Checking',
+            'currency' => 'EUR',
+        ])
+        ->assertRedirect();
+
+    expect(Bank::query()->where('name', 'Unlisted Logo Bank')->whereNull('user_id')->sole()->logo)->toBeNull();
+});
 
 test('map link moves syncing to another account and unlinks the previous one', function () {
     Queue::fake();

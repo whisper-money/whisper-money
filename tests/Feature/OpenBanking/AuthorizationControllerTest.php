@@ -49,6 +49,43 @@ test('users can start bank authorization', function () {
     ]);
 });
 
+test('starting bank authorization stores a logo from a known logo host', function () {
+    $user = User::factory()->onboarded()->create();
+    $mockProvider = Mockery::mock(BankingProviderInterface::class);
+    $mockProvider->shouldReceive('startAuthorization')->once()->andReturn([
+        'url' => 'https://bank.example.com/authorize',
+        'authorization_id' => 'auth-123',
+    ]);
+    $this->app->instance(BankingProviderInterface::class, $mockProvider);
+
+    $this->actingAs($user)->postJson('/open-banking/authorize', [
+        'aspsp_name' => 'Abanca',
+        'country' => 'ES',
+        'logo' => 'https://enablebanking.com/brands/ES/Abanca/',
+    ])->assertOk();
+
+    expect(BankingConnection::query()->where('user_id', $user->id)->sole()->aspsp_logo)
+        ->toBe('https://enablebanking.com/brands/ES/Abanca/');
+});
+
+test('starting bank authorization drops a logo from any other host', function () {
+    $user = User::factory()->onboarded()->create();
+    $mockProvider = Mockery::mock(BankingProviderInterface::class);
+    $mockProvider->shouldReceive('startAuthorization')->once()->andReturn([
+        'url' => 'https://bank.example.com/authorize',
+        'authorization_id' => 'auth-123',
+    ]);
+    $this->app->instance(BankingProviderInterface::class, $mockProvider);
+
+    $this->actingAs($user)->postJson('/open-banking/authorize', [
+        'aspsp_name' => 'Abanca',
+        'country' => 'ES',
+        'logo' => 'https://example.com/logo.png',
+    ])->assertOk();
+
+    expect(BankingConnection::query()->where('user_id', $user->id)->sole()->aspsp_logo)->toBeNull();
+});
+
 test('free tier users cannot start bank authorization when subscriptions are enabled', function () {
     config(['subscriptions.enabled' => true]);
 

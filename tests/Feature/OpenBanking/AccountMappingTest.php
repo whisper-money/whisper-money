@@ -219,6 +219,52 @@ test('store with action create creates new accounts', function () {
     Queue::assertPushed(SyncBankingConnectionJob::class);
 });
 
+test('store keeps a non-listed connection logo off the shared bank', function () {
+    Queue::fake();
+
+    $user = User::factory()->onboarded()->create();
+    $connection = BankingConnection::factory()->awaitingMapping()->create([
+        'user_id' => $user->id,
+        'aspsp_name' => 'Logo Bank',
+        'aspsp_logo' => 'https://example.com/logo.png',
+        'pending_accounts_data' => [
+            ['uid' => 'ext-1', 'currency' => 'EUR', 'name' => 'Checking'],
+        ],
+    ]);
+    $existingBank = Bank::factory()->create(['name' => 'Logo Bank', 'user_id' => null, 'logo' => null]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.map-accounts.store', $connection), [
+            'mappings' => [['bank_account_uid' => 'ext-1', 'action' => 'create', 'existing_account_id' => null]],
+        ])
+        ->assertRedirect(route('settings.connections.index'));
+
+    expect($existingBank->fresh()->logo)->toBeNull();
+});
+
+test('store fills the shared bank logo from a listed connection logo', function () {
+    Queue::fake();
+
+    $user = User::factory()->onboarded()->create();
+    $connection = BankingConnection::factory()->awaitingMapping()->create([
+        'user_id' => $user->id,
+        'aspsp_name' => 'Logo Bank',
+        'aspsp_logo' => 'https://enablebanking.com/brands/ES/Logo%20Bank/',
+        'pending_accounts_data' => [
+            ['uid' => 'ext-1', 'currency' => 'EUR', 'name' => 'Checking'],
+        ],
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.map-accounts.store', $connection), [
+            'mappings' => [['bank_account_uid' => 'ext-1', 'action' => 'create', 'existing_account_id' => null]],
+        ])
+        ->assertRedirect(route('settings.connections.index'));
+
+    expect(Bank::query()->where('name', 'Logo Bank')->whereNull('user_id')->sole()->logo)
+        ->toBe('https://enablebanking.com/brands/ES/Logo%20Bank/');
+});
+
 test('store creates investment accounts for crypto provider connections', function (string $provider, string $providerName, string $uid) {
     Queue::fake();
 

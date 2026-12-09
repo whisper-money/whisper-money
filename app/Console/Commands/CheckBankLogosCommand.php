@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Mail\BrokenBankLogosReportEmail;
 use App\Models\Bank;
 use App\Models\User;
+use App\Support\BankLogo;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -74,18 +75,23 @@ class CheckBankLogosCommand extends Command
         return self::SUCCESS;
     }
 
+    /**
+     * Whether the logo is on the accepted list and its image loads. A logo
+     * outside the list is never requested, and redirects are not followed, so
+     * the only URLs fetched are the ones `BankLogo` accepts.
+     */
     private function hasWorkingImage(string $logoUrl): bool
     {
+        if (! BankLogo::isAccepted($logoUrl)) {
+            return false;
+        }
+
         if (str_starts_with($logoUrl, '/')) {
             return is_file(public_path($logoUrl));
         }
 
-        if (! filter_var($logoUrl, FILTER_VALIDATE_URL)) {
-            return false;
-        }
-
         try {
-            $headResponse = Http::timeout(10)->head($logoUrl);
+            $headResponse = Http::timeout(10)->withoutRedirecting()->head($logoUrl);
 
             if ($headResponse->successful() && $this->isImageResponse($headResponse)) {
                 return true;
@@ -95,7 +101,7 @@ class CheckBankLogosCommand extends Command
                 return false;
             }
 
-            $getResponse = Http::timeout(10)->get($logoUrl);
+            $getResponse = Http::timeout(10)->withoutRedirecting()->get($logoUrl);
 
             return $getResponse->successful() && $this->isImageResponse($getResponse);
         } catch (ConnectionException) {
