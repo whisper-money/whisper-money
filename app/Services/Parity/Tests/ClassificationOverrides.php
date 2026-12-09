@@ -31,17 +31,27 @@ final readonly class ClassificationOverrides
         }
 
         foreach ($decoded as $id => $override) {
-            if (! is_array($override) || Portability::tryFrom($override['class'] ?? '') === null || ! is_string($override['reason'] ?? null)) {
-                throw new InvalidArgumentException("{$path}: override for \"{$id}\" needs a class (portable|in-process) and a reason.");
-            }
-
-            if (array_key_exists('rust_port', $override) && (! is_string($override['rust_port']) || $override['rust_port'] === '')) {
-                throw new InvalidArgumentException("{$path}: override for \"{$id}\" names its rust_port as a Rust test name.");
-            }
+            self::validate($path, (string) $id, $override);
         }
 
         /** @var array<string, array{class: string, reason: string, rust_port?: string}> $decoded */
         return new self($decoded);
+    }
+
+    /**
+     * Refuses an override without a valid class and a reason, or with a `rust_port` that isn't a test name.
+     *
+     * @throws InvalidArgumentException
+     */
+    private static function validate(string $path, string $id, mixed $override): void
+    {
+        if (! is_array($override) || Portability::tryFrom($override['class'] ?? '') === null || ! is_string($override['reason'] ?? null)) {
+            throw new InvalidArgumentException("{$path}: override for \"{$id}\" needs a class (portable|in-process) and a reason.");
+        }
+
+        if (array_key_exists('rust_port', $override) && (! is_string($override['rust_port']) || $override['rust_port'] === '')) {
+            throw new InvalidArgumentException("{$path}: override for \"{$id}\" names its rust_port as a Rust test name.");
+        }
     }
 
     /**
