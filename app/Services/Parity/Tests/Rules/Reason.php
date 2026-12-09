@@ -19,11 +19,21 @@ final readonly class Reason
     }
 
     /**
-     * A portable test that needs a remote-driver hook (T8) to run against Rust.
+     * A portable test that relies on a hook of the remote driver (`tests/Support/Parity`) to run
+     * against Rust: the driver carries the change over to the Rust server.
      */
     public static function needsHook(string $hook): self
     {
         return new self("needs-hook:{$hook}", false);
+    }
+
+    /**
+     * A portable test that relies on something the remote driver can't carry over to the Rust
+     * server: it only passes there when the code under test never reaches it.
+     */
+    public static function noHook(string $hook): self
+    {
+        return new self("no-hook:{$hook}", false);
     }
 
     public static function note(string $name): self

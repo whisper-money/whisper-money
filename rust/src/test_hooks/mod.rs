@@ -7,6 +7,13 @@ use laravel::Application;
 use laravel::config::app::Environment;
 use laravel::foundation::ApplicationBuilder;
 
+pub mod captured;
+pub mod outbound;
+pub mod probe;
+mod state;
+
+pub use state::{ConfigChange, Fakes, Kind, TestState};
+
 /// The running application, so `/_test/clock` can move its clock: Laravel only exposes time
 /// travel on [`Application`].
 ///
@@ -40,6 +47,7 @@ pub fn create(builder: ApplicationBuilder) -> Result<Application, Box<dyn Error>
     let application = builder
         .with_services(move |app| {
             app.instance_as(registered);
+            app.instance(TestState::default());
         })
         .try_create()?;
 

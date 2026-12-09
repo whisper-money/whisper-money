@@ -2,6 +2,8 @@ use laravel::inertia::{self, Props, RootPage, props};
 use laravel::prelude::*;
 use laravel::view::Html;
 
+use crate::parity;
+
 pub struct HandleInertiaRequests;
 
 impl inertia::Middleware for HandleInertiaRequests {
@@ -12,10 +14,12 @@ impl inertia::Middleware for HandleInertiaRequests {
 
     async fn share(&self, _request: &Request) -> laravel::Result<Props> {
         let config = laravel::config();
+        let name: String = parity::config("app.name", || config.app.name.clone()).await?;
+        let url: String = parity::config("app.url", || config.app.url.clone()).await?;
 
         Ok(props! {
-            name => config.app.name.clone(),
-            appUrl => config.app.url.clone(),
+            name => name,
+            appUrl => url,
         })
     }
 }

@@ -120,9 +120,11 @@ temporary directory, and stops when its test process exits or dies.
 What the driver (`tests/Support/Parity/`) does in rust mode:
 
 - **Which tests run.** Only tests `parity/tests.json` classifies as portable. The others are
-  skipped with the reason, so the run reports pass or fail for portable tests only. Portable tests
-  whose reasons include `needs-hook:*` run, and may fail until the driver supports that hook.
-  Regenerate the classification with `php artisan parity:classify` after adding tests.
+  skipped with the reason, so the run reports pass or fail for portable tests only. A portable
+  test's reasons say what it relies on: `needs-hook:*` is something the driver carries over to Rust
+  (below), `no-hook:*` something it can't (`Storage`, `Process`, `Exceptions` and `Sleep` fakes),
+  so such a test only passes when Rust never reaches it. Regenerate the classification with
+  `php artisan parity:classify` after adding tests.
 - **Database.** The Rust server is another process and can't see a test's transaction, so
   `RefreshDatabase` gives way to `DatabaseTruncation`: before each test, the tables the previous
   one filled are truncated.
@@ -130,8 +132,8 @@ What the driver (`tests/Support/Parity/`) does in rust mode:
   uploads), plus `Sec-Fetch-Site: same-origin` in place of a CSRF token. Redirects aren't
   followed unless the test asks for it, and a redirect to the Rust server's URL is rewritten to the
   PHP app's `APP_URL`, so `assertRedirect()` compares like with like.
-- **Sessions.** Each test starts with an empty cookie jar and the clock running
-  (`/_test/clock`). `actingAs()` and `be()` call `/_test/login-as` and keep the session cookie it
+- **Sessions.** Each test starts with an empty cookie jar and a reset server (`/_test/reset`).
+  `actingAs()` and `be()` call `/_test/login-as` and keep the session cookie it
   sets; only the session guard is supported. The server runs with the PHP app's `APP_KEY`, so the
   driver opens the session cookie after each response and copies it into the PHP session store:
   `assertSessionHas()` and `assertSessionHasErrors()` read what Rust stored. What a test puts in
@@ -141,6 +143,53 @@ What the driver (`tests/Support/Parity/`) does in rust mode:
   Rust's session.
 - **Inertia.** `assertInertia()` reads the page from the HTML of a full visit or from the JSON of
   a visit sent with `X-Inertia: true`.
+
+Before each request, the driver carries over to Rust what the test changed since the previous one
+(`RustTestState`), however it changed it:
+
+- **Clock** (`needs-hook:clock`). `travelTo()`, `travel()`, `freezeTime()`, `Carbon::setTestNow()`:
+  while PHP's time is stopped, Rust's clock stops at the same instant (`/_test/clock`), and runs
+  again after `travelBack()`.
+- **Config** (`needs-hook:config`). The keys `config([...])` or `Config::set()` changed go to
+  `/_test/config`. Rust applies those its code reads (`parity::CONFIG_KEYS`) and ignores the
+  others; the driver keeps the ignored ones (`$this->rustTestState()->ignoredConfigKeys()`), and
+  the server logs them.
+- **Fakes** (`needs-hook:Mail::fake`, `Notification`, `Queue`, `Bus`, `Event`). After the facade's
+  `fake()`, Rust records what it would send instead of sending it (`/_test/fake`), and the facade's
+  assertions read Rust's records (`/_test/captured/*`) by PHP class name: `Mail::assertSent()`,
+  `assertSentTimes()`, `assertNotSent()`, `assertNothingSent()`, `assertQueued()`… for mail;
+  `assertSentTo()`, `assertSentToTimes()`, `assertNotSentTo()`, `assertNothingSent()`,
+  `assertCount()`… for notifications; `assertPushed()`, `assertPushedOn()`, `assertNotPushed()`,
+  `assertNothingPushed()`, `assertCount()` for the queue; `assertDispatched()`,
+  `assertDispatchedTimes()`, `assertNotDispatched()`, `assertNothingDispatched()` for the bus and
+  events. Their callbacks get a `CapturedRecord`, not the PHP object: the Rust type's fields as
+  properties (`$mail->number`), the record's (`to`, `subject`, `queue`) and `hasTo()`, `hasCc()`,
+  `hasBcc()`, `hasSubject()`. A callback with a typed parameter, or one that calls a method of the
+  PHP class, fails. The driver fails rather than risk a false pass in these cases too: an
+  assertion the remote fakes don't implement (chains, batches, `assertListening()`, on-demand
+  notifications) or a method reading the PHP fake's records (`Mail::sent()`, `Queue::pushed()`…);
+  a class Rust can't record (an interface or abstract class: Rust records the concrete class it
+  ports); a notifiable without a mail address, since a notifiable is recognised by it; and any
+  assertion while Rust recorded something of a type no PHP class maps to. Calling `fake()` again
+  starts Rust's records over, as in PHP. `Event::fake([...])` fakes every event in Rust, so no Rust
+  listener runs. Only the facade reaches the remote fake: a fake kept in a variable
+  (`$fake = Bus::fake()`) is still PHP's. PHP code that sends keeps sending to PHP's fake, which
+  the assertions don't read once the test made a request.
+- **Outbound HTTP** (`needs-hook:Http::fake`). The stubs `Http::fake([...])` registered, and
+  `Http::preventStrayRequests()`, program Rust's HTTP client (`/_test/http-stubs`). A status, a
+  body, an array, `Http::response()`, `Http::sequence()` and `Http::failedConnection()` translate;
+  a closure that builds the response from the request can't run in Rust and is left out
+  (`Http::getFacadeRoot()->unsupportedStubs()` lists them). PHP's own fake stays on, and
+  `Http::assertSent()`, `assertNotSent()`, `assertSentCount()`, `assertSentInOrder()` and
+  `assertNothingSent()` read the requests both sides sent (`/_test/http-requests`); Rust's have no
+  response to give a callback.
+
+For the Rust side of this: read a config key a PHP test may change with `parity::config()` and list
+it in `parity::CONFIG_KEYS`; give every mailable, notification, job and event that ports a PHP class
+`impl PortOf` with that class's name, and list it in `src/test_hooks/captured.rs`; send outbound
+HTTP through `laravel::http::client`, never an SDK's own client, so the stubs answer it.
+
+`tests/Feature/Parity/RustHooksTest.php` checks all of it end to end against the Rust server.
 
 ## Test hooks
 
@@ -165,9 +214,9 @@ Times in responses are ISO 8601 in UTC with microseconds, as Carbon's `toIso8601
 them with microseconds (`2030-01-02T03:04:05.000000+00:00`). Times in requests may be any RFC 3339
 time.
 
-One server holds one clock and serves one test at a time: run one Rust process per parallel
-worker. Between tests, a driver starts a new cookie jar (a guest session) and sends
-`{ "now": null }` to the clock.
+One server holds one clock, one cache and one set of fakes, and serves one test at a time: run one
+Rust process per parallel worker. Between tests, a driver starts a new cookie jar (a guest
+session) and calls `/_test/reset`.
 
 ### `GET /_test/health`
 
@@ -210,3 +259,107 @@ UTC. The clock stays where it is until the next call, across requests.
 | --- | --- |
 | `200` | `{ "now": "<the application's time after the change>", "frozen": true \| false }` |
 | `422` | `{ "message": "…", "errors": { "now": ["…"] } }` — `now` isn't an RFC 3339 time |
+
+### `POST /_test/reset`
+
+Starts a test from a clean slate, in one call: the clock runs again, the cache (and so the rate
+limiter, which counts in it) is flushed, and every config override, fake and HTTP stub is dropped,
+so mail, jobs and outbound HTTP are sent for real again. No body.
+
+| Status | Body |
+| --- | --- |
+| `200` | `{ "now": "<the application's time>" }` |
+
+### `POST /_test/config`
+
+Overrides PHP config keys for the rest of the test, given flat, in dot notation. Only the keys the
+Rust code reads (`parity::CONFIG_KEYS`) apply; the others are ignored, listed in the response and
+logged.
+
+```json
+{ "app.name": "Parity", "subscriptions.enabled": false }
+```
+
+| Status | Body |
+| --- | --- |
+| `200` | `{ "applied": ["app.name"], "ignored": ["subscriptions.enabled"] }` |
+
+### `POST /_test/fake`
+
+Records what the application sends, of these kinds, instead of sending it: `mail`, `notifications`,
+`jobs` (pushed and dispatched jobs) or `events` (their listeners don't run). Faking a kind that is
+already recording starts it over.
+
+```json
+{ "kinds": ["mail", "jobs"] }
+```
+
+| Status | Body |
+| --- | --- |
+| `200` | `{ "kinds": ["mail", "jobs"] }` |
+| `422` | `{ "message": "…", "errors": { "kinds": ["…"] } }` — a kind it doesn't know |
+
+### `GET /_test/captured/{kind}`
+
+What the fake of a kind recorded, oldest first, as `{ "records": [...], "unrecognized": 0 }`. Each
+record names the PHP class its Rust type ports (`PortOf::PHP_CLASS`) and carries the Rust type's
+fields as `payload`. `unrecognized` counts what the fake recorded of types not listed in
+`src/test_hooks/captured.rs`, which can't be named:
+
+| Kind | Record |
+| --- | --- |
+| `mail` | `{ "class", "to": […], "cc": […], "bcc": […], "subject", "queue": null \| "<queue>", "payload" }` (`queue` is `null` for mail sent straight away) |
+| `notifications` | `{ "class", "to": […], "channels": ["mail"], "queued", "payload" }`, one per notifiable; `to` holds the mail addresses it reached |
+| `jobs` | `{ "class", "connection", "queue", "payload" }` |
+| `events` | `{ "class", "payload" }` |
+
+| Status | Body |
+| --- | --- |
+| `200` | `{ "records": [...], "unrecognized": <count> }` |
+| `404` | Not a kind |
+| `409` | `{ "message": "…" }` — the test didn't fake that kind |
+
+### `POST /_test/http-stubs`
+
+Answers the application's outbound HTTP (`laravel::http::client`) with these stubs, tried in order,
+in place of earlier ones. A `url` pattern matches anywhere in the URL, `*` matching anything. Each
+response has a `status` (`200`), a `body` (`""`) and `headers` (`{}`), or is
+`{ "connection_failed": true }`. With `"sequence": true` the stub answers with its responses in
+turn, then with `when_empty`, or fails the request without it. A request no stub matches gets an
+empty `200`, or fails with `"prevent_stray_requests": true`: either way it never reaches the
+network.
+
+```json
+{
+  "stubs": [
+    { "url": "api.example.com/*", "responses": [{ "status": 201, "body": "{\"ok\":true}", "headers": { "Content-Type": "application/json" } }] },
+    { "url": "*", "responses": [{ "status": 500 }, { "body": "retried" }], "sequence": true, "when_empty": { "status": 404 } }
+  ],
+  "prevent_stray_requests": true
+}
+```
+
+| Status | Body |
+| --- | --- |
+| `200` | `{ "stubs": <how many> }` |
+
+### `GET /_test/http-requests`
+
+The outbound requests the stubs answered since the test started, oldest first: `[{ "method",
+"url", "headers": { "<name>": "<value>" }, "body" }]`.
+
+### `POST /_test/probe`
+
+Sends one of everything the hooks record, so the driver's own tests can check them before the
+application ports anything of the kind: an email to `probe@example.com`, a job, an event, a
+notification to the logged-in user (if any), and a `GET` to `url` when given. The types port
+`Tests\Support\Parity\Probe\ProbeMail`, `ProbeNotification`, `ProbeJob` and `ProbeEvent`, which
+exist only as names.
+
+```json
+{ "url": "https://api.example.com/users" }
+```
+
+| Status | Body |
+| --- | --- |
+| `200` | `{ "outbound": null \| { "status": 201, "body": "…" } }` |

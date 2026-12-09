@@ -56,13 +56,76 @@ final class RustClient
     }
 
     /**
-     * Forgets the previous test's session and lets the server's clock run again.
+     * Forgets the previous test's session, and everything it changed on the server: the clock runs
+     * again, the cache and rate limiter are empty, no fake or HTTP stub is on and no config is
+     * overridden.
      */
     public function startTest(): void
     {
         $this->cookies = new CookieJar;
 
-        $this->hook('/_test/clock', ['now' => null]);
+        $this->hook('/_test/reset');
+    }
+
+    /**
+     * Stops the server's clock at `$now` (an ISO 8601 time), or lets it run again with `null`.
+     */
+    public function setClock(?string $now): void
+    {
+        $this->hook('/_test/clock', ['now' => $now]);
+    }
+
+    /**
+     * Overrides PHP config keys on the server, for the rest of the test.
+     *
+     * @param  array<string, mixed>  $values  flat, dot-notation keys
+     * @return array{applied: list<string>, ignored: list<string>} which keys the server applied, and which it doesn't read
+     */
+    public function setConfig(array $values): array
+    {
+        return $this->hook('/_test/config', $values);
+    }
+
+    /**
+     * Makes the server record what it sends, of these kinds, instead of sending it.
+     *
+     * @param  list<string>  $kinds  `mail`, `notifications`, `jobs` or `events`
+     */
+    public function fake(array $kinds): void
+    {
+        $this->hook('/_test/fake', ['kinds' => $kinds]);
+    }
+
+    /**
+     * What the server's fake of this kind recorded, oldest first, and how many records it couldn't
+     * name because their Rust type isn't mapped to a PHP class.
+     *
+     * @return array{records: list<array<string, mixed>>, unrecognized: int}
+     */
+    public function captured(string $kind): array
+    {
+        return $this->hook("/_test/captured/{$kind}", method: 'GET');
+    }
+
+    /**
+     * Answers the server's outbound HTTP with these stubs from now on, in place of earlier ones.
+     *
+     * @param  list<array<string, mixed>>  $stubs
+     * @param  bool  $preventStrayRequests  fail a request no stub matches, instead of answering it with an empty `200`
+     */
+    public function stubHttp(array $stubs, bool $preventStrayRequests = false): void
+    {
+        $this->hook('/_test/http-stubs', ['stubs' => $stubs, 'prevent_stray_requests' => $preventStrayRequests]);
+    }
+
+    /**
+     * The outbound requests the server's stubs answered, oldest first.
+     *
+     * @return list<array{method: string, url: string, headers: array<string, string>, body: string}>
+     */
+    public function httpRequests(): array
+    {
+        return $this->hook('/_test/http-requests', method: 'GET');
     }
 
     /**
@@ -91,13 +154,14 @@ final class RustClient
 
     /**
      * @param  array<string, mixed>  $payload
+     * @return array<array-key, mixed> the decoded JSON response
      */
-    private function hook(string $path, array $payload): void
+    private function hook(string $path, array $payload = [], string $method = 'POST'): array
     {
-        $response = $this->http->post($this->baseUrl.$path, [
+        $response = $this->http->request($method, $this->baseUrl.$path, [
             RequestOptions::COOKIES => $this->cookies,
-            RequestOptions::JSON => $payload,
             RequestOptions::HEADERS => ['Accept' => 'application/json'],
+            ...($method === 'GET' ? [] : [RequestOptions::JSON => (object) $payload]),
         ]);
 
         if ($response->getStatusCode() !== 200) {
@@ -108,6 +172,8 @@ final class RustClient
                 $response->getBody(),
             ));
         }
+
+        return (array) json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
     }
 
     /**

@@ -1,0 +1,41 @@
+//! What the PHP parity driver needs from the application code itself: which PHP class a Rust type
+//! ports, and the PHP config keys a test may change. See "Test hooks" in `README.md`.
+
+use serde::de::DeserializeOwned;
+
+/// A Rust type that ports a PHP class the PHP suite asserts on: a mailable, a notification, a job
+/// or an event.
+///
+/// The `/_test/captured/*` hooks report what the application sent under this name, so a PHP test's
+/// `Mail::assertSent(WelcomeMail::class)` matches the Rust `WelcomeMail` that ports it. Register
+/// the type in `test_hooks::captured` too.
+pub trait PortOf {
+    /// The PHP class's fully qualified name, such as `App\Mail\WelcomeMail`.
+    const PHP_CLASS: &'static str;
+}
+
+/// The PHP config keys the Rust code reads with [`config`]: the only ones `/_test/config` applies.
+pub const CONFIG_KEYS: &[&str] = &["app.name", "app.url"];
+
+/// A PHP config key's value as the Rust code should see it: a test's override (sent to
+/// `/_test/config`) when the test hooks are on and the test set one, `default` otherwise.
+///
+/// Read a setting a PHP test may change through this, and list its key in [`CONFIG_KEYS`].
+///
+/// # Errors
+///
+/// Fails when the override doesn't deserialize into `T`.
+pub async fn config<T: DeserializeOwned>(key: &'static str, default: impl FnOnce() -> T) -> laravel::Result<T> {
+    debug_assert!(CONFIG_KEYS.contains(&key), "list `{key}` in `parity::CONFIG_KEYS`");
+
+    #[cfg(feature = "test-hooks")]
+    if let Some(value) = laravel::resolve::<crate::test_hooks::TestState>()
+        .await
+        .ok()
+        .and_then(|state| state.config(key))
+    {
+        return Ok(serde_json::from_value(value)?);
+    }
+
+    Ok(default())
+}

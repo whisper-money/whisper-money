@@ -22,6 +22,8 @@ trait RunsAgainstParityTarget
 {
     private ?RustClient $rustClient = null;
 
+    private ?RustTestState $rustTestState = null;
+
     /**
      * Skips a test `parity/tests.json` doesn't call portable. Runs before the application boots,
      * so a skipped test costs no database work.
@@ -68,6 +70,16 @@ trait RunsAgainstParityTarget
 
         $this->rustClient = new RustClient($server->url);
         $this->rustClient->startTest();
+        $this->rustTestState = new RustTestState($this->rustClient, $this->app);
+    }
+
+    /**
+     * What the test changed that Rust carries over (clock, config, fakes, HTTP stubs), or `null`
+     * against PHP.
+     */
+    protected function rustTestState(): ?RustTestState
+    {
+        return $this->rustTestState;
     }
 
     /**
@@ -84,6 +96,8 @@ trait RunsAgainstParityTarget
             array_merge($files, $this->extractFilesFromDataArray($parameters)),
             array_replace($this->serverVariables, $server), $content,
         );
+
+        $this->rustTestState?->beforeRequest();
 
         $response = RustResponse::toTestResponse(
             $this->rustClient->send($request),
