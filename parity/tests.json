@@ -45864,6 +45864,17 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it checks without writing: passes when the file matches, fails when it is missing or stale",
+        "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it prints a summary per suite and class",
         "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
         "suite": "Feature",
@@ -46096,6 +46107,56 @@
     },
     {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it uploads files as multipart",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::exercised routes > it appends one line per test to the sidecar",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::exercised routes > it counts the health check the reset names, which answers before any middleware can mark it",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::exercised routes > it gives each test process its own sidecar, in PARITY_RUST_EXERCISED_DIR or build/parity",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::exercised routes > it records the Rust routes that answered, not the fallback or a hook",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::exercised routes > it starts every test with no route reached",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -46702,6 +46763,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it records the Rust route that answered the browser in the test client",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it rewrites only whole origins",
         "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
         "suite": "Feature",
@@ -47008,6 +47079,72 @@
     },
     {
         "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::the same inputs give the same files",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::vacuous tests > --check fails when a baseline test turns out vacuous",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::vacuous tests > --prune-vacuous only goes with --update-baseline",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::vacuous tests > --prune-vacuous removes the vacuous baseline tests and waives them, so the removal passes the CI guard",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::vacuous tests > --update-baseline never adds a vacuous test",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::vacuous tests > a test passing against Rust without reaching a Rust route is vacuous, and does not count",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::vacuous tests > a test with no line in the sidecar is vacuous too, and an in-process one never is",
         "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -59494,6 +59631,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Unit/Parity/ScoreReadersTest.php::it names the line of a sidecar it cannot read, blank lines counted",
+        "file": "tests/Unit/Parity/ScoreReadersTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Unit/Parity/ScoreReadersTest.php::it places an inventory item in a domain from the file it is declared in",
         "file": "tests/Unit/Parity/ScoreReadersTest.php",
         "suite": "Unit",
@@ -59515,6 +59662,16 @@
     },
     {
         "id": "tests/Unit/Parity/ScoreReadersTest.php::it reads cargo test results in its human output and in libtest JSON alike",
+        "file": "tests/Unit/Parity/ScoreReadersTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/ScoreReadersTest.php::it reads the rust-mode sidecars: a test is exercised when every line of it, one per dataset row, reached a Rust route",
         "file": "tests/Unit/Parity/ScoreReadersTest.php",
         "suite": "Unit",
         "class": "in-process",

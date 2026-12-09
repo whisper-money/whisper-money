@@ -92,6 +92,31 @@ it('writes to an absolute output path', function () {
     expect(json_decode(File::get($output), true))->toHaveCount(3);
 });
 
+it('checks without writing: passes when the file matches, fails when it is missing or stale', function () {
+    $root = base_path(PARITY_CLASSIFY_ROOT);
+    $output = $root.'/parity/tests.json';
+
+    $this->artisan('parity:classify', ['--root' => $root, '--check' => true])
+        ->expectsOutputToContain('parity/tests.json is out of date: run `php artisan parity:classify`')
+        ->assertExitCode(Command::FAILURE);
+
+    expect(File::exists($output))->toBeFalse();
+
+    $this->artisan('parity:classify', ['--root' => $root])->assertExitCode(Command::SUCCESS);
+
+    $this->artisan('parity:classify', ['--root' => $root, '--check' => true])
+        ->expectsOutputToContain('The test classification is up to date.')
+        ->assertExitCode(Command::SUCCESS);
+
+    parityProjectFile('tests/Unit/NewTest.php', "<?php\nit('is new', fn () => expect(1)->toBe(1));\n");
+    $written = File::get($output);
+
+    $this->artisan('parity:classify', ['--root' => $root, '--check' => true])
+        ->assertExitCode(Command::FAILURE);
+
+    expect(File::get($output))->toBe($written);
+});
+
 it('prints a summary per suite and class', function () {
     $this->artisan('parity:classify', ['--root' => base_path(PARITY_CLASSIFY_ROOT)])
         ->expectsTable(['Suite', 'portable', 'in-process', 'total'], [

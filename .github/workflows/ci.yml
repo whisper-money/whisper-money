@@ -879,6 +879,12 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
 
+      # parity/tests.json must list every test, or the scorecard can't place
+      # the new ones (they show under "Tests the runs report but … lacks").
+      - name: Test Classification
+        id: classification
+        run: php artisan parity:classify --check || echo "failed=true" >> "$GITHUB_OUTPUT"
+
       - name: Upload Scorecard
         if: ${{ !cancelled() && (steps.check.outputs.status == '0' || steps.check.outputs.status == '1') }}
         uses: actions/upload-artifact@v4
@@ -923,6 +929,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           [ "${{ steps.removals.outputs.failed }}" != true ] || exit 1
+          [ "${{ steps.classification.outputs.failed }}" != true ] || exit 1
           exit "${{ steps.check.outputs.status || 1 }}"
 
   changes:

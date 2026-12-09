@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Parity\JsonFile;
 use App\Services\Parity\Tests\ClassificationOverrides;
 use App\Services\Parity\Tests\Portability;
 use App\Services\Parity\Tests\Suite;
@@ -15,7 +16,8 @@ class ParityClassifyCommand extends Command
     protected $signature = 'parity:classify
         {--root= : Project root whose tests/ to scan (defaults to this project)}
         {--output=parity/tests.json : Where to write the classification, relative to the root}
-        {--overrides=parity/classification-overrides.json : Manual overrides ({id: {class, reason}}), relative to the root}';
+        {--overrides=parity/classification-overrides.json : Manual overrides ({id: {class, reason}}), relative to the root}
+        {--check : Write nothing; fail when the file on disk is not what the tests generate}';
 
     protected $description = 'Give every Pest test a stable ID and classify it as portable (runs over HTTP against the Rust server) or in-process';
 
@@ -34,7 +36,11 @@ class ParityClassifyCommand extends Command
         $result = $catalog->build($root, $overrides);
 
         $output = $this->path($root, $this->option('output'));
-        $json = json_encode($result['tests'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n";
+        $json = JsonFile::encode($result['tests']);
+
+        if ($this->option('check')) {
+            return $this->check($output, $json);
+        }
 
         File::ensureDirectoryExists(dirname($output));
 
@@ -52,6 +58,19 @@ class ParityClassifyCommand extends Command
         $this->components->info(sprintf('Wrote %d tests to %s.', count($result['tests']), $this->option('output')));
 
         return static::SUCCESS;
+    }
+
+    private function check(string $output, string $json): int
+    {
+        if (is_file($output) && File::get($output) === $json) {
+            $this->components->info('The test classification is up to date.');
+
+            return static::SUCCESS;
+        }
+
+        $this->components->error("{$this->option('output')} is out of date: run `php artisan parity:classify` and commit the result.");
+
+        return static::FAILURE;
     }
 
     /**
