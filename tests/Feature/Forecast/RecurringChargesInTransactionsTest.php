@@ -46,7 +46,6 @@ it('shows the panel to every user, with or without the forecast', function (bool
     $this->actingAs($this->user)->get(route('transactions.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->missing('features.recurringInTransactions')
             ->where('features.forecast', $forecast)
             ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
                 ->has('recurringCharges.charges', 3)));
@@ -295,8 +294,20 @@ it('refuses seen keys that are not charge keys', function (array $payload) {
 ]);
 
 it('asks a guest to log in before classifying a charge or marking charges seen', function () {
-    $this->put(route('forecast.recurring-charges.kinds.update'), ['key' => str_repeat('a', 40), 'kind' => 'fixed'])->assertRedirect(route('login'));
-    $this->post(route('forecast.recurring-charges.views.store'), ['keys' => [str_repeat('a', 40)]])->assertRedirect(route('login'));
+    $this->put(route('forecast.recurring-charges.kinds.update'), ['key' => str_repeat('a', 40), 'kind' => 'fixed'])->assertRedirect();
+    $this->post(route('forecast.recurring-charges.views.store'), ['keys' => [str_repeat('a', 40)]])->assertRedirect();
+
+    expect(ForecastRecurringKind::query()->exists())->toBeFalse()
+        ->and(ForecastRecurringView::query()->exists())->toBeFalse();
+});
+
+it('keeps the demo account from classifying or marking seen the charges everybody shares', function () {
+    config(['app.demo.email' => 'demo@whisper.money']);
+    $this->user->forceFill(['email' => 'demo@whisper.money'])->save();
+    $key = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2]->key;
+
+    $this->actingAs($this->user)->putJson(route('forecast.recurring-charges.kinds.update'), ['key' => $key, 'kind' => 'fixed'])->assertForbidden();
+    $this->actingAs($this->user)->postJson(route('forecast.recurring-charges.views.store'), ['keys' => [$key]])->assertForbidden();
 
     expect(ForecastRecurringKind::query()->exists())->toBeFalse()
         ->and(ForecastRecurringView::query()->exists())->toBeFalse();

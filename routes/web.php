@@ -375,8 +375,12 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
         Route::post('forecast/start-over', [ForecastStartOverController::class, 'store'])->name('forecast.start-over');
         Route::post('forecast/alerts/{alert}/snooze', [ForecastAlertSnoozeController::class, 'store'])->name('forecast.alerts.snooze');
     });
-    // Classifying a recurring charge: the Transactions page's panel does it.
+    // The Transactions page's "Recurring charges" panel, open to every
+    // signed-in user: outside the Forecast group on purpose. Its writes are
+    // closed to the demo and press accounts, whose charges everybody shares.
+    // Classifying a recurring charge: the panel does it.
     Route::put('forecast/recurring-charges/kinds', [ForecastRecurringKindController::class, 'update'])
+        ->middleware('block-shared')
         ->name('forecast.recurring-charges.kinds.update');
     // One charge's last 12 months, loaded when the panel opens it.
     Route::get('forecast/recurring-charges/{key}', [ForecastRecurringChargeController::class, 'show'])
@@ -385,6 +389,7 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
 
     // Opening the Transactions page's panel: the charges it shows are seen.
     Route::post('forecast/recurring-charges/views', [ForecastRecurringViewController::class, 'store'])
+        ->middleware('block-shared')
         ->name('forecast.recurring-charges.views.store');
 
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.list');
