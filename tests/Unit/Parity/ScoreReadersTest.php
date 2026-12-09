@@ -15,7 +15,7 @@ it('combines the outcomes of a test across dataset rows and shards: a failure wi
 ]);
 
 it('reads cargo test results in its human output and in libtest JSON alike', function (string $file) {
-    $results = TestResults::fromCargo([base_path("tests/Fixtures/Parity/Score/{$file}")]);
+    $results = TestResults::fromCargo([__DIR__."/../../Fixtures/Parity/Score/{$file}"]);
 
     expect($results->outcome('money::tests::it_formats'))->toBe(TestOutcome::Passed)
         ->and($results->outcome('money::tests::it_rounds'))->toBe(TestOutcome::Failed)
@@ -24,7 +24,7 @@ it('reads cargo test results in its human output and in libtest JSON alike', fun
 })->with(['cargo-test.txt', 'cargo-test.json']);
 
 it('reads a Pest JUnit report into test IDs, one per test whatever its dataset rows', function () {
-    $results = TestResults::fromJunit([base_path('tests/Fixtures/Parity/Score/rust-junit-1.xml')]);
+    $results = TestResults::fromJunit([__DIR__.'/../../Fixtures/Parity/Score/rust-junit-1.xml']);
 
     expect($results->outcome('tests/Feature/AFeatureTest.php::group > it nests'))->toBe(TestOutcome::Passed)
         ->and($results->outcome('tests/Feature/AFeatureTest.php::it has rows'))->toBe(TestOutcome::Failed)
