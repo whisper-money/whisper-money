@@ -1,7 +1,7 @@
 use laravel::config::database::{ConnectionConfig, Database, MySqlOptions};
 use laravel::config::{self, Env};
 
-/// The connection the PHP app uses, named after its schema dump (`database/schema/mysql-schema.sql`).
+/// The connection the PHP app uses, named after its schema dump (`rust/database/schema/mysql-schema.sql`).
 const CONNECTION: &str = "mysql";
 
 /// Reads the same `DB_*` variables as the PHP app, so both connect to the same MySQL database.

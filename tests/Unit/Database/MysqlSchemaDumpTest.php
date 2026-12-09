@@ -1,9 +1,11 @@
 <?php
 
 /**
- * The Rust app's tests build their databases from the schema dump alone, without running the
- * migrations added after it, so a migration missing from the dump is a table or column they
- * never see. Comparing the dump's `migrations` rows with the migration files is enough to tell.
+ * The Rust app builds its databases from its own copy of the schema dump
+ * (`rust/database/schema/mysql-schema.sql`), without the PHP migrations, so a migration missing
+ * from the PHP dump, or a PHP dump the Rust copy doesn't match, is a table or column Rust never
+ * sees. Comparing the dump's `migrations` rows with the migration files, and the two dumps, is
+ * enough to tell.
  */
 
 /**
@@ -36,6 +38,20 @@ test('the schema dump lists every migration file', function () use ($migrationsI
         ."  DB_DATABASE=schema_dump_tmp php artisan migrate --force --schema-path=/dev/null\n"
         ."  DB_DATABASE=schema_dump_tmp php artisan schema:dump\n"
         .'then drop the schema_dump_tmp database.',
+    );
+});
+
+test('the Rust app\'s schema dump is the PHP app\'s', function (): void {
+    $root = dirname(__DIR__, 3);
+
+    // Until the cutover the PHP schema is the reference: a new PHP migration (also one merged
+    // from main) reaches Rust by copying the refreshed dump.
+    expect(file_get_contents($root.'/rust/database/schema/mysql-schema.sql'))->toBe(
+        file_get_contents($root.'/database/schema/mysql-schema.sql'),
+        "rust/database/schema/mysql-schema.sql differs from database/schema/mysql-schema.sql. Refresh the PHP\n"
+        ."dump first if 'the schema dump lists every migration file' fails too, then copy it to the Rust app\n"
+        ."(rust/README.md, \"The database schema\"):\n"
+        .'  cp database/schema/mysql-schema.sql rust/database/schema/mysql-schema.sql',
     );
 });
 

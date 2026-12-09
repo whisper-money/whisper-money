@@ -2,18 +2,14 @@
 
 namespace App\Services\Parity\Schema;
 
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use RuntimeException;
 use Symfony\Component\Process\ExecutableFinder;
 
 /**
- * Builds the Rust app's schema in a parity database with its own migrations, through its
- * `migrate:fresh` command (`cargo run` in `rust/`).
- *
- * The Rust app registers the PHP schema dump (`database/schema`) as its own, and `migrate:fresh`
- * loads a connection's dump before the migrations. An empty dump is passed instead, so only what
- * the Rust migrations build gets measured.
+ * Builds the Rust app's schema in a parity database the way a fresh environment gets it, through
+ * its `migrate:fresh` command (`cargo run` in `rust/`): Rust's own schema dump
+ * (`rust/database/schema`, embedded in the binary) first, then the Rust migrations added after it.
  */
 readonly class RustSchemaMigrator
 {
@@ -49,16 +45,11 @@ readonly class RustSchemaMigrator
     public function migrate(ParityDatabase $database): void
     {
         $cargo = $this->cargo() ?? throw new RuntimeException(self::MISSING_CARGO);
-        $emptyDump = (string) tempnam(sys_get_temp_dir(), 'parity-empty-schema-');
 
-        try {
-            $result = Process::path(base_path($this->directory))
-                ->env($this->environment($database))
-                ->timeout(self::TIMEOUT_SECONDS)
-                ->run([$cargo, 'run', '--quiet', '--', 'migrate:fresh', '--force', "--schema-path={$emptyDump}"]);
-        } finally {
-            File::delete($emptyDump);
-        }
+        $result = Process::path(base_path($this->directory))
+            ->env($this->environment($database))
+            ->timeout(self::TIMEOUT_SECONDS)
+            ->run([$cargo, 'run', '--quiet', '--', 'migrate:fresh', '--force']);
 
         if ($result->failed()) {
             throw new RuntimeException("Rust migrations failed on [{$database->database}]:\n".$result->output().$result->errorOutput());

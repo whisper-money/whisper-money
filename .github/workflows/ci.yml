@@ -454,7 +454,7 @@ jobs:
           retention-days: 1
 
   # The Laravel Rust app in rust/ (the v1.x migration target). Runs only when
-  # rust/, the schema dump its tests load, or this workflow changes.
+  # rust/ or this workflow changes.
   rust:
     runs-on: ubuntu-24.04
     needs: changes
@@ -475,7 +475,7 @@ jobs:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: 0
       # Each test copies this database (testing_<N>) and loads
-      # database/schema/mysql-schema.sql into it with the mysql client.
+      # rust/database/schema/mysql-schema.sql into it with the mysql client.
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
       DB_DATABASE: testing
@@ -610,7 +610,7 @@ jobs:
       # Plain output: parity:score parses what `cargo test` prints.
       CARGO_TERM_COLOR: never
       CARGO_INCREMENTAL: 0
-      # Each Rust test copies this database and loads the PHP schema dump into it.
+      # Each Rust test copies this database and loads Rust's schema dump into it.
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
       DB_DATABASE: testing
@@ -982,10 +982,8 @@ jobs:
               - 'docker-compose.production.local.yml'
               - 'templates/coolify/**'
               - '.github/workflows/ci.yml'
-            # The Rust app builds its test databases from the PHP schema dump.
             rust:
               - 'rust/**'
-              - 'database/schema/**'
               - '.github/workflows/ci.yml'
 
   build-image:
