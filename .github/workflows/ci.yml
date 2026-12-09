@@ -95,7 +95,10 @@ jobs:
         #
         # Coverage scope (pcov.directory) comes from php.ini, set by the
         # setup step above, so every paratest worker collects it.
-        run: ./vendor/bin/pest --exclude-testsuite=Browser,Performance --parallel --processes=4 --coverage-crap4j=build/crap4j.xml
+        #
+        # The JUnit report is the PHP side of the parity scorecard (the `parity`
+        # job), so the suite isn't run a second time for it.
+        run: ./vendor/bin/pest --exclude-testsuite=Browser,Performance --parallel --processes=4 --coverage-crap4j=build/crap4j.xml --log-junit=build/parity/php-junit.xml
         env:
           TESTCONTAINERS: false
           DB_CONNECTION: mysql
@@ -110,6 +113,14 @@ jobs:
         with:
           name: crap4j-report
           path: build/crap4j.xml
+          retention-days: 1
+
+      - name: Upload Parity JUnit
+        if: ${{ !cancelled() && github.base_ref == 'v1.x' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-junit-php
+          path: build/parity/php-junit.xml
           retention-days: 1
 
   # Reports methods this PR touched that exceed the complexity threshold.
@@ -219,7 +230,8 @@ jobs:
         run: php artisan passport:keys --force
 
       - name: Browser Tests
-        run: ./vendor/bin/pest --testsuite=Browser --ci --shard=${{ matrix.shard }}/5
+        # The JUnit report feeds the parity scorecard, as in the `tests` job.
+        run: ./vendor/bin/pest --testsuite=Browser --ci --shard=${{ matrix.shard }}/5 --log-junit=build/parity/php-junit-browser-${{ matrix.shard }}.xml
         env:
           TESTCONTAINERS: false
           DB_CONNECTION: mysql
@@ -228,6 +240,14 @@ jobs:
           DB_DATABASE: testing
           DB_USERNAME: root
           DB_PASSWORD: password
+
+      - name: Upload Parity JUnit
+        if: ${{ !cancelled() && github.base_ref == 'v1.x' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-junit-php-browser-${{ matrix.shard }}
+          path: build/parity/php-junit-browser-${{ matrix.shard }}.xml
+          retention-days: 1
 
   update-browser-shards:
     if: github.event_name == 'workflow_dispatch' && inputs.build_only == false
@@ -414,7 +434,8 @@ jobs:
         run: php artisan key:generate
 
       - name: Performance Tests
-        run: ./vendor/bin/pest --testsuite=Performance
+        # The JUnit report feeds the parity scorecard, as in the `tests` job.
+        run: ./vendor/bin/pest --testsuite=Performance --log-junit=build/parity/php-junit-performance.xml
         env:
           TESTCONTAINERS: false
           DB_CONNECTION: mysql
@@ -423,6 +444,14 @@ jobs:
           DB_DATABASE: testing
           DB_USERNAME: root
           DB_PASSWORD: password
+
+      - name: Upload Parity JUnit
+        if: ${{ !cancelled() && github.base_ref == 'v1.x' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-junit-php-performance
+          path: build/parity/php-junit-performance.xml
+          retention-days: 1
 
   # The Laravel Rust app in rust/ (the v1.x migration target). Runs only when
   # rust/, the schema dump its tests load, or this workflow changes.
@@ -554,6 +583,276 @@ jobs:
           name: parity-schema-diff
           path: parity/schema-diff.json
           retention-days: 14
+
+  # The parity ratchet (rust/README.md, "The parity check in CI"), on PRs to
+  # v1.x only. `parity-rust-build` builds the Rust server with its test hooks
+  # once and runs `cargo test`; `parity-rust` runs the Pest suites against
+  # that server; `parity` scores those runs against the PHP ones the `tests`,
+  # `performance-tests` and `browser-tests-matrix` jobs already make, and fails
+  # when a test of parity/baseline.json no longer passes against Rust.
+  parity-rust-build:
+    if: github.event_name == 'pull_request' && github.base_ref == 'v1.x'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    defaults:
+      run:
+        working-directory: rust
+    env:
+      # Plain output: parity:score parses what `cargo test` prints.
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: 0
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Toolchain
+        # Reads the pinned version and components from rust/rust-toolchain.toml.
+        run: rustup toolchain install && rustc --version
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            rust/target
+          key: cargo-${{ runner.os }}-parity-${{ hashFiles('rust/rust-toolchain.toml', 'rust/Cargo.lock') }}
+          # Falls back to the `rust` job's cache, which holds the same debug build.
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Build Server
+        run: cargo build --features test-hooks
+
+      # Ported in-process tests pass when their Rust test does. A failing Rust
+      # test fails the `rust` job, not this one: here it only scores.
+      - name: Rust Tests
+        run: |
+          mkdir -p ../build/parity
+          cargo test --features test-hooks > ../build/parity/cargo-test.txt 2>&1 || echo "cargo test exited with $?"
+          cat ../build/parity/cargo-test.txt
+          grep -q '^test result:' ../build/parity/cargo-test.txt || { echo "::error::cargo test printed no results"; exit 1; }
+
+      - name: Upload Server
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-rust-server
+          path: rust/target/debug/whisper-money
+          retention-days: 1
+
+      - name: Upload Rust Test Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-cargo-test
+          path: build/parity/cargo-test.txt
+          retention-days: 1
+
+  # The PHP suites in rust mode (PARITY_TARGET=rust): every portable test sends
+  # its requests to the Rust server built above. Most fail until their feature
+  # is ported, so a failing test never fails this job; only a run that leaves
+  # no JUnit report does. The `parity` job decides what counts as a regression.
+  parity-rust:
+    if: github.event_name == 'pull_request' && github.base_ref == 'v1.x'
+    needs: parity-rust-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: feature
+            # Feature, Performance (and Unit, all in-process) as `composer test:rust`.
+            command: ./vendor/bin/pest --exclude-testsuite=Unit,Browser --parallel --processes=4
+          - name: browser-1
+            command: ./vendor/bin/pest --testsuite=Browser --ci --shard=1/5
+          - name: browser-2
+            command: ./vendor/bin/pest --testsuite=Browser --ci --shard=2/5
+          - name: browser-3
+            command: ./vendor/bin/pest --testsuite=Browser --ci --shard=3/5
+          - name: browser-4
+            command: ./vendor/bin/pest --testsuite=Browser --ci --shard=4/5
+          - name: browser-5
+            command: ./vendor/bin/pest --testsuite=Browser --ci --shard=5/5
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP & Composer Deps
+        uses: ./.github/actions/setup-php-deps
+
+      - name: Setup Bun & Node Deps
+        uses: ./.github/actions/setup-bun-deps
+
+      - name: Install Playwright Browsers
+        if: startsWith(matrix.name, 'browser')
+        run: npx playwright install --with-deps --only-shell chromium
+
+      # The Rust server serves the PHP app's Vite build (APP_BASE_PATH=..).
+      # Same cache as `browser-tests-matrix`.
+      - name: Cache built assets
+        id: build-cache
+        uses: actions/cache@v4
+        with:
+          path: public/build
+          key: build-${{ runner.os }}-${{ hashFiles('resources/**', 'app/**', 'routes/**', 'config/**', 'vite.config.*', 'package.json', 'bun.lock', 'tsconfig*.json', 'components.json') }}
+
+      - name: Build Assets
+        if: steps.build-cache.outputs.cache-hit != 'true'
+        run: bun run build
+
+      - name: Download Server
+        uses: actions/download-artifact@v4
+        with:
+          name: parity-rust-server
+          path: build/parity-rust
+
+      - name: Copy Environment File
+        run: cp .env.example .env
+
+      - name: Generate Application Key
+        run: php artisan key:generate
+
+      - name: Generate Passport Keys
+        run: php artisan passport:keys --force
+
+      - name: Pest Against Rust
+        run: |
+          chmod +x build/parity-rust/whisper-money
+          report=build/parity/rust-junit-${{ matrix.name }}.xml
+          ${{ matrix.command }} --log-junit="$report" || echo "Pest exited with $? (tests failing against Rust are expected)"
+          grep -q '<testsuite' "$report" 2>/dev/null || { echo "::error::The run left no JUnit report at $report"; exit 1; }
+        env:
+          PARITY_TARGET: rust
+          # Each worker starts this binary instead of building one.
+          PARITY_RUST_BINARY: build/parity-rust/whisper-money
+          TESTCONTAINERS: false
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: testing
+          DB_USERNAME: root
+          DB_PASSWORD: password
+
+      - name: Upload Parity JUnit
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-junit-rust-${{ matrix.name }}
+          path: build/parity/rust-junit-${{ matrix.name }}.xml
+          retention-days: 1
+
+  # The ratchet: a required check on v1.x. Scores the runs above into
+  # parity/SCORECARD.md, posts it as a sticky PR comment, and fails like
+  # `php artisan parity:score --check` does (a baseline test no longer passing
+  # against Rust, the schema below its floor, a stale parity/inventory.json).
+  # Runs when a PHP job failed too, so the scorecard still shows; a missing
+  # report then fails it (exit 2).
+  parity:
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.base_ref == 'v1.x' }}
+    needs: [tests, performance-tests, browser-tests-matrix, parity-rust-build, parity-rust, parity-schema]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP & Composer Deps
+        uses: ./.github/actions/setup-php-deps
+
+      - name: Copy Environment File
+        run: cp .env.example .env
+
+      - name: Generate Application Key
+        run: php artisan key:generate
+
+      - name: Download Test Results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: parity-junit-*
+          path: build/parity
+          merge-multiple: true
+
+      - name: Download Rust Test Results
+        uses: actions/download-artifact@v4
+        with:
+          name: parity-cargo-test
+          path: build/parity
+
+      - name: Download Schema Diff
+        uses: actions/download-artifact@v4
+        with:
+          name: parity-schema-diff
+          path: parity
+
+      - name: Parity Check
+        id: check
+        # Also runs `parity:inventory --check`. The exit code is kept for the
+        # last step, so the scorecard is uploaded and posted when it fails.
+        run: |
+          ls -l build/parity
+          status=0
+          php artisan parity:score --check || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Scorecard
+        if: ${{ !cancelled() && hashFiles('parity/SCORECARD.md') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-scorecard
+          path: |
+            parity/SCORECARD.md
+            parity/scorecard.json
+          retention-days: 14
+
+      # Edits the comment holding the scorecard's marker, or adds one. A fork's
+      # token can't comment: the check's outcome doesn't depend on it.
+      - name: Sticky PR Comment
+        if: ${{ !cancelled() && steps.check.outputs.status != '2' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body=build/parity/comment.md
+          { cat parity/SCORECARD.md; printf '\n<sub>[Run %s](%s), commit %s</sub>\n' "${{ github.run_id }}" "$RUN_URL" "${{ github.event.pull_request.head.sha }}"; } > "$body"
+          comment=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '[.[] | select(.body | contains("<!-- parity-scorecard -->"))][0].id // empty' | head -n 1)
+          if [ -n "$comment" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment" -F "body=@$body" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$body" > /dev/null
+          fi
+
+      - name: Result
+        run: exit ${{ steps.check.outputs.status || 1 }}
 
   changes:
     runs-on: ubuntu-24.04

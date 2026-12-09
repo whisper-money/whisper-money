@@ -240,6 +240,54 @@ can't be combined with `PARITY_RUST_URL`, as for the other suites.
 `tests/Browser/Parity/RustBrowserSessionTest.php` checks the login against `/_test/health`; it is
 skipped in php mode.
 
+## The parity check in CI
+
+Every PR to `v1.x` runs the parity ratchet, the `parity` job of `.github/workflows/ci.yml` (a
+required check on `v1.x`; PRs to `main` don't run it):
+
+- The `tests`, `performance-tests` and `browser-tests-matrix` jobs write a JUnit report of their
+  PHP run (`build/parity/php-junit*.xml`), the reference.
+- `parity-rust-build` builds the server once (`cargo build --features test-hooks`), runs
+  `cargo test --features test-hooks` into `build/parity/cargo-test.txt` and hands both on.
+- `parity-rust` runs the Feature and Performance suites, and the five browser shards, against that
+  server (`PARITY_TARGET=rust`, with `PARITY_RUST_BINARY` pointing at the binary so no worker
+  builds its own) into `build/parity/rust-junit-*.xml`. Tests failing against Rust are expected
+  and don't fail it; a run that leaves no report does.
+- `parity` gathers the reports and `parity-schema`'s `parity/schema-diff.json`, runs
+  `php artisan parity:score --check`, uploads `parity/SCORECARD.md` and `parity/scorecard.json`
+  as the `parity-scorecard` artifact, and posts the scorecard as a PR comment, edited in place
+  on each run (the one holding `<!-- parity-scorecard -->`). It fails when a test of
+  `parity/baseline.json` no longer passes against Rust and has no waiver, when the schema % falls
+  below the baseline's floor, or when `parity/inventory.json` is stale (`parity:score --check`
+  runs `parity:inventory --check`: regenerate it after adding `// @parity` markers). It also fails,
+  with exit code 2, when a report is missing because a job before it broke.
+
+To reproduce it locally, produce the same reports and run the check (`--help` lists every input):
+
+```sh
+./vendor/bin/pest --parallel --exclude-testsuite=Browser --log-junit=build/parity/php-junit.xml
+composer test:rust -- --parallel --log-junit=build/parity/rust-junit.xml
+(cd rust && cargo test --features test-hooks) > build/parity/cargo-test.txt 2>&1
+php artisan parity:schema     # or download the `parity-schema-diff` artifact into parity/
+php artisan parity:score --check
+```
+
+Browser runs add `--log-junit=build/parity/php-junit-browser.xml` and
+`build/parity/rust-junit-browser.xml`; leave them out and browser tests count as not passing on
+either side, which only matters for baseline tests from that suite.
+
+**Raising the baseline.** When a PR makes more tests pass against Rust, lock them in: produce the
+reports as above, run `php artisan parity:score --update-baseline`, and commit
+`parity/baseline.json`. It only adds tests that pass on both PHP and Rust, and raises the schema
+floor to the schema % now; it never removes a test. The scorecard comment lists the newly passing
+tests CI saw, so a PR can also add exactly those by hand.
+
+**Waivers.** A baseline test that stops passing on purpose (a test renamed or deleted, a behaviour
+the Rust side deliberately drops, a test that can't pass in CI's environment) needs an entry in
+`parity/waivers.json`, `{"<test ID>": "<reason>"}`, reviewed with the PR. A waived test doesn't fail
+the check and shows as waived in the scorecard. Delete the waiver once the test passes again, or
+replace the baseline entry of a renamed test with its new ID.
+
 ## Test hooks
 
 The `test-hooks` Cargo feature mounts `/_test/*` routes so the PHP test suite can drive the Rust

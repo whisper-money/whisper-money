@@ -82,17 +82,31 @@ final class RustServer
     }
 
     /**
-     * Builds the server with the `/_test/*` hooks. Cargo holds a lock on the target directory, so
-     * parallel workers that ask at once wait for one build and find the rest already done.
+     * The server binary: the one `PARITY_RUST_BINARY` names (CI builds it once and hands it to
+     * every job), or one built here with the `/_test/*` hooks. Cargo holds a lock on the target
+     * directory, so parallel workers that ask at once wait for one build and find the rest done.
      */
-    private static function build(): void
+    private static function binary(): string
     {
+        $prebuilt = ParityTarget::environment('PARITY_RUST_BINARY');
+
+        if ($prebuilt !== null) {
+            // Absolute: the server runs from rust/, not from where the tests started.
+            $path = realpath($prebuilt);
+
+            return $path !== false && is_executable($path)
+                ? $path
+                : throw new RuntimeException("PARITY_RUST_BINARY is not an executable file: {$prebuilt}");
+        }
+
         $build = new Process([self::cargo(), 'build', '--features', 'test-hooks'], self::directory(), timeout: null);
         $build->run();
 
         if (! $build->isSuccessful()) {
             throw new RuntimeException("Building the Rust server failed:\n".$build->getErrorOutput());
         }
+
+        return self::directory().'/target/debug/'.self::BINARY;
     }
 
     /**
@@ -100,13 +114,12 @@ final class RustServer
      */
     private static function start(array $environment): self
     {
-        self::build();
-
+        $binary = self::binary();
         $port = self::freePort();
         $log = sys_get_temp_dir()."/parity-rust-server-{$port}.log";
 
         $process = new Process(
-            ['sh', '-c', self::SUPERVISOR, 'parity-rust-server', self::directory().'/target/debug/'.self::BINARY, $log, (string) getmypid()],
+            ['sh', '-c', self::SUPERVISOR, 'parity-rust-server', $binary, $log, (string) getmypid()],
             self::directory(),
             [
                 ...$environment,
