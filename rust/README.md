@@ -316,7 +316,9 @@ branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
   regenerate it after adding `// @parity` markers), when `parity/tests.json` is stale
   (`parity:classify --check`: run `php artisan parity:classify` after any change to tests, test
   helpers or `parity/classification-overrides.json`, rebased on `v1.x`, since CI checks the merge
-  result), or when the PR removes a test from the baseline without waiving it. When a job before
+  result), when the README's "Rust migration progress" block is stale (`parity:progress --check`:
+  `parity:inventory`, `parity:classify` and `parity:score --update-baseline` rewrite it, commit
+  `README.md`), or when the PR removes a test from the baseline without waiving it. When a job before
   it broke and left a report missing, it fails without scoring, and the comment says so.
 
 To reproduce it locally, produce the same reports and run the check (`--help` lists every input):

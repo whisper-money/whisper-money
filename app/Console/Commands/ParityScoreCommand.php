@@ -198,6 +198,11 @@ class ParityScoreCommand extends Command
 
         $added = count(array_diff($baseline->tests, $inputs->baseline->tests));
         $this->components->info("Added {$added} tests to {$this->option('baseline')} (".count($baseline->tests)." in all); schema floor {$baseline->schemaFloor} %.");
+        ParityProgressCommand::refreshFrom($this, [
+            'tests' => (string) $this->option('tests'),
+            'inventory' => (string) $this->option('inventory'),
+            'baseline' => (string) $this->option('baseline'),
+        ]);
 
         return $inputs->withBaseline($baseline, $waivers);
     }

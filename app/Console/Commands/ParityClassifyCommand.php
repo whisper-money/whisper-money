@@ -57,6 +57,10 @@ class ParityClassifyCommand extends Command
 
         $this->components->info(sprintf('Wrote %d tests to %s.', count($result['tests']), $this->option('output')));
 
+        if (! $this->option('root')) {
+            ParityProgressCommand::refreshFrom($this, ['tests' => (string) $this->option('output')]);
+        }
+
         return static::SUCCESS;
     }
 

@@ -22,6 +22,64 @@ Whisper Money is a privacy-first personal finance application that helps you tra
 
 > 💬 **Join our Community:** Whether you're a user looking for help or a developer wanting to contribute, we'd love to have you in our [Discord server](https://discord.gg/m8hUhx6D9D)! Share feedback, ask questions, discuss new features, or just hang out with fellow privacy enthusiasts.
 
+## Rust migration progress (v1.x)
+
+The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](https://laravel.com/rust/docs/0.x), in `rust/`, as a 1:1 replacement: see [`rust/README.md`](rust/README.md).
+
+<!-- parity-progress:start -->
+<!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
+
+**`░░░░░░░░░░░░░░░░░░░░` 0.2 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+
+| Measure | Progress | What it counts |
+| --- | --- | --- |
+| Behaviour parity | `░░░░░░░░░░░░░░░░░░░░` 0.1 % | 5 of the 5,814 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Inventory | `░░░░░░░░░░░░░░░░░░░░` 0.3 % | 1 done, 4 partial and 1,162 missing of the 1,167 items in `parity/inventory.json` (partial counts half) |
+| Schema | `░░░░░░░░░░░░░░░░░░░░` 0.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
+
+<details><summary>Inventory by kind</summary>
+
+| Kind | Items | Done | Partial | Missing | % |
+| --- | --- | --- | --- | --- | --- |
+| api-resource | 27 | 0 | 0 | 27 | 0.0 % |
+| command | 74 | 0 | 0 | 74 | 0.0 % |
+| config | 137 | 0 | 0 | 137 | 0.0 % |
+| enum | 83 | 0 | 0 | 83 | 0.0 % |
+| event | 3 | 0 | 0 | 3 | 0.0 % |
+| feature | 3 | 0 | 0 | 3 | 0.0 % |
+| form-request | 151 | 0 | 0 | 151 | 0.0 % |
+| inertia | 59 | 0 | 2 | 57 | 1.7 % |
+| job | 45 | 0 | 0 | 45 | 0.0 % |
+| listener | 24 | 0 | 0 | 24 | 0.0 % |
+| mailable | 38 | 0 | 0 | 38 | 0.0 % |
+| mcp | 53 | 0 | 0 | 53 | 0.0 % |
+| middleware | 24 | 0 | 0 | 24 | 0.0 % |
+| notification | 6 | 0 | 0 | 6 | 0.0 % |
+| observer | 5 | 0 | 0 | 5 | 0.0 % |
+| policy | 21 | 0 | 0 | 21 | 0.0 % |
+| route | 386 | 1 | 2 | 383 | 0.5 % |
+| schedule | 28 | 0 | 0 | 28 | 0.0 % |
+
+</details>
+
+<details><summary>What's left: the 10 domains with the most missing items</summary>
+
+| Domain | Items | Done | Partial | Missing | % |
+| --- | --- | --- | --- | --- | --- |
+| Http/Controllers | 156 | 0 | 0 | 156 | 0.0 % |
+| Console/Commands | 97 | 0 | 0 | 97 | 0.0 % |
+| Http/Controllers/Api | 90 | 0 | 0 | 90 | 0.0 % |
+| Enums | 84 | 0 | 0 | 84 | 0.0 % |
+| Http/Controllers/Settings | 60 | 0 | 0 | 60 | 0.0 % |
+| Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
+| Http/Requests/Api | 45 | 0 | 0 | 45 | 0.0 % |
+| Http/Requests | 42 | 0 | 0 | 42 | 0.0 % |
+| routes | 44 | 0 | 4 | 40 | 4.5 % |
+| Services/Ai | 33 | 0 | 0 | 33 | 0.0 % |
+
+</details>
+<!-- parity-progress:end -->
+
 ## Features
 
 - 🔐 **Privacy-first** — You own your data and we never sell it. Self-host it and point the AI at a [local model](#ai-provider) to keep it entirely on your own infrastructure
