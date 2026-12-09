@@ -75,6 +75,24 @@ describe('cookies', function () {
         expect($merger->merge(['session' => 'rotated'], browserJar(['session' => 'second'])))->toBe(['session' => 'second']);
     });
 
+    it('keeps a session the browser dropped after it was sent, as after a logout', function () {
+        $merger = new BrowserCookies;
+        $jar = browserJar(['session' => 'logged-in']);
+
+        $merger->merge([], $jar);
+
+        expect($merger->merge(['XSRF-TOKEN' => 'token'], $jar))->toBe(['XSRF-TOKEN' => 'token']);
+    });
+
+    it('starts a fresh browser context from the test session again', function () {
+        $merger = new BrowserCookies;
+        $jar = browserJar(['session' => 'logged-in']);
+
+        $merger->merge([], $jar);
+
+        expect($merger->merge([], $jar))->toBe(['session' => 'logged-in']);
+    });
+
     it('starts over for the next test', function () {
         $merger = new BrowserCookies;
         $jar = browserJar(['session' => 'logged-in']);
@@ -138,6 +156,18 @@ describe('proxy', function () {
         'relative' => ['/login', '/login'],
         'another site' => ['https://example.com/', 'https://example.com/'],
     ]);
+
+    it('rewrites the origins in every header, such as an Inertia external redirect', function () {
+        [$proxy, $client] = browserProxy([new PsrResponse(409, [
+            'X-Inertia-Location' => BROWSER_RUST_URL.'/billing',
+            'Link' => '<'.BROWSER_APP_URL.'/build/app.js>; rel=preload',
+        ])]);
+
+        $response = $proxy->forward($client, 'GET', '/', [], '');
+
+        expect($response->getHeaderLine('X-Inertia-Location'))->toBe(BROWSER_PROXY_ORIGIN.'/billing')
+            ->and($response->getHeaderLine('Link'))->toBe('<'.BROWSER_PROXY_ORIGIN.'/build/app.js>; rel=preload');
+    });
 
     it('rewrites the URLs in text bodies, escaped JSON included, and leaves other bodies alone', function () {
         $html = '<a href="'.BROWSER_APP_URL.'/privacy">x</a><script>{"url":"http:\/\/localhost:8000\/terms"}</script>';

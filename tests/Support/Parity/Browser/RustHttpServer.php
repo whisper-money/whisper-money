@@ -81,6 +81,10 @@ final class RustHttpServer implements HttpServer
 
     public function rewrite(string $url): string
     {
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+            return $url;
+        }
+
         $parts = parse_url('/'.ltrim($url, '/'));
         parse_str($parts['query'] ?? '', $query);
 
@@ -156,7 +160,7 @@ final class RustHttpServer implements HttpServer
 
         try {
             $response = $this->proxy()->forward(
-                $this->rustClient(),
+                $this->rustClient(syncState: ! is_file(public_path($uri->getPath()))),
                 $request->getMethod(),
                 $target,
                 $request->getHeaders(),
@@ -178,13 +182,14 @@ final class RustHttpServer implements HttpServer
 
     /**
      * The running test's client (its Rust server and the cookie jar `actingAs()` logged in with),
-     * once Rust has caught up with what the test changed.
+     * once Rust has caught up with what the test changed. Files of `public/` (the Vite build) skip
+     * that round trip: what Rust serves for them doesn't depend on the test's state.
      */
-    private function rustClient(): RustClient
+    private function rustClient(bool $syncState): RustClient
     {
         $test = TestSuite::getInstance()->test;
 
-        $client = $test !== null && method_exists($test, 'prepareRustForBrowserRequest') ? $test->prepareRustForBrowserRequest() : null;
+        $client = $test !== null && method_exists($test, 'prepareRustForBrowserRequest') ? $test->prepareRustForBrowserRequest($syncState) : null;
 
         return $client instanceof RustClient
             ? $client

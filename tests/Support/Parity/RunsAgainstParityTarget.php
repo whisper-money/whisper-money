@@ -85,11 +85,14 @@ trait RunsAgainstParityTarget
     /**
      * Brings Rust up to date with the test (clock, config, fakes…) as before any request, and
      * returns the client the test talks to it with, or null against PHP. The browser driver calls
-     * it for each request the browser sends, so `visit()` shares the test's server and session.
+     * it for each request the browser sends, so `visit()` shares the test's server and session;
+     * without `$syncState` for a request whose answer doesn't depend on that state (a static file).
      */
-    public function prepareRustForBrowserRequest(): ?RustClient
+    public function prepareRustForBrowserRequest(bool $syncState = true): ?RustClient
     {
-        $this->rustTestState?->beforeRequest();
+        if ($syncState) {
+            $this->rustTestState?->beforeRequest();
+        }
 
         return $this->rustClient;
     }

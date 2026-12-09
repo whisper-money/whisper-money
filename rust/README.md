@@ -220,8 +220,22 @@ every browser request to the test's Rust server, started as for the other suites
 - **URLs.** Redirects and text bodies (HTML, JSON, scripts, styles) that name the Rust server or
   the PHP app's `APP_URL` are rewritten to the proxy's origin; `Origin` and `Referer` go the other
   way.
+- **Test state.** Before each request the browser sends (files of `public/` excepted), Rust catches
+  up with what the test changed (clock, config, fakes…), as for HTTP tests. The proxy sets the
+  PHP side's `app.url` to its own origin, as the plugin's server does, so Rust gets it too.
 - **Errors.** A Rust error page is what the run measures: it shows in the browser and fails the
-  test's assertions. Only a Rust server that can't be reached is reported with the failure.
+  test's assertions. Only a Rust server that can't be reached (or takes over 14 s) is reported
+  with the failure.
+- **Limits.** Responses are buffered, so streaming (SSE) and WebSockets don't go through the
+  proxy. A cookie the browser dropped after the jar's was sent (a logout) stays dropped; a fresh
+  browser context gets the jar's session again.
+
+CI's `browser-tests-matrix` job runs a shard as `./vendor/bin/pest --testsuite=Browser --ci
+--shard=N/5`; the same command with `PARITY_TARGET=rust` set (or
+`composer test:rust:browser -- --ci --shard=N/5`) runs that shard against Rust. Shards are balanced
+by the timings in `tests/.pest/shards.json`, measured in php mode: with in-process tests skipped,
+rust-mode shards are less even. `--parallel` starts one proxy and one Rust server per worker; it
+can't be combined with `PARITY_RUST_URL`, as for the other suites.
 
 `tests/Browser/Parity/RustBrowserSessionTest.php` checks the login against `/_test/health`; it is
 skipped in php mode.

@@ -10,9 +10,11 @@ use GuzzleHttp\Cookie\SetCookie;
  * session `actingAs()` started in the test's cookie jar (through `/_test/login-as`).
  *
  * The browser keeps the session Rust hands it, so its cookie wins once it has one. A jar cookie
- * fills in a cookie the browser lacks (a fresh browser context, as each `visit()` opens) and
- * replaces the browser's when the jar changed since it was last sent (an `actingAs()` after the
- * page was already open), as `actingAs()` would in process.
+ * fills in a cookie the browser lacks when it was never sent or the browser sends no cookie at all
+ * (a fresh browser context, as each `visit()` opens), and replaces the browser's when the jar
+ * changed since it was last sent (an `actingAs()` after the page was already open), as
+ * `actingAs()` would in process. A cookie the browser dropped after it was sent (Rust expired it
+ * on logout) stays dropped.
  */
 final class BrowserCookies
 {
@@ -38,6 +40,7 @@ final class BrowserCookies
     public function merge(array $browser, CookieJar $jar): array
     {
         $cookies = $browser;
+        $freshContext = $browser === [];
 
         foreach ($jar->toArray() as $cookie) {
             $setCookie = new SetCookie($cookie);
@@ -49,7 +52,9 @@ final class BrowserCookies
             $name = $setCookie->getName();
             $value = $setCookie->getValue();
 
-            if (! array_key_exists($name, $cookies) || ($this->sent[$name] ?? null) !== $value) {
+            $changed = ($this->sent[$name] ?? null) !== $value;
+
+            if ($changed || ($freshContext && ! array_key_exists($name, $cookies))) {
                 $cookies[$name] = $value;
             }
 

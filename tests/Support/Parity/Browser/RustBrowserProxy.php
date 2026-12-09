@@ -48,7 +48,8 @@ final class RustBrowserProxy
             'handler' => $handler,
             RequestOptions::HTTP_ERRORS => false,
             RequestOptions::ALLOW_REDIRECTS => false,
-            RequestOptions::TIMEOUT => 60,
+            // Under the browser assertions' 15 s, so a stuck Rust request fails the request, not the test run.
+            RequestOptions::TIMEOUT => 14,
         ], fn (mixed $option): bool => $option !== null));
 
         $this->cookies = new BrowserCookies;
@@ -77,7 +78,7 @@ final class RustBrowserProxy
 
         foreach (['origin', 'referer'] as $name) {
             if (isset($forwarded[$name])) {
-                $forwarded[$name] = array_map(fn (string $url): string => $this->toOrigin($url, [$this->origin], $rustUrl), $forwarded[$name]);
+                $forwarded[$name] = array_map(fn (string $url): string => $this->replaceOrigins($url, [$this->origin], $rustUrl), $forwarded[$name]);
             }
         }
 
@@ -101,14 +102,16 @@ final class RustBrowserProxy
         $from = [$rustUrl, rtrim($this->appUrl, '/')];
         $headers = array_diff_key(array_change_key_case($response->getHeaders()), array_flip(self::HOP_HEADERS));
 
-        if (isset($headers['location'])) {
-            $headers['location'] = array_map(fn (string $url): string => $this->toOrigin($url, $from, $this->origin), $headers['location']);
-        }
+        // Location, X-Inertia-Location, Link, Refresh…: any header may name an origin.
+        $headers = array_map(
+            fn (array $values): array => array_map(fn (string $value): string => $this->replaceOrigins($value, $from, $this->origin), $values),
+            $headers,
+        );
 
         $body = (string) $response->getBody();
 
         if (preg_match(self::TEXT_TYPES, $response->getHeaderLine('Content-Type')) === 1) {
-            $body = $this->toOrigin($body, $from, $this->origin);
+            $body = $this->replaceOrigins($body, $from, $this->origin);
         }
 
         return new Response($response->getStatusCode(), $headers, $body);
@@ -121,7 +124,7 @@ final class RustBrowserProxy
      *
      * @param  list<string>  $from
      */
-    private function toOrigin(string $text, array $from, string $to): string
+    private function replaceOrigins(string $text, array $from, string $to): string
     {
         foreach (array_unique(array_filter($from)) as $origin) {
             if ($origin === $to) {
