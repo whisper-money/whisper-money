@@ -6,6 +6,9 @@
         "tests/Feature/AutomationRuleTest.php::a generated title is truncated to fit the column instead of failing the write",
         "tests/Feature/BudgetOwnerTimezoneTest.php::User::localToday > it only reports a timezone it can parse",
         "tests/Feature/BudgetOwnerTimezoneTest.php::User::localToday > it reads the date on the user's wall clock",
+        "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::sending > it is a marketing nudge",
+        "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::the cancellation email counts as marketing while the trial-ending warning stays operational",
+        "tests/Feature/MonthlySummary/NudgeCooldownTest.php::it counts every nudge, not just the ones that clash today",
         "tests/Feature/PublicPagesTest.php::it answers the health check",
         "tests/Feature/PublicPagesTest.php::it shows the privacy policy to a guest",
         "tests/Feature/PublicPagesTest.php::it shows the terms of service to a guest",
@@ -21,6 +24,7 @@
         "tests/Feature/SetLocaleTest.php::it reads a region for a signed-out visitor without storing anything",
         "tests/Feature/Spaces/SpaceFoundationTest.php::it provisions a personal space when a user is created",
         "tests/Feature/Spaces/SpaceFoundationTest.php::it resolves active space back to personal when the pointer is stale",
+        "tests/Feature/SubscriptionPauseTest.php::the model reads the window",
         "tests/Feature/TransactionSideClassificationTest.php::it classifies an expense-category transaction as expense side regardless of sign",
         "tests/Feature/TransactionSideClassificationTest.php::it classifies an income-category transaction as income side regardless of sign",
         "tests/Feature/TransactionSideClassificationTest.php::it classifies uncategorized inflows as income and outflows as expense",
@@ -37,6 +41,9 @@
         "tests/Unit/Enums/LocaleTest.php::it detects the locale from an Accept-Language header",
         "tests/Unit/Services/CurrencyDecimalsTest.php::it has no stale entry for a currency the app no longer offers",
         "tests/Unit/Services/CurrencyDecimalsTest.php::it keeps every currency at its documented scale",
-        "tests/Unit/Services/CurrencyDecimalsTest.php::it spells out a scale for every configured currency"
+        "tests/Unit/Services/CurrencyDecimalsTest.php::it spells out a scale for every configured currency",
+        "tests/Unit/SystemWidgetRegistryParityTest.php::it gives each system widget the sizes the TypeScript registry gives it",
+        "tests/Unit/SystemWidgetRegistryParityTest.php::it lists the same system widgets as the TypeScript registry, in the same order",
+        "tests/Unit/SystemWidgetRegistryParityTest.php::it offers the same sizes as the TypeScript types"
     ]
 }
