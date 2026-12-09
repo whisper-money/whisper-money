@@ -1,0 +1,6 @@
+{
+    "command:demo:run": ["tests/Feature/AFeatureTest.php::it passes everywhere"],
+    "job:App\\Jobs\\FixtureJob": null,
+    "route:GET /fixture-a": ["tests/Feature/AFeatureTest.php::it passes everywhere"],
+    "route:GET /fixture-b": []
+}

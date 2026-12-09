@@ -45328,19 +45328,17 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "mocks",
             "no-http-call"
         ],
         "rust_port": null
     },
     {
-        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::records the tests covering each item, with the Rust statuses and what other steps recorded",
+        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::records the tests covering each item in coverage.json, sorted by id",
         "file": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php",
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
             "artisan",
-            "mocks",
             "no-http-call"
         ],
         "rust_port": null
@@ -45352,7 +45350,6 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "mocks",
             "no-http-call"
         ],
         "rust_port": null
@@ -45374,19 +45371,6 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "mocks",
-            "no-http-call"
-        ],
-        "rust_port": null
-    },
-    {
-        "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::writes nothing when the Rust markers are not valid",
-        "file": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php",
-        "suite": "Feature",
-        "class": "in-process",
-        "reasons": [
-            "artisan",
-            "mocks",
             "no-http-call"
         ],
         "rust_port": null
@@ -45398,7 +45382,6 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "mocks",
             "no-http-call"
         ],
         "rust_port": null
@@ -45674,7 +45657,7 @@
         "rust_port": null
     },
     {
-        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::a new item gets the default rust status and no coverage",
+        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::a new item gets the default rust status",
         "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -45684,7 +45667,7 @@
         "rust_port": null
     },
     {
-        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::a step records its fields over the ones on disk, never over the generated or the Rust ones",
+        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::drops the covered_by an older inventory carried, now in parity/coverage.json",
         "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -46822,6 +46805,226 @@
         "class": "portable",
         "reasons": [
             "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::--check fails on regressions and says which",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::--check fails when the inventory is stale",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::--check fails when the schema drops below the floor",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::--check passes when every failing baseline test is waived",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::--update-baseline adds the tests passing against Rust and on PHP, keeps the failing ones and raises the schema floor",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::--update-baseline never lowers the schema floor",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::a missing baseline and waivers file mean an empty baseline and no waivers",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::an in-process test only counts when its port passes in cargo test",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::behaviour parity counts the tests passing against Rust among those passing on PHP, by suite",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::cuts long lists in the Markdown, which the JSON keeps whole",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::lists apart the tests failing on PHP, the in-process ones without a port and the ones the catalog lacks",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::reads cargo test results in libtest JSON too",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::refuses --check together with --update-baseline, which would always pass",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::refuses a waiver without a reason and a malformed baseline",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::refuses inputs it cannot read, writing nothing",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::regressions are the baseline tests not passing against Rust, a test missing from the run included, unless waived",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::reports the schema against its floor, the coverage and the gaps",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::the inventory counts done items and half the partial ones, by kind and by domain",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::the same inputs give the same files",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::writes a Markdown scorecard for a PR comment",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
         ],
         "rust_port": null
     },
@@ -59273,6 +59476,46 @@
     {
         "id": "tests/Unit/Parity/SchemaNormalizerTest.php::it normalizes tables, columns, indexes and foreign keys, sorted by name",
         "file": "tests/Unit/Parity/SchemaNormalizerTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/ScoreReadersTest.php::it combines the outcomes of a test across dataset rows and shards: a failure wins, then a pass",
+        "file": "tests/Unit/Parity/ScoreReadersTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/ScoreReadersTest.php::it places an inventory item in a domain from the file it is declared in",
+        "file": "tests/Unit/Parity/ScoreReadersTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/ScoreReadersTest.php::it reads a Pest JUnit report into test IDs, one per test whatever its dataset rows",
+        "file": "tests/Unit/Parity/ScoreReadersTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/ScoreReadersTest.php::it reads cargo test results in its human output and in libtest JSON alike",
+        "file": "tests/Unit/Parity/ScoreReadersTest.php",
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
