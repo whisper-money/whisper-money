@@ -12,7 +12,7 @@ import {
     type AppliedFilters,
 } from '@/hooks/use-server-transaction-source';
 import { __ } from '@/utils/i18n';
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { index as transactionsIndex } from '@/actions/App/Http/Controllers/TransactionController';
@@ -26,7 +26,7 @@ import { type ServerDayTotal } from '@/lib/transaction-day-groups';
 import { describeActiveFilters } from '@/lib/transaction-filter-chips';
 import { facetChips } from '@/lib/transaction-filter-facets';
 import { hasActiveFilters } from '@/lib/transaction-filter-serialization';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type BreadcrumbItem } from '@/types';
 import {
     filterTransactionalAccounts,
     type Account,
@@ -81,8 +81,8 @@ interface Props {
     aiConsentPromptDismissed: boolean;
     lastVisitAt: string | null;
     /**
-     * Deferred, and only sent with `features.recurringInTransactions` on:
-     * the charges the "Recurring charges" panel lists and the rows it marks.
+     * Deferred: the charges the "Recurring charges" panel lists and the rows
+     * it marks.
      */
     recurringCharges?: ForecastRecurringCharges;
 }
@@ -104,12 +104,7 @@ export default function Transactions({
 }: Props) {
     const locale = useLocale();
     const isMobile = useIsMobile();
-    const { features } = usePage<SharedData>().props;
-    const showsRecurring = features.recurringInTransactions === true;
-    const recurring = useRecurringChargesPanel(
-        recurringCharges,
-        showsRecurring,
-    );
+    const recurring = useRecurringChargesPanel(recurringCharges);
     const source = useServerTransactionSource({
         transactions: serverTransactions,
         dayTotals: initialDayTotals,
@@ -243,15 +238,13 @@ export default function Transactions({
                 </div>
             </div>
 
-            {showsRecurring && (
-                <RecurringChargesPanel
-                    open={recurring.open}
-                    onOpenChange={recurring.onOpenChange}
-                    recurringCharges={recurringCharges}
-                    highlightedKey={recurring.highlightedKey}
-                    newKeys={recurring.newKeys}
-                />
-            )}
+            <RecurringChargesPanel
+                open={recurring.open}
+                onOpenChange={recurring.onOpenChange}
+                recurringCharges={recurringCharges}
+                highlightedKey={recurring.highlightedKey}
+                newKeys={recurring.newKeys}
+            />
         </AppSidebarLayout>
     );
 }

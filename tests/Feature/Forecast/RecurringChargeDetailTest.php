@@ -1,6 +1,6 @@
 <?php
 
-use App\Features\RecurringChargesInTransactions;
+use App\Features\Forecast;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Forecast\Data\RecurringCharge;
@@ -18,7 +18,6 @@ beforeEach(function () {
 
     $this->user = User::factory()->onboarded()->paywallSeen()->subscribed()->create(['currency_code' => 'EUR']);
     recurringChargesHistory($this->user);
-    Feature::for($this->user)->activate(RecurringChargesInTransactions::class);
 });
 
 function detailChargeNamed(User $user, string $name): RecurringCharge
@@ -101,17 +100,17 @@ it('shows a yearly charge last paid over a year ago with its payments and last c
 it('answers 404 for a charge the user does not pay, another user\'s included', function () {
     $netflix = detailChargeNamed($this->user, 'Netflix');
     $other = User::factory()->onboarded()->paywallSeen()->subscribed()->create(['currency_code' => 'EUR']);
-    Feature::for($other)->activate(RecurringChargesInTransactions::class);
 
     $this->actingAs($this->user)->getJson(route('forecast.recurring-charges.show', str_repeat('a', 40)))->assertNotFound();
     $this->actingAs($other)->getJson(route('forecast.recurring-charges.show', $netflix->key))->assertNotFound();
 });
 
-it('is behind the panel\'s flag', function () {
+it('opens for every user, without the Forecast flag', function () {
     $netflix = detailChargeNamed($this->user, 'Netflix');
-    Feature::for($this->user)->deactivate(RecurringChargesInTransactions::class);
 
-    $this->actingAs($this->user)->getJson(route('forecast.recurring-charges.show', $netflix->key))->assertNotFound();
+    expect(Feature::for($this->user)->active(Forecast::class))->toBeFalse();
+
+    $this->actingAs($this->user)->getJson(route('forecast.recurring-charges.show', $netflix->key))->assertOk();
 });
 
 it('asks the guest to log in', function () {

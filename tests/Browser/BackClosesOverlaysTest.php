@@ -1,11 +1,9 @@
 <?php
 
-use App\Features\RecurringChargesInTransactions;
 use App\Models\MonthlySummary;
 use App\Models\User;
 use App\Notifications\MonthlySummaryReady;
 use App\Services\MonthlySummary\CardRenderer;
-use Laravel\Pennant\Feature;
 
 use function Pest\Laravel\actingAs;
 
@@ -19,7 +17,6 @@ beforeEach(function () {
 
     $user = User::factory()->onboarded()->paywallSeen()->create(['currency_code' => 'EUR']);
     recurringChargesHistory($user);
-    Feature::for($user)->activate(RecurringChargesInTransactions::class);
 
     actingAs($user);
 });

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CategorySource;
-use App\Features\RecurringChargesInTransactions;
 use App\Http\Requests\BulkUpdateTransactionsRequest;
 use App\Http\Requests\IndexTransactionRequest;
 use App\Http\Requests\StoreTransactionRequest;
@@ -108,7 +107,7 @@ class TransactionController extends Controller
             ->orderBy('priority')
             ->get();
 
-        $page = Inertia::render('transactions/index', [
+        return Inertia::render('transactions/index', [
             'transactions' => $transactions,
             // Asked for beside `transactions` on every page load, it covers
             // the days that page touches.
@@ -131,17 +130,12 @@ class TransactionController extends Controller
             'hasAiConsent' => $user->hasActiveAiConsent(),
             'aiConsentPromptDismissed' => $user->hasDismissedAiConsentPrompt(),
             'lastVisitAt' => $lastVisitAt?->toISOString(),
+            // The "Recurring charges" panel, after the rows: it runs the
+            // forecast's recurring detector live, and once per visit to the
+            // page, since changing the filters does not change the charges (a
+            // reload asking for it by name refreshes it).
+            'recurringCharges' => Inertia::defer(fn (): array => $this->recurringCharges($user, $recurring, $aiGate), 'recurring-charges')->once(),
         ]);
-
-        // The "Recurring charges" panel, after the rows: it runs the
-        // forecast's recurring detector live, and once per visit to the page,
-        // since changing the filters does not change the charges (a reload
-        // asking for it by name refreshes it). Absent with the flag off.
-        if (RecurringChargesInTransactions::activeFor($user)) {
-            $page->with('recurringCharges', Inertia::defer(fn (): array => $this->recurringCharges($user, $recurring, $aiGate), 'recurring-charges')->once());
-        }
-
-        return $page;
     }
 
     public function categorize(Request $request): Response

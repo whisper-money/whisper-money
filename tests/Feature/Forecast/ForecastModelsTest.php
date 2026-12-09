@@ -2,7 +2,6 @@
 
 use App\Enums\ForecastFrequency;
 use App\Features\Forecast;
-use App\Features\RecurringChargesInTransactions;
 use App\Models\Account;
 use App\Models\ForecastAccountSetting;
 use App\Models\ForecastAlert;
@@ -129,7 +128,7 @@ it('defaults the forecast email preference to on', function () {
     expect($user->setting()->first()->forecast_notify_email)->toBeTrue();
 });
 
-it('keeps every forecast route behind the Forecast flag, and the recurring-charges ones behind the panel\'s (ForecastPageTest, ForecastEditingTest, RecurringChargesInTransactionsTest)', function () {
+it('keeps every forecast route behind the Forecast flag, and the recurring-charges ones open to every signed-in user (ForecastPageTest, ForecastEditingTest, RecurringChargesInTransactionsTest)', function () {
     [$recurringRoutes, $forecastRoutes] = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route): bool => str_contains($route->uri(), 'forecast') || str_starts_with((string) $route->getName(), 'forecast'))
         ->partition(fn ($route): bool => str_starts_with((string) $route->getName(), 'forecast.recurring-charges.'));
@@ -137,6 +136,7 @@ it('keeps every forecast route behind the Forecast flag, and the recurring-charg
     expect($forecastRoutes)->not->toBeEmpty()
         ->and($recurringRoutes)->not->toBeEmpty()
         ->and($forecastRoutes->every(fn ($route): bool => in_array(EnsureFeaturesAreActive::class.':'.Forecast::class, $route->gatherMiddleware(), true)))->toBeTrue()
-        ->and($recurringRoutes->every(fn ($route): bool => in_array(EnsureFeaturesAreActive::class.':'.RecurringChargesInTransactions::class, $route->gatherMiddleware(), true)))->toBeTrue()
+        ->and($recurringRoutes->every(fn ($route): bool => in_array('auth', $route->gatherMiddleware(), true)
+            && collect($route->gatherMiddleware())->doesntContain(fn (string $middleware): bool => str_starts_with($middleware, EnsureFeaturesAreActive::class))))->toBeTrue()
         ->and(Account::factory()->create()->exists)->toBeTrue();
 });

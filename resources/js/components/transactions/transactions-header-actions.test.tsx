@@ -35,7 +35,7 @@ function renderActions(
 }
 
 describe('TransactionsHeaderActions', () => {
-    it('has no Recurring button with the flag off', () => {
+    it('has no Recurring button when not given one', () => {
         renderActions();
 
         expect(screen.queryByTestId('recurring-charges-button')).toBe(null);

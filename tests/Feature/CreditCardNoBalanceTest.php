@@ -10,6 +10,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Laravel\Pennant\Feature;
 
 use function Pest\Laravel\actingAs;
 
@@ -134,6 +135,10 @@ it('works out the usage of every card in one query each', function () {
     cardWithPurchase(1000, limit: 300000);
 
     $countQueries = function (): int {
+        // A real request starts with Pennant's in-memory cache empty; in a
+        // test it outlives the request, so one visit would read the flags
+        // for free and the next would not.
+        Feature::flushCache();
         DB::flushQueryLog();
         DB::enableQueryLog();
 
