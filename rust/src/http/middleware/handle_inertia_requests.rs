@@ -14,7 +14,7 @@ use crate::http::middleware::language::current_language;
 use crate::http::middleware::shared_queries;
 use crate::locale::{self, TranslationFile, Translations};
 use crate::models::{User, UserSetting};
-use crate::{currencies, parity, pricing};
+use crate::{currencies, features, parity, pricing};
 
 /// The cookie the sidebar's toggle writes (unencrypted, see `src/app.rs`).
 pub const SIDEBAR_COOKIE: &str = "sidebar_state";
@@ -54,7 +54,7 @@ impl inertia::Middleware for HandleInertiaRequests {
     }
 
     /// A guest gets every prop as PHP shares it. For a logged-in user, the props that read the
-    /// subscription (Cashier), Pennant flags, notifications, challenges, the second offer, the
+    /// subscription (Cashier), the full-import windows, notifications, challenges, the second offer, the
     /// trial banner, the AI import gate and the user's collections (accounts, categories, banks,
     /// rules, labels, connection issues) still answer as for a user without any of those, until
     /// their domains are ported.
@@ -111,7 +111,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             includeLoansInNetWorthChart => chart_settings.as_ref().is_some_and(|settings| settings.include_loans_in_net_worth_chart),
             includeRealEstateInNetWorthChart => chart_settings.as_ref().is_some_and(|settings| settings.include_real_estate_in_net_worth_chart),
             sidebarOpen => sidebar_open,
-            features => features(),
+            features => features(user.as_ref()).await?,
             notifications => Value::Null,
             achievements => user
                 .as_ref()
@@ -199,15 +199,27 @@ fn pricing(user: Option<&User>, subscriptions: &Subscriptions) -> Value {
     pricing
 }
 
-/// The feature flags a guest gets. A user's Pennant flags and full-import windows aren't read yet.
-fn features() -> Value {
-    json!({
+/// The feature flags: the user's Pennant flags, as stored or resolved (and stored) on this first
+/// read. A guest reads every flag as off without a lookup. TODO(D1): `fullImport` and
+/// `fullImportSettings` read the full-import window and the user's imports, still answered as off.
+async fn features(user: Option<&User>) -> laravel::Result<Value> {
+    let (forecast, recurring_in_transactions) = match user {
+        Some(user) => (
+            user.features().active(features::forecast).await?,
+            user.features()
+                .active(features::recurring_charges_in_transactions)
+                .await?,
+        ),
+        None => (false, false),
+    };
+
+    Ok(json!({
         "cashflow": true,
         "fullImport": false,
         "fullImportSettings": false,
-        "forecast": false,
-        "recurringInTransactions": false,
-    })
+        "forecast": forecast,
+        "recurringInTransactions": recurring_in_transactions,
+    }))
 }
 
 /// The user's banking connections, small enough to send on every page.

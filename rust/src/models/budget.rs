@@ -211,6 +211,9 @@ impl Budget {
     }
 }
 
+// @parity policy:App\Policies\BudgetPolicy
+concerns::archivable_by_owner!(BudgetPolicy for Budget);
+
 /// `Database\Factories\BudgetFactory`. Attach categories and labels with
 /// `.has(Budget::categories, …)` and `.has(Budget::labels, …)` (PHP's `forCategories` and
 /// `forLabels`).

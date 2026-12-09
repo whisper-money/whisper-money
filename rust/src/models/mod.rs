@@ -42,36 +42,36 @@ mod user_setting;
 mod widget_definition;
 mod widget_revision;
 
-pub use account::{Account, AccountFactory};
+pub use account::{Account, AccountFactory, AccountPolicy};
 pub use account_balance::{AccountBalance, AccountBalanceFactory};
 pub use account_import_config::{AccountImportConfig, AccountImportConfigFactory};
 pub use achievement::{Achievement, AchievementFactory};
 pub use ai_consent::{AiConsent, AiConsentFactory};
 pub use api_request::{ApiRequest, ApiRequestFactory};
-pub use automation_rule::{AutomationRule, AutomationRuleFactory};
+pub use automation_rule::{AutomationRule, AutomationRuleFactory, AutomationRulePolicy};
 pub use bank::{Bank, BankFactory};
 pub use banking_connection::{BankingConnection, BankingConnectionFactory, ProviderSession, ProviderSessionAccess};
 pub use banking_sync_log::BankingSyncLog;
-pub use budget::{Budget, BudgetFactory};
+pub use budget::{Budget, BudgetFactory, BudgetPolicy};
 pub use budget_period::{BudgetPeriod, BudgetPeriodFactory};
 pub use budget_transaction::{BudgetTransaction, BudgetTransactionFactory};
-pub use category::{Category, CategoryFactory};
+pub use category::{Category, CategoryFactory, CategoryPolicy};
 pub use category_correction::{CategoryCorrection, CategoryCorrectionFactory};
 pub use credit_card_detail::{CreditCardDetail, CreditCardDetailFactory};
-pub use dashboard::{Dashboard, DashboardFactory};
+pub use dashboard::{Dashboard, DashboardFactory, DashboardPolicy};
 pub use dashboard_widget::{DashboardWidget, DashboardWidgetFactory};
 pub use exchange_rate::{ExchangeRate, ExchangeRateFactory};
 pub use failed_invoice::{FailedInvoice, FailedInvoiceFactory};
 pub use integration_request::{
     IntegrationRequest, IntegrationRequestFactory, IntegrationRequestVote, IntegrationRequestVoteFactory,
 };
-pub use label::{Label, LabelFactory};
+pub use label::{Label, LabelFactory, LabelPolicy};
 pub use loan_detail::{LoanDetail, LoanDetailFactory};
 pub use mcp_tool_call::{McpToolCall, McpToolCallFactory};
-pub use real_estate_detail::{RealEstateDetail, RealEstateDetailFactory};
+pub use real_estate_detail::{RealEstateDetail, RealEstateDetailFactory, RealEstateDetailPolicy};
 pub use rule_suggestion::{RuleSuggestion, RuleSuggestionFactory, SuggestionRun, SuggestionRunFactory};
 pub use saved_filter::{SavedFilter, SavedFilterFactory};
-pub use savings_goal::{PaceStatus, Projection, SavingsGoal, SavingsGoalFactory};
+pub use savings_goal::{PaceStatus, Projection, SavingsGoal, SavingsGoalFactory, SavingsGoalPolicy};
 pub use savings_goal_period::{SavingsGoalPeriod, SavingsGoalPeriodFactory};
 pub use space::{OWNER_ROLE, Space, SpaceFactory, SpaceMembership};
 pub use space_invitation::{SpaceInvitation, SpaceInvitationFactory};
@@ -81,13 +81,13 @@ pub use survey_response::{
     CancellationSurveyResponse, CancellationSurveyResponseFactory, FreePlanSurveyResponse,
     FreePlanSurveyResponseFactory,
 };
-pub use transaction::{Transaction, TransactionFactory};
+pub use transaction::{Transaction, TransactionFactory, TransactionPolicy};
 pub use user::{DEFAULT_LOCALE, User, UserFactory, provision_personal_space};
 pub use user_active_day::UserActiveDay;
 pub use user_lead::{UserLead, UserLeadFactory};
 pub use user_mail_log::{UserMailLog, UserMailLogFactory};
 pub use user_setting::{UserSetting, UserSettingFactory};
-pub use widget_definition::{WidgetDefinition, WidgetDefinitionFactory};
+pub use widget_definition::{WidgetDefinition, WidgetDefinitionFactory, WidgetDefinitionPolicy};
 pub use widget_revision::{WidgetRevision, WidgetRevisionFactory};
 
 /// Serializes a date as Laravel serializes a model's dates: ISO 8601 in UTC with microseconds,

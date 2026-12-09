@@ -3,11 +3,11 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **0.9 %** | 56 of 5,926 tests passing on PHP pass against Rust |
-| Inventory | **3.9 %** | 45 done and 2 partial of 1,168 items |
+| Behaviour parity | **1.1 %** | 63 of 5,926 tests passing on PHP pass against Rust |
+| Inventory | **5.1 %** | 58 done and 2 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 56 tests | 0 regressions, 0 waived |
+| Baseline | 63 tests | 0 regressions, 0 waived |
 | Vacuous | 89 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
@@ -15,7 +15,7 @@
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 2 | 0.7 % |
-| Feature | 5,406 | 38 | 0.7 % |
+| Feature | 5,406 | 45 | 0.8 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 196 | 16 | 8.2 % |
 
@@ -30,7 +30,7 @@
 | config | 137 | 0 | 0 | 0.0 % |
 | enum | 83 | 37 | 0 | 44.6 % |
 | event | 3 | 0 | 0 | 0.0 % |
-| feature | 3 | 0 | 0 | 0.0 % |
+| feature | 3 | 3 | 0 | 100.0 % |
 | form-request | 151 | 0 | 0 | 0.0 % |
 | inertia | 59 | 2 | 0 | 3.4 % |
 | job | 45 | 0 | 0 | 0.0 % |
@@ -40,7 +40,7 @@
 | middleware | 24 | 0 | 1 | 2.1 % |
 | notification | 6 | 0 | 0 | 0.0 % |
 | observer | 5 | 1 | 1 | 30.0 % |
-| policy | 21 | 0 | 0 | 0.0 % |
+| policy | 21 | 10 | 0 | 47.6 % |
 | route | 386 | 3 | 0 | 0.8 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
@@ -55,7 +55,7 @@
 | Console/Commands | 98 | 0 | 0 | 0.0 % |
 | Enums | 84 | 37 | 0 | 44.0 % |
 | Events | 3 | 0 | 0 | 0.0 % |
-| Features | 3 | 0 | 0 | 0.0 % |
+| Features | 3 | 3 | 0 | 100.0 % |
 | Http/Controllers | 156 | 0 | 0 | 0.0 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
@@ -88,7 +88,7 @@
 | Models | 13 | 2 | 0 | 15.4 % |
 | Models/Concerns | 2 | 1 | 1 | 75.0 % |
 | Notifications | 7 | 0 | 0 | 0.0 % |
-| Policies | 21 | 0 | 0 | 0.0 % |
+| Policies | 21 | 10 | 0 | 47.6 % |
 | Providers | 14 | 0 | 0 | 0.0 % |
 | Services | 8 | 0 | 0 | 0.0 % |
 | Services/Achievements | 5 | 0 | 0 | 0.0 % |
@@ -210,7 +210,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (3,105)</summary>
+<details><summary>In-process tests without a Rust port (3,098)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 

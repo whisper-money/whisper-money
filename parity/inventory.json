@@ -4526,8 +4526,8 @@
                 ],
                 "returns": "bool"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/features.rs:27"
         },
         {
             "id": "feature:App\\Features\\OnboardingGateCopy",
@@ -4539,8 +4539,8 @@
                 ],
                 "returns": "string|bool"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/features.rs:61"
         },
         {
             "id": "feature:App\\Features\\RecurringChargesInTransactions",
@@ -4552,8 +4552,8 @@
                 ],
                 "returns": "bool"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/features.rs:34"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Ai\\AcceptRuleSuggestionsRequest",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:445"
+            "rust_ref": "rust/src/models/user.rs:467"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -12339,7 +12339,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/app.rs:55"
+            "rust_ref": "rust/src/app.rs:67"
         },
         {
             "id": "notification:App\\Notifications\\AchievementUnlocked",
@@ -12517,8 +12517,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/account.rs:270"
         },
         {
             "id": "policy:App\\Policies\\AutomationRulePolicy",
@@ -12538,8 +12538,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/automation_rule.rs:161"
         },
         {
             "id": "policy:App\\Policies\\BudgetPolicy",
@@ -12560,8 +12560,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/budget.rs:215"
         },
         {
             "id": "policy:App\\Policies\\CategoryPolicy",
@@ -12581,8 +12581,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/category.rs:81"
         },
         {
             "id": "policy:App\\Policies\\DashboardPolicy",
@@ -12601,8 +12601,8 @@
                     "view"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/dashboard.rs:44"
         },
         {
             "id": "policy:App\\Policies\\ForecastAccountSettingPolicy",
@@ -12833,8 +12833,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/label.rs:80"
         },
         {
             "id": "policy:App\\Policies\\RealEstateDetailPolicy",
@@ -12850,8 +12850,8 @@
                     "view"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/real_estate_detail.rs:47"
         },
         {
             "id": "policy:App\\Policies\\SavingsGoalPolicy",
@@ -12872,8 +12872,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/savings_goal.rs:382"
         },
         {
             "id": "policy:App\\Policies\\TransactionPolicy",
@@ -12893,8 +12893,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/transaction.rs:336"
         },
         {
             "id": "policy:App\\Policies\\WidgetDefinitionPolicy",
@@ -12912,8 +12912,8 @@
                     "writeState"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/widget_definition.rs:116"
         },
         {
             "id": "route:DELETE /accounts/{account}/credit-card-detail",
@@ -17168,7 +17168,7 @@
                 "vendor": "laravel/framework"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/app.rs:36"
+            "rust_ref": "rust/src/app.rs:48"
         },
         {
             "id": "route:GET /user/confirm-password",

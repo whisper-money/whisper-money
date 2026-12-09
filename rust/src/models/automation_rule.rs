@@ -157,6 +157,9 @@ impl AutomationRule {
     }
 }
 
+// @parity policy:App\Policies\AutomationRulePolicy
+concerns::handles_user_ownership!(AutomationRulePolicy for AutomationRule);
+
 /// `Database\Factories\AutomationRuleFactory`. The PHP factory leaves the owner to each test; here
 /// it makes one, as every create needs it.
 #[factory(AutomationRule)]

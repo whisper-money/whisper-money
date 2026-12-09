@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 0.9,
-        "passing": 56,
+        "percent": 1.1,
+        "passing": 63,
         "php_passing": 5926,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5406,
-                "passing": 38,
-                "percent": 0.7
+                "passing": 45,
+                "percent": 0.8
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 3.9,
+        "percent": 5.1,
         "items": 1168,
-        "done": 45,
+        "done": 58,
         "partial": 2,
-        "missing": 1121,
+        "missing": 1108,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -79,11 +79,11 @@
             },
             {
                 "kind": "feature",
-                "percent": 0,
+                "percent": 100,
                 "items": 3,
-                "done": 0,
+                "done": 3,
                 "partial": 0,
-                "missing": 3
+                "missing": 0
             },
             {
                 "kind": "form-request",
@@ -159,11 +159,11 @@
             },
             {
                 "kind": "policy",
-                "percent": 0,
+                "percent": 47.6,
                 "items": 21,
-                "done": 0,
+                "done": 10,
                 "partial": 0,
-                "missing": 21
+                "missing": 11
             },
             {
                 "kind": "route",
@@ -225,11 +225,11 @@
             },
             {
                 "domain": "Features",
-                "percent": 0,
+                "percent": 100,
                 "items": 3,
-                "done": 0,
+                "done": 3,
                 "partial": 0,
-                "missing": 3
+                "missing": 0
             },
             {
                 "domain": "Http/Controllers",
@@ -489,11 +489,11 @@
             },
             {
                 "domain": "Policies",
-                "percent": 0,
+                "percent": 47.6,
                 "items": 21,
-                "done": 0,
+                "done": 10,
                 "partial": 0,
-                "missing": 21
+                "missing": 11
             },
             {
                 "domain": "Providers",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 56,
+        "tests": 63,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -839,7 +839,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 3105,
+        "count": 3098,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1086,7 +1086,7 @@
             "tests/Feature/Newsletters/SendScheduledNewslettersCommandTest.php": 3,
             "tests/Feature/Notifications/NotificationCenterTest.php": 12,
             "tests/Feature/OAuth/ApiOAuthTest.php": 3,
-            "tests/Feature/Onboarding/OnboardingGateCopyTest.php": 7,
+            "tests/Feature/Onboarding/OnboardingGateCopyTest.php": 2,
             "tests/Feature/Onboarding/OnboardingGuestAccessTest.php": 2,
             "tests/Feature/Onboarding/OnboardingImportLinkTest.php": 1,
             "tests/Feature/OpenBanking/AuthorizationControllerTest.php": 44,
@@ -1146,7 +1146,7 @@
             "tests/Feature/PwaTest.php": 7,
             "tests/Feature/QueueConfigTest.php": 2,
             "tests/Feature/ReEvaluateTransactionRulesTest.php": 5,
-            "tests/Feature/RealEstateDetailPolicyTest.php": 3,
+            "tests/Feature/RealEstateDetailPolicyTest.php": 1,
             "tests/Feature/RealignMonthlyBudgetsStoredWithDayZeroMigrationTest.php": 4,
             "tests/Feature/RerunBackfillXxxAccountCurrenciesMigrationTest.php": 1,
             "tests/Feature/RescaleMoneyToCurrencyDecimalsTest.php": 9,

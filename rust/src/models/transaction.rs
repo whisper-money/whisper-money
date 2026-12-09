@@ -332,6 +332,9 @@ impl Transaction {
     }
 }
 
+// @parity policy:App\Policies\TransactionPolicy
+concerns::handles_user_ownership!(TransactionPolicy for Transaction);
+
 /// `Database\Factories\TransactionFactory`.
 #[factory(Transaction)]
 pub struct TransactionFactory;

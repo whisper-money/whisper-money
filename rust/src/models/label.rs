@@ -76,6 +76,9 @@ impl Label {
     }
 }
 
+// @parity policy:App\Policies\LabelPolicy
+concerns::handles_user_ownership!(LabelPolicy for Label);
+
 /// `Database\Factories\LabelFactory`.
 #[factory(Label)]
 pub struct LabelFactory;
