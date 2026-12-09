@@ -11,6 +11,7 @@ use App\Enums\UpsellSource;
 use App\Http\Requests\ChooseFreePlanRequest;
 use App\Http\Requests\StoreFreePlanSurveyResponseRequest;
 use App\Models\BankingConnection;
+use App\Models\Subscription as AppSubscription;
 use App\Models\User;
 use App\Models\UserLead;
 use App\Services\Subscriptions\CancellationOffers;
@@ -503,6 +504,10 @@ class SubscriptionController extends Controller
                 'canCancel' => $this->cancellationOffers->cancellableSubscription($user) !== null,
                 // A pause set on it, running or still to come; null when none is.
                 'pause' => $this->pauseDetails->for($user),
+                // A move from yearly to monthly still to come; null when none is.
+                'monthlySwitch' => $subscription instanceof AppSubscription
+                    ? $this->cancellationOffers->scheduledMonthlySwitch($user, $subscription)
+                    : null,
             ],
         ]);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Subscription;
 
+use App\Models\Subscription as AppSubscription;
 use App\Models\User;
 use App\Services\Subscriptions\StripePriceIds;
 use App\Services\Subscriptions\SubscribedPlan;
@@ -34,7 +35,9 @@ class SwapLatamToStandard
      * cannot be swapped: the account must never reach Stripe (a seeded one),
      * it is not paying the latam price, it is cancelled or waiting on a payment
      * (a swap would silently resume the first and Stripe refuses the second),
-     * or no standard plan bills over the same period.
+     * a switch to monthly is on record (its subscription schedule would put
+     * the latam monthly price back at the renewal), or no standard plan bills
+     * over the same period.
      *
      * @return array<string, mixed>|null
      */
@@ -46,6 +49,7 @@ class SwapLatamToStandard
             || ! $subscription->valid()
             || $subscription->onGracePeriod()
             || $subscription->hasIncompletePayment()
+            || ($subscription instanceof AppSubscription && $subscription->switches_to_monthly_at !== null)
             || ! $this->subscribedPlan->isLatam($user, $subscription)
         ) {
             return null;

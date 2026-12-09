@@ -3561,5 +3561,15 @@
     "Sort it with AI": "La classer avec l'IA",
     "This bank account is not part of this connection.": "Ce compte bancaire ne fait pas partie de cette connexion.",
     "We could not check this account with your bank right now. Please try again in a few minutes.": "Nous n'avons pas pu vérifier ce compte auprès de votre banque pour le moment. Réessayez dans quelques minutes.",
-    "Reconnect this bank to add accounts from it.": "Reconnectez cette banque pour y ajouter des comptes."
+    "Reconnect this bank to add accounts from it.": "Reconnectez cette banque pour y ajouter des comptes.",
+    "Done: your yearly plan runs until :date, then you pay month by month.": "C'est fait : votre abonnement annuel continue jusqu'au :date, puis vous payez au mois.",
+    "Skip another year, pay month by month": "Pas d'année de plus : payez au mois",
+    "Switch to monthly": "Passer au mensuel",
+    "Your plan moves to monthly on :date": "Votre abonnement passe au mensuel le :date",
+    "Your yearly plan is not renewed. From :date you pay :price a month, and you can cancel any month.": "Votre abonnement annuel ne sera pas renouvelé. À partir du :date, vous payez :price par mois, et vous pouvez l'annuler n'importe quel mois.",
+    "Your yearly plan is not renewed. From :date you pay month by month, and you can cancel any month.": "Votre abonnement annuel ne sera pas renouvelé. À partir du :date, vous payez au mois, et vous pouvez l'annuler n'importe quel mois.",
+    "Your paid year runs until :date, unchanged. Then, instead of renewing for :yearly, you pay :price a month from that day, and you can cancel any month.": "Votre année payée continue sans changement jusqu'au :date. Ensuite, au lieu de se renouveler pour :yearly, vous payez :price par mois à partir de ce jour, et vous pouvez l'annuler n'importe quel mois.",
+    "Keep yearly": "Garder l'annuel",
+    "Your plan stays yearly. It renews on :date as usual.": "Votre abonnement reste annuel. Il se renouvelle le :date comme d'habitude.",
+    "There is no switch to monthly to undo on this plan.": "Cet abonnement n'a aucun passage au mensuel à annuler."
 }

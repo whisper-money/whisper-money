@@ -13,6 +13,7 @@ import { formatDateMedium } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Link } from '@inertiajs/react';
 import {
+    CalendarClockIcon,
     CalendarPlusIcon,
     LifeBuoyIcon,
     PauseIcon,
@@ -55,6 +56,15 @@ export type CancellationOffer =
           days: number;
           /** The day the extended trial would end. */
           trialEndsAt: string;
+      }
+    | {
+          offer: 'switch_to_monthly';
+          /** The renewal the plan moves to monthly on. */
+          switchesAt: string;
+          /** The monthly price paid from then on. */
+          price: number;
+          /** What that renewal would charge for another year instead. */
+          yearlyPrice: number;
       }
     | { offer: 'support' };
 
@@ -172,6 +182,20 @@ export function OfferStep({
                               },
                           ),
                     action: savingOfferButton(__('Switch to yearly')),
+                };
+            case 'switch_to_monthly':
+                return {
+                    icon: CalendarClockIcon,
+                    title: __('Skip another year, pay month by month'),
+                    body: __(
+                        'Your paid year runs until :date, unchanged. Then, instead of renewing for :yearly, you pay :price a month from that day, and you can cancel any month.',
+                        {
+                            date: formatDateMedium(offer.switchesAt, locale),
+                            yearly: money(offer.yearlyPrice),
+                            price: money(offer.price),
+                        },
+                    ),
+                    action: savingOfferButton(__('Switch to monthly')),
                 };
             case 'extend_trial':
                 return {

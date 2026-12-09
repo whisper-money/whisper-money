@@ -6,6 +6,7 @@ use App\Actions\Subscription\ApplyRetentionCoupon;
 use App\Actions\Subscription\CancelAtPeriodEnd;
 use App\Actions\Subscription\ExtendTrial;
 use App\Actions\Subscription\PauseSubscription;
+use App\Actions\Subscription\ScheduleSwitchToMonthly;
 use App\Actions\Subscription\SwitchToYearly;
 use App\Enums\CancellationOffer;
 use App\Http\Requests\ContinueCancellationFlowRequest;
@@ -141,6 +142,39 @@ class SubscriptionCancellationController extends Controller
             $response->markSaved(CancellationOffer::SwitchToYearly);
 
             return $this->backToBilling(success: __('You are on the yearly plan now.'));
+        });
+    }
+
+    /**
+     * Move from yearly to monthly at the next renewal instead of cancelling.
+     * Nothing changes until then: the year already paid for runs out, and
+     * the renewal charges one month instead of another year.
+     */
+    public function switchToMonthly(ContinueCancellationFlowRequest $request, ScheduleSwitchToMonthly $scheduleSwitchToMonthly): SymfonyResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return $this->takeStep($request, function (CancellationSurveyResponse $response, Subscription $subscription) use ($user, $scheduleSwitchToMonthly): SymfonyResponse {
+            $monthlyPlan = $this->offers->monthlyPlanFor($user, $subscription);
+
+            if ($monthlyPlan === null) {
+                return $this->backToBilling(error: __('This offer is no longer available on your plan.'));
+            }
+
+            try {
+                $switchesAt = $scheduleSwitchToMonthly->handle($subscription, $monthlyPlan);
+            } catch (ApiErrorException $exception) {
+                report($exception);
+
+                return $this->backToBilling(error: __('We could not update your plan. Please try again in a few minutes.'));
+            }
+
+            $response->markSaved(CancellationOffer::SwitchToMonthly);
+
+            return $this->backToBilling(success: __('Done: your yearly plan runs until :date, then you pay month by month.', [
+                'date' => $user->localDate($switchesAt),
+            ]));
         });
     }
 

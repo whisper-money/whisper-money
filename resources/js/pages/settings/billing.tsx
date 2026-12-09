@@ -2,6 +2,10 @@ import HeadingSmall from '@/components/heading-small';
 import { ProBadge } from '@/components/pro-badge';
 import { CancelSubscriptionFlow } from '@/components/subscription/cancel-subscription-flow';
 import {
+    MonthlySwitchNotice,
+    type MonthlySwitch,
+} from '@/components/subscription/monthly-switch-notice';
+import {
     PausedPlanNotice,
     type SubscriptionPause,
 } from '@/components/subscription/paused-plan-notice';
@@ -201,6 +205,8 @@ interface SubscriptionInfo {
     canCancel: boolean;
     /** A pause running or still to come; null when none is set. */
     pause: SubscriptionPause | null;
+    /** A move from yearly to monthly still to come; null when none is set. */
+    monthlySwitch: MonthlySwitch | null;
 }
 
 function standardUpgradeTerms(
@@ -675,6 +681,14 @@ function SubscribedSection({
             {subscription?.pause && !isSharedAccount && (
                 <PausedPlanNotice
                     pause={subscription.pause}
+                    currency={currency}
+                    locale={locale}
+                />
+            )}
+
+            {subscription?.monthlySwitch && !isSharedAccount && (
+                <MonthlySwitchNotice
+                    monthlySwitch={subscription.monthlySwitch}
                     currency={currency}
                     locale={locale}
                 />
