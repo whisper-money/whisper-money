@@ -9,6 +9,7 @@ mod category;
 mod chart_color_scheme;
 mod drip_email_type;
 mod exit_survey;
+mod forecast;
 mod import_config_type;
 mod integration_request_status;
 mod property_type;
@@ -26,6 +27,11 @@ pub use category::{CategoryCashflowDirection, CategorySource, CategoryType};
 pub use chart_color_scheme::ChartColorScheme;
 pub use drip_email_type::DripEmailType;
 pub use exit_survey::{CancellationOffer, CancellationOutcome, CancellationReason, FreePlanSurveyReason, PaywallGate};
+pub use forecast::{
+    ForecastAlertLevel, ForecastConfidence, ForecastEstimateBasis, ForecastEstimateKind, ForecastExclusionReason,
+    ForecastFrequency, ForecastItemKind, ForecastItemSource, ForecastMatchedBy, ForecastSpikeAnswer,
+    ForecastSuggestionKind, RecurringChargeKind, RecurringChargeKindSource,
+};
 pub use import_config_type::ImportConfigType;
 pub use integration_request_status::IntegrationRequestStatus;
 pub use property_type::PropertyType;

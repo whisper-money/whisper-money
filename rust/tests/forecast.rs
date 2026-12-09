@@ -1,0 +1,253 @@
+//! The forecast models (`App\Models\Forecast*`) and their enums.
+
+use app::enums::{CategoryType, ForecastEstimateKind, ForecastFrequency};
+use app::models::{
+    Account, ForecastAccountSetting, ForecastAlert, ForecastDismissal, ForecastEstimateAdjustment,
+    ForecastExcludedTransaction, ForecastItem, ForecastItemOverride, ForecastItemVersion, ForecastMatch,
+    ForecastRecurringDrop, ForecastRecurringView, ForecastReviewCompletion, ForecastSnapshot, User,
+};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+use laravel::time::civil::date;
+
+#[test]
+fn forecast_frequency_steps_a_weekly_line_seven_days_at_a_time() {
+    let occurrences: Vec<_> = [0, 1, 2, 10]
+        .into_iter()
+        .map(|period| ForecastFrequency::Weekly.occurrence(date(2026, 12, 24), period))
+        .collect();
+
+    assert_eq!(
+        occurrences,
+        [
+            Some(date(2026, 12, 24)),
+            Some(date(2026, 12, 31)),
+            Some(date(2027, 1, 7)),
+            Some(date(2027, 3, 4)),
+        ]
+    );
+}
+
+#[test]
+fn forecast_frequency_steps_by_calendar_months_clamped_to_a_short_month() {
+    for (frequency, second) in [
+        (ForecastFrequency::Monthly, date(2027, 2, 28)),
+        (ForecastFrequency::Bimonthly, date(2027, 3, 31)),
+        (ForecastFrequency::Quarterly, date(2027, 4, 30)),
+        (ForecastFrequency::Yearly, date(2028, 1, 31)),
+    ] {
+        assert_eq!(
+            frequency.occurrence(date(2027, 1, 31), 1),
+            Some(second),
+            "{frequency:?}"
+        );
+    }
+}
+
+#[test]
+fn forecast_frequency_has_no_next_occurrence_for_a_one_off_line() {
+    assert_eq!(ForecastFrequency::Once.occurrence(date(2027, 1, 31), 1), None);
+}
+
+#[test]
+fn forecast_frequency_counts_how_many_times_a_year_a_line_happens() {
+    for (frequency, per_year) in [
+        (ForecastFrequency::Weekly, Some(52)),
+        (ForecastFrequency::Monthly, Some(12)),
+        (ForecastFrequency::Bimonthly, Some(6)),
+        (ForecastFrequency::Quarterly, Some(4)),
+        (ForecastFrequency::Yearly, Some(1)),
+        (ForecastFrequency::Once, None),
+    ] {
+        assert_eq!(frequency.per_year(), per_year, "{frequency:?}");
+    }
+}
+
+#[test]
+fn forecast_estimate_kind_follows_the_category_side() {
+    assert_eq!(
+        ForecastEstimateKind::for_category_type(Some(CategoryType::Income)),
+        ForecastEstimateKind::Income
+    );
+    assert_eq!(
+        ForecastEstimateKind::for_category_type(Some(CategoryType::Savings)),
+        ForecastEstimateKind::Expense
+    );
+    assert_eq!(
+        ForecastEstimateKind::for_category_type(None),
+        ForecastEstimateKind::Expense
+    );
+}
+
+#[laravel::test]
+async fn forecast_models_are_created_from_their_factories(_app: Application) -> laravel::Result<()> {
+    ForecastItem::factory().create().await?;
+    ForecastItemVersion::factory().create().await?;
+    ForecastItemOverride::factory().skipped().create().await?;
+    ForecastEstimateAdjustment::factory().create().await?;
+    ForecastMatch::factory().create().await?;
+    ForecastExcludedTransaction::factory().create().await?;
+    ForecastDismissal::factory().create().await?;
+    ForecastSnapshot::factory().create().await?;
+    ForecastAccountSetting::factory().create().await?;
+    ForecastAlert::factory().soft().create().await?;
+    ForecastRecurringDrop::factory().create().await?;
+    ForecastRecurringView::factory().create().await?;
+    ForecastReviewCompletion::factory().create().await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn forecast_rows_of_a_user_are_stamped_with_the_owners_current_space(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    // The personal space is provisioned after the insert: read the row back.
+    let space_id = User::find(user.id).await?.unwrap().current_space_id;
+    assert!(space_id.is_some());
+
+    let stamped = [
+        create!(ForecastItem::factory() { user_id: user.id }).await?.space_id,
+        create!(ForecastEstimateAdjustment::factory() { user_id: user.id })
+            .await?
+            .space_id,
+        create!(ForecastDismissal::factory() { user_id: user.id })
+            .await?
+            .space_id,
+        create!(ForecastSnapshot::factory() { user_id: user.id })
+            .await?
+            .space_id,
+        create!(ForecastAlert::factory() { user_id: user.id }).await?.space_id,
+        create!(ForecastRecurringView::factory() { user_id: user.id })
+            .await?
+            .space_id,
+    ];
+
+    assert!(stamped.iter().all(|stamped| *stamped == space_id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn forecast_lines_keep_their_accounts_on_the_owner(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let mut item = ForecastItem::factory().transfer(None).recycle(&user).create().await?;
+    item.load((ForecastItem::account, ForecastItem::destination_account))
+        .await?;
+
+    assert_eq!(item.account.user_id, user.id);
+    assert_eq!(item.destination_account.as_ref().unwrap().user_id, user.id);
+    assert!(item.is_transfer());
+
+    let external = create!(ForecastItem::factory() { destination_external: true }).await?;
+    assert!(external.is_transfer() && external.destination_account_id.is_none());
+
+    let json = serde_json::to_value(&item)?;
+    assert!(json.get("space_id").is_none());
+    assert_eq!(json["anchor_date"].as_str().unwrap().len(), 10, "a bare Y-m-d date");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn forecast_lines_take_one_override_and_one_version_per_date(_app: Application) -> laravel::Result<()> {
+    let item = ForecastItem::factory().amount(-1000).create().await?;
+    assert_eq!(item.versions_in_order().await?.len(), 1);
+
+    create!(ForecastItemVersion::factory() { forecast_item_id: item.id, effective_from: date(2027, 2, 10) }).await?;
+    let repeated =
+        create!(ForecastItemVersion::factory() { forecast_item_id: item.id, effective_from: date(2027, 2, 10) }).await;
+    assert!(repeated.is_err());
+
+    create!(ForecastItemOverride::factory() { forecast_item_id: item.id, occurrence_date: date(2027, 2, 10) }).await?;
+    let repeated =
+        create!(ForecastItemOverride::factory() { forecast_item_id: item.id, occurrence_date: date(2027, 2, 10) })
+            .await;
+    assert!(repeated.is_err());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn forecast_matches_pay_each_transaction_into_one_occurrence(_app: Application) -> laravel::Result<()> {
+    let first = ForecastMatch::factory().create().await?;
+
+    let again = create!(ForecastMatch::factory() { transaction_id: first.transaction_id }).await;
+
+    assert!(again.is_err());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn forecast_alerts_are_one_per_account_and_month(_app: Application) -> laravel::Result<()> {
+    let alert = ForecastAlert::factory().create().await?;
+    assert_eq!(
+        alert.key(),
+        format!("{}|{}", alert.account_id, alert.month.strftime("%Y-%m"))
+    );
+
+    let again = create!(ForecastAlert::factory().soft() {
+        user_id: alert.user_id,
+        account_id: alert.account_id,
+        month: alert.month,
+    })
+    .await;
+
+    assert!(again.is_err());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_an_account_removes_its_forecast_rows_and_frees_transfers_into_it(
+    _app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let item = ForecastItem::factory().transfer(None).recycle(&user).create().await?;
+    let destination_id = item.destination_account_id.unwrap();
+    create!(ForecastAccountSetting::factory() { account_id: item.account_id }).await?;
+
+    Account::find(item.account_id).await?.unwrap().delete().await?;
+    let transfer_in = create!(ForecastItem::factory() { destination_account_id: Some(destination_id) })
+        .recycle(&user)
+        .await?;
+    Account::find(destination_id).await?.unwrap().delete().await?;
+
+    assert!(ForecastItem::find(item.id).await?.is_none());
+    assert_eq!(ForecastAccountSetting::query().count().await?, 0);
+    let transfer_in = ForecastItem::find(transfer_in.id).await?.unwrap();
+    assert_eq!(transfer_in.destination_account_id, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn forecast_projecting_lines_leave_out_archived_and_detected_ones(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let manual = ForecastItem::factory().recycle(&user).create().await?;
+    ForecastItem::factory().archived().recycle(&user).create().await?;
+    ForecastItem::factory().detected().recycle(&user).create().await?;
+    let suggested = ForecastItem::factory().suggested().recycle(&user).create().await?;
+
+    let mut projecting: Vec<_> = ForecastItem::query()
+        .filter(ForecastItem::projecting())
+        .get()
+        .await?
+        .into_iter()
+        .map(|item| item.id)
+        .collect();
+    projecting.sort();
+    let mut expected = vec![manual.id, suggested.id];
+    expected.sort();
+
+    assert_eq!(projecting, expected);
+
+    let several = create!(ForecastItem::factory() {
+        match_rules_json: Some(serde_json::json!({"or": [{"description": "rent"}]})),
+    })
+    .await?;
+    assert!(several.takes_several_payments());
+    assert!(!manual.takes_several_payments());
+
+    Ok(())
+}
