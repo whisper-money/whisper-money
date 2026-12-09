@@ -1,6 +1,12 @@
+mod space;
+mod space_invitation;
 mod user;
+mod user_setting;
 
-pub use user::User;
+pub use space::{OWNER_ROLE, Space, SpaceFactory, SpaceMembership};
+pub use space_invitation::{SpaceInvitation, SpaceInvitationFactory};
+pub use user::{DEFAULT_LOCALE, User, UserFactory, provision_personal_space};
+pub use user_setting::{UserSetting, UserSettingFactory};
 
 /// Serializes a date as Laravel serializes a model's dates: ISO 8601 in UTC with microseconds,
 /// such as `2026-12-09T10:00:00.000000Z`. For `#[serde(serialize_with = "php_date::serialize")]` on an
