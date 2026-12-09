@@ -71,7 +71,7 @@ trait RunsAgainstParityTarget
         $this->rustTestState = new RustTestState($client, $this->app);
 
         if (property_exists(static::class, '__filename')) {
-            $this->beforeApplicationDestroyed(fn () => ExercisedTestsLog::default()->append($this->parityTestId(), $client->exercised()->all()));
+            $this->beforeApplicationDestroyed(fn () => ExercisedTestsLog::default()->append($this->parityTestId(), $client->exercisedRoutes()->routes()));
         }
     }
 

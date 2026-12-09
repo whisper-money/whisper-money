@@ -23,7 +23,7 @@ final class ScorecardCalculator
     public function calculate(ScoreInputs $inputs): Scorecard
     {
         $passing = $this->passing($inputs);
-        $vacuous = $this->vacuous($inputs);
+        $vacuous = $this->vacuousTests($inputs);
         $onPhp = array_values(array_filter($inputs->tests, fn (array $test): bool => $inputs->php->passed($test['id'])));
         $phpFailures = $this->phpFailures($inputs);
 
@@ -52,7 +52,7 @@ final class ScorecardCalculator
      *
      * @return list<array{id: string, file: string}>
      */
-    private function vacuous(ScoreInputs $inputs): array
+    private function vacuousTests(ScoreInputs $inputs): array
     {
         return array_values(array_filter(
             $inputs->tests,

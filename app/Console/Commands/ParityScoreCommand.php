@@ -213,7 +213,8 @@ class ParityScoreCommand extends Command
         if ($regressions !== []) {
             $passes = false;
             $this->components->error(count($regressions).' baseline tests no longer pass against Rust. Fix them, or waive them with a reason in '.$this->option('waivers').':');
-            $this->components->bulletList($regressions);
+            $vacuous = array_flip($scorecard->vacuous());
+            $this->components->bulletList(array_map(fn (string $id): string => isset($vacuous[$id]) ? "{$id} (vacuous: passed without reaching a Rust route)" : $id, $regressions));
         }
 
         if ($scorecard->schemaPercent() < $scorecard->schemaFloor()) {

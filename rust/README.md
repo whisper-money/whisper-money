@@ -152,8 +152,12 @@ What the driver (`tests/Support/Parity/`) does in rust mode:
   of each test, the driver appends `{"id": "<test ID>", "routes": [...]}` to its process's
   sidecar, `build/parity/rust-exercised-<process>.jsonl` (`PARITY_RUST_EXERCISED_DIR` moves it),
   browser tests included. `parity:score` reads the sidecars: a pass with no route there is
-  **vacuous**, reported apart and never counted as passing nor added to the baseline. Lines
-  append, so delete `build/parity/rust-exercised-*.jsonl` before a run.
+  **vacuous**, reported apart and never counted as passing nor added to the baseline. A test with
+  a dataset writes a line per row and counts only when every row reached a route, as it passes
+  only when every row does. A browser request still in flight when the test ends isn't recorded.
+  Lines append, and a feature run's sidecars must survive the browser run that follows, so the
+  driver never clears them: delete `build/parity/rust-exercised-*.jsonl` before a new run, or old
+  lines vouch for tests that no longer reach Rust.
 
 Before each request, the driver carries over to Rust what the test changed since the previous one
 (`RustTestState`), however it changed it:

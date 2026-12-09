@@ -61,7 +61,7 @@ final class RustClient
     /**
      * The Rust routes the test's requests reached so far.
      */
-    public function exercised(): ExercisedRoutes
+    public function exercisedRoutes(): ExercisedRoutes
     {
         return $this->exercised;
     }

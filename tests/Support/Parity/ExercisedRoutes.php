@@ -41,7 +41,7 @@ final class ExercisedRoutes
     /**
      * @return list<string> sorted
      */
-    public function all(): array
+    public function routes(): array
     {
         $routes = array_keys($this->routes);
         sort($routes, SORT_STRING);

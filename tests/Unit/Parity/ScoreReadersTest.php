@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\Parity\Score\ExercisedTests;
+use App\Services\Parity\Score\InvalidScoreInputException;
 use App\Services\Parity\Score\InventoryDomain;
 use App\Services\Parity\Score\TestOutcome;
 use App\Services\Parity\Score\TestResults;
@@ -32,6 +34,30 @@ it('reads a Pest JUnit report into test IDs, one per test whatever its dataset r
         ->and($results->outcome('tests/Unit/AUnitTest.php::it is ported'))->toBe(TestOutcome::Skipped)
         ->and($results->outcome('tests/Feature/AFeatureTest.php::it is missing from the Rust run'))->toBeNull();
 });
+
+it('reads the rust-mode sidecars: a test is exercised when every line of it, one per dataset row, reached a Rust route', function () {
+    $exercised = ExercisedTests::fromJsonl([
+        __DIR__.'/../../Fixtures/Parity/Score/rust-exercised-1.jsonl',
+        __DIR__.'/../../Fixtures/Parity/Score/rust-exercised-2.jsonl',
+    ]);
+
+    expect($exercised->covers('tests/Feature/AFeatureTest.php::group > it nests'))->toBeTrue()
+        ->and($exercised->covers('tests/Browser/ABrowserTest.php::it renders in a browser'))->toBeTrue()
+        ->and($exercised->covers('tests/Feature/AFeatureTest.php::it fails on Rust'))->toBeFalse()
+        ->and($exercised->covers('tests/Feature/AFeatureTest.php::it has rows'))->toBeFalse()
+        ->and($exercised->covers('tests/Feature/AFeatureTest.php::it is missing from the Rust run'))->toBeFalse();
+});
+
+it('names the line of a sidecar it cannot read, blank lines counted', function () {
+    $path = tempnam(sys_get_temp_dir(), 'sidecar');
+    file_put_contents($path, "{\"id\":\"a\",\"routes\":[]}\n\nnot json\n");
+
+    try {
+        ExercisedTests::fromJsonl([$path]);
+    } finally {
+        unlink($path);
+    }
+})->throws(InvalidScoreInputException::class, 'line 3: not a {"id", "routes"} record');
 
 it('places an inventory item in a domain from the file it is declared in', function (string $source, string $domain) {
     expect(InventoryDomain::of($source))->toBe($domain);

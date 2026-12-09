@@ -344,7 +344,10 @@ describe('vacuous tests', function () {
             ->and(scorecardMarkdown())
             ->toContain('| Vacuous | 3 tests | pass against Rust without reaching a Rust route: not counted |')
             ->toContain('<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (3)</summary>')
-            ->toContain('| `tests/Feature/AFeatureTest.php` | 2 |');
+            ->toContain('| `tests/Feature/AFeatureTest.php` | 2 |')
+            ->toContain('<details><summary>Vacuous tests: 3</summary>')
+            ->toContain('- `'.SCORE_PASSES_EVERYWHERE.'` (vacuous)')
+            ->toContain('- `'.SCORE_FAILS_ON_RUST.'`'."\n");
     });
 
     test('a test with no line in the sidecar is vacuous too, and an in-process one never is', function () {
@@ -362,7 +365,7 @@ describe('vacuous tests', function () {
 
         $this->artisan('parity:score', [...$options, '--check' => true])
             ->expectsOutputToContain('1 baseline tests no longer pass against Rust')
-            ->expectsOutputToContain(SCORE_PASSES_EVERYWHERE)
+            ->expectsOutputToContain(SCORE_PASSES_EVERYWHERE.' (vacuous: passed without reaching a Rust route)')
             ->assertFailed();
     });
 

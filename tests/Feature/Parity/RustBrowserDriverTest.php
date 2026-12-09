@@ -154,7 +154,7 @@ describe('proxy', function () {
         $proxy->forward($client, 'GET', '/privacy?lang=es', [], '');
         $proxy->forward($client, 'GET', '/build/assets/app.css', [], '');
 
-        expect($client->exercised()->all())->toBe(['GET /privacy']);
+        expect($client->exercisedRoutes()->routes())->toBe(['GET /privacy']);
     });
 
     it('rewrites redirects to the Rust server or the app URL onto its own origin', function (string $location, string $expected) {

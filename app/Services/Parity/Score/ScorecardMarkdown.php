@@ -29,7 +29,7 @@ final class ScorecardMarkdown
             '## Parity scorecard',
             '',
             ...$this->headline($data),
-            ...$this->attention($data['baseline']),
+            ...$this->attention($data['baseline'], $data['vacuous']['tests']),
             ...$this->section('Behaviour by suite', ['Suite', 'Passing on PHP', 'Passing on Rust', '%'], array_map(
                 fn (array $row): array => [$row['suite'], self::number($row['php_passing']), self::number($row['passing']), self::percent($row['percent'])],
                 $data['behaviour']['by_suite'],
@@ -51,8 +51,9 @@ final class ScorecardMarkdown
             ...$this->byFile(
                 'Vacuous tests: passing against Rust without reaching a Rust route',
                 $data['vacuous'],
-                'Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don\'t count as passing nor join the baseline. The files with the most of them first; `parity/scorecard.json` lists the tests.',
+                'Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don\'t count as passing nor join the baseline. The files with the most of them first.',
             ),
+            ...$this->listSection('Vacuous tests', array_map(self::code(...), $data['vacuous']['tests'])),
             ...$this->byFile(
                 'In-process tests without a Rust port',
                 $data['in_process_without_port'],
@@ -89,19 +90,24 @@ final class ScorecardMarkdown
 
     /**
      * @param  array<string, mixed>  $baseline
+     * @param  list<string>  $vacuous
      * @return list<string>
      */
-    private function attention(array $baseline): array
+    private function attention(array $baseline, array $vacuous): array
     {
+        $vacuous = array_flip($vacuous);
         $lines = [];
 
         if ($baseline['regressions'] !== []) {
             $lines = [
                 '### :x: Regressions ('.count($baseline['regressions']).')',
                 '',
-                'These baseline tests no longer pass against Rust. Fix them, or waive them with a reason in `parity/waivers.json`.',
+                'These baseline tests no longer pass against Rust. Fix them, or waive them with a reason in `parity/waivers.json`. A *vacuous* one passed, but none of its requests reached a Rust route (or the run recorded none for it).',
                 '',
-                ...self::bullets(array_map(self::code(...), $baseline['regressions'])),
+                ...self::bullets(array_map(
+                    fn (string $id): string => self::code($id).(isset($vacuous[$id]) ? ' (vacuous)' : ''),
+                    $baseline['regressions'],
+                )),
                 '',
             ];
         }

@@ -251,7 +251,7 @@ describe('exercised routes', function () {
         $client->send(SymfonyRequest::create('http://localhost/privacy?lang=es'));
         $client->loginAs('u-1');
 
-        expect($client->exercised()->all())->toBe(['GET /privacy']);
+        expect($client->exercisedRoutes()->routes())->toBe(['GET /privacy']);
     });
 
     it('counts the health check the reset names, which answers before any middleware can mark it', function () {
@@ -265,7 +265,7 @@ describe('exercised routes', function () {
         $client->send(SymfonyRequest::create('http://localhost/up'));
         $client->send(SymfonyRequest::create('http://localhost/up', 'POST'));
 
-        expect($client->exercised()->all())->toBe(['GET /up (health check)']);
+        expect($client->exercisedRoutes()->routes())->toBe(['GET /up (health check)']);
     });
 
     it('starts every test with no route reached', function () {
@@ -279,7 +279,7 @@ describe('exercised routes', function () {
         $client->startTest();
         $client->send(SymfonyRequest::create('http://localhost/up'));
 
-        expect($client->exercised()->all())->toBe([]);
+        expect($client->exercisedRoutes()->routes())->toBe([]);
     });
 
     it('appends one line per test to the sidecar', function () {

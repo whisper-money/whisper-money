@@ -12,12 +12,13 @@ namespace App\Services\Parity\Score;
 final readonly class ExercisedTests
 {
     /**
-     * @param  array<string, true>  $exercised  test IDs, as keys
+     * @param  array<string, bool>  $exercised  by test ID
      */
     public function __construct(private array $exercised = []) {}
 
     /**
-     * A test with several lines (dataset rows, shards) counts as exercised when any of them is.
+     * A test with several lines (one per dataset row) counts as exercised only when every one is,
+     * as it passes only when every row does: a row that met only the fallback is vacuous.
      *
      * @param  list<string>  $paths
      *
@@ -34,20 +35,22 @@ final readonly class ExercisedTests
                 throw new InvalidScoreInputException("Cannot read the rust-mode sidecar {$path}.");
             }
 
-            foreach (preg_split('/\R/', $contents, flags: PREG_SPLIT_NO_EMPTY) ?: [] as $number => $line) {
+            foreach (preg_split('/\R/', $contents) ?: [] as $number => $line) {
+                if (trim($line) === '') {
+                    continue;
+                }
+
                 $record = json_decode($line, true);
 
                 if (! is_array($record) || ! is_string($record['id'] ?? null) || ! is_array($record['routes'] ?? null)) {
                     throw new InvalidScoreInputException("{$path}, line ".($number + 1).': not a {"id", "routes"} record of the rust-mode driver.');
                 }
 
-                if ($record['routes'] !== []) {
-                    $exercised[$record['id']] = true;
-                }
+                $exercised[$record['id']] = ($exercised[$record['id']] ?? true) && $record['routes'] !== [];
             }
         }
 
-        return new self($exercised);
+        return new self(array_filter($exercised));
     }
 
     public function covers(string $id): bool
