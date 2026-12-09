@@ -1,3 +1,4 @@
+import { manualCategorizationCount } from '@/lib/manual-categorization';
 import { captureEvent } from '@/lib/posthog';
 import { evaluateRulesForNewTransaction } from '@/lib/rule-engine';
 import { transactionSyncService } from '@/services/transaction-sync';
@@ -1054,6 +1055,32 @@ describe('EditTransactionDialog', () => {
                 expect.anything(),
             );
         });
+    });
+
+    it('counts a category picked while editing as categorized by hand', async () => {
+        window.sessionStorage.clear();
+        vi.mocked(transactionSyncService.update).mockResolvedValue({} as never);
+
+        render(
+            <EditTransactionDialog
+                transaction={manualTransaction}
+                categories={[
+                    { id: 'category-1', name: 'Groceries' } as Category,
+                ]}
+                accounts={[checkingAccount]}
+                banks={[]}
+                labels={[]}
+                open
+                onOpenChange={vi.fn()}
+                onSuccess={vi.fn()}
+                mode="edit"
+            />,
+        );
+
+        fireEvent.click(screen.getByText('Groceries'));
+        fireEvent.click(screen.getByTestId('submit-transaction'));
+
+        await waitFor(() => expect(manualCategorizationCount()).toBe(1));
     });
 
     it('submits expenses as negative amounts by default', async () => {

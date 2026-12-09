@@ -1,10 +1,12 @@
 import { PageHeader } from '@/components/page-header';
+import { SecondOfferRow } from '@/components/subscription/second-offer-row';
 import { AiConsentBanner } from '@/components/transactions/ai-consent-banner';
 import { RecurringChargesPanel } from '@/components/transactions/recurring-charges-panel';
 import { TransactionTable } from '@/components/transactions/transaction-table';
 import { useAiCategorizationConsent } from '@/hooks/use-ai-categorization-consent';
 import { useLocale } from '@/hooks/use-locale';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useSecondOffer } from '@/hooks/use-second-offer';
 import {
     useServerTransactionSource,
     type AppliedFilters,
@@ -121,6 +123,8 @@ export default function Transactions({
         hasAiConsent,
         aiConsentPromptDismissed,
     });
+    const secondOffer = useSecondOffer();
+    const { backlog: secondOfferBacklog } = secondOffer;
 
     // Frozen at mount so per-row "new" marks stay stable for the whole visit.
     // The marker is server-side (per user), so it's shared across devices; the
@@ -221,12 +225,22 @@ export default function Transactions({
                             ) : null
                         }
                         topRow={
-                            ai.showBanner ? (
-                                <AiConsentBanner
-                                    isSaving={ai.isSaving}
-                                    onEnable={ai.enable}
-                                    onDismiss={ai.dismiss}
-                                />
+                            ai.showBanner || secondOfferBacklog ? (
+                                <div className="divide-y">
+                                    {ai.showBanner && (
+                                        <AiConsentBanner
+                                            isSaving={ai.isSaving}
+                                            onEnable={ai.enable}
+                                            onDismiss={ai.dismiss}
+                                        />
+                                    )}
+                                    {secondOfferBacklog && (
+                                        <SecondOfferRow
+                                            offer={secondOffer}
+                                            backlog={secondOfferBacklog}
+                                        />
+                                    )}
+                                </div>
                             ) : null
                         }
                     />

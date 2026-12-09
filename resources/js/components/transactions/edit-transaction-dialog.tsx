@@ -44,6 +44,7 @@ import { useLocale } from '@/hooks/use-locale';
 import { ownsBalanceUpdates } from '@/hooks/use-owns-balance-updates';
 import { useShortcutHint } from '@/hooks/use-shortcut';
 import { fetchJson } from '@/lib/fetch-json';
+import { recordManualCategorization } from '@/lib/manual-categorization';
 import { captureEvent } from '@/lib/posthog';
 import { refreshPageAfterWrite } from '@/lib/refresh-page';
 import { evaluateRulesForNewTransaction } from '@/lib/rule-engine';
@@ -859,6 +860,13 @@ export function EditTransactionDialog({
 
                 toast.success(__('Transaction updated successfully'));
                 onSuccess(updatedTransaction);
+
+                if (
+                    updatedCategory &&
+                    selectedCategoryId !== transaction.category_id
+                ) {
+                    recordManualCategorization();
+                }
 
                 if (result.learned_rule) {
                     // The correction already taught the system a forward rule, so

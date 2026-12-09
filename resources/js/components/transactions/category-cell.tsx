@@ -10,6 +10,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { recordManualCategorization } from '@/lib/manual-categorization';
 import { cn } from '@/lib/utils';
 import { billing } from '@/routes/settings';
 import { transactionSyncService } from '@/services/transaction-sync';
@@ -111,6 +112,10 @@ export function CategoryCell({
             };
 
             onUpdate(updatedTransaction);
+
+            if (updatedCategory && categoryId !== transaction.category_id) {
+                recordManualCategorization();
+            }
 
             if (result.learned_rule) {
                 // The correction already taught the system a forward rule, so

@@ -2,6 +2,7 @@ import { bulkUpdate as bulkUpdateTransactions } from '@/actions/App/Http/Control
 import { useBalanceOwningAccountIds } from '@/hooks/use-owns-balance-updates';
 import { type TransactionRowEditing } from '@/hooks/use-transaction-row-editing';
 import { consoleDebug } from '@/lib/debug';
+import { recordManualCategorization } from '@/lib/manual-categorization';
 import { applyBulkLabels } from '@/lib/transaction-bulk-labels';
 import { reEvaluateTransactionRules } from '@/lib/transaction-re-evaluation';
 import { isSplitPart } from '@/lib/transaction-splits';
@@ -234,15 +235,16 @@ export function useTransactionBulkActions({
 
     /**
      * Applies a bulk edit to every row matching the filters on the server, or
-     * to the ticked rows through the sync service and then in place.
+     * to the ticked rows through the sync service and then in place. Resolves
+     * to how many rows it changed, or null when it changed none.
      */
     async function applyBulkEdit(
         changes: { category_id: number | null } | { label_ids: string[] },
         applyLocally: (previous: ServerTransaction[]) => ServerTransaction[],
         failure: { log: string; toast: string },
-    ): Promise<boolean> {
+    ): Promise<number | null> {
         if (selectedIds.length === 0 && !reachesAllMatching) {
-            return false;
+            return null;
         }
 
         setIsBulkUpdating(true);
@@ -262,7 +264,7 @@ export function useTransactionBulkActions({
                 clearSelection();
                 onServerChanged?.();
 
-                return true;
+                return response.data.count;
             }
 
             await transactionSyncService.updateMany(selectedIds, changes);
@@ -278,14 +280,14 @@ export function useTransactionBulkActions({
 
             setRowSelection({});
 
-            return true;
+            return selectedIds.length;
         } catch (error) {
             console.error(failure.log, error);
             if (announceOutcome) {
                 toast.error(failure.toast);
             }
 
-            return false;
+            return null;
         } finally {
             // Never leave "Updating transactions..." up after a failure. No
             // id would dismiss every toast, the success one included.
@@ -321,7 +323,15 @@ export function useTransactionBulkActions({
             },
         );
 
-        if (updated && !reachesAllMatching) {
+        if (updated === null) {
+            return;
+        }
+
+        if (categoryId !== null) {
+            recordManualCategorization(updated);
+        }
+
+        if (!reachesAllMatching) {
             onTransactionsChanged?.();
         }
     }

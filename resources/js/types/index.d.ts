@@ -289,15 +289,11 @@ export interface SharedData {
     includeRealEstateInNetWorthChart: boolean;
     subscriptionsEnabled: boolean;
     /**
-     * Whether the app shell offers the plan once more: a free user whose first
-     * transactions landed after they met the paywall. Shown once.
+     * Whether the plan may be offered once more: a free user whose first
+     * transactions landed after they met the paywall. The transactions list
+     * shows it once they categorize a few movements by hand. Shown once.
      */
     showSecondOffer: boolean;
-    /**
-     * The uncategorized movements the second offer names, only while
-     * `showSecondOffer` is true (null otherwise, and never queried).
-     */
-    secondOfferBacklog: SecondOfferBacklog | null;
     demoEnabled: boolean;
     /** False when the install carries no EnableBanking credentials. */
     openBankingEnabled: boolean;
