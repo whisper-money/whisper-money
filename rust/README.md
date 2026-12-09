@@ -111,6 +111,9 @@ names into `migrations`, as the PHP dump does. Rust shares that table with PHP:
   nothing. A Rust migration added later runs there and is recorded next to the PHP rows, in a new
   batch. Name Rust migrations like PHP's (`make:migration` does: a UTC timestamp first), so they
   sort after the last PHP one.
+- The dump starts each table with `DROP TABLE IF EXISTS`, and `migrate:fresh` drops every table
+  first: never run `migrate:fresh` (nor `db:wipe`) against a database with data you want to keep.
+  `tests/schema.rs` checks that `migrate` on a database the PHP migrations built changes nothing.
 
 **Keeping it in step with PHP.** Until the cutover, a schema change lands as a PHP migration
 first (also one merged from `main` into `v1.x`), the PHP dump is refreshed, and the Rust dump is

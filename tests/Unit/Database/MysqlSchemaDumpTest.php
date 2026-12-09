@@ -48,8 +48,9 @@ test('the Rust app\'s schema dump is the PHP app\'s', function (): void {
     // from main) reaches Rust by copying the refreshed dump.
     expect(file_get_contents($root.'/rust/database/schema/mysql-schema.sql'))->toBe(
         file_get_contents($root.'/database/schema/mysql-schema.sql'),
-        "rust/database/schema/mysql-schema.sql differs from database/schema/mysql-schema.sql. Once the PHP dump\n"
-        ."lists every migration (the test above), copy it to the Rust app (rust/README.md, \"The database schema\"):\n"
+        "rust/database/schema/mysql-schema.sql differs from database/schema/mysql-schema.sql. Refresh the PHP\n"
+        ."dump first if 'the schema dump lists every migration file' fails too, then copy it to the Rust app\n"
+        ."(rust/README.md, \"The database schema\"):\n"
         .'  cp database/schema/mysql-schema.sql rust/database/schema/mysql-schema.sql',
     );
 });
