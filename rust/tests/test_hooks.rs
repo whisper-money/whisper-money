@@ -326,6 +326,36 @@ async fn http_stubs_can_refuse_stray_requests(app: Application) {
         .assert_server_error();
 }
 
+#[laravel::test]
+async fn a_response_from_an_app_route_names_the_route(app: Application) {
+    app.get("/privacy")
+        .await
+        .assert_ok()
+        .assert_header("x-parity-route", "GET /privacy");
+}
+
+#[laravel::test]
+async fn a_response_from_the_fallback_or_no_route_is_not_marked(app: Application) {
+    app.get("/no-such-page")
+        .await
+        .assert_not_found()
+        .assert_header_missing("x-parity-route");
+    app.post("/privacy").await.assert_header_missing("x-parity-route");
+}
+
+#[laravel::test]
+async fn a_response_from_a_test_hook_is_not_marked(app: Application) {
+    app.get("/_test/health")
+        .await
+        .assert_ok()
+        .assert_header_missing("x-parity-route");
+    app.post("/_test/reset")
+        .await
+        .assert_ok()
+        .assert_header_missing("x-parity-route")
+        .assert_json_path("health_check", app::HEALTH_CHECK);
+}
+
 async fn insert_user() -> laravel::Result<User> {
     let id = laravel::str::uuid();
     db::query!(

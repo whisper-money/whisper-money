@@ -760,12 +760,16 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: password
 
+      # With the sidecars of the tests that reached a Rust route (one file per
+      # test process), without which a pass counts as vacuous.
       - name: Upload Parity JUnit
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: parity-junit-rust-${{ matrix.run }}
-          path: build/parity/rust-junit-${{ matrix.run }}.xml
+          path: |
+            build/parity/rust-junit-${{ matrix.run }}.xml
+            build/parity/rust-exercised-*.jsonl
           retention-days: 1
 
   # The ratchet, made a required check on v1.x in branch protection. Scores
@@ -836,6 +840,7 @@ jobs:
             [ -s "build/parity/$report.xml" ] || missing+=("build/parity/$report.xml")
           done
           [ -s build/parity/cargo-test.txt ] || missing+=(build/parity/cargo-test.txt)
+          compgen -G 'build/parity/rust-exercised-*.jsonl' > /dev/null || missing+=('build/parity/rust-exercised-*.jsonl')
           # The committed diff is the one from the last local run: only CI's counts.
           if [ -s parity-schema/schema-diff.json ]; then
             mv parity-schema/schema-diff.json parity/schema-diff.json

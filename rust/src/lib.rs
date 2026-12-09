@@ -11,4 +11,4 @@ pub mod routes;
 pub mod test_hooks;
 pub mod testing;
 
-pub use app::{build, configure};
+pub use app::{HEALTH_CHECK, build, configure};

@@ -48,7 +48,16 @@ final class ScorecardMarkdown
             )),
             ...$this->listSection('Waivers no longer needed (the test passes again, or is not in the baseline)', array_map(self::code(...), $data['baseline']['stale_waivers'])),
             ...$this->listSection('Tests failing on PHP itself (fix them on `main`)', array_map(self::code(...), $data['php_failures'])),
-            ...$this->withoutPort($data['in_process_without_port']),
+            ...$this->byFile(
+                'Vacuous tests: passing against Rust without reaching a Rust route',
+                $data['vacuous'],
+                'Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don\'t count as passing nor join the baseline. The files with the most of them first; `parity/scorecard.json` lists the tests.',
+            ),
+            ...$this->byFile(
+                'In-process tests without a Rust port',
+                $data['in_process_without_port'],
+                'They don\'t run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.',
+            ),
             ...$this->listSection('Tests the runs report but `parity/tests.json` lacks (run `php artisan parity:classify`)', array_map(self::code(...), $data['unknown_tests'])),
         ])."\n";
     }
@@ -72,6 +81,7 @@ final class ScorecardMarkdown
                 ['Schema', '**'.self::percent($schema['percent']).'**', self::number($schema['identical']).' of '.self::number($schema['tables']).' tables identical (floor '.self::percent($schema['floor']).')'],
                 ['Coverage', self::percent($coverage['percent']), self::number($coverage['gaps']).' inventory items no test covers'],
                 ['Baseline', self::number($baseline['tests']).' tests', count($baseline['regressions']).' regressions, '.count((array) $baseline['waived']).' waived'],
+                ['Vacuous', self::number($data['vacuous']['count']).' tests', 'pass against Rust without reaching a Rust route: not counted'],
             ]),
             '',
         ];
@@ -112,19 +122,21 @@ final class ScorecardMarkdown
     }
 
     /**
-     * @param  array{count: int, by_file: object}  $withoutPort
+     * A folded table of tests by file, the files with the most first.
+     *
+     * @param  array{count: int, by_file: object}  $tests
      * @return list<string>
      */
-    private function withoutPort(array $withoutPort): array
+    private function byFile(string $title, array $tests, string $note): array
     {
-        $files = (array) $withoutPort['by_file'];
+        $files = (array) $tests['by_file'];
         arsort($files);
 
         return $this->section(
-            'In-process tests without a Rust port ('.self::number($withoutPort['count']).')',
+            $title.' ('.self::number($tests['count']).')',
             ['File', 'Tests'],
             array_map(fn (string $file, int $count): array => [self::code($file), self::number($count)], array_keys($files), $files),
-            'They don\'t run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.',
+            $note,
             self::FILE_LIMIT,
         );
     }

@@ -7,6 +7,9 @@ use crate::http::middleware::HandleInertiaRequests;
 use crate::models::User;
 use crate::routes;
 
+/// The path of the framework's health check, which answers before routing and any middleware.
+pub const HEALTH_CHECK: &str = "/up";
+
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         // The PHP app owns the schema: Rust has no migrations yet, and builds its test databases
@@ -20,7 +23,7 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_routing(|routing, _| {
             // @parity route:GET /up
-            routing.web(routes::web::routes).health("/up");
+            routing.web(routes::web::routes).health(HEALTH_CHECK);
 
             #[cfg(feature = "test-hooks")]
             routing.web(routes::test_hooks::routes);
@@ -29,6 +32,17 @@ pub fn configure() -> ApplicationBuilder {
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
+
+            // First in each group, so a response the group's other middleware cut short is marked too.
+            #[cfg(feature = "test-hooks")]
+            {
+                middleware.web(|web| {
+                    web.prepend(crate::test_hooks::exercised::mark_app_route);
+                });
+                middleware.api(|api| {
+                    api.prepend(crate::test_hooks::exercised::mark_app_route);
+                });
+            }
         })
 }
 

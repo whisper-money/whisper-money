@@ -25,6 +25,16 @@ final readonly class Scorecard
         return $this->data['baseline']['regressions'];
     }
 
+    /**
+     * Portable tests that passed against Rust without reaching a route Rust implements.
+     *
+     * @return list<string>
+     */
+    public function vacuous(): array
+    {
+        return $this->data['vacuous']['tests'];
+    }
+
     public function schemaPercent(): float
     {
         return $this->data['schema']['percent'];

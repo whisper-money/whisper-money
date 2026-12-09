@@ -2,6 +2,7 @@
 
 use App\Services\Parity\Inventory\InventoryItem;
 use App\Services\Parity\Score\ScorecardMarkdown;
+use App\Services\Parity\Score\Waivers;
 use Illuminate\Support\Facades\File;
 use Tests\Fixtures\Parity\Inventory\FixedInventoryGenerator;
 
@@ -33,6 +34,7 @@ afterEach(function () {
  * Lays out a fresh inventory of four items (one done and one partial in Rust),
  * a baseline of five tests and two waivers, next to the static fixtures: a
  * catalog of eleven tests, PHP and Rust JUnit reports (two shards each side),
+ * the rust-mode sidecars (every test passing against Rust reached a Rust route),
  * `cargo test` output, coverage, gaps and a schema diff 25 % identical.
  *
  * @param  array<string, mixed>  $baseline
@@ -62,6 +64,7 @@ function scoreFixture(array $baseline = [], array $waivers = []): array
         '--php-junit' => [SCORE_FIXTURES.'/php-junit*.xml'],
         '--rust-junit' => [SCORE_FIXTURES.'/rust-junit-1.xml', SCORE_FIXTURES.'/rust-junit-2.xml'],
         '--cargo' => [SCORE_FIXTURES.'/cargo-test.txt'],
+        '--rust-exercised' => [SCORE_FIXTURES.'/rust-exercised-[0-9].jsonl'],
         '--tests' => SCORE_FIXTURES.'/tests.json',
         '--inventory' => SCORE_SCRATCH.'/inventory.json',
         '--coverage' => SCORE_FIXTURES.'/coverage.json',
@@ -274,6 +277,8 @@ test('refuses inputs it cannot read, writing nothing', function (array $override
     expect(File::exists(base_path(SCORE_SCRATCH.'/scorecard.json')))->toBeFalse();
 })->with([
     'no PHP report' => [['--php-junit' => [SCORE_SCRATCH.'/none-*.xml']], '--php-junit: no file matches'],
+    'no rust-mode sidecar' => [['--rust-exercised' => [SCORE_SCRATCH.'/none-*.jsonl']], '--rust-exercised: no file matches'],
+    'a sidecar that is not one' => [['--rust-exercised' => [SCORE_FIXTURES.'/tests.json']], 'not a {"id", "routes"} record'],
     'a report that is not XML' => [['--rust-junit' => [SCORE_FIXTURES.'/tests.json']], 'is not a readable JUnit report'],
     'no catalog' => [['--tests' => SCORE_SCRATCH.'/missing.json'], 'missing.json does not exist'],
     'a schema diff without summary' => [['--schema' => SCORE_FIXTURES.'/gaps.json'], 'it has no `summary`'],
@@ -308,4 +313,91 @@ test('refuses --check together with --update-baseline, which would always pass',
     $this->artisan('parity:score', [...scoreFixture(), '--check' => true, '--update-baseline' => true])
         ->expectsOutputToContain("don't go together")
         ->assertExitCode(2);
+});
+
+/**
+ * The fixture, with a sidecar where only `it nests` reached a Rust route: `it passes
+ * everywhere` (a baseline test), `it fails on PHP` and the browser test pass against Rust
+ * without doing so.
+ *
+ * @return array<string, mixed>
+ */
+function vacuousFixture(): array
+{
+    return [...scoreFixture(), '--rust-exercised' => [SCORE_FIXTURES.'/rust-exercised-vacuous.jsonl']];
+}
+
+describe('vacuous tests', function () {
+    test('a test passing against Rust without reaching a Rust route is vacuous, and does not count', function () {
+        $this->artisan('parity:score', vacuousFixture())->assertSuccessful();
+
+        expect(scorecard()['vacuous'])->toBe([
+            'count' => 3,
+            'by_file' => ['tests/Browser/ABrowserTest.php' => 1, 'tests/Feature/AFeatureTest.php' => 2],
+            'tests' => [SCORE_BROWSER, SCORE_FAILS_ON_PHP, SCORE_PASSES_EVERYWHERE],
+        ])
+            ->and(scorecard()['behaviour'])->toMatchArray(['percent' => 20, 'passing' => 2])
+            ->and(scorecard()['baseline'])->toMatchArray([
+                'regressions' => [SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST, SCORE_PASSES_EVERYWHERE],
+                'newly_passing' => [SCORE_PORTED],
+            ])
+            ->and(scorecardMarkdown())
+            ->toContain('| Vacuous | 3 tests | pass against Rust without reaching a Rust route: not counted |')
+            ->toContain('<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (3)</summary>')
+            ->toContain('| `tests/Feature/AFeatureTest.php` | 2 |');
+    });
+
+    test('a test with no line in the sidecar is vacuous too, and an in-process one never is', function () {
+        $this->artisan('parity:score', [...scoreFixture(), '--rust-exercised' => [SCORE_FIXTURES.'/rust-exercised-1.jsonl']])->assertSuccessful();
+
+        expect(scorecard()['vacuous']['tests'])->toBe([SCORE_BROWSER, SCORE_PASSES_EVERYWHERE])
+            ->and(scorecard()['behaviour']['by_suite'][2])->toMatchArray(['suite' => 'Unit', 'passing' => 1]);
+    });
+
+    test('--check fails when a baseline test turns out vacuous', function () {
+        $options = [
+            ...scoreFixture(waivers: [SCORE_FAILS_ON_RUST => 'reason', SCORE_MISSING_FROM_RUST => 'reason']),
+            '--rust-exercised' => [SCORE_FIXTURES.'/rust-exercised-vacuous.jsonl'],
+        ];
+
+        $this->artisan('parity:score', [...$options, '--check' => true])
+            ->expectsOutputToContain('1 baseline tests no longer pass against Rust')
+            ->expectsOutputToContain(SCORE_PASSES_EVERYWHERE)
+            ->assertFailed();
+    });
+
+    test('--update-baseline never adds a vacuous test', function () {
+        $options = vacuousFixture();
+
+        $this->artisan('parity:score', [...$options, '--update-baseline' => true])
+            ->expectsOutputToContain('Added 1 tests')
+            ->assertSuccessful();
+
+        expect(json_decode(File::get(base_path($options['--baseline'])), true)['tests'])
+            ->not->toContain(SCORE_BROWSER)
+            ->toContain(SCORE_PORTED, SCORE_PASSES_EVERYWHERE);
+    });
+
+    test('--prune-vacuous removes the vacuous baseline tests and waives them, so the removal passes the CI guard', function () {
+        $options = vacuousFixture();
+
+        $this->artisan('parity:score', [...$options, '--update-baseline' => true, '--prune-vacuous' => true])
+            ->expectsOutputToContain('Removed 1 vacuous tests')
+            ->assertSuccessful();
+
+        expect(json_decode(File::get(base_path($options['--baseline'])), true)['tests'])
+            ->toBe([SCORE_NESTS, SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST, SCORE_WAIVED, SCORE_PORTED])
+            ->and(json_decode(File::get(base_path($options['--waivers'])), true))->toBe([
+                SCORE_NESTS => 'flaky',
+                SCORE_WAIVED => 'the Rust side needs a hook',
+                SCORE_PASSES_EVERYWHERE => Waivers::VACUOUS,
+            ])
+            ->and(scorecard()['baseline']['regressions'])->toBe([SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST]);
+    });
+
+    test('--prune-vacuous only goes with --update-baseline', function () {
+        $this->artisan('parity:score', [...vacuousFixture(), '--prune-vacuous' => true])
+            ->expectsOutputToContain('only goes with --update-baseline')
+            ->assertExitCode(2);
+    });
 });

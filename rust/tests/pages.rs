@@ -30,3 +30,12 @@ async fn the_health_check_responds(app: Application) {
 async fn the_test_hooks_are_not_mounted_without_the_feature(app: Application) {
     app.get("/_test/health").await.assert_not_found();
 }
+
+#[cfg(not(feature = "test-hooks"))]
+#[laravel::test]
+async fn responses_do_not_name_their_route_without_the_feature(app: Application) {
+    app.get("/privacy")
+        .await
+        .assert_ok()
+        .assert_header_missing("x-parity-route");
+}

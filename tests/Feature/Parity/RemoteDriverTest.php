@@ -7,6 +7,7 @@ use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -14,6 +15,8 @@ use Pest\Plugins\Tia\Enums\ReplayType;
 use PHPUnit\Framework\AssertionFailedError;
 use Psr\Http\Message\RequestInterface;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
+use Tests\Support\Parity\ExercisedRoutes;
+use Tests\Support\Parity\ExercisedTestsLog;
 use Tests\Support\Parity\ParityTarget;
 use Tests\Support\Parity\PortableTests;
 use Tests\Support\Parity\RustClient;
@@ -229,6 +232,82 @@ describe('client', function () {
         $client->send(SymfonyRequest::create('http://localhost/privacy', cookies: ['appearance' => 'dark']));
 
         expect($sent[0]->getHeaderLine('Cookie'))->toBe('appearance=dark');
+    });
+});
+
+describe('exercised routes', function () {
+    it('records the Rust routes that answered, not the fallback or a hook', function () {
+        [$client] = rustDriverClient([
+            new PsrResponse(200, [], '{"now":"2030-01-01T00:00:00.000000+00:00","health_check":"/up"}'),
+            new PsrResponse(200, [ExercisedRoutes::HEADER => 'GET /privacy']),
+            new PsrResponse(404),
+            new PsrResponse(200, [ExercisedRoutes::HEADER => 'GET /privacy']),
+            new PsrResponse(200, [], '{"user_id":"u-1"}'),
+        ]);
+
+        $client->startTest();
+        $client->send(SymfonyRequest::create('http://localhost/privacy'));
+        $client->send(SymfonyRequest::create('http://localhost/accounts/1'));
+        $client->send(SymfonyRequest::create('http://localhost/privacy?lang=es'));
+        $client->loginAs('u-1');
+
+        expect($client->exercised()->all())->toBe(['GET /privacy']);
+    });
+
+    it('counts the health check the reset names, which answers before any middleware can mark it', function () {
+        [$client] = rustDriverClient([
+            new PsrResponse(200, [], '{"now":"2030-01-01T00:00:00.000000+00:00","health_check":"/up"}'),
+            new PsrResponse(200),
+            new PsrResponse(404),
+        ]);
+
+        $client->startTest();
+        $client->send(SymfonyRequest::create('http://localhost/up'));
+        $client->send(SymfonyRequest::create('http://localhost/up', 'POST'));
+
+        expect($client->exercised()->all())->toBe(['GET /up (health check)']);
+    });
+
+    it('starts every test with no route reached', function () {
+        [$client] = rustDriverClient([
+            new PsrResponse(200, [ExercisedRoutes::HEADER => 'GET /terms']),
+            new PsrResponse(200, [], '{"now":"2030-01-01T00:00:00.000000+00:00"}'),
+            new PsrResponse(200),
+        ]);
+
+        $client->send(SymfonyRequest::create('http://localhost/terms'));
+        $client->startTest();
+        $client->send(SymfonyRequest::create('http://localhost/up'));
+
+        expect($client->exercised()->all())->toBe([]);
+    });
+
+    it('appends one line per test to the sidecar', function () {
+        $path = storage_path('framework/testing/parity-exercised/rust-exercised-test.jsonl');
+        File::delete($path);
+        $log = new ExercisedTestsLog($path);
+
+        $log->append('tests/Feature/PublicPagesTest.php::it shows the privacy policy to a guest', ['GET /privacy']);
+        $log->append('tests/Feature/AdminTest.php::it is a 404', []);
+
+        expect(array_map(json_decode(...), file($path, FILE_IGNORE_NEW_LINES), array_fill(0, 2, true)))->toBe([
+            ['id' => 'tests/Feature/PublicPagesTest.php::it shows the privacy policy to a guest', 'routes' => ['GET /privacy']],
+            ['id' => 'tests/Feature/AdminTest.php::it is a 404', 'routes' => []],
+        ]);
+
+        File::deleteDirectory(dirname($path));
+    });
+
+    it('gives each test process its own sidecar, in PARITY_RUST_EXERCISED_DIR or build/parity', function () {
+        expect(ExercisedTestsLog::forProcess('3_6735a1f2.c8e4d')->path())->toBe(base_path('build/parity/rust-exercised-3_6735a1f2-c8e4d.jsonl'));
+
+        $_SERVER['PARITY_RUST_EXERCISED_DIR'] = '/tmp/parity-sidecars/';
+
+        try {
+            expect(ExercisedTestsLog::forProcess('main')->path())->toBe('/tmp/parity-sidecars/rust-exercised-main.jsonl');
+        } finally {
+            unset($_SERVER['PARITY_RUST_EXERCISED_DIR']);
+        }
     });
 });
 

@@ -9,6 +9,7 @@ use App\Services\Parity\Score\Scorecard;
 use App\Services\Parity\Score\ScorecardCalculator;
 use App\Services\Parity\Score\ScorecardMarkdown;
 use App\Services\Parity\Score\ScoreInputs;
+use App\Services\Parity\Score\Waivers;
 use Illuminate\Console\Command;
 
 /**
@@ -22,6 +23,7 @@ class ParityScoreCommand extends Command
         {--php-junit=* : JUnit report(s) of the Pest run(s) against PHP (shards, browser); globs allowed [default: build/parity/php-junit*.xml]}
         {--rust-junit=* : JUnit report(s) of the Pest run(s) against Rust (shards, browser); globs allowed [default: build/parity/rust-junit*.xml]}
         {--cargo=* : `cargo test` output(s), human or libtest JSON; globs allowed; optional [default: build/parity/cargo-test*.txt]}
+        {--rust-exercised=* : Sidecar(s) of the rust-mode run(s): the tests that reached a Rust route; globs allowed [default: build/parity/rust-exercised*.jsonl]}
         {--tests=parity/tests.json : The test catalog}
         {--inventory=parity/inventory.json : The inventory}
         {--coverage=parity/coverage.json : The tests covering each inventory item}
@@ -33,7 +35,8 @@ class ParityScoreCommand extends Command
         {--markdown=parity/SCORECARD.md : Where to write the scorecard as Markdown}
         {--rust=rust/src : Where the Rust `// @parity` markers are, for the inventory check}
         {--check : Fail on a regression, a schema % below the floor, or a stale inventory}
-        {--update-baseline : Add the tests passing now to the baseline and raise the schema floor}';
+        {--update-baseline : Add the tests passing now to the baseline and raise the schema floor}
+        {--prune-vacuous : With --update-baseline, also remove the baseline tests vacuous in this run, waiving them (measurement fixes only)}';
 
     protected $description = 'Score the Rust backend\'s parity with PHP (behaviour, inventory, schema) into parity/SCORECARD.md, and enforce the baseline';
 
@@ -41,6 +44,7 @@ class ParityScoreCommand extends Command
         Produce the inputs first (paths are the defaults):
 
           ./vendor/bin/pest --parallel --exclude-testsuite=Browser --log-junit=build/parity/php-junit.xml
+          rm -f build/parity/rust-exercised-*.jsonl
           composer test:rust -- --parallel --log-junit=build/parity/rust-junit.xml
           (cd rust && cargo test --features test-hooks) > build/parity/cargo-test.txt 2>&1
 
@@ -50,24 +54,42 @@ class ParityScoreCommand extends Command
         a dataset fails when any row does), or when it is in-process and
         its `rust_port` in parity/tests.json (a Rust test name as `cargo test` prints it) passes.
 
+        A portable test passing against Rust only counts when the rust-mode run's sidecar
+        (`build/parity/rust-exercised-*.jsonl`, written by the Pest driver) shows one of its requests
+        reached a route Rust implements. Otherwise it is vacuous (Rust answered from its fallback,
+        for a route it lacks, or the test sent it nothing): reported apart, not passing, never
+        added to the baseline.
+
         --check fails when a baseline test no longer passes and has no waiver in parity/waivers.json
         ({"test ID": "reason"}), when the schema % is below the baseline's floor, or when
         parity/inventory.json is stale; it writes the scorecard either way, and exits with 2 instead
         of 1 when an input is missing or malformed. A renamed or deleted baseline test counts as a
         regression until it is waived. --update-baseline (not with --check) adds the passing tests to parity/baseline.json
         when they pass on PHP too (it never removes one: waive it instead) and raises the floor to the schema % now.
+
+        --prune-vacuous (with --update-baseline) also removes the baseline tests vacuous in this run,
+        and waives each with "vacuous: never exercised Rust", which the CI check on baseline
+        removals requires. It fixes the measurement, as when vacuous tests got into the baseline
+        before the sidecar existed; never use it to drop a test that stopped passing.
         HELP;
 
     private const array DEFAULT_RUNS = [
         'php-junit' => 'build/parity/php-junit*.xml',
         'rust-junit' => 'build/parity/rust-junit*.xml',
         'cargo' => 'build/parity/cargo-test*.txt',
+        'rust-exercised' => 'build/parity/rust-exercised*.jsonl',
     ];
 
     public function handle(ScorecardCalculator $calculator, ScorecardMarkdown $markdown): int
     {
         if ($this->option('check') && $this->option('update-baseline')) {
             $this->components->error('--check and --update-baseline don\'t go together: a baseline raised to what passes now always passes the check.');
+
+            return self::INVALID;
+        }
+
+        if ($this->option('prune-vacuous') && ! $this->option('update-baseline')) {
+            $this->components->error('--prune-vacuous only goes with --update-baseline.');
 
             return self::INVALID;
         }
@@ -109,6 +131,7 @@ class ParityScoreCommand extends Command
                 'php' => $this->runs('php-junit', required: true),
                 'rust' => $this->runs('rust-junit', required: true),
                 'cargo' => $this->cargoRuns(),
+                'exercised' => $this->runs('rust-exercised', required: true),
             ],
         );
     }
@@ -160,16 +183,23 @@ class ParityScoreCommand extends Command
     {
         $now = $calculator->calculate($inputs);
         $baseline = $inputs->baseline->raisedTo($now->passing, $now->schemaPercent());
+        $waivers = $inputs->waivers;
+
+        if ($this->option('prune-vacuous')) {
+            $pruned = array_values(array_intersect($baseline->tests, $now->vacuous()));
+            $baseline = $baseline->without($pruned);
+            $waivers = $waivers->adding($pruned, Waivers::VACUOUS);
+
+            JsonFile::put($this->path('waivers'), $waivers->encode());
+            $this->components->info('Removed '.count($pruned)." vacuous tests from {$this->option('baseline')}, waived in {$this->option('waivers')}.");
+        }
 
         JsonFile::put($this->path('baseline'), $baseline->encode());
 
-        $added = count($baseline->tests) - count($inputs->baseline->tests);
+        $added = count(array_diff($baseline->tests, $inputs->baseline->tests));
         $this->components->info("Added {$added} tests to {$this->option('baseline')} (".count($baseline->tests)." in all); schema floor {$baseline->schemaFloor} %.");
 
-        return new ScoreInputs(
-            $inputs->tests, $inputs->inventory, $inputs->coverage, $inputs->gaps, $inputs->schema,
-            $inputs->php, $inputs->rust, $inputs->cargo, $baseline, $inputs->waivers,
-        );
+        return $inputs->withBaseline($baseline, $waivers);
     }
 
     /**
@@ -214,6 +244,7 @@ class ParityScoreCommand extends Command
             ['Inventory', $percent($data['inventory']['percent']), "{$data['inventory']['done']} done, {$data['inventory']['partial']} partial / {$data['inventory']['items']} items"],
             ['Schema', $percent($data['schema']['percent']), "floor {$data['schema']['floor']} %"],
             ['Regressions', count($data['baseline']['regressions']), count($data['baseline']['newly_passing']).' newly passing'],
+            ['Vacuous', $data['vacuous']['count'], 'passing against Rust without reaching a Rust route'],
             ['Failing on PHP', count($data['php_failures']), ''],
         ]);
     }

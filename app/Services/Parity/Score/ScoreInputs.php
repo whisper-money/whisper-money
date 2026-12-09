@@ -16,6 +16,7 @@ final readonly class ScoreInputs
      * @param  TestResults  $php  the Pest run against PHP (the oracle)
      * @param  TestResults  $rust  the Pest run(s) against Rust (`PARITY_TARGET=rust`)
      * @param  TestResults  $cargo  the `cargo test` run, by Rust test name
+     * @param  ExercisedTests  $exercised  the rust-mode tests that reached a route Rust implements
      */
     public function __construct(
         public array $tests,
@@ -28,11 +29,23 @@ final readonly class ScoreInputs
         public TestResults $cargo,
         public Baseline $baseline,
         public Waivers $waivers,
+        public ExercisedTests $exercised,
     ) {}
 
     /**
+     * These inputs with another baseline and waivers, as `--update-baseline` rewrites them.
+     */
+    public function withBaseline(Baseline $baseline, Waivers $waivers): self
+    {
+        return new self(
+            $this->tests, $this->inventory, $this->coverage, $this->gaps, $this->schema,
+            $this->php, $this->rust, $this->cargo, $baseline, $waivers, $this->exercised,
+        );
+    }
+
+    /**
      * @param  array{tests: string, inventory: string, coverage: string, gaps: string, schema: string, baseline: string, waivers: string}  $paths
-     * @param  array{php: list<string>, rust: list<string>, cargo: list<string>}  $runs
+     * @param  array{php: list<string>, rust: list<string>, cargo: list<string>, exercised: list<string>}  $runs
      *
      * @throws InvalidScoreInputException when a file is missing or malformed
      */
@@ -55,6 +68,7 @@ final readonly class ScoreInputs
             cargo: TestResults::fromCargo($runs['cargo']),
             baseline: Baseline::fromFile($paths['baseline']),
             waivers: Waivers::fromFile($paths['waivers']),
+            exercised: ExercisedTests::fromJsonl($runs['exercised']),
         );
     }
 

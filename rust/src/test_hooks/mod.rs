@@ -8,6 +8,7 @@ use laravel::config::app::Environment;
 use laravel::foundation::ApplicationBuilder;
 
 pub mod captured;
+pub mod exercised;
 pub mod outbound;
 pub mod probe;
 mod state;

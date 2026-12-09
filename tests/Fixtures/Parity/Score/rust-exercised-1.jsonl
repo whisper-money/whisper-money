@@ -1,0 +1,6 @@
+{"id":"tests/Feature/AFeatureTest.php::group > it nests","routes":["GET /fixture-a"]}
+{"id":"tests/Feature/AFeatureTest.php::it fails on PHP","routes":["GET /fixture-a"]}
+{"id":"tests/Feature/AFeatureTest.php::it fails on Rust","routes":[]}
+{"id":"tests/Feature/AFeatureTest.php::it has rows","routes":["GET /fixture-b"]}
+{"id":"tests/Feature/AFeatureTest.php::it has rows","routes":[]}
+{"id":"tests/Feature/AFeatureTest.php::it passes everywhere","routes":[]}
