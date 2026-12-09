@@ -1,0 +1,73 @@
+//! The PHP app's model traits (`app/Models/Concerns`), shared by the models that use them.
+
+use laravel::db::Condition;
+use laravel::model::{Column, Draft, Model};
+use laravel::str::Uuid;
+use laravel::time::Timestamp;
+
+use crate::models::User;
+
+/// `BelongsToSpace`: a row of a space (the tenant), filled on create from its owner's current
+/// space unless the create sets `space_id` itself.
+///
+/// A model opts in by naming its two columns and calling [`fill_default_space`] from its
+/// `creating` hook.
+pub trait BelongsToSpace: Model {
+    const USER_ID: Column<Self, Uuid>;
+    const SPACE_ID: Column<Self, Option<Uuid>>;
+
+    /// Rows of one space: `scopeForSpace`.
+    #[must_use]
+    fn for_space(space_id: Uuid) -> Condition {
+        Self::SPACE_ID.eq(space_id)
+    }
+}
+
+/// Gives a new row its owner's current space when the create left `space_id` empty, as
+/// `BelongsToSpace::bootBelongsToSpace` does. A soft-deleted owner, like a missing one, leaves it
+/// empty.
+///
+/// # Errors
+///
+/// Fails when the owner's space can't be read.
+// @parity observer:App\Models\Concerns\BelongsToSpace::creating partial
+// Partial: only `Account` and `BankingConnection` are ported; each later model with the trait
+// calls this from its own `creating` hook.
+pub async fn fill_default_space<M: BelongsToSpace>(draft: &mut Draft<M>) -> laravel::Result<()> {
+    if draft.get(M::SPACE_ID).is_some_and(Option::is_some) {
+        return Ok(());
+    }
+    let Some(&user_id) = draft.get(M::USER_ID) else {
+        return Ok(());
+    };
+
+    let space_id = User::query()
+        .filter(User::id.eq(user_id) & User::not_deleted())
+        .value(User::current_space_id)
+        .await?
+        .flatten();
+    draft.set(M::SPACE_ID, space_id);
+
+    Ok(())
+}
+
+/// `Archivable`: a row that can be archived, recording the moment in `archived_at`.
+pub trait Archivable: Model {
+    const ARCHIVED_AT: Column<Self, Option<Timestamp>>;
+
+    /// `scopeNotArchived`.
+    #[must_use]
+    fn not_archived() -> Condition {
+        Self::ARCHIVED_AT.is_null()
+    }
+
+    /// `scopeArchived`.
+    #[must_use]
+    fn archived() -> Condition {
+        Self::ARCHIVED_AT.is_not_null()
+    }
+
+    fn is_archived(&self) -> bool {
+        Self::ARCHIVED_AT.get(self).is_some()
+    }
+}

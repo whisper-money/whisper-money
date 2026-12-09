@@ -1,0 +1,194 @@
+use laravel::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::enums::AccountType;
+
+/// Where a bank connection stands, stored in `banking_connections.status`.
+// @parity enum:App\Enums\BankingConnectionStatus
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum BankingConnectionStatus {
+    Pending,
+    AwaitingMapping,
+    Active,
+    Expired,
+    Revoked,
+    Error,
+}
+
+/// How one sync attempt ended, stored in `banking_sync_logs.status`.
+// @parity enum:App\Enums\BankingSyncLogStatus
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum BankingSyncLogStatus {
+    Success,
+    Failed,
+    Skipped,
+}
+
+/// Who a bank connection goes through, stored in `banking_connections.provider`.
+///
+/// TODO(D2/D6): `planFeature` (needs `PlanFeature`) and the credential validation rules come with
+/// the open-banking and subscription tasks.
+// @parity enum:App\Enums\BankingProvider
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum BankingProvider {
+    IndexaCapital,
+    Binance,
+    Bitpanda,
+    Kraken,
+    Coinbase,
+    InteractiveBrokers,
+    Wise,
+    EnableBanking,
+}
+
+/// A credential a provider collects: the request input it comes in, and the encrypted
+/// `banking_connections` column it is stored in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CredentialField {
+    pub input: &'static str,
+    pub column: &'static str,
+}
+
+const API_TOKEN: CredentialField = CredentialField {
+    input: "api_token",
+    column: "api_token",
+};
+const API_KEY: CredentialField = CredentialField {
+    input: "api_key",
+    column: "api_token",
+};
+const API_SECRET: CredentialField = CredentialField {
+    input: "api_secret",
+    column: "api_secret",
+};
+const API_KEY_NAME: CredentialField = CredentialField {
+    input: "api_key_name",
+    column: "api_token",
+};
+const PRIVATE_KEY: CredentialField = CredentialField {
+    input: "private_key",
+    column: "api_secret",
+};
+const FLEX_TOKEN: CredentialField = CredentialField {
+    input: "token",
+    column: "api_token",
+};
+const FLEX_QUERY_ID: CredentialField = CredentialField {
+    input: "query_id",
+    column: "api_secret",
+};
+
+/// A bank on the curated beta list (`banking.beta_banks`). `None` as the name means every bank of
+/// the provider, and as the countries every country.
+struct BetaBank {
+    provider: BankingProvider,
+    name: Option<&'static str>,
+    countries: Option<&'static [&'static str]>,
+}
+
+const fn beta(
+    provider: BankingProvider,
+    name: Option<&'static str>,
+    countries: Option<&'static [&'static str]>,
+) -> BetaBank {
+    BetaBank {
+        provider,
+        name,
+        countries,
+    }
+}
+
+const BETA_BANKS: [BetaBank; 7] = [
+    beta(BankingProvider::EnableBanking, Some("Trade Republic"), None),
+    beta(BankingProvider::EnableBanking, Some("MyInvestor Banco"), Some(&["ES"])),
+    beta(BankingProvider::EnableBanking, Some("American Express"), Some(&["FR"])),
+    beta(BankingProvider::EnableBanking, Some("Banco Cetelem"), Some(&["ES"])),
+    beta(BankingProvider::EnableBanking, Some("Banco Mediolanum"), Some(&["ES"])),
+    beta(BankingProvider::EnableBanking, Some("DKB"), Some(&["DE"])),
+    beta(BankingProvider::Kraken, None, None),
+];
+
+impl BankingProvider {
+    pub const ALL: [Self; 8] = [
+        Self::IndexaCapital,
+        Self::Binance,
+        Self::Bitpanda,
+        Self::Kraken,
+        Self::Coinbase,
+        Self::InteractiveBrokers,
+        Self::Wise,
+        Self::EnableBanking,
+    ];
+
+    /// The provider's name as a person reads it, for log lines and error messages.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::IndexaCapital => "Indexa Capital",
+            Self::Binance => "Binance",
+            Self::Bitpanda => "Bitpanda",
+            Self::Kraken => "Kraken",
+            Self::Coinbase => "Coinbase",
+            Self::InteractiveBrokers => "Interactive Brokers",
+            Self::Wise => "Wise",
+            Self::EnableBanking => "Enable Banking",
+        }
+    }
+
+    /// Whether the provider authenticates with user-supplied API keys rather than Enable
+    /// Banking's hosted consent flow.
+    #[must_use]
+    pub const fn uses_api_key(self) -> bool {
+        !matches!(self, Self::EnableBanking)
+    }
+
+    /// Whether a bank is on our curated beta list.
+    #[must_use]
+    pub fn is_beta_bank(self, aspsp_name: &str, country: Option<&str>) -> bool {
+        BETA_BANKS.iter().any(|bank| {
+            bank.provider == self
+                && bank.name.is_none_or(|name| name == aspsp_name)
+                && bank
+                    .countries
+                    .is_none_or(|countries| country.is_some_and(|country| countries.contains(&country)))
+        })
+    }
+
+    /// The account type this provider's pending accounts default to.
+    #[must_use]
+    pub const fn default_account_type(self) -> AccountType {
+        match self {
+            Self::Wise | Self::EnableBanking => AccountType::Checking,
+            _ => AccountType::Investment,
+        }
+    }
+
+    /// The credentials this provider collects; empty for Enable Banking, which needs none.
+    #[must_use]
+    pub const fn credential_fields(self) -> &'static [CredentialField] {
+        match self {
+            Self::IndexaCapital | Self::Wise => &[API_TOKEN],
+            Self::Binance | Self::Kraken => &[API_KEY, API_SECRET],
+            Self::Bitpanda => &[API_KEY],
+            Self::Coinbase => &[API_KEY_NAME, PRIVATE_KEY],
+            Self::InteractiveBrokers => &[FLEX_TOKEN, FLEX_QUERY_ID],
+            Self::EnableBanking => &[],
+        }
+    }
+
+    /// The validated request input mapped onto the encrypted connection columns, as
+    /// `(column, value)` pairs in the order the provider declares them.
+    #[must_use]
+    pub fn credential_columns<'a>(
+        self,
+        input: &'a std::collections::HashMap<&str, String>,
+    ) -> Vec<(&'static str, &'a str)> {
+        self.credential_fields()
+            .iter()
+            .filter_map(|field| Some((field.column, input.get(field.input)?.as_str())))
+            .collect()
+    }
+}

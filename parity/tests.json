@@ -60355,9 +60355,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_types_count_in_net_worth_except_credit_cards"
     },
     {
         "id": "tests/Unit/Enums/AccountTypeTest.php::it is non-transactional only for balance-only account types",
@@ -60365,9 +60366,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_types_are_non_transactional_only_when_balance_only"
     },
     {
         "id": "tests/Unit/Enums/AccountTypeTest.php::it reduces net worth only for liability account types",
@@ -60375,9 +60377,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_types_reduce_net_worth_only_for_loans"
     },
     {
         "id": "tests/Unit/Enums/AccountTypeTest.php::it sets money aside only on savings, investment and retirement accounts",
@@ -60385,9 +60388,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_types_set_money_aside_only_on_savings_investment_and_retirement"
     },
     {
         "id": "tests/Unit/Enums/AccountTypeTest.php::it supports an invested amount only on investment, retirement and savings accounts",
@@ -60395,9 +60399,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_types_support_an_invested_amount_only_on_investment_retirement_and_savings"
     },
     {
         "id": "tests/Unit/Enums/BankingProviderTest.php::it defaults investment providers to an investment account and cash providers to a checking one",
@@ -60405,9 +60410,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_providers_default_investment_providers_to_investment_and_cash_ones_to_checking"
     },
     {
         "id": "tests/Unit/Enums/BankingProviderTest.php::it defines credential fields for every API-key provider",
@@ -60415,9 +60421,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_providers_define_credential_fields_for_every_api_key_provider"
     },
     {
         "id": "tests/Unit/Enums/BankingProviderTest.php::it maps credential inputs onto the encrypted connection columns",
@@ -60425,9 +60432,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_providers_map_credential_inputs_onto_the_encrypted_columns"
     },
     {
         "id": "tests/Unit/Enums/BankingProviderTest.php::it uses an API key for every provider but EnableBanking",
@@ -60435,9 +60443,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_providers_use_an_api_key_except_enable_banking"
     },
     {
         "id": "tests/Unit/Enums/ForecastFrequencyTest.php::it counts how many times a year a line happens, 52 for a weekly one",

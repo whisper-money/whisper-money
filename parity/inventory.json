@@ -3137,8 +3137,8 @@
                     "Others": "others"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/account_type.rs:6"
         },
         {
             "id": "enum:App\\Enums\\AchievementFigure",
@@ -3236,8 +3236,8 @@
                     "Error": "error"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/banking.rs:8"
         },
         {
             "id": "enum:App\\Enums\\BankingProvider",
@@ -3256,8 +3256,8 @@
                     "EnableBanking": "enablebanking"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/banking.rs:34"
         },
         {
             "id": "enum:App\\Enums\\BankingSyncLogStatus",
@@ -3271,8 +3271,8 @@
                     "Skipped": "skipped"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/banking.rs:21"
         },
         {
             "id": "enum:App\\Enums\\BankingSyncTrigger",
@@ -3873,8 +3873,8 @@
                     "Broker": "broker"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/import_config_type.rs:6"
         },
         {
             "id": "enum:App\\Enums\\ImportMode",
@@ -4162,8 +4162,8 @@
                     "Other": "other"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/property_type.rs:6"
         },
         {
             "id": "enum:App\\Enums\\QuickExpense",
@@ -4313,8 +4313,8 @@
                     "Weekly": "weekly"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/statement_frequency.rs:9"
         },
         {
             "id": "enum:App\\Enums\\SuggestionRunStatus",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:387"
+            "rust_ref": "rust/src/models/user.rs:395"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -8883,8 +8883,8 @@
                     "eloquent.creating: App\\Models\\Account"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/account.rs:79"
         },
         {
             "id": "listener:closure:eloquent.updated: App\\Models\\Account@app/Models/Account.php",
@@ -12460,8 +12460,8 @@
                     "App\\Models\\Transaction"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/models/concerns.rs:36"
         },
         {
             "id": "observer:App\\Models\\Import::deleting",

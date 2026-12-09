@@ -1,16 +1,17 @@
 //! The `users` table: `App\Models\User`.
 //!
 //! Ported here: the columns, their casts and hidden list, the relations to the models ported so
-//! far (`setting`, `currentSpace`, `ownedSpaces`, `personalSpace`, `memberSpaces`), the
+//! far (`setting`, `currentSpace`, `ownedSpaces`, `personalSpace`, `memberSpaces`, `accounts`,
+//! `banks`, `bankingConnections`), the
 //! personal-space provisioning on create, and the helpers that only read the user, its settings
 //! and its spaces.
 //!
 //! Left to the tasks that port the models they need (TODO):
-//! - relations: `transactions`, `accounts`, `categories`, `banks`, `automationRules`,
+//! - relations: `transactions`, `categories`, `automationRules`,
 //!   `aiConsents`, `suggestionRuns`, `integrationRequests`, `integrationRequestVotes`, `labels`,
 //!   `mailLogs`, `budgets`, `savingsGoals`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
 //!   `achievements`, `freePlanSurveyResponses`, `cancellationSurveyResponses`, `monthlySummaries`,
-//!   `bankingConnections`, `imports`, Cashier's `subscriptions`, Sanctum's `tokens`;
+//!   `imports`, Cashier's `subscriptions`, Sanctum's `tokens`;
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
 //!   `hasNothingToPayForYet`, `hasPaidFeaturesToGiveUp`, `canEscapeToFreePlan`, `paywallGate`,
 //!   `hasProPlan`, `pausedSubscription`, `isOnFreePlan`, `hasSeededSubscription`,
@@ -38,7 +39,7 @@ use laravel::str::Uuid;
 use laravel::time::{Timestamp, ZonedDateTime, civil, tz};
 
 use crate::config::accounts::Accounts;
-use crate::models::{Space, SpaceMembership, UserSetting, php_date};
+use crate::models::{Account, Bank, BankingConnection, Space, SpaceMembership, UserSetting, php_date};
 
 /// The language a user who never chose one reads the app in: `User::preferredLocale()`.
 pub const DEFAULT_LOCALE: &str = "en";
@@ -143,6 +144,13 @@ pub struct User {
     /// The spaces the user was invited into; the ones they own aren't among them.
     #[belongs_to_many]
     pub member_spaces: BelongsToMany<Space, SpaceMembership>,
+    #[has_many]
+    pub accounts: HasMany<Account>,
+    /// The banks the user added for themselves; the public ones have no owner.
+    #[has_many]
+    pub banks: HasMany<Bank>,
+    #[has_many]
+    pub banking_connections: HasMany<BankingConnection>,
 }
 
 impl User {
