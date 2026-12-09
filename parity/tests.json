@@ -59231,6 +59231,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Unit/Database/MysqlSchemaDumpTest.php::the Rust app's schema dump is the PHP app's",
+        "file": "tests/Unit/Database/MysqlSchemaDumpTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Unit/Database/MysqlSchemaDumpTest.php::the schema dump lists every migration file",
         "file": "tests/Unit/Database/MysqlSchemaDumpTest.php",
         "suite": "Unit",

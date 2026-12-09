@@ -16,7 +16,7 @@ What it implements is tracked with [parity markers](#parity-markers).
 | Rust toolchain (pinned) | `rust/rust-toolchain.toml` |
 | Inertia root view | `rust/resources/views/app.html` |
 | React pages, Vite config, `public/` | The PHP app's, at the repository root (`APP_BASE_PATH=..`) |
-| Database schema | The PHP app's migrations. Rust has none yet; its tests build their databases from `database/schema/mysql-schema.sql` |
+| Database schema | `rust/database/schema/mysql-schema.sql`, Rust's own copy of the PHP app's dump ([The database schema](#the-database-schema)) |
 
 ## Running it locally
 
@@ -39,8 +39,7 @@ Open <http://127.0.0.1:8000/privacy>.
 The database settings are the PHP app's variables: `DB_HOST`, `DB_PORT`, `DB_DATABASE`,
 `DB_USERNAME` and `DB_PASSWORD`. `DATABASE_URL` (such as `mysql://root:secret@127.0.0.1/whisper_money`)
 replaces them when set. Sessions use the `cookie` driver, and the cache and queue run in memory,
-because the Rust app has no tables of its own yet. Don't run `cargo run -- migrate` against the
-PHP app's database.
+because the Rust app doesn't use the PHP app's session, cache and job tables yet.
 
 ## Parity markers
 
@@ -88,11 +87,43 @@ cargo test --features test-hooks
 
 Tests read the database settings from `rust/.env.testing`, `rust/.env` or the environment. They
 never write to that database: each test borrows a copy of it (`whisper_money_1`, `whisper_money_2`,
-…) built from the PHP schema dump with the `mysql` client, so the database user needs permission
+…) built from Rust's schema dump with the `mysql` client, so the database user needs permission
 to create databases and the `mysql` client must be installed.
 
-CI runs the same commands in the `rust` job of `.github/workflows/ci.yml`, when `rust/**`,
-`database/schema/**` or the workflow changes.
+CI runs the same commands in the `rust` job of `.github/workflows/ci.yml`, when `rust/**` or the
+workflow changes.
+
+## The database schema
+
+Rust owns its schema the way a Laravel app does after `schema:dump`: a baseline dump,
+`database/schema/mysql-schema.sql` (embedded in the binary by `src/app.rs`), plus Rust migrations
+in `database/migrations` for what comes after it (none yet). It is a copy of the PHP app's dump,
+`../database/schema/mysql-schema.sql`, which stays the reference until the cutover.
+
+**The `migrations` table.** The dump creates the tables, then inserts the PHP app's migration
+names into `migrations`, as the PHP dump does. Rust shares that table with PHP:
+
+- On a database with no recorded migrations (a new one, `migrate:fresh`, each test database),
+  `migrate` loads the dump, then runs the Rust migrations. The PHP rows it inserted have no Rust
+  file: `migrate:status` counts them as squashed into the dump, and nothing tries to run them.
+- On a database the PHP app migrated (production at the cutover, local development), `migrate`
+  sees recorded migrations, so it never loads the dump; with no Rust migration pending it does
+  nothing. A Rust migration added later runs there and is recorded next to the PHP rows, in a new
+  batch. Name Rust migrations like PHP's (`make:migration` does: a UTC timestamp first), so they
+  sort after the last PHP one.
+
+**Keeping it in step with PHP.** Until the cutover, a schema change lands as a PHP migration
+first (also one merged from `main` into `v1.x`), the PHP dump is refreshed, and the Rust dump is
+copied from it:
+
+```sh
+cp database/schema/mysql-schema.sql rust/database/schema/mysql-schema.sql
+```
+
+`tests/Unit/Database/MysqlSchemaDumpTest.php` fails while the two files differ (and while the PHP
+dump misses a migration file, with the command that refreshes it), and `parity:schema` measures
+the schemas both apps build from scratch (`php artisan parity:schema`: PHP's dump and migrations
+against Rust's `migrate:fresh`), which the `parity` check holds at its floor.
 
 ## Running Pest against Rust
 

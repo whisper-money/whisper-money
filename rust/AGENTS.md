@@ -12,7 +12,7 @@ The future backend of Whisper Money, built with Laravel for Rust. It is being po
 - `src/config/` — Application configuration structs.
 - `resources/views/app.html` — The Inertia root view.
 - `../resources/js/pages/` — The PHP app's Inertia React pages, shared by both backends.
-- `../database/schema/mysql-schema.sql` — The PHP app's schema dump, which builds the test databases. There are no Rust migrations yet.
+- `database/schema/mysql-schema.sql` — Rust's baseline schema, a copy of the PHP app's dump that must stay identical to it until the cutover (`README.md`, "The database schema"). There are no Rust migrations yet.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
 ## Commands

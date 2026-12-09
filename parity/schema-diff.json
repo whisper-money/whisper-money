@@ -1,270 +1,270 @@
 {
     "summary": {
         "tables": 86,
-        "identical": 0,
+        "identical": 86,
         "different": 0,
-        "missing_in_rust": 86,
+        "missing_in_rust": 0,
         "extra_in_rust": 0,
-        "identical_percent": 0.0
+        "identical_percent": 100.0
     },
     "tables": {
         "account_balances": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "account_import_configs": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "accounts": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "achievements": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "ai_consents": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "api_requests": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "automation_rule_labels": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "automation_rules": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "banking_connections": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "banking_sync_logs": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "banks": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "budget_category": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "budget_label": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "budget_periods": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "budget_transactions": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "budgets": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "cache": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "cache_locks": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "cancellation_survey_responses": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "categories": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "category_corrections": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "credit_card_details": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "dashboard_widgets": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "dashboards": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "exchange_rates": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "failed_invoices": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "failed_jobs": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "features": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_account_settings": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_alerts": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_dismissals": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_estimate_adjustments": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_excluded_transactions": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_item_overrides": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_item_versions": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_items": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_matches": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_recurring_drops": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_recurring_kinds": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_recurring_views": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_review_completions": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "forecast_snapshots": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "free_plan_survey_responses": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "import_chunks": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "imports": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "integration_request_votes": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "integration_requests": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "job_batches": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "jobs": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "label_transaction": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "labels": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "loan_details": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "mcp_tool_calls": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "monthly_summaries": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "newsletter_recipients": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "newsletters": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "notifications": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "oauth_access_tokens": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "oauth_auth_codes": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "oauth_clients": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "oauth_device_codes": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "oauth_refresh_tokens": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "password_reset_tokens": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "personal_access_tokens": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "real_estate_details": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "rule_suggestions": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "saved_filters": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "savings_goal_periods": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "savings_goals": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "sessions": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "space_invitations": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "space_user": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "spaces": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "stuck_cohort_snapshots": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "subscription_items": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "subscriptions": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "suggestion_runs": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "suppressed_email_addresses": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "transactions": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "user_active_days": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "user_leads": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "user_mail_logs": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "user_settings": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "users": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "widget_definitions": {
-            "status": "missing_in_rust"
+            "status": "identical"
         },
         "widget_revisions": {
-            "status": "missing_in_rust"
+            "status": "identical"
         }
     }
 }

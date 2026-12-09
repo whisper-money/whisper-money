@@ -1,5 +1,5 @@
 {
-    "schema_floor": 0,
+    "schema_floor": 100,
     "tests": [
         "tests/Browser/PublicPagesTest.php::it shows the privacy policy to a guest",
         "tests/Browser/PublicPagesTest.php::it shows the terms of service to a guest",

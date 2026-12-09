@@ -12,9 +12,9 @@ pub const HEALTH_CHECK: &str = "/up";
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        // The PHP app owns the schema: Rust has no migrations yet, and builds its test databases
-        // from the PHP schema dump.
-        .with_schema(laravel::db::schema!("../database/schema"))
+        // Rust's own baseline schema, a copy of the PHP app's dump (rust/README.md, "The database
+        // schema"). `migrate` loads it into a new database; the migrations it records are squashed.
+        .with_schema(laravel::db::schema!("database/schema"))
         .with_views(|views, _| {
             views.namespace("rust", "rust/resources/views");
         })
