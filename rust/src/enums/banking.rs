@@ -81,7 +81,8 @@ const FLEX_QUERY_ID: CredentialField = CredentialField {
     column: "api_secret",
 };
 
-/// A bank on the curated beta list (`banking.beta_banks`). `None` as the name means every bank of
+/// A bank on the curated beta list: a copy of `config/banking.php`'s `beta_banks`, which has no
+/// environment override, so keep the two in step. `None` as the name means every bank of
 /// the provider, and as the countries every country.
 struct BetaBank {
     provider: BankingProvider,

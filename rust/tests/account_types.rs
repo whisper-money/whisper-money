@@ -115,3 +115,13 @@ fn banking_providers_know_the_beta_banks() {
     assert!(BankingProvider::Kraken.is_beta_bank("Kraken", None));
     assert!(!BankingProvider::Binance.is_beta_bank("Binance", Some("ES")));
 }
+
+#[test]
+fn account_types_with_a_ledger_are_the_ones_that_keep_one() {
+    let keeping_one: Vec<AccountType> = AccountType::ALL
+        .into_iter()
+        .filter(|kind| kind.has_transaction_ledger())
+        .collect();
+
+    assert_eq!(AccountType::WITH_TRANSACTION_LEDGER.to_vec(), keeping_one);
+}

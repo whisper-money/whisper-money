@@ -2,7 +2,7 @@
 //! `Archivable` concerns.
 
 use app::enums::{AccountType, PropertyType};
-use app::models::concerns::{Archivable, BelongsToSpace};
+use app::models::concerns::{Archivable, BelongsToSpace, SoftDeletes};
 use app::models::{
     Account, AccountBalance, AccountImportConfig, Bank, CreditCardDetail, ExchangeRate, LoanDetail, RealEstateDetail,
     Space, User,
@@ -85,6 +85,27 @@ async fn accounts_serialize_as_the_php_model_does(_app: Application) -> laravel:
         loan.id.to_string()
     );
     assert!(json["real_estate_detail"].get("account_id").is_none());
+
+    account
+        .load((
+            Account::bank,
+            Account::balances,
+            Account::loan_detail,
+            Account::credit_card_detail,
+        ))
+        .await?;
+    let json = serde_json::to_value(&account)?;
+    assert_eq!(
+        keys(&json)[11..],
+        [
+            "bank",
+            "balances",
+            "real_estate_detail",
+            "loan_detail",
+            "credit_card_detail"
+        ]
+    );
+    assert_eq!(json["loan_detail"], serde_json::Value::Null);
 
     Ok(())
 }
@@ -242,7 +263,7 @@ async fn account_details_serialize_as_the_php_models_do(_app: Application) -> la
 #[laravel::test]
 async fn account_balances_and_import_configs_serialize_as_the_php_models_do(_app: Application) -> laravel::Result<()> {
     let balance = AccountBalance::factory()
-        .with_invested_amount(Some(500))
+        .with_invested_amount(500)
         .derived()
         .create()
         .await?;
@@ -320,6 +341,37 @@ async fn exchange_rates_serialize_as_the_php_model_does(_app: Application) -> la
     assert_eq!(json["base_currency"], "usd");
     assert_eq!(json["date"], "2026-12-09T00:00:00.000000Z");
     assert_eq!(json["rates"], serde_json::json!({ "eur": 0.92, "jpy": 151 }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn account_relations_leave_soft_deleted_rows_out(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = Account::factory()
+        .for_(Account::user, &user)
+        .connected()
+        .create()
+        .await?;
+    let mut deleted = Account::factory().for_(Account::user, &user).create().await?;
+    let now = laravel::now().timestamp();
+    update!(deleted { deleted_at: now }).await?;
+    Bank::query()
+        .filter(Bank::id.eq(account.bank_id.unwrap()))
+        .update()
+        .deleted_at(now)
+        .await?;
+    app::models::BankingConnection::query()
+        .filter(app::models::BankingConnection::id.eq(account.banking_connection_id.unwrap()))
+        .update()
+        .deleted_at(now)
+        .await?;
+
+    let mut account = Account::find(account.id).await?.unwrap();
+    account.load((Account::bank, Account::banking_connection)).await?;
+    assert!(account.bank.as_ref().is_none());
+    assert!(account.banking_connection.as_ref().is_none());
+    assert_eq!(user.accounts().pluck(Account::id).await?, [account.id]);
 
     Ok(())
 }

@@ -45,18 +45,10 @@ impl AccountBalanceFactory {
         self.state(|balance, _| balance.derived(true))
     }
 
-    /// A balance with an invested amount: `invested_amount`, or, when `None`, a new balance and
-    /// between half of it and all of it invested.
+    /// A balance with `invested_amount` invested. (PHP's argument-less form, half to all of the
+    /// balance, has no caller in the tests and reads a column a state can't see here.)
     #[must_use]
-    pub fn with_invested_amount(self, invested_amount: Option<i64>) -> Self {
-        self.state(move |balance, fake| match invested_amount {
-            Some(invested_amount) => balance.invested_amount(invested_amount),
-            None => {
-                let amount = fake.number(100_000_i64..=10_000_000);
-                balance
-                    .balance(amount)
-                    .invested_amount(fake.number(amount / 2..=amount))
-            }
-        })
+    pub fn with_invested_amount(self, invested_amount: i64) -> Self {
+        self.state(move |balance, _| balance.invested_amount(invested_amount))
     }
 }

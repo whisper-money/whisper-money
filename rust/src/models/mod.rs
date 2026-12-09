@@ -18,7 +18,7 @@ pub use account::{Account, AccountFactory};
 pub use account_balance::{AccountBalance, AccountBalanceFactory};
 pub use account_import_config::{AccountImportConfig, AccountImportConfigFactory};
 pub use bank::{Bank, BankFactory};
-pub use banking_connection::{BankingConnection, BankingConnectionFactory};
+pub use banking_connection::{BankingConnection, BankingConnectionFactory, ProviderSession, ProviderSessionAccess};
 pub use banking_sync_log::BankingSyncLog;
 pub use credit_card_detail::{CreditCardDetail, CreditCardDetailFactory};
 pub use exchange_rate::{ExchangeRate, ExchangeRateFactory};

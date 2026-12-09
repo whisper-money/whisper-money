@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:395"
+            "rust_ref": "rust/src/models/user.rs:388"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -8884,7 +8884,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/account.rs:79"
+            "rust_ref": "rust/src/models/account.rs:81"
         },
         {
             "id": "listener:closure:eloquent.updated: App\\Models\\Account@app/Models/Account.php",

@@ -90,14 +90,8 @@ impl AccountType {
         )
     }
 
-    /// Every type with a transaction ledger, for the queries that name them.
-    #[must_use]
-    pub fn with_transaction_ledger() -> Vec<Self> {
-        Self::ALL
-            .into_iter()
-            .filter(|kind| kind.has_transaction_ledger())
-            .collect()
-    }
+    /// Every type with a transaction ledger, for the queries that name them (`withTransactionLedger`).
+    pub const WITH_TRANSACTION_LEDGER: [Self; 4] = [Self::Checking, Self::CreditCard, Self::Savings, Self::Others];
 
     /// Whether a bank connection can sync transactions into it.
     #[must_use]

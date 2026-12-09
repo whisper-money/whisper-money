@@ -5,7 +5,7 @@
 //!   share changes (`BudgetTransactionService::reweighAccountSnapshots`, B9);
 //! - the `transactions` relation (A8b): [`Account::has_synced_transactions_before`] reads the table.
 
-use laravel::db::{self, Condition, col};
+use laravel::db::{self, col};
 use laravel::model::{BelongsTo, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
@@ -13,7 +13,7 @@ use laravel::time::civil::Date;
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 use crate::enums::AccountType;
-use crate::models::concerns::{self, Archivable, BelongsToSpace};
+use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
 use crate::models::{
     AccountBalance, AccountImportConfig, Bank, BankingConnection, CreditCardDetail, LoanDetail, RealEstateDetail,
     Space, User, php_date,
@@ -24,7 +24,9 @@ use crate::models::{
 /// It serializes as the PHP model's `toArray()` does (see [`AccountArray`]): the hidden columns
 /// left out, `linked_loan_account_id` appended, then the loaded relations.
 ///
-/// The PHP model soft-deletes: a query must add [`Account::not_deleted`] itself.
+/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
+/// Its relations to soft-deleting models leave deleted rows out, as the PHP scope does, except
+/// `user`: an account always has its owner.
 #[model(hooks)]
 #[serde(into = "AccountArray")]
 pub struct Account {
@@ -58,9 +60,9 @@ pub struct Account {
     pub user: BelongsTo<User>,
     #[belongs_to]
     pub space: BelongsTo<Option<Space>>,
-    #[belongs_to]
+    #[belongs_to(filter = Bank::not_deleted())]
     pub bank: BelongsTo<Option<Bank>>,
-    #[belongs_to]
+    #[belongs_to(filter = BankingConnection::not_deleted())]
     pub banking_connection: BelongsTo<Option<BankingConnection>>,
     #[has_many]
     pub balances: HasMany<AccountBalance>,
@@ -93,13 +95,11 @@ impl Archivable for Account {
     const ARCHIVED_AT: laravel::model::Column<Self, Option<Timestamp>> = Self::archived_at;
 }
 
-impl Account {
-    /// The scope the PHP model's `SoftDeletes` applies to every query.
-    #[must_use]
-    pub fn not_deleted() -> Condition {
-        Self::deleted_at.is_null()
-    }
+impl SoftDeletes for Account {
+    const DELETED_AT: laravel::model::Column<Self, Option<Timestamp>> = Self::deleted_at;
+}
 
+impl Account {
     /// Whether movements can be typed or imported into it by hand: not archived, not fed by a
     /// bank connection, and a type that keeps a ledger at all.
     #[must_use]

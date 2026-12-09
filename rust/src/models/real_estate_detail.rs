@@ -5,6 +5,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 
 use crate::enums::{AccountType, PropertyType};
+use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, php_decimal};
 
 /// A row of `real_estate_details`: the property behind a real estate account, and the loan
@@ -34,7 +35,7 @@ pub struct RealEstateDetail {
 
     #[belongs_to]
     pub account: BelongsTo<Account>,
-    #[belongs_to(foreign_key = "linked_loan_account_id")]
+    #[belongs_to(foreign_key = "linked_loan_account_id", filter = Account::not_deleted())]
     pub linked_loan_account: BelongsTo<Option<Account>>,
 }
 

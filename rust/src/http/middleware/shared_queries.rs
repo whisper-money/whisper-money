@@ -7,14 +7,14 @@ use serde::Serialize;
 
 use crate::enums::AccountType;
 use crate::models::Account;
-use crate::models::concerns::Archivable;
+use crate::models::concerns::{Archivable, SoftDeletes};
 
 /// A banking connection as the frontend's `bankingConnections` lists it.
 ///
 /// Read from the table rather than as `BankingConnection` models, as the PHP app selects only
 /// these columns: loading the model would decrypt every connection's credentials on every page.
 #[derive(db::FromRow, Serialize)]
-pub struct BankingConnection {
+pub struct BankingConnectionSummary {
     pub id: Uuid,
     pub aspsp_name: String,
     pub provider: String,
@@ -22,7 +22,7 @@ pub struct BankingConnection {
 }
 
 /// Every banking connection of the user that isn't deleted, in the table's order.
-pub async fn banking_connections(user_id: Uuid) -> laravel::Result<Vec<BankingConnection>> {
+pub async fn banking_connections(user_id: Uuid) -> laravel::Result<Vec<BankingConnectionSummary>> {
     db::table("banking_connections")
         .select(["id", "aspsp_name", "provider", "status"])
         .filter(col("user_id").eq(user_id) & col("deleted_at").is_null())
@@ -57,7 +57,7 @@ pub async fn has_ledger_account(user_id: Uuid) -> laravel::Result<bool> {
             Account::user_id.eq(user_id)
                 & Account::not_deleted()
                 & Account::not_archived()
-                & Account::r#type.is_in(AccountType::with_transaction_ledger()),
+                & Account::r#type.is_in(AccountType::WITH_TRANSACTION_LEDGER),
         )
         .exists()
         .await

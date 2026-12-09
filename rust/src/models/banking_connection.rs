@@ -9,11 +9,11 @@ use laravel::db::{self, Condition, col};
 use laravel::model::{BelongsTo, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, create, factory, model, update};
 use laravel::str::Uuid;
 use laravel::time::{Timestamp, ToSpan};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::enums::{BankingConnectionStatus, BankingProvider};
-use crate::models::concerns::{self, BelongsToSpace};
+use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
 use crate::models::{Account, BankingSyncLog, Space, User, php_date};
 
 /// How many days before `valid_until` the consent counts as expiring soon: the window in which
@@ -79,7 +79,7 @@ pub struct BankingConnection {
     pub user: BelongsTo<User>,
     #[belongs_to]
     pub space: BelongsTo<Option<Space>>,
-    #[has_many]
+    #[has_many(filter = Account::not_deleted())]
     pub accounts: HasMany<Account>,
     #[has_many]
     pub sync_logs: HasMany<BankingSyncLog>,
@@ -98,6 +98,19 @@ impl BelongsToSpace for BankingConnection {
     const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
 }
 
+/// The session a provider hands back once the user authorized the connection.
+#[derive(Clone, Debug, Deserialize)]
+pub struct ProviderSession {
+    pub session_id: String,
+    #[serde(default)]
+    pub access: ProviderSessionAccess,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct ProviderSessionAccess {
+    pub valid_until: Option<Timestamp>,
+}
+
 /// How a connection identifies itself in a log line: which bank it is tells one connector
 /// misbehaving apart from the provider as a whole.
 #[derive(Serialize)]
@@ -107,13 +120,11 @@ pub struct LogContext<'a> {
     pub aspsp_country: &'a str,
 }
 
-impl BankingConnection {
-    /// The scope the PHP model's `SoftDeletes` applies to every query.
-    #[must_use]
-    pub fn not_deleted() -> Condition {
-        Self::deleted_at.is_null()
-    }
+impl SoftDeletes for BankingConnection {
+    const DELETED_AT: laravel::model::Column<Self, Option<Timestamp>> = Self::deleted_at;
+}
 
+impl BankingConnection {
     /// Connections whose owner still exists (`whereHas('user')`, which leaves soft-deleted users out).
     fn owner_exists() -> Condition {
         Self::user_id.is_in(db::table("users").select(["id"]).filter(col("deleted_at").is_null()))
@@ -188,27 +199,18 @@ impl BankingConnection {
         self.provider.uses_api_key()
     }
 
-    /// Points the connection at a freshly authorized provider session (`session_id` and
-    /// `access.valid_until` of the provider's answer), handing back the full retry budget.
+    /// Points the connection at a freshly authorized provider session, handing back the full
+    /// retry budget: reconnecting is the way out of a parked connection.
     ///
     /// # Errors
     ///
-    /// Fails when the session has no id, its `valid_until` isn't a time, or the update fails.
+    /// Fails when the update fails.
     // TODO(D2): the PHP method also takes extra attributes to write in the same update.
-    pub async fn activate_with_session(&mut self, session: &Value) -> laravel::Result<()> {
-        let session_id = session["session_id"]
-            .as_str()
-            .ok_or_else(|| laravel::Error::msg("the provider session has no session_id"))?
-            .to_owned();
-        let valid_until = session["access"]["valid_until"]
-            .as_str()
-            .map(str::parse::<Timestamp>)
-            .transpose()?;
-
+    pub async fn activate_with_session(&mut self, session: &ProviderSession) -> laravel::Result<()> {
         update!(self {
-            session_id,
+            session_id: &session.session_id,
             status: BankingConnectionStatus::Active,
-            valid_until,
+            valid_until: session.access.valid_until,
             error_message: None::<String>,
             consecutive_sync_failures: 0,
         })

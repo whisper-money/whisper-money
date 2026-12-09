@@ -2,6 +2,7 @@ use laravel::model::{BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, creat
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
+use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection, SpaceInvitation, User, php_date};
 
 /// The role `Space::role_for` gives the user who owns the space; members hold their `space_user` one.
@@ -31,9 +32,9 @@ pub struct Space {
     pub members: BelongsToMany<User, SpaceMembership>,
     #[has_many]
     pub invitations: HasMany<SpaceInvitation>,
-    #[has_many]
+    #[has_many(filter = Account::not_deleted())]
     pub accounts: HasMany<Account>,
-    #[has_many]
+    #[has_many(filter = BankingConnection::not_deleted())]
     pub banking_connections: HasMany<BankingConnection>,
 }
 

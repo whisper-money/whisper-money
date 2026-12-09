@@ -51,6 +51,22 @@ pub async fn fill_default_space<M: BelongsToSpace>(draft: &mut Draft<M>) -> lara
     Ok(())
 }
 
+/// `SoftDeletes`: a row deleted by stamping `deleted_at`. Laravel for Rust has no global scopes,
+/// so every query of such a model adds [`SoftDeletes::not_deleted`] itself.
+pub trait SoftDeletes: Model {
+    const DELETED_AT: Column<Self, Option<Timestamp>>;
+
+    /// The scope the PHP model's `SoftDeletes` applies to every query.
+    #[must_use]
+    fn not_deleted() -> Condition {
+        Self::DELETED_AT.is_null()
+    }
+
+    fn is_deleted(&self) -> bool {
+        Self::DELETED_AT.get(self).is_some()
+    }
+}
+
 /// `Archivable`: a row that can be archived, recording the moment in `archived_at`.
 pub trait Archivable: Model {
     const ARCHIVED_AT: Column<Self, Option<Timestamp>>;

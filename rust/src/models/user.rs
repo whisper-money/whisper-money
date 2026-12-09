@@ -32,13 +32,14 @@ use laravel::event::{Event, listener};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{
-    BelongsTo, BelongsToMany, Created, Faker, HasMany, HasOne, IntoCreate, create, factory, model, update,
+    BelongsTo, BelongsToMany, Column, Created, Faker, HasMany, HasOne, IntoCreate, create, factory, model, update,
 };
 use laravel::notification::ReceivesMail;
 use laravel::str::Uuid;
 use laravel::time::{Timestamp, ZonedDateTime, civil, tz};
 
 use crate::config::accounts::Accounts;
+use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Bank, BankingConnection, Space, SpaceMembership, UserSetting, php_date};
 
 /// The language a user who never chose one reads the app in: `User::preferredLocale()`.
@@ -49,8 +50,7 @@ pub const DEFAULT_LOCALE: &str = "en";
 /// It serializes as the PHP model does for the frontend's `auth.user`: the columns
 /// `User::$hidden` lists are left out, and dates are written the way Laravel writes them.
 ///
-/// The PHP model soft-deletes (`deleted_at`) and its queries leave deleted users out on their own;
-/// here a query must add [`User::not_deleted`] itself.
+/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
@@ -144,22 +144,16 @@ pub struct User {
     /// The spaces the user was invited into; the ones they own aren't among them.
     #[belongs_to_many]
     pub member_spaces: BelongsToMany<Space, SpaceMembership>,
-    #[has_many]
+    #[has_many(filter = Account::not_deleted())]
     pub accounts: HasMany<Account>,
     /// The banks the user added for themselves; the public ones have no owner.
-    #[has_many]
+    #[has_many(filter = Bank::not_deleted())]
     pub banks: HasMany<Bank>,
-    #[has_many]
+    #[has_many(filter = BankingConnection::not_deleted())]
     pub banking_connections: HasMany<BankingConnection>,
 }
 
 impl User {
-    /// Users that aren't soft-deleted: the scope the PHP model's `SoftDeletes` applies to every query.
-    #[must_use]
-    pub fn not_deleted() -> Condition {
-        User::deleted_at.is_null()
-    }
-
     /// Leaves out the shared accounts, whose traffic is demo traffic: `excludingSharedAccounts`.
     #[must_use]
     pub fn excluding_shared_accounts(accounts: &Accounts) -> Condition {
@@ -174,11 +168,6 @@ impl User {
     #[must_use]
     pub const fn has_seen_paywall(&self) -> bool {
         self.paywall_seen_at.is_some()
-    }
-
-    #[must_use]
-    pub const fn is_deleted(&self) -> bool {
-        self.deleted_at.is_some()
     }
 
     /// Whether the user is one of the ADMIN_EMAIL accounts, matched case-insensitively.
@@ -362,6 +351,10 @@ impl User {
 
         Ok(space)
     }
+}
+
+impl SoftDeletes for User {
+    const DELETED_AT: Column<Self, Option<Timestamp>> = Self::deleted_at;
 }
 
 impl ReceivesMail for User {

@@ -189,10 +189,10 @@ async fn banking_connections_activate_with_a_new_session(_app: Application) -> l
     let mut connection = create!(BankingConnection::factory().error() { consecutive_sync_failures: 3 }).await?;
 
     connection
-        .activate_with_session(&json!({
+        .activate_with_session(&serde_json::from_value(json!({
             "session_id": "session-2",
             "access": { "valid_until": "2027-03-01T10:00:00Z" },
-        }))
+        }))?)
         .await?;
     connection.refresh().await?;
 
