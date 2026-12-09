@@ -11,13 +11,13 @@ use serde_json::json;
 
 use crate::config::accounts::Accounts;
 use crate::config::registration::Registration;
-use crate::events::Login;
 use crate::http::auth_entry_point::{redirect_to_intended, returning_user_cookie};
 use crate::http::middleware::current_language;
 use crate::locale;
 use crate::models::User;
 
-/// Where Fortify sends a login that still needs the second factor: `two-factor.login`.
+/// Where Fortify sends a login that still needs the second factor: `two-factor.login`, which the
+/// two-factor task (A12) ports.
 const TWO_FACTOR_CHALLENGE: &str = "/two-factor-challenge";
 
 /// Fortify's `LoginRequest`. Fortify lowercases the email before it looks the user up.
@@ -72,14 +72,7 @@ pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Crede
         return Ok(Redirect::to(laravel::url::to(TWO_FACTOR_CHALLENGE)).into_response());
     }
 
-    auth.login(&user).remember(credentials.remember).await?;
-    Login {
-        guard: "web".to_owned(),
-        user,
-        remember: credentials.remember,
-    }
-    .dispatch()
-    .await?;
+    super::log_in(&auth, user, credentials.remember).await?;
 
     let response = if request.wants_json() {
         Json(json!({ "two_factor": false })).into_response()

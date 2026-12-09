@@ -2,7 +2,7 @@
 //! currency, timezone and price a new user starts with.
 
 use laravel::hash::Password;
-use laravel::model::{create, update};
+use laravel::model::create;
 
 use crate::config::registration::Registration;
 use crate::config::subscriptions::Subscriptions;
@@ -31,7 +31,7 @@ pub struct NewUser {
     pub remember: bool,
 }
 
-/// Creates the user the form describes. `accept_language` is the request's header: it decides the
+/// Creates the user the form describes, already verified while email verification is off. `accept_language` is the request's header: it decides the
 /// language, and the region amounts are written in, and with the timezone the currency and price.
 ///
 /// # Errors
@@ -49,8 +49,9 @@ pub async fn create_new_user(form: &NewUser, accept_language: Option<&str>) -> l
     let currency = infer_currency(requested_format_locale, format_locale, timezone);
     let price_arm = price_arm(timezone, currency).await?;
     let paywall_seen_at = (signup_plan == Some("free")).then(|| laravel::now().timestamp());
+    let email_verified_at = (!Registration::current().await?.verifies_email).then(|| laravel::now().timestamp());
 
-    let mut user = create!(User {
+    create!(User {
         name: &form.name,
         email: &form.email,
         password: &form.password,
@@ -61,17 +62,9 @@ pub async fn create_new_user(form: &NewUser, accept_language: Option<&str>) -> l
         signup_plan: signup_plan,
         paywall_seen_at: paywall_seen_at,
         price_arm: price_arm,
+        email_verified_at: email_verified_at,
     })
-    .await?;
-
-    if !Registration::current().await?.verifies_email {
-        update!(user {
-            email_verified_at: Some(laravel::now().timestamp())
-        })
-        .await?;
-    }
-
-    Ok(user)
+    .await
 }
 
 /// Which landing pricing card the user came from: `SignupPlan::fromRequest()`.

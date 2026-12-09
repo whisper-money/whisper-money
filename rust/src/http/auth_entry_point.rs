@@ -102,8 +102,8 @@ fn has_signed_in_before(request: &Request) -> bool {
 }
 
 impl CampaignParameters {
-    /// `url` with the parameters that hold a value, encoded as PHP's `http_build_query()` does.
-    fn appended_to(self, url: &str) -> String {
+    /// `base` with the parameters that hold a value, encoded as PHP's `http_build_query()` does.
+    fn appended_to(self, base: &str) -> String {
         let query: Vec<String> = [
             ("utm_source", self.utm_source),
             ("utm_medium", self.utm_medium),
@@ -121,10 +121,10 @@ impl CampaignParameters {
         .collect();
 
         if query.is_empty() {
-            return url.to_owned();
+            return base.to_owned();
         }
 
-        format!("{url}?{}", query.join("&"))
+        format!("{base}?{}", query.join("&"))
     }
 }
 

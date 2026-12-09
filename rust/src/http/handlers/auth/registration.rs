@@ -40,7 +40,7 @@ pub async fn store(auth: Auth<User>, request: Request) -> laravel::Result<Respon
     let user = create_new_user(&form, request.header("accept-language")).await?;
 
     Registered { user: user.clone() }.dispatch().await?;
-    auth.login(&user).remember(form.remember).await?;
+    super::log_in(&auth, user, form.remember).await?;
 
     let response = if request.wants_json() {
         (StatusCode::CREATED, Json(Value::from(""))).into_response()

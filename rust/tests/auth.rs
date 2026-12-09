@@ -264,6 +264,20 @@ async fn a_guest_is_sent_to_sign_up_or_to_sign_in_once_they_have(app: Applicatio
 }
 
 #[laravel::test]
+async fn a_guest_turned_away_from_a_form_comes_back_to_the_page_it_was_on(app: Application) {
+    app.post("/logout")
+        .header("referer", "http://localhost/settings/profile")
+        .await
+        .assert_redirect()
+        .assert_session_has("url.intended", "http://localhost/settings/profile");
+
+    app.post("/logout")
+        .header("referer", "https://evil.example/phish")
+        .await
+        .assert_session_missing("url.intended");
+}
+
+#[laravel::test]
 async fn the_sign_up_page_knows_which_pricing_card_sent_the_visitor(app: Application) {
     app.get("/register?plan=free")
         .await
@@ -322,6 +336,7 @@ async fn new_users_sign_up_into_onboarding(app: Application) -> laravel::Result<
     assert!(user.paywall_seen_at.is_some());
     assert!(user.email_verified_at.is_none());
     assert_eq!(user.price_arm, None);
+    assert!(user.last_logged_in_at.is_some());
 
     Ok(())
 }

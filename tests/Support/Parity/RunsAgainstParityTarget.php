@@ -198,15 +198,19 @@ trait RunsAgainstParityTarget
     {
         $guard = $this->app['auth']->guard('web');
 
-        if ($userId === null) {
+        if ($userId !== null && (string) $guard->id() === $userId) {
+            return;
+        }
+
+        $user = $userId === null ? null : $guard->getProvider()->retrieveById($userId);
+
+        if ($user === null) {
             $guard->forgetUser();
 
             return;
         }
 
-        if ((string) $guard->id() !== $userId) {
-            $guard->setUser($guard->getProvider()->retrieveById($userId));
-        }
+        $guard->setUser($user);
     }
 
     /**

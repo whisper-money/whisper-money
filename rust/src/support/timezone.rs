@@ -60,6 +60,17 @@ fn offset(name: &str) -> Option<TimeZone> {
 mod tests {
     use super::{country_of, is_identifier, parse};
 
+    /// The lookups binary-search the generated table.
+    #[test]
+    fn the_timezone_table_is_sorted() {
+        let identifiers: Vec<&str> = super::TIMEZONE_COUNTRIES
+            .iter()
+            .map(|(identifier, _)| *identifier)
+            .collect();
+
+        assert!(identifiers.is_sorted());
+    }
+
     #[test]
     fn it_places_a_timezone_in_its_country() {
         assert_eq!(country_of("Asia/Kolkata"), Some("IN"));
