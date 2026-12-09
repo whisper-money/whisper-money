@@ -27,13 +27,10 @@ export interface RecurringChargesPanelState {
      * Null until the charges are there.
      */
     newKeys: ReadonlySet<string> | null;
-    /**
-     * The mark after the description of a row that makes up a charge;
-     * undefined with the flag off, so the table draws its rows as ever.
-     */
-    markOf?: (transaction: ServerTransaction) => ReactNode;
-    /** The header's "Recurring" button; undefined with the flag off. */
-    headerButton?: {
+    /** The mark after the description of a row that makes up a charge. */
+    markOf: (transaction: ServerTransaction) => ReactNode;
+    /** The header's "Recurring" button. */
+    headerButton: {
         unreviewedCount: number | undefined;
         onOpen: () => void;
     };
@@ -107,11 +104,10 @@ function useNewOnOpen(
  */
 export function useRecurringChargesPanel(
     recurringCharges: ForecastRecurringCharges | undefined,
-    enabled: boolean,
 ): RecurringChargesPanelState {
     const [open, setOpen] = useState(false);
     const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
-    const newKeys = useNewOnOpen(open && enabled, recurringCharges);
+    const newKeys = useNewOnOpen(open, recurringCharges);
 
     const byTransactionId = useMemo(
         () => chargesByTransactionId(recurringCharges?.charges ?? []),
@@ -139,15 +135,13 @@ export function useRecurringChargesPanel(
         onOpenChange: setOpen,
         highlightedKey,
         newKeys,
-        markOf: enabled ? markOf : undefined,
-        headerButton: enabled
-            ? {
-                  unreviewedCount: recurringCharges?.unreviewedCount,
-                  onOpen: () => {
-                      setHighlightedKey(null);
-                      setOpen(true);
-                  },
-              }
-            : undefined,
+        markOf,
+        headerButton: {
+            unreviewedCount: recurringCharges?.unreviewedCount,
+            onOpen: () => {
+                setHighlightedKey(null);
+                setOpen(true);
+            },
+        },
     };
 }

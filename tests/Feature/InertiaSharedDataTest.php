@@ -64,11 +64,10 @@ test('shared feature flags do not include coinbase flag', function () {
         'fullImport' => false,
         'fullImportSettings' => false,
         'forecast' => false,
-        'recurringInTransactions' => false,
     ]);
 });
 
-test('shared feature flags no longer carry the custom dashboards or broker imports flags', function () {
+test('shared feature flags no longer carry the custom dashboards, broker imports or recurring charges flags', function () {
     $user = User::factory()->onboarded()->create();
 
     actingAs($user)->withoutVite()->get(route('dashboard'))
@@ -76,6 +75,7 @@ test('shared feature flags no longer carry the custom dashboards or broker impor
             ->has('features.cashflow')
             ->missing('features.customDashboards')
             ->missing('features.brokerImports')
+            ->missing('features.recurringInTransactions')
         );
 });
 

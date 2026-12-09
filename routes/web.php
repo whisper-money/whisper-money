@@ -1,7 +1,6 @@
 <?php
 
 use App\Features\Forecast;
-use App\Features\RecurringChargesInTransactions;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\Admin\IntegrationRequestController as AdminIntegrationRequestController;
@@ -378,17 +377,14 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
     });
     // Classifying a recurring charge: the Transactions page's panel does it.
     Route::put('forecast/recurring-charges/kinds', [ForecastRecurringKindController::class, 'update'])
-        ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
         ->name('forecast.recurring-charges.kinds.update');
     // One charge's last 12 months, loaded when the panel opens it.
     Route::get('forecast/recurring-charges/{key}', [ForecastRecurringChargeController::class, 'show'])
-        ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
         ->where('key', '[0-9a-f]{40}')
         ->name('forecast.recurring-charges.show');
 
     // Opening the Transactions page's panel: the charges it shows are seen.
     Route::post('forecast/recurring-charges/views', [ForecastRecurringViewController::class, 'store'])
-        ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
         ->name('forecast.recurring-charges.views.store');
 
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.list');

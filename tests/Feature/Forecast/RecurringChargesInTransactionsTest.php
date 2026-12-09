@@ -3,7 +3,6 @@
 use App\Enums\RecurringChargeKind;
 use App\Enums\RecurringChargeKindSource;
 use App\Features\Forecast;
-use App\Features\RecurringChargesInTransactions;
 use App\Jobs\ClassifyRecurringChargesJob;
 use App\Models\ForecastRecurringKind;
 use App\Models\ForecastRecurringView;
@@ -39,31 +38,7 @@ function markRecurringChargesSeen(User $user, array $charges): void
     }
 }
 
-/**
- * The panel's flag alone: it does not need the Forecast flag.
- */
-function activateRecurringInTransactions(User $user): void
-{
-    Feature::for($user)->activate(RecurringChargesInTransactions::class);
-}
-
-it('leaves the Transactions page alone with the flag off', function (bool $forecast) {
-    if ($forecast) {
-        Feature::for($this->user)->activate(Forecast::class);
-    }
-
-    $response = $this->actingAs($this->user)->get(route('transactions.index'))
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->missing('recurringCharges')
-            ->where('features.recurringInTransactions', false));
-
-    expect(data_get($response->viewData('page'), 'deferredProps.recurring-charges'))->toBeNull();
-})->with(['forecast off' => false, 'forecast on' => true]);
-
-it('shows the panel with or without the forecast', function (bool $forecast) {
-    activateRecurringInTransactions($this->user);
-
+it('shows the panel to every user, with or without the forecast', function (bool $forecast) {
     if ($forecast) {
         Feature::for($this->user)->activate(Forecast::class);
     }
@@ -71,20 +46,18 @@ it('shows the panel with or without the forecast', function (bool $forecast) {
     $this->actingAs($this->user)->get(route('transactions.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('features.recurringInTransactions', true)
+            ->missing('features.recurringInTransactions')
             ->where('features.forecast', $forecast)
             ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
                 ->has('recurringCharges.charges', 3)));
 })->with(['forecast off' => false, 'forecast on' => true]);
 
 it('sends the recurring charges after the rows, with their transactions, next charge, kind and totals', function () {
-    activateRecurringInTransactions($this->user);
     $netflixIds = Transaction::query()->where('description', 'NETFLIX.COM')->orderBy('transaction_date')->pluck('id')->all();
 
     $this->actingAs($this->user)->get(route('transactions.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('features.recurringInTransactions', true)
             ->missing('recurringCharges')
             ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
                 ->has('recurringCharges.charges', 3)
@@ -101,7 +74,6 @@ it('sends the recurring charges after the rows, with their transactions, next ch
 });
 
 it('sends the charges once per visit, not again when the filters change', function () {
-    activateRecurringInTransactions($this->user);
 
     $page = $this->actingAs($this->user)->get(route('transactions.index'))->viewData('page');
 
@@ -110,7 +82,6 @@ it('sends the charges once per visit, not again when the filters change', functi
 });
 
 it('counts as unreviewed only the seen charges nobody classified yet', function () {
-    activateRecurringInTransactions($this->user);
     $charges = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id);
     markRecurringChargesSeen($this->user, $charges);
     ForecastRecurringKind::query()->create(['user_id' => $this->user->id, 'charge_key' => $charges[0]->key, 'kind' => RecurringChargeKind::Fixed, 'source' => RecurringChargeKindSource::User]);
@@ -126,7 +97,6 @@ it('counts as unreviewed only the seen charges nobody classified yet', function 
 });
 
 it('leaves every charge unclassified until the user or the AI classifies it', function () {
-    activateRecurringInTransactions($this->user);
     $refunds = forecastIncomeCategory($this->user, name: 'Refunds');
     foreach (['2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] as $month) {
         forecastCharge($this->checking, "{$month}-20", -10000, 'DEVOLUCION', $refunds, ['creditor_name' => 'Pension Fund']);
@@ -143,7 +113,6 @@ it('leaves every charge unclassified until the user or the AI classifies it', fu
 
 it('sends the unclassified charges of a Pro user with AI consent to the AI, and no one else\'s', function (bool $consent, bool $dispatched) {
     Queue::fake();
-    activateRecurringInTransactions($this->user);
 
     if ($consent) {
         $this->user->recordAiConsent();
@@ -160,7 +129,6 @@ it('sends the unclassified charges of a Pro user with AI consent to the AI, and 
 
 it('does not send the AI charges someone already classified', function () {
     Queue::fake();
-    activateRecurringInTransactions($this->user);
     $this->user->recordAiConsent();
     foreach (app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id) as $charge) {
         ForecastRecurringKind::query()->create(['user_id' => $this->user->id, 'charge_key' => $charge->key, 'kind' => null, 'source' => RecurringChargeKindSource::Ai]);
@@ -173,7 +141,6 @@ it('does not send the AI charges someone already classified', function () {
 });
 
 it('lets the user move a charge to fixed and back, overriding the kind worked out for it', function () {
-    activateRecurringInTransactions($this->user);
     $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
     $this->actingAs($this->user)->from(route('transactions.index'))
         ->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'fixed'])
@@ -198,7 +165,6 @@ it('lets the user move a charge to fixed and back, overriding the kind worked ou
 });
 
 it('moves a charge outside the expense categories to subscriptions', function () {
-    activateRecurringInTransactions($this->user);
     $refunds = forecastIncomeCategory($this->user, name: 'Refunds');
     foreach (['2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] as $month) {
         forecastCharge($this->checking, "{$month}-20", -10000, 'DEVOLUCION', $refunds, ['creditor_name' => 'Pension Fund']);
@@ -215,7 +181,6 @@ it('moves a charge outside the expense categories to subscriptions', function ()
 });
 
 it('refuses a kind it does not know, and a charge the user does not pay', function (array $payload, int $status) {
-    activateRecurringInTransactions($this->user);
     $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
 
     $this->actingAs($this->user)
@@ -229,10 +194,8 @@ it('refuses a kind it does not know, and a charge the user does not pay', functi
 ]);
 
 it('keeps one user\'s kinds away from another\'s', function () {
-    activateRecurringInTransactions($this->user);
     $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
     $other = User::factory()->onboarded()->paywallSeen()->subscribed()->create(['currency_code' => 'EUR']);
-    activateRecurringInTransactions($other);
     recurringChargesHistory($other);
 
     $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'fixed'])->assertRedirect();
@@ -244,28 +207,18 @@ it('keeps one user\'s kinds away from another\'s', function () {
                 ->where('recurringCharges.charges.2.kind', null)));
 });
 
-it('opens moving a charge to a kind with the panel\'s flag alone', function () {
-    activateRecurringInTransactions($this->user);
+it('lets every user move a charge to a kind, Forecast or not', function (bool $forecast) {
+    if ($forecast) {
+        Feature::for($this->user)->activate(Forecast::class);
+    }
     $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
 
     $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'fixed'])->assertRedirect();
 
     expect(ForecastRecurringKind::query()->where('user_id', $this->user->id)->sole()->kind)->toBe(RecurringChargeKind::Fixed);
-});
-
-it('hides moving a charge to a kind from a user without the panel\'s flag, Forecast or not', function (bool $forecast) {
-    if ($forecast) {
-        Feature::for($this->user)->activate(Forecast::class);
-    }
-    $key = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2]->key;
-
-    $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $key, 'kind' => 'fixed'])->assertNotFound();
-
-    expect(ForecastRecurringKind::query()->exists())->toBeFalse();
 })->with(['forecast off' => false, 'forecast on' => true]);
 
 it('shows every charge as new to a user who never opened the panel, and counts each charge once', function () {
-    activateRecurringInTransactions($this->user);
     $charges = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id);
     ForecastRecurringKind::query()->create(['user_id' => $this->user->id, 'charge_key' => $charges[0]->key, 'kind' => RecurringChargeKind::Fixed, 'source' => RecurringChargeKindSource::User]);
 
@@ -279,7 +232,6 @@ it('shows every charge as new to a user who never opened the panel, and counts e
 });
 
 it('counts a classified charge while it is new, and stops once it is seen', function () {
-    activateRecurringInTransactions($this->user);
     $charges = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id);
     foreach ($charges as $charge) {
         ForecastRecurringKind::query()->create(['user_id' => $this->user->id, 'charge_key' => $charge->key, 'kind' => RecurringChargeKind::Fixed, 'source' => RecurringChargeKindSource::User]);
@@ -295,7 +247,6 @@ it('counts a classified charge while it is new, and stops once it is seen', func
 });
 
 it('marks the charges the panel showed as seen, in the user\'s space, once each', function () {
-    activateRecurringInTransactions($this->user);
     $keys = array_map(fn (RecurringCharge $charge): string => $charge->key, app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id));
 
     $this->actingAs($this->user)->from(route('transactions.index'))
@@ -318,10 +269,8 @@ it('marks the charges the panel showed as seen, in the user\'s space, once each'
 });
 
 it('keeps one user\'s seen charges away from another\'s', function () {
-    activateRecurringInTransactions($this->user);
     $charges = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id);
     $other = User::factory()->onboarded()->paywallSeen()->subscribed()->create(['currency_code' => 'EUR']);
-    activateRecurringInTransactions($other);
     recurringChargesHistory($other);
 
     $this->actingAs($this->user)->post(route('forecast.recurring-charges.views.store'), ['keys' => array_map(fn (RecurringCharge $charge): string => $charge->key, $charges)])->assertRedirect();
@@ -333,7 +282,6 @@ it('keeps one user\'s seen charges away from another\'s', function () {
 });
 
 it('refuses seen keys that are not charge keys', function (array $payload) {
-    activateRecurringInTransactions($this->user);
 
     $this->actingAs($this->user)->postJson(route('forecast.recurring-charges.views.store'), $payload)->assertUnprocessable();
 
@@ -346,15 +294,10 @@ it('refuses seen keys that are not charge keys', function (array $payload) {
     'too many' => [['keys' => array_map(fn (int $i): string => sha1((string) $i), range(1, 501))]],
 ]);
 
-it('hides marking charges seen from a user without the panel\'s flag', function () {
-    $this->actingAs($this->user)->post(route('forecast.recurring-charges.views.store'), ['keys' => [str_repeat('a', 40)]])->assertNotFound();
+it('asks a guest to log in before classifying a charge or marking charges seen', function () {
+    $this->put(route('forecast.recurring-charges.kinds.update'), ['key' => str_repeat('a', 40), 'kind' => 'fixed'])->assertRedirect(route('login'));
+    $this->post(route('forecast.recurring-charges.views.store'), ['keys' => [str_repeat('a', 40)]])->assertRedirect(route('login'));
 
-    expect(ForecastRecurringView::query()->exists())->toBeFalse();
-});
-
-it('shares the flag as off with guests', function () {
-    Feature::for(null)->activate([Forecast::class, RecurringChargesInTransactions::class]);
-
-    $this->withoutVite()->get(route('home'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('features.recurringInTransactions', false));
+    expect(ForecastRecurringKind::query()->exists())->toBeFalse()
+        ->and(ForecastRecurringView::query()->exists())->toBeFalse();
 });
