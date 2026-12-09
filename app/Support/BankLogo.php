@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class BankLogo
 {
-    public const LOCAL_PATH_PREFIX = '/images/banks/logos/';
+    private const LOCAL_PATH_PREFIX = '/images/banks/logos/';
 
     private const UPLOADED_PATH_PREFIX = 'banks/logos/';
 
