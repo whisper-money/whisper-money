@@ -29,20 +29,20 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`░░░░░░░░░░░░░░░░░░░░` 0.2 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓░░░░░░░░░░░░░░░░░░` 10.2 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `░░░░░░░░░░░░░░░░░░░░` 0.1 % | 5 of the 5,814 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `░░░░░░░░░░░░░░░░░░░░` 0.3 % | 1 done, 4 partial and 1,162 missing of the 1,167 items in `parity/inventory.json` (partial counts half) |
-| Schema | `░░░░░░░░░░░░░░░░░░░░` 0.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
+| Behaviour parity | `░░░░░░░░░░░░░░░░░░░░` 0.1 % | 5 of the 5,824 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Inventory | `░░░░░░░░░░░░░░░░░░░░` 0.3 % | 1 done, 4 partial and 1,163 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
 
 | Kind | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | api-resource | 27 | 0 | 0 | 27 | 0.0 % |
-| command | 74 | 0 | 0 | 74 | 0.0 % |
+| command | 75 | 0 | 0 | 75 | 0.0 % |
 | config | 137 | 0 | 0 | 137 | 0.0 % |
 | enum | 83 | 0 | 0 | 83 | 0.0 % |
 | event | 3 | 0 | 0 | 3 | 0.0 % |
@@ -67,7 +67,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | Http/Controllers | 156 | 0 | 0 | 156 | 0.0 % |
-| Console/Commands | 97 | 0 | 0 | 97 | 0.0 % |
+| Console/Commands | 98 | 0 | 0 | 98 | 0.0 % |
 | Http/Controllers/Api | 90 | 0 | 0 | 90 | 0.0 % |
 | Enums | 84 | 0 | 0 | 84 | 0.0 % |
 | Http/Controllers/Settings | 60 | 0 | 0 | 60 | 0.0 % |

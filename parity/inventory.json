@@ -1381,6 +1381,25 @@
             "rust_ref": null
         },
         {
+            "id": "command:parity:progress",
+            "kind": "command",
+            "source": "app/Console/Commands/ParityProgressCommand.php:16",
+            "signature": {
+                "class": "App\\Console\\Commands\\ParityProgressCommand",
+                "arguments": [],
+                "options": [
+                    "--tests=",
+                    "--inventory=",
+                    "--baseline=",
+                    "--readme=",
+                    "--check"
+                ],
+                "aliases": []
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "command:parity:schema",
             "kind": "command",
             "source": "app/Console/Commands/ParitySchemaCommand.php:16",
