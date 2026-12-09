@@ -47,6 +47,7 @@ Schedule::command('email:ai-consent-follow-up')->dailyAt('10:15')->timezone('Eur
 Schedule::command('email:inactive-no-bank')->dailyAt('09:45')->timezone('Europe/Madrid');
 Schedule::command('email:inactive-banked')->dailyAt('09:47')->timezone('Europe/Madrid');
 Schedule::command('email:connection-expiring')->dailyAt('09:50')->timezone('Europe/Madrid');
+Schedule::command('email:bank-reconnect')->dailyAt('09:52')->timezone('Europe/Madrid');
 Schedule::command('email:subscription-resuming')->dailyAt('09:55')->timezone('Europe/Madrid');
 Schedule::command('email:payment-failed-reminders')->dailyAt('10:05')->timezone('Europe/Madrid');
 Schedule::command('email:user-emails-report')->monthlyOn(1, '09:05')->timezone('Europe/Madrid');

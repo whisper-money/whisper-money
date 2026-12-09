@@ -42,6 +42,19 @@ abstract class SendDripEmailJob implements ShouldQueue
     }
 
     /**
+     * Every dedupe key one send covers: a single one unless the email bundles
+     * several things it could have been sent about separately (several broken
+     * bank connections, say). Each is logged, and a send is skipped as soon as
+     * any of them already was.
+     *
+     * @return list<string>
+     */
+    protected function emailIdentifiers(): array
+    {
+        return [$this->emailIdentifier()];
+    }
+
+    /**
      * Per-email eligibility checks beyond the shared "can receive" and
      * "not already sent" guards.
      */
@@ -74,12 +87,14 @@ abstract class SendDripEmailJob implements ShouldQueue
 
         Mail::to($this->user)->send($this->buildMail());
 
-        UserMailLog::create([
-            'user_id' => $this->user->id,
-            'email_type' => $this->emailType(),
-            'email_identifier' => $this->emailIdentifier(),
-            'sent_at' => now(),
-        ]);
+        foreach ($this->emailIdentifiers() as $identifier) {
+            UserMailLog::create([
+                'user_id' => $this->user->id,
+                'email_type' => $this->emailType(),
+                'email_identifier' => $identifier,
+                'sent_at' => now(),
+            ]);
+        }
     }
 
     /**
@@ -126,7 +141,7 @@ abstract class SendDripEmailJob implements ShouldQueue
     {
         return $this->user->mailLogs()
             ->where('email_type', $this->emailType())
-            ->where('email_identifier', $this->emailIdentifier())
+            ->whereIn('email_identifier', $this->emailIdentifiers())
             ->exists();
     }
 }
