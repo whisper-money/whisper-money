@@ -182,27 +182,37 @@ const pendingWiringPaths = new Set(
 // Test
 // ---------------------------------------------------------------------------
 
+/**
+ * It reads every source file once per component: ~2.5s locally and 4-5.5s on
+ * a busy CI runner, past vitest's 5s default.
+ */
+const ORPHAN_SCAN_TIMEOUT_MS = 20_000;
+
 describe('Orphan component detection', () => {
-    it('every component must be imported somewhere in the codebase', () => {
-        const orphans: string[] = [];
+    it(
+        'every component must be imported somewhere in the codebase',
+        () => {
+            const orphans: string[] = [];
 
-        for (const componentFile of candidateFiles) {
-            if (pendingWiringPaths.has(componentFile)) {
-                continue;
+            for (const componentFile of candidateFiles) {
+                if (pendingWiringPaths.has(componentFile)) {
+                    continue;
+                }
+
+                if (!isImported(componentFile)) {
+                    orphans.push(toAliasPath(componentFile));
+                }
             }
 
-            if (!isImported(componentFile)) {
-                orphans.push(toAliasPath(componentFile));
+            if (orphans.length > 0) {
+                const list = orphans.map((o) => `  - ${o}`).join('\n');
+                expect.fail(
+                    `Found ${orphans.length} orphan component(s) that are never imported:\n\n${list}\n\nRemove unused components or add them to the codebase.`,
+                );
             }
-        }
-
-        if (orphans.length > 0) {
-            const list = orphans.map((o) => `  - ${o}`).join('\n');
-            expect.fail(
-                `Found ${orphans.length} orphan component(s) that are never imported:\n\n${list}\n\nRemove unused components or add them to the codebase.`,
-            );
-        }
-    });
+        },
+        ORPHAN_SCAN_TIMEOUT_MS,
+    );
 
     it.each(PENDING_WIRING)(
         'keeps $path excluded only while it is still unwired',
