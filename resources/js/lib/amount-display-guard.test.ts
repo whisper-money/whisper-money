@@ -40,6 +40,7 @@ const ALLOWED: readonly string[] = [
     // them readable.
     'components/onboarding/step-accounts-hub.tsx',
     'components/subscription/cancel-flow-offer-step.tsx',
+    'components/subscription/monthly-switch-notice.tsx',
     'components/subscription/paused-plan-notice.tsx',
     'components/subscription/plan-picker.tsx',
     'components/subscription/trial-ending-banner.tsx',

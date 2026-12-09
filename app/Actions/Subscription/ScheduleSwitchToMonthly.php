@@ -6,7 +6,6 @@ use App\Models\Subscription;
 use App\Services\Subscriptions\StripePriceIds;
 use Carbon\CarbonImmutable;
 use Stripe\Exception\ApiErrorException;
-use Stripe\StripeObject;
 use Stripe\SubscriptionSchedule;
 use Throwable;
 
@@ -42,8 +41,9 @@ class ScheduleSwitchToMonthly
         $monthlyPrice = $this->priceIds->forLookupKey((string) $monthlyPlan['stripe_lookup_key']);
         $schedules = $subscription->owner->stripe()->subscriptionSchedules;
         $schedule = $schedules->create(['from_subscription' => $subscription->stripe_id]);
-        $current = $schedule->phases[0];
-        $switchesAt = CarbonImmutable::createFromTimestamp($current->end_date);
+        $phase = $schedule->phases[0];
+        $current = $phase->toArray();
+        $switchesAt = CarbonImmutable::createFromTimestamp($phase->end_date);
 
         try {
             $schedules->update($schedule->id, [
@@ -51,8 +51,8 @@ class ScheduleSwitchToMonthly
                 'phases' => [
                     [
                         ...$this->billingOf($current),
-                        'start_date' => $current->start_date,
-                        'end_date' => $current->end_date,
+                        'start_date' => $phase->start_date,
+                        'end_date' => $phase->end_date,
                     ],
                     [
                         ...$this->billingOf($current, $monthlyPrice),
@@ -81,20 +81,21 @@ class ScheduleSwitchToMonthly
      * puts on every subscription, above all) would be dropped from the
      * renewal. With a price, every item moves to it.
      *
+     * @param  array<string, mixed>  $phase  One of the schedule's phases, as an array.
      * @return array<string, mixed>
      */
-    private function billingOf(StripeObject $phase, ?string $price = null): array
+    private function billingOf(array $phase, ?string $price = null): array
     {
         $billing = [
-            'items' => array_map(fn (StripeObject $item): array => [
-                'price' => $price ?? $this->idOf($item->price),
-                'quantity' => $item->quantity ?? 1,
-                'tax_rates' => array_map($this->idOf(...), $item->tax_rates ?? []),
-            ], $phase->items),
-            'default_tax_rates' => array_map($this->idOf(...), $phase->default_tax_rates ?? []),
+            'items' => array_map(fn (array $item): array => [
+                'price' => $price ?? $this->idOf($item['price']),
+                'quantity' => $item['quantity'] ?? 1,
+                'tax_rates' => array_map($this->idOf(...), $item['tax_rates'] ?? []),
+            ], $phase['items']),
+            'default_tax_rates' => array_map($this->idOf(...), $phase['default_tax_rates'] ?? []),
         ];
 
-        if ($phase->automatic_tax?->enabled ?? false) {
+        if ($phase['automatic_tax']['enabled'] ?? false) {
             $billing['automatic_tax'] = ['enabled' => true];
         }
 
@@ -103,10 +104,12 @@ class ScheduleSwitchToMonthly
 
     /**
      * A Stripe reference, expanded or not.
+     *
+     * @param  string|array{id: string}  $reference
      */
-    private function idOf(string|StripeObject $reference): string
+    private function idOf(string|array $reference): string
     {
-        return is_string($reference) ? $reference : (string) $reference->id;
+        return is_string($reference) ? $reference : (string) $reference['id'];
     }
 
     private function releaseQuietly(Subscription $subscription, SubscriptionSchedule $schedule): void
