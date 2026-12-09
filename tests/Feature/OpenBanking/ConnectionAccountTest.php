@@ -191,6 +191,7 @@ test('map create does not give the shared bank a logo from an unknown host', fun
             'name' => 'New Checking',
             'currency' => 'EUR',
         ])
+        ->assertSessionHasNoErrors()
         ->assertRedirect();
 
     expect(Bank::query()->where('name', 'Unlisted Logo Bank')->whereNull('user_id')->sole()->logo)->toBeNull();
