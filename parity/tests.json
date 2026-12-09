@@ -14160,9 +14160,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_valid_timezone_only_reports_one_it_can_parse"
     },
     {
         "id": "tests/Feature/BudgetOwnerTimezoneTest.php::User::localToday > it reads the date on the user's wall clock",
@@ -14171,9 +14172,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_local_today_reads_the_date_on_their_wall_clock"
     },
     {
         "id": "tests/Feature/BudgetOwnerTimezoneTest.php::budgets:generate-periods > it closes a period once it is over for the owner",
@@ -49730,9 +49732,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_mail_address_is_the_email_when_valid"
     },
     {
         "id": "tests/Feature/RouteNotificationForMailTest.php::user skips mail routing when the email cannot be parsed",
@@ -49740,9 +49743,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_mail_address_is_skipped_when_the_email_cannot_be_parsed"
     },
     {
         "id": "tests/Feature/RouteNotificationForMailTest.php::user trims valid email before routing",
@@ -49750,9 +49754,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_mail_address_is_trimmed"
     },
     {
         "id": "tests/Feature/RuleEngineParityTest.php::it evaluates the shared parity fixtures the same way the client engine does",
@@ -53800,9 +53805,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_get_a_personal_space_when_created"
     },
     {
         "id": "tests/Feature/Spaces/SpaceFoundationTest.php::it resolves active space back to personal when the pointer is stale",
@@ -53810,9 +53816,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_active_space_falls_back_to_personal_when_the_pointer_is_stale"
     },
     {
         "id": "tests/Feature/Spaces/SpaceFoundationTest.php::it seeds default categories into the given space",
@@ -62095,6 +62102,39 @@
             "unit-suite"
         ],
         "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Support/RustEncryptionTest.php::it decrypts a JSON list Rust encrypted as an encrypted:array column",
+        "file": "tests/Unit/Support/RustEncryptionTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite",
+            "override: checks PHP reads what Rust encrypts; rust/tests/encryption.rs checks the fixture holds Rust's payloads"
+        ],
+        "rust_port": "the_fixture_php_decrypts_holds_what_rust_encrypted"
+    },
+    {
+        "id": "tests/Unit/Support/RustEncryptionTest.php::it decrypts a string Rust encrypted",
+        "file": "tests/Unit/Support/RustEncryptionTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite",
+            "override: checks PHP reads what Rust encrypts; rust/tests/encryption.rs checks the fixture holds Rust's payloads"
+        ],
+        "rust_port": "the_fixture_php_decrypts_holds_what_rust_encrypted"
+    },
+    {
+        "id": "tests/Unit/Support/RustEncryptionTest.php::it decrypts a value Rust serialized and encrypted as encrypt() does",
+        "file": "tests/Unit/Support/RustEncryptionTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite",
+            "override: checks PHP reads what Rust encrypts; rust/tests/encryption.rs checks the fixture holds Rust's payloads"
+        ],
+        "rust_port": "the_fixture_php_decrypts_holds_what_rust_encrypted"
     },
     {
         "id": "tests/Unit/Support/RyukTest.php::it url-encodes the session filter",

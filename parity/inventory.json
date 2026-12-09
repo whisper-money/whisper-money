@@ -3562,8 +3562,8 @@
                     "Pink": "pink"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/chart_color_scheme.rs:6"
         },
         {
             "id": "enum:App\\Enums\\DripEmailType",
@@ -8871,8 +8871,8 @@
                     "eloquent.created: App\\Models\\User"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/user.rs:383"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
