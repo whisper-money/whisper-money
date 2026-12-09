@@ -185,9 +185,10 @@ async fn forecast_rows_serialize_as_php_does(_app: Application) -> laravel::Resu
     assert_eq!(json["causes"][0]["name"], "Rent");
     assert!(json["first_seen_at"].as_str().unwrap().ends_with(".000000Z"));
 
-    let snapshot = ForecastSnapshot::factory().create().await?;
+    // Laravel's `array` cast decodes an empty object to a PHP array, which goes back out as `[]`.
+    let snapshot = create!(ForecastSnapshot::factory() { payload: serde_json::json!({"accounts": {}}) }).await?;
     let json = serde_json::to_value(&snapshot)?;
-    assert_eq!(json["payload"], serde_json::json!([]));
+    assert_eq!(json["payload"], serde_json::json!({"accounts": []}));
     assert_eq!(json["month"].as_str().unwrap().len(), 10);
 
     let view = ForecastRecurringView::factory().create().await?;

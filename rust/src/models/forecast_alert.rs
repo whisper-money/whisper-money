@@ -11,7 +11,7 @@ use laravel::time::civil::Date;
 
 use crate::enums::ForecastAlertLevel;
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{Account, User, php_date};
+use crate::models::{Account, User, php_date, php_json};
 
 /// A row of `forecast_alerts`: a month in which an account's projected balance dips too low, and
 /// whether the user was told and the dip has gone away since. Serializes without `space_id`.
@@ -36,6 +36,7 @@ pub struct ForecastAlert {
     pub updated_at: Option<Timestamp>,
     pub lowest_balance: Option<i64>,
     pub lowest_on: Option<Date>,
+    #[serde(serialize_with = "php_json::serialize_option")]
     pub causes: Option<serde_json::Value>,
     pub snoozed_until: Option<Date>,
 

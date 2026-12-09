@@ -8,7 +8,9 @@ use laravel::time::{Timestamp, ToSpan};
 
 use crate::enums::{ForecastConfidence, ForecastFrequency, ForecastItemKind, ForecastItemSource};
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
-use crate::models::{Account, Category, ForecastItemOverride, ForecastItemVersion, ForecastMatch, User, php_date};
+use crate::models::{
+    Account, Category, ForecastItemOverride, ForecastItemVersion, ForecastMatch, User, php_date, php_json,
+};
 
 /// A row of `forecast_items`: an expected movement on an account, once or on a schedule, with its
 /// amount in [`ForecastItemVersion`]s. Serializes without `space_id`.
@@ -32,6 +34,7 @@ pub struct ForecastItem {
     pub ends_on: Option<Date>,
     pub source: ForecastItemSource,
     pub confidence: ForecastConfidence,
+    #[serde(serialize_with = "php_json::serialize_option")]
     pub match_rules_json: Option<serde_json::Value>,
     #[default]
     pub date_window_days: u16,
