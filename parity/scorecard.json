@@ -1,8 +1,8 @@
 {
     "behaviour": {
-        "percent": 0.1,
-        "passing": 5,
-        "php_passing": 5805,
+        "percent": 0.4,
+        "passing": 23,
+        "php_passing": 5926,
         "by_suite": [
             {
                 "suite": "Browser",
@@ -12,9 +12,9 @@
             },
             {
                 "suite": "Feature",
-                "php_passing": 5289,
-                "passing": 3,
-                "percent": 0.1
+                "php_passing": 5406,
+                "passing": 17,
+                "percent": 0.3
             },
             {
                 "suite": "Performance",
@@ -24,18 +24,18 @@
             },
             {
                 "suite": "Unit",
-                "php_passing": 192,
-                "passing": 0,
-                "percent": 0
+                "php_passing": 196,
+                "passing": 4,
+                "percent": 2
             }
         ]
     },
     "inventory": {
-        "percent": 0.3,
-        "items": 1167,
-        "done": 1,
-        "partial": 4,
-        "missing": 1162,
+        "percent": 0.6,
+        "items": 1168,
+        "done": 7,
+        "partial": 1,
+        "missing": 1160,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -48,10 +48,10 @@
             {
                 "kind": "command",
                 "percent": 0,
-                "items": 74,
+                "items": 75,
                 "done": 0,
                 "partial": 0,
-                "missing": 74
+                "missing": 75
             },
             {
                 "kind": "config",
@@ -63,11 +63,11 @@
             },
             {
                 "kind": "enum",
-                "percent": 0,
+                "percent": 1.2,
                 "items": 83,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 83
+                "missing": 82
             },
             {
                 "kind": "event",
@@ -95,10 +95,10 @@
             },
             {
                 "kind": "inertia",
-                "percent": 1.7,
+                "percent": 3.4,
                 "items": 59,
-                "done": 0,
-                "partial": 2,
+                "done": 2,
+                "partial": 0,
                 "missing": 57
             },
             {
@@ -111,11 +111,11 @@
             },
             {
                 "kind": "listener",
-                "percent": 0,
+                "percent": 4.2,
                 "items": 24,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 24
+                "missing": 23
             },
             {
                 "kind": "mailable",
@@ -135,11 +135,11 @@
             },
             {
                 "kind": "middleware",
-                "percent": 0,
+                "percent": 2.1,
                 "items": 24,
                 "done": 0,
-                "partial": 0,
-                "missing": 24
+                "partial": 1,
+                "missing": 23
             },
             {
                 "kind": "notification",
@@ -167,10 +167,10 @@
             },
             {
                 "kind": "route",
-                "percent": 0.5,
+                "percent": 0.8,
                 "items": 386,
-                "done": 1,
-                "partial": 2,
+                "done": 3,
+                "partial": 0,
                 "missing": 383
             },
             {
@@ -202,18 +202,18 @@
             {
                 "domain": "Console/Commands",
                 "percent": 0,
-                "items": 97,
+                "items": 98,
                 "done": 0,
                 "partial": 0,
-                "missing": 97
+                "missing": 98
             },
             {
                 "domain": "Enums",
-                "percent": 0,
+                "percent": 1.2,
                 "items": 84,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 84
+                "missing": 83
             },
             {
                 "domain": "Events",
@@ -465,11 +465,11 @@
             },
             {
                 "domain": "Models",
-                "percent": 0,
+                "percent": 7.7,
                 "items": 13,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 13
+                "missing": 12
             },
             {
                 "domain": "Models/Concerns",
@@ -601,18 +601,18 @@
             },
             {
                 "domain": "bootstrap",
-                "percent": 0,
+                "percent": 4.2,
                 "items": 12,
                 "done": 0,
-                "partial": 0,
-                "missing": 12
+                "partial": 1,
+                "missing": 11
             },
             {
                 "domain": "routes",
-                "percent": 4.5,
+                "percent": 9.1,
                 "items": 44,
-                "done": 0,
-                "partial": 4,
+                "done": 4,
+                "partial": 0,
                 "missing": 40
             },
             {
@@ -666,18 +666,13 @@
         ]
     },
     "coverage": {
-        "percent": 96.9,
-        "items": 1166,
-        "covered": 876,
+        "percent": 99.9,
+        "items": 1168,
+        "covered": 905,
         "not_applicable": 262,
-        "gaps": 28,
+        "gaps": 1,
         "gaps_by_kind": {
-            "command": 3,
-            "inertia": 1,
-            "mailable": 3,
-            "middleware": 1,
-            "policy": 1,
-            "route": 19
+            "route": 1
         }
     },
     "schema": {
@@ -687,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 5,
+        "tests": 23,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -844,7 +839,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 3100,
+        "count": 3138,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -918,7 +913,7 @@
             "tests/Feature/BrokerImportsFlagCleanupTest.php": 1,
             "tests/Feature/BudgetHistoricalAssignmentTest.php": 9,
             "tests/Feature/BudgetNotificationTest.php": 12,
-            "tests/Feature/BudgetOwnerTimezoneTest.php": 9,
+            "tests/Feature/BudgetOwnerTimezoneTest.php": 7,
             "tests/Feature/BudgetPeriodDateTest.php": 1,
             "tests/Feature/BudgetPeriodServiceTest.php": 15,
             "tests/Feature/BudgetSnapshotCurrencyTest.php": 7,
@@ -935,10 +930,12 @@
             "tests/Feature/CategorySpendingServiceTest.php": 7,
             "tests/Feature/Console/AgentDatabaseCommandTest.php": 3,
             "tests/Feature/Console/BackfillTransactionDescriptionsCommandTest.php": 10,
+            "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php": 3,
             "tests/Feature/Console/BankHealthCommandTest.php": 30,
             "tests/Feature/Console/CheckBankLogosCommandTest.php": 7,
             "tests/Feature/Console/DeleteAiConsentCommandTest.php": 3,
             "tests/Feature/Console/DeleteManualAccountDataCommandTest.php": 6,
+            "tests/Feature/Console/E2eBankingFixtureCommandTest.php": 8,
             "tests/Feature/Console/EnsureLaunchCouponsCommandTest.php": 4,
             "tests/Feature/Console/FeatureEnableCommandTest.php": 4,
             "tests/Feature/Console/NotifiesBankUsersTest.php": 4,
@@ -960,6 +957,7 @@
             "tests/Feature/Console/SendUserEmailsReportCommandTest.php": 3,
             "tests/Feature/Console/SetBankLogoCommandTest.php": 8,
             "tests/Feature/Console/SetupMainUserCommandTest.php": 10,
+            "tests/Feature/Console/TestScheduledDripEmailCommandTest.php": 5,
             "tests/Feature/CrapCommandTest.php": 9,
             "tests/Feature/CreditCardNoBalanceTest.php": 1,
             "tests/Feature/CreditCardStatementTest.php": 34,
@@ -1046,6 +1044,9 @@
             "tests/Feature/LocalizationTest.php": 2,
             "tests/Feature/LocalizedCopyTest.php": 3,
             "tests/Feature/LoggingConfigTest.php": 1,
+            "tests/Feature/Mail/BankHealthAlertEmailTest.php": 5,
+            "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php": 3,
+            "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php": 4,
             "tests/Feature/MailSenderTest.php": 4,
             "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php": 6,
             "tests/Feature/MarketingEmailOptOutTest.php": 13,
@@ -1130,8 +1131,9 @@
             "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php": 6,
             "tests/Feature/Parity/Inventory/ParityInventoryCommandTest.php": 7,
             "tests/Feature/Parity/Inventory/RustMarkersTest.php": 6,
-            "tests/Feature/Parity/ParityClassifyCommandTest.php": 7,
+            "tests/Feature/Parity/ParityClassifyCommandTest.php": 8,
             "tests/Feature/Parity/ParitySchemaCommandTest.php": 8,
+            "tests/Feature/Parity/Progress/ParityProgressCommandTest.php": 9,
             "tests/Feature/Parity/RemoteDriverTest.php": 33,
             "tests/Feature/Parity/RemoteHooksTest.php": 28,
             "tests/Feature/Parity/RustBrowserDriverTest.php": 15,
@@ -1146,6 +1148,7 @@
             "tests/Feature/PwaTest.php": 7,
             "tests/Feature/QueueConfigTest.php": 2,
             "tests/Feature/ReEvaluateTransactionRulesTest.php": 5,
+            "tests/Feature/RealEstateDetailPolicyTest.php": 3,
             "tests/Feature/RealignMonthlyBudgetsStoredWithDayZeroMigrationTest.php": 4,
             "tests/Feature/RerunBackfillXxxAccountCurrenciesMigrationTest.php": 1,
             "tests/Feature/RescaleMoneyToCurrencyDecimalsTest.php": 9,
@@ -1153,9 +1156,9 @@
             "tests/Feature/ReshapeTransactionsBudgetLookupIndexMigrationTest.php": 4,
             "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php": 10,
             "tests/Feature/ResumeSubscriptionTest.php": 6,
-            "tests/Feature/RouteNotificationForMailTest.php": 3,
             "tests/Feature/RuleEngineParityTest.php": 1,
             "tests/Feature/Rules/StorableDateTest.php": 3,
+            "tests/Feature/SanctumAbilityMiddlewareTest.php": 4,
             "tests/Feature/SavingsGoalCountingTest.php": 3,
             "tests/Feature/SavingsGoalOwnerTimezoneTest.php": 10,
             "tests/Feature/SavingsGoalTest.php": 12,
@@ -1169,7 +1172,7 @@
             "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php": 7,
             "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php": 4,
             "tests/Feature/SesFeedbackTest.php": 7,
-            "tests/Feature/SetLocaleTest.php": 8,
+            "tests/Feature/SetLocaleTest.php": 1,
             "tests/Feature/Settings/AccountTest.php": 1,
             "tests/Feature/Settings/ApiTokenTest.php": 2,
             "tests/Feature/Settings/BudgetNotificationPreferenceTest.php": 1,
@@ -1183,7 +1186,7 @@
             "tests/Feature/SharedAccountRestrictionsTest.php": 5,
             "tests/Feature/SharedAccountsExcludedFromMetricsTest.php": 4,
             "tests/Feature/SharedCollectionPropsTest.php": 1,
-            "tests/Feature/Spaces/SpaceFoundationTest.php": 6,
+            "tests/Feature/Spaces/SpaceFoundationTest.php": 4,
             "tests/Feature/StatsReportCommandsTest.php": 1,
             "tests/Feature/StrayHttpRequestGuardTest.php": 1,
             "tests/Feature/StripeSubscriptionStatsCommandTest.php": 4,
@@ -1192,6 +1195,7 @@
             "tests/Feature/SubscriptionLatamPricingSwitchTest.php": 3,
             "tests/Feature/SubscriptionPauseTest.php": 40,
             "tests/Feature/SubscriptionTest.php": 15,
+            "tests/Feature/Subscriptions/CashierPaymentPageTest.php": 7,
             "tests/Feature/Subscriptions/LatamCheckoutTest.php": 11,
             "tests/Feature/Subscriptions/LatamPriceTierTest.php": 7,
             "tests/Feature/Subscriptions/SecondOfferDiscountTest.php": 10,
@@ -1216,11 +1220,10 @@
             "tests/Performance/ApiQueryCountTest.php": 9,
             "tests/Performance/PageQueryCountTest.php": 15,
             "tests/Unit/AccountNameFormatterTest.php": 5,
-            "tests/Unit/Database/MysqlSchemaDumpTest.php": 2,
+            "tests/Unit/Database/MysqlSchemaDumpTest.php": 3,
             "tests/Unit/Enums/AccountTypeTest.php": 5,
             "tests/Unit/Enums/BankingProviderTest.php": 4,
             "tests/Unit/Enums/ForecastFrequencyTest.php": 4,
-            "tests/Unit/Enums/LocaleTest.php": 1,
             "tests/Unit/Enums/UpsellSourceTest.php": 3,
             "tests/Unit/Forecast/BalanceTrendFitterTest.php": 4,
             "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php": 8,
@@ -1238,7 +1241,7 @@
             "tests/Unit/Services/Banking/TransactionFingerprintTest.php": 12,
             "tests/Unit/Services/Banking/TransactionSettlementTest.php": 4,
             "tests/Unit/Services/CreditCards/StatementScheduleTest.php": 10,
-            "tests/Unit/Services/CurrencyDecimalsTest.php": 4,
+            "tests/Unit/Services/CurrencyDecimalsTest.php": 1,
             "tests/Unit/Services/CurrencyForTimezoneTest.php": 1,
             "tests/Unit/Services/Forecast/EstimateTimingTest.php": 4,
             "tests/Unit/Services/Forecast/ForecastCalendarTest.php": 2,
@@ -1249,6 +1252,7 @@
             "tests/Unit/Support/MoneyTest.php": 4,
             "tests/Unit/Support/PriceTiersTest.php": 4,
             "tests/Unit/Support/PricingRegionTest.php": 4,
+            "tests/Unit/Support/RustEncryptionTest.php": 3,
             "tests/Unit/Support/RyukTest.php": 1,
             "tests/Unit/Support/TimezoneCountryTest.php": 1,
             "tests/Unit/Support/VerifiedOAuthAppsTest.php": 2,
