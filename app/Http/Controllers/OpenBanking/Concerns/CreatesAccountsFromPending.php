@@ -8,9 +8,31 @@ use App\Models\BankingConnection;
 use App\Models\User;
 use App\Services\AccountUserCurrencyService;
 use App\Services\Banking\Formatters\AccountNameFormatter;
+use App\Support\BankLogo;
 
 trait CreatesAccountsFromPending
 {
+    /**
+     * The shared bank row (`user_id = null`) for the connection's institution,
+     * created on first use. Its logo is filled from the connection only when the
+     * row has none yet and the connection's logo is on the accepted list.
+     */
+    private function sharedBankFor(BankingConnection $connection): Bank
+    {
+        $logo = BankLogo::acceptedOrNull($connection->aspsp_logo);
+
+        $bank = Bank::firstOrCreate(
+            ['name' => $connection->aspsp_name, 'user_id' => null],
+            ['name' => $connection->aspsp_name, 'logo' => $logo],
+        );
+
+        if (! $bank->logo && $logo !== null) {
+            $bank->update(['logo' => $logo]);
+        }
+
+        return $bank;
+    }
+
     /**
      * Auto-create all pending accounts from a banking connection without user interaction.
      *
@@ -20,14 +42,7 @@ trait CreatesAccountsFromPending
      */
     private function createAccountsFromPending(User $user, BankingConnection $connection, AccountUserCurrencyService $accountUserCurrencyService): void
     {
-        $bank = Bank::firstOrCreate(
-            ['name' => $connection->aspsp_name, 'user_id' => null],
-            ['name' => $connection->aspsp_name, 'logo' => $connection->aspsp_logo],
-        );
-
-        if (! $bank->logo && $connection->aspsp_logo) {
-            $bank->update(['logo' => $connection->aspsp_logo]);
-        }
+        $bank = $this->sharedBankFor($connection);
 
         $accountType = $connection->provider->defaultAccountType();
 

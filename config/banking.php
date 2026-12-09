@@ -60,4 +60,24 @@ return [
         'kraken' => '*',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Bank logo hosts
+    |--------------------------------------------------------------------------
+    |
+    | Where a bank logo URL may point, as `host => path prefix`. A logo is kept
+    | only when it is an https URL on one of these hosts whose path starts with
+    | the given prefix, or a logo we serve ourselves under
+    | `/images/banks/logos/`. Anything else is stored as null. See
+    | `App\Support\BankLogo`.
+    |
+    */
+
+    'logo_hosts' => [
+        'enablebanking.com' => '/',
+        'cdn-logos.gocardless.com' => '/',
+        'whisper.money' => '/',
+        'storage.googleapis.com' => '/gc-prd-institution_icons-production/',
+    ],
+
 ];

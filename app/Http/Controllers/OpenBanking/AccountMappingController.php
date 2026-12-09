@@ -77,14 +77,7 @@ class AccountMappingController extends Controller
         $user = auth()->user();
         $mappings = $request->validated()['mappings'];
 
-        $bank = Bank::firstOrCreate(
-            ['name' => $connection->aspsp_name, 'user_id' => null],
-            ['name' => $connection->aspsp_name, 'logo' => $connection->aspsp_logo],
-        );
-
-        if (! $bank->logo && $connection->aspsp_logo) {
-            $bank->update(['logo' => $connection->aspsp_logo]);
-        }
+        $bank = $this->sharedBankFor($connection);
 
         $pendingAccounts = collect($connection->pending_accounts_data)
             ->keyBy('uid');
