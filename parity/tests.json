@@ -8212,7 +8212,31 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::a batch naming the same transaction twice is refused",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::an empty notes string clears the notes",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::an item with only its id fails the request with a server error",
+        "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Api/TransactionBulkUpdateApiTest.php::it accepts exactly 50 items",
         "file": "tests/Feature/Api/TransactionBulkUpdateApiTest.php",
         "suite": "Feature",
         "class": "portable",
@@ -12293,6 +12317,14 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the challenge logs the user in with a valid code or a recovery code, which is then used up",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the challenge page is not for a signed-in user",
         "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
         "suite": "Feature",
@@ -12302,6 +12334,14 @@
     },
     {
         "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the challenge page sends a visitor who has not logged in back to the login form",
+        "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php::the challenge refuses a wrong code",
         "file": "tests/Feature/Auth/TwoFactorAuthenticationRoutesTest.php",
         "suite": "Feature",
         "class": "portable",

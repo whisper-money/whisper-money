@@ -113,16 +113,23 @@ test('the verification notice is only for signed-in users', function () {
     $this->get(route('verification.notice'))->assertRedirect(route('register'));
 });
 
+/**
+ * The signed link of the verification email, for the signed-in route.
+ */
+function signedInVerificationUrl(User $user, ?DateTimeInterface $expires = null, ?string $hash = null): string
+{
+    return URL::temporarySignedRoute('verification.verify', $expires ?? now()->addMinutes(60), [
+        'id' => $user->id,
+        'hash' => $hash ?? sha1($user->email),
+    ]);
+}
+
 test('the signed-in verification link verifies the email', function () {
     $user = User::factory()->unverified()->create();
 
     Event::fake();
 
-    $verificationUrl = URL::temporarySignedRoute(
-        'verification.verify',
-        now()->addMinutes(60),
-        ['id' => $user->id, 'hash' => sha1($user->email)]
-    );
+    $verificationUrl = signedInVerificationUrl($user);
 
     $this->actingAs($user)->get($verificationUrl)
         ->assertRedirect(route('dashboard', absolute: false).'?verified=1');
@@ -137,11 +144,7 @@ test('the signed-in verification link leaves an already verified user as is', fu
 
     Event::fake();
 
-    $verificationUrl = URL::temporarySignedRoute(
-        'verification.verify',
-        now()->addMinutes(60),
-        ['id' => $user->id, 'hash' => sha1($user->email)]
-    );
+    $verificationUrl = signedInVerificationUrl($user);
 
     $this->actingAs($user)->get($verificationUrl)
         ->assertRedirect(route('dashboard', absolute: false).'?verified=1');
@@ -159,20 +162,16 @@ test('the signed-in verification link refuses a wrong hash, another user or a mi
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse()
         ->and($other->fresh()->hasVerifiedEmail())->toBeFalse();
 })->with([
-    'wrong hash' => [fn (User $user) => URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), ['id' => $user->id, 'hash' => sha1('wrong-email')])],
-    'another user' => [fn (User $user, User $other) => URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), ['id' => $other->id, 'hash' => sha1($other->email)])],
+    'wrong hash' => [fn (User $user) => signedInVerificationUrl($user, hash: sha1('wrong-email'))],
+    'another user' => [fn (User $user, User $other) => signedInVerificationUrl($other)],
     'unsigned' => [fn (User $user) => route('verification.verify', ['id' => $user->id, 'hash' => sha1($user->email)])],
-    'expired' => [fn (User $user) => URL::temporarySignedRoute('verification.verify', now()->subMinute(), ['id' => $user->id, 'hash' => sha1($user->email)])],
+    'expired' => [fn (User $user) => signedInVerificationUrl($user, expires: now()->subMinute())],
 ]);
 
 test('the signed-in verification link needs a signed-in user', function () {
     $user = User::factory()->unverified()->create();
 
-    $verificationUrl = URL::temporarySignedRoute(
-        'verification.verify',
-        now()->addMinutes(60),
-        ['id' => $user->id, 'hash' => sha1($user->email)]
-    );
+    $verificationUrl = signedInVerificationUrl($user);
 
     $this->get($verificationUrl)->assertRedirect(route('register'));
 

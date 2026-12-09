@@ -110,6 +110,8 @@ test('it refuses a redirect to another host or scheme', function (string $redire
     $this->get('/stripe/payment/pi_123?redirect='.urlencode($redirect))->assertForbidden();
 })->with([
     'another host' => ['https://evil.example/steal'],
+    'a protocol-relative url' => ['//evil.example/steal'],
+    'a host that only starts like ours' => ['http://localhost.evil.example/'],
     'a javascript url' => ['javascript:alert(1)'],
 ]);
 

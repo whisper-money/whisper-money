@@ -31,6 +31,18 @@ function currentTwoFactorCode(User $user): string
     return app(Google2FA::class)->getCurrentOtp(decrypt($user->fresh()->two_factor_secret));
 }
 
+/**
+ * The code of the next 30-second window, which Fortify's one-window leeway
+ * accepts: a code is accepted only once, so the current one is spent as soon
+ * as it confirmed two-factor.
+ */
+function nextTwoFactorCode(User $user): string
+{
+    $google2fa = app(Google2FA::class);
+
+    return $google2fa->oathTotp(decrypt($user->fresh()->two_factor_secret), $google2fa->getTimestamp() + 1);
+}
+
 test('the two-factor endpoints ask for the password first', function (string $method, string $route) {
     $user = User::factory()->withoutTwoFactor()->create();
 
@@ -275,3 +287,42 @@ test('the challenge page is not for a signed-in user', function () {
         ->get(route('two-factor.login'))
         ->assertRedirect(route('dashboard'));
 });
+
+test('the challenge logs the user in with a valid code or a recovery code, which is then used up', function (bool $useRecoveryCode) {
+    $user = User::factory()->withoutTwoFactor()->create();
+
+    enableTwoFactorOverHttp($user);
+    $this->postJson(route('two-factor.confirm'), ['code' => currentTwoFactorCode($user)])->assertOk();
+    $recoveryCode = json_decode(decrypt($user->fresh()->two_factor_recovery_codes), true)[0];
+    $this->post(route('logout'));
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(route('two-factor.login'));
+
+    $this->post(route('two-factor.login.store'), $useRecoveryCode ? ['recovery_code' => $recoveryCode] : ['code' => nextTwoFactorCode($user)])
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $this->getJson(route('password.confirmation'))->assertOk();
+
+    expect(in_array($recoveryCode, json_decode(decrypt($user->fresh()->two_factor_recovery_codes), true), true))->toBe(! $useRecoveryCode);
+})->with(['a code' => [false], 'a recovery code' => [true]]);
+
+test('the challenge refuses a wrong code', function (array $payload, string $field) {
+    $user = User::factory()->withoutTwoFactor()->create();
+
+    enableTwoFactorOverHttp($user);
+    $this->postJson(route('two-factor.confirm'), ['code' => currentTwoFactorCode($user)])->assertOk();
+    $this->post(route('logout'));
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+
+    $this->from(route('two-factor.login'))
+        ->post(route('two-factor.login.store'), $payload)
+        ->assertRedirect(route('two-factor.login'))
+        ->assertSessionHasErrors($field);
+
+    $this->getJson(route('password.confirmation'))->assertUnauthorized();
+})->with([
+    'wrong code' => [['code' => '000000'], 'code'],
+    'wrong recovery code' => [['recovery_code' => 'not-a-code'], 'recovery_code'],
+]);

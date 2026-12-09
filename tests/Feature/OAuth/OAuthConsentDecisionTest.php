@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
 
 /*
@@ -9,16 +8,6 @@ use Laravel\Passport\Passport;
  * (`POST /oauth/authorize`) and deny (`DELETE /oauth/authorize`), plus the
  * transient-token refresh Passport registers next to them.
  */
-
-/**
- * The single-use token a consent screen echoes back in its form.
- */
-function consentAuthToken(TestResponse $consent): string
-{
-    preg_match('/name="auth_token" value="([^"]+)"/', $consent->getContent(), $matches);
-
-    return $matches[1] ?? throw new RuntimeException('The consent screen has no auth_token.');
-}
 
 test('approving the consent screen sends the client a code and the state', function () {
     $user = User::factory()->create();

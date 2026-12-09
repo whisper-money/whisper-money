@@ -44,6 +44,9 @@ test('it rewrites the description and notes of each transaction', function () {
     $this->assertDatabaseHas('transactions', ['id' => $first->id, 'description' => 'Coffee', 'notes' => 'With Ana', 'amount' => -1234]);
     $this->assertDatabaseHas('transactions', ['id' => $second->id, 'description' => 'Rent', 'notes' => null]);
 
+    // The write goes through the query builder, so `updated_at` stays as it
+    // was: the sync endpoint (`updated_at > since`) never hands these rows to
+    // other clients. Current behaviour, reported in the PR.
     expect($first->fresh()->updated_at->toDateTimeString())->toBe($updatedAt);
 });
 
@@ -148,4 +151,43 @@ test('an item with only its id fails the request with a server error', function 
         ->assertInternalServerError();
 
     $this->assertDatabaseHas('transactions', ['id' => $transaction->id, 'description' => 'Old description', 'notes' => 'Old notes']);
+});
+
+/*
+ * Current behaviour, and a bug: the ownership check compares the request's
+ * ids, duplicates included, with the distinct ids found, so a batch naming
+ * one of the user's own transactions twice is refused as if it held someone
+ * else's. Reported in the PR that added this test.
+ */
+test('a batch naming the same transaction twice is refused', function () {
+    $transaction = bulkApiTransaction($this->user, $this->account);
+
+    $this->actingAs($this->user)
+        ->patchJson('/api/transactions/bulk', ['transactions' => [
+            ['id' => $transaction->id, 'description' => 'First'],
+            ['id' => $transaction->id, 'description' => 'Second'],
+        ]])
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('transactions', ['id' => $transaction->id, 'description' => 'Old description']);
+});
+
+test('it accepts exactly 50 items', function () {
+    $transactions = collect(range(1, 50))->map(fn () => bulkApiTransaction($this->user, $this->account));
+
+    $this->actingAs($this->user)
+        ->patchJson('/api/transactions/bulk', ['transactions' => $transactions->map(fn ($t) => ['id' => $t->id, 'notes' => 'Bulk'])->all()])
+        ->assertOk();
+
+    expect(Transaction::query()->where('notes', 'Bulk')->count())->toBe(50);
+});
+
+test('an empty notes string clears the notes', function () {
+    $transaction = bulkApiTransaction($this->user, $this->account);
+
+    $this->actingAs($this->user)
+        ->patchJson('/api/transactions/bulk', ['transactions' => [['id' => $transaction->id, 'notes' => '']]])
+        ->assertOk();
+
+    $this->assertDatabaseHas('transactions', ['id' => $transaction->id, 'notes' => null]);
 });
