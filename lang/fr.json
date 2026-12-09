@@ -3558,5 +3558,8 @@
     ":count uncategorized · AI sorts them in a minute": ":count sans catégorie · l'IA les classe en une minute",
     ":count uncategorized · AI sorts it in a minute": ":count sans catégorie · l'IA la classe en une minute",
     "Sort them with AI": "Les classer avec l'IA",
-    "Sort it with AI": "La classer avec l'IA"
+    "Sort it with AI": "La classer avec l'IA",
+    "This bank account is not part of this connection.": "Ce compte bancaire ne fait pas partie de cette connexion.",
+    "We could not check this account with your bank right now. Please try again in a few minutes.": "Nous n'avons pas pu vérifier ce compte auprès de votre banque pour le moment. Réessayez dans quelques minutes.",
+    "Reconnect this bank to add accounts from it.": "Reconnectez cette banque pour y ajouter des comptes."
 }

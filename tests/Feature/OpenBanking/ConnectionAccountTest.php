@@ -22,6 +22,19 @@ function onboardedUser(): User
     return User::factory()->onboarded()->create();
 }
 
+/**
+ * @param  list<string>  $uids
+ */
+function fakeSessionAccounts(array $uids): void
+{
+    test()->mock(BankingProviderInterface::class, function ($mock) use ($uids) {
+        $mock->shouldReceive('getSession')->andReturn([
+            'status' => 'AUTHORIZED',
+            'accounts' => array_map(fn (string $uid): array => ['uid' => $uid], $uids),
+        ]);
+    });
+}
+
 test('index renders the manage page with synced and available accounts', function () {
     $user = onboardedUser();
     $connection = BankingConnection::factory()->create(['user_id' => $user->id]);
@@ -109,6 +122,7 @@ test('refresh does not offer an account a sibling connection on the same session
 
 test('map create adds a new synced account and dispatches a sync', function () {
     Queue::fake();
+    fakeSessionAccounts(['new-uid']);
 
     $user = onboardedUser();
     $connection = BankingConnection::factory()->create([
@@ -140,6 +154,7 @@ test('map create adds a new synced account and dispatches a sync', function () {
 
 test('map create stores the user currency when the bank reports the XXX placeholder', function (?string $reported) {
     Queue::fake();
+    fakeSessionAccounts(['xxx-uid']);
 
     $user = User::factory()->onboarded()->create(['currency_code' => 'MXN']);
     $connection = BankingConnection::factory()->create(['user_id' => $user->id]);
@@ -240,6 +255,8 @@ test('unlink rejects an account that does not belong to the connection', functio
 });
 
 test('map link rejects a non-transactional target account', function () {
+    fakeSessionAccounts(['uid-x']);
+
     $user = onboardedUser();
     $connection = BankingConnection::factory()->create(['user_id' => $user->id]);
     $loan = Account::factory()->for($user)->create([
@@ -255,4 +272,168 @@ test('map link rejects a non-transactional target account', function () {
             'existing_account_id' => $loan->id,
         ])
         ->assertStatus(422);
+});
+
+test('map rejects a bank account the connection\'s session does not cover', function () {
+    Queue::fake();
+    fakeSessionAccounts(['session-uid']);
+
+    $user = onboardedUser();
+    $connection = BankingConnection::factory()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.connection-accounts.map', $connection), [
+            'bank_account_uid' => 'other-uid',
+            'action' => 'create',
+            'name' => 'Checking',
+        ])
+        ->assertSessionHasErrors('bank_account_uid');
+
+    $this->assertDatabaseMissing('accounts', ['external_account_id' => 'other-uid']);
+    Queue::assertNothingPushed();
+});
+
+test('map reads the session\'s accounts_data when the bank returns it', function () {
+    Queue::fake();
+
+    $this->mock(BankingProviderInterface::class, function ($mock) {
+        $mock->shouldReceive('getSession')->andReturn([
+            'status' => 'AUTHORIZED',
+            'accounts' => [],
+            'accounts_data' => [['uid' => 'data-uid']],
+        ]);
+    });
+
+    $user = onboardedUser();
+    $connection = BankingConnection::factory()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.connection-accounts.map', $connection), [
+            'bank_account_uid' => 'data-uid',
+            'action' => 'create',
+            'name' => 'Checking',
+        ])
+        ->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas('accounts', [
+        'banking_connection_id' => $connection->id,
+        'external_account_id' => 'data-uid',
+    ]);
+});
+
+test('map refuses when the bank session cannot be read', function () {
+    Queue::fake();
+
+    $this->mock(BankingProviderInterface::class, function ($mock) {
+        $mock->shouldReceive('getSession')->andThrow(new RuntimeException('Provider unavailable'));
+    });
+
+    $user = onboardedUser();
+    $connection = BankingConnection::factory()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.connection-accounts.map', $connection), [
+            'bank_account_uid' => 'new-uid',
+            'action' => 'create',
+            'name' => 'Checking',
+        ])
+        ->assertSessionHasErrors('bank_account_uid');
+
+    $this->assertDatabaseMissing('accounts', ['external_account_id' => 'new-uid']);
+    Queue::assertNothingPushed();
+});
+
+test('map rejects a new bank account on a connection without a bank session', function () {
+    Queue::fake();
+
+    $this->mock(BankingProviderInterface::class, function ($mock) {
+        $mock->shouldNotReceive('getSession');
+    });
+
+    $user = onboardedUser();
+    $connection = BankingConnection::factory()->create([
+        'user_id' => $user->id,
+        'session_id' => null,
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.connection-accounts.map', $connection), [
+            'bank_account_uid' => 'new-uid',
+            'action' => 'create',
+            'name' => 'Checking',
+        ])
+        ->assertSessionHasErrors('bank_account_uid');
+
+    $this->assertDatabaseMissing('accounts', ['external_account_id' => 'new-uid']);
+});
+
+test('map link moves an account the connection already syncs without asking the bank', function () {
+    Queue::fake();
+
+    $this->mock(BankingProviderInterface::class, function ($mock) {
+        $mock->shouldNotReceive('getSession');
+    });
+
+    $user = onboardedUser();
+    $connection = BankingConnection::factory()->create(['user_id' => $user->id]);
+    Account::factory()->for($user)->create([
+        'banking_connection_id' => $connection->id,
+        'external_account_id' => 'held-uid',
+    ]);
+    $target = Account::factory()->for($user)->create([
+        'banking_connection_id' => null,
+        'type' => AccountType::Checking->value,
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.connection-accounts.map', $connection), [
+            'bank_account_uid' => 'held-uid',
+            'action' => 'link',
+            'existing_account_id' => $target->id,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($target->refresh()->external_account_id)->toBe('held-uid');
+});
+
+test('map rejects a bank account another connection of the user syncs', function () {
+    Queue::fake();
+    fakeSessionAccounts(['own-uid']);
+
+    $user = onboardedUser();
+    $connection = BankingConnection::factory()->create(['user_id' => $user->id]);
+    $otherConnection = BankingConnection::factory()->create(['user_id' => $user->id]);
+    Account::factory()->for($user)->create([
+        'banking_connection_id' => $otherConnection->id,
+        'external_account_id' => 'other-connection-uid',
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.connection-accounts.map', $connection), [
+            'bank_account_uid' => 'other-connection-uid',
+            'action' => 'create',
+            'name' => 'Checking',
+        ])
+        ->assertSessionHasErrors('bank_account_uid');
+});
+
+test('map asks to reconnect before adding an account from an inactive connection', function () {
+    Queue::fake();
+
+    $this->mock(BankingProviderInterface::class, function ($mock) {
+        $mock->shouldNotReceive('getSession');
+    });
+
+    $user = onboardedUser();
+    $connection = BankingConnection::factory()->expired()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.connection-accounts.map', $connection), [
+            'bank_account_uid' => 'new-uid',
+            'action' => 'create',
+            'name' => 'Checking',
+        ])
+        ->assertSessionHasErrors(['bank_account_uid' => __('Reconnect this bank to add accounts from it.')]);
+
+    $this->assertDatabaseMissing('accounts', ['external_account_id' => 'new-uid']);
 });
