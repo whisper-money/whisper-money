@@ -378,6 +378,9 @@ fn first_month_status(status: PaceStatus, nothing_added: bool) -> PaceStatus {
     }
 }
 
+// @parity policy:App\Policies\SavingsGoalPolicy
+concerns::archivable_by_owner!(SavingsGoalPolicy for SavingsGoal);
+
 /// `Database\Factories\SavingsGoalFactory`. Its label is a savings-goal label named like the goal;
 /// pass the owner with `.recycle(&user)` so the label is theirs too, as PHP's factory makes it.
 #[factory(SavingsGoal)]

@@ -138,3 +138,50 @@ macro_rules! handles_user_ownership {
 }
 
 pub(crate) use handles_user_ownership;
+
+/// `BudgetPolicy` and `SavingsGoalPolicy`, which PHP writes out twice alike: anyone may list and
+/// create, only the owner may see, delete, restore or force-delete the row, and archiving is
+/// one-way, so an archived row can no longer be updated (nor archived again). The refusal lives in
+/// the policy so every caller, web or MCP, is covered.
+macro_rules! archivable_by_owner {
+    ($policy:ident for $model:ident) => {
+        pub struct $policy;
+
+        #[laravel::auth::policy]
+        impl $policy {
+            pub fn view_any(_user: &crate::models::User) -> bool {
+                true
+            }
+
+            pub fn view(user: &crate::models::User, model: &$model) -> bool {
+                user.id == model.user_id
+            }
+
+            pub fn create(_user: &crate::models::User) -> bool {
+                true
+            }
+
+            pub fn update(user: &crate::models::User, model: &$model) -> bool {
+                user.id == model.user_id && !$crate::models::concerns::Archivable::is_archived(model)
+            }
+
+            pub fn archive(user: &crate::models::User, model: &$model) -> bool {
+                user.id == model.user_id && !$crate::models::concerns::Archivable::is_archived(model)
+            }
+
+            pub fn delete(user: &crate::models::User, model: &$model) -> bool {
+                user.id == model.user_id
+            }
+
+            pub fn restore(user: &crate::models::User, model: &$model) -> bool {
+                user.id == model.user_id
+            }
+
+            pub fn force_delete(user: &crate::models::User, model: &$model) -> bool {
+                user.id == model.user_id
+            }
+        }
+    };
+}
+
+pub(crate) use archivable_by_owner;

@@ -3,8 +3,9 @@
 
 use app::enums::AccountType;
 use app::models::{
-    Account, AccountPolicy, Category, CategoryPolicy, Dashboard, DashboardPolicy, RealEstateDetail,
-    RealEstateDetailPolicy, User, WidgetDefinition, WidgetDefinitionPolicy,
+    Account, AccountPolicy, Budget, BudgetPolicy, Category, CategoryPolicy, Dashboard, DashboardPolicy,
+    RealEstateDetail, RealEstateDetailPolicy, SavingsGoal, SavingsGoalPolicy, User, WidgetDefinition,
+    WidgetDefinitionPolicy,
 };
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -142,6 +143,33 @@ async fn someone_elses_widget_does_not_exist(_app: Application) -> laravel::Resu
         .await
         .unwrap_err();
     assert_eq!(refusal.status(), 404);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_archived_budget_or_goal_is_read_only_to_its_owner(_app: Application) -> laravel::Result<()> {
+    let budget = Budget::factory().create().await?;
+    let owner = User::find(budget.user_id).await?.unwrap();
+    let stranger = User::factory().create().await?;
+
+    assert!(owner.can(BudgetPolicy::update, &budget).await?);
+    assert!(owner.can(BudgetPolicy::archive, &budget).await?);
+    assert!(!stranger.can(BudgetPolicy::view, &budget).await?);
+    assert!(stranger.can(BudgetPolicy::view_any, ()).await?);
+    assert!(stranger.can(BudgetPolicy::create, ()).await?);
+
+    let archived = Budget::factory().archived().create().await?;
+    let owner = User::find(archived.user_id).await?.unwrap();
+    assert!(!owner.can(BudgetPolicy::update, &archived).await?);
+    assert!(!owner.can(BudgetPolicy::archive, &archived).await?);
+    assert!(owner.can(BudgetPolicy::delete, &archived).await?);
+
+    let goal = SavingsGoal::factory().archived(1_000).create().await?;
+    let owner = User::find(goal.user_id).await?.unwrap();
+    assert!(owner.can(SavingsGoalPolicy::view, &goal).await?);
+    assert!(!owner.can(SavingsGoalPolicy::update, &goal).await?);
+    assert!(owner.can(SavingsGoalPolicy::restore, &goal).await?);
 
     Ok(())
 }

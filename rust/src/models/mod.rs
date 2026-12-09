@@ -52,7 +52,7 @@ pub use automation_rule::{AutomationRule, AutomationRuleFactory, AutomationRuleP
 pub use bank::{Bank, BankFactory};
 pub use banking_connection::{BankingConnection, BankingConnectionFactory, ProviderSession, ProviderSessionAccess};
 pub use banking_sync_log::BankingSyncLog;
-pub use budget::{Budget, BudgetFactory};
+pub use budget::{Budget, BudgetFactory, BudgetPolicy};
 pub use budget_period::{BudgetPeriod, BudgetPeriodFactory};
 pub use budget_transaction::{BudgetTransaction, BudgetTransactionFactory};
 pub use category::{Category, CategoryFactory, CategoryPolicy};
@@ -71,7 +71,7 @@ pub use mcp_tool_call::{McpToolCall, McpToolCallFactory};
 pub use real_estate_detail::{RealEstateDetail, RealEstateDetailFactory, RealEstateDetailPolicy};
 pub use rule_suggestion::{RuleSuggestion, RuleSuggestionFactory, SuggestionRun, SuggestionRunFactory};
 pub use saved_filter::{SavedFilter, SavedFilterFactory};
-pub use savings_goal::{PaceStatus, Projection, SavingsGoal, SavingsGoalFactory};
+pub use savings_goal::{PaceStatus, Projection, SavingsGoal, SavingsGoalFactory, SavingsGoalPolicy};
 pub use savings_goal_period::{SavingsGoalPeriod, SavingsGoalPeriodFactory};
 pub use space::{OWNER_ROLE, Space, SpaceFactory, SpaceMembership};
 pub use space_invitation::{SpaceInvitation, SpaceInvitationFactory};

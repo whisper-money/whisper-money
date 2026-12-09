@@ -39917,9 +39917,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "draws_every_user_into_one_of_the_two_trial_arms_about_half_each"
     },
     {
         "id": "tests/Feature/Onboarding/OnboardingGateCopyTest.php::it draws no arm where the gate cannot reach",
@@ -39948,9 +39949,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "reads_a_stored_value_that_is_not_an_arm_as_out_of_the_experiment"
     },
     {
         "id": "tests/Feature/Onboarding/OnboardingGateCopyTest.php::it keeps a user already stored in a trial arm there, whatever the hash says",
@@ -39959,9 +39961,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "keeps_a_user_already_stored_in_a_trial_arm_there_whatever_the_hash_says"
     },
     {
         "id": "tests/Feature/Onboarding/OnboardingGateCopyTest.php::it keeps a user in the same arm across reads and cache flushes",
@@ -39970,9 +39973,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "keeps_a_user_in_the_same_arm_across_reads"
     },
     {
         "id": "tests/Feature/Onboarding/OnboardingGateCopyTest.php::it puts everybody back in their own arm when enabled again",
@@ -40015,9 +40019,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "stores_the_arm_so_trial_to_paid_can_be_joined_against_it"
     },
     {
         "id": "tests/Feature/Onboarding/OnboardingGuestAccessTest.php::it answers a guest with 401 on an onboarding JSON endpoint",
@@ -48974,9 +48979,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "another_user_may_not_view_update_or_delete_the_property_details"
     },
     {
         "id": "tests/Feature/RealEstateDetailPolicyTest.php::the account owner may view, update and delete the property details",
@@ -48984,9 +48990,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_account_owner_may_view_update_and_delete_the_property_details"
     },
     {
         "id": "tests/Feature/RealEstateDetailPolicyTest.php::the policy is the one registered for real estate details",
