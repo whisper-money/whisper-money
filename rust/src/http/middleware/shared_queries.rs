@@ -35,11 +35,47 @@ pub async fn chart_settings(user_id: Uuid) -> laravel::Result<Option<ChartSettin
         .await
 }
 
-/// Every banking connection of the user, in the table's order.
+/// Every banking connection of the user that isn't deleted, in the table's order.
 pub async fn banking_connections(user_id: Uuid) -> laravel::Result<Vec<BankingConnection>> {
     db::table("banking_connections")
         .select(["id", "aspsp_name", "provider", "status"])
-        .filter(col("user_id").eq(user_id))
+        .filter(col("user_id").eq(user_id) & col("deleted_at").is_null())
         .get()
+        .await
+}
+
+/// How far back the share of hand-entered transactions is measured (`User::MANUAL_ENTRY_WINDOW_DAYS`).
+const MANUAL_ENTRY_WINDOW_DAYS: i64 = 30;
+
+/// The account types without a transaction ledger (`AccountType::hasTransactionLedger`).
+const ACCOUNTS_WITHOUT_LEDGER: [&str; 4] = ["investment", "loan", "retirement", "real_estate"];
+
+/// Whether at least a quarter of the transactions the user added in the last 30 days were typed by
+/// hand: `User::addsTransactionsByHand`.
+pub async fn adds_transactions_by_hand(user_id: Uuid) -> laravel::Result<bool> {
+    let recent = || {
+        db::table("transactions").filter(
+            col("user_id").eq(user_id)
+                & col("deleted_at").is_null()
+                & col("created_at").ge(laravel::now().timestamp()
+                    - laravel::time::SignedDuration::from_hours(24 * MANUAL_ENTRY_WINDOW_DAYS)),
+        )
+    };
+    let total = recent().count().await?;
+    let manual = recent().filter(col("source").eq("manually_created")).count().await?;
+
+    Ok(total > 0 && manual * 4 >= total)
+}
+
+/// Whether the user has an open account that keeps a transaction ledger.
+pub async fn has_ledger_account(user_id: Uuid) -> laravel::Result<bool> {
+    db::table("accounts")
+        .filter(
+            col("user_id").eq(user_id)
+                & col("deleted_at").is_null()
+                & col("archived_at").is_null()
+                & col("type").is_not_in(ACCOUNTS_WITHOUT_LEDGER),
+        )
+        .exists()
         .await
 }

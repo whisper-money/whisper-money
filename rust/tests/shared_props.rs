@@ -197,6 +197,51 @@ async fn a_second_visit_within_minutes_writes_nothing(app: Application) -> larav
 }
 
 #[laravel::test]
+async fn a_hand_entry_user_gets_the_header_button_and_their_live_connections(app: Application) -> laravel::Result<()> {
+    let user = insert_user("ledger@example.com").await?;
+    let user_id = user.id;
+    let (account_id, live, deleted) = (laravel::str::uuid(), laravel::str::uuid(), laravel::str::uuid());
+    db::query!("UPDATE users SET onboarded_at = NOW() WHERE id = {user_id}")
+        .update()
+        .await?;
+    db::query!(
+        "INSERT INTO accounts (id, user_id, name, currency_code, type, created_at, updated_at)
+        VALUES ({account_id}, {user_id}, 'Wallet', 'EUR', 'checking', NOW(), NOW())"
+    )
+    .insert()
+    .await?;
+    for source in ["manually_created", "imported", "imported"] {
+        let id = laravel::str::uuid();
+        db::query!(
+            "INSERT INTO transactions (id, user_id, account_id, description, transaction_date, amount, currency_code, source, created_at, updated_at)
+            VALUES ({id}, {user_id}, {account_id}, 'Coffee', CURDATE(), -250, 'EUR', {source}, NOW(), NOW())"
+        )
+        .insert()
+        .await?;
+    }
+    db::query!(
+        "INSERT INTO banking_connections (id, user_id, provider, aspsp_name, aspsp_country, status, created_at, updated_at, deleted_at)
+        VALUES ({live}, {user_id}, 'enablebanking', 'Live Bank', 'ES', 'active', NOW(), NOW(), NULL),
+            ({deleted}, {user_id}, 'enablebanking', 'Gone Bank', 'ES', 'active', NOW(), NOW(), NOW())"
+    )
+    .insert()
+    .await?;
+    let user = User::find(user_id).await?.expect("the user exists");
+
+    app.get("/privacy")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("showHeaderAddTransaction", true)
+        .equals(
+            "bankingConnections",
+            json!([{ "id": live, "aspsp_name": "Live Bank", "provider": "enablebanking", "status": "active" }]),
+        );
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_missing_page_is_the_not_found_error(app: Application) {
     app.get("/no-such-page").await.assert_not_found();
 }

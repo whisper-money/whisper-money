@@ -221,15 +221,24 @@ fn banking_connections(user: Option<&User>) -> inertia::Prop {
 
 /// Resolved once and kept by the client for an hour, keyed by the user: the client keeps once
 /// props across a login, and a guest's `false` must not hide the button from the user after it.
+/// Shown to an onboarded user who types their transactions in, and has somewhere to type them.
 fn show_header_add_transaction(user: Option<&User>) -> inertia::Prop {
     let key = format!(
         "showHeaderAddTransaction:{}",
         user.map_or_else(|| "guest".to_owned(), |user| user.id.to_string())
     );
+    let onboarded_user = user.filter(|user| user.onboarded_at.is_some()).map(|user| user.id);
 
-    inertia::once(async || false)
-        .once_as(key)
-        .until(laravel::time::SignedDuration::from_hours(1))
+    inertia::once(async move || -> laravel::Result<bool> {
+        let Some(user_id) = onboarded_user else {
+            return Ok(false);
+        };
+
+        Ok(shared_queries::adds_transactions_by_hand(user_id).await?
+            && shared_queries::has_ledger_account(user_id).await?)
+    })
+    .once_as(key)
+    .until(laravel::time::SignedDuration::from_hours(1))
 }
 
 /// Every translation of the language, as a once prop: the client keeps it between visits, and

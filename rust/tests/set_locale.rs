@@ -116,3 +116,11 @@ async fn insert_user(language: &str, format_locale: Option<&str>) -> laravel::Re
 async fn format_locale_of(user: &User) -> laravel::Result<Option<String>> {
     Ok(User::find(user.id).await?.and_then(|user| user.format_locale))
 }
+
+#[laravel::test]
+async fn set_locale_takes_the_last_of_a_repeated_lang_query(app: Application) {
+    app.get("/privacy?lang=es&lang=fr&demo=1&demo=0")
+        .await
+        .assert_ok()
+        .assert_see(r#"<html lang="fr""#);
+}

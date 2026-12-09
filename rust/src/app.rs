@@ -43,14 +43,15 @@ pub fn configure() -> ApplicationBuilder {
             // Partial: Sentry doesn't learn the request's user (`SetSentryUser`), and no `Link`
             // header preloads the page's assets (`AddLinkHeadersForPreloadedAssets`). The middleware
             // that writes to the user runs before the shared props are read, so the page shows the
-            // user as they leave it, as in PHP, where the props are read after them.
+            // user as they leave it, as in PHP, where the props are read after them. The
+            // shared-account block runs inside Inertia, as in PHP, so its redirect becomes a 303.
             // @parity middleware:group:web partial
             middleware.web(|web| {
                 web.append(handle_appearance)
                     .append(set_locale)
                     .append(track_last_active_at)
-                    .append(block_shared_account_hijacks)
-                    .append(inertia::middleware(HandleInertiaRequests));
+                    .append(inertia::middleware(HandleInertiaRequests))
+                    .append(block_shared_account_hijacks);
             });
 
             // First in each group, so a response the group's other middleware cut short is marked too.
