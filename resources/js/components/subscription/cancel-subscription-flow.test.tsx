@@ -65,6 +65,12 @@ const PAUSE: CancellationOffer = {
         { months: 3, resumesAt: '2027-02-25T09:00:00+00:00' },
     ],
 };
+const SWITCH_TO_MONTHLY: CancellationOffer = {
+    offer: 'switch_to_monthly',
+    switchesAt: '2027-02-14T10:00:00+00:00',
+    price: 8.99,
+    yearlyPrice: 53.94,
+};
 const EXTEND_TRIAL: CancellationOffer = {
     offer: 'extend_trial',
     days: 14,
@@ -355,6 +361,59 @@ describe('CancelSubscriptionFlow', () => {
         expect(screen.getByTestId('cancel-flow-confirm')).toBeInTheDocument();
         expect(eventsNamed('cancel_flow_offer_declined')).toEqual([
             { on_trial: false, offer: 'pause' },
+        ]);
+    });
+
+    it('offers a yearly plan the monthly price from its renewal, with both prices', async () => {
+        mocks.post.mockResolvedValue(answerWith([SWITCH_TO_MONTHLY]));
+        renderFlow();
+
+        await answer('not_using_enough');
+
+        expect(
+            screen.getByText('Skip another year, pay month by month'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'Your year runs until Feb 14, 2027 as it is. Then, instead of renewing for €53.94, your plan moves to €8.99 a month, and you can cancel any month.',
+            ),
+        ).toBeInTheDocument();
+        expect(screen.getByTestId('cancel-flow-accept')).toHaveTextContent(
+            'Switch to monthly',
+        );
+        expect(eventsNamed('cancel_flow_offer_shown')).toEqual([
+            { on_trial: false, offer: 'switch_to_monthly' },
+        ]);
+    });
+
+    it('switches to monthly, and reports it once applied', async () => {
+        mocks.post.mockResolvedValue(answerWith([SWITCH_TO_MONTHLY]));
+        const onOpenChange = renderFlow();
+
+        await answer('not_using_enough');
+        fireEvent.click(screen.getByTestId('cancel-flow-accept'));
+
+        expect(mocks.routerPost).toHaveBeenCalledWith(
+            '/settings/billing/cancellation/answer-1/switch-to-monthly',
+            {},
+            expect.anything(),
+        );
+        expect(eventsNamed('cancel_flow_offer_accepted')).toEqual([
+            { on_trial: false, offer: 'switch_to_monthly' },
+        ]);
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('goes on to the confirmation when the switch to monthly is declined', async () => {
+        mocks.post.mockResolvedValue(answerWith([SWITCH_TO_MONTHLY]));
+        renderFlow();
+
+        await answer('not_using_enough');
+        fireEvent.click(screen.getByTestId('cancel-flow-decline'));
+
+        expect(screen.getByTestId('cancel-flow-confirm')).toBeInTheDocument();
+        expect(eventsNamed('cancel_flow_offer_declined')).toEqual([
+            { on_trial: false, offer: 'switch_to_monthly' },
         ]);
     });
 

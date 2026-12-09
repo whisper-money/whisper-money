@@ -74,8 +74,10 @@ class CancellationOffers
     {
         // With a pause set, Stripe voids every invoice until it ends: the
         // yearly switch would hand out a free year, and a discount would be
-        // spent on voided months. Nothing to offer but the cancellation.
-        if ($subscription->hasPause()) {
+        // spent on voided months. With a switch to monthly set, a schedule
+        // manages the subscription and would undo any other change at the
+        // renewal. Nothing to offer but the cancellation.
+        if ($subscription->hasPause() || $subscription->hasScheduledMonthlySwitch()) {
             return [];
         }
 
@@ -87,13 +89,15 @@ class CancellationOffers
             CancellationReason::MissingFeature,
             CancellationReason::BankConnectionProblems,
             CancellationReason::TooComplex => [['offer' => CancellationOffer::Support]],
-            // A trial gets more time, a paid plan a pause: at most one of the
-            // two applies. No fallback after it: the free plan cannot be
-            // offered to someone still paying, and the confirm step already
-            // says their data stays.
+            // A trial gets more time, a paid monthly plan a pause, a paid
+            // yearly plan the way out of another committed year: at most one
+            // of the three applies. No fallback after it: the free plan cannot
+            // be offered to someone still paying, and the confirm step
+            // already says their data stays.
             CancellationReason::NotUsingEnough => [
                 $this->extendTrial($user, $subscription),
                 $this->pause($user, $subscription),
+                $this->switchToMonthly($user, $subscription),
             ],
             // Not something an offer answers: straight on to the confirmation.
             default => [],
@@ -161,9 +165,7 @@ class CancellationOffers
             return null;
         }
 
-        $stripeSubscription = $this->stripeSubscription($subscription);
-
-        if ($stripeSubscription === null || ! empty($stripeSubscription->pause_collection) || $this->hasDiscount($subscription)) {
+        if (! $this->hasNoPauseNorDiscountInStripe($subscription)) {
             return null;
         }
 
@@ -224,9 +226,7 @@ class CancellationOffers
             return null;
         }
 
-        $stripeSubscription = $this->stripeSubscription($subscription);
-
-        if ($stripeSubscription === null || ! empty($stripeSubscription->pause_collection) || $this->hasDiscount($subscription)) {
+        if (! $this->hasNoPauseNorDiscountInStripe($subscription)) {
             return null;
         }
 
@@ -280,18 +280,99 @@ class CancellationOffers
      */
     public function yearlyPlanFor(User $user, Subscription $subscription): ?array
     {
-        $plan = $this->subscribedPlan->for($user, $subscription);
-        $tier = $this->subscribedPlan->tierFor($user, $subscription);
-
         // A discounted plan's list-price saving would be a lie, and the swap
         // would charge a full year against what they pay now.
-        if ($plan === null || $tier === null || $plan['billing_period'] !== 'month' || $this->hasDiscount($subscription)) {
+        $plans = $this->otherPeriodOfTier($user, $subscription, 'month', 'yearly');
+
+        if ($plans === null || $this->hasDiscount($subscription)) {
             return null;
         }
 
-        $yearly = PriceTiers::configuredPlansFor($tier)['yearly'] ?? null;
+        [$monthly, $yearly] = $plans;
 
-        return $yearly !== null && (float) $yearly['price'] < $plan['price'] * self::MONTHS_PER_YEAR ? $yearly : null;
+        return (float) $yearly['price'] < $monthly['price'] * self::MONTHS_PER_YEAR ? $yearly : null;
+    }
+
+    /**
+     * The move from the yearly plan to the monthly one at the next renewal,
+     * for a yearly subscriber who is not using the app enough to commit to
+     * another year: the year already paid for runs out as it is, and from that
+     * renewal they pay the monthly price, which they can stop any month.
+     *
+     * @return array{offer: CancellationOffer, switchesAt: string, price: float, yearlyPrice: float}|null
+     */
+    public function switchToMonthly(User $user, Subscription $subscription): ?array
+    {
+        $monthly = $this->monthlyPlanFor($user, $subscription);
+        $switchesAt = $monthly === null ? null : $this->nextChargeAt($subscription);
+        $yearly = $this->subscribedPlan->for($user, $subscription);
+
+        if ($monthly === null || $switchesAt === null || $yearly === null) {
+            return null;
+        }
+
+        return [
+            'offer' => CancellationOffer::SwitchToMonthly,
+            'switchesAt' => $switchesAt->toIso8601String(),
+            'price' => (float) $monthly['price'],
+            'yearlyPrice' => (float) $yearly['price'],
+        ];
+    }
+
+    /**
+     * The monthly plan of the tier a paid yearly subscriber pays, or null when
+     * there is no honest switch to schedule:
+     *
+     * - a trial has paid for nothing yet, and cancelling it already costs nothing;
+     * - the subscription is not yearly, or its tier is unknown;
+     * - a pause or a switch is already set, here or in Stripe (a pause
+     *   voids the renewal the switch would happen on, and a subscription
+     *   schedule already attached is one we did not build);
+     * - the subscription carries a discount: a schedule's next phase does not
+     *   carry it over by itself, and the monthly price we would quote is not
+     *   the one they would pay;
+     * - Stripe cannot tell us the renewal, or it has already passed.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function monthlyPlanFor(User $user, Subscription $subscription): ?array
+    {
+        if ($subscription->onTrial() || $subscription->hasPause() || $subscription->hasScheduledMonthlySwitch()) {
+            return null;
+        }
+
+        $plans = $this->otherPeriodOfTier($user, $subscription, 'year', 'monthly');
+
+        if ($plans === null || ! $this->hasNoPauseNorDiscountInStripe($subscription) || ! empty($this->stripeSubscription($subscription)?->schedule)) {
+            return null;
+        }
+
+        $renewal = $this->nextChargeAt($subscription);
+
+        return $renewal !== null && $renewal->isFuture() ? $plans[1] : null;
+    }
+
+    /**
+     * The plan a subscriber pays, when it bills over `$billingPeriod`, and the
+     * plan of the same tier under `$otherPlanKey` (latam stays latam, a legacy
+     * price moves to that tier's other period). Null when the plan or its
+     * tier is unknown, it bills over another period, or the tier has no such
+     * plan.
+     *
+     * @return array{0: array{price: float, billing_period: string}, 1: array<string, mixed>}|null
+     */
+    private function otherPeriodOfTier(User $user, Subscription $subscription, string $billingPeriod, string $otherPlanKey): ?array
+    {
+        $plan = $this->subscribedPlan->for($user, $subscription);
+        $tier = $this->subscribedPlan->tierFor($user, $subscription);
+
+        if ($plan === null || $tier === null || $plan['billing_period'] !== $billingPeriod) {
+            return null;
+        }
+
+        $other = PriceTiers::configuredPlansFor($tier)[$otherPlanKey] ?? null;
+
+        return $other === null ? null : [$plan, $other];
     }
 
     /**
@@ -344,6 +425,17 @@ class CancellationOffers
         }
 
         return $invoices;
+    }
+
+    /**
+     * Whether Stripe can be read and has neither a pause nor a discount on the
+     * subscription: what every offer that moves a charge needs.
+     */
+    private function hasNoPauseNorDiscountInStripe(Subscription $subscription): bool
+    {
+        $stripeSubscription = $this->stripeSubscription($subscription);
+
+        return $stripeSubscription !== null && empty($stripeSubscription->pause_collection) && ! $this->hasDiscount($subscription);
     }
 
     /**

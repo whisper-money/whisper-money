@@ -22,8 +22,12 @@ use Stripe\Subscription as StripeSubscription;
  * (`STRIPE_RESUME_AHEAD_MINUTES`), so that renewal is collected rather than
  * voided as one more paused month.
  *
+ * `switches_to_monthly_at` is the renewal on which a yearly plan moves to the
+ * monthly price (see `App\Actions\Subscription\ScheduleSwitchToMonthly`).
+ *
  * @property ?CarbonInterface $pause_starts_at
  * @property ?CarbonInterface $pause_resumes_at
+ * @property ?CarbonInterface $switches_to_monthly_at
  */
 class Subscription extends CashierSubscription
 {
@@ -39,7 +43,7 @@ class Subscription extends CashierSubscription
     public const BILLING_STATUSES = [StripeSubscription::STATUS_PAST_DUE, StripeSubscription::STATUS_ACTIVE];
 
     /**
-     * Only the pause window: the rest are Cashier's own `$casts`, merged in.
+     * Only the pause window and the monthly switch: the rest are Cashier's own `$casts`, merged in.
      *
      * @return array<string, string>
      */
@@ -48,6 +52,7 @@ class Subscription extends CashierSubscription
         return [
             'pause_starts_at' => 'datetime',
             'pause_resumes_at' => 'datetime',
+            'switches_to_monthly_at' => 'datetime',
         ];
     }
 
@@ -79,6 +84,15 @@ class Subscription extends CashierSubscription
     public function hasPause(): bool
     {
         return $this->isPaused() || $this->hasScheduledPause();
+    }
+
+    /**
+     * Whether the plan is set to move from yearly to monthly at a renewal
+     * still to come.
+     */
+    public function hasScheduledMonthlySwitch(): bool
+    {
+        return $this->switches_to_monthly_at !== null && $this->switches_to_monthly_at->isFuture();
     }
 
     /**

@@ -24,6 +24,7 @@ import {
     pause as pauseRoute,
     retentionCoupon as retentionCouponRoute,
     store as storeRoute,
+    switchToMonthly as switchToMonthlyRoute,
     switchToYearly as switchToYearlyRoute,
 } from '@/routes/settings/billing/cancellation';
 import { type SharedData } from '@/types';
@@ -244,6 +245,8 @@ export function CancelSubscriptionFlow({
                 return takeSavingOffer(retentionCouponRoute.url(answer.id));
             case 'switch_to_yearly':
                 return takeSavingOffer(switchToYearlyRoute.url(answer.id));
+            case 'switch_to_monthly':
+                return takeSavingOffer(switchToMonthlyRoute.url(answer.id));
             case 'extend_trial':
                 return takeSavingOffer(extendTrialRoute.url(answer.id));
             case 'pause': {

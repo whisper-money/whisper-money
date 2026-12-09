@@ -180,6 +180,9 @@ Route::middleware('auth')->group(function () {
             Route::post('{cancellationSurveyResponse}/switch-to-yearly', [SubscriptionCancellationController::class, 'switchToYearly'])
                 ->whereUuid('cancellationSurveyResponse')
                 ->name('switch-to-yearly');
+            Route::post('{cancellationSurveyResponse}/switch-to-monthly', [SubscriptionCancellationController::class, 'switchToMonthly'])
+                ->whereUuid('cancellationSurveyResponse')
+                ->name('switch-to-monthly');
             Route::post('{cancellationSurveyResponse}/pause', [SubscriptionCancellationController::class, 'pause'])
                 ->whereUuid('cancellationSurveyResponse')
                 ->name('pause');

@@ -16,16 +16,23 @@ use Stripe\Exception\ApiErrorException;
  * would only leave a paused subscription that is set to cancel, which neither
  * resuming nor keeping the plan can sensibly undo.
  *
+ * A switch to monthly still on record is released first: its schedule would
+ * make Stripe refuse the cancellation, and there is no renewal left to switch.
+ *
  * The reason is copied onto Stripe's `cancellation_details` too, so the
  * feedback Stripe holds stays comparable with what its portal collected.
  */
 class CancelAtPeriodEnd
 {
+    public function __construct(private ReleaseMonthlySwitch $releaseMonthlySwitch) {}
+
     /**
      * @throws ApiErrorException When Stripe refuses the cancellation.
      */
     public function handle(Subscription $subscription, CancellationSurveyResponse $response): void
     {
+        $this->releaseMonthlySwitch->handle($subscription);
+
         if ($subscription->isPaused()) {
             // Stripe refuses to update a subscription once it has ended, so
             // the reason goes on first.
