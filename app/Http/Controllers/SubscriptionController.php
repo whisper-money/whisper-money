@@ -505,30 +505,11 @@ class SubscriptionController extends Controller
                 // A pause set on it, running or still to come; null when none is.
                 'pause' => $this->pauseDetails->for($user),
                 // A move from yearly to monthly still to come; null when none is.
-                'monthlySwitch' => $this->monthlySwitchFor($user, $subscription),
+                'monthlySwitch' => $subscription instanceof AppSubscription
+                    ? $this->cancellationOffers->scheduledMonthlySwitch($user, $subscription)
+                    : null,
             ],
         ]);
-    }
-
-    /**
-     * The renewal a yearly plan moves to monthly on, and the monthly price it
-     * moves to, while that renewal is still to come.
-     *
-     * @return array{switchesAt: string, price: float|null}|null
-     */
-    private function monthlySwitchFor(User $user, Subscription $subscription): ?array
-    {
-        if (! $subscription instanceof AppSubscription || ! $subscription->hasScheduledMonthlySwitch() || $subscription->onGracePeriod()) {
-            return null;
-        }
-
-        $tier = $this->subscribedPlan->tierFor($user, $subscription);
-        $monthly = $tier === null ? null : (PriceTiers::configuredPlansFor($tier)['monthly'] ?? null);
-
-        return [
-            'switchesAt' => $subscription->switches_to_monthly_at->toIso8601String(),
-            'price' => $monthly === null ? null : (float) $monthly['price'],
-        ];
     }
 
     /**

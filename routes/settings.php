@@ -20,6 +20,7 @@ use App\Http\Controllers\Settings\TimezoneController;
 use App\Http\Controllers\Settings\TwoFactorAuthenticationController;
 use App\Http\Controllers\SubscriptionCancellationController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\SubscriptionMonthlySwitchController;
 use App\Http\Controllers\SubscriptionPauseController;
 use App\Http\Controllers\TrialExtensionController;
 use Illuminate\Http\Request;
@@ -156,6 +157,9 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/billing/pause/resume', [SubscriptionPauseController::class, 'resume'])
         ->middleware(['throttle:6,1', 'block-demo', 'block-shared'])
         ->name('settings.billing.pause.resume');
+    Route::delete('settings/billing/monthly-switch', [SubscriptionMonthlySwitchController::class, 'destroy'])
+        ->middleware(['throttle:6,1', 'block-demo', 'block-shared'])
+        ->name('settings.billing.monthly-switch.destroy');
     Route::post('settings/billing/swap-to-standard', [SubscriptionController::class, 'swapToStandard'])
         ->middleware(['throttle:6,1', 'block-demo', 'block-shared'])
         ->name('settings.billing.swap-to-standard');

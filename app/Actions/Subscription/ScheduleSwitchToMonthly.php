@@ -6,7 +6,9 @@ use App\Models\Subscription;
 use App\Services\Subscriptions\StripePriceIds;
 use Carbon\CarbonImmutable;
 use Stripe\Exception\ApiErrorException;
+use Stripe\StripeObject;
 use Stripe\SubscriptionSchedule;
+use Throwable;
 
 /**
  * Moves a yearly subscriber onto the monthly price of their tier at their next
@@ -41,37 +43,70 @@ class ScheduleSwitchToMonthly
         $schedules = $subscription->owner->stripe()->subscriptionSchedules;
         $schedule = $schedules->create(['from_subscription' => $subscription->stripe_id]);
         $current = $schedule->phases[0];
+        $switchesAt = CarbonImmutable::createFromTimestamp($current->end_date);
 
         try {
             $schedules->update($schedule->id, [
                 'end_behavior' => 'release',
                 'phases' => [
                     [
-                        'items' => [['price' => $subscription->stripe_price, 'quantity' => $subscription->quantity ?? 1]],
+                        ...$this->billingOf($current),
                         'start_date' => $current->start_date,
                         'end_date' => $current->end_date,
                     ],
                     [
-                        'items' => [['price' => $monthlyPrice, 'quantity' => $subscription->quantity ?? 1]],
+                        ...$this->billingOf($current, $monthlyPrice),
                         'duration' => ['interval' => 'month', 'interval_count' => 1],
                         'proration_behavior' => 'none',
                     ],
                 ],
             ]);
-        } catch (ApiErrorException $exception) {
-            // A schedule left with only the phase running now would release
-            // at the period end and renew yearly as before, but it would still
-            // block a cancellation until then: take it off again.
+
+            $subscription->forceFill(['switches_to_monthly_at' => $switchesAt])->save();
+        } catch (Throwable $exception) {
+            // A schedule left half-built, or one the app has no record of,
+            // would block a cancellation with nothing here to release it:
+            // take it off again.
             $this->releaseQuietly($subscription, $schedule);
 
             throw $exception;
         }
 
-        $switchesAt = CarbonImmutable::createFromTimestamp($current->end_date);
-
-        $subscription->forceFill(['switches_to_monthly_at' => $switchesAt])->save();
-
         return $switchesAt;
+    }
+
+    /**
+     * What a phase bills, copied from the phase running now: the phases sent
+     * replace the schedule's, and anything left out (the VAT rates Cashier
+     * puts on every subscription, above all) would be dropped from the
+     * renewal. With a price, every item moves to it.
+     *
+     * @return array<string, mixed>
+     */
+    private function billingOf(StripeObject $phase, ?string $price = null): array
+    {
+        $billing = [
+            'items' => array_map(fn (StripeObject $item): array => [
+                'price' => $price ?? $this->idOf($item->price),
+                'quantity' => $item->quantity ?? 1,
+                'tax_rates' => array_map($this->idOf(...), $item->tax_rates ?? []),
+            ], $phase->items),
+            'default_tax_rates' => array_map($this->idOf(...), $phase->default_tax_rates ?? []),
+        ];
+
+        if ($phase->automatic_tax?->enabled ?? false) {
+            $billing['automatic_tax'] = ['enabled' => true];
+        }
+
+        return $billing;
+    }
+
+    /**
+     * A Stripe reference, expanded or not.
+     */
+    private function idOf(string|StripeObject $reference): string
+    {
+        return is_string($reference) ? $reference : (string) $reference->id;
     }
 
     private function releaseQuietly(Subscription $subscription, SubscriptionSchedule $schedule): void

@@ -188,7 +188,7 @@ export function OfferStep({
                     icon: CalendarClockIcon,
                     title: __('Skip another year, pay month by month'),
                     body: __(
-                        'Your year runs until :date as it is. Then, instead of renewing for :yearly, your plan moves to :price a month, and you can cancel any month.',
+                        'Your paid year runs until :date, unchanged. Then, instead of renewing for :yearly, you pay :price a month from that day, and you can cancel any month.',
                         {
                             date: formatDateMedium(offer.switchesAt, locale),
                             yearly: money(offer.yearlyPrice),

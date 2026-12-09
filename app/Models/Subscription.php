@@ -87,12 +87,22 @@ class Subscription extends CashierSubscription
     }
 
     /**
+     * Whether a switch to monthly is on record: still to come, or in its
+     * first monthly month, when its subscription schedule is still attached
+     * and Stripe refuses some changes to the subscription.
+     */
+    public function hasMonthlySwitch(): bool
+    {
+        return $this->switches_to_monthly_at !== null;
+    }
+
+    /**
      * Whether the plan is set to move from yearly to monthly at a renewal
      * still to come.
      */
     public function hasScheduledMonthlySwitch(): bool
     {
-        return $this->switches_to_monthly_at !== null && $this->switches_to_monthly_at->isFuture();
+        return $this->hasMonthlySwitch() && $this->switches_to_monthly_at->isFuture();
     }
 
     /**

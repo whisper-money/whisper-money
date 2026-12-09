@@ -4809,10 +4809,13 @@
     "We could not check this account with your bank right now. Please try again in a few minutes.": "No hemos podido comprobar esta cuenta con tu banco ahora mismo. Inténtalo de nuevo en unos minutos.",
     "Reconnect this bank to add accounts from it.": "Vuelve a conectar este banco para añadir cuentas desde él.",
     "Done: your yearly plan runs until :date, then you pay month by month.": "Hecho: tu plan anual sigue hasta el :date y después pagas mes a mes.",
-    "Skip another year, pay month by month": "Sin otro año: paga mes a mes",
-    "Your year runs until :date as it is. Then, instead of renewing for :yearly, your plan moves to :price a month, and you can cancel any month.": "Tu año sigue igual hasta el :date. Después, en lugar de renovarse por :yearly, tu plan pasa a :price al mes y puedes cancelarlo cualquier mes.",
+    "Skip another year, pay month by month": "No renueves otro año: paga mes a mes",
     "Switch to monthly": "Pasar a mensual",
     "Your plan moves to monthly on :date": "Tu plan pasa a mensual el :date",
     "Your yearly plan is not renewed. From :date you pay :price a month, and you can cancel any month.": "Tu plan anual no se renueva. Desde el :date pagas :price al mes y puedes cancelarlo cualquier mes.",
-    "Your yearly plan is not renewed. From :date you pay month by month, and you can cancel any month.": "Tu plan anual no se renueva. Desde el :date pagas mes a mes y puedes cancelarlo cualquier mes."
+    "Your yearly plan is not renewed. From :date you pay month by month, and you can cancel any month.": "Tu plan anual no se renueva. Desde el :date pagas mes a mes y puedes cancelarlo cualquier mes.",
+    "Your paid year runs until :date, unchanged. Then, instead of renewing for :yearly, you pay :price a month from that day, and you can cancel any month.": "Tu año pagado sigue igual hasta el :date. Después, en lugar de renovarse por :yearly, pagas :price al mes desde ese día y puedes cancelarlo cualquier mes.",
+    "Keep yearly": "Mantener anual",
+    "Your plan stays yearly. It renews on :date as usual.": "Tu plan sigue siendo anual. Se renueva el :date como siempre.",
+    "There is no switch to monthly to undo on this plan.": "Este plan no tiene ningún cambio a mensual que deshacer."
 }

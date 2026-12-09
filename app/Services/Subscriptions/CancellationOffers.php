@@ -74,10 +74,10 @@ class CancellationOffers
     {
         // With a pause set, Stripe voids every invoice until it ends: the
         // yearly switch would hand out a free year, and a discount would be
-        // spent on voided months. With a switch to monthly set, a schedule
-        // manages the subscription and would undo any other change at the
-        // renewal. Nothing to offer but the cancellation.
-        if ($subscription->hasPause() || $subscription->hasScheduledMonthlySwitch()) {
+        // spent on voided months. With a switch to monthly on record, a
+        // schedule manages the subscription: Stripe refuses some changes and
+        // the schedule would undo others. Nothing to offer but the cancellation.
+        if ($subscription->hasPause() || $subscription->hasMonthlySwitch()) {
             return [];
         }
 
@@ -165,7 +165,7 @@ class CancellationOffers
             return null;
         }
 
-        if (! $this->hasNoPauseNorDiscountInStripe($subscription)) {
+        if (! $this->isPlainInStripe($subscription)) {
             return null;
         }
 
@@ -226,7 +226,7 @@ class CancellationOffers
             return null;
         }
 
-        if (! $this->hasNoPauseNorDiscountInStripe($subscription)) {
+        if (! $this->isPlainInStripe($subscription)) {
             return null;
         }
 
@@ -337,19 +337,40 @@ class CancellationOffers
      */
     public function monthlyPlanFor(User $user, Subscription $subscription): ?array
     {
-        if ($subscription->onTrial() || $subscription->hasPause() || $subscription->hasScheduledMonthlySwitch()) {
+        if ($subscription->onTrial() || $subscription->hasPause() || $subscription->hasMonthlySwitch()) {
             return null;
         }
 
         $plans = $this->otherPeriodOfTier($user, $subscription, 'year', 'monthly');
 
-        if ($plans === null || ! $this->hasNoPauseNorDiscountInStripe($subscription) || ! empty($this->stripeSubscription($subscription)?->schedule)) {
+        if ($plans === null || ! $this->isPlainInStripe($subscription)) {
             return null;
         }
 
         $renewal = $this->nextChargeAt($subscription);
 
         return $renewal !== null && $renewal->isFuture() ? $plans[1] : null;
+    }
+
+    /**
+     * A switch to monthly still to come, the way the billing page shows it:
+     * the renewal it happens on, and the monthly price of the tier (null when
+     * the tier is unknown). Null when no switch is to come.
+     *
+     * @return array{switchesAt: string, price: float|null}|null
+     */
+    public function scheduledMonthlySwitch(User $user, Subscription $subscription): ?array
+    {
+        if (! $subscription->hasScheduledMonthlySwitch() || $subscription->onGracePeriod()) {
+            return null;
+        }
+
+        $monthly = $this->otherPeriodOfTier($user, $subscription, 'year', 'monthly')[1] ?? null;
+
+        return [
+            'switchesAt' => $subscription->switches_to_monthly_at->toIso8601String(),
+            'price' => $monthly === null ? null : (float) $monthly['price'],
+        ];
     }
 
     /**
@@ -428,14 +449,18 @@ class CancellationOffers
     }
 
     /**
-     * Whether Stripe can be read and has neither a pause nor a discount on the
-     * subscription: what every offer that moves a charge needs.
+     * Whether Stripe can be read and has no pause, no discount and no
+     * subscription schedule on the subscription: what every offer that moves
+     * a charge needs. A schedule would put its own phases back over the change.
      */
-    private function hasNoPauseNorDiscountInStripe(Subscription $subscription): bool
+    private function isPlainInStripe(Subscription $subscription): bool
     {
         $stripeSubscription = $this->stripeSubscription($subscription);
 
-        return $stripeSubscription !== null && empty($stripeSubscription->pause_collection) && ! $this->hasDiscount($subscription);
+        return $stripeSubscription !== null
+            && empty($stripeSubscription->pause_collection)
+            && empty($stripeSubscription->schedule)
+            && ! $this->hasDiscount($subscription);
     }
 
     /**

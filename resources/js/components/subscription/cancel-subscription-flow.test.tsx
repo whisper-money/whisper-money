@@ -375,7 +375,7 @@ describe('CancelSubscriptionFlow', () => {
         ).toBeInTheDocument();
         expect(
             screen.getByText(
-                'Your year runs until Feb 14, 2027 as it is. Then, instead of renewing for €53.94, your plan moves to €8.99 a month, and you can cancel any month.',
+                'Your paid year runs until Feb 14, 2027, unchanged. Then, instead of renewing for €53.94, you pay €8.99 a month from that day, and you can cancel any month.',
             ),
         ).toBeInTheDocument();
         expect(screen.getByTestId('cancel-flow-accept')).toHaveTextContent(

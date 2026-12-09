@@ -96,9 +96,17 @@ function fakeStripeForMonthlySwitch(array $subscription = [], int $periodEnd = 0
     $schedules->shouldReceive('create')->andReturnUsing(function (array $options) use ($sent, $periodEnd): SubscriptionSchedule {
         $sent['created'] = [...$sent['created'], $options];
 
+        // What `from_subscription` copies over: the item and the VAT rate
+        // Cashier puts on every subscription.
         return SubscriptionSchedule::constructFrom([
             'id' => 'sub_sched_1',
-            'phases' => [['start_date' => now()->subMonths(10)->getTimestamp(), 'end_date' => $periodEnd]],
+            'phases' => [[
+                'start_date' => now()->subMonths(10)->getTimestamp(),
+                'end_date' => $periodEnd,
+                'items' => [['price' => ['id' => 'price_high_yearly'], 'quantity' => 1, 'tax_rates' => []]],
+                'default_tax_rates' => [['id' => 'txr_vat']],
+                'automatic_tax' => ['enabled' => false],
+            ]],
         ]);
     });
     $update = $schedules->shouldReceive('update');
@@ -198,15 +206,19 @@ describe('the switch to monthly offer', function () {
         'an unknown price' => [fn () => yearlySubscriber(['stripe_price' => 'price_unknown']), []],
     ]);
 
-    test('nothing is offered once a switch is set, for any reason', function (string $reason) {
-        $user = yearlySubscriber(['switches_to_monthly_at' => now()->addMonths(2)]);
+    test('nothing is offered while the schedule is attached, for any reason', function (string $reason, string $switchesAt, string $price) {
+        $user = yearlySubscriber(['switches_to_monthly_at' => CarbonImmutable::parse($switchesAt), 'stripe_price' => $price]);
         fakeStripeForMonthlySwitch(['schedule' => 'sub_sched_1']);
 
         $this->actingAs($user)
             ->postJson(route('settings.billing.cancellation.store'), ['reason' => $reason])
             ->assertCreated()
             ->assertJsonPath('offers', []);
-    })->with(['not_using_enough', 'too_expensive']);
+    })->with(['not_using_enough', 'too_expensive'])->with([
+        'still to come' => ['+2 months', 'price_high_yearly'],
+        // Monthly now, but no pause or yearly swap while Stripe still schedules it.
+        'in its first monthly month' => ['-1 week', 'price_high_monthly'],
+    ]);
 });
 
 describe('taking the switch to monthly', function () {
@@ -227,12 +239,15 @@ describe('taking the switch to monthly', function () {
                 'end_behavior' => 'release',
                 'phases' => [
                     [
-                        'items' => [['price' => 'price_high_yearly', 'quantity' => 1]],
+                        'items' => [['price' => 'price_high_yearly', 'quantity' => 1, 'tax_rates' => []]],
+                        'default_tax_rates' => ['txr_vat'],
                         'start_date' => now()->subMonths(10)->getTimestamp(),
                         'end_date' => $renewal->getTimestamp(),
                     ],
                     [
-                        'items' => [['price' => 'price_high_monthly', 'quantity' => 1]],
+                        // The VAT rate carries over to the monthly renewal.
+                        'items' => [['price' => 'price_high_monthly', 'quantity' => 1, 'tax_rates' => []]],
+                        'default_tax_rates' => ['txr_vat'],
                         'duration' => ['interval' => 'month', 'interval_count' => 1],
                         'proration_behavior' => 'none',
                     ],
@@ -325,6 +340,37 @@ describe('with a switch on record', function () {
 
         expect(app(SwapLatamToStandard::class)->standardPlanFor($user, $user->subscription('default')))->toBeNull();
     });
+});
+
+describe('keeping yearly', function () {
+    test('releases the schedule before the renewal, and the plan renews yearly as before', function () {
+        $user = yearlySubscriber(['switches_to_monthly_at' => now()->addMonths(2)]);
+        $sent = fakeStripeForMonthlySwitch(['schedule' => 'sub_sched_1']);
+
+        $this->actingAs($user)
+            ->from(route('settings.billing'))
+            ->delete(route('settings.billing.monthly-switch.destroy'))
+            ->assertRedirect(route('settings.billing'))
+            ->assertSessionHas('success');
+
+        expect($sent['released'])->toBe(['sub_sched_1'])
+            ->and($user->subscription('default')->refresh()->switches_to_monthly_at)->toBeNull();
+    });
+
+    test('there is nothing to undo once the renewal has passed, or without a switch', function (array $attributes) {
+        $user = yearlySubscriber($attributes);
+        $sent = fakeStripeForMonthlySwitch(['schedule' => 'sub_sched_1']);
+
+        $this->actingAs($user)
+            ->from(route('settings.billing'))
+            ->delete(route('settings.billing.monthly-switch.destroy'))
+            ->assertSessionHasErrors('monthlySwitch');
+
+        expect($sent['released'])->toBe([]);
+    })->with([
+        'renewal passed' => [['switches_to_monthly_at' => now()->subWeek(), 'stripe_price' => 'price_high_monthly']],
+        'no switch' => [[]],
+    ]);
 });
 
 describe('syncing from Stripe', function () {
