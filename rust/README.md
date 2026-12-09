@@ -191,6 +191,55 @@ HTTP through `laravel::http::client`, never an SDK's own client, so the stubs an
 
 `tests/Feature/Parity/RustHooksTest.php` checks all of it end to end against the Rust server.
 
+### Browser tests
+
+The browser suite (`tests/Browser`, Pest's browser plugin driving a headless Chromium through
+Playwright) runs against Rust the same way:
+
+```sh
+composer test:rust:browser                                       # the whole Browser suite
+composer test:rust:browser -- tests/Browser/PublicPagesTest.php  # one file
+composer test:rust:browser -- --shard=2/5                        # one CI shard
+```
+
+Build the frontend first (`bun run build`): the Rust server serves the PHP app's Vite build from
+`public/build` (it runs with `APP_BASE_PATH=..`), so a stale or missing build shows as broken pages.
+
+In php mode the plugin serves the app from an HTTP server inside the test process. In rust mode
+`tests/Pest.php` swaps that server for `Tests\Support\Parity\Browser\RustHttpServer`
+(`pest()->browser()->httpServer(...)`), a proxy on a free port in the test process that forwards
+every browser request to the test's Rust server, started as for the other suites (or
+`PARITY_RUST_URL`). The browser still navigates the proxy's origin, so `visit('/…')`, `route()` and
+`url()` all lead to Rust:
+
+- **Which tests run.** The same `parity/tests.json` rule: in-process browser tests are skipped.
+- **Login.** `actingAs()` logs in through `/_test/login-as` as for HTTP tests, and the proxy adds
+  the session cookie it set to the browser's requests. Once the browser holds a session of its own
+  (Rust hands it a new cookie on each response) the browser's wins, unless `actingAs()` logged in
+  again since. Each `visit()` opens a fresh browser context, which starts from the test's session.
+- **URLs.** Redirects and text bodies (HTML, JSON, scripts, styles) that name the Rust server or
+  the PHP app's `APP_URL` are rewritten to the proxy's origin; `Origin` and `Referer` go the other
+  way.
+- **Test state.** Before each request the browser sends (files of `public/` excepted), Rust catches
+  up with what the test changed (clock, config, fakes…), as for HTTP tests. The proxy sets the
+  PHP side's `app.url` to its own origin, as the plugin's server does, so Rust gets it too.
+- **Errors.** A Rust error page is what the run measures: it shows in the browser and fails the
+  test's assertions. Only a Rust server that can't be reached (or takes over 14 s) is reported
+  with the failure.
+- **Limits.** Responses are buffered, so streaming (SSE) and WebSockets don't go through the
+  proxy. A cookie the browser dropped after the jar's was sent (a logout) stays dropped; a fresh
+  browser context gets the jar's session again.
+
+CI's `browser-tests-matrix` job runs a shard as `./vendor/bin/pest --testsuite=Browser --ci
+--shard=N/5`; the same command with `PARITY_TARGET=rust` set (or
+`composer test:rust:browser -- --ci --shard=N/5`) runs that shard against Rust. Shards are balanced
+by the timings in `tests/.pest/shards.json`, measured in php mode: with in-process tests skipped,
+rust-mode shards are less even. `--parallel` starts one proxy and one Rust server per worker; it
+can't be combined with `PARITY_RUST_URL`, as for the other suites.
+
+`tests/Browser/Parity/RustBrowserSessionTest.php` checks the login against `/_test/health`; it is
+skipped in php mode.
+
 ## Test hooks
 
 The `test-hooks` Cargo feature mounts `/_test/*` routes so the PHP test suite can drive the Rust
