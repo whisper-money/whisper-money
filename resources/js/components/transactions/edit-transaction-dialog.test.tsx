@@ -1080,7 +1080,9 @@ describe('EditTransactionDialog', () => {
         fireEvent.click(screen.getByText('Groceries'));
         fireEvent.click(screen.getByTestId('submit-transaction'));
 
-        await waitFor(() => expect(manualCategorizationCount()).toBe(1));
+        await waitFor(() =>
+            expect(manualCategorizationCount('user-1')).toBe(1),
+        );
     });
 
     it('submits expenses as negative amounts by default', async () => {

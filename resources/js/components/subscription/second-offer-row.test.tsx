@@ -76,11 +76,7 @@ async function renderPage() {
     function Page() {
         const offer = useSecondOffer();
 
-        return offer.backlog ? (
-            <SecondOfferRow offer={offer} backlog={offer.backlog} />
-        ) : (
-            <p>no offer</p>
-        );
+        return offer ? <SecondOfferRow offer={offer} /> : <p>no offer</p>;
     }
 
     return { ...render(<Page />), Page, recordManualCategorization };
@@ -161,6 +157,7 @@ describe('SecondOfferRow', () => {
         expect(await screen.findByText(ROW_TEXT)).toBeInTheDocument();
         expect(mocks.get).toHaveBeenCalledWith(
             '/subscribe/second-offer/backlog',
+            expect.anything(),
         );
         expect(mocks.post).toHaveBeenCalledTimes(1);
         expect(mocks.post).toHaveBeenCalledWith(
@@ -185,6 +182,7 @@ describe('SecondOfferRow', () => {
     });
 
     it('counts what was categorized earlier in the session, on another page', async () => {
+        window.sessionStorage.setItem('manual-categorizations-owner', 'user-1');
         window.sessionStorage.setItem('manual-categorizations', '7');
 
         await renderPage();
@@ -266,6 +264,42 @@ describe('SecondOfferRow', () => {
         expect(
             screen.getByRole('button', { name: 'Sort it with AI' }),
         ).toBeInTheDocument();
+    });
+
+    it('does not count what another account categorized in this tab', async () => {
+        window.sessionStorage.setItem(
+            'manual-categorizations-owner',
+            'someone-else',
+        );
+        window.sessionStorage.setItem('manual-categorizations', '7');
+        const { recordManualCategorization } = await renderPage();
+
+        await categorizeByHand(recordManualCategorization, 1);
+
+        expect(screen.getByText('no offer')).toBeInTheDocument();
+        expect(mocks.get).not.toHaveBeenCalled();
+    });
+
+    it('spends nothing when the page is left before the backlog arrives', async () => {
+        let answer: (value: { data: Backlog }) => void = () => {};
+        mocks.get.mockImplementationOnce(
+            () => new Promise((resolve) => (answer = resolve)),
+        );
+        const { recordManualCategorization, unmount } = await renderPage();
+        await categorizeByHand(recordManualCategorization, 5);
+
+        unmount();
+        await act(async () => answer({ data: mocks.backlog.current }));
+
+        expect(mocks.post).not.toHaveBeenCalled();
+        expect(mocks.captureEvent).not.toHaveBeenCalled();
+        expect(window.localStorage.getItem('second-offer-shown')).toBeNull();
+        // The request was told to stop.
+        const [, options] = mocks.get.mock.calls[0] as unknown as [
+            string,
+            { signal: AbortSignal },
+        ];
+        expect(options.signal.aborted).toBe(true);
     });
 
     it('keeps its one chance when nothing is left to sort', async () => {

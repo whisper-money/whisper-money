@@ -113,7 +113,7 @@ export function CategoryCell({
 
             onUpdate(updatedTransaction);
 
-            if (updatedCategory && categoryId !== transaction.category_id) {
+            if (updatedCategory && !transaction.category_id) {
                 recordManualCategorization();
             }
 

@@ -8,6 +8,7 @@ import { type SecondOffer } from '@/hooks/use-second-offer';
 import { type SecondOfferBacklog } from '@/types';
 import { __ } from '@/utils/i18n';
 import { X } from 'lucide-react';
+import { useEffect } from 'react';
 
 /**
  * The plan, offered once more to a free user who has been categorizing by
@@ -15,14 +16,14 @@ import { X } from 'lucide-react';
  * button that opens the upgrade dialog. It never opens anything by itself
  * and covers nothing; `useSecondOffer` decides when it appears.
  */
-export function SecondOfferRow({
-    offer,
-    backlog: { count, recent },
-}: {
-    offer: SecondOffer;
-    /** The offer's backlog, once `offer.backlog` holds one. */
-    backlog: SecondOfferBacklog;
-}) {
+export function SecondOfferRow({ offer }: { offer: SecondOffer }) {
+    const { count, recent } = offer.backlog;
+    const { recordImpression } = offer;
+
+    // Stamped once it is on screen, not when it was decided: a row that never
+    // painted must not spend the one chance. Latched in the hook.
+    useEffect(() => recordImpression(), [recordImpression]);
+
     const isSingle = count === 1;
 
     return (

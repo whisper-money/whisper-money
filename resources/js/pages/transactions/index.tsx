@@ -124,7 +124,6 @@ export default function Transactions({
         aiConsentPromptDismissed,
     });
     const secondOffer = useSecondOffer();
-    const { backlog: secondOfferBacklog } = secondOffer;
 
     // Frozen at mount so per-row "new" marks stay stable for the whole visit.
     // The marker is server-side (per user), so it's shared across devices; the
@@ -225,7 +224,7 @@ export default function Transactions({
                             ) : null
                         }
                         topRow={
-                            ai.showBanner || secondOfferBacklog ? (
+                            ai.showBanner || secondOffer ? (
                                 <div className="divide-y">
                                     {ai.showBanner && (
                                         <AiConsentBanner
@@ -234,11 +233,8 @@ export default function Transactions({
                                             onDismiss={ai.dismiss}
                                         />
                                     )}
-                                    {secondOfferBacklog && (
-                                        <SecondOfferRow
-                                            offer={secondOffer}
-                                            backlog={secondOfferBacklog}
-                                        />
+                                    {secondOffer && (
+                                        <SecondOfferRow offer={secondOffer} />
                                     )}
                                 </div>
                             ) : null

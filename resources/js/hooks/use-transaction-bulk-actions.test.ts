@@ -173,10 +173,15 @@ describe('useTransactionBulkActions', () => {
         expect(toastMock.success).not.toHaveBeenCalled();
     });
 
-    it('counts each recategorized row as categorized by hand', async () => {
+    it('counts each newly categorized row as categorized by hand', async () => {
         const { result } = renderBulk(
-            [transaction('a'), transaction('b'), transaction('c')],
-            ['a', 'b'],
+            [
+                transaction('a'),
+                transaction('b'),
+                transaction('c'),
+                transaction('d', { category_id: 'rent' as unknown as number }),
+            ],
+            ['a', 'b', 'd'],
         );
 
         await act(() =>
@@ -185,7 +190,7 @@ describe('useTransactionBulkActions', () => {
             ),
         );
 
-        expect(manualCategorizationCount()).toBe(2);
+        expect(manualCategorizationCount('user-1')).toBe(2);
     });
 
     it('counts every row the server changed while reaching every matching row', async () => {
@@ -200,7 +205,7 @@ describe('useTransactionBulkActions', () => {
             ),
         );
 
-        expect(manualCategorizationCount()).toBe(42);
+        expect(manualCategorizationCount('user-1')).toBe(42);
     });
 
     it('does not count clearing a category or changing labels', async () => {
@@ -209,7 +214,7 @@ describe('useTransactionBulkActions', () => {
         await act(() => result.current.bulk.barProps.onCategoryChange(null));
         await act(() => result.current.bulk.barProps.onLabelsChange(['label']));
 
-        expect(manualCategorizationCount()).toBe(0);
+        expect(manualCategorizationCount('user-1')).toBe(0);
     });
 
     it('announces the outcome when asked to', async () => {

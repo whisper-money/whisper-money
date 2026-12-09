@@ -16,8 +16,9 @@ import axios from 'axios';
 import { useEffect, useState } from 'react';
 
 /**
- * How many transactions the user categorizes by hand in a browser session
- * before the offer appears: by then they have felt how slow it is.
+ * How many uncategorized transactions the user categorizes by hand in a
+ * browser session before the offer appears: by then they have felt how slow
+ * it is.
  */
 export const SECOND_OFFER_MANUAL_CATEGORIZATIONS = 5;
 
@@ -37,14 +38,17 @@ const SHOWN_STORAGE_KEY = 'second-offer-shown';
  */
 let shownThisPageLoad = false;
 
+/** The offer while its row is on screen. */
 export interface SecondOffer {
-    /** The backlog the row argues with, once it is on screen; else null. */
-    backlog: SecondOfferBacklog | null;
+    /** What the row argues with, as it was when the row appeared. */
+    backlog: SecondOfferBacklog;
+    /** The row's first paint: stamps it as shown and tracks it. */
+    recordImpression: () => void;
     dialogOpen: boolean;
     /** The row's call to action: opens the upgrade dialog. */
     openDialog: () => void;
     setDialogOpen: (open: boolean) => void;
-    /** The row's close button: gone until the next time (there is none). */
+    /** The row's close button: gone, and not offered again. */
     dismiss: () => void;
 }
 
@@ -53,27 +57,32 @@ export interface SecondOffer {
  * server says is eligible (`showSecondOffer`), once they have categorized
  * `SECOND_OFFER_MANUAL_CATEGORIZATIONS` transactions by hand in this session.
  * The backlog is read from the server at that moment, so its count already
- * reflects what they just sorted. Shown once: its first impression stamps it
- * on the server, which also starts the discount's window.
+ * reflects what they just sorted. Shown once: the row's first paint stamps it
+ * on the server, which also starts the discount's window. It stays until it
+ * is dismissed or the page is left. Null while there is no row to draw.
  */
-export function useSecondOffer(): SecondOffer {
+export function useSecondOffer(): SecondOffer | null {
     const { showSecondOffer, auth, pricing } = usePage<SharedData>().props;
     const userId = auth.user.id;
     const tier = useOfferedPriceTier();
-    const [categorized, setCategorized] = useState(manualCategorizationCount);
+    const [categorized, setCategorized] = useState(() =>
+        manualCategorizationCount(userId),
+    );
     // Kept as it was when the row appeared: the "shown" stamp makes the user
     // ineligible, and the row must not vanish or change its copy under them.
     const [backlog, setBacklog] = useState<SecondOfferBacklog | null>(null);
     const [dismissed, setDismissed] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
+    // Read once: the note the row writes when it appears must not turn it
+    // into an "already shown" one and resend the stamp.
+    const [shownBefore] = useState(
+        () =>
+            shownThisPageLoad ||
+            readOwnedValue(SHOWN_STORAGE_KEY, userId) !== null,
+    );
 
     useEffect(() => onManualCategorization(setCategorized), []);
 
-    // Read once: the note this page writes when the row appears must not
-    // turn it into an "already shown" one and resend the stamp.
-    const [shownBefore] = useState(
-        () => readOwnedValue(SHOWN_STORAGE_KEY, userId) !== null,
-    );
     const alreadyShown = showSecondOffer && shownBefore;
 
     useEffect(() => {
@@ -86,73 +95,71 @@ export function useSecondOffer(): SecondOffer {
 
     const isDue =
         showSecondOffer &&
-        !alreadyShown &&
+        !shownBefore &&
         categorized >= SECOND_OFFER_MANUAL_CATEGORIZATIONS;
 
     useEffect(() => {
-        if (!isDue || shownThisPageLoad) {
+        if (!isDue) {
             return;
         }
 
-        shownThisPageLoad = true;
+        // Left before the answer came: nothing was shown, so nothing is
+        // spent. A backlog of zero leaves no row and keeps the one chance.
+        const controller = new AbortController();
 
         axios
-            .get<SecondOfferBacklog>(backlogRoute.url())
-            .then(({ data }) => {
-                // Nothing left to sort: no row, and the one chance is kept.
-                if (data.count === 0) {
-                    shownThisPageLoad = false;
-
-                    return;
-                }
-
-                writeOwnedValue(
-                    SHOWN_STORAGE_KEY,
-                    userId,
-                    new Date().toISOString(),
-                );
-                setBacklog(data);
-                captureEvent('second_offer_shown', eventProperties(data));
-                // Nothing to do with the answer: if it never lands, the next
-                // page load that still gets the prop sends it again.
-                void axios.post(shown.url()).catch(() => {});
+            .get<SecondOfferBacklog>(backlogRoute.url(), {
+                signal: controller.signal,
             })
-            .catch(() => {
-                shownThisPageLoad = false;
-            });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isDue, userId]);
+            .then(({ data }) => {
+                if (data.count > 0) {
+                    setBacklog(data);
+                }
+            })
+            .catch(() => {});
 
-    function eventProperties(
-        shownBacklog: SecondOfferBacklog,
-    ): Record<string, unknown> {
-        return {
-            placement: 'transactions_row',
-            trigger: 'manual_categorization',
-            uncategorized_count: shownBacklog.count,
-            price_tier: tier,
-            discount_percent:
-                secondOfferDiscountFor(pricing, tier)?.percentOff ?? null,
-        };
+        return () => controller.abort();
+    }, [isDue]);
+
+    if (backlog === null || dismissed) {
+        return null;
     }
 
+    const eventProperties = {
+        placement: 'transactions_row',
+        trigger: 'manual_categorization',
+        uncategorized_count: backlog.count,
+        price_tier: tier,
+        discount_percent:
+            secondOfferDiscountFor(pricing, tier)?.percentOff ?? null,
+    };
+
     return {
-        backlog: dismissed ? null : backlog,
+        backlog,
+        recordImpression: () => {
+            if (shownThisPageLoad) {
+                return;
+            }
+
+            shownThisPageLoad = true;
+            writeOwnedValue(
+                SHOWN_STORAGE_KEY,
+                userId,
+                new Date().toISOString(),
+            );
+            captureEvent('second_offer_shown', eventProperties);
+            // Nothing to do with the answer: if it never lands, the next page
+            // load that still gets the prop sends it again.
+            void axios.post(shown.url()).catch(() => {});
+        },
         dialogOpen,
         openDialog: () => {
-            if (backlog !== null) {
-                captureEvent('second_offer_clicked', eventProperties(backlog));
-            }
+            captureEvent('second_offer_clicked', eventProperties);
             setDialogOpen(true);
         },
         setDialogOpen,
         dismiss: () => {
-            if (backlog !== null) {
-                captureEvent(
-                    'second_offer_dismissed',
-                    eventProperties(backlog),
-                );
-            }
+            captureEvent('second_offer_dismissed', eventProperties);
             setDismissed(true);
         },
     };

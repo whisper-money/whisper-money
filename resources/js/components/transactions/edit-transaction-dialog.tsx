@@ -861,10 +861,7 @@ export function EditTransactionDialog({
                 toast.success(__('Transaction updated successfully'));
                 onSuccess(updatedTransaction);
 
-                if (
-                    updatedCategory &&
-                    selectedCategoryId !== transaction.category_id
-                ) {
+                if (updatedCategory && !transaction.category_id) {
                     recordManualCategorization();
                 }
 

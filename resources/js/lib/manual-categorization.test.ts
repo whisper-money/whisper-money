@@ -17,7 +17,7 @@ describe('manual categorization count', () => {
         recordManualCategorization();
         recordManualCategorization(3);
 
-        expect(manualCategorizationCount()).toBe(4);
+        expect(manualCategorizationCount('user-1')).toBe(4);
         expect(listener).toHaveBeenLastCalledWith(4);
 
         stop();
@@ -25,9 +25,18 @@ describe('manual categorization count', () => {
         expect(listener).toHaveBeenCalledTimes(2);
     });
 
+    it('drops a count another account left in this tab', () => {
+        expect(manualCategorizationCount('user-1')).toBe(0);
+        recordManualCategorization(4);
+
+        expect(manualCategorizationCount('user-2')).toBe(0);
+        recordManualCategorization();
+        expect(manualCategorizationCount('user-2')).toBe(1);
+    });
+
     it('ignores nothing categorized and a garbled stored value', () => {
         window.sessionStorage.setItem('manual-categorizations', 'garbled');
-        expect(manualCategorizationCount()).toBe(0);
+        expect(manualCategorizationCount('user-1')).toBe(0);
 
         recordManualCategorization(0);
         expect(window.sessionStorage.getItem('manual-categorizations')).toBe(

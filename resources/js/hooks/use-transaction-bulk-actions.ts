@@ -299,6 +299,14 @@ export function useTransactionBulkActions({
     }
 
     async function handleBulkCategoryChange(categoryId: number | null) {
+        // Counted before the edit replaces them. Rows reached through "all
+        // matching filters" are not held here, so the server's count stands
+        // in for them.
+        const uncategorizedSelected = rows.filter(
+            (transaction) =>
+                !transaction.category_id &&
+                selectedIds.includes(transaction.id),
+        ).length;
         const selectedCategory =
             categoryId === null
                 ? null
@@ -328,7 +336,9 @@ export function useTransactionBulkActions({
         }
 
         if (categoryId !== null) {
-            recordManualCategorization(updated);
+            recordManualCategorization(
+                reachesAllMatching ? updated : uncategorizedSelected,
+            );
         }
 
         if (!reachesAllMatching) {
