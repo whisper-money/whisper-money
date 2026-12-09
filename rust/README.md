@@ -270,7 +270,7 @@ To reproduce it locally, produce the same reports and run the check (`--help` li
 ```sh
 mkdir -p build/parity
 ./vendor/bin/pest --parallel --exclude-testsuite=Browser --log-junit=build/parity/php-junit.xml
-composer test:rust -- --parallel --log-junit=build/parity/rust-junit.xml
+composer test:rust -- --parallel --max-batch-size=1 --log-junit=build/parity/rust-junit.xml
 (cd rust && cargo test --features test-hooks --no-fail-fast) > build/parity/cargo-test.txt 2>&1
 php artisan parity:schema     # or download the `parity-schema-diff` artifact into parity/
 php artisan parity:score --check
@@ -279,6 +279,11 @@ php artisan parity:score --check
 The inventory check reads the routes as the app registers them: with `STRIPE_WEBHOOK_SECRET` empty,
 Cashier leaves its signature middleware off the webhook route and `parity/inventory.json` looks
 stale. Set it to any value, as CI does.
+
+`--max-batch-size=1` runs each test file in a fresh worker: Pest's JUnit logger stops recording
+tests once a `beforeEach` assertion has failed in its process, so without it a report misses
+tests, depending on which files a worker ran before them. CI's browser shards run a whole shard
+in one process and don't hit it yet; they would if a browser test's `beforeEach` started to fail.
 
 Browser runs add `--log-junit=build/parity/php-junit-browser.xml` and
 `build/parity/rust-junit-browser.xml`; leave them out and browser tests count as not passing on

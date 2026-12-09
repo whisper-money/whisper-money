@@ -734,8 +734,13 @@ jobs:
       - name: Pest Against Rust
         run: |
           chmod +x build/parity-rust/whisper-money
+          # --max-batch-size=1: a fresh worker, so a fresh JUnit logger, per
+          # file. Pest's JUnit logger (5.3.7, still in 5.4) never clears its
+          # "preparation failed" flag, so once a `beforeEach` assertion fails,
+          # which against Rust is common, it leaves every later test of the
+          # process out of the report, and those count as failing.
           if [ "$RUN" = feature ]; then
-            set -- --exclude-testsuite=Unit,Browser --parallel --processes=4
+            set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1
           else
             set -- --testsuite=Browser --ci --shard="${RUN#browser-}/5"
           fi
