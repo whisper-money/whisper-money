@@ -7106,7 +7106,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/session.rs:38"
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:39"
         },
         {
             "id": "inertia:auth/register",
@@ -12115,7 +12115,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\Authenticate"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:14"
+            "rust_ref": "rust/src/http/middleware/auth.rs:15"
         },
         {
             "id": "middleware:alias:auth.basic",
@@ -12195,7 +12195,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:34"
+            "rust_ref": "rust/src/http/middleware/auth.rs:41"
         },
         {
             "id": "middleware:alias:inertia.encrypt",
@@ -12275,7 +12275,7 @@
                 "class": "Illuminate\\Routing\\Middleware\\ThrottleRequests"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/middleware/auth.rs:54"
+            "rust_ref": "rust/src/http/middleware/auth.rs:82"
         },
         {
             "id": "middleware:alias:verified",
@@ -15821,7 +15821,7 @@
                 "vendor": "laravel/fortify"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/session.rs:38"
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:39"
         },
         {
             "id": "route:GET /mcp",
@@ -19638,7 +19638,7 @@
                 "vendor": "laravel/fortify"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/auth/session.rs:58"
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:59"
         },
         {
             "id": "route:POST /logout",
@@ -19659,7 +19659,7 @@
                 "vendor": "laravel/fortify"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/session.rs:96"
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:90"
         },
         {
             "id": "route:POST /mcp",

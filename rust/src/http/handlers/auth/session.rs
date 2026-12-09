@@ -15,6 +15,7 @@ use crate::http::auth_entry_point::{redirect_to_intended, returning_user_cookie}
 use crate::http::middleware::current_language;
 use crate::locale;
 use crate::models::User;
+use crate::models::concerns::SoftDeletes;
 
 /// Where Fortify sends a login that still needs the second factor: `two-factor.login`, which the
 /// two-factor task (A12) ports.

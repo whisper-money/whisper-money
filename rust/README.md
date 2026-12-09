@@ -51,12 +51,15 @@ login and register responses, and the `auth`, `guest` and `throttle:login` middl
 (`src/http/middleware/auth.rs`). A user with confirmed two-factor authentication isn't signed
 in: `login.id` and `login.remember` go in the session and the login redirects to
 `/two-factor-challenge`, as Fortify does, for the two-factor routes to pick up. Password reset,
-email verification and password confirmation come next.
+email verification and password confirmation come next, and the two-factor challenge with A12.
+Until the pages behind them are ported, signing in, up or out ends on the 404 fallback
+(`/dashboard`, `/onboarding`, `/`): don't cut over before they are.
 
 What carries over from PHP and what doesn't, for the cutover:
 
 - **Passwords** carry over: the session guard verifies PHP's `$2y$` bcrypt hashes
-  (`tests/hashing.rs`) and rehashes them on login when `BCRYPT_ROUNDS` changes, as PHP does.
+  (`tests/hashing.rs`). It also rehashes one on login when `BCRYPT_ROUNDS` changes, which PHP's
+  `authenticateUsing` callback doesn't: harmless, the new hash is `$2y$` too.
 - **Sessions don't.** PHP keeps them PHP-serialized in its session store (`SESSION_DRIVER`,
   `database` in production) under `login_web_<sha1>`; Laravel for Rust keeps its own JSON
   session (`_auth.web`, with a fingerprint of the password hash) under the same cookie name.
