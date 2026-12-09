@@ -51,18 +51,8 @@ class RecurringChargesPresenter
     private function chargeOf(RecurringCharge $charge, ?string $accountName, ?ForecastRecurringKind $kind, bool $isNew): array
     {
         return [
-            'key' => $charge->key,
-            'name' => $charge->name,
-            'accountId' => $charge->accountId,
+            ...$charge->toArray(),
             'accountName' => $accountName,
-            'currencyCode' => $charge->currencyCode,
-            'frequency' => $charge->frequency->value,
-            'amount' => $charge->amount,
-            'monthly' => $charge->monthly,
-            'yearly' => $charge->yearly,
-            'lastChargedOn' => $charge->lastChargedOn,
-            'nextChargeOn' => $charge->nextChargeOn,
-            'transactionIds' => $charge->transactionIds,
             'kind' => $kind?->kind?->value,
             'kindSource' => $kind?->source->value,
             'isNew' => $isNew,
