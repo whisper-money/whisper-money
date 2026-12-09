@@ -47,7 +47,7 @@ class SendBankReconnectEmailsCommand extends Command
 
         $queued = count($jobs);
 
-        $this->info("Queued {$queued} bank-reconnect email(s).");
+        $this->info("Dispatched {$queued} bank-reconnect job(s); each drops what was already sent.");
 
         return self::SUCCESS;
     }
