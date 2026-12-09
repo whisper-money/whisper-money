@@ -15,7 +15,22 @@ pub trait PortOf {
 }
 
 /// The PHP config keys the Rust code reads with [`config`]: the only ones `/_test/config` applies.
-pub const CONFIG_KEYS: &[&str] = &["app.name", "app.url"];
+pub const CONFIG_KEYS: &[&str] = &[
+    "ai_categorization.upsell_sample_rate",
+    "app.admin_email",
+    "app.demo.email",
+    "app.demo.enabled",
+    "app.demo.password",
+    "app.name",
+    "app.press.email",
+    "app.url",
+    "cashier.currency",
+    "services.enablebanking.enabled",
+    "subscriptions.default_plan",
+    "subscriptions.enabled",
+    "subscriptions.latam_pricing",
+    "subscriptions.second_offer_coupon.id",
+];
 
 /// A PHP config key's value as the Rust code should see it: a test's override (sent to
 /// `/_test/config`) when the test hooks are on and the test set one, `default` otherwise.

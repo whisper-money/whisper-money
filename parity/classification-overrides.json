@@ -14,5 +14,60 @@
     "tests/Feature/SanctumAbilityMiddlewareTest.php::a token with none of the listed abilities is refused": {
         "class": "in-process",
         "reason": "mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
+    },
+    "tests/Feature/SetLocaleTest.php::it applies a supported locale from the lang query parameter": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "set_locale_applies_a_supported_lang_query"
+    },
+    "tests/Feature/SetLocaleTest.php::it detects the locale from the Accept-Language header": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "set_locale_detects_the_language_from_the_header"
+    },
+    "tests/Feature/SetLocaleTest.php::it does not let a ?lang= override decide the region fallback": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "set_locale_does_not_let_a_lang_query_decide_the_region_fallback"
+    },
+    "tests/Feature/SetLocaleTest.php::it ignores an unsupported lang query parameter": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "set_locale_ignores_an_unsupported_lang_query"
+    },
+    "tests/Feature/SetLocaleTest.php::it never overwrites a region the reader already has": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "set_locale_never_overwrites_a_region_the_reader_already_has"
+    },
+    "tests/Feature/SetLocaleTest.php::it pins the region the browser asks for onto a user who has none": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "set_locale_pins_the_region_the_browser_asks_for_onto_a_user_who_has_none"
+    },
+    "tests/Feature/SetLocaleTest.php::it reads a region for a signed-out visitor without storing anything": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "locale::tests::a_signed_out_visitor_gets_the_region_their_browser_asks_for"
+    },
+    "tests/Unit/Enums/LocaleTest.php::it detects the locale from an Accept-Language header": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "locale::tests::the_language_comes_from_the_first_tag_of_the_header"
+    },
+    "tests/Unit/Services/CurrencyDecimalsTest.php::it has no stale entry for a currency the app no longer offers": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "currencies::tests::no_documented_scale_names_a_currency_the_app_no_longer_offers"
+    },
+    "tests/Unit/Services/CurrencyDecimalsTest.php::it keeps every currency at its documented scale": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "currencies::tests::every_currency_keeps_its_documented_scale"
+    },
+    "tests/Unit/Services/CurrencyDecimalsTest.php::it spells out a scale for every configured currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "currencies::tests::every_offered_currency_has_a_scale"
     }
 }

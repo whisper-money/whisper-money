@@ -7,12 +7,14 @@ use InvalidArgumentException;
 /**
  * Hand-written corrections to the static classification, keyed by test ID:
  * `{"tests/Feature/FooTest.php::it does x": {"class": "portable", "reason": "..."}}`.
- * Applied after the rules, so they always win.
+ * Applied after the rules, so they always win. An in-process test ported to
+ * `cargo test` also names its port: `"rust_port": "locale::it_detects_x"`, the
+ * Rust test as `cargo test` prints it.
  */
 final readonly class ClassificationOverrides
 {
     /**
-     * @param  array<string, array{class: string, reason: string}>  $overrides
+     * @param  array<string, array{class: string, reason: string, rust_port?: string}>  $overrides
      */
     public function __construct(private array $overrides = []) {}
 
@@ -29,13 +31,27 @@ final readonly class ClassificationOverrides
         }
 
         foreach ($decoded as $id => $override) {
-            if (! is_array($override) || Portability::tryFrom($override['class'] ?? '') === null || ! is_string($override['reason'] ?? null)) {
-                throw new InvalidArgumentException("{$path}: override for \"{$id}\" needs a class (portable|in-process) and a reason.");
-            }
+            self::validate($path, (string) $id, $override);
         }
 
-        /** @var array<string, array{class: string, reason: string}> $decoded */
+        /** @var array<string, array{class: string, reason: string, rust_port?: string}> $decoded */
         return new self($decoded);
+    }
+
+    /**
+     * Refuses an override without a valid class and a reason, or with a `rust_port` that isn't a test name.
+     *
+     * @throws InvalidArgumentException
+     */
+    private static function validate(string $path, string $id, mixed $override): void
+    {
+        if (! is_array($override) || Portability::tryFrom($override['class'] ?? '') === null || ! is_string($override['reason'] ?? null)) {
+            throw new InvalidArgumentException("{$path}: override for \"{$id}\" needs a class (portable|in-process) and a reason.");
+        }
+
+        if (array_key_exists('rust_port', $override) && (! is_string($override['rust_port']) || $override['rust_port'] === '')) {
+            throw new InvalidArgumentException("{$path}: override for \"{$id}\" names its rust_port as a Rust test name.");
+        }
     }
 
     /**
@@ -54,6 +70,14 @@ final readonly class ClassificationOverrides
             'class' => $override['class'],
             'reasons' => [...$classification['reasons'], "override: {$override['reason']}"],
         ];
+    }
+
+    /**
+     * The Rust test that ports the test, as `cargo test` prints its name, if any.
+     */
+    public function rustPort(string $id): ?string
+    {
+        return $this->overrides[$id]['rust_port'] ?? null;
     }
 
     /**

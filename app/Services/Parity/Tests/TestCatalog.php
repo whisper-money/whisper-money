@@ -17,7 +17,7 @@ final readonly class TestCatalog
 
     /**
      * @return array{
-     *     tests: list<array{id: string, file: string, suite: string, class: string, reasons: list<string>, rust_port: null}>,
+     *     tests: list<array{id: string, file: string, suite: string, class: string, reasons: list<string>, rust_port: string|null}>,
      *     dynamic_names: list<string>,
      *     duplicate_ids: list<string>,
      *     unknown_overrides: list<string>,
@@ -59,7 +59,7 @@ final readonly class TestCatalog
                 'file' => $test->file,
                 'suite' => $test->suite->value,
                 ...$overrides->apply($test->id, $classification),
-                'rust_port' => null,
+                'rust_port' => $overrides->rustPort($test->id),
             ];
         }
 

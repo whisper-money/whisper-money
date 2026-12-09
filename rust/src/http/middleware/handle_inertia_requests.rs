@@ -1,25 +1,251 @@
+use std::sync::OnceLock;
+
 use laravel::inertia::{self, Props, RootPage, props};
 use laravel::prelude::*;
-use laravel::view::Html;
+use laravel::view::{Html, ViewData, view};
+use serde_json::{Value, json};
 
-use crate::parity;
+use crate::config::accounts::Accounts;
+use crate::config::services::Services;
+use crate::config::subscriptions::Subscriptions;
+use crate::http::current_user;
+use crate::http::middleware::appearance::{DEFAULT_CHART_COLOR_SCHEME, appearance, chart_color_scheme};
+use crate::http::middleware::language::current_language;
+use crate::http::middleware::shared_queries;
+use crate::locale::{self, TranslationFile, Translations};
+use crate::models::User;
+use crate::{currencies, parity, pricing};
 
+/// The cookie the sidebar's toggle writes (unencrypted, see `src/app.rs`).
+pub const SIDEBAR_COOKIE: &str = "sidebar_state";
+
+/// The props shared with every page, read on every request: `App\Http\Middleware\HandleInertiaRequests`.
 pub struct HandleInertiaRequests;
+
+/// How many medals the catalog holds (`App\Services\Achievements\Catalog`), until it is ported.
+const ACHIEVEMENTS_IN_CATALOG: usize = 59;
+
+/// The session keys a redirect flashes for the next page.
+const FLASH_KEYS: &[&str] = &[
+    "success",
+    "error",
+    "saved_automation_rule_id",
+    "saved_automation_rule_token",
+    "import_link_account_id",
+];
 
 impl inertia::Middleware for HandleInertiaRequests {
     /// The root view lives in `rust/resources/views`: the PHP app keeps `resources/views` for Blade.
     fn root_view(&self, page: &RootPage<'_>) -> laravel::Result<Html> {
-        page.view("rust::app").render()
+        let mut data = ViewData::new();
+        for (key, value) in page.view_data() {
+            data.insert(key.as_str(), value);
+        }
+        data.insert("page", page.page());
+        data.insert("app_name", &laravel::config().app.name);
+        data.insert("language", current_language());
+        data.insert("appearance", appearance());
+        data.insert("chart_color_scheme", chart_color_scheme());
+
+        view("rust::app", data)
+            .with_html("inertia", page.body())
+            .with_html("inertia_head", page.head())
+            .render()
     }
 
-    async fn share(&self, _request: &Request) -> laravel::Result<Props> {
+    /// A guest gets every prop as PHP shares it. For a logged-in user, the props that read the
+    /// subscription (Cashier), Pennant flags, notifications, challenges, the second offer, the
+    /// trial banner, the AI import gate and the user's collections (accounts, categories, banks,
+    /// rules, labels, connection issues) still answer as for a user without any of those, until
+    /// their domains are ported.
+    async fn share(&self, request: &Request) -> laravel::Result<Props> {
+        let user = current_user(request).await?;
+        let session = request.session()?;
+        let accounts = Accounts::current().await?;
+        let subscriptions = Subscriptions::current().await?;
+        let services = Services::current().await?;
         let config = laravel::config();
+        let language = current_language();
+
+        let flash: serde_json::Map<String, Value> = FLASH_KEYS
+            .iter()
+            .map(|key| ((*key).to_owned(), session.get::<Value>(key).unwrap_or(Value::Null)))
+            .collect();
         let name: String = parity::config("app.name", || config.app.name.clone()).await?;
         let url: String = parity::config("app.url", || config.app.url.clone()).await?;
+        let chart_settings = match &user {
+            Some(user) => shared_queries::chart_settings(user.id).await?,
+            None => None,
+        };
+        let format_locale = user.as_ref().map_or_else(
+            || locale::format_locale_from_header(request.header("accept-language"), Some(&language)),
+            User::formatting_locale,
+        );
+        let wants_demo = request.query::<DemoQuery>().await?.demo.as_deref() == Some("1")
+            || user
+                .as_ref()
+                .is_some_and(|user| user.is_restricted_demo_account(&accounts));
+        let sidebar_open = request.cookie(SIDEBAR_COOKIE).is_none_or(|state| state == "true");
+        let is_subscription_flow = request.path() == "/subscribe" || request.path().starts_with("/subscribe/");
+        let translations = Translations::of(&language);
 
         Ok(props! {
+            flash => flash,
             name => name,
             appUrl => url,
+            version => app_version(),
+            auth => auth(user.as_ref(), &accounts, &subscriptions),
+            subscriptionPaymentIssue => Value::Null,
+            demoEnabled => accounts.demo_enabled,
+            openBankingEnabled => services.open_banking_enabled,
+            demoCredentials => (accounts.demo_enabled && wants_demo)
+                .then(|| json!({ "email": accounts.demo_email, "password": accounts.demo_password })),
+            subscriptionsEnabled => subscriptions.enabled,
+            showSecondOffer => false,
+            secondOfferBacklog => Value::Null,
+            trialEndingBanner => Value::Null,
+            aiCategorizationUpsellRate => services.ai_categorization_upsell_rate,
+            aiImportMappingEnabled => false,
+            pricing => pricing(user.as_ref(), &subscriptions),
+            chartColorScheme => chart_settings.as_ref().map_or(DEFAULT_CHART_COLOR_SCHEME, |settings| settings.chart_color_scheme.as_str()),
+            includeLoansInNetWorthChart => chart_settings.as_ref().is_some_and(|settings| settings.include_loans_in_net_worth_chart),
+            includeRealEstateInNetWorthChart => chart_settings.as_ref().is_some_and(|settings| settings.include_real_estate_in_net_worth_chart),
+            sidebarOpen => sidebar_open,
+            features => features(),
+            notifications => Value::Null,
+            achievements => user
+                .as_ref()
+                .filter(|_| !is_subscription_flow)
+                .map(|user| json!({ "unlocked": user.achievements_count, "total": ACHIEVEMENTS_IN_CATALOG })),
+            challenges => Value::Null,
+            bankConnectionIssues => Value::Array(Vec::new()),
+            bankingConnections => banking_connections(user.as_ref()),
+            accounts => Value::Array(Vec::new()),
+            categories => Value::Array(Vec::new()),
+            banks => Value::Array(Vec::new()),
+            automationRules => Value::Array(Vec::new()),
+            labels => Value::Array(Vec::new()),
+            showHeaderAddTransaction => show_header_add_transaction(user.as_ref()),
+            locale => format_locale,
+            translations => translations_prop(&language),
+            currencies => json!({
+                "profile": currencies::primary_options(&translations),
+                "accounts": currencies::account_options(&translations),
+                "decimals": currencies::decimals(),
+            }),
+            formatLocales => locale::FORMAT_LOCALES,
         })
     }
+}
+
+#[laravel::query]
+struct DemoQuery {
+    demo: Option<String>,
+}
+
+/// The `version` of the root `package.json`, as `config('app.version')` reads it.
+fn app_version() -> &'static str {
+    static VERSION: OnceLock<String> = OnceLock::new();
+
+    VERSION.get_or_init(|| {
+        std::fs::read_to_string(laravel::config().app.base_path.join("package.json"))
+            .ok()
+            .and_then(|contents| serde_json::from_str::<Value>(&contents).ok())
+            .and_then(|package| package.get("version")?.as_str().map(str::to_owned))
+            .unwrap_or_else(|| "0.0.0".to_owned())
+    })
+}
+
+/// The user and what their plan and account let them do. With subscriptions off, every user has
+/// the plan.
+fn auth(user: Option<&User>, accounts: &Accounts, subscriptions: &Subscriptions) -> Value {
+    json!({
+        "user": user,
+        "hasProPlan": user.is_some() && !subscriptions.enabled,
+        "pausedSubscription": null,
+        "bankAggregatorLocked": false,
+        "isDemoAccount": user.is_some_and(|user| user.is_restricted_demo_account(accounts)),
+        "isSharedAccount": user.is_some_and(|user| user.is_restricted_shared_account(accounts)),
+        "isAdmin": user.is_some_and(|user| user.is_admin(accounts)),
+    })
+}
+
+/// The plans the pricing screens quote, and the regional price while it is offered: a user's tier
+/// was fixed at signup, and an anonymous visitor is placed by the browser's timezone.
+fn pricing(user: Option<&User>, subscriptions: &Subscriptions) -> Value {
+    let mut pricing = json!({
+        "plans": pricing::plans(pricing::DEFAULT_TIER),
+        "defaultPlan": subscriptions.default_plan,
+        "bestValuePlan": "yearly",
+        "promo": {
+            "enabled": subscriptions.promo_enabled,
+            "code": "FOUNDER",
+            "description": "80% off your first period",
+            "badge": "Founder Promotion",
+        },
+        "currency": subscriptions.currency.to_uppercase(),
+        "secondOfferDiscount": pricing::second_offer_discount(subscriptions),
+    });
+
+    if subscriptions.latam_pricing {
+        pricing["latam"] = json!({
+            "plans": pricing::latam_plans(),
+            "timezones": user.is_none().then(pricing::latam_timezones),
+        });
+        pricing["offeredTier"] =
+            json!(user.map(|user| pricing::offered_tier(subscriptions, user.price_arm.as_deref())));
+    }
+
+    pricing
+}
+
+/// The feature flags a guest gets. A user's Pennant flags and full-import windows aren't read yet.
+fn features() -> Value {
+    json!({
+        "cashflow": true,
+        "fullImport": false,
+        "fullImportSettings": false,
+        "forecast": false,
+        "recurringInTransactions": false,
+    })
+}
+
+/// The user's banking connections, small enough to send on every page.
+fn banking_connections(user: Option<&User>) -> inertia::Prop {
+    let Some(user_id) = user.map(|user| user.id) else {
+        return inertia::lazy(async || Vec::<Value>::new());
+    };
+
+    inertia::lazy(async move || shared_queries::banking_connections(user_id).await)
+}
+
+/// Resolved once and kept by the client for an hour, keyed by the user: the client keeps once
+/// props across a login, and a guest's `false` must not hide the button from the user after it.
+/// Shown to an onboarded user who types their transactions in, and has somewhere to type them.
+fn show_header_add_transaction(user: Option<&User>) -> inertia::Prop {
+    let key = format!(
+        "showHeaderAddTransaction:{}",
+        user.map_or_else(|| "guest".to_owned(), |user| user.id.to_string())
+    );
+    let onboarded_user = user.filter(|user| user.onboarded_at.is_some()).map(|user| user.id);
+
+    inertia::once(async move || -> laravel::Result<bool> {
+        let Some(user_id) = onboarded_user else {
+            return Ok(false);
+        };
+
+        Ok(shared_queries::adds_transactions_by_hand(user_id).await?
+            && shared_queries::has_ledger_account(user_id).await?)
+    })
+    .once_as(key)
+    .until(laravel::time::SignedDuration::from_hours(1))
+}
+
+/// Every translation of the language, as a once prop: the client keeps it between visits, and
+/// the key moves with the language and the file's last change, so new copy is sent down again.
+fn translations_prop(language: &str) -> inertia::Prop {
+    let file = TranslationFile::of(language);
+    let key = format!("translations:{}:{}", file.language, file.modified_at);
+
+    inertia::once(async move || Value::Object((*file.lines()).clone())).once_as(key)
 }

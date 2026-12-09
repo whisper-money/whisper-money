@@ -1,9 +1,13 @@
 use std::error::Error;
 
+use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::HandleInertiaRequests;
+use crate::http::middleware::{
+    APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, block_shared_account_hijacks,
+    handle_appearance, set_locale, track_last_active_at,
+};
 use crate::models::User;
 use crate::routes;
 
@@ -29,8 +33,25 @@ pub fn configure() -> ApplicationBuilder {
             routing.web(routes::test_hooks::routes);
         })
         .with_middleware(|middleware, _| {
+            // The frontend writes these itself and the root view reads them before any script runs.
+            middleware.replace(EncryptCookies::except([
+                APPEARANCE_COOKIE,
+                SIDEBAR_COOKIE,
+                CHART_COLOR_SCHEME_COOKIE,
+            ]));
+
+            // Partial: Sentry doesn't learn the request's user (`SetSentryUser`), and no `Link`
+            // header preloads the page's assets (`AddLinkHeadersForPreloadedAssets`). The middleware
+            // that writes to the user runs before the shared props are read, so the page shows the
+            // user as they leave it, as in PHP, where the props are read after them. The
+            // shared-account block runs inside Inertia, as in PHP, so its redirect becomes a 303.
+            // @parity middleware:group:web partial
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests));
+                web.append(handle_appearance)
+                    .append(set_locale)
+                    .append(track_last_active_at)
+                    .append(inertia::middleware(HandleInertiaRequests))
+                    .append(block_shared_account_hijacks);
             });
 
             // First in each group, so a response the group's other middleware cut short is marked too.

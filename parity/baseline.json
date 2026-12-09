@@ -5,6 +5,17 @@
         "tests/Browser/PublicPagesTest.php::it shows the terms of service to a guest",
         "tests/Feature/PublicPagesTest.php::it answers the health check",
         "tests/Feature/PublicPagesTest.php::it shows the privacy policy to a guest",
-        "tests/Feature/PublicPagesTest.php::it shows the terms of service to a guest"
+        "tests/Feature/PublicPagesTest.php::it shows the terms of service to a guest",
+        "tests/Feature/SetLocaleTest.php::it applies a supported locale from the lang query parameter",
+        "tests/Feature/SetLocaleTest.php::it detects the locale from the Accept-Language header",
+        "tests/Feature/SetLocaleTest.php::it does not let a ?lang= override decide the region fallback",
+        "tests/Feature/SetLocaleTest.php::it ignores an unsupported lang query parameter",
+        "tests/Feature/SetLocaleTest.php::it never overwrites a region the reader already has",
+        "tests/Feature/SetLocaleTest.php::it pins the region the browser asks for onto a user who has none",
+        "tests/Feature/SetLocaleTest.php::it reads a region for a signed-out visitor without storing anything",
+        "tests/Unit/Enums/LocaleTest.php::it detects the locale from an Accept-Language header",
+        "tests/Unit/Services/CurrencyDecimalsTest.php::it has no stale entry for a currency the app no longer offers",
+        "tests/Unit/Services/CurrencyDecimalsTest.php::it keeps every currency at its documented scale",
+        "tests/Unit/Services/CurrencyDecimalsTest.php::it spells out a scale for every configured currency"
     ]
 }

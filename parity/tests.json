@@ -46720,6 +46720,17 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it records the Rust test an override names as the port of an in-process test",
+        "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it refuses overrides that are not an object of valid classes and reasons",
         "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
         "suite": "Feature",
@@ -51376,9 +51387,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "set_locale_applies_a_supported_lang_query"
     },
     {
         "id": "tests/Feature/SetLocaleTest.php::it can write an amount in every region it offers",
@@ -51396,9 +51408,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "set_locale_detects_the_language_from_the_header"
     },
     {
         "id": "tests/Feature/SetLocaleTest.php::it does not let a ?lang= override decide the region fallback",
@@ -51406,9 +51419,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "set_locale_does_not_let_a_lang_query_decide_the_region_fallback"
     },
     {
         "id": "tests/Feature/SetLocaleTest.php::it ignores an unsupported lang query parameter",
@@ -51416,9 +51430,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "set_locale_ignores_an_unsupported_lang_query"
     },
     {
         "id": "tests/Feature/SetLocaleTest.php::it never overwrites a region the reader already has",
@@ -51426,9 +51441,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "set_locale_never_overwrites_a_region_the_reader_already_has"
     },
     {
         "id": "tests/Feature/SetLocaleTest.php::it pins the region the browser asks for onto a user who has none",
@@ -51436,9 +51452,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "set_locale_pins_the_region_the_browser_asks_for_onto_a_user_who_has_none"
     },
     {
         "id": "tests/Feature/SetLocaleTest.php::it reads a region for a signed-out visitor without storing anything",
@@ -51446,9 +51463,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "locale::tests::a_signed_out_visitor_gets_the_region_their_browser_asks_for"
     },
     {
         "id": "tests/Feature/Settings/AccessTokenPasswordConfirmationTest.php::it creates a token with the current password",
@@ -60361,9 +60379,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "locale::tests::the_language_comes_from_the_first_tag_of_the_header"
     },
     {
         "id": "tests/Unit/Enums/UpsellSourceTest.php::it maps the paywall, billing, API and MCP points to their query values",
@@ -61401,9 +61420,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "currencies::tests::no_documented_scale_names_a_currency_the_app_no_longer_offers"
     },
     {
         "id": "tests/Unit/Services/CurrencyDecimalsTest.php::it keeps every currency at its documented scale",
@@ -61411,9 +61431,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "currencies::tests::every_currency_keeps_its_documented_scale"
     },
     {
         "id": "tests/Unit/Services/CurrencyDecimalsTest.php::it spells out a scale for every configured currency",
@@ -61421,9 +61442,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "currencies::tests::every_offered_currency_has_a_scale"
     },
     {
         "id": "tests/Unit/Services/CurrencyForTimezoneTest.php::a timezone resolves to the currency of its country",

@@ -5,7 +5,9 @@ The future backend of Whisper Money, built with [Laravel for Rust](https://larav
 `v1.0.0`, once the parity scorecard says it does everything the PHP app does. Until then the PHP
 app is the reference: same MySQL database, same React frontend.
 
-It implements almost nothing yet: `/up`, two Inertia pages (`/privacy`, `/terms`) and the test hooks below.
+It implements almost nothing yet: `/up`, two Inertia pages (`/privacy`, `/terms`) with the props the PHP
+app shares with every page (`HandleInertiaRequests`) and the `web` middleware around them, and the
+test hooks below.
 What it implements is tracked with [parity markers](#parity-markers).
 
 ## How it fits in the repository
@@ -347,6 +349,12 @@ reports as above, run `php artisan parity:score --update-baseline`, and commit
 `parity/baseline.json`. It only adds tests that pass on both PHP and Rust, and raises the schema
 floor to the schema % now; it never removes a test. The scorecard comment lists the newly passing
 tests CI saw, so a PR can also add exactly those by hand.
+
+**In-process tests.** A test `parity/tests.json` classes as in-process never runs against Rust: it
+counts once a `cargo test` port of it passes. Name the port in `parity/classification-overrides.json`,
+`{"<test ID>": {"class": "in-process", "reason": "ported to cargo test", "rust_port": "<Rust test>"}}`,
+with the Rust test's name as `cargo test` prints it (`locale::tests::it_detects_x` for a unit test,
+the bare function name for one in `rust/tests/`), then run `php artisan parity:classify`.
 
 **Fixing the measurement.** When the scoring itself changes so that tests already in the baseline
 turn out never to have passed for real (as when vacuous tests started being told apart),

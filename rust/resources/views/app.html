@@ -1,16 +1,68 @@
+{#- The PHP app's `resources/views/app.blade.php`. The status bar and the page follow the app's own
+    appearance preference, not the OS one; the hex values mirror --background in resources/css/app.css. -#}
+{%- set light_background = "#ffffff" -%}
+{%- set dark_background = "#1c1c1c" -%}
+{%- set color_scheme = appearance if appearance in ["light", "dark"] else "light dark" -%}
 <!DOCTYPE html>
-<html lang="en" translate="no" class="notranslate">
+<html lang="{{ language | replace('_', '-') }}" translate="no" class="notranslate{% if appearance == 'dark' %} dark{% endif %}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-        <meta name="color-scheme" content="light dark">
+        <meta name="color-scheme" content="{{ color_scheme }}">
+        {%- if appearance == "system" %}
+        <meta name="theme-color" content="{{ light_background }}" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="{{ dark_background }}" media="(prefers-color-scheme: dark)">
+        {%- else %}
+        <meta name="theme-color" content="{{ dark_background if appearance == 'dark' else light_background }}">
+        {%- endif %}
         <meta name="google" content="notranslate">
 
-        <title data-inertia>Whisper Money</title>
+        <script>
+            (function() {
+                const appearance = {{ appearance | tojson }};
+
+                if (appearance === 'system') {
+                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+                    if (prefersDark) {
+                        document.documentElement.classList.add('dark');
+                    }
+                }
+
+                var chartScheme = {{ chart_color_scheme | tojson }};
+
+                try {
+                    chartScheme = localStorage.getItem('chart-color-scheme') || chartScheme;
+                } catch (error) {}
+
+                if (chartScheme && chartScheme !== 'neutral') {
+                    document.documentElement.setAttribute('data-chart-color', chartScheme);
+                }
+            })();
+        </script>
+
+        <style>
+            html {
+                background-color: {{ light_background }};
+            }
+
+            html.dark {
+                background-color: {{ dark_background }};
+            }
+        </style>
+
+        <title data-inertia>{{ app_name }}</title>
 
         <link rel="icon" type="image/png" href="/favicon/favicon-96x96.png" sizes="96x96" />
         <link rel="icon" type="image/svg+xml" href="/favicon/favicon.svg" />
         <link rel="shortcut icon" href="/favicon/favicon.ico" />
+        <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.svg" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png" />
+        <meta name="apple-mobile-web-app-title" content="Whisper Money" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <link rel="manifest" href="/favicon/site.webmanifest" />
 
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
@@ -18,5 +70,11 @@
     </head>
     <body class="font-sans antialiased">
         {{ inertia }}
+
+        <script>
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+            }
+        </script>
     </body>
 </html>
