@@ -148,6 +148,85 @@ async fn forecast_lines_keep_their_accounts_on_the_owner(_app: Application) -> l
     Ok(())
 }
 
+fn keys(json: &serde_json::Value) -> Vec<&str> {
+    json.as_object().unwrap().keys().map(String::as_str).collect()
+}
+
+#[laravel::test]
+async fn forecast_rows_serialize_as_php_does(_app: Application) -> laravel::Result<()> {
+    let alert = create!(ForecastAlert::factory() {
+        lowest_on: Some(date(2027, 1, 12)),
+        causes: Some(serde_json::json!([{"name": "Rent"}])),
+    })
+    .await?;
+    // Read back: a factory hands its row over with the parents it created loaded.
+    let alert = ForecastAlert::find(alert.id).await?.unwrap();
+    let json = serde_json::to_value(&alert)?;
+    assert_eq!(
+        keys(&json),
+        [
+            "id",
+            "user_id",
+            "account_id",
+            "month",
+            "level",
+            "first_seen_at",
+            "notified_at",
+            "resolved_at",
+            "created_at",
+            "updated_at",
+            "lowest_balance",
+            "lowest_on",
+            "causes",
+            "snoozed_until",
+        ]
+    );
+    assert_eq!(json["lowest_on"], "2027-01-12");
+    assert_eq!(json["causes"][0]["name"], "Rent");
+    assert!(json["first_seen_at"].as_str().unwrap().ends_with(".000000Z"));
+
+    let snapshot = ForecastSnapshot::factory().create().await?;
+    let json = serde_json::to_value(&snapshot)?;
+    assert_eq!(json["payload"], serde_json::json!([]));
+    assert_eq!(json["month"].as_str().unwrap().len(), 10);
+
+    let view = ForecastRecurringView::factory().create().await?;
+    let view = ForecastRecurringView::find(view.id).await?.unwrap();
+    assert_eq!(
+        keys(&serde_json::to_value(&view)?),
+        ["id", "user_id", "charge_key", "seen_at"]
+    );
+    assert_eq!(view.charge_key.len(), 40);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn forecast_line_versions_load_earliest_first(_app: Application) -> laravel::Result<()> {
+    let item = ForecastItem::factory().create().await?;
+    for effective_from in [date(2027, 3, 1), date(2027, 1, 1), date(2027, 2, 1)] {
+        create!(ForecastItemVersion::factory() { forecast_item_id: item.id, effective_from }).await?;
+    }
+
+    let item = ForecastItem::query()
+        .with(ForecastItem::versions_by_date())
+        .find_or_fail(item.id)
+        .await?;
+    let dates: Vec<_> = item.versions.iter().map(|version| version.effective_from).collect();
+
+    assert_eq!(dates, [date(2027, 1, 1), date(2027, 2, 1), date(2027, 3, 1)]);
+    assert_eq!(
+        item.versions_in_order()
+            .await?
+            .iter()
+            .map(|version| version.effective_from)
+            .collect::<Vec<_>>(),
+        dates
+    );
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn forecast_lines_take_one_override_and_one_version_per_date(_app: Application) -> laravel::Result<()> {
     let item = ForecastItem::factory().amount(-1000).create().await?;

@@ -8,7 +8,8 @@ use crate::models::concerns::{self, BelongsToSpace};
 use crate::models::{User, fake_charge_key, php_date};
 
 /// A row of `forecast_recurring_views`: when the user last saw a recurring charge, so a new one can
-/// be flagged. It has no timestamps. Serializes without `space_id`, which the column requires: the
+/// be flagged. It has no timestamps, and serializes without `space_id`. Unlike the other forecast
+/// tables its `space_id` is `NOT NULL`; it stays an `Option` for [`BelongsToSpace`], and the
 /// `creating` hook fills it from the owner's current space.
 #[model(hooks)]
 pub struct ForecastRecurringView {

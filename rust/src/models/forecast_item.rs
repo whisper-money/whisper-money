@@ -1,7 +1,7 @@
 //! The `forecast_items` table: `App\Models\ForecastItem`.
 
 use laravel::db::Condition;
-use laravel::model::{BelongsTo, Draft, Faker, HasMany, Hooks, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Draft, Eager, Faker, HasMany, Hooks, IntoCreate, Relation, create, factory, model};
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
@@ -56,8 +56,9 @@ pub struct ForecastItem {
     pub destination_account: BelongsTo<Option<Account>>,
     #[belongs_to(filter = Category::not_deleted())]
     pub category: BelongsTo<Option<Category>>,
-    /// Ordered by `effective_from` only when queried through [`ForecastItem::versions_in_order`]:
-    /// an eager load takes `.query(|versions| versions.order_by(…))`.
+    /// Unordered: PHP's relation sorts by `effective_from`, which a relation here can't declare.
+    /// Read it through [`ForecastItem::versions_in_order`] or eager load
+    /// [`ForecastItem::versions_by_date`], never bare.
     #[has_many]
     pub versions: HasMany<ForecastItemVersion>,
     #[has_many]
@@ -102,6 +103,11 @@ impl ForecastItem {
             .order_by(ForecastItemVersion::effective_from)
             .get()
             .await
+    }
+
+    /// The `versions` eager load in PHP's order, earliest first: `.with(ForecastItem::versions_by_date())`.
+    pub fn versions_by_date() -> Eager<Self, ForecastItemVersion> {
+        Self::versions.query(|versions| versions.order_by(ForecastItemVersion::effective_from))
     }
 
     /// Whether the line matches any of several payments (an `or` rule) rather than one.
