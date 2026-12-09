@@ -223,7 +223,7 @@ describe('CancelSubscriptionFlow', () => {
 
         fireEvent.click(screen.getByTestId('cancel-flow-reason-other'));
         expect(
-            screen.getByText('Optional, but even one line helps us fix it.'),
+            screen.getByText('Optional, but even one line helps us improve.'),
         ).toBeInTheDocument();
         expect(screen.getByTestId('cancel-flow-continue')).toBeEnabled();
     });

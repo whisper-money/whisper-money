@@ -153,13 +153,14 @@ export function CancelSubscriptionFlow({
         }
 
         const reason = http.data.reason;
+        const hasDetails = http.data.details.trim() !== '';
 
         http.post(storeRoute.url())
             .then((response) => {
                 captureEvent('cancel_flow_reason_selected', {
                     ...analytics,
                     reason,
-                    has_details: http.data.details.trim() !== '',
+                    has_details: hasDetails,
                 });
                 setAnswer(response);
                 showOffer(0, response.offers);
@@ -450,6 +451,8 @@ function ReasonStep({
  * The question that follows the chosen reason, as a visible label right under
  * it (scrolled into view, so it is not left below the fold on a phone). Always
  * optional; "Something else" says nothing on its own, so it asks a bit harder.
+ * The words are kept when the reason changes: the user is often correcting
+ * the choice, and the new question sits right above what they wrote.
  */
 function DetailsField({
     reason,
@@ -475,7 +478,7 @@ function DetailsField({
                 <Label htmlFor={id}>{DETAILS_QUESTIONS[reason]()}</Label>
                 <p id={hintId} className="text-xs text-muted-foreground">
                     {reason === 'other'
-                        ? __('Optional, but even one line helps us fix it.')
+                        ? __('Optional, but even one line helps us improve.')
                         : __('Optional answer')}
                 </p>
             </div>
