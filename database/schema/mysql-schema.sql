@@ -115,6 +115,24 @@ CREATE TABLE `ai_consents` (
   CONSTRAINT `ai_consents_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `api_requests`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `api_requests` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `method` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `endpoint` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `credential` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `oauth_client_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` smallint unsigned NOT NULL,
+  `created_at` timestamp NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `api_requests_user_id_foreign` (`user_id`),
+  KEY `api_requests_created_at_index` (`created_at`),
+  CONSTRAINT `api_requests_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `automation_rule_labels`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -183,7 +201,6 @@ CREATE TABLE `banking_connections` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   `space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `banking_connections_session_id_unique` (`session_id`),
   UNIQUE KEY `banking_connections_state_token_unique` (`state_token`),
   KEY `banking_connections_user_id_foreign` (`user_id`),
   KEY `banking_connections_space_id_index` (`space_id`),
@@ -302,6 +319,7 @@ CREATE TABLE `budgets` (
   `is_catch_all` tinyint(1) NOT NULL DEFAULT '0',
   `archived_at` timestamp NULL DEFAULT NULL,
   `rollover_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'carry_over',
+  `expense_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'variable',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
@@ -333,6 +351,27 @@ CREATE TABLE `cache_locks` (
   `owner` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `expiration` int NOT NULL,
   PRIMARY KEY (`key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `cancellation_survey_responses`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `cancellation_survey_responses` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `stripe_subscription_id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reason` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `details` text COLLATE utf8mb4_unicode_ci,
+  `offer_shown` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `offer_accepted` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `outcome` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `on_trial` tinyint(1) NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `cancellation_survey_responses_user_id_foreign` (`user_id`),
+  KEY `cancellation_survey_responses_reason_created_at_index` (`reason`,`created_at`),
+  CONSTRAINT `cancellation_survey_responses_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `categories`;
@@ -406,6 +445,43 @@ CREATE TABLE `credit_card_details` (
   CONSTRAINT `credit_card_details_account_id_foreign` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `dashboard_widgets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `dashboard_widgets` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `dashboard_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `system_widget` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `widget_definition_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `position` int unsigned NOT NULL DEFAULT '0',
+  `width` varchar(3) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `height` varchar(1) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `config` json DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `dashboard_widgets_dashboard_id_system_widget_unique` (`dashboard_id`,`system_widget`),
+  KEY `dashboard_widgets_dashboard_id_position_index` (`dashboard_id`,`position`),
+  KEY `dashboard_widgets_widget_definition_id_index` (`widget_definition_id`),
+  CONSTRAINT `dashboard_widgets_dashboard_id_foreign` FOREIGN KEY (`dashboard_id`) REFERENCES `dashboards` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `dashboard_widgets_widget_definition_id_foreign` FOREIGN KEY (`widget_definition_id`) REFERENCES `widget_definitions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `dashboards`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `dashboards` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `position` int unsigned NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `dashboards_user_id_position_index` (`user_id`,`position`),
+  CONSTRAINT `dashboards_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `exchange_rates`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -418,6 +494,34 @@ CREATE TABLE `exchange_rates` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `exchange_rates_base_currency_date_unique` (`base_currency`,`date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `failed_invoices`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `failed_invoices` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `stripe_invoice_id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `stripe_subscription_id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `amount_due` int unsigned NOT NULL,
+  `currency` varchar(3) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `billing_interval` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_first_charge_after_trial` tinyint(1) NOT NULL DEFAULT '0',
+  `attempt_count` smallint unsigned NOT NULL DEFAULT '0',
+  `payment_intent_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `first_failed_at` timestamp NOT NULL,
+  `next_payment_attempt_at` timestamp NULL DEFAULT NULL,
+  `action_required_at` timestamp NULL DEFAULT NULL,
+  `resolved_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `failed_invoices_stripe_invoice_id_unique` (`stripe_invoice_id`),
+  KEY `failed_invoices_user_id_foreign` (`user_id`),
+  KEY `failed_invoices_stripe_subscription_id_index` (`stripe_subscription_id`),
+  KEY `failed_invoices_resolved_at_index` (`resolved_at`),
+  CONSTRAINT `failed_invoices_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `failed_jobs`;
@@ -447,6 +551,302 @@ CREATE TABLE `features` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `features_name_scope_unique` (`name`,`scope`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_account_settings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_account_settings` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `account_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `included` tinyint(1) NOT NULL DEFAULT '1',
+  `minimum_balance` bigint DEFAULT NULL,
+  `annual_rate_bps` int DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_account_settings_account_id_unique` (`account_id`),
+  CONSTRAINT `forecast_account_settings_account_id_foreign` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_alerts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_alerts` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `account_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `month` date NOT NULL,
+  `level` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `first_seen_at` timestamp NOT NULL,
+  `notified_at` timestamp NULL DEFAULT NULL,
+  `resolved_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `lowest_balance` bigint DEFAULT NULL,
+  `lowest_on` date DEFAULT NULL,
+  `causes` json DEFAULT NULL,
+  `snoozed_until` date DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_alerts_account_id_month_unique` (`account_id`,`month`),
+  KEY `forecast_alerts_user_id_foreign` (`user_id`),
+  KEY `forecast_alerts_space_id_index` (`space_id`),
+  CONSTRAINT `forecast_alerts_account_id_foreign` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `forecast_alerts_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_dismissals`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_dismissals` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fingerprint` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kind` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_dismissals_user_id_space_id_fingerprint_kind_unique` (`user_id`,`space_id`,`fingerprint`,`kind`),
+  KEY `forecast_dismissals_space_id_index` (`space_id`),
+  CONSTRAINT `forecast_dismissals_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_estimate_adjustments`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_estimate_adjustments` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `account_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `category_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `kind` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'expense',
+  `starts_on` date NOT NULL,
+  `ends_on` date DEFAULT NULL,
+  `amount` bigint NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `forecast_estimate_adjustments_account_id_foreign` (`account_id`),
+  KEY `forecast_estimate_adjustments_category_id_foreign` (`category_id`),
+  KEY `forecast_estimate_adjustments_user_id_space_id_index` (`user_id`,`space_id`),
+  KEY `forecast_estimate_adjustments_space_id_index` (`space_id`),
+  CONSTRAINT `forecast_estimate_adjustments_account_id_foreign` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `forecast_estimate_adjustments_category_id_foreign` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `forecast_estimate_adjustments_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_excluded_transactions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_excluded_transactions` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `transaction_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reason` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_excluded_transactions_transaction_id_unique` (`transaction_id`),
+  CONSTRAINT `forecast_excluded_transactions_transaction_id_foreign` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_item_overrides`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_item_overrides` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `forecast_item_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `occurrence_date` date NOT NULL,
+  `amount` bigint DEFAULT NULL,
+  `moved_to` date DEFAULT NULL,
+  `skipped` tinyint(1) NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_item_overrides_forecast_item_id_occurrence_date_unique` (`forecast_item_id`,`occurrence_date`),
+  CONSTRAINT `forecast_item_overrides_forecast_item_id_foreign` FOREIGN KEY (`forecast_item_id`) REFERENCES `forecast_items` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_item_versions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_item_versions` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `forecast_item_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `effective_from` date NOT NULL,
+  `amount` bigint NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_item_versions_forecast_item_id_effective_from_unique` (`forecast_item_id`,`effective_from`),
+  CONSTRAINT `forecast_item_versions_forecast_item_id_foreign` FOREIGN KEY (`forecast_item_id`) REFERENCES `forecast_items` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_items`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_items` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `account_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `destination_account_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `destination_external` tinyint(1) NOT NULL DEFAULT '0',
+  `category_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kind` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `frequency` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `anchor_date` date NOT NULL,
+  `ends_on` date DEFAULT NULL,
+  `source` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `confidence` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `match_rules_json` json DEFAULT NULL,
+  `date_window_days` smallint unsigned NOT NULL DEFAULT '3',
+  `amount_tolerance` bigint NOT NULL DEFAULT '0',
+  `fingerprint` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `archived_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `forecast_items_account_id_foreign` (`account_id`),
+  KEY `forecast_items_destination_account_id_foreign` (`destination_account_id`),
+  KEY `forecast_items_category_id_foreign` (`category_id`),
+  KEY `forecast_items_user_id_space_id_index` (`user_id`,`space_id`),
+  KEY `forecast_items_space_id_index` (`space_id`),
+  CONSTRAINT `forecast_items_account_id_foreign` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `forecast_items_category_id_foreign` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `forecast_items_destination_account_id_foreign` FOREIGN KEY (`destination_account_id`) REFERENCES `accounts` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `forecast_items_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_matches`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_matches` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `forecast_item_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `occurrence_date` date NOT NULL,
+  `transaction_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `matched_by` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `deviation` bigint NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_matches_transaction_id_unique` (`transaction_id`),
+  KEY `forecast_matches_forecast_item_id_occurrence_date_index` (`forecast_item_id`,`occurrence_date`),
+  CONSTRAINT `forecast_matches_forecast_item_id_foreign` FOREIGN KEY (`forecast_item_id`) REFERENCES `forecast_items` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `forecast_matches_transaction_id_foreign` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_recurring_drops`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_recurring_drops` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `forecast_estimate_adjustment_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `charge_key` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reduction` bigint NOT NULL,
+  `adjustment_amount` bigint NOT NULL,
+  `created_adjustment` tinyint(1) NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_recurring_drops_user_id_space_id_charge_key_unique` (`user_id`,`space_id`,`charge_key`),
+  KEY `forecast_recurring_drops_forecast_estimate_adjustment_id_foreign` (`forecast_estimate_adjustment_id`),
+  KEY `forecast_recurring_drops_space_id_index` (`space_id`),
+  CONSTRAINT `forecast_recurring_drops_forecast_estimate_adjustment_id_foreign` FOREIGN KEY (`forecast_estimate_adjustment_id`) REFERENCES `forecast_estimate_adjustments` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `forecast_recurring_drops_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_recurring_kinds`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_recurring_kinds` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `charge_key` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kind` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `source` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'user',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_recurring_kinds_user_id_space_id_charge_key_unique` (`user_id`,`space_id`,`charge_key`),
+  KEY `forecast_recurring_kinds_space_id_index` (`space_id`),
+  CONSTRAINT `forecast_recurring_kinds_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_recurring_views`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_recurring_views` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `space_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `charge_key` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `seen_at` timestamp NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_recurring_views_user_id_space_id_charge_key_unique` (`user_id`,`space_id`,`charge_key`),
+  KEY `forecast_recurring_views_space_id_foreign` (`space_id`),
+  CONSTRAINT `forecast_recurring_views_space_id_foreign` FOREIGN KEY (`space_id`) REFERENCES `spaces` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `forecast_recurring_views_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_review_completions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_review_completions` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `completed_at` timestamp NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_review_completions_user_id_space_id_unique` (`user_id`,`space_id`),
+  KEY `forecast_review_completions_space_id_index` (`space_id`),
+  CONSTRAINT `forecast_review_completions_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forecast_snapshots`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forecast_snapshots` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `month` date NOT NULL,
+  `payload` json NOT NULL,
+  `frozen_at` timestamp NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forecast_snapshots_user_id_space_id_month_unique` (`user_id`,`space_id`,`month`),
+  KEY `forecast_snapshots_space_id_index` (`space_id`),
+  CONSTRAINT `forecast_snapshots_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `free_plan_survey_responses`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `free_plan_survey_responses` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reason` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `details` text COLLATE utf8mb4_unicode_ci,
+  `gate` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `converted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `free_plan_survey_responses_user_id_foreign` (`user_id`),
+  KEY `free_plan_survey_responses_reason_created_at_index` (`reason`,`created_at`),
+  CONSTRAINT `free_plan_survey_responses_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `import_chunks`;
@@ -584,6 +984,7 @@ CREATE TABLE `labels` (
   `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `color` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `source` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'user',
+  `archived_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
@@ -661,6 +1062,53 @@ CREATE TABLE `monthly_summaries` (
   KEY `monthly_summaries_period_sent_at_index` (`period`,`sent_at`),
   CONSTRAINT `monthly_summaries_space_id_foreign` FOREIGN KEY (`space_id`) REFERENCES `spaces` (`id`) ON DELETE CASCADE,
   CONSTRAINT `monthly_summaries_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `newsletter_recipients`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `newsletter_recipients` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `newsletter_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `locale` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'queued',
+  `ses_message_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sent_at` timestamp NULL DEFAULT NULL,
+  `opened_at` timestamp NULL DEFAULT NULL,
+  `open_count` int unsigned NOT NULL DEFAULT '0',
+  `bounced_at` timestamp NULL DEFAULT NULL,
+  `unsubscribed_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `newsletter_recipients_newsletter_id_user_id_unique` (`newsletter_id`,`user_id`),
+  KEY `newsletter_recipients_user_id_foreign` (`user_id`),
+  KEY `newsletter_recipients_newsletter_id_status_index` (`newsletter_id`,`status`),
+  KEY `newsletter_recipients_ses_message_id_index` (`ses_message_id`),
+  CONSTRAINT `newsletter_recipients_newsletter_id_foreign` FOREIGN KEY (`newsletter_id`) REFERENCES `newsletters` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `newsletter_recipients_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `newsletters`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `newsletters` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `subject_es` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `subject_en` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `preheader_es` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `preheader_en` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `body_es` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `body_en` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sender` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'hi',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `scheduled_at` timestamp NULL DEFAULT NULL,
+  `sent_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `newsletters_status_scheduled_at_index` (`status`,`scheduled_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notifications`;
@@ -862,6 +1310,28 @@ CREATE TABLE `saved_filters` (
   CONSTRAINT `saved_filters_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `savings_goal_periods`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `savings_goal_periods` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `savings_goal_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `month` date NOT NULL,
+  `target_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_amount` bigint DEFAULT NULL,
+  `target_rate` decimal(5,2) DEFAULT NULL,
+  `resolved_target_amount` bigint DEFAULT NULL,
+  `income_base` bigint DEFAULT NULL,
+  `closed_at` timestamp NULL DEFAULT NULL,
+  `closed_notified_at` timestamp NULL DEFAULT NULL,
+  `reminder_notified_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `savings_goal_periods_savings_goal_id_month_unique` (`savings_goal_id`,`month`),
+  CONSTRAINT `savings_goal_periods_savings_goal_id_foreign` FOREIGN KEY (`savings_goal_id`) REFERENCES `savings_goals` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `savings_goals`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -871,10 +1341,17 @@ CREATE TABLE `savings_goals` (
   `label_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kind` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'one_off',
   `position` int unsigned DEFAULT NULL,
   `target_amount` bigint NOT NULL,
   `initial_amount` bigint NOT NULL DEFAULT '0',
   `target_date` date DEFAULT NULL,
+  `monthly_target_type` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `monthly_target_amount` bigint DEFAULT NULL,
+  `monthly_target_rate` decimal(5,2) DEFAULT NULL,
+  `notify_on_month_end_reminder` tinyint(1) NOT NULL DEFAULT '1',
+  `auto_tag_account_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `auto_tag_rule_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `archived_at` timestamp NULL DEFAULT NULL,
   `archived_saved_amount` bigint DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -884,6 +1361,10 @@ CREATE TABLE `savings_goals` (
   KEY `savings_goals_user_id_foreign` (`user_id`),
   KEY `savings_goals_label_id_foreign` (`label_id`),
   KEY `savings_goals_space_id_index` (`space_id`),
+  KEY `savings_goals_auto_tag_account_id_foreign` (`auto_tag_account_id`),
+  KEY `savings_goals_auto_tag_rule_id_foreign` (`auto_tag_rule_id`),
+  CONSTRAINT `savings_goals_auto_tag_account_id_foreign` FOREIGN KEY (`auto_tag_account_id`) REFERENCES `accounts` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `savings_goals_auto_tag_rule_id_foreign` FOREIGN KEY (`auto_tag_rule_id`) REFERENCES `automation_rules` (`id`) ON DELETE SET NULL,
   CONSTRAINT `savings_goals_label_id_foreign` FOREIGN KEY (`label_id`) REFERENCES `labels` (`id`) ON DELETE SET NULL,
   CONSTRAINT `savings_goals_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1002,9 +1483,12 @@ CREATE TABLE `subscriptions` (
   `stripe_status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `stripe_price` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `upsell_source` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `preselected_plan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `quantity` int DEFAULT NULL,
   `trial_ends_at` timestamp NULL DEFAULT NULL,
   `ends_at` timestamp NULL DEFAULT NULL,
+  `pause_starts_at` timestamp NULL DEFAULT NULL,
+  `pause_resumes_at` timestamp NULL DEFAULT NULL,
   `refunded_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -1081,7 +1565,6 @@ CREATE TABLE `transactions` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `transactions_account_fp_unique` (`account_id`,`dedup_fingerprint`),
   KEY `transactions_category_id_foreign` (`category_id`),
-  KEY `idx_transactions_budget_lookup` (`user_id`,`transaction_date`,`category_id`),
   KEY `transactions_account_id_external_transaction_id_index` (`account_id`,`external_transaction_id`),
   KEY `transactions_creditor_name_index` (`creditor_name`),
   KEY `transactions_debtor_name_index` (`debtor_name`),
@@ -1091,12 +1574,24 @@ CREATE TABLE `transactions` (
   KEY `transactions_space_id_index` (`space_id`),
   KEY `transactions_split_parent_id_foreign` (`split_parent_id`),
   KEY `transactions_import_id_index` (`import_id`),
+  KEY `idx_transactions_budget_lookup` (`user_id`,`deleted_at`,`transaction_date`,`id`,`category_id`),
   CONSTRAINT `transactions_account_id_foreign` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `transactions_ai_suggested_category_id_foreign` FOREIGN KEY (`ai_suggested_category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
   CONSTRAINT `transactions_categorized_by_rule_id_foreign` FOREIGN KEY (`categorized_by_rule_id`) REFERENCES `automation_rules` (`id`) ON DELETE SET NULL,
   CONSTRAINT `transactions_category_id_foreign` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE,
   CONSTRAINT `transactions_split_parent_id_foreign` FOREIGN KEY (`split_parent_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE,
   CONSTRAINT `transactions_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `user_active_days`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `user_active_days` (
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `date` date NOT NULL,
+  PRIMARY KEY (`user_id`,`date`),
+  KEY `user_active_days_date_user_id_index` (`date`,`user_id`),
+  CONSTRAINT `user_active_days_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `user_leads`;
@@ -1164,6 +1659,8 @@ CREATE TABLE `user_settings` (
   `notify_monthly_summary` tinyint(1) NOT NULL DEFAULT '1',
   `notify_achievements` tinyint(1) NOT NULL DEFAULT '1',
   `notify_marketing` tinyint(1) NOT NULL DEFAULT '1',
+  `savings_goal_notify_on_month_end_reminder` tinyint(1) NOT NULL DEFAULT '1',
+  `forecast_notify_email` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id`),
   UNIQUE KEY `user_settings_user_id_unique` (`user_id`),
   CONSTRAINT `user_settings_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
@@ -1199,8 +1696,13 @@ CREATE TABLE `users` (
   `longest_visit_week_streak` smallint unsigned NOT NULL DEFAULT '0',
   `transactions_last_visited_at` timestamp NULL DEFAULT NULL,
   `paywall_seen_at` timestamp NULL DEFAULT NULL,
+  `second_offer_shown_at` timestamp NULL DEFAULT NULL,
+  `trial_banner_dismissed_for` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `retention_coupon_redeemed_at` timestamp NULL DEFAULT NULL,
+  `trial_extended_at` timestamp NULL DEFAULT NULL,
   `ai_consent_prompt_dismissed_at` timestamp NULL DEFAULT NULL,
   `uncategorized_prompt_snoozed_until` timestamp NULL DEFAULT NULL,
+  `dashboard_setup_dismissed_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `stripe_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -1209,11 +1711,55 @@ CREATE TABLE `users` (
   `trial_ends_at` timestamp NULL DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
   `current_space_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `default_dashboard_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_email_unique` (`email`),
   KEY `users_stripe_id_index` (`stripe_id`),
   KEY `users_current_space_id_foreign` (`current_space_id`),
-  CONSTRAINT `users_current_space_id_foreign` FOREIGN KEY (`current_space_id`) REFERENCES `spaces` (`id`) ON DELETE SET NULL
+  KEY `users_default_dashboard_id_foreign` (`default_dashboard_id`),
+  CONSTRAINT `users_current_space_id_foreign` FOREIGN KEY (`current_space_id`) REFERENCES `spaces` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `users_default_dashboard_id_foreign` FOREIGN KEY (`default_dashboard_id`) REFERENCES `dashboards` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `widget_definitions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `widget_definitions` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `manifest` json NOT NULL,
+  `state` json DEFAULT NULL,
+  `source` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `compiled_js` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `revision` int unsigned NOT NULL,
+  `last_error` json DEFAULT NULL,
+  `last_error_at` timestamp NULL DEFAULT NULL,
+  `created_via` varchar(3) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `widget_definitions_user_id_created_at_index` (`user_id`,`created_at`),
+  CONSTRAINT `widget_definitions_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `widget_revisions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `widget_revisions` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `widget_definition_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `number` int unsigned NOT NULL,
+  `manifest` json NOT NULL,
+  `source` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `compiled_js` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_via` varchar(3) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `restored_from` int unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `widget_revisions_widget_definition_id_number_unique` (`widget_definition_id`,`number`),
+  CONSTRAINT `widget_revisions_widget_definition_id_foreign` FOREIGN KEY (`widget_definition_id`) REFERENCES `widget_definitions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -1413,8 +1959,64 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (187,'2026_09_21_09
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (188,'2026_09_23_085453_add_ledger_synced_until_to_banking_connections_table',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (189,'2026_10_05_085108_create_imports_table',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (190,'2026_10_05_085109_add_import_id_to_imported_tables',1);
-INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (191,'2026_10_10_091110_create_credit_card_details_table',1);
-INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (192,'2026_10_10_164151_add_credit_limit_to_credit_card_details_table',1);
-INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (193,'2026_10_11_100000_purge_credit_card_statements_feature_assignments',1);
-INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (194,'2026_10_12_043825_widen_loan_details_annual_interest_rate',1);
-INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (195,'2026_10_13_150216_add_statement_frequency_to_credit_card_details_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (191,'2026_10_10_090000_add_monthly_target_to_savings_goals_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (192,'2026_10_10_090100_create_savings_goal_periods_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (193,'2026_10_10_090200_add_savings_goal_reminder_default_to_user_settings_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (194,'2026_10_10_090300_add_closed_notified_at_to_savings_goal_periods_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (195,'2026_10_10_091110_create_credit_card_details_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (196,'2026_10_10_164151_add_credit_limit_to_credit_card_details_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (197,'2026_10_10_180207_add_auto_tag_account_id_to_savings_goals_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (198,'2026_10_11_100000_purge_credit_card_statements_feature_assignments',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (199,'2026_10_12_043825_widen_loan_details_annual_interest_rate',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (200,'2026_10_13_150216_add_statement_frequency_to_credit_card_details_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (201,'2026_10_21_103443_delete_monthly_savings_goals_feature_assignments',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (202,'2026_10_23_104204_add_expense_type_to_budgets_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (203,'2026_10_24_183052_reshape_transactions_budget_lookup_index_for_soft_deletes',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (204,'2026_10_27_193613_create_api_requests_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (205,'2026_10_29_144729_allow_shared_session_id_on_banking_connections_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (206,'2026_11_01_154656_create_free_plan_survey_responses_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (207,'2026_11_04_150855_add_converted_at_to_free_plan_survey_responses_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (208,'2026_11_05_080718_add_preselected_plan_to_subscriptions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (209,'2026_11_09_103427_add_second_offer_shown_at_to_users_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (210,'2026_11_09_111047_delete_cashflow_available_free_and_full_import_feature_assignments',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (211,'2026_11_09_121545_delete_calculate_balances_on_import_feature_assignments',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (212,'2026_11_10_133609_create_cancellation_survey_responses_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (213,'2026_11_10_133610_add_retention_coupon_redeemed_at_to_users_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (214,'2026_11_10_161705_add_pause_window_to_subscriptions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (215,'2026_11_10_162723_add_trial_banner_dismissed_for_to_users_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (216,'2026_11_10_194110_create_failed_invoices_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (217,'2026_11_11_100000_create_dashboards_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (218,'2026_11_11_100100_create_dashboard_widgets_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (219,'2026_11_11_100200_add_default_dashboard_id_to_users_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (220,'2026_11_11_110000_create_widget_definitions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (221,'2026_11_11_110100_create_widget_revisions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (222,'2026_11_11_110200_add_widget_definition_foreign_key_to_dashboard_widgets_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (223,'2026_11_17_063926_add_archived_at_to_labels_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (224,'2026_11_18_094059_delete_custom_dashboards_feature_assignments',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (225,'2026_11_22_121158_rerun_backfill_xxx_account_currencies',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (226,'2026_11_24_104558_add_trial_extended_at_to_users_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (227,'2026_11_24_134203_add_dashboard_setup_dismissed_at_to_users_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (228,'2026_11_26_090000_create_forecast_items_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (229,'2026_11_26_090100_create_forecast_item_versions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (230,'2026_11_26_090200_create_forecast_item_overrides_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (231,'2026_11_26_090300_create_forecast_estimate_adjustments_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (232,'2026_11_26_090400_create_forecast_matches_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (233,'2026_11_26_090500_create_forecast_excluded_transactions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (234,'2026_11_26_090600_create_forecast_dismissals_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (235,'2026_11_26_090700_create_forecast_snapshots_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (236,'2026_11_26_090800_create_forecast_account_settings_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (237,'2026_11_26_090900_create_forecast_alerts_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (238,'2026_11_26_091000_add_forecast_notify_email_to_user_settings_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (239,'2026_11_27_090000_add_dashboard_fields_to_forecast_alerts_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (240,'2026_11_27_090449_add_kind_to_forecast_estimate_adjustments_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (241,'2026_11_27_100434_create_user_active_days_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (242,'2026_11_27_101025_create_forecast_recurring_drops_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (243,'2026_11_27_112553_create_forecast_review_completions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (244,'2026_11_29_122225_create_forecast_recurring_kinds_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (245,'2026_11_29_145753_add_source_to_forecast_recurring_kinds_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (246,'2026_11_29_183902_delete_broker_imports_feature_assignments',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (247,'2026_11_29_213338_create_forecast_recurring_views_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (248,'2026_11_30_115216_add_auto_tag_rule_id_to_savings_goals_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (249,'2026_12_01_154057_add_state_to_widget_definitions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (250,'2026_12_07_091959_create_newsletters_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (251,'2026_12_07_092000_create_newsletter_recipients_table',1);
