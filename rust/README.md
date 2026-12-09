@@ -242,13 +242,14 @@ skipped in php mode.
 
 ## The parity check in CI
 
-Every PR to `v1.x` runs the parity ratchet, the `parity` job of `.github/workflows/ci.yml` (a
-required check on `v1.x`; PRs to `main` don't run it):
+Every PR to `v1.x` runs the parity ratchet, the `parity` job of `.github/workflows/ci.yml`, which
+branch protection makes a required check on `v1.x`. PRs to `main`, and PRs stacked on another
+branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
 
 - The `tests`, `performance-tests` and `browser-tests-matrix` jobs write a JUnit report of their
   PHP run (`build/parity/php-junit*.xml`), the reference.
 - `parity-rust-build` builds the server once (`cargo build --features test-hooks`), runs
-  `cargo test --features test-hooks` into `build/parity/cargo-test.txt` and hands both on.
+  `cargo test --features test-hooks --no-fail-fast` into `build/parity/cargo-test.txt` and hands both on.
 - `parity-rust` runs the Feature and Performance suites, and the five browser shards, against that
   server (`PARITY_TARGET=rust`, with `PARITY_RUST_BINARY` pointing at the binary so no worker
   builds its own) into `build/parity/rust-junit-*.xml`. Tests failing against Rust are expected
@@ -256,21 +257,28 @@ required check on `v1.x`; PRs to `main` don't run it):
 - `parity` gathers the reports and `parity-schema`'s `parity/schema-diff.json`, runs
   `php artisan parity:score --check`, uploads `parity/SCORECARD.md` and `parity/scorecard.json`
   as the `parity-scorecard` artifact, and posts the scorecard as a PR comment, edited in place
-  on each run (the one holding `<!-- parity-scorecard -->`). It fails when a test of
-  `parity/baseline.json` no longer passes against Rust and has no waiver, when the schema % falls
-  below the baseline's floor, or when `parity/inventory.json` is stale (`parity:score --check`
-  runs `parity:inventory --check`: regenerate it after adding `// @parity` markers). It also fails,
-  with exit code 2, when a report is missing because a job before it broke.
+  on each run (the one holding `<!-- parity-scorecard -->`; a PR from a fork gets the artifact
+  only, its token can't comment). It fails when a test of `parity/baseline.json` no longer passes
+  against Rust and has no waiver, when the schema % falls below the baseline's floor, when
+  `parity/inventory.json` is stale (`parity:score --check` runs `parity:inventory --check`:
+  regenerate it after adding `// @parity` markers), or when the PR removes a test from the
+  baseline without waiving it. When a job before it broke and left a report missing, it fails
+  without scoring, and the comment says so.
 
 To reproduce it locally, produce the same reports and run the check (`--help` lists every input):
 
 ```sh
+mkdir -p build/parity
 ./vendor/bin/pest --parallel --exclude-testsuite=Browser --log-junit=build/parity/php-junit.xml
 composer test:rust -- --parallel --log-junit=build/parity/rust-junit.xml
-(cd rust && cargo test --features test-hooks) > build/parity/cargo-test.txt 2>&1
+(cd rust && cargo test --features test-hooks --no-fail-fast) > build/parity/cargo-test.txt 2>&1
 php artisan parity:schema     # or download the `parity-schema-diff` artifact into parity/
 php artisan parity:score --check
 ```
+
+The inventory check reads the routes as the app registers them: with `STRIPE_WEBHOOK_SECRET` empty,
+Cashier leaves its signature middleware off the webhook route and `parity/inventory.json` looks
+stale. Set it to any value, as CI does.
 
 Browser runs add `--log-junit=build/parity/php-junit-browser.xml` and
 `build/parity/rust-junit-browser.xml`; leave them out and browser tests count as not passing on
