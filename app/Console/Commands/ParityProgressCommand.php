@@ -63,17 +63,26 @@ class ParityProgressCommand extends Command
     }
 
     /**
-     * Refreshes the README's progress from another parity command, when the files that command
+     * Rewrites the README's progress from another parity command, when the files that command
      * worked on are the committed ones (`$paths` as its options give them, by
      * {@see self::DEFAULT_PATHS} key): a run on scratch copies, as in tests, leaves it alone.
      *
      * @param  array<string, string>  $paths
+     * @return int the exit code of `parity:progress`, SUCCESS when it didn't run
      */
-    public static function refreshFrom(Command $command, array $paths): void
+    public static function refreshFrom(Command $command, array $paths): int
     {
-        if (array_intersect_assoc($paths, self::DEFAULT_PATHS) === $paths) {
-            $command->call('parity:progress');
+        $absolute = fn (string $path): string => str_starts_with($path, '/') ? $path : base_path($path);
+
+        foreach ($paths as $key => $path) {
+            $committed = realpath($absolute(self::DEFAULT_PATHS[$key] ?? ''));
+
+            if ($committed === false || realpath($absolute($path)) !== $committed) {
+                return self::SUCCESS;
+            }
         }
+
+        return $command->call('parity:progress');
     }
 
     private function check(bool $current): int

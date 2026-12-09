@@ -108,13 +108,27 @@ test('refuses a missing or malformed input', function (string $option, string $p
     'no README' => ['--readme', PROGRESS_SCRATCH.'/missing.md'],
 ]);
 
+test('ignores a marker quoted inside a line', function () {
+    $readme = "Put the block between `<!-- parity-progress:start -->` and `<!-- parity-progress:end -->`.\n\n"
+        .File::get(base_path(PROGRESS_FIXTURES.'/README.md'));
+    File::put(base_path(PROGRESS_SCRATCH.'/README.md'), $readme);
+
+    $this->artisan('parity:progress', progressOptions())->assertSuccessful();
+
+    expect(progressReadme())->toStartWith('Put the block between `<!-- parity-progress:start -->`')
+        ->toContain('44.5 % complete');
+});
+
 test('the other parity commands refresh the progress only when they work on the committed files', function (array $paths, bool $refreshes) {
     $command = Mockery::mock(Command::class);
-    $command->shouldReceive('call')->with('parity:progress')->times($refreshes ? 1 : 0);
+    $command->shouldReceive('call')->with('parity:progress')->times($refreshes ? 1 : 0)->andReturn(Command::FAILURE);
 
-    ParityProgressCommand::refreshFrom($command, $paths);
+    // The refresh's exit code is theirs, so a README it can't write fails them too.
+    expect(ParityProgressCommand::refreshFrom($command, $paths))->toBe($refreshes ? Command::FAILURE : Command::SUCCESS);
 })->with([
     'the committed inventory' => [['inventory' => 'parity/inventory.json'], true],
+    'the committed inventory, spelled otherwise' => [['inventory' => './parity/../parity/inventory.json'], true],
+    'the committed catalog, by absolute path' => [['tests' => dirname(__DIR__, 4).'/parity/tests.json'], true],
     'the committed catalog, inventory and baseline' => [['tests' => 'parity/tests.json', 'inventory' => 'parity/inventory.json', 'baseline' => 'parity/baseline.json'], true],
     'a scratch inventory' => [['inventory' => 'storage/framework/testing/inventory.json'], false],
     'a scratch baseline' => [['baseline' => '/tmp/baseline.json', 'tests' => 'parity/tests.json'], false],

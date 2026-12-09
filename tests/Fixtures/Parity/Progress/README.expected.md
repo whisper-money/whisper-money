@@ -23,7 +23,7 @@ Intro.
 
 </details>
 
-<details><summary>What's left: the 10 domains with the most missing items</summary>
+<details><summary>What's left: the 10 domains with the most items left to port</summary>
 
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |

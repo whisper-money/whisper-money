@@ -102,8 +102,15 @@ class ParityScoreCommand extends Command
             return self::INVALID;
         }
 
+        $progress = self::SUCCESS;
+
         if ($this->option('update-baseline')) {
             $inputs = $this->updateBaseline($calculator, $inputs);
+            $progress = ParityProgressCommand::refreshFrom($this, [
+                'tests' => (string) $this->option('tests'),
+                'inventory' => (string) $this->option('inventory'),
+                'baseline' => (string) $this->option('baseline'),
+            ]);
         }
 
         $scorecard = $calculator->calculate($inputs);
@@ -114,7 +121,7 @@ class ParityScoreCommand extends Command
         $this->summary($scorecard->data);
         $this->components->info("Wrote {$this->option('json')} and {$this->option('markdown')}.");
 
-        return $this->option('check') ? $this->check($scorecard) : self::SUCCESS;
+        return $this->option('check') ? $this->check($scorecard) : $progress;
     }
 
     /**
@@ -198,11 +205,6 @@ class ParityScoreCommand extends Command
 
         $added = count(array_diff($baseline->tests, $inputs->baseline->tests));
         $this->components->info("Added {$added} tests to {$this->option('baseline')} (".count($baseline->tests)." in all); schema floor {$baseline->schemaFloor} %.");
-        ParityProgressCommand::refreshFrom($this, [
-            'tests' => (string) $this->option('tests'),
-            'inventory' => (string) $this->option('inventory'),
-            'baseline' => (string) $this->option('baseline'),
-        ]);
 
         return $inputs->withBaseline($baseline, $waivers);
     }

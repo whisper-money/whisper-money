@@ -39,7 +39,7 @@ final class ProgressMarkdown
                 fn (array $row): array => [$row['kind'], ...self::counts($row)],
                 $progress->byKind,
             ))),
-            ...self::folded('What\'s left: the '.self::DOMAIN_LIMIT.' domains with the most missing items', Markdown::table(['Domain', 'Items', 'Done', 'Partial', 'Missing', '%'], array_map(
+            ...self::folded('What\'s left: the '.self::DOMAIN_LIMIT.' domains with the most items left to port', Markdown::table(['Domain', 'Items', 'Done', 'Partial', 'Missing', '%'], array_map(
                 fn (array $row): array => [$row['domain'], ...self::counts($row)],
                 $progress->domainsLeft(self::DOMAIN_LIMIT),
             ))),

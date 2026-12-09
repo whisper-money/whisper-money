@@ -21,15 +21,29 @@ final class ReadmeBlock
      */
     public static function replace(string $readme, string $block): string
     {
-        $start = strpos($readme, self::START);
-        $end = strpos($readme, self::END);
+        $starts = self::lines($readme, self::START);
+        $ends = self::lines($readme, self::END);
+        $start = $starts[0] ?? null;
+        $end = $ends[0] ?? null;
 
-        if ($start === false || $end === false || $end < $start || substr_count($readme, self::START) > 1 || substr_count($readme, self::END) > 1) {
+        if (count($starts) !== 1 || count($ends) !== 1 || $end < $start) {
             throw new InvalidScoreInputException('The README needs one `'.self::START.'` line, then one `'.self::END.'` line, around the progress block.');
         }
 
         $after = $start + strlen(self::START);
 
         return substr($readme, 0, $after)."\n".rtrim($block)."\n".substr($readme, $end);
+    }
+
+    /**
+     * Where the lines holding only `$marker` start: a marker quoted in prose or code doesn't count.
+     *
+     * @return list<int>
+     */
+    private static function lines(string $readme, string $marker): array
+    {
+        preg_match_all('/^'.preg_quote($marker, '/').'$/m', $readme, $matches, PREG_OFFSET_CAPTURE);
+
+        return array_column($matches[0], 1);
     }
 }
