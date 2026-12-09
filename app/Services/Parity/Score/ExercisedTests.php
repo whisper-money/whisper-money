@@ -40,13 +40,8 @@ final readonly class ExercisedTests
                     continue;
                 }
 
-                $record = json_decode($line, true);
-
-                if (! is_array($record) || ! is_string($record['id'] ?? null) || ! is_array($record['routes'] ?? null)) {
-                    throw new InvalidScoreInputException("{$path}, line ".($number + 1).': not a {"id", "routes"} record of the rust-mode driver.');
-                }
-
-                $exercised[$record['id']] = ($exercised[$record['id']] ?? true) && $record['routes'] !== [];
+                [$id, $routes] = self::record($line, "{$path}, line ".($number + 1));
+                $exercised[$id] = ($exercised[$id] ?? true) && $routes !== [];
             }
         }
 
@@ -56,5 +51,21 @@ final readonly class ExercisedTests
     public function covers(string $id): bool
     {
         return isset($this->exercised[$id]);
+    }
+
+    /**
+     * @return array{0: string, 1: array<array-key, mixed>} the test ID and the routes it reached
+     *
+     * @throws InvalidScoreInputException
+     */
+    private static function record(string $line, string $where): array
+    {
+        $record = json_decode($line, true);
+
+        if (! is_array($record) || ! is_string($record['id'] ?? null) || ! is_array($record['routes'] ?? null)) {
+            throw new InvalidScoreInputException("{$where}: not a {\"id\", \"routes\"} record of the rust-mode driver.");
+        }
+
+        return [$record['id'], $record['routes']];
     }
 }
