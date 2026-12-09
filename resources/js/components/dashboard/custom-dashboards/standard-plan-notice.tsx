@@ -18,6 +18,14 @@ import { __ } from '@/utils/i18n';
 import { Link } from '@inertiajs/react';
 import { useEffect } from 'react';
 
+/**
+ * The paywall, credited to the custom dashboards prompts: a checkout started
+ * there is stored as `custom_dashboard` instead of `paywall`.
+ */
+export function customDashboardPlansUrl(): string {
+    return subscribe({ query: { source: 'custom_dashboard' } }).url;
+}
+
 export function SeePlansButton({
     trigger,
     className,
@@ -28,7 +36,7 @@ export function SeePlansButton({
     return (
         <Button asChild className={className}>
             <Link
-                href={subscribe().url}
+                href={customDashboardPlansUrl()}
                 onClick={() => trackUpgradeClicked(trigger)}
             >
                 {__('See plans')}

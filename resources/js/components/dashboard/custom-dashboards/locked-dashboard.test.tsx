@@ -59,7 +59,7 @@ describe('LockedDashboard', () => {
             screen
                 .getByRole('link', { name: 'See plans' })
                 .getAttribute('href'),
-        ).toBe('/subscribe');
+        ).toBe('/subscribe?source=custom_dashboard');
         expect(mocks.captureEvent).toHaveBeenCalledWith(
             'custom_dashboard_locked_viewed',
             { widgets: 2 },

@@ -68,6 +68,25 @@ test('paywall page includes user stats', function () {
         );
 });
 
+test('the paywall credits its checkout to the prompt that sent the user there', function (array $query, string $source) {
+    $user = User::factory()->onboarded()->create();
+
+    $this->actingAs($user);
+
+    $this->get(route('subscribe', $query))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('subscription/paywall')
+            ->where('source', $source)
+        );
+})->with([
+    'a plain visit' => [[], 'paywall'],
+    'the custom dashboards prompt' => [['source' => 'custom_dashboard'], 'custom_dashboard'],
+    'an unknown point' => [['source' => 'bogus'], 'paywall'],
+    'a point that never sends to the paywall' => [['source' => 'second_offer'], 'paywall'],
+    'a non-string value' => [['source' => ['custom_dashboard']], 'paywall'],
+]);
+
 test('paywall stats leave onboarding estimates out of the transactions count', function () {
     $user = User::factory()->onboarded()->create();
     Transaction::factory()->count(2)->for($user)->create();
@@ -665,7 +684,7 @@ test('checkout tags the subscription with a valid upsell source', function (stri
     $this->actingAs($user);
 
     $this->get(route('subscribe.checkout', ['plan' => 'monthly', 'source' => $source]))->assertRedirect();
-})->with(['connections', 'second_offer', 'paywall', 'billing']);
+})->with(['connections', 'second_offer', 'paywall', 'billing', 'custom_dashboard']);
 
 test('checkout ignores an unknown upsell source', function () {
     config([

@@ -20,7 +20,7 @@ function subscriptionWebhookPayload(string $stripeId, array $metadata, string $t
     ];
 }
 
-test('persists the upsell source from stripe metadata onto the local subscription', function () {
+test('persists the upsell source from stripe metadata onto the local subscription', function (string $source) {
     $user = User::factory()->create();
     $subscription = $user->subscriptions()->create([
         'type' => 'default',
@@ -29,10 +29,10 @@ test('persists the upsell source from stripe metadata onto the local subscriptio
         'stripe_price' => 'price_123',
     ]);
 
-    event(new WebhookHandled(subscriptionWebhookPayload('sub_upsell_123', ['upsell_source' => 'connections'])));
+    event(new WebhookHandled(subscriptionWebhookPayload('sub_upsell_123', ['upsell_source' => $source])));
 
-    expect($subscription->fresh()->upsell_source)->toBe('connections');
-});
+    expect($subscription->fresh()->upsell_source)->toBe($source);
+})->with(['connections', 'custom_dashboard']);
 
 test('does not overwrite an already-attributed subscription', function () {
     $user = User::factory()->create();
