@@ -12339,7 +12339,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/app.rs:49"
+            "rust_ref": "rust/src/app.rs:55"
         },
         {
             "id": "notification:App\\Notifications\\AchievementUnlocked",
@@ -17168,7 +17168,7 @@
                 "vendor": "laravel/framework"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/app.rs:30"
+            "rust_ref": "rust/src/app.rs:36"
         },
         {
             "id": "route:GET /user/confirm-password",
