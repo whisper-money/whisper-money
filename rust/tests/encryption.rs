@@ -1,6 +1,12 @@
-//! Rust reads what PHP encrypts with APP_KEY, and writes what PHP reads (`tests/Unit/Support/
-//! RustEncryptionTest.php` decrypts `tests/fixtures/encrypted-by-rust.json`).
+//! Rust reads what PHP encrypts with APP_KEY, and writes what PHP reads: the PHP app's
+//! `tests/Unit/Support/RustEncryptionTest.php` decrypts `tests/fixtures/encrypted-by-rust.json`.
+//!
+//! The fixture is a snapshot of Rust's output: after a change to how Rust encrypts, write it again
+//! with the encrypter of [`encrypter`] (each payload of `encrypt_string`, `encrypt_serialized_with`
+//! and `encrypt`) so the PHP test checks the new format.
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use laravel::crypt::{Cipher, Encrypter};
 
 use app::support::crypt::{decrypt_serialized_with, encrypt_serialized_with};
@@ -59,7 +65,7 @@ fn a_payload_php_encrypted_with_another_key_is_refused() {
 #[test]
 fn rust_writes_the_payload_shape_php_reads() {
     let payload = encrypter().encrypt_string("secret").unwrap();
-    let json: serde_json::Value = serde_json::from_slice(&base64_decode(&payload)).unwrap();
+    let json: serde_json::Value = serde_json::from_slice(&BASE64.decode(&payload).unwrap()).unwrap();
     let keys: Vec<&str> = json.as_object().unwrap().keys().map(String::as_str).collect();
 
     assert_eq!(keys, ["iv", "value", "mac", "tag"]);
@@ -95,25 +101,4 @@ fn a_serialized_value_round_trips() {
     let payload = encrypt_serialized_with(&encrypter(), "Ñandú").unwrap();
 
     assert_eq!(decrypt_serialized_with(&encrypter(), &payload).unwrap(), "Ñandú");
-}
-
-/// Standard base64, which the payload is, without pulling a crate in for the test.
-fn base64_decode(encoded: &str) -> Vec<u8> {
-    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut bytes = Vec::new();
-    let mut buffer = 0u32;
-    let mut bits = 0;
-
-    for byte in encoded.bytes().filter(|byte| *byte != b'=') {
-        let value = ALPHABET.iter().position(|candidate| *candidate == byte).unwrap() as u32;
-        buffer = (buffer << 6) | value;
-        bits += 6;
-
-        if bits >= 8 {
-            bits -= 8;
-            bytes.push((buffer >> bits) as u8);
-        }
-    }
-
-    bytes
 }

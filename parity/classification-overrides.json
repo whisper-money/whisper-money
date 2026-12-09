@@ -104,20 +104,5 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "currencies::tests::every_offered_currency_has_a_scale"
-    },
-    "tests/Unit/Support/RustEncryptionTest.php::it decrypts a JSON list Rust encrypted as an encrypted:array column": {
-        "class": "in-process",
-        "reason": "checks PHP reads what Rust encrypts; rust/tests/encryption.rs checks the fixture holds Rust's payloads",
-        "rust_port": "the_fixture_php_decrypts_holds_what_rust_encrypted"
-    },
-    "tests/Unit/Support/RustEncryptionTest.php::it decrypts a string Rust encrypted": {
-        "class": "in-process",
-        "reason": "checks PHP reads what Rust encrypts; rust/tests/encryption.rs checks the fixture holds Rust's payloads",
-        "rust_port": "the_fixture_php_decrypts_holds_what_rust_encrypted"
-    },
-    "tests/Unit/Support/RustEncryptionTest.php::it decrypts a value Rust serialized and encrypted as encrypt() does": {
-        "class": "in-process",
-        "reason": "checks PHP reads what Rust encrypts; rust/tests/encryption.rs checks the fixture holds Rust's payloads",
-        "rust_port": "the_fixture_php_decrypts_holds_what_rust_encrypted"
     }
 }

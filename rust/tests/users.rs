@@ -158,6 +158,7 @@ async fn users_deleted_cannot_receive_emails(_app: Application) -> laravel::Resu
 
     assert!(user.is_deleted());
     assert!(!user.can_receive_emails().await?);
+    assert_eq!(user.mail_address(), None);
     assert!(
         !User::query()
             .filter(User::not_deleted() & User::id.eq(user.id))
@@ -180,6 +181,7 @@ async fn users_local_today_reads_the_date_on_their_wall_clock(app: Application) 
         (Some("Asia/Tokyo"), "2026-10-31T16:00:00Z", "2026-11-01"),
         (None, "2026-11-01T00:30:00Z", "2026-11-01"),
         (Some("Mars/Olympus_Mons"), "2026-11-01T00:30:00Z", "2026-11-01"),
+        (Some("-05:00"), "2026-11-01T00:30:00Z", "2026-10-31"),
     ] {
         app.travel_to(now.parse::<Timestamp>()?);
         let user = create!(User::factory() { timezone }).await?;

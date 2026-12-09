@@ -216,7 +216,7 @@ impl User {
     /// Use it where "unknown" must behave differently from the fallback; elsewhere read
     /// [`local_timezone`](Self::local_timezone).
     pub fn valid_timezone(&self) -> Option<tz::TimeZone> {
-        tz::TimeZone::get(self.timezone.as_deref()?).ok()
+        crate::support::timezone::parse(self.timezone.as_deref()?)
     }
 
     /// The timezone the user's calendar runs in: their own, or the app's (UTC, `config/app.php`)
@@ -237,46 +237,42 @@ impl User {
         self.local_now().date()
     }
 
-    /// The user's own `user_settings` row, loaded with [`User::setting`]. Each `wants_*` helper
-    /// reads its preference from it, or the default when the user has no row.
-    fn loaded_setting(&self) -> Option<&UserSetting> {
-        self.setting.as_ref()
+    /// A preference of the user's `user_settings` row, or `true` when they have none: every
+    /// email is opt-out. Load [`User::setting`] first; reading it unloaded panics, it never
+    /// silently falls back to the default.
+    fn wants(&self, preference: impl FnOnce(&UserSetting) -> bool) -> bool {
+        self.setting.as_ref().is_none_or(preference)
     }
 
     pub fn wants_bank_transactions_synced_email(&self) -> bool {
-        self.loaded_setting()
-            .is_none_or(|setting| setting.notify_on_bank_transactions_synced)
+        self.wants(|setting| setting.notify_on_bank_transactions_synced)
     }
 
     pub fn wants_inactive_no_bank_email(&self) -> bool {
-        self.loaded_setting()
-            .is_none_or(|setting| setting.notify_on_inactive_no_bank)
+        self.wants(|setting| setting.notify_on_inactive_no_bank)
     }
 
     /// The monthly report and the reminder before it share one switch.
     pub fn wants_monthly_summary_email(&self) -> bool {
-        self.loaded_setting()
-            .is_none_or(|setting| setting.notify_monthly_summary)
+        self.wants(|setting| setting.notify_monthly_summary)
     }
 
     /// Where a new monthly savings goal's month-end reminder starts.
     pub fn wants_savings_goal_reminders_by_default(&self) -> bool {
-        self.loaded_setting()
-            .is_none_or(|setting| setting.savings_goal_notify_on_month_end_reminder)
+        self.wants(|setting| setting.savings_goal_notify_on_month_end_reminder)
     }
 
     pub fn wants_forecast_alert_email(&self) -> bool {
-        self.loaded_setting()
-            .is_none_or(|setting| setting.forecast_notify_email)
+        self.wants(|setting| setting.forecast_notify_email)
     }
 
     pub fn wants_achievements_email(&self) -> bool {
-        self.loaded_setting().is_none_or(|setting| setting.notify_achievements)
+        self.wants(|setting| setting.notify_achievements)
     }
 
     /// Product news and offers. It only ever silences those: account, bank and billing mail ignore it.
     pub fn wants_marketing_emails(&self) -> bool {
-        self.loaded_setting().is_none_or(|setting| setting.notify_marketing)
+        self.wants(|setting| setting.notify_marketing)
     }
 
     /// Whether mail may reach the user: not deleted, and the mailbox never bounced or complained.
@@ -361,12 +357,20 @@ impl User {
 }
 
 impl ReceivesMail for User {
-    /// The address mail goes to, trimmed, or `None` when it isn't a valid address. Whether mail may
-    /// reach the user at all is [`User::can_receive_emails`].
+    /// The address mail goes to, trimmed: `routeNotificationForMail`. `None` for a deleted user,
+    /// or an address PHP's `FILTER_VALIDATE_EMAIL` refuses.
+    ///
+    /// TODO(E2/E3): the PHP method also returns `null` for a suppressed address. That needs a query
+    /// this sync method can't run: until the mail tasks check it where mail is sent, every sender
+    /// must ask [`User::can_receive_emails`] first.
     fn mail_address(&self) -> Option<Address> {
+        if self.is_deleted() {
+            return None;
+        }
+
         let email = self.email.trim();
 
-        if !email_address::EmailAddress::is_valid(email) {
+        if !crate::support::email::is_valid(email) {
             tracing::warn!(user_id = %self.id, "Skipping mail notification: invalid recipient email");
 
             return None;
