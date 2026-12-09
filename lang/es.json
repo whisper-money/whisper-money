@@ -4787,5 +4787,15 @@
     "Next newsletter": "Próxima newsletter",
     "None scheduled": "Ninguna programada",
     "Pending integration requests": "Solicitudes de integración pendientes",
-    "Overdue": "Con retraso"
+    "Overdue": "Con retraso",
+    ":provider has stopped syncing": ":provider ha dejado de sincronizarse",
+    "Reconnect :provider": "Reconectar :provider",
+    "If something is not working when you try, just reply to this email and we will help you.": "Si algo no funciona cuando lo intentes, responde a este correo y te ayudamos.",
+    "The permission you gave us to read :provider ran out on :date, and since then no new transactions have arrived from it.": "El permiso que nos diste para leer :provider caducó el :date y desde entonces no ha llegado ningún movimiento nuevo.",
+    ":provider stopped answering our requests on :date, and since then no new transactions have arrived from it.": ":provider dejó de responder a nuestras peticiones el :date y desde entonces no ha llegado ningún movimiento nuevo.",
+    "Review :provider": "Revisar :provider",
+    "Your banks have stopped syncing": "Tus bancos han dejado de sincronizarse",
+    "Your balances and reports are missing everything that happened since then. Reconnecting takes a couple of minutes, and the next sync brings in the transactions you missed, as far back as your bank allows.": "A tus saldos e informes les falta todo lo que ha pasado desde entonces. Reconectar lleva un par de minutos, y la siguiente sincronización trae los movimientos que te has perdido, hasta donde tu banco lo permita.",
+    "Your banks are still not syncing": "Tus bancos siguen sin sincronizarse",
+    ":provider is still not syncing": ":provider sigue sin sincronizarse"
 }

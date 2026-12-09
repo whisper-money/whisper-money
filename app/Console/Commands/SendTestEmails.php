@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\BankingConnectionStatus;
+use App\Enums\BankingProvider;
 use App\Enums\DunningStep;
 use App\Mail\Drip\AnnualRenewalEmail;
+use App\Mail\Drip\BankReconnectEmail;
 use App\Mail\Drip\FeedbackEmail;
 use App\Mail\Drip\ImportHelpEmail;
 use App\Mail\Drip\InactiveBankedEmail;
@@ -13,11 +16,14 @@ use App\Mail\Drip\PaymentActionRequiredEmail;
 use App\Mail\Drip\PaymentFailedEmail;
 use App\Mail\Drip\PromoCodeEmail;
 use App\Mail\Drip\WelcomeEmail;
+use App\Models\BankingConnection;
 use App\Models\FailedInvoice;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class SendTestEmails extends Command
 {
@@ -62,6 +68,13 @@ class SendTestEmails extends Command
             'Payment Failed Email (last notice)' => new PaymentFailedEmail($user, $this->sampleFailedInvoice($user), DunningStep::FinalNotice),
             'Payment Action Required Email' => new PaymentActionRequiredEmail($user, $this->sampleFailedInvoice($user, paymentIntentId: 'pi_test'), DunningStep::First),
             'Payment Action Required Email (last notice)' => new PaymentActionRequiredEmail($user, $this->sampleFailedInvoice($user, paymentIntentId: 'pi_test'), DunningStep::FinalNotice),
+            'Bank Reconnect Email (one bank)' => new BankReconnectEmail($user, new Collection([
+                $this->sampleBrokenConnection($user, BankingProvider::EnableBanking, BankingConnectionStatus::Expired),
+            ])),
+            'Bank Reconnect Email (several banks)' => new BankReconnectEmail($user, new Collection([
+                $this->sampleBrokenConnection($user, BankingProvider::EnableBanking, BankingConnectionStatus::Expired),
+                $this->sampleBrokenConnection($user, BankingProvider::IndexaCapital, BankingConnectionStatus::Error),
+            ])),
         ];
 
         foreach ($emails as $name => $mailable) {
@@ -79,6 +92,24 @@ class SendTestEmails extends Command
         $this->info('All emails sent successfully!');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * An unsaved broken connection for the reconnect email, so testing it
+     * leaves nothing behind for the reminders to pick up. It carries an id
+     * only because the email links to it.
+     */
+    private function sampleBrokenConnection(User $user, BankingProvider $provider, BankingConnectionStatus $status): BankingConnection
+    {
+        return (new BankingConnection)->forceFill([
+            'id' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'provider' => $provider,
+            'aspsp_name' => $provider === BankingProvider::EnableBanking ? 'BBVA' : 'Indexa Capital',
+            'status' => $status,
+            'valid_until' => $status === BankingConnectionStatus::Expired ? now()->subDays(12) : null,
+            'broken_at' => now()->subDays(12),
+        ]);
     }
 
     /**

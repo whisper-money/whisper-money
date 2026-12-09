@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * @property bool $has_pending_accounts
@@ -35,6 +36,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property Carbon|null $bank_transactions_email_cutoff_at
  * @property Carbon|null $rate_limited_until
  * @property int $consecutive_sync_failures
+ * @property Carbon|null $broken_at
  * @property array<int, array<string, mixed>>|null $pending_accounts_data
  */
 class BankingConnection extends Model
@@ -67,6 +69,7 @@ class BankingConnection extends Model
         'error_message',
         'rate_limited_until',
         'consecutive_sync_failures',
+        'broken_at',
         'pending_accounts_data',
         'api_token',
         'api_secret',
@@ -110,6 +113,42 @@ class BankingConnection extends Model
         return $this->provider->isBetaBank((string) $this->aspsp_name, $this->aspsp_country);
     }
 
+    /**
+     * Stamp `broken_at` when the connection first stops working and clear it
+     * once it syncs again. It is the clock the reconnect reminders run on, so
+     * an Expired connection that turns Error (or back) keeps its first stamp,
+     * and so does one the user started reconnecting and abandoned at the bank
+     * (Pending): they have been without a sync since then either way.
+     *
+     * An Error is stamped on the first failed cycle, although the reminders
+     * only pick it up once its retries run out (see {@see scopeNeedingReconnect()}):
+     * the date in the email is when transactions stopped arriving, which is
+     * what the user cares about.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (BankingConnection $connection): void {
+            if (! $connection->isDirty('status')) {
+                return;
+            }
+
+            if ($connection->isBroken()) {
+                $connection->broken_at ??= now();
+            } elseif ($connection->isActive()) {
+                $connection->broken_at = null;
+            }
+        });
+    }
+
+    /**
+     * Whether the status says the connection stopped working: its consent
+     * expired or its syncs keep failing.
+     */
+    public function isBroken(): bool
+    {
+        return in_array($this->status, [BankingConnectionStatus::Expired, BankingConnectionStatus::Error], true);
+    }
+
     protected function casts(): array
     {
         return [
@@ -120,6 +159,7 @@ class BankingConnection extends Model
             'ledger_synced_until' => 'datetime',
             'bank_transactions_email_cutoff_at' => 'datetime',
             'rate_limited_until' => 'datetime',
+            'broken_at' => 'datetime',
             'pending_accounts_data' => 'array',
             'api_token' => 'encrypted',
             'api_secret' => 'encrypted',
@@ -224,6 +264,43 @@ class BankingConnection extends Model
                         ->where('consecutive_sync_failures', '>=', SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES);
                 });
         });
+    }
+
+    /**
+     * Connections with no Active sibling for the same bank: the user has not
+     * already replaced a broken connection by connecting the bank afresh.
+     *
+     * @param  Builder<BankingConnection>  $query
+     * @return Builder<BankingConnection>
+     */
+    public function scopeWithoutActiveReplacement(Builder $query): Builder
+    {
+        return $query->whereNotExists(function (QueryBuilder $replacement) use ($query): void {
+            $replacement->selectRaw('1')
+                ->from('banking_connections as replacement')
+                ->whereColumn('replacement.user_id', $query->qualifyColumn('user_id'))
+                ->whereColumn('replacement.aspsp_name', $query->qualifyColumn('aspsp_name'))
+                ->where('replacement.status', BankingConnectionStatus::Active->value)
+                ->whereNull('replacement.deleted_at');
+        });
+    }
+
+    /**
+     * Connections the reconnect reminders are about: broken until the user acts
+     * (see {@see scopeNeedingReconnect()}), not replaced by a fresh connection
+     * to the same bank, and owned by someone who reads their mail. The shared
+     * demo and press accounts are left out, and the subquery's own global scope
+     * leaves out deleted users.
+     *
+     * @param  Builder<BankingConnection>  $query
+     * @return Builder<BankingConnection>
+     */
+    public function scopeAwaitingReconnectReminder(Builder $query): Builder
+    {
+        return $query->needingReconnect()
+            ->withoutActiveReplacement()
+            ->whereNotNull('broken_at')
+            ->whereIn('user_id', User::query()->excludingSharedAccounts()->select('id'));
     }
 
     /**
