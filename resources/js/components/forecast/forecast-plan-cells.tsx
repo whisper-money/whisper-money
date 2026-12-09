@@ -99,6 +99,7 @@ const KIND_BADGE: Record<ForecastLineKind | 'estimate', string> = {
     monthly: 'border-transparent bg-chart-1/15 text-foreground',
     bimonthly: 'border-transparent bg-chart-1/15 text-foreground',
     quarterly: 'border-transparent bg-chart-1/15 text-foreground',
+    semiannual: 'border-transparent bg-chart-1/15 text-foreground',
     yearly: 'border-warning/20 bg-warning/10 text-warning',
     once: 'border-transparent bg-chart-3/15 text-foreground',
     transfer: 'border-transparent bg-muted text-muted-foreground',

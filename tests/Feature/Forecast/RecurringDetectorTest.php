@@ -85,6 +85,14 @@ it('tells bimonthly and quarterly bills from monthly ones', function () {
         ->nextDate->toBe('2027-02-20');
 });
 
+it('tells semiannual bills from quarterly and yearly ones', function () {
+    forecastMonthlyCharges($this->account, '2025-06-03', 3, -24000, 'IBI AYUNTAMIENTO', stepMonths: 6);
+
+    expect(candidateNamed($this->user, 'ibi ayuntamiento'))
+        ->frequency->toBe(ForecastFrequency::Semiannual)
+        ->nextDate->toBe('2026-12-03');
+});
+
 it('ignores frequent shopping and subscriptions that stopped', function () {
     for ($date = Carbon\Carbon::parse('2026-06-01'); $date->lte('2026-11-24'); $date->addWeek()) {
         forecastCharge($this->account, $date->toDateString(), -random_int(2000, 9000), 'COMPRA TARJ MERCADONA');

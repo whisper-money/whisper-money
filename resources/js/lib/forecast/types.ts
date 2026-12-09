@@ -6,7 +6,13 @@
  */
 
 export type ForecastFrequency =
-    'weekly' | 'monthly' | 'bimonthly' | 'quarterly' | 'yearly' | 'once';
+    | 'weekly'
+    | 'monthly'
+    | 'bimonthly'
+    | 'quarterly'
+    | 'semiannual'
+    | 'yearly'
+    | 'once';
 
 export interface ForecastItemVersion {
     effectiveFrom: string;

@@ -11,21 +11,25 @@ use Illuminate\Support\Collection;
 
 /**
  * What the user pays again and again in one space: RecurringDetector run
- * live over the last 18 months of the accounts the forecast includes (the
- * window the review reads), keeping only the outgoing charges that are not
- * transfers between the user's accounts. Each one costs the median of its
- * last three charges; the most expensive a month comes first. It never
- * touches the projection, and nothing is stored.
+ * live over the last 25 months of the accounts the forecast includes, plus
+ * the yearly charges AnnualSuggester proves from two charges, keeping only
+ * the outgoing charges that are not transfers between the user's accounts.
+ * 25 months always holds the two last charges of a yearly payment that is
+ * still going; three need a longer history, which few users have. Each
+ * one costs the median of its last three charges; the most expensive a
+ * month comes first. It never touches the projection, and nothing is
+ * stored.
  */
 class RecurringCharges
 {
-    private const HISTORY_MONTHS = 18;
+    private const HISTORY_MONTHS = 25;
 
     private const AMOUNT_CHARGES = 3;
 
     public function __construct(
         private readonly ForecastHistory $history,
         private readonly RecurringDetector $detector,
+        private readonly AnnualSuggester $annual,
         private readonly TransferPairer $pairer,
         private readonly DescriptionFingerprint $fingerprint,
         private readonly ForecastAccounts $accounts,
@@ -39,7 +43,9 @@ class RecurringCharges
         $today ??= $user->localToday()->toDateString();
         $accountIds = $this->accounts->included($user, $spaceId)->modelKeys();
         $transactions = $this->history->transactions($user, $spaceId, ForecastCalendar::monthStart($today, -self::HISTORY_MONTHS), $today, $accountIds);
-        $candidates = $this->detector->detect($this->fingerprint->groups($transactions), $this->pairer->pair($transactions), $today);
+        $groups = $this->fingerprint->groups($transactions);
+        $legs = $this->pairer->pair($transactions);
+        $candidates = [...$this->detector->detect($groups, $legs, $today), ...$this->annual->suggest($groups, $legs, $today)];
         $byId = $transactions->keyBy('id');
         $parents = $this->history->parentCategories($user);
 
