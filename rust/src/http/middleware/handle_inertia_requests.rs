@@ -13,7 +13,7 @@ use crate::http::middleware::appearance::{DEFAULT_CHART_COLOR_SCHEME, appearance
 use crate::http::middleware::language::current_language;
 use crate::http::middleware::shared_queries;
 use crate::locale::{self, TranslationFile, Translations};
-use crate::models::User;
+use crate::models::{User, UserSetting};
 use crate::{currencies, parity, pricing};
 
 /// The cookie the sidebar's toggle writes (unencrypted, see `src/app.rs`).
@@ -74,7 +74,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let name: String = parity::config("app.name", || config.app.name.clone()).await?;
         let url: String = parity::config("app.url", || config.app.url.clone()).await?;
         let chart_settings = match &user {
-            Some(user) => shared_queries::chart_settings(user.id).await?,
+            Some(user) => UserSetting::first_where(UserSetting::user_id.eq(user.id)).await?,
             None => None,
         };
         let format_locale = user.as_ref().map_or_else(

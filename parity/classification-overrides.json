@@ -1,4 +1,29 @@
 {
+    "tests/Feature/BudgetOwnerTimezoneTest.php::User::localToday > it only reports a timezone it can parse": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_valid_timezone_only_reports_one_it_can_parse"
+    },
+    "tests/Feature/BudgetOwnerTimezoneTest.php::User::localToday > it reads the date on the user's wall clock": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_local_today_reads_the_date_on_their_wall_clock"
+    },
+    "tests/Feature/RouteNotificationForMailTest.php::user returns email for mail routing when valid": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_mail_address_is_the_email_when_valid"
+    },
+    "tests/Feature/RouteNotificationForMailTest.php::user skips mail routing when the email cannot be parsed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_mail_address_is_skipped_when_the_email_cannot_be_parsed"
+    },
+    "tests/Feature/RouteNotificationForMailTest.php::user trims valid email before routing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_mail_address_is_trimmed"
+    },
     "tests/Feature/SanctumAbilityMiddlewareTest.php::a request without a token is unauthenticated": {
         "class": "in-process",
         "reason": "mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
@@ -49,6 +74,16 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "locale::tests::a_signed_out_visitor_gets_the_region_their_browser_asks_for"
+    },
+    "tests/Feature/Spaces/SpaceFoundationTest.php::it provisions a personal space when a user is created": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_get_a_personal_space_when_created"
+    },
+    "tests/Feature/Spaces/SpaceFoundationTest.php::it resolves active space back to personal when the pointer is stale": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_active_space_falls_back_to_personal_when_the_pointer_is_stale"
     },
     "tests/Unit/Enums/LocaleTest.php::it detects the locale from an Accept-Language header": {
         "class": "in-process",

@@ -18,6 +18,10 @@ test-hooks = []
 laravel-rust = { version = "0.3", features = ["database-mysql"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tracing = "0.1"
+
+[dev-dependencies]
+base64 = "0.22"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]

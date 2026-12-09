@@ -1,36 +1,83 @@
+//! The `users` table: `App\Models\User`.
+//!
+//! Ported here: the columns, their casts and hidden list, the relations to the models ported so
+//! far (`setting`, `currentSpace`, `ownedSpaces`, `personalSpace`, `memberSpaces`), the
+//! personal-space provisioning on create, and the helpers that only read the user, its settings
+//! and its spaces.
+//!
+//! Left to the tasks that port the models they need (TODO):
+//! - relations: `transactions`, `accounts`, `categories`, `banks`, `automationRules`,
+//!   `aiConsents`, `suggestionRuns`, `integrationRequests`, `integrationRequestVotes`, `labels`,
+//!   `mailLogs`, `budgets`, `savingsGoals`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
+//!   `achievements`, `freePlanSurveyResponses`, `cancellationSurveyResponses`, `monthlySummaries`,
+//!   `bankingConnections`, `imports`, Cashier's `subscriptions`, Sanctum's `tokens`;
+//! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
+//!   `hasNothingToPayForYet`, `hasPaidFeaturesToGiveUp`, `canEscapeToFreePlan`, `paywallGate`,
+//!   `hasProPlan`, `pausedSubscription`, `isOnFreePlan`, `hasSeededSubscription`,
+//!   `cannotUseStripe`, `offeredPlans`, `canUseFeature`, `paysLatamPrice`, the past-due, canceled,
+//!   collectable and unpaid subscription helpers, `taxRates`;
+//! - AI consent (D5): `hasActiveAiConsent`, `recordAiConsent`, `revokeAiConsent`,
+//!   `hasDismissedAiConsentPrompt`, `dismissAiConsentPrompt`;
+//! - imports (D1): `canUseFullImport`, `fullImportWindowEndsAt`, `canSeeFullImportSettings`
+//!   (`addsTransactionsByHand` is a query of A10's `shared_queries`);
+//! - mail (E2/E3): `hasReceivedEmail`, `hasReceivedNudgeSince`, `sendEmailVerificationNotification`;
+//! - account deletion (B1): `markAsDeleted`, which also deletes the user's dashboards and widgets;
+//! - `localDate`, which writes a day in the app's locale (`isoFormat('LL')`);
+//! - API tokens (D7): `HasPrefixedApiTokens::createToken`.
+
 use laravel::auth::{Authenticatable, RememberToken};
+use laravel::db::{self, Condition, col};
+use laravel::event::{Event, listener};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
-use laravel::model::model;
+use laravel::model::{
+    BelongsTo, BelongsToMany, Created, Faker, HasMany, HasOne, IntoCreate, create, factory, model, update,
+};
 use laravel::notification::ReceivesMail;
 use laravel::str::Uuid;
-use laravel::time::Timestamp;
+use laravel::time::{Timestamp, ZonedDateTime, civil, tz};
 
 use crate::config::accounts::Accounts;
-use crate::models::php_date;
+use crate::models::{Space, SpaceMembership, UserSetting, php_date};
+
+/// The language a user who never chose one reads the app in: `User::preferredLocale()`.
+pub const DEFAULT_LOCALE: &str = "en";
 
 /// A row of the PHP app's `users` table.
 ///
 /// It serializes as the PHP model does for the frontend's `auth.user`: the columns
-/// `User::$hidden` lists are left out (the ones no Rust code reads yet aren't even loaded), and
-/// dates are written the way Laravel writes them.
+/// `User::$hidden` lists are left out, and dates are written the way Laravel writes them.
+///
+/// The PHP model soft-deletes (`deleted_at`) and its queries leave deleted users out on their own;
+/// here a query must add [`User::not_deleted`] itself.
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
     pub id: Uuid,
     pub name: String,
     pub email: String,
+    #[default]
     pub currency_code: String,
     pub locale: Option<String>,
     pub format_locale: Option<String>,
+    #[default]
     pub achievements_count: u16,
     #[serde(skip)]
     pub price_arm: Option<String>,
+    #[serde(skip)]
+    pub signup_plan: Option<String>,
     pub timezone: Option<String>,
     #[serde(serialize_with = "php_date::serialize")]
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
+    /// Fortify writes it encrypted with PHP's `encrypt()` (a serialized string), but the column has
+    /// no cast, so it loads as stored: read it with `support::crypt::decrypt_serialized_string`.
+    #[serde(skip)]
+    pub two_factor_secret: Option<String>,
+    /// Like [`two_factor_secret`](Self::two_factor_secret): the encrypted JSON list of the codes.
+    #[serde(skip)]
+    pub two_factor_recovery_codes: Option<String>,
     #[serde(serialize_with = "php_date::serialize")]
     pub two_factor_confirmed_at: Option<Timestamp>,
     #[serde(skip)]
@@ -42,9 +89,13 @@ pub struct User {
     pub last_logged_in_at: Option<Timestamp>,
     #[serde(serialize_with = "php_date::serialize")]
     pub last_active_at: Option<Timestamp>,
+    #[default]
     pub visit_streak: u16,
+    #[default]
     pub longest_visit_streak: u16,
+    #[default]
     pub visit_week_streak: u16,
+    #[default]
     pub longest_visit_week_streak: u16,
     #[serde(serialize_with = "php_date::serialize")]
     pub transactions_last_visited_at: Option<Timestamp>,
@@ -67,29 +118,91 @@ pub struct User {
     pub created_at: Option<Timestamp>,
     #[serde(serialize_with = "php_date::serialize")]
     pub updated_at: Option<Timestamp>,
+    #[serde(skip)]
+    pub stripe_id: Option<String>,
+    #[serde(skip)]
+    pub pm_type: Option<String>,
+    #[serde(skip)]
+    pub pm_last_four: Option<String>,
+    #[serde(skip)]
+    pub trial_ends_at: Option<Timestamp>,
     #[serde(serialize_with = "php_date::serialize")]
     pub deleted_at: Option<Timestamp>,
     pub current_space_id: Option<Uuid>,
     pub default_dashboard_id: Option<Uuid>,
+
+    #[has_one]
+    pub setting: HasOne<Option<UserSetting>>,
+    #[belongs_to]
+    pub current_space: BelongsTo<Option<Space>>,
+    #[has_many(foreign_key = "owner_id")]
+    pub owned_spaces: HasMany<Space>,
+    /// The one personal space every user owns, created with the user.
+    #[has_one(foreign_key = "owner_id", filter = Space::personal.eq(true))]
+    pub personal_space: HasOne<Option<Space>>,
+    /// The spaces the user was invited into; the ones they own aren't among them.
+    #[belongs_to_many]
+    pub member_spaces: BelongsToMany<Space, SpaceMembership>,
 }
 
 impl User {
+    /// Users that aren't soft-deleted: the scope the PHP model's `SoftDeletes` applies to every query.
+    #[must_use]
+    pub fn not_deleted() -> Condition {
+        User::deleted_at.is_null()
+    }
+
+    /// Leaves out the shared accounts, whose traffic is demo traffic: `excludingSharedAccounts`.
+    #[must_use]
+    pub fn excluding_shared_accounts(accounts: &Accounts) -> Condition {
+        User::email.is_not_in(accounts.shared_account_emails())
+    }
+
+    #[must_use]
+    pub const fn is_onboarded(&self) -> bool {
+        self.onboarded_at.is_some()
+    }
+
+    #[must_use]
+    pub const fn has_seen_paywall(&self) -> bool {
+        self.paywall_seen_at.is_some()
+    }
+
+    #[must_use]
+    pub const fn is_deleted(&self) -> bool {
+        self.deleted_at.is_some()
+    }
+
     /// Whether the user is one of the ADMIN_EMAIL accounts, matched case-insensitively.
     pub fn is_admin(&self, accounts: &Accounts) -> bool {
         !self.email.is_empty() && accounts.admin_emails.contains(&self.email.to_lowercase())
     }
 
+    pub fn is_demo_account(&self, accounts: &Accounts) -> bool {
+        self.email == accounts.demo_email
+    }
+
+    /// The press account: a second shared login, handed to journalists. Unlike the demo, it may
+    /// use the MCP.
+    pub fn is_press_account(&self, accounts: &Accounts) -> bool {
+        self.email == accounts.press_email
+    }
+
     /// Whether the demo account's restrictions apply. Local is exempt, so the account stays usable
     /// in development.
     pub fn is_restricted_demo_account(&self, accounts: &Accounts) -> bool {
-        self.email == accounts.demo_email && !laravel::config().app.env.is_local()
+        self.is_demo_account(accounts) && !laravel::config().app.env.is_local()
     }
 
     /// Whether the user is one of the accounts whose credentials are public, the demo and the press
     /// one: nothing destructive, and nothing that could hijack the login, is allowed on those.
     pub fn is_restricted_shared_account(&self, accounts: &Accounts) -> bool {
-        (self.email == accounts.demo_email || self.email == accounts.press_email)
-            && !laravel::config().app.env.is_local()
+        (self.is_demo_account(accounts) || self.is_press_account(accounts)) && !laravel::config().app.env.is_local()
+    }
+
+    /// The language the user reads the app in: `User::preferredLocale()`.
+    pub fn preferred_locale(&self) -> &str {
+        self.locale.as_deref().unwrap_or(DEFAULT_LOCALE)
     }
 
     /// The region the user's amounts and dates are written in: `User::formatLocale()`.
@@ -98,10 +211,240 @@ impl User {
             .clone()
             .unwrap_or_else(|| crate::locale::fallback_format_locale(self.locale.as_deref()).to_owned())
     }
+
+    /// The stored timezone when it names a real zone, or `None` when there is none or it doesn't.
+    /// Use it where "unknown" must behave differently from the fallback; elsewhere read
+    /// [`local_timezone`](Self::local_timezone).
+    pub fn valid_timezone(&self) -> Option<tz::TimeZone> {
+        crate::support::timezone::parse(self.timezone.as_deref()?)
+    }
+
+    /// The timezone the user's calendar runs in: their own, or the app's (UTC, `config/app.php`)
+    /// when it is unknown or invalid.
+    pub fn local_timezone(&self) -> tz::TimeZone {
+        self.valid_timezone().unwrap_or(tz::TimeZone::UTC)
+    }
+
+    /// The current instant on the user's wall clock.
+    pub fn local_now(&self) -> ZonedDateTime {
+        laravel::now().with_time_zone(self.local_timezone())
+    }
+
+    /// The date it is for the user right now. The server runs in UTC, so `today()` is tomorrow for
+    /// an American user every evening: anything that decides which day, week or month is current
+    /// for a user must read this instead.
+    pub fn local_today(&self) -> civil::Date {
+        self.local_now().date()
+    }
+
+    /// A preference of the user's `user_settings` row, or `true` when they have none: every
+    /// email is opt-out. Load [`User::setting`] first; reading it unloaded panics, it never
+    /// silently falls back to the default.
+    fn wants(&self, preference: impl FnOnce(&UserSetting) -> bool) -> bool {
+        self.setting.as_ref().is_none_or(preference)
+    }
+
+    pub fn wants_bank_transactions_synced_email(&self) -> bool {
+        self.wants(|setting| setting.notify_on_bank_transactions_synced)
+    }
+
+    pub fn wants_inactive_no_bank_email(&self) -> bool {
+        self.wants(|setting| setting.notify_on_inactive_no_bank)
+    }
+
+    /// The monthly report and the reminder before it share one switch.
+    pub fn wants_monthly_summary_email(&self) -> bool {
+        self.wants(|setting| setting.notify_monthly_summary)
+    }
+
+    /// Where a new monthly savings goal's month-end reminder starts.
+    pub fn wants_savings_goal_reminders_by_default(&self) -> bool {
+        self.wants(|setting| setting.savings_goal_notify_on_month_end_reminder)
+    }
+
+    pub fn wants_forecast_alert_email(&self) -> bool {
+        self.wants(|setting| setting.forecast_notify_email)
+    }
+
+    pub fn wants_achievements_email(&self) -> bool {
+        self.wants(|setting| setting.notify_achievements)
+    }
+
+    /// Product news and offers. It only ever silences those: account, bank and billing mail ignore it.
+    pub fn wants_marketing_emails(&self) -> bool {
+        self.wants(|setting| setting.notify_marketing)
+    }
+
+    /// Whether mail may reach the user: not deleted, and the mailbox never bounced or complained.
+    /// That outranks the `notify_*` settings.
+    pub async fn can_receive_emails(&self) -> laravel::Result<bool> {
+        if self.is_deleted() {
+            return Ok(false);
+        }
+
+        // TODO(E2): read through the `SuppressedEmailAddress` model once it is ported.
+        let suppressed = db::table("suppressed_email_addresses")
+            .filter(col("email").eq(self.email.trim().to_lowercase()))
+            .exists()
+            .await?;
+
+        Ok(!suppressed)
+    }
+
+    /// Every space the user can open, the ones they own and the ones they were invited into, with
+    /// the personal space first.
+    pub async fn accessible_spaces(&self) -> laravel::Result<Vec<Space>> {
+        let memberships = db::table("space_user")
+            .select(["space_id"])
+            .filter(col("user_id").eq(self.id));
+
+        Space::query()
+            .filter(Space::owner_id.eq(self.id) | Space::id.is_in(memberships))
+            .order_by(Space::personal.desc())
+            .order_by(Space::name)
+            .get()
+            .await
+    }
+
+    /// Makes sure the user owns a personal space and points at it, creating it when missing.
+    pub async fn provision_personal_space(&mut self) -> laravel::Result<Space> {
+        let space = Space::first_or_create(
+            Space::owner_id.eq(self.id) & Space::personal.eq(true),
+            create!(Space { name: "Personal", .. }),
+        )
+        .await?;
+
+        if self.current_space_id.is_none() {
+            update!(self {
+                current_space_id: space.id
+            })
+            .quietly()
+            .await?;
+        }
+
+        Ok(space)
+    }
+
+    /// The space the user is working in. When the pointer is missing, or names a space the user
+    /// can no longer open (a revoked membership, a lapsed Business plan), it falls back to the
+    /// personal space and repairs the pointer.
+    ///
+    /// The PHP model memoizes the result for the request; this queries every time.
+    pub async fn active_space(&mut self) -> laravel::Result<Space> {
+        let current = match self.current_space_id {
+            Some(id) => Space::find(id).await?,
+            None => None,
+        };
+
+        if let Some(space) = current
+            && space.has_member(self).await?
+        {
+            return Ok(space);
+        }
+
+        let space = self.provision_personal_space().await?;
+
+        if self.current_space_id != Some(space.id) {
+            update!(self {
+                current_space_id: space.id
+            })
+            .quietly()
+            .await?;
+        }
+
+        Ok(space)
+    }
 }
 
 impl ReceivesMail for User {
+    /// The address mail goes to, trimmed: `routeNotificationForMail`. `None` for a deleted user,
+    /// or an address PHP's `FILTER_VALIDATE_EMAIL` refuses.
+    ///
+    /// TODO(E2/E3): the PHP method also returns `null` for a suppressed address. That needs a query
+    /// this sync method can't run: until the mail tasks check it where mail is sent, every sender
+    /// must ask [`User::can_receive_emails`] first.
     fn mail_address(&self) -> Option<Address> {
-        Some(Address::new(&self.email))
+        if self.is_deleted() {
+            return None;
+        }
+
+        let email = self.email.trim();
+
+        if !crate::support::email::is_valid(email) {
+            tracing::warn!(user_id = %self.id, "Skipping mail notification: invalid recipient email");
+
+            return None;
+        }
+
+        Some(Address::new(email))
+    }
+}
+
+/// Every new user gets a personal space and points at it, whoever created the user. It runs
+/// inside the create, so a user is never left without one; the model the create returned still
+/// has no `current_space_id` until it is refreshed.
+// @parity listener:closure:eloquent.created: App\Models\User@app/Models/User.php
+#[listener(at_dispatch)]
+pub async fn provision_personal_space(event: Event<Created<User>>) -> laravel::Result<()> {
+    event.model.clone().provision_personal_space().await?;
+
+    Ok(())
+}
+
+/// `Database\Factories\UserFactory`: a verified user with two-factor columns filled, as the PHP
+/// factory leaves them (plain random strings, not encrypted secrets).
+///
+/// TODO(D6): the `subscribed` and `formerSubscriber` states, which need Cashier's `subscriptions`.
+#[factory(User)]
+pub struct UserFactory;
+
+impl UserFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<User> {
+        create!(User {
+            name: fake.name(),
+            email: fake.unique().email(),
+            currency_code: "USD",
+            email_verified_at: laravel::now().timestamp(),
+            password: "password",
+            remember_token: RememberToken::from(fake.alphanumeric(10)),
+            two_factor_secret: fake.alphanumeric(10),
+            two_factor_recovery_codes: fake.alphanumeric(10),
+            two_factor_confirmed_at: laravel::now().timestamp(),
+        })
+    }
+
+    #[must_use]
+    pub fn unverified(self) -> Self {
+        self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    #[must_use]
+    pub fn without_two_factor(self) -> Self {
+        self.state(|user, _| {
+            user.two_factor_secret(None::<String>)
+                .two_factor_recovery_codes(None::<String>)
+                .two_factor_confirmed_at(None::<Timestamp>)
+        })
+    }
+
+    /// A user through onboarding, with the region `SetLocale` would have pinned on their first
+    /// request, so tests don't pay for that one-time write.
+    #[must_use]
+    pub fn onboarded(self) -> Self {
+        self.state(|user, _| {
+            user.onboarded_at(laravel::now().timestamp())
+                .locale("en")
+                .format_locale("en-US")
+        })
+    }
+
+    #[must_use]
+    pub fn not_onboarded(self) -> Self {
+        self.state(|user, _| user.onboarded_at(None::<Timestamp>))
+    }
+
+    #[must_use]
+    pub fn paywall_seen(self) -> Self {
+        self.state(|user, _| user.paywall_seen_at(laravel::now().timestamp()))
     }
 }

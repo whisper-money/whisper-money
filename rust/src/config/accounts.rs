@@ -36,6 +36,17 @@ fn parse_admin_emails(emails: &str) -> Vec<String> {
 }
 
 impl Accounts {
+    /// The addresses of the shared accounts, the demo and the press one, leaving out an unset one:
+    /// `User::sharedAccountEmails()`.
+    #[must_use]
+    pub fn shared_account_emails(&self) -> Vec<String> {
+        [&self.demo_email, &self.press_email]
+            .into_iter()
+            .filter(|email| !email.is_empty())
+            .cloned()
+            .collect()
+    }
+
     /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
     ///
     /// # Errors
