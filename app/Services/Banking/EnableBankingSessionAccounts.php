@@ -24,7 +24,7 @@ class EnableBankingSessionAccounts
     {
         $session = $this->provider->getSession($connection->session_id);
 
-        return collect($session['accounts_data'] ?? $session['accounts'] ?? [])
+        return collect($session['accounts_data'] ?? $session['accounts'])
             ->map(fn (mixed $account): mixed => is_array($account) ? ($account['uid'] ?? null) : $account)
             ->filter(fn (mixed $uid): bool => is_string($uid) && $uid !== '')
             ->unique()
