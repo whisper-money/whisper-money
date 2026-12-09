@@ -191,6 +191,41 @@ HTTP through `laravel::http::client`, never an SDK's own client, so the stubs an
 
 `tests/Feature/Parity/RustHooksTest.php` checks all of it end to end against the Rust server.
 
+### Browser tests
+
+The browser suite (`tests/Browser`, Pest's browser plugin driving a headless Chromium through
+Playwright) runs against Rust the same way:
+
+```sh
+composer test:rust:browser                                       # the whole Browser suite
+composer test:rust:browser -- tests/Browser/PublicPagesTest.php  # one file
+composer test:rust:browser -- --shard=2/5                        # one CI shard
+```
+
+Build the frontend first (`bun run build`): the Rust server serves the PHP app's Vite build from
+`public/build` (it runs with `APP_BASE_PATH=..`), so a stale or missing build shows as broken pages.
+
+In php mode the plugin serves the app from an HTTP server inside the test process. In rust mode
+`tests/Pest.php` swaps that server for `Tests\Support\Parity\Browser\RustHttpServer`
+(`pest()->browser()->httpServer(...)`), a proxy on a free port in the test process that forwards
+every browser request to the test's Rust server, started as for the other suites (or
+`PARITY_RUST_URL`). The browser still navigates the proxy's origin, so `visit('/…')`, `route()` and
+`url()` all lead to Rust:
+
+- **Which tests run.** The same `parity/tests.json` rule: in-process browser tests are skipped.
+- **Login.** `actingAs()` logs in through `/_test/login-as` as for HTTP tests, and the proxy adds
+  the session cookie it set to the browser's requests. Once the browser holds a session of its own
+  (Rust hands it a new cookie on each response) the browser's wins, unless `actingAs()` logged in
+  again since. Each `visit()` opens a fresh browser context, which starts from the test's session.
+- **URLs.** Redirects and text bodies (HTML, JSON, scripts, styles) that name the Rust server or
+  the PHP app's `APP_URL` are rewritten to the proxy's origin; `Origin` and `Referer` go the other
+  way.
+- **Errors.** A Rust error page is what the run measures: it shows in the browser and fails the
+  test's assertions. Only a Rust server that can't be reached is reported with the failure.
+
+`tests/Browser/Parity/RustBrowserSessionTest.php` checks the login against `/_test/health`; it is
+skipped in php mode.
+
 ## Test hooks
 
 The `test-hooks` Cargo feature mounts `/_test/*` routes so the PHP test suite can drive the Rust

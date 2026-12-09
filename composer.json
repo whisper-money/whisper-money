@@ -85,6 +85,12 @@
             "@putenv PARITY_TARGET=rust",
             "@php artisan test --exclude-testsuite=Unit,Browser"
         ],
+        "test:rust:browser": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan config:clear --ansi @no_additional_args",
+            "@putenv PARITY_TARGET=rust",
+            "@php artisan test --testsuite=Browser"
+        ],
         "e2e:banking": [
             "Composer\\Config::disableProcessTimeout",
             "node tests/Browser/live/connect-bank.mjs"

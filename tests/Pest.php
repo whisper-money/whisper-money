@@ -42,6 +42,7 @@ use Stripe\Service\InvoiceService;
 use Stripe\Service\SubscriptionService;
 use Stripe\StripeClient;
 use Stripe\Subscription;
+use Tests\Support\Parity\Browser\RustHttpServer;
 use Tests\Support\Parity\ParityTarget;
 use Tests\TestCase;
 
@@ -63,6 +64,9 @@ pest()->extend(TestCase::class)
     ->in('Feature', 'Browser', 'Performance');
 
 pest()->browser()->timeout(15000);
+
+// Against Rust, a browser test's visit() reaches the Rust server instead of the in-process app.
+RustHttpServer::registerWhenTargetingRust();
 
 /**
  * True once every finite animation on the page has finished, so a screenshot

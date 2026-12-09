@@ -83,6 +83,15 @@ trait RunsAgainstParityTarget
     }
 
     /**
+     * The client this test sends its requests to Rust with, or null against PHP. The browser
+     * driver proxies the browser through it, so `visit()` shares the test's Rust server and session.
+     */
+    public function parityRustClient(): ?RustClient
+    {
+        return $this->rustClient;
+    }
+
+    /**
      * {@inheritDoc}
      */
     public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
