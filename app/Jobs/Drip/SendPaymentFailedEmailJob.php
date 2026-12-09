@@ -4,6 +4,7 @@ namespace App\Jobs\Drip;
 
 use App\Enums\DripEmailType;
 use App\Mail\Drip\PaymentFailedEmail;
+use App\Models\Subscription;
 use Illuminate\Mail\Mailable;
 
 class SendPaymentFailedEmailJob extends SendDunningEmailJob
@@ -36,6 +37,6 @@ class SendPaymentFailedEmailJob extends SendDunningEmailJob
      */
     protected function firstEmailStatuses(): array
     {
-        return self::RETRYING_STATUSES;
+        return Subscription::BILLING_STATUSES;
     }
 }

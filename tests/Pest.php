@@ -828,18 +828,22 @@ function bindStripeBillingHistory(
 
 /**
  * Bind a Stripe client that answers the dunning's reads: any invoice with the
- * given status and any subscription with the given one. Counts the reads, so
- * a test can tell whether Stripe was asked at all.
+ * given status (or the given failure) and any subscription with the given
+ * one. Counts the reads, so a test can tell whether Stripe was asked at all.
  *
  * @return ArrayObject<string, int>
  */
-function fakeStripeForDunning(string $invoiceStatus = 'open', string $subscriptionStatus = 'past_due'): ArrayObject
+function fakeStripeForDunning(string $invoiceStatus = 'open', string $subscriptionStatus = 'past_due', ?Throwable $invoiceFailure = null): ArrayObject
 {
     $reads = new ArrayObject(['invoices' => 0, 'subscriptions' => 0]);
 
     $invoiceService = Mockery::mock(InvoiceService::class);
-    $invoiceService->shouldReceive('retrieve')->andReturnUsing(function (string $id) use ($reads, $invoiceStatus): StripeInvoice {
+    $invoiceService->shouldReceive('retrieve')->andReturnUsing(function (string $id) use ($reads, $invoiceStatus, $invoiceFailure): StripeInvoice {
         $reads['invoices']++;
+
+        if ($invoiceFailure !== null) {
+            throw $invoiceFailure;
+        }
 
         return StripeInvoice::constructFrom(['id' => $id, 'object' => 'invoice', 'status' => $invoiceStatus]);
     });

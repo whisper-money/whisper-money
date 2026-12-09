@@ -10,6 +10,8 @@ use App\Models\UserSetting;
 use App\Services\Stripe\InvoicePaymentIntentResolver;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Events\WebhookReceived;
+use Stripe\Exception\ApiConnectionException;
+use Stripe\Exception\InvalidRequestException;
 
 beforeEach(function () {
     Mail::fake();
@@ -174,6 +176,26 @@ test('a failure arriving after the payment went through sends nothing and closes
     Mail::assertNothingQueued();
     expect(FailedInvoice::query()->sole()->resolved_at)->not->toBeNull();
 })->with(['paid', 'void', 'uncollectible']);
+
+test('an invoice Stripe no longer has closes the row without an email', function () {
+    fakeStripeForDunning(invoiceFailure: new InvalidRequestException('No such invoice', 404));
+    dunningSubscriber(['stripe_status' => 'active']);
+
+    handleStripeInvoiceEvent(stripeInvoiceEvent('invoice.payment_failed'));
+
+    Mail::assertNothingQueued();
+    expect(FailedInvoice::query()->sole()->resolved_at)->not->toBeNull();
+});
+
+test('a Stripe outage leaves the first email to the queue\'s retries', function () {
+    fakeStripeForDunning(invoiceFailure: new ApiConnectionException('down'));
+    dunningSubscriber(['stripe_status' => 'active']);
+
+    expect(fn () => handleStripeInvoiceEvent(stripeInvoiceEvent('invoice.payment_failed')))->toThrow(ApiConnectionException::class);
+
+    Mail::assertNothingQueued();
+    expect(FailedInvoice::query()->sole()->resolved_at)->toBeNull();
+});
 
 test('nothing is sent to a subscription that is cancelled or no longer running', function (array $subscription) {
     $reads = fakeStripeForDunning();

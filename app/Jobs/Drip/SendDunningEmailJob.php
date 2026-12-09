@@ -7,6 +7,7 @@ use App\Models\FailedInvoice;
 use App\Models\Subscription;
 use App\Models\User;
 use Laravel\Cashier\Cashier;
+use Stripe\Exception\InvalidRequestException;
 use Stripe\Invoice as StripeInvoice;
 use Stripe\Subscription as StripeSubscription;
 
@@ -18,17 +19,17 @@ use Stripe\Subscription as StripeSubscription;
  * Whether the invoice is still owed is checked again when the job runs, from
  * the local copies the webhooks keep up to date: a payment that went through
  * in the meantime must not be chased. A local `active` is the one state those
- * copies cannot settle, so that one asks Stripe for the invoice.
+ * copies cannot settle, so that one asks Stripe.
  */
 abstract class SendDunningEmailJob extends SendDripEmailJob
 {
     /**
-     * A renewal Stripe is retrying: `past_due`, or `active` when our copy
-     * missed the move to `past_due` (see {@see isStillOwedInStripe()}).
+     * Retries for a Stripe read that failed: the first email is the one most
+     * worth getting out, and Stripe is rarely down for long.
      *
-     * @var list<string>
+     * @var list<int>
      */
-    public const RETRYING_STATUSES = [StripeSubscription::STATUS_PAST_DUE, StripeSubscription::STATUS_ACTIVE];
+    public array $backoff = [60, 300, 900];
 
     public function __construct(
         User $user,
@@ -62,7 +63,7 @@ abstract class SendDunningEmailJob extends SendDripEmailJob
     }
 
     /**
-     * Sent while the invoice is open and the subscription is still running,
+     * Sent while the invoice is open and the subscription is still billed,
      * not to someone who already chose to leave.
      */
     protected function shouldSend(): bool
@@ -75,34 +76,41 @@ abstract class SendDunningEmailJob extends SendDripEmailJob
             return false;
         }
 
-        // A reminder only while Stripe is still retrying a renewal.
-        $statuses = $this->step->isReminder() ? self::RETRYING_STATUSES : $this->firstEmailStatuses();
+        // A reminder only while the renewal is still owed.
+        $statuses = $this->step->isReminder() ? Subscription::BILLING_STATUSES : $this->firstEmailStatuses();
 
         if (! in_array($subscription->stripe_status, $statuses, true)) {
             return false;
         }
 
-        return $subscription->stripe_status !== StripeSubscription::STATUS_ACTIVE || $this->isStillOwedInStripe();
+        return $subscription->stripe_status !== StripeSubscription::STATUS_ACTIVE
+            || $this->confirmOwedInStripeOrClose($subscription);
     }
 
     /**
      * A failed renewal makes Stripe's subscription `past_due`, but our copy can
-     * still say `active`: Cashier writes whatever `customer.subscription.updated`
-     * lands last, and Stripe does not deliver events in order. `active` is
-     * also what a paid invoice leaves, and when `invoice.paid` arrived before
-     * the failure it closed no row, so Stripe settles which one it is. A
-     * closed invoice closes the row, so nothing asks again.
+     * still say `active` (see {@see Subscription::syncBillingStatusFromStripe()}).
+     * `active` is also what a paid invoice leaves, and when `invoice.paid`
+     * arrived before the failure it closed no row, so Stripe settles which one
+     * it is, and our copy is put right on the way for the payment banner. An
+     * invoice Stripe no longer has open closes the row, so nothing asks again.
+     *
+     * Any other Stripe error is left to the queue's retries.
      */
-    private function isStillOwedInStripe(): bool
+    private function confirmOwedInStripeOrClose(Subscription $subscription): bool
     {
-        $invoice = Cashier::stripe()->invoices->retrieve($this->invoice->stripe_invoice_id);
-
-        if ($invoice->status === StripeInvoice::STATUS_OPEN) {
-            return true;
+        try {
+            $subscription->syncBillingStatusFromStripe();
+            $isOpen = Cashier::stripe()->invoices->retrieve($this->invoice->stripe_invoice_id)->status === StripeInvoice::STATUS_OPEN;
+        } catch (InvalidRequestException) {
+            // Stripe no longer has it: nothing left to chase.
+            $isOpen = false;
         }
 
-        $this->invoice->forceFill(['resolved_at' => now()])->save();
+        if (! $isOpen) {
+            $this->invoice->forceFill(['resolved_at' => now()])->save();
+        }
 
-        return false;
+        return $isOpen;
     }
 }

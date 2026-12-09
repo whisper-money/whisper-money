@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\DunningStep;
 use App\Jobs\Drip\SendDunningEmailJob;
 use App\Models\FailedInvoice;
+use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,15 +33,16 @@ class SendPaymentFailedRemindersCommand extends Command
 
         $queued = 0;
 
-        // Everything comes from the rows the webhooks keep up to date, so the
-        // run never asks Stripe. The job checks the invoice and subscription
-        // again and drops a step it already sent.
+        // The rows the webhooks keep up to date pick who is due, so the run
+        // never asks Stripe. The job checks the invoice and subscription
+        // again (asking Stripe only when our copy says `active`) and drops a
+        // step it already sent.
         FailedInvoice::query()
             ->open()
             ->where('first_failed_at', '<', today()->subDays(DunningStep::Reminder->daysAfterFailure() - 1))
             ->where('first_failed_at', '>', now()->subDays(self::GIVE_UP_AFTER_DAYS))
             ->whereHas('subscription', fn (Builder $subscription) => $subscription
-                ->whereIn('stripe_status', SendDunningEmailJob::RETRYING_STATUSES)
+                ->whereIn('stripe_status', Subscription::BILLING_STATUSES)
                 ->whereNull('ends_at'))
             ->whereIn('user_id', User::query()->excludingSharedAccounts()->select('id'))
             ->with('user')

@@ -108,17 +108,17 @@ test('a stale update landing after the move to past_due no longer leaves the sub
         && $mail->invoice->is_first_charge_after_trial);
 });
 
-test('the first email still goes out when the stale update lands before the failure does', function () {
+test('the first email goes out and the status is put right when the stale update lands before the failure', function () {
     $user = trialSubscriber('trialing');
     $reads = fakeStripeForDunning(invoiceStatus: 'open', subscriptionStatus: 'past_due');
 
-    // No failed invoice is open yet when the stale update lands, so nothing
-    // re-reads the subscription and our copy keeps `active`.
+    // No failed invoice is open yet when the stale update lands, so the
+    // listener leaves it; the email's own check asks Stripe and puts it right.
     $this->postJson(route('cashier.webhook'), subscriptionUpdatedEvent('past_due', 'active'))->assertOk();
     $this->postJson(route('cashier.webhook'), subscriptionUpdatedEvent('active', 'trialing'))->assertOk();
     $this->postJson(route('cashier.webhook'), firstChargeFailedEvent())->assertOk();
 
-    expect($user->subscription('default')->fresh()->stripe_status)->toBe('active')
+    expect($user->subscription('default')->fresh()->stripe_status)->toBe('past_due')
         ->and($reads['invoices'])->toBe(1);
     Mail::assertQueued(PaymentFailedEmail::class, fn (PaymentFailedEmail $mail) => $mail->hasTo($user->email));
 });
@@ -167,4 +167,16 @@ test('a subscription Stripe cannot be read for is left as Cashier wrote it', fun
     app(SyncSubscriptionStatusFromStripe::class)->handle(new WebhookHandled(subscriptionUpdatedEvent('active', 'trialing')));
 
     expect($user->subscription('default')->fresh()->stripe_status)->toBe('active');
+});
+
+test('a status other than active or past due is left to the events that bring it', function () {
+    $user = trialSubscriber();
+    FailedInvoice::factory()->create(['user_id' => $user->id, 'stripe_subscription_id' => 'sub_trial']);
+    fakeStripeForDunning(subscriptionStatus: 'canceled');
+
+    app(SyncSubscriptionStatusFromStripe::class)->handle(new WebhookHandled(subscriptionUpdatedEvent('active', 'trialing')));
+
+    expect($user->subscription('default')->fresh())
+        ->stripe_status->toBe('active')
+        ->ends_at->toBeNull();
 });

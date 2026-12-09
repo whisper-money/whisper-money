@@ -4,6 +4,7 @@ namespace App\Jobs\Drip;
 
 use App\Enums\DripEmailType;
 use App\Mail\Drip\PaymentActionRequiredEmail;
+use App\Models\Subscription;
 use Illuminate\Mail\Mailable;
 use Stripe\Subscription as StripeSubscription;
 
@@ -28,6 +29,6 @@ class SendPaymentActionRequiredEmailJob extends SendDunningEmailJob
      */
     protected function firstEmailStatuses(): array
     {
-        return [...self::RETRYING_STATUSES, StripeSubscription::STATUS_INCOMPLETE];
+        return [...Subscription::BILLING_STATUSES, StripeSubscription::STATUS_INCOMPLETE];
     }
 }
