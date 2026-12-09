@@ -7105,8 +7105,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:38"
         },
         {
             "id": "inertia:auth/register",
@@ -7119,8 +7119,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/registration.rs:23"
         },
         {
             "id": "inertia:auth/reset-password",
@@ -8847,8 +8847,8 @@
                     "Illuminate\\Auth\\Events\\Login"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/listeners.rs:11"
         },
         {
             "id": "listener:closure:Illuminate\\Auth\\Events\\Registered@app/Providers/FortifyServiceProvider.php",
@@ -12114,8 +12114,8 @@
             "signature": {
                 "class": "Illuminate\\Auth\\Middleware\\Authenticate"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/auth.rs:14"
         },
         {
             "id": "middleware:alias:auth.basic",
@@ -12194,8 +12194,8 @@
             "signature": {
                 "class": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/auth.rs:34"
         },
         {
             "id": "middleware:alias:inertia.encrypt",
@@ -12274,8 +12274,8 @@
             "signature": {
                 "class": "Illuminate\\Routing\\Middleware\\ThrottleRequests"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/middleware/auth.rs:54"
         },
         {
             "id": "middleware:alias:verified",
@@ -15820,8 +15820,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:38"
         },
         {
             "id": "route:GET /mcp",
@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:7"
+            "rust_ref": "rust/src/routes/web.rs:8"
         },
         {
             "id": "route:GET /progress",
@@ -16264,8 +16264,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/registration.rs:23"
         },
         {
             "id": "route:GET /reset-password/{token}",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:9"
+            "rust_ref": "rust/src/routes/web.rs:10"
         },
         {
             "id": "route:GET /transactions",
@@ -19637,8 +19637,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:58"
         },
         {
             "id": "route:POST /logout",
@@ -19658,8 +19658,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:96"
         },
         {
             "id": "route:POST /mcp",
@@ -20277,8 +20277,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/auth/registration.rs:36"
         },
         {
             "id": "route:POST /reset-password",

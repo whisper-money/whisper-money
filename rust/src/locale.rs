@@ -60,8 +60,9 @@ pub fn fallback_format_locale(language: Option<&str>) -> &'static str {
     }
 }
 
-/// The first tag the header lists, in its order of preference, that the app offers.
-fn requested_format_locale(accept_language: Option<&str>) -> Option<&'static str> {
+/// The first tag the header lists, in its order of preference, that the app offers:
+/// `FormatLocaleOptions::requestedInHeader()`.
+pub fn requested_format_locale(accept_language: Option<&str>) -> Option<&'static str> {
     preferred_tags(accept_language.unwrap_or_default())
         .into_iter()
         .find_map(|tag| {
@@ -94,6 +95,16 @@ fn preferred_tags(header: &str) -> Vec<&str> {
     tags.sort_by(|(_, first), (_, second)| second.total_cmp(first));
 
     tags.into_iter().map(|(tag, _)| tag).collect()
+}
+
+/// `lang/<language>/auth.php`'s `failed` line, which Fortify gives a refused login with
+/// `trans('auth.failed')`. The PHP files aren't JSON, so the lines are copied here.
+pub fn failed_login_message(language: &str) -> &'static str {
+    match language {
+        "es" => "Estas credenciales no coinciden con nuestros registros.",
+        "fr" => "Aucun compte enregistré avec les identifiants fournis.",
+        _ => "These credentials do not match our records.",
+    }
 }
 
 /// A translation file's lines, flat, keyed as written.
@@ -177,6 +188,17 @@ impl TranslationFile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_failed_login_message_is_the_php_translation() {
+        for language in LANGUAGES {
+            let path = format!("{}/../lang/{language}/auth.php", env!("CARGO_MANIFEST_DIR"));
+            let translations = std::fs::read_to_string(&path).unwrap();
+            let line = format!("'failed' => '{}'", failed_login_message(language).replace('\'', "\\'"));
+
+            assert!(translations.contains(&line), "{path} has no {line}");
+        }
+    }
 
     #[test]
     fn the_language_comes_from_the_first_tag_of_the_header() {

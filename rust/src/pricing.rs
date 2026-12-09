@@ -171,6 +171,20 @@ pub fn latam_timezones() -> &'static [&'static str] {
     LATAM_TIMEZONES
 }
 
+/// The currencies of Latin America, which decide when the timezone names no country.
+const LATAM_CURRENCIES: &[&str] = &[
+    "MXN", "COP", "CLP", "ARS", "PEN", "BRL", "UYU", "PYG", "BOB", "VES", "GTQ", "HNL", "NIO", "CRC", "DOP", "CUP",
+];
+
+/// Whether someone with this timezone and currency signs up from Latin America:
+/// `PricingRegion::isLatam()`. The timezone's country decides; without one, the currency does.
+pub fn is_latam(timezone: Option<&str>, currency: &str) -> bool {
+    match timezone.filter(|timezone| crate::support::timezone::country_of(timezone).is_some()) {
+        Some(timezone) => LATAM_TIMEZONES.contains(&timezone),
+        None => LATAM_CURRENCIES.contains(&currency.to_uppercase().as_str()),
+    }
+}
+
 /// The tier a user with this `price_arm` is quoted: `User::offeredPriceTier()`.
 pub fn offered_tier(subscriptions: &Subscriptions, price_arm: Option<&str>) -> &'static str {
     if subscriptions.latam_pricing && price_arm == Some(LATAM_TIER) {

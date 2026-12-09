@@ -1,11 +1,14 @@
 #[cfg(all(feature = "test-hooks", not(debug_assertions)))]
 compile_error!("the `test-hooks` feature exposes `/_test/*` routes and must never be built in release mode");
 
+pub mod actions;
 mod app;
 pub mod config;
 pub mod currencies;
 pub mod enums;
+pub mod events;
 pub mod http;
+pub mod listeners;
 pub mod locale;
 pub mod models;
 pub mod parity;
