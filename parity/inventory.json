@@ -1330,14 +1330,15 @@
         {
             "id": "command:parity:classify",
             "kind": "command",
-            "source": "app/Console/Commands/ParityClassifyCommand.php:13",
+            "source": "app/Console/Commands/ParityClassifyCommand.php:14",
             "signature": {
                 "class": "App\\Console\\Commands\\ParityClassifyCommand",
                 "arguments": [],
                 "options": [
                     "--root=",
                     "--output=",
-                    "--overrides="
+                    "--overrides=",
+                    "--check"
                 ],
                 "aliases": []
             },

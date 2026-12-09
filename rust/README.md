@@ -277,9 +277,11 @@ branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
   only, its token can't comment). It fails when a test of `parity/baseline.json` no longer passes
   against Rust and has no waiver, when the schema % falls below the baseline's floor, when
   `parity/inventory.json` is stale (`parity:score --check` runs `parity:inventory --check`:
-  regenerate it after adding `// @parity` markers), or when the PR removes a test from the
-  baseline without waiving it. When a job before it broke and left a report missing, it fails
-  without scoring, and the comment says so.
+  regenerate it after adding `// @parity` markers), when `parity/tests.json` is stale
+  (`parity:classify --check`: run `php artisan parity:classify` after any change to tests, test
+  helpers or `parity/classification-overrides.json`, rebased on `v1.x`, since CI checks the merge
+  result), or when the PR removes a test from the baseline without waiving it. When a job before
+  it broke and left a report missing, it fails without scoring, and the comment says so.
 
 To reproduce it locally, produce the same reports and run the check (`--help` lists every input):
 
