@@ -28,7 +28,9 @@ use Illuminate\Support\Facades\Cache;
  * user decides on top of them (kinds, "seen") is read live by the callers.
  * Only changing which accounts the forecast includes, and "Start over",
  * forget it; new transactions and bank syncs do not. A caller passing its
- * own `$today` always gets a fresh run, never the cached one.
+ * own `$today` always gets a fresh run, never the cached one. Finding no
+ * charge is not kept: it is cheap, and it is what a user who has not
+ * connected their bank yet gets, who should not wait three days to see them.
  */
 class RecurringCharges
 {
@@ -56,12 +58,19 @@ class RecurringCharges
             return $this->detect($user, $spaceId, $today);
         }
 
-        $cached = Cache::remember($this->key($user, $spaceId), now()->addDays(self::TTL_DAYS), fn (): array => array_map(
-            fn (RecurringCharge $charge): array => $charge->toArray(),
-            $this->detect($user, $spaceId, $user->localToday()->toDateString()),
-        ));
+        $cached = Cache::get($this->key($user, $spaceId));
 
-        return array_map(fn (array $charge): RecurringCharge => RecurringCharge::fromArray($charge), $cached);
+        if (is_array($cached)) {
+            return array_map(fn (array $charge): RecurringCharge => RecurringCharge::fromArray($charge), $cached);
+        }
+
+        $charges = $this->detect($user, $spaceId, $user->localToday()->toDateString());
+
+        if ($charges !== []) {
+            Cache::put($this->key($user, $spaceId), array_map(fn (RecurringCharge $charge): array => $charge->toArray(), $charges), now()->addDays(self::TTL_DAYS));
+        }
+
+        return $charges;
     }
 
     /**
@@ -111,7 +120,8 @@ class RecurringCharges
 
     private function key(User $user, string $spaceId): string
     {
-        return "forecast:recurring-charges:{$user->id}:{$spaceId}";
+        // "v1": bump it when RecurringCharge's fields change, so arrays kept in the old shape are never read back.
+        return "forecast:recurring-charges:v1:{$user->id}:{$spaceId}";
     }
 
     /**

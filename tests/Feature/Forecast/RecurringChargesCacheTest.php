@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AccountType;
 use App\Enums\ForecastFrequency;
 use App\Features\Forecast;
 use App\Models\Account;
@@ -86,7 +87,7 @@ it('reads back the same charges from a store that serializes them', function () 
     $fresh = app(RecurringCharges::class)->for($this->user, $this->spaceId);
     $kept = app(RecurringCharges::class)->for($this->user, $this->spaceId);
 
-    expect(Cache::store('file')->get("forecast:recurring-charges:{$this->user->id}:{$this->spaceId}"))->toBeArray()->toHaveCount(3)
+    expect(Cache::store('file')->get("forecast:recurring-charges:v1:{$this->user->id}:{$this->spaceId}"))->toBeArray()->toHaveCount(3)
         ->and($kept)->toEqual($fresh)
         ->and($kept[2]->frequency)->toBe(ForecastFrequency::Monthly);
 
@@ -131,4 +132,28 @@ it('shows a kind the user gives a kept charge at once', function () {
                 ->where('recurringCharges.charges.2.name', 'Netflix')
                 ->where('recurringCharges.charges.2.kind', 'subscription')
                 ->where('recurringCharges.charges.2.kindSource', 'user')));
+});
+
+it('does not keep finding no charge, so a bank connected later shows them at once', function () {
+    $newcomer = User::factory()->onboarded()->paywallSeen()->create(['currency_code' => 'EUR']);
+
+    expect(recurringChargeNames($newcomer))->toBe([]);
+
+    recurringChargesHistory($newcomer);
+
+    expect(recurringChargeNames($newcomer))->toBe(['Mapfre', 'Basic Fit', 'Netflix']);
+});
+
+it('leaves out of the panel the kept charges of an account deleted since', function () {
+    $savings = Account::factory()->create(['user_id' => $this->user->id, 'name' => 'Joint', 'type' => AccountType::Checking, 'currency_code' => 'EUR']);
+    bookSpotify($savings, $this->leisure);
+    expect(recurringChargeNames($this->user))->toContain('Spotify');
+
+    $savings->delete();
+
+    $this->actingAs($this->user)->get(route('transactions.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
+                ->has('recurringCharges.charges', 3)
+                ->where('recurringCharges.totals', [['currencyCode' => 'EUR', 'monthly' => 16099, 'yearly' => 193188]])));
 });

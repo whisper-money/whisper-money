@@ -22,6 +22,8 @@ use App\Services\Forecast\Data\RecurringCharge;
  * consent, the one the AI gave it (`kindSource` says which); null until
  * either does. `kindSource` is null for a charge nobody looked at yet, which
  * is what sends the AI to classify it (see ClassifyRecurringChargesJob).
+ * The charges can be up to three days old (see RecurringCharges), so the
+ * ones of an account deleted since are left out.
  */
 class RecurringChargesPresenter
 {
@@ -32,8 +34,9 @@ class RecurringChargesPresenter
      */
     public function present(User $user, string $spaceId): array
     {
-        $charges = $this->charges->for($user, $spaceId);
-        $accounts = Account::query()->whereKey(array_unique(array_map(fn (RecurringCharge $charge): string => $charge->accountId, $charges)))->pluck('name', 'id');
+        $all = $this->charges->for($user, $spaceId);
+        $accounts = Account::query()->whereKey(array_unique(array_map(fn (RecurringCharge $charge): string => $charge->accountId, $all)))->pluck('name', 'id');
+        $charges = array_values(array_filter($all, fn (RecurringCharge $charge): bool => $accounts->has($charge->accountId)));
         $kinds = ForecastRecurringKind::query()->where('user_id', $user->id)->forSpace($spaceId)->get()->keyBy('charge_key');
         $seen = $this->seenKeys($user, $spaceId, $charges);
         $presented = array_map(fn (RecurringCharge $charge): array => $this->chargeOf($charge, $accounts->get($charge->accountId), $kinds->get($charge->key), ! isset($seen[$charge->key])), $charges);
