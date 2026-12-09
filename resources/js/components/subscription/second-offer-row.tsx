@@ -28,30 +28,34 @@ export function SecondOfferRow({ offer }: { offer: SecondOffer }) {
 
     return (
         <>
-            <div className="flex items-center gap-3 px-4 py-2.5">
-                <AiSparkleIcon className="size-4 shrink-0" />
-                <p className="min-w-0 flex-1 text-sm">
-                    {__(
-                        isSingle
-                            ? ':count uncategorized · AI sorts it in a minute'
-                            : ':count uncategorized · AI sorts them in a minute',
-                        { count },
-                    )}
-                </p>
-                <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={offer.openDialog}
-                    className="shrink-0"
-                >
-                    {__(isSingle ? 'Sort it with AI' : 'Sort them with AI')}
-                </Button>
+            {/* On a phone the button drops under the copy, so the copy keeps
+                the row's width and the close button stays top right. */}
+            <div className="flex items-start gap-3 px-4 py-2.5 sm:items-center">
+                <AiSparkleIcon className="mt-0.5 size-4 shrink-0 sm:mt-0" />
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+                    <p className="min-w-0 text-sm sm:flex-1">
+                        {__(
+                            isSingle
+                                ? ':count uncategorized · AI sorts it in a minute'
+                                : ':count uncategorized · AI sorts them in a minute',
+                            { count },
+                        )}
+                    </p>
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={offer.openDialog}
+                        className="shrink-0"
+                    >
+                        {__(isSingle ? 'Sort it with AI' : 'Sort them with AI')}
+                    </Button>
+                </div>
                 <Button
                     size="icon-sm"
                     variant="ghost"
                     onClick={offer.dismiss}
                     aria-label={__('Dismiss')}
-                    className="shrink-0 text-muted-foreground"
+                    className="-my-1 shrink-0 text-muted-foreground sm:my-0"
                 >
                     <X />
                 </Button>
