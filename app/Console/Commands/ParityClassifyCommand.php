@@ -68,7 +68,7 @@ class ParityClassifyCommand extends Command
             return static::SUCCESS;
         }
 
-        $this->components->error("{$this->option('output')} is out of date: run `php artisan parity:classify` and commit the result.");
+        $this->components->error("{$this->option('output')} is out of date: run `php artisan parity:classify` (after rebasing on the base branch) and commit the result.");
 
         return static::FAILURE;
     }

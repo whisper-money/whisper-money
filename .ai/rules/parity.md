@@ -16,8 +16,9 @@ ports something to Rust:
 - puts a `// @parity <id>` marker (` partial` when incomplete) directly above the code, with the
   id copied from `parity/inventory.json`, then runs `php artisan parity:inventory` and commits the
   JSON. Never edit `rust_status`/`rust_ref` by hand; a stale inventory fails the check.
-- runs `php artisan parity:classify` when it adds or renames Pest tests and commits
-  `parity/tests.json` (the `parity` job runs `parity:classify --check`).
+- runs `php artisan parity:classify` after any change to tests, test helpers or
+  `parity/classification-overrides.json` (rebased on `v1.x`: CI checks the merge result) and
+  commits `parity/tests.json`; the `parity` job runs `parity:classify --check`.
 - raises the baseline: `php artisan parity:score --update-baseline`, commit `parity/baseline.json`.
   It only adds tests; the scorecard comment lists the newly passing ones.
 

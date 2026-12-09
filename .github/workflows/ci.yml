@@ -879,11 +879,18 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
 
-      # parity/tests.json must list every test, or the scorecard can't place
-      # the new ones (they show under "Tests the runs report but … lacks").
+      # parity/tests.json must match the tests, or the scorecard can't place
+      # new ones (they show under "Tests the runs report but … lacks").
       - name: Test Classification
         id: classification
-        run: php artisan parity:classify --check || echo "failed=true" >> "$GITHUB_OUTPUT"
+        if: ${{ !cancelled() }}
+        run: |
+          if ! php artisan parity:classify --check; then
+            echo "::error::parity/tests.json is stale: rebase on $BASE_REF, run php artisan parity:classify and commit it."
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          BASE_REF: ${{ github.base_ref }}
 
       - name: Upload Scorecard
         if: ${{ !cancelled() && (steps.check.outputs.status == '0' || steps.check.outputs.status == '1') }}
