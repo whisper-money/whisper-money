@@ -3187,8 +3187,8 @@
                     "Trend": "trend"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/transaction_source.rs:35"
         },
         {
             "id": "enum:App\\Enums\\ApiCredential",
@@ -3466,8 +3466,8 @@
                     "Outflow": "outflow"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/category.rs:57"
         },
         {
             "id": "enum:App\\Enums\\CategoryColor",
@@ -3529,8 +3529,8 @@
                     "Bank": "bank"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/category.rs:80"
         },
         {
             "id": "enum:App\\Enums\\CategoryType",
@@ -3546,8 +3546,8 @@
                     "Investment": "investment"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/category.rs:7"
         },
         {
             "id": "enum:App\\Enums\\ChartColorScheme",
@@ -4006,8 +4006,8 @@
                     "Estimate": "estimate"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/transaction_source.rs:21"
         },
         {
             "id": "enum:App\\Enums\\Locale",
@@ -4239,8 +4239,8 @@
                     "Correction": "correction"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/automation.rs:6"
         },
         {
             "id": "enum:App\\Enums\\RuleSuggestionStatus",
@@ -4254,8 +4254,8 @@
                     "Dismissed": "dismissed"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/automation.rs:33"
         },
         {
             "id": "enum:App\\Enums\\SavingsGoalKind",
@@ -4330,8 +4330,8 @@
                     "Failed": "failed"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/automation.rs:44"
         },
         {
             "id": "enum:App\\Enums\\SuppressionReason",
@@ -4378,8 +4378,8 @@
                     "Wise": "wise"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/transaction_source.rs:6"
         },
         {
             "id": "enum:App\\Enums\\UpsellSource",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:388"
+            "rust_ref": "rust/src/models/user.rs:400"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -12461,7 +12461,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/models/concerns.rs:36"
+            "rust_ref": "rust/src/models/concerns.rs:37"
         },
         {
             "id": "observer:App\\Models\\Import::deleting",
@@ -12484,8 +12484,8 @@
                     "App\\Models\\Transaction"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/transaction.rs:137"
         },
         {
             "id": "observer:App\\Models\\User::created",

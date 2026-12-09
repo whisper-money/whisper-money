@@ -12802,9 +12802,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_generated_rule_title_is_cut_to_fit_the_column"
     },
     {
         "id": "tests/Feature/AutomationRuleTest.php::automation rules serialize full nested category and labels",
@@ -58317,9 +58318,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transactions_in_an_expense_category_are_expense_side_whatever_the_sign"
     },
     {
         "id": "tests/Feature/TransactionSideClassificationTest.php::it classifies an income-category transaction as income side regardless of sign",
@@ -58327,9 +58329,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transactions_in_an_income_category_are_income_side_whatever_the_sign"
     },
     {
         "id": "tests/Feature/TransactionSideClassificationTest.php::it classifies uncategorized inflows as income and outflows as expense",
@@ -58337,9 +58340,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "uncategorized_inflows_are_income_side_and_outflows_expense_side"
     },
     {
         "id": "tests/Feature/TransactionSideClassificationTest.php::it treats transfer, savings and investment categories as neither side",
@@ -58347,9 +58351,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_savings_and_investment_categories_are_neither_side"
     },
     {
         "id": "tests/Feature/TransactionTest.php::a created transaction keeps the external id its file gave it",

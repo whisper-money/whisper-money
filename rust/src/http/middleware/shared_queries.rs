@@ -5,9 +5,9 @@ use laravel::db::{self, col};
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::enums::AccountType;
-use crate::models::Account;
+use crate::enums::{AccountType, TransactionSource};
 use crate::models::concerns::{Archivable, SoftDeletes};
+use crate::models::{Account, Transaction};
 
 /// A banking connection as the frontend's `bankingConnections` lists it.
 ///
@@ -36,16 +36,16 @@ const MANUAL_ENTRY_WINDOW_DAYS: i64 = 30;
 /// Whether at least a quarter of the transactions the user added in the last 30 days were typed by
 /// hand: `User::addsTransactionsByHand`.
 pub async fn adds_transactions_by_hand(user_id: Uuid) -> laravel::Result<bool> {
+    let since = laravel::now().timestamp() - laravel::time::SignedDuration::from_hours(24 * MANUAL_ENTRY_WINDOW_DAYS);
     let recent = || {
-        db::table("transactions").filter(
-            col("user_id").eq(user_id)
-                & col("deleted_at").is_null()
-                & col("created_at").ge(laravel::now().timestamp()
-                    - laravel::time::SignedDuration::from_hours(24 * MANUAL_ENTRY_WINDOW_DAYS)),
-        )
+        Transaction::query()
+            .filter(Transaction::user_id.eq(user_id) & Transaction::not_deleted() & Transaction::created_at.ge(since))
     };
     let total = recent().count().await?;
-    let manual = recent().filter(col("source").eq("manually_created")).count().await?;
+    let manual = recent()
+        .filter(Transaction::source.eq(TransactionSource::ManuallyCreated))
+        .count()
+        .await?;
 
     Ok(total > 0 && manual * 4 >= total)
 }

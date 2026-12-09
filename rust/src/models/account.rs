@@ -2,21 +2,19 @@
 //!
 //! Left to the tasks that port what it needs (TODO):
 //! - the `updated` hook that reweighs the budgets' snapshots of the account when its ownership
-//!   share changes (`BudgetTransactionService::reweighAccountSnapshots`, B9);
-//! - the `transactions` relation (A8b): [`Account::has_synced_transactions_before`] reads the table.
+//!   share changes (`BudgetTransactionService::reweighAccountSnapshots`, B9).
 
-use laravel::db::{self, col};
 use laravel::model::{BelongsTo, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
-use crate::enums::AccountType;
+use crate::enums::{AccountType, TransactionSource};
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
 use crate::models::{
     AccountBalance, AccountImportConfig, Bank, BankingConnection, CreditCardDetail, LoanDetail, RealEstateDetail,
-    Space, User, php_date,
+    Space, Transaction, User, php_date,
 };
 
 /// A row of `accounts`: a bank account, card, loan, investment or property the user tracks.
@@ -74,6 +72,8 @@ pub struct Account {
     pub loan_detail: HasOne<Option<LoanDetail>>,
     #[has_one]
     pub credit_card_detail: HasOne<Option<CreditCardDetail>>,
+    #[has_many(filter = Transaction::not_deleted())]
+    pub transactions: HasMany<Transaction>,
 }
 
 impl Hooks for Account {
@@ -193,10 +193,11 @@ impl Account {
     ///
     /// Fails when the transactions can't be read.
     pub async fn has_synced_transactions_before(&self, date: Date) -> laravel::Result<bool> {
-        // TODO(A8b): query through the `Transaction` model once it is ported.
-        db::table("transactions")
+        Transaction::query()
             .filter(
-                col("account_id").eq(self.id) & col("source").eq("enablebanking") & col("transaction_date").lt(date),
+                Transaction::account_id.eq(self.id)
+                    & Transaction::source.eq(TransactionSource::EnableBanking)
+                    & Transaction::transaction_date.lt(date),
             )
             .exists()
             .await
@@ -257,7 +258,8 @@ impl Serialize for AccountArray {
             import_configs,
             real_estate_detail,
             loan_detail,
-            credit_card_detail
+            credit_card_detail,
+            transactions
         );
 
         map.end()
