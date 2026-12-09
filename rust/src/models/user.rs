@@ -6,12 +6,12 @@
 //! `suggestionRuns`, `labels`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
 //! `achievements`, Cashier's `subscriptions`, `aiConsents`, `integrationRequests`,
 //! `integrationRequestVotes`, `mailLogs`, `freePlanSurveyResponses`,
-//! `cancellationSurveyResponses`), the
+//! `cancellationSurveyResponses`, `budgets`, `savingsGoals`), the
 //! personal-space provisioning on create, and the helpers that only read the user, its settings
 //! and its spaces.
 //!
 //! Left to the tasks that port the models they need (TODO):
-//! - relations: `budgets`, `savingsGoals`, `monthlySummaries`, `imports`, Sanctum's `tokens`;
+//! - relations: `monthlySummaries`, `imports`, Sanctum's `tokens`;
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
 //!   `hasNothingToPayForYet`, `hasPaidFeaturesToGiveUp`, `canEscapeToFreePlan`, `paywallGate`,
 //!   `hasProPlan`, `pausedSubscription`, `isOnFreePlan`, `hasSeededSubscription`,
@@ -42,9 +42,10 @@ use crate::config::accounts::Accounts;
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::SubscriptionCreate;
 use crate::models::{
-    Account, Achievement, AiConsent, AutomationRule, Bank, BankingConnection, CancellationSurveyResponse, Category,
-    Dashboard, FreePlanSurveyResponse, IntegrationRequest, IntegrationRequestVote, Label, Space, SpaceMembership,
-    Subscription, SuggestionRun, Transaction, UserMailLog, UserSetting, WidgetDefinition, php_date, subscription,
+    Account, Achievement, AiConsent, AutomationRule, Bank, BankingConnection, Budget, CancellationSurveyResponse,
+    Category, Dashboard, FreePlanSurveyResponse, IntegrationRequest, IntegrationRequestVote, Label, SavingsGoal, Space,
+    SpaceMembership, Subscription, SuggestionRun, Transaction, UserMailLog, UserSetting, WidgetDefinition, php_date,
+    subscription,
 };
 
 /// The language a user who never chose one reads the app in: `User::preferredLocale()`.
@@ -190,6 +191,10 @@ pub struct User {
     pub free_plan_survey_responses: HasMany<FreePlanSurveyResponse>,
     #[has_many]
     pub cancellation_survey_responses: HasMany<CancellationSurveyResponse>,
+    #[has_many(filter = Budget::not_deleted())]
+    pub budgets: HasMany<Budget>,
+    #[has_many(filter = SavingsGoal::not_deleted())]
+    pub savings_goals: HasMany<SavingsGoal>,
 }
 
 impl User {

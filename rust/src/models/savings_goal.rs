@@ -1,0 +1,434 @@
+//! The `savings_goals` table: `App\Models\SavingsGoal`.
+//!
+//! Left to the savings goals task (TODO): `savedAmountInCents`, `contributionsByDay`, `withStats`
+//! and `withStatsForUser`, which sum the tagged transactions joined to their owning account
+//! (`Transaction::scopeJoinOwningAccount`, not ported yet), and `scopeListed`, which loads the
+//! label through the trashed scope for the budgets index.
+
+use laravel::db::Condition;
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::numeric::Decimal;
+use laravel::str::Uuid;
+use laravel::time::civil::Date;
+use laravel::time::{Timestamp, ToSpan, tz};
+use serde::Serialize;
+
+use crate::enums::{LabelSource, MonthlyTargetType, SavingsGoalKind};
+use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
+use crate::models::{Account, Label, SavingsGoalPeriod, Space, User, php_date, php_float};
+
+/// A row of `savings_goals`: money set aside under a label, towards a total (`one_off`) or a
+/// target every calendar month (`monthly`).
+///
+/// It serializes as the PHP model's `toArray()` does: without `space_id`, `user` and
+/// `auto_tag_rule_id`.
+///
+/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
+#[model(hooks)]
+pub struct SavingsGoal {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub label_id: Option<Uuid>,
+    #[serde(skip)]
+    pub space_id: Option<Uuid>,
+    pub name: String,
+    #[default]
+    pub kind: SavingsGoalKind,
+    pub position: Option<u32>,
+    pub target_amount: i64,
+    #[default]
+    pub initial_amount: i64,
+    pub target_date: Option<Date>,
+    pub monthly_target_type: Option<MonthlyTargetType>,
+    pub monthly_target_amount: Option<i64>,
+    #[serde(serialize_with = "php_float::serialize_option")]
+    pub monthly_target_rate: Option<Decimal>,
+    #[default]
+    pub notify_on_month_end_reminder: bool,
+    pub auto_tag_account_id: Option<Uuid>,
+    #[serde(skip)]
+    pub auto_tag_rule_id: Option<Uuid>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub archived_at: Option<Timestamp>,
+    pub archived_saved_amount: Option<i64>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub created_at: Option<Timestamp>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub updated_at: Option<Timestamp>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub deleted_at: Option<Timestamp>,
+
+    #[belongs_to]
+    #[serde(skip)]
+    pub user: BelongsTo<User>,
+    #[belongs_to]
+    pub space: BelongsTo<Option<Space>>,
+    #[belongs_to(filter = Label::not_deleted())]
+    pub label: BelongsTo<Option<Label>>,
+    #[belongs_to(foreign_key = "auto_tag_account_id", filter = Account::not_deleted())]
+    pub auto_tag_account: BelongsTo<Option<Account>>,
+    /// The calendar months of a monthly goal, each with the target it was held to.
+    #[has_many]
+    pub periods: HasMany<SavingsGoalPeriod>,
+}
+
+impl laravel::model::Hooks for SavingsGoal {
+    async fn creating(draft: &mut laravel::model::Draft<Self>) -> laravel::Result<()> {
+        concerns::fill_default_space(draft).await
+    }
+}
+
+impl BelongsToSpace for SavingsGoal {
+    const USER_ID: laravel::model::Column<Self, Uuid> = Self::user_id;
+    const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
+}
+
+impl SoftDeletes for SavingsGoal {
+    const DELETED_AT: laravel::model::Column<Self, Option<Timestamp>> = Self::deleted_at;
+}
+
+impl Archivable for SavingsGoal {
+    const ARCHIVED_AT: laravel::model::Column<Self, Option<Timestamp>> = Self::archived_at;
+}
+
+/// How a goal with a target date stands against its ideal pace.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PaceStatus {
+    Completed,
+    Behind,
+    Ahead,
+    OnTrack,
+    /// During the first month: nothing is late until it is over.
+    Starting,
+}
+
+/// A goal's linear progress and projection (`SavingsGoal::project`), serialized with PHP's keys.
+/// Amounts in minor units, `rate_per_day` in minor units per day, dates as `Y-m-d`.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Projection {
+    pub saved: i64,
+    pub target: i64,
+    pub percentage: f64,
+    pub target_date: Option<Date>,
+    pub rate_per_day: f64,
+    pub expected_today: Option<i64>,
+    pub status: Option<PaceStatus>,
+    pub first_check: Option<Date>,
+    pub estimated_date: Option<Date>,
+    pub required_per_month: Option<i64>,
+}
+
+impl SavingsGoal {
+    /// A monthly goal created in the last this-many days of a month gets that month as a partial
+    /// one, with no verdict.
+    pub const LATE_START_DAYS: i32 = 5;
+
+    /// The largest target or starting amount, in minor units: 1,000,000,000.00, well inside the
+    /// integers a browser holds exactly.
+    pub const MAX_AMOUNT: i64 = 100_000_000_000;
+
+    #[must_use]
+    pub fn is_monthly(&self) -> bool {
+        self.kind == SavingsGoalKind::Monthly
+    }
+
+    /// `scopeMonthly`.
+    #[must_use]
+    pub fn monthly() -> Condition {
+        Self::kind.eq(SavingsGoalKind::Monthly)
+    }
+
+    /// `scopeOneOff`.
+    #[must_use]
+    pub fn one_off() -> Condition {
+        Self::kind.eq(SavingsGoalKind::OneOff)
+    }
+
+    /// The running goal, of either kind, whose auto-tag rule already watches the account. Rules
+    /// stop at the first match, so a second goal on the same account would never see a transfer.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the goals can't be read.
+    pub async fn auto_tagging_account(account_id: Uuid, except: Option<&Self>) -> laravel::Result<Option<Self>> {
+        let mut running = Self::not_deleted() & Self::not_archived() & Self::auto_tag_account_id.eq(account_id);
+        if let Some(except) = except {
+            running &= Self::id.ne(except.id);
+        }
+
+        Self::query().filter(running).first().await
+    }
+
+    /// The timezone of the owner's calendar, or the app's (UTC) for an owner that no longer
+    /// exists. Reads the loaded `user`, and panics when it isn't loaded.
+    fn owner_timezone(&self) -> tz::TimeZone {
+        let owner = &*self.user;
+        if owner.is_deleted() {
+            tz::TimeZone::UTC
+        } else {
+            owner.local_timezone()
+        }
+    }
+
+    /// The owner's date at `instant`.
+    fn owner_date_of(&self, instant: Timestamp) -> Date {
+        instant.to_zoned_datetime(self.owner_timezone()).date()
+    }
+
+    fn created_on(&self) -> Date {
+        self.owner_date_of(self.created_at.unwrap_or_else(|| laravel::now().timestamp()))
+    }
+
+    /// The date it is for the goal's owner: the day that decides which month is in progress, which
+    /// ones are over, and whether a reminder is due. Reads the loaded `user`.
+    #[must_use]
+    pub fn owner_today(&self) -> Date {
+        laravel::now()
+            .timestamp()
+            .to_zoned_datetime(self.owner_timezone())
+            .date()
+    }
+
+    /// The first day of the month the goal was created in, on its owner's calendar: its first
+    /// month. Reads the loaded `user`.
+    #[must_use]
+    pub fn created_month(&self) -> Date {
+        self.created_on().first_of_month()
+    }
+
+    /// Whether the goal was created in the last [`Self::LATE_START_DAYS`] days of `month`, too late
+    /// to be held to a whole month's target. Reads the loaded `user`.
+    #[must_use]
+    pub fn started_late_in(&self, month: Date) -> bool {
+        let end_of_month = month.last_of_month();
+        let late_start = end_of_month.saturating_sub((Self::LATE_START_DAYS - 1).days());
+        let created_on = self.created_on();
+
+        created_on >= late_start && created_on <= end_of_month
+    }
+
+    /// Whether the goal was archived during `month`, on its owner's calendar. Reads the loaded
+    /// `user`.
+    #[must_use]
+    pub fn was_archived_in(&self, month: Date) -> bool {
+        self.archived_at.is_some_and(|archived_at| {
+            let archived_on = self.owner_date_of(archived_at);
+            archived_on.year() == month.year() && archived_on.month() == month.month()
+        })
+    }
+
+    /// Whether `month` gets no verdict: the goal started late in it, or was archived during it.
+    /// Reads the loaded `user`.
+    #[must_use]
+    pub fn is_partial_month(&self, month: Date) -> bool {
+        self.started_late_in(month) || self.was_archived_in(month)
+    }
+
+    /// The moment the goal's figures are read at: an archived goal is frozen on the day it was
+    /// archived, so its pace and projection stop moving too.
+    #[must_use]
+    pub fn measured_at(&self) -> Timestamp {
+        self.archived_at.unwrap_or_else(|| laravel::now().timestamp())
+    }
+
+    /// The goal's timeline start: the earlier of its creation day and its first tagged
+    /// transaction, so tagging older savings doesn't compress the window and inflate the rate.
+    #[must_use]
+    pub fn effective_start(created_at: Timestamp, earliest_contribution: Option<Date>) -> Date {
+        let start = created_at.to_zoned_datetime(tz::TimeZone::UTC).date();
+
+        earliest_contribution.map_or(start, |earliest| earliest.min(start))
+    }
+
+    /// Linear progress and projection, from primitives so it stays a pure function. Only what was
+    /// added since `start` sets the pace: the starting balance was there on day one.
+    #[must_use]
+    pub fn project(
+        saved: i64,
+        target: i64,
+        start: Date,
+        target_date: Option<Date>,
+        today: Date,
+        initial_amount: i64,
+    ) -> Projection {
+        let days_elapsed = days_between(start, today).max(1);
+        let rate_per_day = (saved - initial_amount) as f64 / f64::from(days_elapsed);
+        let remaining = target - saved;
+
+        let percentage = if target > 0 {
+            round_to(saved as f64 / target as f64 * 100.0, 1)
+        } else {
+            0.0
+        };
+
+        let estimated_date = if saved >= target {
+            Some(today)
+        } else if rate_per_day > 0.0 {
+            let days = (remaining as f64 / rate_per_day).ceil() as i64;
+            Some(today.saturating_add(days.days()))
+        } else {
+            None
+        };
+
+        let mut projection = Projection {
+            saved,
+            target,
+            percentage,
+            target_date,
+            rate_per_day: round_to(rate_per_day, 2),
+            expected_today: None,
+            status: None,
+            first_check: None,
+            estimated_date,
+            required_per_month: None,
+        };
+
+        let Some(target_date) = target_date else {
+            return projection;
+        };
+
+        let first_check = first_check(start);
+        let total_days = days_between(start, target_date).max(1);
+        let expected_today = (initial_amount as f64
+            + (target - initial_amount) as f64 * f64::from(days_elapsed.min(total_days)) / f64::from(total_days))
+        .round() as i64;
+
+        let mut status = pace_status(saved, target, expected_today);
+        if today <= first_check && target_date > first_check {
+            status = first_month_status(status, saved == initial_amount);
+        }
+
+        let days_left = days_between(today, target_date);
+        projection.required_per_month = if remaining > 0 && days_left > 0 {
+            Some((remaining as f64 / f64::from(days_left) * 30.0).round() as i64)
+        } else if remaining <= 0 {
+            Some(0)
+        } else {
+            None
+        };
+        projection.expected_today = Some(expected_today);
+        projection.status = Some(status);
+        projection.first_check = Some(first_check);
+
+        projection
+    }
+}
+
+/// Signed whole days from `from` to `to`, as Carbon's `diffInDays` between two midnights.
+fn days_between(from: Date, to: Date) -> i32 {
+    (to - from).get_days()
+}
+
+/// PHP's `round($value, $places)`: half away from zero.
+fn round_to(value: f64, places: i32) -> f64 {
+    let factor = 10_f64.powi(places);
+    (value * factor).round() / factor
+}
+
+/// Where the goal stands against its ideal pace, within a 2% tolerance band so a few cents either
+/// way don't read as ahead or behind.
+fn pace_status(saved: i64, target: i64, expected_today: i64) -> PaceStatus {
+    let tolerance = target as f64 * 0.02;
+    let saved = saved as f64;
+    let expected_today = expected_today as f64;
+
+    if saved >= target as f64 {
+        PaceStatus::Completed
+    } else if saved < expected_today - tolerance {
+        PaceStatus::Behind
+    } else if saved > expected_today + tolerance {
+        PaceStatus::Ahead
+    } else {
+        PaceStatus::OnTrack
+    }
+}
+
+/// The day the goal gets its first verdict: the end of its first month, or of the next one for a
+/// goal started in its month's last [`SavingsGoal::LATE_START_DAYS`] days.
+fn first_check(start: Date) -> Date {
+    let end_of_month = start.last_of_month();
+
+    if days_between(start, end_of_month) < SavingsGoal::LATE_START_DAYS {
+        start.first_of_month().saturating_add(1.month()).last_of_month()
+    } else {
+        end_of_month
+    }
+}
+
+/// During the first month, `behind`, and `on_track` with nothing added, read as `starting`.
+fn first_month_status(status: PaceStatus, nothing_added: bool) -> PaceStatus {
+    if status == PaceStatus::Behind || (status == PaceStatus::OnTrack && nothing_added) {
+        PaceStatus::Starting
+    } else {
+        status
+    }
+}
+
+/// `Database\Factories\SavingsGoalFactory`. Its label is a savings-goal label named like the goal;
+/// pass the owner with `.recycle(&user)` so the label is theirs too, as PHP's factory makes it.
+#[factory(SavingsGoal)]
+pub struct SavingsGoalFactory;
+
+impl SavingsGoalFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<SavingsGoal> {
+        let name = format!("{} {}", fake.unique().word(), fake.unique().word());
+        let today = laravel::now().date();
+        let target_date = fake
+            .boolean(50)
+            .then(|| fake.date_between(today.saturating_add(1.month()), today.saturating_add(1.year())));
+        let label_name = name.clone();
+
+        create!(SavingsGoal {
+            user: User::factory(),
+            label: Label::factory().state(move |label, _| label.name(&label_name).source(LabelSource::SavingsGoal)),
+            name,
+            target_amount: fake.number(100_000..=5_000_000_i64),
+            initial_amount: 0,
+            target_date,
+        })
+    }
+
+    /// A goal that starts over every calendar month with a fixed target.
+    #[must_use]
+    pub fn monthly(self, target_amount: i64) -> Self {
+        self.state(move |goal, _| {
+            goal.kind(SavingsGoalKind::Monthly)
+                .target_amount(0)
+                .target_date(None::<Date>)
+                .monthly_target_type(Some(MonthlyTargetType::Amount))
+                .monthly_target_amount(Some(target_amount))
+                .monthly_target_rate(None::<Decimal>)
+        })
+    }
+
+    /// A monthly goal whose target is a share of the user's usual income, in percent.
+    #[must_use]
+    pub fn income_rate(self, rate: Decimal) -> Self {
+        self.monthly(30_000).state(move |goal, _| {
+            goal.monthly_target_type(Some(MonthlyTargetType::IncomeRate))
+                .monthly_target_amount(None::<i64>)
+                .monthly_target_rate(Some(rate.clone()))
+        })
+    }
+
+    /// A frozen goal: its label is gone and its progress is the snapshot, as archiving leaves it.
+    #[must_use]
+    pub fn archived(self, saved_amount: i64) -> Self {
+        self.state(move |goal, _| {
+            goal.archived_at(laravel::now().timestamp())
+                .archived_saved_amount(Some(saved_amount))
+        })
+        .after_creating(|goal| async move {
+            if let Some(label_id) = goal.label_id {
+                Label::query()
+                    .filter(Label::id.eq(label_id))
+                    .update()
+                    .deleted_at(laravel::now().timestamp())
+                    .await?;
+            }
+
+            Ok(())
+        })
+    }
+}

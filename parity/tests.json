@@ -14231,9 +14231,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budgets_current_periods_are_eager_loaded_per_owner"
     },
     {
         "id": "tests/Feature/BudgetOwnerTimezoneTest.php::the current period > it is the one covering the owner's today",
@@ -14242,9 +14243,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budgets_current_period_is_the_one_covering_the_owners_today"
     },
     {
         "id": "tests/Feature/BudgetOwnerTimezoneTest.php::the current period > it is the owner's in the public API",
@@ -14314,9 +14316,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budgets_current_period_is_found_on_its_boundary_days"
     },
     {
         "id": "tests/Feature/BudgetPeriodServiceTest.php::calculatePeriodDates aligns quarterly periods to the calendar quarter",
@@ -14479,9 +14482,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budgets_current_period_is_the_latest_start_when_two_cover_today"
     },
     {
         "id": "tests/Feature/BudgetSnapshotCurrencyTest.php::a day with no rate keeps the amount unconverted, as the cashflow does",
@@ -50000,9 +50004,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_with_money_added_on_pace_during_its_first_month_reads_on_track"
     },
     {
         "id": "tests/Feature/SavingsGoalCountingTest.php::a one-off goal can count from a savings account, from now on only",
@@ -50041,9 +50046,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_target_inside_the_first_month_gets_its_verdict_right_away"
     },
     {
         "id": "tests/Feature/SavingsGoalCountingTest.php::an account feeds one running goal, whatever its kind",
@@ -50092,9 +50098,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_nothing_is_late_during_the_first_month"
     },
     {
         "id": "tests/Feature/SavingsGoalCountingTest.php::switching back to tagged transactions retires the rule and keeps what it tagged",
@@ -50421,9 +50428,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_effective_start_anchors_on_the_earliest_contribution_predating_creation"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::effective start keeps creation date when no earlier contribution exists",
@@ -50431,9 +50439,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_effective_start_keeps_the_creation_date_without_an_earlier_contribution"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::goal-backed labels are hidden from the labels settings screen",
@@ -50449,9 +50458,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_projection_reports_a_completed_goal"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::projection reports behind schedule and a required monthly pace",
@@ -50459,9 +50469,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_projection_reports_behind_schedule_and_a_required_monthly_pace"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::renaming the goal renames its label",
@@ -50601,9 +50612,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_starting_amount_does_not_inflate_the_projected_pace"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::users cannot archive goals they do not own",
