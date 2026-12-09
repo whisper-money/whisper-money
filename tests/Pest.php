@@ -725,15 +725,23 @@ function requestOAuthConsent(User $user, Client $client, ?array $scopes, string 
 }
 
 /**
- * Press the approve button of a consent screen, echoing its single-use token.
+ * The single-use token a consent screen echoes back in its form.
  */
-function approveOAuthConsent(User $user, Client $client, TestResponse $consent): TestResponse
+function consentAuthToken(TestResponse $consent): string
 {
     preg_match('/name="auth_token" value="([^"]+)"/', $consent->getContent(), $matches);
     expect($matches[1] ?? null)->not->toBeNull();
 
+    return $matches[1];
+}
+
+/**
+ * Press the approve button of a consent screen, echoing its single-use token.
+ */
+function approveOAuthConsent(User $user, Client $client, TestResponse $consent): TestResponse
+{
     return test()->actingAs($user)->post('/oauth/authorize', [
-        'auth_token' => $matches[1],
+        'auth_token' => consentAuthToken($consent),
         'client_id' => $client->id,
         'state' => 'state-token',
     ]);

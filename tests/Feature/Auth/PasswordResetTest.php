@@ -71,3 +71,33 @@ test('password can be reset with the email typed in the form when the link has n
         return true;
     });
 });
+
+test('the forgot password screen renders', function () {
+    $this->get(route('password.request'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('auth/forgot-password')
+            ->where('status', null));
+});
+
+test('the forgot password screen shows the status after a link was sent', function () {
+    Notification::fake();
+
+    $user = User::factory()->create();
+
+    $this->from(route('password.request'))
+        ->post(route('password.email'), ['email' => $user->email])
+        ->assertRedirect(route('password.request'));
+
+    $this->get(route('password.request'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('auth/forgot-password')
+            ->where('status', 'We have emailed your password reset link.'));
+});
+
+test('the forgot password screen is only for guests', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('password.request'))
+        ->assertRedirect(route('dashboard', absolute: false));
+});
