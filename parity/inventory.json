@@ -1403,7 +1403,7 @@
         {
             "id": "command:parity:score",
             "kind": "command",
-            "source": "app/Console/Commands/ParityScoreCommand.php:19",
+            "source": "app/Console/Commands/ParityScoreCommand.php:20",
             "signature": {
                 "class": "App\\Console\\Commands\\ParityScoreCommand",
                 "arguments": [],
@@ -1411,6 +1411,7 @@
                     "--php-junit=*",
                     "--rust-junit=*",
                     "--cargo=*",
+                    "--rust-exercised=*",
                     "--tests=",
                     "--inventory=",
                     "--coverage=",
@@ -1422,7 +1423,8 @@
                     "--markdown=",
                     "--rust=",
                     "--check",
-                    "--update-baseline"
+                    "--update-baseline",
+                    "--prune-vacuous"
                 ],
                 "aliases": []
             },
@@ -17146,7 +17148,7 @@
                 "vendor": "laravel/framework"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/app.rs:23"
+            "rust_ref": "rust/src/app.rs:26"
         },
         {
             "id": "route:GET /user/confirm-password",
