@@ -3,11 +3,11 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **0.1 %** | 5 of 5,805 tests passing on PHP pass against Rust |
-| Inventory | **0.3 %** | 1 done and 4 partial of 1,167 items |
+| Behaviour parity | **0.4 %** | 23 of 5,926 tests passing on PHP pass against Rust |
+| Inventory | **0.6 %** | 7 done and 1 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
-| Coverage | 96.9 % | 28 inventory items no test covers |
-| Baseline | 5 tests | 0 regressions, 0 waived |
+| Coverage | 99.9 % | 1 inventory items no test covers |
+| Baseline | 23 tests | 0 regressions, 0 waived |
 | Vacuous | 89 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
@@ -15,9 +15,9 @@
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 2 | 0.7 % |
-| Feature | 5,289 | 3 | 0.1 % |
+| Feature | 5,406 | 17 | 0.3 % |
 | Performance | 24 | 0 | 0.0 % |
-| Unit | 192 | 0 | 0.0 % |
+| Unit | 196 | 4 | 2.0 % |
 
 </details>
 
@@ -26,22 +26,22 @@
 | Kind | Items | Done | Partial | % |
 | --- | --- | --- | --- | --- |
 | api-resource | 27 | 0 | 0 | 0.0 % |
-| command | 74 | 0 | 0 | 0.0 % |
+| command | 75 | 0 | 0 | 0.0 % |
 | config | 137 | 0 | 0 | 0.0 % |
-| enum | 83 | 0 | 0 | 0.0 % |
+| enum | 83 | 1 | 0 | 1.2 % |
 | event | 3 | 0 | 0 | 0.0 % |
 | feature | 3 | 0 | 0 | 0.0 % |
 | form-request | 151 | 0 | 0 | 0.0 % |
-| inertia | 59 | 0 | 2 | 1.7 % |
+| inertia | 59 | 2 | 0 | 3.4 % |
 | job | 45 | 0 | 0 | 0.0 % |
-| listener | 24 | 0 | 0 | 0.0 % |
+| listener | 24 | 1 | 0 | 4.2 % |
 | mailable | 38 | 0 | 0 | 0.0 % |
 | mcp | 53 | 0 | 0 | 0.0 % |
-| middleware | 24 | 0 | 0 | 0.0 % |
+| middleware | 24 | 0 | 1 | 2.1 % |
 | notification | 6 | 0 | 0 | 0.0 % |
 | observer | 5 | 0 | 0 | 0.0 % |
 | policy | 21 | 0 | 0 | 0.0 % |
-| route | 386 | 1 | 2 | 0.5 % |
+| route | 386 | 3 | 0 | 0.8 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -52,8 +52,8 @@
 | --- | --- | --- | --- | --- |
 | Actions/Fortify | 3 | 0 | 0 | 0.0 % |
 | Actions/Subscription | 2 | 0 | 0 | 0.0 % |
-| Console/Commands | 97 | 0 | 0 | 0.0 % |
-| Enums | 84 | 0 | 0 | 0.0 % |
+| Console/Commands | 98 | 0 | 0 | 0.0 % |
+| Enums | 84 | 1 | 0 | 1.2 % |
 | Events | 3 | 0 | 0 | 0.0 % |
 | Features | 3 | 0 | 0 | 0.0 % |
 | Http/Controllers | 156 | 0 | 0 | 0.0 % |
@@ -85,7 +85,7 @@
 | Mail/Drip | 22 | 0 | 0 | 0.0 % |
 | Mcp/Resources | 1 | 0 | 0 | 0.0 % |
 | Mcp/Tools | 52 | 0 | 0 | 0.0 % |
-| Models | 13 | 0 | 0 | 0.0 % |
+| Models | 13 | 1 | 0 | 7.7 % |
 | Models/Concerns | 2 | 0 | 0 | 0.0 % |
 | Notifications | 7 | 0 | 0 | 0.0 % |
 | Policies | 21 | 0 | 0 | 0.0 % |
@@ -102,8 +102,8 @@
 | Services/Widgets | 5 | 0 | 0 | 0.0 % |
 | Support | 1 | 0 | 0 | 0.0 % |
 | Support/Documentation | 1 | 0 | 0 | 0.0 % |
-| bootstrap | 12 | 0 | 0 | 0.0 % |
-| routes | 44 | 0 | 4 | 4.5 % |
+| bootstrap | 12 | 0 | 1 | 4.2 % |
+| routes | 44 | 4 | 0 | 9.1 % |
 | vendor/inertiajs/inertia-laravel | 1 | 0 | 0 | 0.0 % |
 | vendor/laravel/cashier | 2 | 0 | 0 | 0.0 % |
 | vendor/laravel/fortify | 24 | 0 | 0 | 0.0 % |
@@ -119,12 +119,7 @@ See `parity/gaps.json` for the items.
 
 | Kind | Items |
 | --- | --- |
-| command | 3 |
-| inertia | 1 |
-| mailable | 3 |
-| middleware | 1 |
-| policy | 1 |
-| route | 19 |
+| route | 1 |
 
 </details>
 
@@ -215,7 +210,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (3,100)</summary>
+<details><summary>In-process tests without a Rust port (3,138)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -242,7 +237,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php` | 22 |
 | `tests/Feature/Console/SendUpdateEmailCommandTest.php` | 22 |
 
-…and 388 more.
+…and 397 more.
 
 </details>
 
