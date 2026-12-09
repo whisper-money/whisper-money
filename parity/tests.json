@@ -46386,12 +46386,56 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/RemoteHooksTest.php::remote fakes > it fails an assertion on an interface, which Rust never records",
+        "file": "tests/Feature/Parity/RemoteHooksTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "needs-hook:Mail::fake",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteHooksTest.php::remote fakes > it fails every assertion while Rust recorded something it cannot name",
+        "file": "tests/Feature/Parity/RemoteHooksTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "needs-hook:Mail::fake",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteHooksTest.php::remote fakes > it fails for a notifiable it cannot recognise",
+        "file": "tests/Feature/Parity/RemoteHooksTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "needs-hook:Notification::fake",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/RemoteHooksTest.php::remote fakes > it fails the assertions it does not implement instead of passing them",
         "file": "tests/Feature/Parity/RemoteHooksTest.php",
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
             "needs-hook:Bus::fake",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteHooksTest.php::remote fakes > it fails the methods reading the PHP fake, which never saw what Rust sent",
+        "file": "tests/Feature/Parity/RemoteHooksTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "needs-hook:Mail::fake",
             "no-http-call"
         ],
         "rust_port": null
@@ -46573,6 +46617,14 @@
     },
     {
         "id": "tests/Feature/Parity/RustHooksTest.php::it starts the next test with the clock running",
+        "file": "tests/Feature/Parity/RustHooksTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustHooksTest.php::it starts the next test with the fakes off",
         "file": "tests/Feature/Parity/RustHooksTest.php",
         "suite": "Feature",
         "class": "portable",

@@ -168,13 +168,10 @@ final class RustTestState
 
     /**
      * @param  array<array-key, mixed>  $config
-     * @return array<string, mixed> dot-notation keys to the scalar or list values JSON can carry
+     * @return array<string, mixed> dot-notation keys (a list's items too) to the values JSON can carry
      */
     private static function flatten(array $config): array
     {
-        return array_filter(
-            Arr::dot($config),
-            fn (mixed $value): bool => ! is_object($value) && (! is_array($value) || ! Arr::isAssoc($value) && array_filter($value, is_object(...)) === []),
-        );
+        return array_filter(Arr::dot($config), fn (mixed $value): bool => ! is_object($value));
     }
 }

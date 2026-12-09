@@ -5,11 +5,13 @@ namespace Tests\Support\Parity\Fakes;
 use Closure;
 use Illuminate\Notifications\AnonymousNotifiable;
 use InvalidArgumentException;
+use PHPUnit\Framework\Assert as PHPUnit;
 
 /**
  * `Notification::fake()` against the Rust server. Rust records a notifiable by where its channels
  * reached it, so a notifiable here is matched by its mail address: a notification that reached it
- * on another channel only doesn't count.
+ * on another channel only doesn't count, and a notifiable without a mail address fails the
+ * assertion rather than never matching.
  */
 final class RemoteNotificationFake extends RemoteFake
 {
@@ -90,6 +92,10 @@ final class RemoteNotificationFake extends RemoteFake
             is_object($notifiable) && method_exists($notifiable, 'routeNotificationFor') => $notifiable->routeNotificationFor('mail'),
             default => null,
         });
+
+        if ($addresses === []) {
+            PHPUnit::fail('The Rust target recognises a notifiable by its mail address, and this one has none.');
+        }
 
         return fn (CapturedRecord $record): bool => array_intersect($addresses, (array) $record->record('to')) !== [];
     }

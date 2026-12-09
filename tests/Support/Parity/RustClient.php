@@ -97,9 +97,10 @@ final class RustClient
     }
 
     /**
-     * What the server's fake of this kind recorded, oldest first.
+     * What the server's fake of this kind recorded, oldest first, and how many records it couldn't
+     * name because their Rust type isn't mapped to a PHP class.
      *
-     * @return list<array<string, mixed>>
+     * @return array{records: list<array<string, mixed>>, unrecognized: int}
      */
     public function captured(string $kind): array
     {

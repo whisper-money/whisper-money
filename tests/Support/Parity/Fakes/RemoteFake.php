@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Traits\ReflectsClosures;
 use PHPUnit\Framework\Assert as PHPUnit;
 use PHPUnit\Framework\AssertionFailedError;
+use ReflectionClass;
 use Tests\Support\Parity\RustClient;
 use TypeError;
 
@@ -33,7 +34,8 @@ abstract class RemoteFake
 
     /**
      * Makes the facade's static calls (`Mail::assertSent()`) reach this fake. The container keeps
-     * the PHP fake, so PHP code that sends still records into it.
+     * the PHP fake, so PHP code that sends still records into it; that's why this doesn't use
+     * `Facade::swap()`, which replaces both.
      *
      * @param  class-string<Facade>  $facade
      */
@@ -51,7 +53,8 @@ abstract class RemoteFake
      */
     public function __call(string $method, array $parameters): mixed
     {
-        if (str_starts_with($method, 'assert')) {
+        // Assertions and the methods reading what was recorded would answer from the empty PHP fake.
+        if (preg_match('/^(assert|has|sent|queued|pushed|dispatched|batched|chained)/i', $method) === 1) {
             PHPUnit::fail(sprintf('%s::%s() is not supported against the Rust target.', class_basename($this->fake), $method));
         }
 
@@ -130,6 +133,10 @@ abstract class RemoteFake
      */
     protected function matching(string $class, ?callable $callback, ?Closure $where = null, ?Closure $arguments = null): array
     {
+        if (interface_exists($class) || (class_exists($class) && (new ReflectionClass($class))->isAbstract())) {
+            PHPUnit::fail("Rust records the concrete class it ports, so [{$class}] can't match anything there.");
+        }
+
         return array_values(array_filter($this->records(), fn (CapturedRecord $record): bool => $record->is($class)
             && ($where === null || $where($record))
             && ($callback === null || $this->passes($callback, $arguments === null ? [$record] : $arguments($record)))));
@@ -140,7 +147,16 @@ abstract class RemoteFake
      */
     protected function records(): array
     {
-        return array_map(fn (array $record): CapturedRecord => new CapturedRecord($record), $this->client->captured(static::kind()));
+        ['records' => $records, 'unrecognized' => $unrecognized] = $this->client->captured(static::kind());
+
+        if ($unrecognized > 0) {
+            PHPUnit::fail(sprintf(
+                'Rust recorded %d %s of a type not mapped to a PHP class, which no assertion can see: give the type `impl PortOf` and list it in rust/src/test_hooks/captured.rs.',
+                $unrecognized, static::kind(),
+            ));
+        }
+
+        return array_map(fn (array $record): CapturedRecord => new CapturedRecord($record), $records);
     }
 
     /**

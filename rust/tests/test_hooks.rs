@@ -1,6 +1,7 @@
 #![cfg(feature = "test-hooks")]
 
 use app::models::User;
+use laravel::mail::{self, Message};
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::{cache, db};
@@ -159,31 +160,39 @@ async fn fakes_record_what_the_application_sends(app: Application) -> laravel::R
         .await
         .assert_ok();
 
-    app.get("/_test/captured/mail").await.assert_json(json!([{
-        "class": "Tests\\Support\\Parity\\Probe\\ProbeMail",
-        "to": ["probe@example.com"],
-        "cc": [],
-        "bcc": [],
-        "subject": "Parity probe",
-        "queue": null,
-        "payload": { "number": 42 },
-    }]));
-    app.get("/_test/captured/notifications").await.assert_json(json!([{
-        "class": "Tests\\Support\\Parity\\Probe\\ProbeNotification",
-        "to": ["parity@example.com"],
-        "channels": ["mail"],
-        "queued": false,
-        "payload": { "number": 42 },
-    }]));
+    app.get("/_test/captured/mail").await.assert_json_path(
+        "records",
+        json!([{
+            "class": "Tests\\Support\\Parity\\Probe\\ProbeMail",
+            "to": ["probe@example.com"],
+            "cc": [],
+            "bcc": [],
+            "subject": "Parity probe",
+            "queue": null,
+            "payload": { "number": 42 },
+        }]),
+    );
+    app.get("/_test/captured/notifications").await.assert_json_path(
+        "records",
+        json!([{
+            "class": "Tests\\Support\\Parity\\Probe\\ProbeNotification",
+            "to": ["parity@example.com"],
+            "channels": ["mail"],
+            "queued": false,
+            "payload": { "number": 42 },
+        }]),
+    );
     app.get("/_test/captured/jobs")
         .await
-        .assert_json_count(1)
-        .assert_json_path("0.class", "Tests\\Support\\Parity\\Probe\\ProbeJob")
-        .assert_json_path("0.payload", json!({ "number": 42 }));
-    app.get("/_test/captured/events").await.assert_json(json!([{
+        .assert_json_count_at("records", 1)
+        .assert_json_path("records.0.class", "Tests\\Support\\Parity\\Probe\\ProbeJob")
+        .assert_json_path("records.0.payload", json!({ "number": 42 }));
+    app.get("/_test/captured/events")
+        .await
+        .assert_json(json!({ "unrecognized": 0, "records": [{
         "class": "Tests\\Support\\Parity\\Probe\\ProbeEvent",
         "payload": { "number": 42 },
-    }]));
+    }] }));
 
     Ok(())
 }
@@ -195,19 +204,44 @@ async fn captured_needs_a_kind_the_test_faked(app: Application) {
 }
 
 #[laravel::test]
-async fn faking_a_kind_again_keeps_what_it_recorded(app: Application) {
+async fn faking_a_kind_again_starts_it_over(app: Application) {
     app.post("/_test/fake")
         .json(json!({ "kinds": ["events"] }))
         .await
         .assert_ok();
     app.post("/_test/probe").json(json!({})).await.assert_ok();
+    app.get("/_test/captured/events")
+        .await
+        .assert_json_count_at("records", 1);
+
     app.post("/_test/fake")
-        .json(json!({ "kinds": ["events", "mail"] }))
+        .json(json!({ "kinds": ["events"] }))
         .await
         .assert_ok();
 
-    app.get("/_test/captured/events").await.assert_json_count(1);
-    app.get("/_test/captured/mail").await.assert_json_count(0);
+    app.get("/_test/captured/events")
+        .await
+        .assert_json_count_at("records", 0);
+}
+
+#[laravel::test]
+async fn captured_counts_what_it_cannot_name(app: Application) -> laravel::Result<()> {
+    app.post("/_test/fake")
+        .json(json!({ "kinds": ["mail"] }))
+        .await
+        .assert_ok();
+    app.post("/_test/probe").json(json!({})).await.assert_ok();
+
+    mail::to("someone@example.com")
+        .send(Message::new().subject("Not ported"))
+        .await?;
+
+    app.get("/_test/captured/mail")
+        .await
+        .assert_json_count_at("records", 1)
+        .assert_json_path("unrecognized", 1);
+
+    Ok(())
 }
 
 #[laravel::test]

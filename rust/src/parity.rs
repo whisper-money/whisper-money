@@ -29,7 +29,11 @@ pub async fn config<T: DeserializeOwned>(key: &'static str, default: impl FnOnce
     debug_assert!(CONFIG_KEYS.contains(&key), "list `{key}` in `parity::CONFIG_KEYS`");
 
     #[cfg(feature = "test-hooks")]
-    if let Some(value) = laravel::resolve::<crate::test_hooks::TestState>().await?.config(key) {
+    if let Some(value) = laravel::resolve::<crate::test_hooks::TestState>()
+        .await
+        .ok()
+        .and_then(|state| state.config(key))
+    {
         return Ok(serde_json::from_value(value)?);
     }
 

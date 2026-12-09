@@ -64,6 +64,10 @@ it('asserts the fakes on what Rust sent', function () {
     Mail::assertNotSent(PROBE.'OtherMail');
 });
 
+it('starts the next test with the fakes off', function () {
+    $this->getJson('/_test/captured/mail')->assertConflict();
+});
+
 it('answers Rust outbound HTTP with the test stubs', function () {
     Http::fake(['api.example.com/*' => Http::response('stubbed', 201)]);
 

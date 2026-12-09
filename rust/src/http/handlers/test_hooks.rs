@@ -103,18 +103,18 @@ pub async fn fake(state: Inject<TestState>, Valid(input): Valid<Fake>) -> Json<V
 }
 
 /// What the fake of a kind recorded since the test turned it on.
-pub async fn captured(state: Inject<TestState>, Params(kind): Params<String>) -> laravel::Result<Response> {
-    let Ok(kind) = kind.parse::<Kind>() else {
+pub async fn captured(state: Inject<TestState>, Params(name): Params<String>) -> laravel::Result<Response> {
+    let Ok(kind) = name.parse::<Kind>() else {
         return Ok(laravel::abort(404).into_response());
     };
 
-    let Some(records) = captured::records(&state.fakes(), kind) else {
-        let message = format!("Nothing records {kind:?}: call /_test/fake first.");
+    let Some(captured) = captured::captured(&state.fakes(), kind) else {
+        let message = format!("Nothing records {name}: call /_test/fake first.");
 
         return Ok((StatusCode::CONFLICT, Json(json!({ "message": message }))).into_response());
     };
 
-    Ok(Json(records).into_response())
+    Ok(Json(captured).into_response())
 }
 
 /// Answers the application's outbound HTTP with these stubs from now on, in place of earlier ones.

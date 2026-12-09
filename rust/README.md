@@ -165,11 +165,16 @@ Before each request, the driver carries over to Rust what the test changed since
   events. Their callbacks get a `CapturedRecord`, not the PHP object: the Rust type's fields as
   properties (`$mail->number`), the record's (`to`, `subject`, `queue`) and `hasTo()`, `hasCc()`,
   `hasBcc()`, `hasSubject()`. A callback with a typed parameter, or one that calls a method of the
-  PHP class, fails. So does an assertion the remote fakes don't implement (chains, batches,
-  `assertListening()`, on-demand notifications), rather than passing against an empty PHP fake.
-  A notifiable is recognised by its mail address. Only the facade reaches the remote fake: a fake
-  kept in a variable (`$fake = Bus::fake()`) is still PHP's. PHP code that sends keeps sending to
-  PHP's fake.
+  PHP class, fails. The driver fails rather than risk a false pass in these cases too: an
+  assertion the remote fakes don't implement (chains, batches, `assertListening()`, on-demand
+  notifications) or a method reading the PHP fake's records (`Mail::sent()`, `Queue::pushed()`…);
+  a class Rust can't record (an interface or abstract class: Rust records the concrete class it
+  ports); a notifiable without a mail address, since a notifiable is recognised by it; and any
+  assertion while Rust recorded something of a type no PHP class maps to. Calling `fake()` again
+  starts Rust's records over, as in PHP. `Event::fake([...])` fakes every event in Rust, so no Rust
+  listener runs. Only the facade reaches the remote fake: a fake kept in a variable
+  (`$fake = Bus::fake()`) is still PHP's. PHP code that sends keeps sending to PHP's fake, which
+  the assertions don't read once the test made a request.
 - **Outbound HTTP** (`needs-hook:Http::fake`). The stubs `Http::fake([...])` registered, and
   `Http::preventStrayRequests()`, program Rust's HTTP client (`/_test/http-stubs`). A status, a
   body, an array, `Http::response()`, `Http::sequence()` and `Http::failedConnection()` translate;
@@ -282,8 +287,8 @@ logged.
 ### `POST /_test/fake`
 
 Records what the application sends, of these kinds, instead of sending it: `mail`, `notifications`,
-`jobs` (pushed and dispatched jobs) or `events` (their listeners don't run). A kind already recording
-keeps what it recorded.
+`jobs` (pushed and dispatched jobs) or `events` (their listeners don't run). Faking a kind that is
+already recording starts it over.
 
 ```json
 { "kinds": ["mail", "jobs"] }
@@ -296,8 +301,10 @@ keeps what it recorded.
 
 ### `GET /_test/captured/{kind}`
 
-What the fake of a kind recorded, oldest first. Each record names the PHP class its Rust type ports
-(`PortOf::PHP_CLASS`) and carries the Rust type's fields as `payload`:
+What the fake of a kind recorded, oldest first, as `{ "records": [...], "unrecognized": 0 }`. Each
+record names the PHP class its Rust type ports (`PortOf::PHP_CLASS`) and carries the Rust type's
+fields as `payload`. `unrecognized` counts what the fake recorded of types not listed in
+`src/test_hooks/captured.rs`, which can't be named:
 
 | Kind | Record |
 | --- | --- |
@@ -308,7 +315,7 @@ What the fake of a kind recorded, oldest first. Each record names the PHP class 
 
 | Status | Body |
 | --- | --- |
-| `200` | The list of records |
+| `200` | `{ "records": [...], "unrecognized": <count> }` |
 | `404` | Not a kind |
 | `409` | `{ "message": "…" }` — the test didn't fake that kind |
 

@@ -4,6 +4,8 @@
 //! The fakes only answer by type, so every ported mailable, notification, job and event is listed
 //! below: add a line when porting one.
 
+use std::fmt::Debug;
+
 use laravel::event::EventFake;
 use laravel::mail::{Email, MailFake, Mailable};
 use laravel::notification::NotificationFake;
@@ -15,14 +17,30 @@ use super::probe::{ProbeEvent, ProbeJob, ProbeMail, ProbeNotification};
 use super::state::{Fakes, Kind};
 use crate::parity::PortOf;
 
-/// What the fake of this kind recorded, or `None` when the test didn't turn it on.
-pub fn records(fakes: &Fakes, kind: Kind) -> Option<Vec<Value>> {
-    Some(match kind {
-        Kind::Mail => mail(fakes.mail.as_ref()?),
-        Kind::Notifications => notifications(fakes.notifications.as_ref()?),
-        Kind::Jobs => jobs(fakes.jobs.as_ref()?),
-        Kind::Events => events(fakes.events.as_ref()?),
-    })
+/// What the fake of this kind recorded, or `None` when the test didn't turn it on: the records of
+/// the types listed below, and how many others it recorded, which the driver can't name.
+pub fn captured(fakes: &Fakes, kind: Kind) -> Option<Value> {
+    let (records, recorded) = match kind {
+        Kind::Mail => fakes.mail.as_ref().map(|fake| (mail(fake), recorded(fake)))?,
+        Kind::Notifications => fakes
+            .notifications
+            .as_ref()
+            .map(|fake| (notifications(fake), recorded(fake)))?,
+        Kind::Jobs => fakes.jobs.as_ref().map(|fake| (jobs(fake), recorded(fake)))?,
+        Kind::Events => fakes.events.as_ref().map(|fake| (events(fake), recorded(fake)))?,
+    };
+    let unrecognized = recorded.saturating_sub(records.len());
+
+    Some(json!({ "records": records, "unrecognized": unrecognized }))
+}
+
+/// How many things a fake recorded, whatever their type. The fakes only list records by type, except
+/// in their `Debug` output, which lists every record on a line of its own...
+fn recorded(fake: &impl Debug) -> usize {
+    format!("{fake:#?}")
+        .lines()
+        .filter(|line| line.starts_with("        \""))
+        .count()
 }
 
 fn mail(fake: &MailFake) -> Vec<Value> {

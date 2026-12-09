@@ -80,8 +80,8 @@ impl TestState {
         change
     }
 
-    /// Starts recording these kinds instead of sending them. A kind already recording keeps what
-    /// it recorded.
+    /// Starts recording these kinds instead of sending them, from scratch: faking a kind again
+    /// forgets what it recorded, as a second `Mail::fake()` does in PHP.
     ///
     /// # Panics
     ///
@@ -91,18 +91,10 @@ impl TestState {
 
         for kind in kinds {
             match kind {
-                Kind::Mail => {
-                    fakes.mail.get_or_insert_with(mail::fake);
-                }
-                Kind::Notifications => {
-                    fakes.notifications.get_or_insert_with(notification::fake);
-                }
-                Kind::Jobs => {
-                    fakes.jobs.get_or_insert_with(queue::fake);
-                }
-                Kind::Events => {
-                    fakes.events.get_or_insert_with(event::fake);
-                }
+                Kind::Mail => restart(&mut fakes.mail, mail::fake),
+                Kind::Notifications => restart(&mut fakes.notifications, notification::fake),
+                Kind::Jobs => restart(&mut fakes.jobs, queue::fake),
+                Kind::Events => restart(&mut fakes.events, event::fake),
             }
         }
     }
@@ -125,6 +117,13 @@ impl TestState {
         lock(&self.config).clear();
         *self.fakes() = Fakes::default();
     }
+}
+
+/// Replaces the fake in `slot` with a fresh one. The old one goes first: the framework stacks fakes
+/// and restores the previous one when a fake drops...
+fn restart<T>(slot: &mut Option<T>, fake: fn() -> T) {
+    drop(slot.take());
+    *slot = Some(fake());
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

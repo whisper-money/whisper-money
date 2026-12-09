@@ -32,7 +32,8 @@ const PARITY_HOOKS_URL = 'http://127.0.0.1:8766';
 
 /**
  * A Rust server that answers each hook from `$routes` (`'GET /_test/captured/mail' => [...]`),
- * `{}` when a hook isn't listed, and the requests it was sent.
+ * `{}` when a hook isn't listed, and the requests it was sent. A list of captured records comes
+ * back as `/_test/captured/*` answers it, with nothing unrecognized.
  *
  * @param  array<string, mixed>  $routes  JSON-encodable bodies
  * @return array{RustClient, ArrayObject<int, RequestInterface>}
@@ -42,7 +43,12 @@ function parityHookServer(array $routes = []): array
     $sent = new ArrayObject;
     $handler = HandlerStack::create(function (RequestInterface $request) use ($routes, $sent) {
         $sent[] = $request;
-        $body = $routes[$request->getMethod().' '.$request->getUri()->getPath()] ?? new stdClass;
+        $path = $request->getUri()->getPath();
+        $body = $routes[$request->getMethod().' '.$path] ?? new stdClass;
+
+        if (str_starts_with($path, '/_test/captured/') && is_array($body) && array_is_list($body)) {
+            $body = ['records' => $body, 'unrecognized' => 0];
+        }
 
         return Create::promiseFor(new PsrResponse(200, ['Content-Type' => 'application/json'], json_encode($body)));
     });
@@ -99,7 +105,7 @@ describe('client', function () {
         $client->setClock('2030-01-02T03:04:05.000000+00:00');
         expect($client->setConfig(['app.name' => 'Parity', 'mail.from' => 'a@b.c']))->toBe(['applied' => ['app.name'], 'ignored' => ['mail.from']]);
         $client->fake(['mail', 'jobs']);
-        expect($client->captured('jobs'))->toBe([['class' => 'App\Jobs\SyncJob']]);
+        expect($client->captured('jobs'))->toBe(['records' => [['class' => 'App\Jobs\SyncJob']], 'unrecognized' => 0]);
         $client->stubHttp([], preventStrayRequests: true);
         expect($client->httpRequests())->toHaveCount(1);
 
@@ -301,6 +307,32 @@ describe('remote fakes', function () {
 
         Bus::assertNothingChained();
     })->throws(AssertionFailedError::class, 'BusFake::assertNothingChained() is not supported against the Rust target.');
+
+    it('fails every assertion while Rust recorded something it cannot name', function () {
+        [$client] = parityHookServer(['GET /_test/captured/mail' => ['records' => [], 'unrecognized' => 2]]);
+        (new RemoteMailFake($client, Mail::fake()))->replace(Mail::class);
+
+        Mail::assertNothingSent();
+    })->throws(AssertionFailedError::class, 'Rust recorded 2 mail of a type not mapped to a PHP class');
+
+    it('fails the methods reading the PHP fake, which never saw what Rust sent', function () {
+        remoteMailFake([probeMail()]);
+
+        Mail::sent('App\Mail\WelcomeMail');
+    })->throws(AssertionFailedError::class, 'MailFake::sent() is not supported against the Rust target.');
+
+    it('fails an assertion on an interface, which Rust never records', function () {
+        remoteMailFake([probeMail()]);
+
+        Mail::assertNotSent(Illuminate\Contracts\Mail\Mailable::class);
+    })->throws(AssertionFailedError::class, 'Rust records the concrete class it ports');
+
+    it('fails for a notifiable it cannot recognise', function () {
+        [$client] = parityHookServer(['GET /_test/captured/notifications' => []]);
+        (new RemoteNotificationFake($client, Notification::fake()))->replace(Notification::class);
+
+        Notification::assertNotSentTo(new stdClass, 'App\Notifications\Welcome');
+    })->throws(AssertionFailedError::class, 'recognises a notifiable by its mail address');
 
     it('matches a notifiable by its mail address', function () {
         [$client] = parityHookServer(['GET /_test/captured/notifications' => [
