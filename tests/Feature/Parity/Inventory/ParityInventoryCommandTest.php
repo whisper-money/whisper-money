@@ -40,7 +40,7 @@ test('running it twice changes nothing, and keeps what later steps recorded', fu
 
     $document = json_decode($first, true);
     $document['items'] = array_map(
-        fn (array $item): array => $item['id'] === 'command:achievements:sweep' ? ['covered_by' => ['tests/Feature/ATest.php::it works']] + $item : $item,
+        fn (array $item): array => $item['id'] === 'command:achievements:sweep' ? ['notes' => 'a field a later step added'] + $item : $item,
         $document['items'],
     );
     File::put($path, json_encode($document));
@@ -48,7 +48,7 @@ test('running it twice changes nothing, and keeps what later steps recorded', fu
     $this->artisan('parity:inventory', ['--output' => $output])->assertSuccessful();
 
     $item = collect(json_decode(File::get($path), true)['items'])->firstWhere('id', 'command:achievements:sweep');
-    expect($item['covered_by'])->toBe(['tests/Feature/ATest.php::it works']);
+    expect($item['notes'])->toBe('a field a later step added');
 });
 
 test('--check passes on a fresh inventory and fails on a stale one, writing nothing', function () {

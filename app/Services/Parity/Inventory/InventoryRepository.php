@@ -10,16 +10,21 @@ use RuntimeException;
  * Reads and writes `parity/inventory.json`. Writing merges with what is
  * already on disk: the generated fields of every item (`kind`, `source`,
  * `signature`) are replaced, and so are `rust_status` and `rust_ref`, which
- * the Rust markers own. Everything other steps recorded on an item
- * (`covered_by`, and any field they add) is kept for items whose id still exists.
+ * the Rust markers own. Any other field a later step added to an item is kept
+ * for items whose id still exists. Which tests cover an item is not here but
+ * in `parity/coverage.json`, so that the inventory stays small.
  */
 class InventoryRepository
 {
     private const array DEFAULTS = [
         'rust_status' => 'missing',
         'rust_ref' => null,
-        'covered_by' => [],
     ];
+
+    /**
+     * Fields older inventories carried that now live in another file, dropped on write.
+     */
+    private const array MOVED_OUT = ['covered_by' => true];
 
     private const array NOT_IN_RUST = ['rust_status' => 'missing', 'rust_ref' => null];
 
@@ -45,23 +50,21 @@ class InventoryRepository
      *
      * @param  list<InventoryItem>  $items
      * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
-     * @param  array<string, array<string, mixed>>  $recorded  see `merge()`
      */
-    public function render(string $path, array $items, array $rust, array $recorded = []): string
+    public function render(string $path, array $items, array $rust): string
     {
-        return $this->encode($this->merge($this->read($path), $items, $rust, $recorded));
+        return $this->encode($this->merge($this->read($path), $items, $rust));
     }
 
     /**
      * @param  list<InventoryItem>  $items
      * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
-     * @param  array<string, array<string, mixed>>  $recorded  see `merge()`
      *
      * @throws RuntimeException when the file can't be written
      */
-    public function write(string $path, array $items, array $rust, array $recorded = []): void
+    public function write(string $path, array $items, array $rust): void
     {
-        JsonFile::put($path, $this->render($path, $items, $rust, $recorded));
+        JsonFile::put($path, $this->render($path, $items, $rust));
     }
 
     /**
@@ -87,19 +90,15 @@ class InventoryRepository
      * @param  array<string, array<string, mixed>>  $existing
      * @param  list<InventoryItem>  $items
      * @param  array<string, array{rust_status: string, rust_ref: string}>  $rust  by id; items not in it are missing in Rust
-     * @param  array<string, array<string, mixed>>  $recorded  fields a later step records now, by item
-     *                                                         id: they replace the ones on disk, but
-     *                                                         never the generated fields nor the Rust ones
      * @return list<array<string, mixed>>
      */
-    public function merge(array $existing, array $items, array $rust, array $recorded = []): array
+    public function merge(array $existing, array $items, array $rust): array
     {
-        $merged = array_map(function (InventoryItem $item) use ($existing, $rust, $recorded): array {
+        $merged = array_map(function (InventoryItem $item) use ($existing, $rust): array {
             $generated = ['id' => $item->id, 'kind' => $item->kind, 'source' => $item->source, 'signature' => $item->signature];
-            $onDisk = array_diff_key($existing[$item->id] ?? [], $generated);
-            $now = array_diff_key($recorded[$item->id] ?? [], $generated);
+            $onDisk = array_diff_key($existing[$item->id] ?? [], $generated, self::MOVED_OUT);
 
-            return $generated + array_merge(self::DEFAULTS, $onDisk, $now, $rust[$item->id] ?? self::NOT_IN_RUST);
+            return $generated + array_merge(self::DEFAULTS, $onDisk, $rust[$item->id] ?? self::NOT_IN_RUST);
         }, $items);
 
         usort($merged, fn (array $a, array $b): int => strcmp($a['id'], $b['id']));
@@ -123,7 +122,7 @@ class InventoryRepository
      */
     private function hasProgress(array $item): bool
     {
-        $recorded = array_diff_key($item, array_flip(['id', 'kind', 'source', 'signature']));
+        $recorded = array_diff_key($item, array_flip(['id', 'kind', 'source', 'signature']), self::MOVED_OUT);
 
         return array_merge(self::DEFAULTS, $recorded) !== self::DEFAULTS;
     }

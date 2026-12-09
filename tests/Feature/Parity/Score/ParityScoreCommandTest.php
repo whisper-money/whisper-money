@@ -1,0 +1,305 @@
+<?php
+
+use App\Services\Parity\Inventory\InventoryItem;
+use App\Services\Parity\Score\ScorecardMarkdown;
+use Illuminate\Support\Facades\File;
+use Tests\Fixtures\Parity\Inventory\FixedInventoryGenerator;
+
+const SCORE_SCRATCH = 'storage/framework/testing/parity-score';
+
+const SCORE_FIXTURES = 'tests/Fixtures/Parity/Score';
+
+const SCORE_NESTS = 'tests/Feature/AFeatureTest.php::group > it nests';
+
+const SCORE_FAILS_ON_PHP = 'tests/Feature/AFeatureTest.php::it fails on PHP';
+
+const SCORE_FAILS_ON_RUST = 'tests/Feature/AFeatureTest.php::it fails on Rust';
+
+const SCORE_MISSING_FROM_RUST = 'tests/Feature/AFeatureTest.php::it is missing from the Rust run';
+
+const SCORE_WAIVED = 'tests/Feature/AFeatureTest.php::it is waived';
+
+const SCORE_PASSES_EVERYWHERE = 'tests/Feature/AFeatureTest.php::it passes everywhere';
+
+const SCORE_BROWSER = 'tests/Browser/ABrowserTest.php::it renders in a browser';
+
+const SCORE_PORTED = 'tests/Unit/AUnitTest.php::it is ported';
+
+afterEach(function () {
+    File::deleteDirectory(base_path(SCORE_SCRATCH));
+});
+
+/**
+ * Lays out a fresh inventory of four items (one done and one partial in Rust),
+ * a baseline of five tests and two waivers, next to the static fixtures: a
+ * catalog of eleven tests, PHP and Rust JUnit reports (two shards each side),
+ * `cargo test` output, coverage, gaps and a schema diff 25 % identical.
+ *
+ * @param  array<string, mixed>  $baseline
+ * @param  array<string, string>  $waivers
+ * @return array<string, mixed> the command's options
+ */
+function scoreFixture(array $baseline = [], array $waivers = []): array
+{
+    $scratch = base_path(SCORE_SCRATCH);
+    File::ensureDirectoryExists($scratch);
+
+    FixedInventoryGenerator::bind([
+        InventoryItem::make('route', 'GET /fixture-a', 'app/Http/Controllers/Settings/FixtureController.php:10'),
+        InventoryItem::make('route', 'GET /fixture-b', 'app/Http/Controllers/FixtureController.php:5'),
+        InventoryItem::make('job', 'App\Jobs\FixtureJob', 'app/Jobs/FixtureJob.php:3'),
+        InventoryItem::make('command', 'demo:run', 'routes/console.php:4'),
+    ]);
+    test()->artisan('parity:inventory', ['--output' => SCORE_SCRATCH.'/inventory.json', '--rust' => SCORE_FIXTURES.'/rust'])->assertSuccessful();
+
+    File::put("{$scratch}/baseline.json", json_encode($baseline + [
+        'schema_floor' => 20.0,
+        'tests' => [SCORE_NESTS, SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST, SCORE_WAIVED, SCORE_PASSES_EVERYWHERE],
+    ]));
+    File::put("{$scratch}/waivers.json", json_encode($waivers + [SCORE_WAIVED => 'the Rust side needs a hook', SCORE_NESTS => 'flaky']));
+
+    return [
+        '--php-junit' => [SCORE_FIXTURES.'/php-junit*.xml'],
+        '--rust-junit' => [SCORE_FIXTURES.'/rust-junit-1.xml', SCORE_FIXTURES.'/rust-junit-2.xml'],
+        '--cargo' => [SCORE_FIXTURES.'/cargo-test.txt'],
+        '--tests' => SCORE_FIXTURES.'/tests.json',
+        '--inventory' => SCORE_SCRATCH.'/inventory.json',
+        '--coverage' => SCORE_FIXTURES.'/coverage.json',
+        '--gaps' => SCORE_FIXTURES.'/gaps.json',
+        '--schema' => SCORE_FIXTURES.'/schema-diff.json',
+        '--baseline' => SCORE_SCRATCH.'/baseline.json',
+        '--waivers' => SCORE_SCRATCH.'/waivers.json',
+        '--json' => SCORE_SCRATCH.'/scorecard.json',
+        '--markdown' => SCORE_SCRATCH.'/SCORECARD.md',
+        '--rust' => SCORE_FIXTURES.'/rust',
+    ];
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function scorecard(): array
+{
+    return json_decode(File::get(base_path(SCORE_SCRATCH.'/scorecard.json')), true);
+}
+
+function scorecardMarkdown(): string
+{
+    return File::get(base_path(SCORE_SCRATCH.'/SCORECARD.md'));
+}
+
+test('behaviour parity counts the tests passing against Rust among those passing on PHP, by suite', function () {
+    $this->artisan('parity:score', scoreFixture())->assertSuccessful();
+
+    // Passing on PHP: ten of eleven. Against Rust: the portable tests passing in every row
+    // and shard, and the in-process test whose port passes in `cargo test`.
+    expect(scorecard()['behaviour'])->toBe([
+        'percent' => 40,
+        'passing' => 4,
+        'php_passing' => 10,
+        'by_suite' => [
+            ['suite' => 'Browser', 'php_passing' => 1, 'passing' => 1, 'percent' => 100],
+            ['suite' => 'Feature', 'php_passing' => 6, 'passing' => 2, 'percent' => 33.3],
+            ['suite' => 'Unit', 'php_passing' => 3, 'passing' => 1, 'percent' => 33.3],
+        ],
+    ]);
+});
+
+test('the inventory counts done items and half the partial ones, by kind and by domain', function () {
+    $this->artisan('parity:score', scoreFixture())->assertSuccessful();
+
+    $inventory = scorecard()['inventory'];
+
+    expect(array_diff_key($inventory, array_flip(['by_kind', 'by_domain'])))->toBe(['percent' => 37.5, 'items' => 4, 'done' => 1, 'partial' => 1, 'missing' => 2])
+        ->and(array_column($inventory['by_kind'], 'percent', 'kind'))->toBe(['command' => 0, 'job' => 0, 'route' => 75])
+        ->and(array_column($inventory['by_domain'], 'percent', 'domain'))->toBe([
+            'Http/Controllers' => 50,
+            'Http/Controllers/Settings' => 100,
+            'Jobs' => 0,
+            'routes' => 0,
+        ]);
+});
+
+test('reports the schema against its floor, the coverage and the gaps', function () {
+    $this->artisan('parity:score', scoreFixture())->assertSuccessful();
+
+    expect(scorecard()['schema'])->toBe(['percent' => 25, 'floor' => 20, 'tables' => 4, 'identical' => 1])
+        ->and(scorecard()['coverage'])->toBe([
+            'percent' => 66.7, 'items' => 4, 'covered' => 2, 'not_applicable' => 1, 'gaps' => 1, 'gaps_by_kind' => ['route' => 1],
+        ]);
+});
+
+test('regressions are the baseline tests not passing against Rust, a test missing from the run included, unless waived', function () {
+    $this->artisan('parity:score', scoreFixture())->assertSuccessful();
+
+    expect(scorecard()['baseline'])->toBe([
+        'tests' => 5,
+        'regressions' => [SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST],
+        'newly_passing' => [SCORE_BROWSER, SCORE_FAILS_ON_PHP, SCORE_PORTED],
+        'waived' => [SCORE_NESTS => 'flaky', SCORE_WAIVED => 'the Rust side needs a hook'],
+        'stale_waivers' => [SCORE_NESTS],
+    ]);
+});
+
+test('lists apart the tests failing on PHP, the in-process ones without a port and the ones the catalog lacks', function () {
+    $this->artisan('parity:score', scoreFixture())->assertSuccessful();
+
+    expect(scorecard())->toMatchArray([
+        'php_failures' => [SCORE_FAILS_ON_PHP],
+        'not_run_on_php' => 0,
+        'in_process_without_port' => ['count' => 1, 'by_file' => ['tests/Unit/AUnitTest.php' => 1]],
+        'unknown_tests' => ['tests/Feature/GoneTest.php::it was removed'],
+    ]);
+});
+
+test('reads cargo test results in libtest JSON too', function () {
+    $this->artisan('parity:score', [...scoreFixture(), '--cargo' => [SCORE_FIXTURES.'/cargo-test.json']])->assertSuccessful();
+
+    expect(scorecard()['behaviour']['passing'])->toBe(4);
+});
+
+test('without cargo results an in-process test only counts when ported and passing', function () {
+    $options = scoreFixture();
+    unset($options['--cargo']);
+
+    $this->artisan('parity:score', $options)->assertSuccessful();
+
+    expect(scorecard()['behaviour']['passing'])->toBe(3)
+        ->and(scorecard()['baseline']['newly_passing'])->not->toContain(SCORE_PORTED);
+});
+
+test('writes a Markdown scorecard for a PR comment', function () {
+    $this->artisan('parity:score', scoreFixture())->assertSuccessful();
+
+    expect(scorecardMarkdown())
+        ->toStartWith(ScorecardMarkdown::MARKER."\n## Parity scorecard")
+        ->toContain('| Behaviour parity | **40.0 %** | 4 of 10 tests passing on PHP pass against Rust |')
+        ->toContain('| Inventory | **37.5 %** | 1 done and 1 partial of 4 items |')
+        ->toContain('| Schema | **25.0 %** | 1 of 4 tables identical (floor 20.0 %) |')
+        ->toContain('### :x: Regressions (2)')
+        ->toContain('- `'.SCORE_MISSING_FROM_RUST.'`')
+        ->toContain('### :tada: Newly passing (3)')
+        ->toContain('| Http/Controllers/Settings | 1 | 1 | 0 | 100.0 % |')
+        ->toContain('| route | 1 |')
+        ->toContain('- `'.SCORE_WAIVED.'`: the Rust side needs a hook')
+        ->toContain('Waivers no longer needed')
+        ->toContain('Tests failing on PHP itself (fix them on `main`): 1')
+        ->toContain('| `tests/Unit/AUnitTest.php` | 1 |')
+        ->toContain('`tests/Feature/GoneTest.php::it was removed`');
+});
+
+test('the same inputs give the same files', function () {
+    $options = scoreFixture();
+
+    $this->artisan('parity:score', $options)->assertSuccessful();
+    $first = [File::get(base_path($options['--json'])), scorecardMarkdown()];
+
+    $this->artisan('parity:score', $options)->assertSuccessful();
+
+    expect([File::get(base_path($options['--json'])), scorecardMarkdown()])->toBe($first);
+});
+
+test('--check fails on regressions and says which', function () {
+    $this->artisan('parity:score', [...scoreFixture(), '--check' => true])
+        ->expectsOutputToContain('2 baseline tests no longer pass against Rust')
+        ->expectsOutputToContain(SCORE_MISSING_FROM_RUST)
+        ->assertFailed();
+
+    expect(File::exists(base_path(SCORE_SCRATCH.'/SCORECARD.md')))->toBeTrue();
+});
+
+test('--check passes when every failing baseline test is waived', function () {
+    $options = scoreFixture(waivers: [SCORE_FAILS_ON_RUST => 'blocked on OAuth', SCORE_MISSING_FROM_RUST => 'moved to the browser suite']);
+
+    $this->artisan('parity:score', [...$options, '--check' => true])
+        ->expectsOutputToContain('The parity check passes')
+        ->assertSuccessful();
+
+    expect(scorecardMarkdown())->toContain('blocked on OAuth')->not->toContain('Regressions');
+});
+
+test('--check fails when the schema drops below the floor', function () {
+    $options = scoreFixture(['schema_floor' => 50.0], [SCORE_FAILS_ON_RUST => 'reason', SCORE_MISSING_FROM_RUST => 'reason']);
+
+    $this->artisan('parity:score', [...$options, '--check' => true])
+        ->expectsOutputToContain('The schema is 25 % identical, below the floor of 50 %')
+        ->assertFailed();
+});
+
+test('--check fails when the inventory is stale', function () {
+    $options = scoreFixture(waivers: [SCORE_FAILS_ON_RUST => 'reason', SCORE_MISSING_FROM_RUST => 'reason']);
+    $options['--rust'] = SCORE_SCRATCH.'/no-markers';
+    File::ensureDirectoryExists(base_path($options['--rust']));
+
+    $this->artisan('parity:score', [...$options, '--check' => true])
+        ->expectsOutputToContain('The inventory is out of date')
+        ->assertFailed();
+});
+
+test('--update-baseline adds the passing tests, keeps the failing ones and raises the schema floor', function () {
+    $options = scoreFixture(['schema_floor' => 10.0]);
+
+    $this->artisan('parity:score', [...$options, '--update-baseline' => true])
+        ->expectsOutputToContain('Added 3 tests')
+        ->assertSuccessful();
+
+    expect(json_decode(File::get(base_path($options['--baseline'])), true))->toBe([
+        'schema_floor' => 25,
+        'tests' => [SCORE_BROWSER, SCORE_NESTS, SCORE_FAILS_ON_PHP, SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST, SCORE_WAIVED, SCORE_PASSES_EVERYWHERE, SCORE_PORTED],
+    ])
+        ->and(scorecard()['baseline']['newly_passing'])->toBe([])
+        ->and(scorecard()['baseline']['regressions'])->toBe([SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST]);
+});
+
+test('--update-baseline never lowers the schema floor', function () {
+    $options = scoreFixture(['schema_floor' => 30.0]);
+
+    $this->artisan('parity:score', [...$options, '--update-baseline' => true])->assertSuccessful();
+
+    expect(json_decode(File::get(base_path($options['--baseline'])), true)['schema_floor'])->toEqual(30);
+});
+
+test('a missing baseline and waivers file mean an empty baseline and no waivers', function () {
+    $options = scoreFixture();
+    File::delete([base_path($options['--baseline']), base_path($options['--waivers'])]);
+
+    $this->artisan('parity:score', [...$options, '--check' => true])->assertSuccessful();
+
+    expect(scorecard()['baseline'])->toMatchArray(['tests' => 0, 'regressions' => [], 'waived' => []]);
+});
+
+test('refuses inputs it cannot read, writing nothing', function (array $override, string $message) {
+    $this->artisan('parity:score', [...scoreFixture(), ...$override])
+        ->expectsOutputToContain($message)
+        ->assertExitCode(2);
+
+    expect(File::exists(base_path(SCORE_SCRATCH.'/scorecard.json')))->toBeFalse();
+})->with([
+    'no PHP report' => [['--php-junit' => [SCORE_SCRATCH.'/none-*.xml']], '--php-junit: no file matches'],
+    'a report that is not XML' => [['--rust-junit' => [SCORE_FIXTURES.'/tests.json']], 'is not a readable JUnit report'],
+    'no catalog' => [['--tests' => SCORE_SCRATCH.'/missing.json'], 'missing.json does not exist'],
+    'a schema diff without summary' => [['--schema' => SCORE_FIXTURES.'/gaps.json'], 'it has no `summary`'],
+]);
+
+test('refuses a waiver without a reason and a malformed baseline', function (string $file, string $contents, string $message) {
+    $options = scoreFixture();
+    File::put(base_path(SCORE_SCRATCH."/{$file}"), $contents);
+
+    $this->artisan('parity:score', $options)
+        ->expectsOutputToContain($message)
+        ->assertExitCode(2);
+})->with([
+    'waiver without reason' => ['waivers.json', '{"'.addslashes(SCORE_WAIVED).'": ""}', 'each with a reason'],
+    'waivers as a list' => ['waivers.json', '["a"]', 'must be a JSON object'],
+    'baseline without floor' => ['baseline.json', '{"tests": []}', 'is not a baseline'],
+]);
+
+test('cuts long lists in the Markdown, which the JSON keeps whole', function () {
+    $gone = array_map(fn (int $n): string => "tests/Feature/GoneTest.php::it was test {$n}", range(1, 60));
+    $options = scoreFixture(['tests' => [...$gone, SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST]]);
+
+    $this->artisan('parity:score', $options)->assertSuccessful();
+
+    expect(scorecard()['baseline']['regressions'])->toHaveCount(62)
+        ->and(scorecardMarkdown())->toContain('### :x: Regressions (62)')->toContain('- …and 12 more (see `parity/scorecard.json`).');
+});

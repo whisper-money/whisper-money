@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Browser\ABrowserTest" file="tests/Browser/ABrowserTest.php" tests="1">
+    <testcase name="it renders in a browser" file="tests/Browser/ABrowserTest.php::it renders in a browser"/>
+  </testsuite>
+</testsuites>

@@ -4,11 +4,10 @@ use App\Http\Controllers\AccountController;
 use App\Http\Requests\Ai\PreviewRuleSuggestionRequest;
 use App\Services\Parity\Coverage\CodeRegion;
 use App\Services\Parity\Coverage\CoverageReport;
-use App\Services\Parity\Inventory\InventoryGenerator;
 use App\Services\Parity\Inventory\InventoryItem;
-use App\Services\Parity\Inventory\InventoryRepository;
 use Illuminate\Support\Facades\File;
 use Tests\Fixtures\Parity\Coverage\CoverageFile;
+use Tests\Fixtures\Parity\Inventory\FixedInventoryGenerator;
 
 const COVERAGE_COMMAND_SCRATCH = 'storage/framework/testing/parity-coverage-command';
 
@@ -21,27 +20,8 @@ afterEach(function () {
 });
 
 /**
- * Makes the inventory generator return $items instead of the app's.
- *
- * @param  list<InventoryItem>  $items
- */
-function fakeInventory(array $items): void
-{
-    app()->instance(InventoryGenerator::class, new class($items) extends InventoryGenerator
-    {
-        /** @param list<InventoryItem> $items */
-        public function __construct(private array $items) {}
-
-        public function generate(?array $collectors = null): array
-        {
-            return $this->items;
-        }
-    });
-}
-
-/**
- * Lays out an inventory of three items (one marked done in Rust), a test
- * catalog and a coverage file in which two tests run AccountController@show, no
+ * Lays out an inventory of three items, a test catalog and a coverage file in
+ * which two tests run AccountController@show, no
  * test runs the form request's rules(), and one test is not in the catalog.
  *
  * @return array<string, string> the command's options
@@ -51,15 +31,11 @@ function coverageFixture(): array
     $scratch = base_path(COVERAGE_COMMAND_SCRATCH);
     File::ensureDirectoryExists($scratch);
 
-    fakeInventory([
+    FixedInventoryGenerator::bind([
         InventoryItem::make('route', 'GET /accounts/{account}', 'app/Http/Controllers/AccountController.php:1', ['action' => AccountController::class.'@show', 'schema' => new stdClass]),
         InventoryItem::make('form-request', PreviewRuleSuggestionRequest::class, 'app/Http/Requests/Ai/PreviewRuleSuggestionRequest.php:1'),
         InventoryItem::make('enum', 'App\Enums\AccountType', 'app/Enums/AccountType.php:1'),
     ]);
-    File::put("{$scratch}/inventory.json", json_encode(['items' => [['id' => 'route:GET /accounts/{account}', 'notes' => 'a field another step added']]]));
-    File::ensureDirectoryExists("{$scratch}/rust");
-    File::put("{$scratch}/rust/accounts.rs", "// @parity route:GET /accounts/{account} done\npub async fn show() {}\n");
-
     File::put("{$scratch}/tests.json", json_encode([['id' => SHOW_TEST], ['id' => OTHER_SHOW_TEST]]));
 
     $show = new ReflectionMethod(AccountController::class, 'show');
@@ -78,37 +54,34 @@ function coverageFixture(): array
 
     return [
         '--from' => COVERAGE_COMMAND_SCRATCH.'/coverage.php',
-        '--inventory' => COVERAGE_COMMAND_SCRATCH.'/inventory.json',
+        '--coverage' => COVERAGE_COMMAND_SCRATCH.'/coverage.json',
         '--tests' => COVERAGE_COMMAND_SCRATCH.'/tests.json',
         '--gaps' => COVERAGE_COMMAND_SCRATCH.'/gaps.json',
-        '--rust' => COVERAGE_COMMAND_SCRATCH.'/rust',
     ];
 }
 
-test('records the tests covering each item, with the Rust statuses and what other steps recorded', function () {
+test('records the tests covering each item in coverage.json, sorted by id', function () {
     $this->artisan('parity:coverage', coverageFixture())->assertSuccessful();
 
-    $items = app(InventoryRepository::class)->read(base_path(COVERAGE_COMMAND_SCRATCH.'/inventory.json'));
+    $coverage = File::get(base_path(COVERAGE_COMMAND_SCRATCH.'/coverage.json'));
 
-    expect($items['route:GET /accounts/{account}']['covered_by'])->toBe([SHOW_TEST, OTHER_SHOW_TEST])
-        ->and($items['route:GET /accounts/{account}']['rust_status'])->toBe('done')
-        ->and($items['route:GET /accounts/{account}']['notes'])->toBe('a field another step added')
-        ->and($items['form-request:'.PreviewRuleSuggestionRequest::class]['covered_by'])->toBe([])
-        ->and($items['enum:App\Enums\AccountType']['covered_by'])->toBeNull()
-        ->and(File::get(base_path(COVERAGE_COMMAND_SCRATCH.'/inventory.json')))->toContain('"schema": {}');
+    expect(json_decode($coverage, true))->toBe([
+        'enum:App\Enums\AccountType' => null,
+        'form-request:'.PreviewRuleSuggestionRequest::class => [],
+        'route:GET /accounts/{account}' => [SHOW_TEST, OTHER_SHOW_TEST],
+    ])
+        ->and($coverage)->toStartWith("{\n    \"enum:");
 });
 
 test('writes nothing and names the items whose code is gone', function () {
     $options = coverageFixture();
-    fakeInventory([InventoryItem::make('job', 'App\Jobs\RemovedJob', 'app/Jobs/RemovedJob.php:1')]);
-    File::delete(base_path($options['--rust'].'/accounts.rs'));
-    $before = File::get(base_path($options['--inventory']));
+    FixedInventoryGenerator::bind([InventoryItem::make('job', 'App\Jobs\RemovedJob', 'app/Jobs/RemovedJob.php:1')]);
 
     $this->artisan('parity:coverage', $options)
         ->expectsOutputToContain('job:App\Jobs\RemovedJob')
         ->assertFailed();
 
-    expect(File::get(base_path($options['--inventory'])))->toBe($before)
+    expect(File::exists(base_path($options['--coverage'])))->toBeFalse()
         ->and(File::exists(base_path($options['--gaps'])))->toBeFalse();
 });
 
@@ -137,22 +110,11 @@ test('running it twice gives the same files', function () {
     $options = coverageFixture();
 
     $this->artisan('parity:coverage', $options)->assertSuccessful();
-    $first = [File::get(base_path($options['--inventory'])), File::get(base_path($options['--gaps']))];
+    $first = [File::get(base_path($options['--coverage'])), File::get(base_path($options['--gaps']))];
 
     $this->artisan('parity:coverage', $options)->assertSuccessful();
 
-    expect([File::get(base_path($options['--inventory'])), File::get(base_path($options['--gaps']))])->toBe($first);
-});
-
-test('writes nothing when the Rust markers are not valid', function () {
-    $options = coverageFixture();
-    File::put(base_path($options['--rust'].'/accounts.rs'), "// @parity route:GET /nowhere done\n");
-
-    $this->artisan('parity:coverage', $options)
-        ->expectsOutputToContain('Rust parity markers are not valid')
-        ->assertFailed();
-
-    expect(File::exists(base_path($options['--gaps'])))->toBeFalse();
+    expect([File::get(base_path($options['--coverage'])), File::get(base_path($options['--gaps']))])->toBe($first);
 });
 
 test('fails with a hint when there is no coverage file', function () {

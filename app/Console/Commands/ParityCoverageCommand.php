@@ -7,28 +7,23 @@ use App\Services\Parity\Coverage\CoverageMapper;
 use App\Services\Parity\Coverage\CoverageReport;
 use App\Services\Parity\Coverage\TestNames;
 use App\Services\Parity\Inventory\InventoryGenerator;
-use App\Services\Parity\Inventory\InventoryItem;
-use App\Services\Parity\Inventory\InventoryRepository;
-use App\Services\Parity\Inventory\Rust\InvalidRustMarkersException;
-use App\Services\Parity\Inventory\Rust\RustMarkerScanner;
-use App\Services\Parity\Inventory\Rust\RustStatuses;
 use App\Services\Parity\JsonFile;
 use Illuminate\Console\Command;
 
 /**
- * Regenerates `parity/inventory.json` like `parity:inventory` (Rust statuses included) and records on it
- * which tests cover each item (`covered_by`), then lists the items none covers
- * in `parity/gaps.json`, from a per-test coverage file of the PHP suite. Producing that file runs the whole suite with
+ * Records which tests cover each inventory item in `parity/coverage.json`
+ * (`{item id: [test IDs] | null}`), then lists the items none covers in
+ * `parity/gaps.json`, from a per-test coverage file of the PHP suite. The
+ * inventory itself is left alone: `parity:inventory` owns it. Producing that file runs the whole suite with
  * coverage, so it is a manual step, not a CI check: `--help` prints the command.
  */
 class ParityCoverageCommand extends Command
 {
     protected $signature = 'parity:coverage
         {--from=build/parity-coverage.php : The per-test coverage file written by `pest --coverage-php`}
-        {--inventory=parity/inventory.json : The inventory to regenerate and record `covered_by` in}
+        {--coverage=parity/coverage.json : Where to write the tests covering each inventory item}
         {--tests=parity/tests.json : The test catalog that names the tests}
-        {--gaps=parity/gaps.json : Where to write the items no test covers}
-        {--rust=rust/src : Where to read the Rust `// @parity` markers from, as `parity:inventory` does}';
+        {--gaps=parity/gaps.json : Where to write the items no test covers}';
 
     protected $description = 'Record which tests cover each inventory item and list the gaps, from a per-test coverage run';
 
@@ -49,12 +44,12 @@ class ParityCoverageCommand extends Command
             --coverage-filter=vendor/laravel/cashier/src --coverage-filter=vendor/laravel/sanctum/src \
             --coverage-php=build/parity-coverage.php
 
-        Then run `php artisan parity:coverage` and commit parity/inventory.json and parity/gaps.json.
+        Then run `php artisan parity:coverage` and commit parity/coverage.json and parity/gaps.json.
 
         An item is covered by every test that executes a line of its code: a route's action or
         closure body, a job's or command's handle(), a form request's rules()... The granularity
         is coarse on purpose: a schedule entry is covered when its command runs, a policy when any
-        ability runs, a mailable when any of its methods runs. `covered_by` is null when coverage
+        ability runs, a mailable when any of its methods runs. An item's tests are null when coverage
         can't tell: enums, config keys and middleware groups (declarations, or read at boot),
         redirect and view routes (framework code only), closures and render calls that fit on
         the lines defining them, classes whose code is all inherited or in a shared trait (a form
@@ -63,7 +58,7 @@ class ParityCoverageCommand extends Command
         definition lines: pcov marks their body as run when they are defined.
         HELP;
 
-    public function handle(InventoryGenerator $generator, InventoryRepository $repository, CoverageMapper $mapper, RustMarkerScanner $scanner): int
+    public function handle(InventoryGenerator $generator, CoverageMapper $mapper): int
     {
         $from = $this->path('from');
 
@@ -74,14 +69,6 @@ class ParityCoverageCommand extends Command
         }
 
         $items = $generator->generate();
-        $rust = $this->rustStatuses($scanner, $items);
-
-        if ($rust === null) {
-            $this->components->error('The Rust parity markers are not valid: `php artisan parity:inventory` says why. Nothing was written.');
-
-            return self::FAILURE;
-        }
-
         $map = $mapper->map($items, CoverageReport::fromFile($from, base_path()), TestNames::fromCatalog($this->path('tests')));
 
         if ($map->unresolvableItems !== []) {
@@ -91,32 +78,15 @@ class ParityCoverageCommand extends Command
             return self::FAILURE;
         }
 
-        $repository->write($this->path('inventory'), $items, $rust->byId, $map->recorded());
+        JsonFile::put($this->path('coverage'), JsonFile::encode((object) $map->coveredBy()));
         JsonFile::put($this->path('gaps'), JsonFile::encode(['gaps' => (object) $map->gaps()]));
 
         $this->summary($map);
-        $this->components->info("Wrote {$this->option('inventory')} and {$this->option('gaps')}.");
+        $this->components->info("Wrote {$this->option('coverage')} and {$this->option('gaps')}.");
         $this->warnAbout($map->unmatchedTests, 'tests in the coverage file have no ID in '.$this->option('tests').', so what they cover is not credited to them: run `php artisan parity:classify` if the catalog is stale.');
         $this->warnAbout($map->ambiguousTests, 'coverage test names stand for several test IDs (Pest flattens their names alike), and credit all of them.');
 
         return self::SUCCESS;
-    }
-
-    /**
-     * The Rust statuses `parity:inventory` would record, so that regenerating the
-     * inventory here keeps them; null when the markers are not valid.
-     *
-     * @param  list<InventoryItem>  $items
-     */
-    private function rustStatuses(RustMarkerScanner $scanner, array $items): ?RustStatuses
-    {
-        try {
-            $rust = RustStatuses::resolve($scanner->scan((string) $this->option('rust')), array_map(fn (InventoryItem $item): string => $item->id, $items));
-        } catch (InvalidRustMarkersException) {
-            return null;
-        }
-
-        return $rust->unknown === [] ? $rust : null;
     }
 
     /**

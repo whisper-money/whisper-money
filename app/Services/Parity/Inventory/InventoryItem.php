@@ -4,8 +4,8 @@ namespace App\Services\Parity\Inventory;
 
 /**
  * One thing the Rust backend has to implement. The collectors fill the
- * identity and description; `rust_status`, `rust_ref` and `covered_by` are
- * owned by later steps and only carried over by the repository.
+ * identity and description; `rust_status` and `rust_ref` come from the Rust
+ * markers, and which tests cover the item from `parity:coverage` (in `parity/coverage.json`).
  */
 final readonly class InventoryItem
 {

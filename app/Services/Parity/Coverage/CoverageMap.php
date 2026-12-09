@@ -5,7 +5,7 @@ namespace App\Services\Parity\Coverage;
 use App\Services\Parity\Inventory\InventoryItem;
 
 /**
- * The tests covering each inventory item, as `parity:coverage` records them:
+ * The tests covering each inventory item, as `parity:coverage` records them in `parity/coverage.json`:
  * a sorted list of test IDs, empty for a gap, null when coverage can't tell.
  */
 final readonly class CoverageMap
@@ -28,13 +28,16 @@ final readonly class CoverageMap
     ) {}
 
     /**
-     * What to record on each item of the inventory.
+     * The tests covering every item, by item id sorted: the content of `parity/coverage.json`.
      *
-     * @return array<string, array{covered_by: list<string>|null}>
+     * @return array<string, list<string>|null>
      */
-    public function recorded(): array
+    public function coveredBy(): array
     {
-        return array_map(fn (?array $tests): array => ['covered_by' => $tests], $this->coveredBy);
+        $coveredBy = $this->coveredBy;
+        ksort($coveredBy, SORT_STRING);
+
+        return $coveredBy;
     }
 
     /**
