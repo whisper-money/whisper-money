@@ -175,6 +175,7 @@ test('map create stores the user currency when the bank reports the XXX placehol
 
 test('map create does not give the shared bank a logo from an unknown host', function () {
     Queue::fake();
+    fakeSessionAccounts(['new-uid']);
 
     $user = onboardedUser();
     $connection = BankingConnection::factory()->create([
@@ -190,6 +191,7 @@ test('map create does not give the shared bank a logo from an unknown host', fun
             'name' => 'New Checking',
             'currency' => 'EUR',
         ])
+        ->assertSessionHasNoErrors()
         ->assertRedirect();
 
     expect(Bank::query()->where('name', 'Unlisted Logo Bank')->whereNull('user_id')->sole()->logo)->toBeNull();
