@@ -5,9 +5,16 @@ use laravel::db::{self, col};
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use crate::enums::AccountType;
+use crate::models::Account;
+use crate::models::concerns::{Archivable, SoftDeletes};
+
 /// A banking connection as the frontend's `bankingConnections` lists it.
+///
+/// Read from the table rather than as `BankingConnection` models, as the PHP app selects only
+/// these columns: loading the model would decrypt every connection's credentials on every page.
 #[derive(db::FromRow, Serialize)]
-pub struct BankingConnection {
+pub struct BankingConnectionSummary {
     pub id: Uuid,
     pub aspsp_name: String,
     pub provider: String,
@@ -15,7 +22,7 @@ pub struct BankingConnection {
 }
 
 /// Every banking connection of the user that isn't deleted, in the table's order.
-pub async fn banking_connections(user_id: Uuid) -> laravel::Result<Vec<BankingConnection>> {
+pub async fn banking_connections(user_id: Uuid) -> laravel::Result<Vec<BankingConnectionSummary>> {
     db::table("banking_connections")
         .select(["id", "aspsp_name", "provider", "status"])
         .filter(col("user_id").eq(user_id) & col("deleted_at").is_null())
@@ -25,9 +32,6 @@ pub async fn banking_connections(user_id: Uuid) -> laravel::Result<Vec<BankingCo
 
 /// How far back the share of hand-entered transactions is measured (`User::MANUAL_ENTRY_WINDOW_DAYS`).
 const MANUAL_ENTRY_WINDOW_DAYS: i64 = 30;
-
-/// The account types without a transaction ledger (`AccountType::hasTransactionLedger`).
-const ACCOUNTS_WITHOUT_LEDGER: [&str; 4] = ["investment", "loan", "retirement", "real_estate"];
 
 /// Whether at least a quarter of the transactions the user added in the last 30 days were typed by
 /// hand: `User::addsTransactionsByHand`.
@@ -48,12 +52,12 @@ pub async fn adds_transactions_by_hand(user_id: Uuid) -> laravel::Result<bool> {
 
 /// Whether the user has an open account that keeps a transaction ledger.
 pub async fn has_ledger_account(user_id: Uuid) -> laravel::Result<bool> {
-    db::table("accounts")
+    Account::query()
         .filter(
-            col("user_id").eq(user_id)
-                & col("deleted_at").is_null()
-                & col("archived_at").is_null()
-                & col("type").is_not_in(ACCOUNTS_WITHOUT_LEDGER),
+            Account::user_id.eq(user_id)
+                & Account::not_deleted()
+                & Account::not_archived()
+                & Account::r#type.is_in(AccountType::WITH_TRANSACTION_LEDGER),
         )
         .exists()
         .await

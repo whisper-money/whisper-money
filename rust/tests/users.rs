@@ -3,6 +3,7 @@
 //! `SesFeedbackTest`'s suppression check.
 
 use app::config::accounts::Accounts;
+use app::models::concerns::SoftDeletes;
 use app::models::{Space, User, UserSetting};
 use laravel::db::{self, values};
 use laravel::mail::Address;

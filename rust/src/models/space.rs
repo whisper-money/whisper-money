@@ -2,7 +2,8 @@ use laravel::model::{BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, creat
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
-use crate::models::{SpaceInvitation, User, php_date};
+use crate::models::concerns::SoftDeletes;
+use crate::models::{Account, BankingConnection, SpaceInvitation, User, php_date};
 
 /// The role `Space::role_for` gives the user who owns the space; members hold their `space_user` one.
 pub const OWNER_ROLE: &str = "owner";
@@ -10,9 +11,8 @@ pub const OWNER_ROLE: &str = "owner";
 /// A row of `spaces`: the tenant every financial record belongs to. Each user owns one personal
 /// space, created with the user, and may own or be invited into shared ones.
 ///
-/// Relations to models not ported yet (`accounts`, `bankingConnections`, `transactions`,
-/// `categories`, `labels`, `budgets`, `automationRules`, `savedFilters`) are added by the tasks
-/// that port those models.
+/// Relations to models not ported yet (`transactions`, `categories`, `labels`, `budgets`,
+/// `automationRules`, `savedFilters`) are added by the tasks that port those models.
 #[model]
 pub struct Space {
     pub id: Uuid,
@@ -32,6 +32,10 @@ pub struct Space {
     pub members: BelongsToMany<User, SpaceMembership>,
     #[has_many]
     pub invitations: HasMany<SpaceInvitation>,
+    #[has_many(filter = Account::not_deleted())]
+    pub accounts: HasMany<Account>,
+    #[has_many(filter = BankingConnection::not_deleted())]
+    pub banking_connections: HasMany<BankingConnection>,
 }
 
 /// A row of `space_user`, the membership of an invited user.

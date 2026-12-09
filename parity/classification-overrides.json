@@ -85,6 +85,51 @@
         "reason": "ported to cargo test",
         "rust_port": "users_active_space_falls_back_to_personal_when_the_pointer_is_stale"
     },
+    "tests/Unit/Enums/AccountTypeTest.php::it counts every account type but credit cards in the net worth total": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_types_count_in_net_worth_except_credit_cards"
+    },
+    "tests/Unit/Enums/AccountTypeTest.php::it is non-transactional only for balance-only account types": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_types_are_non_transactional_only_when_balance_only"
+    },
+    "tests/Unit/Enums/AccountTypeTest.php::it reduces net worth only for liability account types": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_types_reduce_net_worth_only_for_loans"
+    },
+    "tests/Unit/Enums/AccountTypeTest.php::it sets money aside only on savings, investment and retirement accounts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_types_set_money_aside_only_on_savings_investment_and_retirement"
+    },
+    "tests/Unit/Enums/AccountTypeTest.php::it supports an invested amount only on investment, retirement and savings accounts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_types_support_an_invested_amount_only_on_investment_retirement_and_savings"
+    },
+    "tests/Unit/Enums/BankingProviderTest.php::it defaults investment providers to an investment account and cash providers to a checking one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_providers_default_investment_providers_to_investment_and_cash_ones_to_checking"
+    },
+    "tests/Unit/Enums/BankingProviderTest.php::it defines credential fields for every API-key provider": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_providers_define_credential_fields_for_every_api_key_provider"
+    },
+    "tests/Unit/Enums/BankingProviderTest.php::it maps credential inputs onto the encrypted connection columns": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_providers_map_credential_inputs_onto_the_encrypted_columns"
+    },
+    "tests/Unit/Enums/BankingProviderTest.php::it uses an API key for every provider but EnableBanking": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_providers_use_an_api_key_except_enable_banking"
+    },
     "tests/Unit/Enums/LocaleTest.php::it detects the locale from an Accept-Language header": {
         "class": "in-process",
         "reason": "ported to cargo test",

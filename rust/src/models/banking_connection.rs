@@ -1,0 +1,459 @@
+//! The `banking_connections` table: `App\Models\BankingConnection`.
+//!
+//! Left to the tasks that port what it needs (TODO):
+//! - `isOffOwnersPlan` (D6: paused subscriptions and the latam price);
+//! - `unmappablePendingAccountNames` (D2: `AccountNameFormatter` and the translations).
+
+use laravel::crypt::Encrypted;
+use laravel::db::{self, Condition, col};
+use laravel::model::{BelongsTo, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, create, factory, model, update};
+use laravel::str::Uuid;
+use laravel::time::{Timestamp, ToSpan};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::enums::{BankingConnectionStatus, BankingProvider};
+use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
+use crate::models::{Account, BankingSyncLog, Space, User, php_date};
+
+/// How many days before `valid_until` the consent counts as expiring soon: the window in which
+/// the user is warned and offered an early renewal.
+pub const EXPIRY_WARNING_DAYS: i64 = 7;
+
+/// How many failed scheduled syncs in a row an errored connection gets before it waits for the
+/// user (`SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES`).
+pub const MAX_SCHEDULED_RETRIES: u8 = 3;
+
+/// A row of `banking_connections`: a user's link to a bank or broker through a provider.
+///
+/// The provider credentials are encrypted with the app key as Laravel's `encrypted` cast writes
+/// them, so either app reads what the other stored. The PHP model soft-deletes: a query must add
+/// [`BankingConnection::not_deleted`] itself.
+#[model(hooks)]
+pub struct BankingConnection {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub provider: BankingProvider,
+    #[serde(skip)]
+    pub authorization_id: Option<String>,
+    #[serde(skip)]
+    pub state_token: Option<String>,
+    #[serde(skip)]
+    pub session_id: Option<String>,
+    #[serde(skip)]
+    pub api_token: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub api_secret: Option<Encrypted<String>>,
+    pub aspsp_name: String,
+    pub aspsp_country: String,
+    pub aspsp_logo: Option<String>,
+    /// Superseded by [`BankingConnection::is_beta`]; kept only until the column is dropped.
+    #[serde(skip)]
+    pub aspsp_beta: Option<bool>,
+    pub status: BankingConnectionStatus,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub valid_until: Option<Timestamp>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub last_synced_at: Option<Timestamp>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub ledger_synced_until: Option<Timestamp>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub bank_transactions_email_cutoff_at: Option<Timestamp>,
+    pub error_message: Option<String>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub rate_limited_until: Option<Timestamp>,
+    #[default]
+    pub consecutive_sync_failures: u8,
+    #[serde(skip)]
+    pub pending_accounts_data: Option<Value>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub created_at: Option<Timestamp>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub updated_at: Option<Timestamp>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub deleted_at: Option<Timestamp>,
+    #[serde(skip)]
+    pub space_id: Option<Uuid>,
+
+    #[belongs_to]
+    pub user: BelongsTo<User>,
+    #[belongs_to]
+    pub space: BelongsTo<Option<Space>>,
+    #[has_many(filter = Account::not_deleted())]
+    pub accounts: HasMany<Account>,
+    #[has_many]
+    pub sync_logs: HasMany<BankingSyncLog>,
+    #[has_one(latest_of_many)]
+    pub latest_sync_log: HasOne<Option<BankingSyncLog>>,
+}
+
+impl Hooks for BankingConnection {
+    async fn creating(draft: &mut Draft<Self>) -> laravel::Result<()> {
+        concerns::fill_default_space(draft).await
+    }
+}
+
+impl BelongsToSpace for BankingConnection {
+    const USER_ID: laravel::model::Column<Self, Uuid> = Self::user_id;
+    const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
+}
+
+/// The session a provider hands back once the user authorized the connection.
+#[derive(Clone, Debug, Deserialize)]
+pub struct ProviderSession {
+    pub session_id: String,
+    #[serde(default)]
+    pub access: ProviderSessionAccess,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct ProviderSessionAccess {
+    pub valid_until: Option<Timestamp>,
+}
+
+/// How a connection identifies itself in a log line: which bank it is tells one connector
+/// misbehaving apart from the provider as a whole.
+#[derive(Serialize)]
+pub struct LogContext<'a> {
+    pub connection_id: Uuid,
+    pub aspsp_name: &'a str,
+    pub aspsp_country: &'a str,
+}
+
+impl SoftDeletes for BankingConnection {
+    const DELETED_AT: laravel::model::Column<Self, Option<Timestamp>> = Self::deleted_at;
+}
+
+impl BankingConnection {
+    /// Connections whose owner still exists (`whereHas('user')`, which leaves soft-deleted users out).
+    fn owner_exists() -> Condition {
+        Self::user_id.is_in(db::table("users").select(["id"]).filter(col("deleted_at").is_null()))
+    }
+
+    /// Connections a scheduled sync picks up: Active ones and Error ones still inside their retry
+    /// budget, with an unexpired consent, plus Active Enable Banking ones whose consent ran out
+    /// (the sync marks those expired), all outside a rate-limit backoff and with an owner.
+    #[must_use]
+    pub fn eligible_for_scheduled_sync() -> Condition {
+        let now = laravel::now().timestamp();
+        let retrying = Self::status.eq(BankingConnectionStatus::Active)
+            | (Self::status.eq(BankingConnectionStatus::Error)
+                & Self::consecutive_sync_failures.lt(MAX_SCHEDULED_RETRIES));
+        let consent_valid = Self::valid_until.is_null() | Self::valid_until.gt(now);
+
+        Self::owner_exists()
+            & ((retrying & consent_valid) | Self::consent_expired_while_active())
+            & (Self::rate_limited_until.is_null() | Self::rate_limited_until.le(now))
+    }
+
+    /// Active Enable Banking connections whose consent has run out. They are still dispatched so
+    /// the sync job can mark them expired and tell the user.
+    #[must_use]
+    pub fn consent_expired_while_active() -> Condition {
+        Self::provider.eq(BankingProvider::EnableBanking)
+            & Self::status.eq(BankingConnectionStatus::Active)
+            & Self::valid_until.le(laravel::now().timestamp())
+    }
+
+    /// Connections that stopped syncing for good until the user acts: expired ones (flagged, or an
+    /// Enable Banking consent past its `valid_until` the sync hasn't flagged yet) and errored ones
+    /// out of their retry budget.
+    #[must_use]
+    pub fn needing_reconnect() -> Condition {
+        Self::status.eq(BankingConnectionStatus::Expired)
+            | (Self::provider.eq(BankingProvider::EnableBanking)
+                & Self::status.is_in([BankingConnectionStatus::Active, BankingConnectionStatus::Error])
+                & Self::valid_until.le(laravel::now().timestamp()))
+            | (Self::status.eq(BankingConnectionStatus::Error)
+                & Self::consecutive_sync_failures.ge(MAX_SCHEDULED_RETRIES))
+    }
+
+    /// Connections without a successful sync since `since`; never-synced ones included.
+    #[must_use]
+    pub fn not_synced_since(since: Timestamp) -> Condition {
+        Self::last_synced_at.is_null() | Self::last_synced_at.lt(since)
+    }
+
+    #[must_use]
+    pub fn log_context(&self) -> LogContext<'_> {
+        LogContext {
+            connection_id: self.id,
+            aspsp_name: &self.aspsp_name,
+            aspsp_country: &self.aspsp_country,
+        }
+    }
+
+    /// Whether the bank is on our curated beta list.
+    #[must_use]
+    pub fn is_beta(&self) -> bool {
+        self.provider.is_beta_bank(&self.aspsp_name, Some(&self.aspsp_country))
+    }
+
+    #[must_use]
+    pub fn is_active(&self) -> bool {
+        self.status == BankingConnectionStatus::Active
+    }
+
+    #[must_use]
+    pub const fn uses_api_key(&self) -> bool {
+        self.provider.uses_api_key()
+    }
+
+    /// Points the connection at a freshly authorized provider session, handing back the full
+    /// retry budget: reconnecting is the way out of a parked connection.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the update fails.
+    // TODO(D2): the PHP method also takes extra attributes to write in the same update.
+    pub async fn activate_with_session(&mut self, session: &ProviderSession) -> laravel::Result<()> {
+        update!(self {
+            session_id: &session.session_id,
+            status: BankingConnectionStatus::Active,
+            valid_until: session.access.valid_until,
+            error_message: None::<String>,
+            consecutive_sync_failures: 0,
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    #[must_use]
+    pub fn has_pending_accounts(&self) -> bool {
+        self.pending_accounts_data.as_ref().is_some_and(|data| match data {
+            Value::Null => false,
+            Value::Array(accounts) => !accounts.is_empty(),
+            Value::Object(accounts) => !accounts.is_empty(),
+            _ => true,
+        })
+    }
+
+    /// Pending accounts the user can actually map: providers sometimes report accounts without a
+    /// `uid`, which can never be synced.
+    #[must_use]
+    pub fn mappable_pending_accounts(&self) -> Vec<&Value> {
+        self.pending_accounts()
+            .filter(|account| php_filled(&account["uid"]))
+            .collect()
+    }
+
+    fn pending_accounts(&self) -> impl Iterator<Item = &Value> {
+        let accounts = match &self.pending_accounts_data {
+            Some(Value::Array(accounts)) => accounts.as_slice(),
+            _ => &[],
+        };
+
+        accounts.iter()
+    }
+
+    #[must_use]
+    pub fn is_expired(&self) -> bool {
+        self.status == BankingConnectionStatus::Expired
+            || self
+                .valid_until
+                .is_some_and(|valid_until| valid_until < laravel::now().timestamp())
+    }
+
+    /// Whether the consent is close enough to running out that the user should renew it now.
+    #[must_use]
+    pub fn is_expiring_soon(&self) -> bool {
+        let warning_starts = laravel::now()
+            .checked_add(EXPIRY_WARNING_DAYS.days())
+            .expect("a week from now is a time")
+            .timestamp();
+
+        self.valid_until
+            .is_some_and(|valid_until| !self.is_expired() && valid_until < warning_starts)
+    }
+
+    #[must_use]
+    pub fn is_rate_limited(&self) -> bool {
+        self.rate_limited_until
+            .is_some_and(|until| until > laravel::now().timestamp())
+    }
+}
+
+/// PHP's `! empty($value)` for a decoded JSON value.
+fn php_filled(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(flag) => *flag,
+        Value::Number(number) => number.as_f64() != Some(0.0),
+        Value::String(text) => !text.is_empty() && text != "0",
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(entries) => !entries.is_empty(),
+    }
+}
+
+/// `Database\Factories\BankingConnectionFactory`: an active Enable Banking connection.
+#[factory(BankingConnection)]
+pub struct BankingConnectionFactory;
+
+const COUNTRIES: [&str; 5] = ["ES", "DE", "FR", "IT", "NL"];
+
+impl BankingConnectionFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<BankingConnection> {
+        create!(BankingConnection {
+            user: User::factory(),
+            provider: BankingProvider::EnableBanking,
+            authorization_id: fake.uuid().to_string(),
+            session_id: fake.uuid().to_string(),
+            aspsp_name: fake.company(),
+            aspsp_country: *fake.pick(&COUNTRIES),
+            status: BankingConnectionStatus::Active,
+            valid_until: in_days(90),
+            last_synced_at: laravel::now().timestamp(),
+        })
+    }
+
+    #[must_use]
+    pub fn pending(self) -> Self {
+        self.state(|connection, _| {
+            connection
+                .status(BankingConnectionStatus::Pending)
+                .session_id(None::<String>)
+                .last_synced_at(None::<Timestamp>)
+        })
+    }
+
+    #[must_use]
+    pub fn expired(self) -> Self {
+        self.state(|connection, _| {
+            connection
+                .status(BankingConnectionStatus::Expired)
+                .valid_until(in_days(-1))
+        })
+    }
+
+    #[must_use]
+    pub fn revoked(self) -> Self {
+        self.state(|connection, _| connection.status(BankingConnectionStatus::Revoked))
+    }
+
+    #[must_use]
+    pub fn awaiting_mapping(self) -> Self {
+        self.state(|connection, fake| {
+            connection
+                .status(BankingConnectionStatus::AwaitingMapping)
+                .last_synced_at(None::<Timestamp>)
+                .pending_accounts_data(json!([{
+                    "uid": fake.uuid(),
+                    "currency": "EUR",
+                    "name": "Test Account",
+                    "account_id": { "iban": "ES1234567890123456789012" },
+                }]))
+        })
+    }
+
+    #[must_use]
+    pub fn error(self) -> Self {
+        self.state(|connection, _| {
+            connection
+                .status(BankingConnectionStatus::Error)
+                .error_message("Connection failed: bank returned an error")
+                .consecutive_sync_failures(1)
+        })
+    }
+
+    /// A connection the provider rate limited: still Active, backing off, and carrying an error
+    /// message instead of a sync.
+    #[must_use]
+    pub fn rate_limited(self) -> Self {
+        self.state(|connection, _| {
+            connection
+                .status(BankingConnectionStatus::Active)
+                .last_synced_at(None::<Timestamp>)
+                .rate_limited_until(laravel::now().timestamp() + 1.hour())
+                .error_message("Rate limit exceeded. Please wait a few minutes and try again.")
+        })
+    }
+
+    /// A connection through an API-key provider, with the credentials, bank name, country and logo
+    /// the PHP factory's state for that provider (`binance()`, `wise()`…) gives it.
+    #[must_use]
+    pub fn api_key_provider(self, provider: BankingProvider) -> Self {
+        self.state(move |connection, fake| {
+            let (token, secret, name, country, logo) = api_key_credentials(provider, fake);
+
+            connection
+                .provider(provider)
+                .authorization_id(None::<String>)
+                .session_id(None::<String>)
+                .api_token(token)
+                .api_secret(secret)
+                .aspsp_name(name)
+                .aspsp_country(country)
+                .aspsp_logo(logo)
+                .valid_until(None::<Timestamp>)
+        })
+    }
+}
+
+/// The credentials, bank name, country and logo of an API-key provider's factory state.
+fn api_key_credentials(
+    provider: BankingProvider,
+    fake: &mut Faker,
+) -> (String, Option<String>, &'static str, &'static str, &'static str) {
+    let uuid = fake.uuid();
+    match provider {
+        BankingProvider::IndexaCapital => (
+            format!("test-indexa-token-{uuid}"),
+            None,
+            "Indexa Capital",
+            "ES",
+            "/images/banks/logos/indexa-capital.jpg",
+        ),
+        BankingProvider::Binance => (
+            format!("test-binance-api-key-{uuid}"),
+            Some(format!("test-binance-api-secret-{}", fake.uuid())),
+            "Binance",
+            "ES",
+            "https://whisper.money/storage/banks/logos/t1h5rqi19dJTPl6ZadziPjNwm0lrcdTFBRzB3iCy.png",
+        ),
+        BankingProvider::Bitpanda => (
+            format!("test-bitpanda-api-key-{uuid}"),
+            None,
+            "Bitpanda",
+            "ES",
+            "https://whisper.money/storage/banks/logos/7Y6gl0gaFH1mStJMcUQ9VpgzX1kduyumm0dDhGlf.png",
+        ),
+        BankingProvider::Kraken => (
+            format!("test-kraken-api-key-{uuid}"),
+            // Kraken's secret is base64: alphanumerics in a length divisible by 4 decode as such.
+            Some(fake.alphanumeric(64)),
+            "Kraken",
+            "ES",
+            "/images/banks/logos/kraken.png",
+        ),
+        BankingProvider::Coinbase => (
+            format!("organizations/org-{uuid}/apiKeys/key-{}", fake.uuid()),
+            Some("-----BEGIN EC PRIVATE KEY-----\nFAKEKEY\n-----END EC PRIVATE KEY-----".to_owned()),
+            "Coinbase",
+            "ES",
+            "https://whisper.money/storage/banks/logos/coinbase.png",
+        ),
+        BankingProvider::InteractiveBrokers => (
+            format!("test-ib-token-{uuid}"),
+            Some(fake.number(100_000_u32..=999_999).to_string()),
+            "Interactive Brokers",
+            "US",
+            "/images/banks/logos/interactive-brokers.png",
+        ),
+        BankingProvider::Wise => (
+            format!("test-wise-api-token-{uuid}"),
+            None,
+            "Wise",
+            "BE",
+            "https://whisper.money/storage/banks/logos/wise.png",
+        ),
+        BankingProvider::EnableBanking => unreachable!("Enable Banking authenticates without an API key"),
+    }
+}
+
+fn in_days(days: i64) -> Timestamp {
+    laravel::now()
+        .checked_add(days.days())
+        .expect("a few months from now is a time")
+        .timestamp()
+}

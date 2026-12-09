@@ -1,0 +1,231 @@
+//! `App\Models\BankingConnection` and its sync logs: the encrypted credentials, the scopes the
+//! scheduled sync and the reconnect prompts read, and the consent helpers.
+
+use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncLogStatus};
+use app::models::{BankingConnection, BankingSyncLog, User};
+use laravel::crypt;
+use laravel::db::{self, col, values};
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
+use laravel::time::{Timestamp, ToSpan};
+use serde_json::json;
+
+fn hours_from_now(hours: i64) -> Timestamp {
+    laravel::now().timestamp() + hours.hours()
+}
+
+async fn ids(filter: laravel::db::Condition) -> laravel::Result<Vec<laravel::str::Uuid>> {
+    BankingConnection::query()
+        .filter(filter)
+        .pluck(BankingConnection::id)
+        .await
+}
+
+#[laravel::test]
+async fn banking_connections_store_credentials_as_the_encrypted_cast_does(_app: Application) -> laravel::Result<()> {
+    let connection = BankingConnection::factory()
+        .api_key_provider(BankingProvider::Binance)
+        .create()
+        .await?;
+    let token = connection.api_token.as_deref().unwrap().to_owned();
+    assert!(token.starts_with("test-binance-api-key-"));
+
+    let stored: Option<String> = db::table("banking_connections")
+        .filter(col("id").eq(connection.id))
+        .value("api_token")
+        .await?;
+    let stored = stored.unwrap();
+    assert_ne!(stored, token);
+    assert_eq!(crypt::decrypt_string(&stored)?, token);
+
+    // A payload written the way PHP's `encrypted` cast writes it (`Crypt::encryptString`) loads back.
+    db::table("banking_connections")
+        .filter(col("id").eq(connection.id))
+        .update(values! { api_secret: crypt::encrypt_string("php-secret")? })
+        .await?;
+    let loaded = BankingConnection::find(connection.id).await?.unwrap();
+    assert_eq!(loaded.api_secret.as_deref().map(String::as_str), Some("php-secret"));
+
+    let json = serde_json::to_value(&loaded)?;
+    for hidden in [
+        "api_token",
+        "api_secret",
+        "space_id",
+        "pending_accounts_data",
+        "authorization_id",
+        "state_token",
+        "session_id",
+        "aspsp_beta",
+    ] {
+        assert!(json.get(hidden).is_none(), "{hidden} is hidden");
+    }
+    assert_eq!(json["provider"], "binance");
+    assert_eq!(json["status"], "active");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn banking_connections_take_their_owners_current_space(_app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    user.refresh().await?;
+    let connection = BankingConnection::factory()
+        .for_(BankingConnection::user, &user)
+        .create()
+        .await?;
+
+    assert_eq!(connection.space_id, user.current_space_id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn banking_connections_eligible_for_a_scheduled_sync(_app: Application) -> laravel::Result<()> {
+    let active = BankingConnection::factory().create().await?;
+    let retrying = BankingConnection::factory().error().create().await?;
+    let out_of_retries = create!(BankingConnection::factory().error() { consecutive_sync_failures: 3 }).await?;
+    let lapsed = create!(BankingConnection::factory() { valid_until: hours_from_now(-1) }).await?;
+    let lapsed_api_key = create!(BankingConnection::factory().api_key_provider(BankingProvider::Wise) {
+        valid_until: hours_from_now(-1),
+    })
+    .await?;
+    let backing_off = BankingConnection::factory().rate_limited().create().await?;
+    let pending = BankingConnection::factory().pending().create().await?;
+    let orphaned = BankingConnection::factory().create().await?;
+    db::table("users")
+        .filter(col("id").eq(orphaned.user_id))
+        .update(values! { deleted_at: laravel::now().timestamp() })
+        .await?;
+
+    let eligible = ids(BankingConnection::eligible_for_scheduled_sync()).await?;
+    for (connection, expected) in [
+        (&active, true),
+        (&retrying, true),
+        (&out_of_retries, false),
+        (&lapsed, true),
+        (&lapsed_api_key, false),
+        (&backing_off, false),
+        (&pending, false),
+        (&orphaned, false),
+    ] {
+        assert_eq!(eligible.contains(&connection.id), expected, "{:?}", connection.status);
+    }
+
+    assert_eq!(
+        ids(BankingConnection::consent_expired_while_active()).await?,
+        [lapsed.id]
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn banking_connections_needing_reconnect(_app: Application) -> laravel::Result<()> {
+    let expired = BankingConnection::factory().expired().create().await?;
+    let lapsed = create!(BankingConnection::factory().error() { valid_until: hours_from_now(-1) }).await?;
+    let out_of_retries = create!(BankingConnection::factory().error() { consecutive_sync_failures: 3 }).await?;
+    let retrying = BankingConnection::factory().error().create().await?;
+    let active = BankingConnection::factory().create().await?;
+
+    let needing = ids(BankingConnection::needing_reconnect()).await?;
+    assert!(needing.contains(&expired.id) && needing.contains(&lapsed.id) && needing.contains(&out_of_retries.id));
+    assert!(!needing.contains(&retrying.id) && !needing.contains(&active.id));
+
+    let never_synced = BankingConnection::factory().pending().create().await?;
+    let stale = create!(BankingConnection::factory() { last_synced_at: hours_from_now(-48) }).await?;
+    let not_synced = ids(BankingConnection::not_synced_since(hours_from_now(-24))).await?;
+    assert!(not_synced.contains(&never_synced.id) && not_synced.contains(&stale.id));
+    assert!(!not_synced.contains(&active.id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn banking_connections_track_their_consent(_app: Application) -> laravel::Result<()> {
+    let fresh = BankingConnection::factory().create().await?;
+    let expiring = create!(BankingConnection::factory() { valid_until: hours_from_now(24 * 3) }).await?;
+    let lapsed = create!(BankingConnection::factory() { valid_until: hours_from_now(-1) }).await?;
+    let expired = BankingConnection::factory().expired().create().await?;
+    let api_key = BankingConnection::factory()
+        .api_key_provider(BankingProvider::Kraken)
+        .create()
+        .await?;
+    let limited = BankingConnection::factory().rate_limited().create().await?;
+
+    assert!(!fresh.is_expired() && !fresh.is_expiring_soon() && fresh.is_active());
+    assert!(expiring.is_expiring_soon() && !expiring.is_expired());
+    assert!(lapsed.is_expired() && !lapsed.is_expiring_soon());
+    assert!(expired.is_expired());
+    assert!(!api_key.is_expired() && !api_key.is_expiring_soon() && api_key.uses_api_key() && api_key.is_beta());
+    assert!(limited.is_rate_limited() && !fresh.is_rate_limited());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn banking_connections_offer_only_the_pending_accounts_that_can_be_mapped(
+    _app: Application,
+) -> laravel::Result<()> {
+    let mut connection = BankingConnection::factory().awaiting_mapping().create().await?;
+    assert!(connection.has_pending_accounts());
+    assert_eq!(connection.mappable_pending_accounts().len(), 1);
+
+    update!(connection {
+        pending_accounts_data: json!([{ "uid": "abc", "name": "Card" }, { "uid": "", "name": "No uid" }, { "name": "Missing" }]),
+    })
+    .await?;
+    let mappable = connection.mappable_pending_accounts();
+    assert_eq!(mappable.len(), 1);
+    assert_eq!(mappable[0]["uid"], "abc");
+
+    let active = BankingConnection::factory().create().await?;
+    assert!(!active.has_pending_accounts());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn banking_connections_activate_with_a_new_session(_app: Application) -> laravel::Result<()> {
+    let mut connection = create!(BankingConnection::factory().error() { consecutive_sync_failures: 3 }).await?;
+
+    connection
+        .activate_with_session(&serde_json::from_value(json!({
+            "session_id": "session-2",
+            "access": { "valid_until": "2027-03-01T10:00:00Z" },
+        }))?)
+        .await?;
+    connection.refresh().await?;
+
+    assert_eq!(connection.status, BankingConnectionStatus::Active);
+    assert_eq!(connection.session_id.as_deref(), Some("session-2"));
+    assert_eq!(connection.valid_until, Some("2027-03-01T10:00:00Z".parse()?));
+    assert_eq!(connection.consecutive_sync_failures, 0);
+    assert_eq!(connection.error_message, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn banking_connections_keep_their_latest_sync_log(_app: Application) -> laravel::Result<()> {
+    let connection = BankingConnection::factory().create().await?;
+    for (status, minutes_ago) in [(BankingSyncLogStatus::Failed, 10), (BankingSyncLogStatus::Success, 1)] {
+        create!(BankingSyncLog {
+            banking_connection_id: connection.id,
+            status,
+            metadata: json!({ "trigger": "scheduled" }),
+            created_at: laravel::now().timestamp() - (minutes_ago * 60).seconds(),
+        })
+        .await?;
+    }
+
+    let mut loaded = BankingConnection::find(connection.id).await?.unwrap();
+    loaded.load(BankingConnection::latest_sync_log).await?;
+    let latest = loaded.latest_sync_log.as_ref().cloned().unwrap();
+    assert_eq!(latest.status, BankingSyncLogStatus::Success);
+
+    let json = serde_json::to_value(&latest)?;
+    assert_eq!(json["attempt"], 1);
+    assert!(json["created_at"].as_str().unwrap().ends_with(".000000Z"));
+
+    Ok(())
+}
