@@ -66,6 +66,11 @@ jobs:
       - name: Generate Passport Keys
         run: php artisan passport:keys --force
 
+      # A test missing from parity/tests.json is silently left out of the
+      # coverage: fail in a minute instead of after the whole run.
+      - name: Test Classification
+        run: php artisan parity:classify --check
+
       - name: Per-test Coverage
         # The command `php artisan parity:coverage --help` prints, with the
         # runner's 4 cores. Without a memory limit: the parent process merges
@@ -103,11 +108,9 @@ jobs:
           retention-days: 14
 
       - name: Push parity/coverage-refresh
-        env:
-          REF_NAME: ${{ github.ref_name }}
         run: |
-          if git diff --quiet -- parity/coverage.json parity/gaps.json; then
-            echo "::notice::parity/coverage.json and parity/gaps.json are already current on $REF_NAME."
+          if [ -z "$(git status --porcelain -- parity/coverage.json parity/gaps.json)" ]; then
+            echo "::notice::parity/coverage.json and parity/gaps.json are already current at $GITHUB_SHA."
             exit 0
           fi
           git config user.name 'github-actions[bot]'
@@ -115,6 +118,6 @@ jobs:
           git switch -c parity/coverage-refresh
           git add parity/coverage.json parity/gaps.json
           git commit -m "chore(parity): regenerate coverage.json and gaps.json" \
-            -m "From run ${GITHUB_RUN_ID} of the Parity Coverage workflow on ${REF_NAME} (${GITHUB_SHA})."
+            -m "From run ${GITHUB_RUN_ID} of the Parity Coverage workflow, measured at ${GITHUB_SHA}."
           git push --force origin parity/coverage-refresh
-          echo "::notice::Pushed parity/coverage-refresh. Open a PR from it against $REF_NAME."
+          echo "::notice::Pushed parity/coverage-refresh. Open a PR from it against the branch it measured (v1.x)."
