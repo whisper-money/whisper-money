@@ -47,7 +47,20 @@ final readonly class RecurringCharge
      */
     public function toArray(): array
     {
-        return [...get_object_vars($this), 'frequency' => $this->frequency->value];
+        return [
+            'key' => $this->key,
+            'name' => $this->name,
+            'accountId' => $this->accountId,
+            'currencyCode' => $this->currencyCode,
+            'categoryId' => $this->categoryId,
+            'frequency' => $this->frequency->value,
+            'amount' => $this->amount,
+            'monthly' => $this->monthly,
+            'yearly' => $this->yearly,
+            'lastChargedOn' => $this->lastChargedOn,
+            'nextChargeOn' => $this->nextChargeOn,
+            'transactionIds' => $this->transactionIds,
+        ];
     }
 
     public static function keyOf(string $accountId, string $identity): string
