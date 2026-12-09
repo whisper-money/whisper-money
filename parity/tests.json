@@ -46629,6 +46629,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it keeps a session the browser dropped after it was sent, as after a logout",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it keeps the session the browser was handed once it has one",
         "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
         "suite": "Feature",
@@ -46660,6 +46670,16 @@
     },
     {
         "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it replaces the browser session when actingAs() changed the jar since",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it starts a fresh browser context from the test session again",
         "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -46720,6 +46740,16 @@
     },
     {
         "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it rewrites the URLs in text bodies, escaped JSON included, and leaves other bodies alone",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it rewrites the origins in every header, such as an Inertia external redirect",
         "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -58843,6 +58873,26 @@
     {
         "id": "tests/Unit/AccountNameFormatterTest.php::it names the account after the product rather than the holder",
         "file": "tests/Unit/AccountNameFormatterTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Database/MysqlSchemaDumpTest.php::it reads the migration names from the dump",
+        "file": "tests/Unit/Database/MysqlSchemaDumpTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Database/MysqlSchemaDumpTest.php::the schema dump lists every migration file",
+        "file": "tests/Unit/Database/MysqlSchemaDumpTest.php",
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
