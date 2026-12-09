@@ -40,7 +40,7 @@ final class ScorecardMarkdown
                 (array) $data['coverage']['gaps_by_kind'],
             ), 'See `parity/gaps.json` for the items.'),
             ...$this->listSection('Waivers', array_map(
-                fn (string $id, string $reason): string => self::code($id).": {$reason}",
+                fn (string $id, string $reason): string => self::code($id).': '.preg_replace('/\s+/', ' ', $reason),
                 array_keys((array) $data['baseline']['waived']),
                 (array) $data['baseline']['waived'],
             )),

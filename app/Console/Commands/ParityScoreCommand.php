@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Services\Parity\JsonFile;
 use App\Services\Parity\Score\Baseline;
 use App\Services\Parity\Score\InvalidScoreInputException;
+use App\Services\Parity\Score\Scorecard;
 use App\Services\Parity\Score\ScorecardCalculator;
 use App\Services\Parity\Score\ScorecardMarkdown;
 use App\Services\Parity\Score\ScoreInputs;
@@ -18,7 +19,7 @@ use Illuminate\Console\Command;
 class ParityScoreCommand extends Command
 {
     protected $signature = 'parity:score
-        {--php-junit=* : JUnit report(s) of the Pest run against PHP; globs allowed [default: build/parity/php-junit.xml]}
+        {--php-junit=* : JUnit report(s) of the Pest run(s) against PHP (shards, browser); globs allowed [default: build/parity/php-junit*.xml]}
         {--rust-junit=* : JUnit report(s) of the Pest run(s) against Rust (shards, browser); globs allowed [default: build/parity/rust-junit*.xml]}
         {--cargo=* : `cargo test` output(s), human or libtest JSON; globs allowed; optional [default: build/parity/cargo-test*.txt]}
         {--tests=parity/tests.json : The test catalog}
@@ -43,25 +44,34 @@ class ParityScoreCommand extends Command
           composer test:rust -- --parallel --log-junit=build/parity/rust-junit.xml
           (cd rust && cargo test --features test-hooks) > build/parity/cargo-test.txt 2>&1
 
-        Browser tests and shards add more `--rust-junit` reports (`build/parity/rust-junit-browser-1.xml`…);
-        give the PHP side's the same way. A test is passing against Rust when it is portable and passes
-        in a rust-mode report (one missing from them counts as failing), or when it is in-process and
+        Browser tests and shards add more reports on each side (`build/parity/rust-junit-browser-1.xml`,
+        `build/parity/php-junit-browser-1.xml`…): the default globs pick them up. A test is passing against Rust when it is portable and passes
+        in a rust-mode report (one skipped there, or missing from them, counts as failing; a test with
+        a dataset fails when any row does), or when it is in-process and
         its `rust_port` in parity/tests.json (a Rust test name as `cargo test` prints it) passes.
 
         --check fails when a baseline test no longer passes and has no waiver in parity/waivers.json
         ({"test ID": "reason"}), when the schema % is below the baseline's floor, or when
-        parity/inventory.json is stale. --update-baseline adds the passing tests to parity/baseline.json
-        (it never removes one: waive it instead) and raises the floor to the schema % now.
+        parity/inventory.json is stale; it writes the scorecard either way, and exits with 2 instead
+        of 1 when an input is missing or malformed. A renamed or deleted baseline test counts as a
+        regression until it is waived. --update-baseline (not with --check) adds the passing tests to parity/baseline.json
+        when they pass on PHP too (it never removes one: waive it instead) and raises the floor to the schema % now.
         HELP;
 
     private const array DEFAULT_RUNS = [
-        'php-junit' => 'build/parity/php-junit.xml',
+        'php-junit' => 'build/parity/php-junit*.xml',
         'rust-junit' => 'build/parity/rust-junit*.xml',
         'cargo' => 'build/parity/cargo-test*.txt',
     ];
 
     public function handle(ScorecardCalculator $calculator, ScorecardMarkdown $markdown): int
     {
+        if ($this->option('check') && $this->option('update-baseline')) {
+            $this->components->error('--check and --update-baseline don\'t go together: a baseline raised to what passes now always passes the check.');
+
+            return self::INVALID;
+        }
+
         try {
             $inputs = $this->inputs();
         } catch (InvalidScoreInputException $exception) {
@@ -82,7 +92,7 @@ class ParityScoreCommand extends Command
         $this->summary($scorecard->data);
         $this->components->info("Wrote {$this->option('json')} and {$this->option('markdown')}.");
 
-        return $this->option('check') ? $this->check($scorecard->regressions(), $scorecard->schemaPercent(), $scorecard->schemaFloor()) : self::SUCCESS;
+        return $this->option('check') ? $this->check($scorecard) : self::SUCCESS;
     }
 
     /**
@@ -98,9 +108,25 @@ class ParityScoreCommand extends Command
             [
                 'php' => $this->runs('php-junit', required: true),
                 'rust' => $this->runs('rust-junit', required: true),
-                'cargo' => $this->runs('cargo', required: false),
+                'cargo' => $this->cargoRuns(),
             ],
         );
+    }
+
+    /**
+     * @return list<string>
+     *
+     * @throws InvalidScoreInputException
+     */
+    private function cargoRuns(): array
+    {
+        $files = $this->runs('cargo', required: false);
+
+        if ($files === []) {
+            $this->components->warn('No `cargo test` results: in-process tests ported to Rust count as not passing.');
+        }
+
+        return $files;
     }
 
     /**
@@ -138,7 +164,7 @@ class ParityScoreCommand extends Command
         JsonFile::put($this->path('baseline'), $baseline->encode());
 
         $added = count($baseline->tests) - count($inputs->baseline->tests);
-        $this->components->info("Added {$added} tests to {$this->option('baseline')} ({$this->number(count($baseline->tests))} in all); schema floor {$baseline->schemaFloor} %.");
+        $this->components->info("Added {$added} tests to {$this->option('baseline')} (".count($baseline->tests)." in all); schema floor {$baseline->schemaFloor} %.");
 
         return new ScoreInputs(
             $inputs->tests, $inputs->inventory, $inputs->coverage, $inputs->gaps, $inputs->schema,
@@ -147,34 +173,33 @@ class ParityScoreCommand extends Command
     }
 
     /**
-     * @param  list<string>  $regressions
+     * Says why the ratchet fails, if it does.
      */
-    private function check(array $regressions, float $schemaPercent, float $schemaFloor): int
+    private function check(Scorecard $scorecard): int
     {
-        $failures = [];
+        $passes = true;
+        $regressions = $scorecard->regressions();
 
         if ($regressions !== []) {
-            $failures[] = count($regressions).' baseline tests no longer pass against Rust. Fix them, or waive them with a reason in '.$this->option('waivers').':';
-            $this->components->error(end($failures));
+            $passes = false;
+            $this->components->error(count($regressions).' baseline tests no longer pass against Rust. Fix them, or waive them with a reason in '.$this->option('waivers').':');
             $this->components->bulletList($regressions);
         }
 
-        if ($schemaPercent < $schemaFloor) {
-            $failures[] = "The schema is {$schemaPercent} % identical, below the floor of {$schemaFloor} % in {$this->option('baseline')}.";
-            $this->components->error(end($failures));
+        if ($scorecard->schemaPercent() < $scorecard->schemaFloor()) {
+            $passes = false;
+            $this->components->error("The schema is {$scorecard->schemaPercent()} % identical, below the floor of {$scorecard->schemaFloor()} % in {$this->option('baseline')}.");
         }
 
         if ($this->call('parity:inventory', ['--check' => true, '--output' => $this->option('inventory'), '--rust' => $this->option('rust')]) !== self::SUCCESS) {
-            $failures[] = 'The inventory is stale.';
+            $passes = false;
         }
 
-        if ($failures === []) {
+        if ($passes) {
             $this->components->info('The parity check passes.');
-
-            return self::SUCCESS;
         }
 
-        return self::FAILURE;
+        return $passes ? self::SUCCESS : self::FAILURE;
     }
 
     /**
@@ -201,10 +226,5 @@ class ParityScoreCommand extends Command
     private function absolute(string $path): string
     {
         return str_starts_with($path, '/') ? $path : base_path($path);
-    }
-
-    private function number(int $number): string
-    {
-        return number_format($number);
     }
 }

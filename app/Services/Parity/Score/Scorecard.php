@@ -6,14 +6,14 @@ use App\Services\Parity\JsonFile;
 
 /**
  * The numbers `parity:score` reports, as written to `parity/scorecard.json`.
- * The tests passing against Rust are kept apart: they feed the baseline, and
+ * The tests passing on both sides are kept apart: they feed the baseline, and
  * are too many to list in the scorecard.
  */
 final readonly class Scorecard
 {
     /**
      * @param  array<string, mixed>  $data  see `ScorecardCalculator::calculate()`
-     * @param  list<string>  $passing  test IDs passing against Rust, sorted
+     * @param  list<string>  $passing  test IDs passing against Rust and on PHP, sorted: what may join the baseline
      */
     public function __construct(public array $data, public array $passing) {}
 

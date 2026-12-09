@@ -29,12 +29,15 @@ final readonly class Baseline
         }
 
         $document = json_decode((string) file_get_contents($path), true);
+        $tests = is_array($document) ? ($document['tests'] ?? null) : null;
+        $valid = is_array($tests) && array_is_list($tests) && array_filter($tests, is_string(...)) === $tests;
 
-        if (! is_array($document) || ! array_is_list($document['tests'] ?? null) || ! is_numeric($document['schema_floor'] ?? null)) {
+        if (! $valid || ! is_numeric($document['schema_floor'] ?? null)) {
             throw new InvalidScoreInputException("{$path} is not a baseline: it needs `schema_floor` (a number) and `tests` (a list of test IDs).");
         }
 
-        return new self(array_map(strval(...), $document['tests']), (float) $document['schema_floor']);
+        /** @var list<string> $tests */
+        return new self($tests, (float) $document['schema_floor']);
     }
 
     /**

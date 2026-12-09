@@ -12,7 +12,8 @@ use App\Services\Parity\Tests\Portability;
  * - inventory: done items (a partial one counts half) among all, by kind and by domain;
  * - schema: identical tables, against the floor of the baseline;
  * - the baseline: regressions (baseline tests not passing now and not waived), newly
- *   passing tests, waivers and the ones no longer needed;
+ *   passing tests (against Rust and on PHP, the oracle: only those may join the baseline),
+ *   waivers and the ones no longer needed;
  * - apart: tests failing on PHP itself, in-process tests without a Rust port, gaps.
  */
 final class ScorecardCalculator
@@ -38,7 +39,7 @@ final class ScorecardCalculator
             'not_run_on_php' => count($inputs->tests) - count($onPhp) - count($phpFailures),
             'in_process_without_port' => $this->withoutPort($inputs),
             'unknown_tests' => $this->unknownTests($inputs),
-        ], array_keys($passing));
+        ], array_values(array_filter(array_keys($passing), $inputs->php->passed(...))));
     }
 
     /**
@@ -170,12 +171,16 @@ final class ScorecardCalculator
     private function baseline(ScoreInputs $inputs, array $passing): array
     {
         $baseline = array_flip($inputs->baseline->tests);
-        $failing = array_values(array_filter($inputs->baseline->tests, fn (string $id): bool => ! isset($passing[$id])));
+        $failing = array_filter($inputs->baseline->tests, fn (string $id): bool => ! isset($passing[$id]));
+        sort($failing, SORT_STRING);
 
         return [
             'tests' => count($baseline),
             'regressions' => array_values(array_filter($failing, fn (string $id): bool => ! $inputs->waivers->covers($id))),
-            'newly_passing' => array_values(array_filter(array_keys($passing), fn (string $id): bool => ! isset($baseline[$id]))),
+            'newly_passing' => array_values(array_filter(
+                array_keys($passing),
+                fn (string $id): bool => ! isset($baseline[$id]) && $inputs->php->passed($id),
+            )),
             'waived' => (object) $inputs->waivers->reasons,
             'stale_waivers' => array_values(array_filter(
                 array_keys($inputs->waivers->reasons),

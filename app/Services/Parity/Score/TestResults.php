@@ -143,12 +143,12 @@ final readonly class TestResults
      */
     private static function cargoResult(string $line): ?array
     {
-        $event = json_decode($line, true);
+        $event = str_starts_with($line, '{') ? json_decode($line, true) : null;
 
         if (is_array($event)) {
             $outcome = ($event['type'] ?? null) === 'test' ? (self::CARGO_EVENTS[$event['event'] ?? ''] ?? null) : null;
 
-            return $outcome === null ? null : [(string) $event['name'], $outcome];
+            return $outcome === null || ! is_string($event['name'] ?? null) ? null : [$event['name'], $outcome];
         }
 
         return preg_match(self::CARGO_LINE, $line, $matches) === 1 ? [$matches[1], self::CARGO_EVENTS[$matches[2]]] : null;

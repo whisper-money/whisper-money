@@ -135,7 +135,8 @@ test('regressions are the baseline tests not passing against Rust, a test missin
     expect(scorecard()['baseline'])->toBe([
         'tests' => 5,
         'regressions' => [SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST],
-        'newly_passing' => [SCORE_BROWSER, SCORE_FAILS_ON_PHP, SCORE_PORTED],
+        // Passing against Rust but failing on PHP, the oracle: not a candidate for the baseline.
+        'newly_passing' => [SCORE_BROWSER, SCORE_PORTED],
         'waived' => [SCORE_NESTS => 'flaky', SCORE_WAIVED => 'the Rust side needs a hook'],
         'stale_waivers' => [SCORE_NESTS],
     ]);
@@ -158,11 +159,8 @@ test('reads cargo test results in libtest JSON too', function () {
     expect(scorecard()['behaviour']['passing'])->toBe(4);
 });
 
-test('without cargo results an in-process test only counts when ported and passing', function () {
-    $options = scoreFixture();
-    unset($options['--cargo']);
-
-    $this->artisan('parity:score', $options)->assertSuccessful();
+test('an in-process test only counts when its port passes in cargo test', function () {
+    $this->artisan('parity:score', [...scoreFixture(), '--cargo' => [SCORE_FIXTURES.'/cargo-test-empty.txt']])->assertSuccessful();
 
     expect(scorecard()['behaviour']['passing'])->toBe(3)
         ->and(scorecard()['baseline']['newly_passing'])->not->toContain(SCORE_PORTED);
@@ -178,7 +176,7 @@ test('writes a Markdown scorecard for a PR comment', function () {
         ->toContain('| Schema | **25.0 %** | 1 of 4 tables identical (floor 20.0 %) |')
         ->toContain('### :x: Regressions (2)')
         ->toContain('- `'.SCORE_MISSING_FROM_RUST.'`')
-        ->toContain('### :tada: Newly passing (3)')
+        ->toContain('### :tada: Newly passing (2)')
         ->toContain('| Http/Controllers/Settings | 1 | 1 | 0 | 100.0 % |')
         ->toContain('| route | 1 |')
         ->toContain('- `'.SCORE_WAIVED.'`: the Rust side needs a hook')
@@ -236,16 +234,16 @@ test('--check fails when the inventory is stale', function () {
         ->assertFailed();
 });
 
-test('--update-baseline adds the passing tests, keeps the failing ones and raises the schema floor', function () {
+test('--update-baseline adds the tests passing against Rust and on PHP, keeps the failing ones and raises the schema floor', function () {
     $options = scoreFixture(['schema_floor' => 10.0]);
 
     $this->artisan('parity:score', [...$options, '--update-baseline' => true])
-        ->expectsOutputToContain('Added 3 tests')
+        ->expectsOutputToContain('Added 2 tests')
         ->assertSuccessful();
 
     expect(json_decode(File::get(base_path($options['--baseline'])), true))->toBe([
         'schema_floor' => 25,
-        'tests' => [SCORE_BROWSER, SCORE_NESTS, SCORE_FAILS_ON_PHP, SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST, SCORE_WAIVED, SCORE_PASSES_EVERYWHERE, SCORE_PORTED],
+        'tests' => [SCORE_BROWSER, SCORE_NESTS, SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST, SCORE_WAIVED, SCORE_PASSES_EVERYWHERE, SCORE_PORTED],
     ])
         ->and(scorecard()['baseline']['newly_passing'])->toBe([])
         ->and(scorecard()['baseline']['regressions'])->toBe([SCORE_FAILS_ON_RUST, SCORE_MISSING_FROM_RUST]);
@@ -292,6 +290,8 @@ test('refuses a waiver without a reason and a malformed baseline', function (str
     'waiver without reason' => ['waivers.json', '{"'.addslashes(SCORE_WAIVED).'": ""}', 'each with a reason'],
     'waivers as a list' => ['waivers.json', '["a"]', 'must be a JSON object'],
     'baseline without floor' => ['baseline.json', '{"tests": []}', 'is not a baseline'],
+    'baseline without tests' => ['baseline.json', '{"schema_floor": 50}', 'is not a baseline'],
+    'baseline with a test that is not an ID' => ['baseline.json', '{"schema_floor": 0, "tests": [1]}', 'is not a baseline'],
 ]);
 
 test('cuts long lists in the Markdown, which the JSON keeps whole', function () {
@@ -302,4 +302,10 @@ test('cuts long lists in the Markdown, which the JSON keeps whole', function () 
 
     expect(scorecard()['baseline']['regressions'])->toHaveCount(62)
         ->and(scorecardMarkdown())->toContain('### :x: Regressions (62)')->toContain('- …and 12 more (see `parity/scorecard.json`).');
+});
+
+test('refuses --check together with --update-baseline, which would always pass', function () {
+    $this->artisan('parity:score', [...scoreFixture(), '--check' => true, '--update-baseline' => true])
+        ->expectsOutputToContain("don't go together")
+        ->assertExitCode(2);
 });
