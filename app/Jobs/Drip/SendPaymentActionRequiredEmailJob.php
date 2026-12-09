@@ -20,14 +20,14 @@ class SendPaymentActionRequiredEmailJob extends SendDunningEmailJob
     }
 
     /**
-     * A renewal held by the bank leaves the subscription `past_due`; a first
-     * payment held outside checkout leaves it `incomplete`, and either way
-     * only the customer can release it.
+     * A renewal held by the bank leaves the subscription `past_due` (or our
+     * copy still `active`); a first payment held outside checkout leaves it
+     * `incomplete`, and either way only the customer can release it.
      *
      * @return list<string>
      */
     protected function firstEmailStatuses(): array
     {
-        return [StripeSubscription::STATUS_PAST_DUE, StripeSubscription::STATUS_INCOMPLETE];
+        return [...self::RETRYING_STATUSES, StripeSubscription::STATUS_INCOMPLETE];
     }
 }

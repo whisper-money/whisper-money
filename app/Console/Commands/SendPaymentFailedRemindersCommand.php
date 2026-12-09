@@ -9,7 +9,6 @@ use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Stripe\Subscription as StripeSubscription;
 
 class SendPaymentFailedRemindersCommand extends Command
 {
@@ -41,7 +40,7 @@ class SendPaymentFailedRemindersCommand extends Command
             ->where('first_failed_at', '<', today()->subDays(DunningStep::Reminder->daysAfterFailure() - 1))
             ->where('first_failed_at', '>', now()->subDays(self::GIVE_UP_AFTER_DAYS))
             ->whereHas('subscription', fn (Builder $subscription) => $subscription
-                ->where('stripe_status', StripeSubscription::STATUS_PAST_DUE)
+                ->whereIn('stripe_status', SendDunningEmailJob::RETRYING_STATUSES)
                 ->whereNull('ends_at'))
             ->whereIn('user_id', User::query()->excludingSharedAccounts()->select('id'))
             ->with('user')

@@ -138,12 +138,65 @@ test('a subscription created without a trial is not told its trial ended', funct
         && ! str_contains($mail->render(), 'free trial'));
 });
 
-test('a failure arriving after the payment went through sends nothing', function () {
+test('a past due subscription gets the first email without asking Stripe', function () {
+    $reads = fakeStripeForDunning();
+    dunningSubscriber();
+
+    handleStripeInvoiceEvent(stripeInvoiceEvent('invoice.payment_failed'));
+
+    Mail::assertQueued(PaymentFailedEmail::class);
+    expect($reads['invoices'])->toBe(0);
+});
+
+test('a subscription our copy still has as active gets the first email while Stripe still wants the money', function (array $invoice, array $subscription) {
+    $reads = fakeStripeForDunning(invoiceStatus: 'open');
+    $user = dunningSubscriber(['stripe_status' => 'active', ...$subscription]);
+
+    handleStripeInvoiceEvent(stripeInvoiceEvent('invoice.payment_failed', $invoice));
+
+    Mail::assertQueued(PaymentFailedEmail::class, fn (PaymentFailedEmail $mail) => $mail->hasTo($user->email));
+    expect($reads['invoices'])->toBe(1)
+        ->and(FailedInvoice::query()->sole()->resolved_at)->toBeNull();
+})->with([
+    'a monthly renewal' => [[], []],
+    'the yearly first charge after the trial, on its second attempt' => [
+        ['attempt_count' => 2, 'lines' => ['data' => [['amount' => 4999, 'period' => ['start' => now()->getTimestamp(), 'end' => now()->addYear()->getTimestamp()]]]]],
+        ['trial_ends_at' => now()->subHour()],
+    ],
+]);
+
+test('a failure arriving after the payment went through sends nothing and closes the row', function (string $status) {
+    fakeStripeForDunning(invoiceStatus: $status);
     dunningSubscriber(['stripe_status' => 'active']);
 
     handleStripeInvoiceEvent(stripeInvoiceEvent('invoice.payment_failed'));
 
     Mail::assertNothingQueued();
+    expect(FailedInvoice::query()->sole()->resolved_at)->not->toBeNull();
+})->with(['paid', 'void', 'uncollectible']);
+
+test('nothing is sent to a subscription that is cancelled or no longer running', function (array $subscription) {
+    $reads = fakeStripeForDunning();
+    dunningSubscriber($subscription);
+
+    handleStripeInvoiceEvent(stripeInvoiceEvent('invoice.payment_failed'));
+
+    Mail::assertNothingQueued();
+    expect($reads['invoices'])->toBe(0);
+})->with([
+    'set to cancel, on its grace period' => [['stripe_status' => 'active', 'ends_at' => now()->addWeek()]],
+    'past due and set to cancel' => [['ends_at' => now()->addWeek()]],
+    'ended' => [['stripe_status' => 'canceled', 'ends_at' => now()->subDay()]],
+    'unpaid, retries over' => [['stripe_status' => 'unpaid']],
+]);
+
+test('a payment held by the bank on a subscription our copy has as active asks for the confirmation', function () {
+    fakeStripeForDunning(invoiceStatus: 'open');
+    dunningSubscriber(['stripe_status' => 'active']);
+
+    handleStripeInvoiceEvent(stripeInvoiceEvent('invoice.payment_action_required', ['payment_intent' => 'pi_3ds']));
+
+    Mail::assertQueued(PaymentActionRequiredEmail::class);
 });
 
 test('a payload of an invoice no longer open opens nothing', function () {

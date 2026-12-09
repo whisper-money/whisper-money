@@ -5,7 +5,6 @@ namespace App\Jobs\Drip;
 use App\Enums\DripEmailType;
 use App\Mail\Drip\PaymentFailedEmail;
 use Illuminate\Mail\Mailable;
-use Stripe\Subscription as StripeSubscription;
 
 class SendPaymentFailedEmailJob extends SendDunningEmailJob
 {
@@ -30,15 +29,13 @@ class SendPaymentFailedEmailJob extends SendDunningEmailJob
     }
 
     /**
-     * Only once Stripe has moved the subscription to `past_due`, the state it
-     * retries in. That also keeps the email from a customer whose payment
-     * went through before a late failure event arrived, and from an
-     * `incomplete` subscription, whose checkout shows the decline itself.
+     * A renewal Stripe is retrying. Not an `incomplete` subscription, whose
+     * checkout shows the decline itself.
      *
      * @return list<string>
      */
     protected function firstEmailStatuses(): array
     {
-        return [StripeSubscription::STATUS_PAST_DUE];
+        return self::RETRYING_STATUSES;
     }
 }
