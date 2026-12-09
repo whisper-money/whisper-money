@@ -73,6 +73,13 @@ impl BudgetPeriod {
     }
 }
 
+/// PHP's `modify('+1 month')`, which overflows a short month: 31 January gives 3 March.
+fn month_later_with_overflow(day: Date) -> Date {
+    day.first_of_month()
+        .saturating_add(1.month())
+        .saturating_add(i64::from(day.day() - 1).days())
+}
+
 /// `Database\Factories\BudgetPeriodFactory`: a month-long window starting within a month of today.
 #[factory(BudgetPeriod)]
 pub struct BudgetPeriodFactory;
@@ -85,7 +92,7 @@ impl BudgetPeriodFactory {
         create!(BudgetPeriod {
             budget: Budget::factory(),
             start_date,
-            end_date: start_date.saturating_add(1.month()),
+            end_date: month_later_with_overflow(start_date),
             carried_over_amount: 0,
         })
     }

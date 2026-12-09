@@ -422,3 +422,21 @@ async fn savings_goals_auto_tagging_an_account_are_the_running_ones(_app: Applic
 
     Ok(())
 }
+
+#[test]
+fn savings_goal_projection_rounds_as_php_does() {
+    // 23 over 40 days is 0.575 a day, a hair below in binary: PHP 8.4+ still rounds it up.
+    let stats = SavingsGoal::project(23, 500_000, date(2026, 6, 1), None, date(2026, 7, 11), 0);
+    assert_eq!(stats.rate_per_day, 0.58);
+
+    // 9 of 2000 is 0.44999999999999996 %: PHP rounds the float it has, down.
+    let stats = SavingsGoal::project(9, 2_000, date(2026, 6, 1), None, date(2026, 7, 11), 0);
+    assert_eq!(stats.percentage, 0.4);
+}
+
+#[test]
+fn savings_goal_too_slow_to_reach_its_target_has_no_estimated_date() {
+    let stats = SavingsGoal::project(1, 100_000_000_000, date(2026, 6, 1), None, date(2026, 9, 9), 0);
+
+    assert_eq!(stats.estimated_date, None);
+}

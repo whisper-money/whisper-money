@@ -13,7 +13,6 @@ pub const OWNER_ROLE: &str = "owner";
 
 /// A row of `spaces`: the tenant every financial record belongs to. Each user owns one personal
 /// space, created with the user, and may own or be invited into shared ones.
-
 #[model]
 pub struct Space {
     pub id: Uuid,

@@ -278,6 +278,19 @@ impl User {
         self.local_now().date()
     }
 
+    /// The timezone of an owner's calendar: theirs, or the app's (UTC) for an owner that no longer
+    /// exists, as PHP's `$model->user?->localTimezone() ?? config('app.timezone')` reads it.
+    pub fn calendar_timezone_of(owner: Option<&Self>) -> tz::TimeZone {
+        owner
+            .filter(|owner| !owner.is_deleted())
+            .map_or(tz::TimeZone::UTC, Self::local_timezone)
+    }
+
+    /// The date it is for an owner, or the app's today (UTC) for one that no longer exists.
+    pub fn today_of(owner: Option<&Self>) -> civil::Date {
+        laravel::now().with_time_zone(Self::calendar_timezone_of(owner)).date()
+    }
+
     /// A preference of the user's `user_settings` row, or `true` when they have none: every
     /// email is opt-out. Load [`User::setting`] first; reading it unloaded panics, it never
     /// silently falls back to the default.

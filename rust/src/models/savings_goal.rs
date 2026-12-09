@@ -6,11 +6,11 @@
 //! label through the trashed scope for the budgets index.
 
 use laravel::db::Condition;
-use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Draft, Faker, HasMany, Hooks, IntoCreate, create, factory, model};
 use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
-use laravel::time::{Timestamp, ToSpan, tz};
+use laravel::time::{Span, Timestamp, ToSpan, tz};
 use serde::Serialize;
 
 use crate::enums::{LabelSource, MonthlyTargetType, SavingsGoalKind};
@@ -72,8 +72,8 @@ pub struct SavingsGoal {
     pub periods: HasMany<SavingsGoalPeriod>,
 }
 
-impl laravel::model::Hooks for SavingsGoal {
-    async fn creating(draft: &mut laravel::model::Draft<Self>) -> laravel::Result<()> {
+impl Hooks for SavingsGoal {
+    async fn creating(draft: &mut Draft<Self>) -> laravel::Result<()> {
         concerns::fill_default_space(draft).await
     }
 }
@@ -160,15 +160,10 @@ impl SavingsGoal {
         Self::query().filter(running).first().await
     }
 
-    /// The timezone of the owner's calendar, or the app's (UTC) for an owner that no longer
-    /// exists. Reads the loaded `user`, and panics when it isn't loaded.
+    /// The timezone of the owner's calendar. Reads the loaded `user`, and panics when it isn't
+    /// loaded.
     fn owner_timezone(&self) -> tz::TimeZone {
-        let owner = &*self.user;
-        if owner.is_deleted() {
-            tz::TimeZone::UTC
-        } else {
-            owner.local_timezone()
-        }
+        User::calendar_timezone_of(Some(&*self.user))
     }
 
     /// The owner's date at `instant`.
@@ -265,8 +260,13 @@ impl SavingsGoal {
         let estimated_date = if saved >= target {
             Some(today)
         } else if rate_per_day > 0.0 {
+            // A pace too slow to reach the target within jiff's calendar (about 20,000 years) has no
+            // date to show; PHP would print one past the year 9999.
             let days = (remaining as f64 / rate_per_day).ceil() as i64;
-            Some(today.saturating_add(days.days()))
+            Span::new()
+                .try_days(days)
+                .ok()
+                .and_then(|span| today.checked_add(span).ok())
         } else {
             None
         };
@@ -320,10 +320,23 @@ fn days_between(from: Date, to: Date) -> i32 {
     (to - from).get_days()
 }
 
-/// PHP's `round($value, $places)`: half away from zero.
-fn round_to(value: f64, places: i32) -> f64 {
-    let factor = 10_f64.powi(places);
-    (value * factor).round() / factor
+/// PHP's `round($value, $places)` since 8.4: half away from zero on the shortest decimal that reads
+/// back as the float, so `0.575` rounds to `0.58` although its binary value is a hair below.
+fn round_to(value: f64, places: usize) -> f64 {
+    let shortest = value.abs().to_string();
+    let (whole, fraction) = shortest.split_once('.').unwrap_or((&shortest, ""));
+    if fraction.len() <= places {
+        return value;
+    }
+
+    let kept = format!("{whole}{}", &fraction[..places]);
+    let mut digits: u128 = kept.parse().unwrap_or_default();
+    if fraction.as_bytes()[places] >= b'5' {
+        digits += 1;
+    }
+    let rounded = digits as f64 / 10_f64.powi(places as i32);
+
+    rounded.copysign(value)
 }
 
 /// Where the goal stands against its ideal pace, within a 2% tolerance band so a few cents either

@@ -61,7 +61,7 @@ impl BudgetPeriodType {
     /// two week-based periods, where 0 is Sunday, and a day of the month otherwise. Yearly and
     /// quarterly windows ignore the column, so theirs is the harmless range.
     #[must_use]
-    pub const fn start_day_range(self) -> RangeInclusive<u8> {
+    pub const fn start_day_range(self) -> RangeInclusive<i32> {
         match self {
             Self::Weekly | Self::Biweekly => 0..=6,
             Self::Monthly | Self::Yearly | Self::Quarterly => 1..=31,

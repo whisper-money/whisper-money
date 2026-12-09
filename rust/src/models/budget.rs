@@ -118,7 +118,7 @@ impl Budget {
     /// loaded `user`, and panics when it isn't loaded.
     #[must_use]
     pub fn owner_today(&self) -> Date {
-        owner_today(Some(&*self.user))
+        User::today_of(Some(&*self.user))
     }
 
     /// The period covering the owner's today, if there is one. Several can cover it (biweekly
@@ -169,7 +169,10 @@ impl Budget {
                 Some(owner) => Some(owner),
                 None => owners.iter().find(|owner| owner.id == budget.user_id),
             };
-            budget_ids_by_day.entry(owner_today(owner)).or_default().push(budget.id);
+            budget_ids_by_day
+                .entry(User::today_of(owner))
+                .or_default()
+                .push(budget.id);
         }
 
         let covering_each_owners_today = db::any(
@@ -206,13 +209,6 @@ impl Budget {
     pub fn active() -> Condition {
         Self::not_deleted() & Self::not_archived()
     }
-}
-
-/// The owner's today, or the app's (UTC) without an existing owner.
-fn owner_today(owner: Option<&User>) -> Date {
-    owner
-        .filter(|owner| !owner.is_deleted())
-        .map_or_else(|| laravel::now().date(), User::local_today)
 }
 
 /// `Database\Factories\BudgetFactory`. Attach categories and labels with
