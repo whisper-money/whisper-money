@@ -80,7 +80,22 @@ trait RunsAgainstParityTarget
      */
     private function parityTestId(): string
     {
-        return PortableTests::idFor(static::$__filename, $this->getPrintableTestCaseMethodName());
+        return PortableTests::idFor(static::$__filename, $this->descriptionWithoutDatasetRow());
+    }
+
+    /**
+     * Pest names a dataset row `<description> with <row>` at run time (`with dataset "name"`,
+     * `with (1, 2)`), which isn't the JUnit form `TestIdentifier` strips: drop it, so every row
+     * maps to the test's one ID.
+     */
+    private function descriptionWithoutDatasetRow(): string
+    {
+        $description = $this->getPrintableTestCaseMethodName();
+        $row = ' with '.htmlspecialchars(html_entity_decode((string) $this->dataName()), ENT_NOQUOTES);
+
+        return (string) $this->dataName() !== '' && str_ends_with($description, $row)
+            ? substr($description, 0, -strlen($row))
+            : $description;
     }
 
     /**
@@ -165,9 +180,37 @@ trait RunsAgainstParityTarget
 
         $store->flush();
 
-        if ($cookie !== null) {
-            $store->put(RustSession::attributes((string) $cookie->getValue(), $name, $this->app['encrypter']));
+        if ($cookie === null) {
+            return;
         }
+
+        $attributes = RustSession::attributes((string) $cookie->getValue(), $name, $this->app['encrypter']);
+        $store->put($attributes);
+        $this->mirrorRustAuthentication(RustSession::userId($attributes));
+    }
+
+    /**
+     * Logs the PHP guard in as the user Rust's session holds, or out when it holds none, so
+     * `assertAuthenticated()`, `assertGuest()` and `auth()->user()` see what Rust did (a login, a
+     * sign-up, a logout).
+     */
+    private function mirrorRustAuthentication(?string $userId): void
+    {
+        $guard = $this->app['auth']->guard('web');
+
+        if ($userId !== null && (string) $guard->id() === $userId) {
+            return;
+        }
+
+        $user = $userId === null ? null : $guard->getProvider()->retrieveById($userId);
+
+        if ($user === null) {
+            $guard->forgetUser();
+
+            return;
+        }
+
+        $guard->setUser($user);
     }
 
     /**

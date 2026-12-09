@@ -47210,6 +47210,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::session > it reads who the session guard logged in",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::session > it turns flashed validation errors into the bag the assertions read",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
@@ -47231,6 +47241,16 @@
     },
     {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::skipping > it names a running test the way parity/tests.json does",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::skipping > it names every dataset row of a running test by the test alone",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
         "class": "in-process",

@@ -278,6 +278,95 @@ pub const CURRENCIES: &[Currency] = &[
     },
 ];
 
+/// The currency each two-letter region keeps its money in: `config/currencies.php`'s `by_region`.
+const BY_REGION: &[(&str, &str)] = &[
+    ("AD", "EUR"),
+    ("AR", "ARS"),
+    ("AT", "EUR"),
+    ("AU", "AUD"),
+    ("BE", "EUR"),
+    ("BG", "EUR"),
+    ("BO", "BOB"),
+    ("BR", "BRL"),
+    ("CA", "CAD"),
+    ("CH", "CHF"),
+    ("CL", "CLP"),
+    ("CN", "CNY"),
+    ("CO", "COP"),
+    ("CY", "EUR"),
+    ("CZ", "CZK"),
+    ("DE", "EUR"),
+    ("DK", "DKK"),
+    ("DO", "DOP"),
+    ("EE", "EUR"),
+    ("ES", "EUR"),
+    ("FI", "EUR"),
+    ("FR", "EUR"),
+    ("GB", "GBP"),
+    ("GH", "GHS"),
+    ("GR", "EUR"),
+    ("GT", "GTQ"),
+    ("HK", "HKD"),
+    ("HN", "HNL"),
+    ("HR", "EUR"),
+    ("IE", "EUR"),
+    ("IN", "INR"),
+    ("IT", "EUR"),
+    ("JP", "JPY"),
+    ("KW", "KWD"),
+    ("LI", "CHF"),
+    ("LT", "EUR"),
+    ("LU", "EUR"),
+    ("LV", "EUR"),
+    ("MC", "EUR"),
+    ("ME", "EUR"),
+    ("MT", "EUR"),
+    ("MX", "MXN"),
+    ("NG", "NGN"),
+    ("NL", "EUR"),
+    ("NZ", "NZD"),
+    ("PE", "PEN"),
+    ("PK", "PKR"),
+    ("PT", "EUR"),
+    ("PY", "PYG"),
+    ("RS", "RSD"),
+    ("SA", "SAR"),
+    ("SE", "SEK"),
+    ("SG", "SGD"),
+    ("SI", "EUR"),
+    ("SK", "EUR"),
+    ("SM", "EUR"),
+    ("TH", "THB"),
+    ("US", "USD"),
+    ("UY", "UYU"),
+    ("VA", "EUR"),
+    ("VE", "VES"),
+    ("XK", "EUR"),
+];
+
+/// The currency `by_region` maps a two-letter region to: `CurrencyOptions::forRegion()`.
+pub fn for_region(region: &str) -> Option<&'static str> {
+    BY_REGION
+        .iter()
+        .find(|(code, _)| code.eq_ignore_ascii_case(region))
+        .map(|(_, currency)| *currency)
+}
+
+/// The currency of the country a timezone sits in, or `None` for a zone with no country or one we
+/// map no currency for: `CurrencyOptions::forTimezone()`.
+pub fn for_timezone(timezone: Option<&str>) -> Option<&'static str> {
+    for_region(crate::support::timezone::country_of(timezone?)?)
+}
+
+/// The currency of a format locale's region, or the dollar: `CurrencyOptions::forFormatLocale()`.
+pub fn for_format_locale(format_locale: &str) -> &'static str {
+    let region = format_locale
+        .get(format_locale.len().saturating_sub(2)..)
+        .unwrap_or_default();
+
+    for_region(region).unwrap_or("USD")
+}
+
 /// The currencies a user may keep their totals in.
 pub fn primary_options(translations: &Translations) -> Vec<CurrencyOption> {
     options(translations, |currency| currency.allows_primary)
@@ -310,6 +399,35 @@ fn options(translations: &Translations, offered: impl Fn(&Currency) -> bool) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_regions_are_the_php_configs() {
+        let path = format!("{}/../config/currencies.php", env!("CARGO_MANIFEST_DIR"));
+        let config = std::fs::read_to_string(&path).unwrap();
+        let by_region = &config[config.find("'by_region'").unwrap()..];
+        let by_region = &by_region[..by_region.find("],").unwrap()];
+        let php: Vec<String> = by_region
+            .lines()
+            .filter_map(|line| line.trim().strip_suffix(','))
+            .filter(|line| line.contains("=>"))
+            .map(str::to_owned)
+            .collect();
+        let rust: Vec<String> = BY_REGION
+            .iter()
+            .map(|(region, currency)| format!("'{region}' => '{currency}'"))
+            .collect();
+
+        assert_eq!(rust, php);
+    }
+
+    #[test]
+    fn a_currency_is_read_off_a_region_or_a_timezone() {
+        assert_eq!(for_region("es"), Some("EUR"));
+        assert_eq!(for_timezone(Some("Asia/Karachi")), Some("PKR"));
+        assert_eq!(for_timezone(Some("UTC")), None);
+        assert_eq!(for_format_locale("es-419"), "USD");
+        assert_eq!(for_format_locale("en-GB"), "GBP");
+    }
 
     /// The scale of every currency that isn't on the default, spelled out: money is stored at
     /// these scales, so moving one is a data migration, not an edit to the list.

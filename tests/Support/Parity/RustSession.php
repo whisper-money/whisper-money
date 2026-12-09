@@ -5,6 +5,7 @@ namespace Tests\Support\Parity;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Cookie\CookieValuePrefix;
+use Illuminate\Support\Arr;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 
@@ -44,6 +45,18 @@ final class RustSession
         }
 
         return $attributes;
+    }
+
+    /**
+     * The ID of the user the session guard logged in (`_auth.web`), or null for a guest.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public static function userId(array $attributes): ?string
+    {
+        $id = Arr::get($attributes, '_auth.web.id') ?? ($attributes['_auth.web']['id'] ?? null);
+
+        return is_scalar($id) ? (string) $id : null;
     }
 
     /**

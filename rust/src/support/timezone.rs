@@ -2,12 +2,33 @@
 
 use laravel::time::tz::{Offset, TimeZone};
 
+use super::timezone_countries::TIMEZONE_COUNTRIES;
+
 /// The zone PHP's `new DateTimeZone($name)` would build, or `None` where it throws. Besides IANA
 /// names in any case (`europe/madrid`) and abbreviations (`EST`), PHP takes UTC offsets: `+02:00`,
 /// `-0530`, `+2`, and `GMT+2`.
 #[must_use]
 pub fn parse(name: &str) -> Option<TimeZone> {
     TimeZone::get(name).ok().or_else(|| offset(name))
+}
+
+/// Whether `name` is one of PHP's `timezone_identifiers_list(DateTimeZone::ALL_WITH_BC)`, as
+/// written there: unlike [`parse`], no other casing, abbreviation or offset.
+#[must_use]
+pub fn is_identifier(name: &str) -> bool {
+    TIMEZONE_COUNTRIES
+        .binary_search_by(|(identifier, _)| identifier.cmp(&name))
+        .is_ok()
+}
+
+/// The two-letter country a timezone sits in (`Asia/Kolkata` is `IN`), or `None` for a zone with
+/// no country (`UTC`) or a name PHP doesn't know: `App\Support\TimezoneCountry::of()`.
+#[must_use]
+pub fn country_of(name: &str) -> Option<&'static str> {
+    TIMEZONE_COUNTRIES
+        .binary_search_by(|(identifier, _)| identifier.cmp(&name))
+        .ok()
+        .and_then(|index| TIMEZONE_COUNTRIES[index].1)
 }
 
 fn offset(name: &str) -> Option<TimeZone> {
@@ -37,7 +58,30 @@ fn offset(name: &str) -> Option<TimeZone> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse;
+    use super::{country_of, is_identifier, parse};
+
+    /// The lookups binary-search the generated table.
+    #[test]
+    fn the_timezone_table_is_sorted() {
+        let identifiers: Vec<&str> = super::TIMEZONE_COUNTRIES
+            .iter()
+            .map(|(identifier, _)| *identifier)
+            .collect();
+
+        assert!(identifiers.is_sorted());
+    }
+
+    #[test]
+    fn it_places_a_timezone_in_its_country() {
+        assert_eq!(country_of("Asia/Kolkata"), Some("IN"));
+        assert_eq!(country_of("Asia/Calcutta"), Some("IN"));
+        assert_eq!(country_of("America/Bogota"), Some("CO"));
+        assert_eq!(country_of("UTC"), None);
+        assert_eq!(country_of("Not/AZone"), None);
+        assert!(is_identifier("Asia/Calcutta"));
+        assert!(!is_identifier("asia/calcutta"));
+        assert!(!is_identifier("Not/AZone"));
+    }
 
     /// What PHP 8.5's `new DateTimeZone($name)` accepts, and the UTC offset each zone has on
     /// 2026-01-15 (winter in the north).

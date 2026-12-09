@@ -5,9 +5,9 @@ The future backend of Whisper Money, built with [Laravel for Rust](https://larav
 `v1.0.0`, once the parity scorecard says it does everything the PHP app does. Until then the PHP
 app is the reference: same MySQL database, same React frontend.
 
-It implements almost nothing yet: `/up`, two Inertia pages (`/privacy`, `/terms`) with the props the PHP
-app shares with every page (`HandleInertiaRequests`) and the `web` middleware around them, and the
-test hooks below.
+It implements little yet: `/up`, two Inertia pages (`/privacy`, `/terms`) with the props the PHP
+app shares with every page (`HandleInertiaRequests`) and the `web` middleware around them, signing
+in, out and up ([Signing in](#signing-in)), and the test hooks below.
 What it implements is tracked with [parity markers](#parity-markers).
 
 ## How it fits in the repository
@@ -42,6 +42,35 @@ The database settings are the PHP app's variables: `DB_HOST`, `DB_PORT`, `DB_DAT
 `DB_USERNAME` and `DB_PASSWORD`. `DATABASE_URL` (such as `mysql://root:secret@127.0.0.1/whisper_money`)
 replaces them when set. Sessions use the `cookie` driver, and the cache and queue run in memory,
 because the Rust app doesn't use the PHP app's session, cache and job tables yet.
+
+## Signing in
+
+`src/http/handlers/auth` ports the Fortify routes the PHP app uses for signing in, out and up
+(`/login`, `/logout`, `/register`), with the PHP app's `authenticateUsing`, `CreateNewUser`,
+login and register responses, and the `auth`, `guest` and `throttle:login` middleware
+(`src/http/middleware/auth.rs`). A user with confirmed two-factor authentication isn't signed
+in: `login.id` and `login.remember` go in the session and the login redirects to
+`/two-factor-challenge`, as Fortify does, for the two-factor routes to pick up. Password reset,
+email verification and password confirmation come next, and the two-factor challenge with A12.
+Until the pages behind them are ported, signing in, up or out ends on the 404 fallback
+(`/dashboard`, `/onboarding`, `/`): don't cut over before they are.
+
+What carries over from PHP and what doesn't, for the cutover:
+
+- **Passwords** carry over: the session guard verifies PHP's `$2y$` bcrypt hashes
+  (`tests/hashing.rs`). It also rehashes one on login when `BCRYPT_ROUNDS` changes, which PHP's
+  `authenticateUsing` callback doesn't: harmless, the new hash is `$2y$` too.
+- **Sessions don't.** PHP keeps them PHP-serialized in its session store (`SESSION_DRIVER`,
+  `database` in production) under `login_web_<sha1>`; Laravel for Rust keeps its own JSON
+  session (`_auth.web`, with a fingerprint of the password hash) under the same cookie name.
+  Neither reads the other's.
+- **Remember-me cookies don't either.** PHP's is `remember_web_<sha1>` holding
+  `id|token|password hash`; Laravel for Rust's is `remember_web` holding JSON with a fingerprint.
+  Both use the `users.remember_token` column, so nothing in the database changes, but a PHP cookie
+  logs nobody in on Rust.
+
+So every signed-in user signs in again once, at the cutover. Making the formats line up would
+mean patching the framework's session guard, which is not worth one sign-in.
 
 ## Parity markers
 
@@ -175,8 +204,9 @@ What the driver (`tests/Support/Parity/`) does in rust mode:
   `assertSessionHas()` and `assertSessionHasErrors()` read what Rust stored. What a test puts in
   the PHP session itself (`withSession()`, `session([...])`) never reaches Rust and is replaced by
   Rust's session after the next request. `actingAs()` also logs in in process, so the test's own
-  `auth()->user()` keeps working; `assertAuthenticated()` therefore checks the PHP guard, not
-  Rust's session.
+  `auth()->user()` keeps working, and after each response the PHP guard follows the user Rust's
+  session holds (`_auth.web`): `assertAuthenticated()` and `assertGuest()` see a login, a sign-up
+  or a logout Rust did.
 - **Inertia.** `assertInertia()` reads the page from the HTML of a full visit or from the JSON of
   a visit sent with `X-Inertia: true`.
 - **Which passes count.** A test passing against Rust proves parity only when Rust's own code

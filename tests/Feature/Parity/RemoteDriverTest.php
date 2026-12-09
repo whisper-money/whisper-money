@@ -22,6 +22,7 @@ use Tests\Support\Parity\PortableTests;
 use Tests\Support\Parity\RustClient;
 use Tests\Support\Parity\RustResponse;
 use Tests\Support\Parity\RustSession;
+use Tests\TestCase;
 
 const RUST_DRIVER_URL = 'http://127.0.0.1:8765';
 
@@ -112,6 +113,14 @@ describe('skipping', function () {
         expect(PortableTests::idFor(base_path('tests/Feature/AccountsTest.php'), '`accounts` → `index` → it lists accounts with data set "(1)"'))
             ->toBe('tests/Feature/AccountsTest.php::accounts > index > it lists accounts');
     });
+
+    it('names every dataset row of a running test by the test alone', function (int $row) {
+        expect(Closure::bind(fn (): string => $this->parityTestId(), $this, TestCase::class)())
+            ->toBe('tests/Feature/Parity/RemoteDriverTest.php::skipping > it names every dataset row of a running test by the test alone');
+    })->with([
+        'a named row' => [1],
+        'a row with "quotes" & an ampersand' => [2],
+    ]);
 
     it('can still keep Pest from running afterEach hooks for a test skipped before boot', function () {
         // Canary for a Pest upgrade: RunsAgainstParityTarget sets this private property.
@@ -381,6 +390,13 @@ describe('session', function () {
         expect($errors)->toBeInstanceOf(ViewErrorBag::class)
             ->and($errors->getBag('default')->first('email'))->toBe('The email field is required.');
     });
+
+    it('reads who the session guard logged in', function (array $attributes, ?string $userId) {
+        expect(RustSession::userId($attributes))->toBe($userId);
+    })->with([
+        'a signed-in user' => [['_auth' => ['web' => ['id' => 'a1b2', 'fingerprint' => 'f']]], 'a1b2'],
+        'a guest' => [['_token' => 't'], null],
+    ]);
 
     it('reads nothing from a cookie it cannot open', function (string $cookie, string $name) {
         expect(RustSession::attributes($cookie, $name, $this->encrypter))->toBe([]);
