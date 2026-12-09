@@ -11,6 +11,8 @@ final class ScorecardMarkdown
 {
     /**
      * First line of the document, so a CI step can find its own sticky comment.
+     *
+     * @api Consumed by the CI parity job (T10b) to find the comment to update.
      */
     public const string MARKER = '<!-- parity-scorecard -->';
 
