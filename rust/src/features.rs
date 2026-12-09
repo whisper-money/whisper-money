@@ -14,8 +14,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::User;
 
-/// The kind the framework files a user's values under, and the one Pennant does.
-const USER_SCOPE: (&str, &str) = ("User|", "App\\Models\\User|");
+/// The prefix the framework files a user's values under (`User|<id>`).
+const FRAMEWORK_USER_SCOPE: &str = "User|";
+
+/// The prefix Pennant files a user's values under: the model's class, as no morph map is set.
+/// Users are the only scope the app's features take, so no other kind is translated.
+const PENNANT_USER_SCOPE: &str = "App\\Models\\User|";
 
 /// Gates the cash-flow forecast and what ships with it. Off until activated per user; guests read
 /// it as off without a lookup.
@@ -39,13 +43,15 @@ pub const GATE_COPY_ARMS: [&str; 2] = ["trial_yearly", "trial_monthly"];
 const GATE_COPY_SALT: &str = "onboarding-gate-copy-two-arms:";
 
 /// What `OnboardingGateCopy` stores: `true` (the global switch, or `feature:enable … all` written
-/// over an arm), or an arm. `false` is the inactive `None`. A stored string that isn't an arm, like
-/// the dropped `control`, still reads back, as out of the experiment.
+/// over an arm), or an arm. `false` is the inactive `None`. Any other stored value (a string that
+/// isn't an arm, like the dropped `control`, or another JSON type) still reads back, as out of the
+/// experiment: failing to read it would make the framework resolve it again and overwrite the row.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum GateCopy {
     On(bool),
     Arm(String),
+    Other(serde_json::Value),
 }
 
 /// A/B test on the copy of the onboarding bank and broker gate. The guest scope is the
@@ -74,7 +80,7 @@ pub async fn gate_copy_arm_for(user: &User) -> laravel::Result<Option<&'static s
     Ok(match user.features().value(onboarding_gate_copy).await? {
         Some(GateCopy::On(true)) => Some(hashed_arm(user)),
         Some(GateCopy::Arm(arm)) => GATE_COPY_ARMS.into_iter().find(|known| *known == arm),
-        Some(GateCopy::On(false)) | None => None,
+        Some(GateCopy::On(false) | GateCopy::Other(_)) | None => None,
     })
 }
 
@@ -99,11 +105,10 @@ impl PennantStore {
 
     /// The scope as Pennant serializes it: `App\Models\User|<uuid>` for a user.
     fn scope(scope: &ScopeKey) -> String {
-        let (ours, pennants) = USER_SCOPE;
         scope
             .as_str()
-            .strip_prefix(ours)
-            .map_or_else(|| scope.as_str().to_owned(), |id| format!("{pennants}{id}"))
+            .strip_prefix(FRAMEWORK_USER_SCOPE)
+            .map_or_else(|| scope.as_str().to_owned(), |id| format!("{PENNANT_USER_SCOPE}{id}"))
     }
 }
 

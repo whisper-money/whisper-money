@@ -226,3 +226,28 @@ async fn the_arm_is_the_one_phps_crc32_draws(_app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+#[laravel::test(app = app_on_the_database)]
+async fn reads_a_stored_value_of_another_type_as_out_of_the_experiment(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let now = laravel::now().timestamp();
+    db::table("features")
+        .insert([values! {
+            name: "App\\Features\\OnboardingGateCopy",
+            scope: pennant_scope(&user),
+            value: "42",
+            created_at: now,
+            updated_at: now,
+        }])
+        .await?;
+
+    assert_eq!(gate_copy_arm_for(&user).await?, None);
+    assert_eq!(
+        stored("App\\Features\\OnboardingGateCopy", &pennant_scope(&user))
+            .await?
+            .as_deref(),
+        Some("42")
+    );
+
+    Ok(())
+}
