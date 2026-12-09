@@ -14,7 +14,7 @@
 //! - relations: `monthlySummaries`, `imports`, Sanctum's `tokens`;
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
 //!   `hasNothingToPayForYet`, `hasPaidFeaturesToGiveUp`, `canEscapeToFreePlan`, `paywallGate`,
-//!   `hasProPlan`, `pausedSubscription`, `isOnFreePlan`, `hasSeededSubscription`,
+//!   `pausedSubscription`, `isOnFreePlan`, `hasSeededSubscription`,
 //!   `cannotUseStripe`, `offeredPlans`, `canUseFeature`, `paysLatamPrice`, the past-due, canceled,
 //!   collectable and unpaid subscription helpers, `taxRates`;
 //! - AI consent (D5): `hasActiveAiConsent`, `recordAiConsent`, `revokeAiConsent`,
@@ -39,6 +39,7 @@ use laravel::str::Uuid;
 use laravel::time::{Dates, Timestamp, ToSpan, ZonedDateTime, civil, tz};
 
 use crate::config::accounts::Accounts;
+use crate::config::subscriptions::Subscriptions;
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::SubscriptionCreate;
 use crate::models::{
@@ -343,6 +344,27 @@ impl User {
             .await?;
 
         Ok(!suppressed)
+    }
+
+    /// Whether the plan is on right now: always with subscriptions off, otherwise a valid `default`
+    /// subscription (the newest, as Cashier picks it) outside its paused window.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscription can't be read.
+    pub async fn has_pro_plan(&self) -> laravel::Result<bool> {
+        if !Subscriptions::current().await?.enabled {
+            return Ok(true);
+        }
+
+        let subscription = self
+            .subscriptions()
+            .filter(Subscription::r#type.eq("default"))
+            .order_by(Subscription::created_at.desc())
+            .first()
+            .await?;
+
+        Ok(subscription.is_some_and(|subscription| subscription.is_valid() && !subscription.is_paused()))
     }
 
     /// Every space the user can open, the ones they own and the ones they were invited into, with

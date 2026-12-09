@@ -7,6 +7,7 @@ pub mod config;
 pub mod currencies;
 pub mod enums;
 pub mod events;
+pub mod features;
 pub mod http;
 pub mod listeners;
 pub mod locale;
@@ -14,6 +15,7 @@ pub mod models;
 pub mod parity;
 pub mod pricing;
 pub mod routes;
+pub mod space_resolver;
 pub mod support;
 #[cfg(feature = "test-hooks")]
 pub mod test_hooks;

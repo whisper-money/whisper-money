@@ -88,3 +88,53 @@ pub trait Archivable: Model {
         Self::ARCHIVED_AT.get(self).is_some()
     }
 }
+
+/// `App\Policies\Concerns\HandlesUserOwnership`: only the row's owner may update or delete it;
+/// listing, creating, restoring and force-deleting are refused. `view` is refused too unless the
+/// policy overrides it, which `view: owner` stands for (as `AccountPolicy` and `ImportPolicy` do).
+///
+/// The parity marker goes above the invocation, which is where the policy is declared.
+macro_rules! handles_user_ownership {
+    ($policy:ident for $model:ident) => {
+        $crate::models::concerns::handles_user_ownership!(@policy $policy, $model, false);
+    };
+    ($policy:ident for $model:ident, view: owner) => {
+        $crate::models::concerns::handles_user_ownership!(@policy $policy, $model, true);
+    };
+    (@policy $policy:ident, $model:ident, $owner_views:literal) => {
+        pub struct $policy;
+
+        #[laravel::auth::policy]
+        impl $policy {
+            pub fn view_any(_user: &crate::models::User) -> bool {
+                false
+            }
+
+            pub fn view(user: &crate::models::User, model: &$model) -> bool {
+                $owner_views && user.id == model.user_id
+            }
+
+            pub fn create(_user: &crate::models::User) -> bool {
+                false
+            }
+
+            pub fn update(user: &crate::models::User, model: &$model) -> bool {
+                user.id == model.user_id
+            }
+
+            pub fn delete(user: &crate::models::User, model: &$model) -> bool {
+                user.id == model.user_id
+            }
+
+            pub fn restore(_user: &crate::models::User, _model: &$model) -> bool {
+                false
+            }
+
+            pub fn force_delete(_user: &crate::models::User, _model: &$model) -> bool {
+                false
+            }
+        }
+    };
+}
+
+pub(crate) use handles_user_ownership;

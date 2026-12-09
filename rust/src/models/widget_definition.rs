@@ -1,3 +1,4 @@
+use laravel::auth::{Access, policy};
 use laravel::db::{Condition, values};
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, factory, model};
 use laravel::str::Uuid;
@@ -6,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::enums::{WidgetFrame, WidgetHeight, WidgetOrigin, WidgetWidth};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Dashboard, DashboardWidget, User, WidgetRevision, php_date, php_json};
+use crate::models::{Dashboard, DashboardPolicy, DashboardWidget, User, WidgetRevision, php_date, php_json};
 
 /// A row of `widget_definitions`: a widget the user's agent wrote, a manifest (what data it reads
 /// and the sizes it admits) and TSX compiled to the ES module the dashboard loads. Its columns hold
@@ -104,6 +105,57 @@ impl WidgetDefinition {
         };
 
         admits("allowed_widths", "width", width.as_str()) && admits("allowed_heights", "height", height.as_str())
+    }
+}
+
+/// A user widget belongs to one user. To anyone else it does not exist, so every check answers 404,
+/// never 403. Writing widgets is part of the paid plan, like building dashboards.
+pub struct WidgetDefinitionPolicy;
+
+// @parity policy:App\Policies\WidgetDefinitionPolicy
+#[policy]
+impl WidgetDefinitionPolicy {
+    /// Read it and report the errors it raised.
+    pub fn view(user: &User, widget: &WidgetDefinition) -> Access {
+        Self::owned(user, widget)
+    }
+
+    pub async fn create(user: &User) -> laravel::Result<Access> {
+        DashboardPolicy::on_plan(user).await
+    }
+
+    /// Read its data through the gateway: off the paid plan it is drawn as a placeholder.
+    pub async fn read_data(user: &User, widget: &WidgetDefinition) -> laravel::Result<Access> {
+        Self::owned_on_plan(user, widget).await
+    }
+
+    /// Write the state its manifest declares, only where the widget is drawn at all.
+    pub async fn write_state(user: &User, widget: &WidgetDefinition) -> laravel::Result<Access> {
+        Self::owned_on_plan(user, widget).await
+    }
+
+    /// Save a new revision, or go back to an earlier one.
+    pub async fn update(user: &User, widget: &WidgetDefinition) -> laravel::Result<Access> {
+        Self::owned_on_plan(user, widget).await
+    }
+}
+
+impl WidgetDefinitionPolicy {
+    fn owned(user: &User, widget: &WidgetDefinition) -> Access {
+        if user.id == widget.user_id {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        }
+    }
+
+    async fn owned_on_plan(user: &User, widget: &WidgetDefinition) -> laravel::Result<Access> {
+        let view = Self::owned(user, widget);
+        if !view.allowed() {
+            return Ok(view);
+        }
+
+        DashboardPolicy::on_plan(user).await
     }
 }
 

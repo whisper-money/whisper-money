@@ -1,3 +1,4 @@
+use laravel::auth::policy;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::numeric::Decimal;
 use laravel::str::Uuid;
@@ -6,7 +7,7 @@ use laravel::time::{Timestamp, ToSpan};
 
 use crate::enums::{AccountType, PropertyType};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, php_decimal};
+use crate::models::{Account, User, php_decimal};
 
 /// A row of `real_estate_details`: the property behind a real estate account, and the loan
 /// account that pays for it, if any.
@@ -37,6 +38,38 @@ pub struct RealEstateDetail {
     pub account: BelongsTo<Account>,
     #[belongs_to(foreign_key = "linked_loan_account_id", filter = Account::not_deleted())]
     pub linked_loan_account: BelongsTo<Option<Account>>,
+}
+
+/// Only the owner of the account a property belongs to may view, update or delete its details.
+pub struct RealEstateDetailPolicy;
+
+// @parity policy:App\Policies\RealEstateDetailPolicy
+#[policy]
+impl RealEstateDetailPolicy {
+    pub async fn view(user: &User, detail: &RealEstateDetail) -> laravel::Result<bool> {
+        Self::owns_account(user, detail).await
+    }
+
+    pub async fn update(user: &User, detail: &RealEstateDetail) -> laravel::Result<bool> {
+        Self::owns_account(user, detail).await
+    }
+
+    pub async fn delete(user: &User, detail: &RealEstateDetail) -> laravel::Result<bool> {
+        Self::owns_account(user, detail).await
+    }
+}
+
+impl RealEstateDetailPolicy {
+    /// A trashed account reads as no owner: PHP's soft-delete scope hides it, and the null it gets
+    /// fails the check (with an error, where this denies).
+    async fn owns_account(user: &User, detail: &RealEstateDetail) -> laravel::Result<bool> {
+        let owner = Account::query()
+            .filter(Account::id.eq(detail.account_id) & Account::not_deleted())
+            .value(Account::user_id)
+            .await?;
+
+        Ok(owner == Some(user.id))
+    }
 }
 
 /// `Database\Factories\RealEstateDetailFactory`.

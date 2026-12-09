@@ -266,6 +266,9 @@ impl Serialize for AccountArray {
     }
 }
 
+// @parity policy:App\Policies\AccountPolicy
+concerns::handles_user_ownership!(AccountPolicy for Account, view: owner);
+
 /// `Database\Factories\AccountFactory`.
 #[factory(Account)]
 pub struct AccountFactory;

@@ -5,6 +5,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::http::middleware::TokenMismatch;
 use laravel::{Application, inertia, model};
 
+use crate::features::PennantStore;
 use crate::http::middleware::{
     APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, block_shared_account_hijacks,
     handle_appearance, set_locale, track_last_active_at,
@@ -20,6 +21,17 @@ pub fn configure() -> ApplicationBuilder {
         // Rust's own baseline schema, a copy of the PHP app's dump (rust/README.md, "The database
         // schema"). `migrate` loads it into a new database; the migrations it records are squashed.
         .with_schema(laravel::db::schema!("database/schema"))
+        // Pennant's rows: the built-in `database` store would file users under `User|<id>`.
+        .with_services(|app| {
+            app.features().extend("database", |app| async move {
+                let config = &app.config().features;
+
+                Ok(PennantStore {
+                    connection: config.connection.clone(),
+                    table: config.table.clone(),
+                })
+            });
+        })
         .with_views(|views, _| {
             views.namespace("rust", "rust/resources/views");
         })

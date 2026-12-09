@@ -77,6 +77,9 @@ impl Category {
     }
 }
 
+// @parity policy:App\Policies\CategoryPolicy
+concerns::handles_user_ownership!(CategoryPolicy for Category);
+
 /// `Database\Factories\CategoryFactory`. The name carries a unique number so it never matches one
 /// a test gives by hand for the same user, which the active-name unique index would reject.
 #[factory(Category)]
