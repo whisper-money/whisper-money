@@ -63,6 +63,28 @@ it('refuses the endpoints and hides the page outside the window', function () {
     $this->get(route('full-import.create'))->assertRedirect(route('full-import.index'));
 });
 
+it('opens the wizard inside the window', function (?int $daysAgo) {
+    $this->actingAs(fullImportUserOnboarded($daysAgo))
+        ->get(route('full-import.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('settings/full-import-wizard'));
+})->with([
+    'still onboarding' => [null],
+    'onboarded 3 days ago' => [3],
+]);
+
+it('sends the wizard back to the Settings page when the feature is off', function () {
+    config(['full_import.enabled' => false]);
+
+    $this->actingAs(fullImportUserOnboarded(null))
+        ->get(route('full-import.create'))
+        ->assertRedirect(route('full-import.index'));
+});
+
+it('sends a guest away from the wizard', function () {
+    $this->get(route('full-import.create'))->assertRedirect(route('register'));
+});
+
 it('runs the whole import for a user still in onboarding', function () {
     $user = Fixtures::user(['onboarded_at' => null]);
 
