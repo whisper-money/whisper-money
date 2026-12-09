@@ -11,9 +11,16 @@ name: Parity Coverage
 # from that branch yourself: a push or PR made with GITHUB_TOKEN triggers no CI,
 # and the required checks must run on it. .ai/rules/parity.md has the steps.
 #
-# Only workflow_dispatch: a schedule runs the default branch's copy of the
-# workflow, and the parity commands live on v1.x.
+# Two ways to start it, as GitHub only dispatches a workflow that is on the
+# default branch (main), and the parity commands live on v1.x:
+#   - push the commit to measure to `parity/coverage-run`:
+#       git push --force origin origin/v1.x:refs/heads/parity/coverage-run
+#   - once this file is on main: gh workflow run parity-coverage.yml --ref v1.x
+# No schedule: it would run main's copy, which has no parity commands.
 on:
+  push:
+    branches:
+      - parity/coverage-run
   workflow_dispatch:
 
 concurrency:
