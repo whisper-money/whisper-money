@@ -3615,6 +3615,7 @@
     "Bank connections are available on the standard plan. Brokers, exchanges and Wise are included in yours.": "Las conexiones bancarias están disponibles en el plan estándar. Los brókers, los exchanges y Wise están incluidos en el tuyo.",
     "Banks are available on the standard plan. Brokers, exchanges and Wise are included in yours.": "Los bancos están disponibles en el plan estándar. Los brókers, los exchanges y Wise están incluidos en el tuyo.",
     "This bank no longer syncs: bank connections are available on the standard plan.": "Este banco ya no se sincroniza: las conexiones bancarias están disponibles en el plan estándar.",
+    "This bank connection was started from a different account. Sign in with that account and connect the bank again.": "Esta conexión bancaria se inició desde otra cuenta. Inicia sesión con esa cuenta y vuelve a conectar el banco.",
     "Is your bank in Europe or the UK? See the standard plan": "¿Tu banco está en Europa o en Reino Unido? Ver el plan estándar",
     "Bank connections are available on the standard plan.": "Las conexiones bancarias están disponibles en el plan estándar.",
     "Your :bank connection stopped syncing.": "Tu conexión con :bank ha dejado de sincronizarse.",
