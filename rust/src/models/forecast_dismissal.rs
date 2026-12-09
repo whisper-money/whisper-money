@@ -46,7 +46,12 @@ impl ForecastDismissalFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<ForecastDismissal> {
         create!(ForecastDismissal {
             user: User::factory(),
-            fingerprint: format!("{} {} {}", fake.unique().word(), fake.word(), fake.word()),
+            fingerprint: format!(
+                "{} {} {}",
+                fake.unique().word(),
+                fake.unique().word(),
+                fake.unique().word()
+            ),
             kind: ForecastSuggestionKind::Recurring,
         })
     }
