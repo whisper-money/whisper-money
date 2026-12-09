@@ -1,9 +1,5 @@
 <x-mail::message>
-@if (count($connections) > 1)
-# {{ __('Your banks have stopped syncing') }}
-@else
-# {{ __(':provider has stopped syncing', ['provider' => $connections[0]['providerName']]) }}
-@endif
+# {{ $heading }}
 
 {{ __('Hi :name,', ['name' => $userName]) }}
 

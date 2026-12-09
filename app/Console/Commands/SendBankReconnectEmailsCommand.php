@@ -28,21 +28,24 @@ class SendBankReconnectEmailsCommand extends Command
             return self::SUCCESS;
         }
 
-        $queued = 0;
+        $connectionsByStep = [];
 
         // Re-dispatching every day of the window is free: the job keys its mail
         // log on the connection, the breakage and the step, and drops repeats.
         foreach (SendBankReconnectEmailJob::REMINDER_DAYS as $afterDays) {
-            $connections = BankingConnection::query()
+            $connectionsByStep[$afterDays] = BankingConnection::query()
                 ->awaitingReconnectReminder()
                 ->where('broken_at', '<=', now()->subDays($afterDays))
                 ->where('broken_at', '>', now()->subDays($afterDays + self::CATCH_UP_DAYS));
-
-            foreach (SendBankReconnectEmailJob::perUser($connections, $afterDays) as $job) {
-                dispatch($job);
-                $queued++;
-            }
         }
+
+        $jobs = SendBankReconnectEmailJob::perUser($connectionsByStep);
+
+        foreach ($jobs as $job) {
+            dispatch($job);
+        }
+
+        $queued = count($jobs);
 
         $this->info("Queued {$queued} bank-reconnect email(s).");
 

@@ -12,7 +12,7 @@ use Illuminate\Mail\Mailable;
 
 /**
  * Reminds a user to reconnect the banks that stopped syncing a few days ago.
- * One email per user and step, listing every connection due at that step: a
+ * One email per user and run, listing every connection due at any step: a
  * user with several broken banks (four in ten of them, in production) gets
  * one email rather than one per bank.
  */
@@ -28,50 +28,37 @@ class SendBankReconnectEmailJob extends SendDripEmailJob
     public const REMINDER_DAYS = [3, 10];
 
     /**
-     * Worked out once per run of the job; never set before it is queued.
-     *
-     * @var Collection<int, BankingConnection>|null
+     * @param  array<string, int>  $stepsByConnection  The user's connections the command found due, each with its step (one of {@see REMINDER_DAYS}).
      */
-    private ?Collection $dueConnections = null;
-
-    /**
-     * @param  list<string>  $connectionIds  The user's connections the command found due at this step.
-     * @param  int  $afterDays  The reminder step: one of {@see REMINDER_DAYS}.
-     */
-    public function __construct(User $user, public array $connectionIds, public int $afterDays)
+    public function __construct(User $user, public array $stepsByConnection)
     {
         parent::__construct($user);
     }
 
     /**
-     * One job per user for the connections in $connections, so the commands
-     * hand each user a single email per step however many banks broke.
+     * One job per user for the connections the queries find, so the commands
+     * hand each user a single email per run however many banks broke and at
+     * whichever step each one is.
      *
-     * @param  Builder<BankingConnection>  $connections
+     * @param  array<int, Builder<BankingConnection>>  $connectionsByStep
      * @return list<self>
      */
-    public static function perUser(Builder $connections, int $afterDays): array
+    public static function perUser(array $connectionsByStep): array
     {
-        $idsByUser = $connections->get(['id', 'user_id'])
-            ->groupBy('user_id')
-            ->map(fn (Collection $group): array => $group->pluck('id')->all());
+        $stepsByUser = [];
+
+        foreach ($connectionsByStep as $afterDays => $connections) {
+            foreach ($connections->get(['id', 'user_id']) as $connection) {
+                $stepsByUser[$connection->user_id][$connection->id] = $afterDays;
+            }
+        }
 
         return User::query()
-            ->whereKey($idsByUser->keys())
+            ->whereKey(array_keys($stepsByUser))
             ->get()
-            ->map(fn (User $user): self => new self($user, $idsByUser[$user->id], $afterDays))
+            ->map(fn (User $user): self => new self($user, $stepsByUser[$user->id]))
             ->values()
             ->all();
-    }
-
-    protected function emailType(): DripEmailType
-    {
-        return DripEmailType::BankReconnect;
-    }
-
-    protected function buildMail(): Mailable
-    {
-        return new BankReconnectEmail($this->user, $this->dueConnections());
     }
 
     /**
@@ -84,13 +71,29 @@ class SendBankReconnectEmailJob extends SendDripEmailJob
         return implode(':', [$connection->id, $connection->broken_at?->toDateString(), $afterDays.'d']);
     }
 
+    protected function emailType(): DripEmailType
+    {
+        return DripEmailType::BankReconnect;
+    }
+
+    protected function buildMail(): Mailable
+    {
+        $due = $this->dueConnections();
+
+        return new BankReconnectEmail(
+            $this->user,
+            $due,
+            isFollowUp: $due->contains(fn (BankingConnection $connection): bool => $this->stepOf($connection) > min(self::REMINDER_DAYS)),
+        );
+    }
+
     /**
      * @return list<string>
      */
     protected function emailIdentifiers(): array
     {
         return $this->dueConnections()
-            ->map(fn (BankingConnection $connection): string => self::identifierFor($connection, $this->afterDays))
+            ->map(fn (BankingConnection $connection): string => self::identifierFor($connection, $this->stepOf($connection)))
             ->values()
             ->all();
     }
@@ -102,7 +105,10 @@ class SendBankReconnectEmailJob extends SendDripEmailJob
 
     /**
      * Whether running this job now would send the email, without sending
-     * anything. The one-off backfill's `--dry-run` counts with it.
+     * anything: the recipient guard and {@see shouldSend()}. The base job's
+     * other guards never stop this one (it is neither a nudge nor marketing,
+     * and {@see dueConnections()} already leaves out what was sent). The
+     * one-off backfill's `--dry-run` counts with it.
      */
     public function wouldSend(): bool
     {
@@ -110,29 +116,21 @@ class SendBankReconnectEmailJob extends SendDripEmailJob
     }
 
     /**
-     * The connections this email is about, re-checked at send time since the
-     * user may have fixed some between the command queueing this and the queue
-     * getting to it: still broken, still not replaced by a fresh connection to
-     * the same bank, not reminded at this step yet, and through a provider the
-     * user's plan lets them reconnect. That last check is the one the in-app
-     * banner makes, and it is what limits the email to a running subscription
-     * (paid or on trial, not paused): anyone else would land on the paywall,
-     * which the email never told them about.
+     * The connections this email is about, worked out afresh on every call,
+     * since the user may have fixed some between the command queueing this and
+     * the queue getting to it: still broken, still not replaced by a fresh
+     * connection to the same bank, not reminded at their step yet, and through
+     * a provider the user's plan lets them reconnect. That last check is the
+     * one the in-app banner makes, and it is what limits the email to a running
+     * subscription (paid or on trial, not paused): anyone else would land on
+     * the paywall, which the email never told them about.
      *
      * @return Collection<int, BankingConnection>
      */
     public function dueConnections(): Collection
     {
-        return $this->dueConnections ??= $this->findDueConnections();
-    }
-
-    /**
-     * @return Collection<int, BankingConnection>
-     */
-    private function findDueConnections(): Collection
-    {
         $connections = BankingConnection::query()
-            ->whereKey($this->connectionIds)
+            ->whereKey(array_keys($this->stepsByConnection))
             ->where('user_id', $this->user->id)
             ->awaitingReconnectReminder()
             ->orderBy('aspsp_name')
@@ -142,13 +140,18 @@ class SendBankReconnectEmailJob extends SendDripEmailJob
         $alreadySent = $this->user->mailLogs()
             ->where('email_type', $this->emailType())
             ->whereIn('email_identifier', $connections->map(
-                fn (BankingConnection $connection): string => self::identifierFor($connection, $this->afterDays),
+                fn (BankingConnection $connection): string => self::identifierFor($connection, $this->stepOf($connection)),
             ))
             ->pluck('email_identifier')
             ->all();
 
         return $connections
-            ->reject(fn (BankingConnection $connection): bool => in_array(self::identifierFor($connection, $this->afterDays), $alreadySent, true))
+            ->reject(fn (BankingConnection $connection): bool => in_array(self::identifierFor($connection, $this->stepOf($connection)), $alreadySent, true))
             ->values();
+    }
+
+    private function stepOf(BankingConnection $connection): int
+    {
+        return $this->stepsByConnection[$connection->id];
     }
 }

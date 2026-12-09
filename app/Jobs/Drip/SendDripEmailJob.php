@@ -44,8 +44,10 @@ abstract class SendDripEmailJob implements ShouldQueue
     /**
      * Every dedupe key one send covers: a single one unless the email bundles
      * several things it could have been sent about separately (several broken
-     * bank connections, say). Each is logged, and a send is skipped as soon as
-     * any of them already was.
+     * bank connections, say). Each is logged after the send, and the send is
+     * skipped if any of them already was, so a bundling job returns only the
+     * keys it has not sent yet and leaves the already-sent items out of the
+     * email.
      *
      * @return list<string>
      */

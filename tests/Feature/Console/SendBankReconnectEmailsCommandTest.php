@@ -40,6 +40,15 @@ describe('broken_at', function () {
         expect($connection->broken_at?->toDateTimeString())->toBe(now()->subDays(2)->toDateTimeString());
     });
 
+    it('survives a reconnect the user started and abandoned at the bank', function () {
+        $connection = brokenConnection(daysAgo: 5);
+
+        $connection->update(['status' => BankingConnectionStatus::Pending]);
+        $connection->update(['status' => BankingConnectionStatus::Expired]);
+
+        expect($connection->broken_at->toDateString())->toBe(now()->subDays(5)->toDateString());
+    });
+
     it('is cleared once the connection works again', function () {
         $connection = brokenConnection();
 
@@ -59,9 +68,8 @@ describe('email:bank-reconnect', function () {
 
         Bus::assertDispatched(
             SendBankReconnectEmailJob::class,
-            fn (SendBankReconnectEmailJob $job): bool => $job->connectionIds === [$connection->id]
-                && $job->user->is($connection->user)
-                && $job->afterDays === $step,
+            fn (SendBankReconnectEmailJob $job): bool => $job->stepsByConnection === [$connection->id => $step]
+                && $job->user->is($connection->user),
         );
     })->with([
         'three days in' => [3, 3],
@@ -192,14 +200,34 @@ describe('SendBankReconnectEmailJob', function () {
         expect(UserMailLog::where('user_id', $first->user_id)->count())->toBe(2);
     });
 
+    it('sends one email covering banks at different steps, worded as a follow-up', function () {
+        Mail::fake();
+
+        $recent = brokenConnection(daysAgo: 3, attributes: ['aspsp_name' => 'BBVA']);
+        $older = brokenConnection(daysAgo: 10, attributes: ['user_id' => $recent->user_id, 'aspsp_name' => 'ING']);
+
+        $this->artisan('email:bank-reconnect')->assertSuccessful();
+
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(
+            BankReconnectEmail::class,
+            fn (BankReconnectEmail $mail): bool => $mail->isFollowUp
+                && $mail->bankingConnections->modelKeys() === [$recent->id, $older->id],
+        );
+        expect(UserMailLog::where('user_id', $recent->user_id)->pluck('email_identifier')->sort()->values()->all())->toBe([
+            SendBankReconnectEmailJob::identifierFor($recent, 3),
+            SendBankReconnectEmailJob::identifierFor($older, 10),
+        ]);
+    });
+
     it('leaves out a bank already reminded at this step and sends about the rest', function () {
         Mail::fake();
 
         $reminded = brokenConnection(attributes: ['aspsp_name' => 'BBVA']);
         $new = brokenConnection(attributes: ['user_id' => $reminded->user_id, 'aspsp_name' => 'ING']);
-        (new SendBankReconnectEmailJob($reminded->user, [$reminded->id], 3))->handle();
+        (new SendBankReconnectEmailJob($reminded->user, [$reminded->id => 3]))->handle();
 
-        (new SendBankReconnectEmailJob($reminded->user, [$reminded->id, $new->id], 3))->handle();
+        (new SendBankReconnectEmailJob($reminded->user, [$reminded->id => 3, $new->id => 3]))->handle();
 
         Mail::assertQueuedCount(2);
         Mail::assertQueued(
@@ -213,7 +241,7 @@ describe('SendBankReconnectEmailJob', function () {
 
         $connection = brokenConnection();
 
-        (new SendBankReconnectEmailJob($connection->user, [$connection->id], 3))->handle();
+        (new SendBankReconnectEmailJob($connection->user, [$connection->id => 3]))->handle();
 
         Mail::assertQueued(BankReconnectEmail::class);
 
@@ -226,14 +254,14 @@ describe('SendBankReconnectEmailJob', function () {
         Mail::fake();
 
         $connection = brokenConnection();
-        (new SendBankReconnectEmailJob($connection->user, [$connection->id], 3))->handle();
+        (new SendBankReconnectEmailJob($connection->user, [$connection->id => 3]))->handle();
 
         $connection->update(['status' => BankingConnectionStatus::Active, 'valid_until' => now()->addDays(90)]);
         $this->travel(100)->days();
         $connection->update(['status' => BankingConnectionStatus::Expired, 'valid_until' => now()]);
         $this->travel(3)->days();
 
-        (new SendBankReconnectEmailJob($connection->user, [$connection->id], 3))->handle();
+        (new SendBankReconnectEmailJob($connection->user, [$connection->id => 3]))->handle();
 
         Mail::assertQueuedCount(2);
     });
@@ -244,7 +272,7 @@ describe('SendBankReconnectEmailJob', function () {
         $connection = brokenConnection();
         $connection->update(['status' => BankingConnectionStatus::Active, 'valid_until' => now()->addDays(90)]);
 
-        (new SendBankReconnectEmailJob($connection->user, [$connection->id], 3))->handle();
+        (new SendBankReconnectEmailJob($connection->user, [$connection->id => 3]))->handle();
 
         Mail::assertNothingQueued();
     });
@@ -255,7 +283,7 @@ describe('SendBankReconnectEmailJob', function () {
         $connection = brokenConnection();
         $connection->delete();
 
-        (new SendBankReconnectEmailJob($connection->user, [$connection->id], 3))->handle();
+        (new SendBankReconnectEmailJob($connection->user, [$connection->id => 3]))->handle();
 
         Mail::assertNothingQueued();
     });
@@ -268,7 +296,7 @@ describe('SendBankReconnectEmailJob', function () {
         $user = ($stripeStatus === null ? $factory : $factory->subscribed($stripeStatus))->create();
         $connection = brokenConnection(attributes: ['user_id' => $user->id]);
 
-        (new SendBankReconnectEmailJob($user, [$connection->id], 3))->handle();
+        (new SendBankReconnectEmailJob($user, [$connection->id => 3]))->handle();
 
         $sends ? Mail::assertQueuedCount(1) : Mail::assertNothingQueued();
     })->with([
@@ -298,6 +326,15 @@ describe('BankReconnectEmail', function () {
 
         expect($html)->toContain(route('settings.connections.index').'?utm_source=drip')
             ->and($html)->not->toContain('/reconnect');
+    });
+
+    it('says the bank is still not syncing in the follow-up', function () {
+        $connection = brokenConnection(attributes: ['aspsp_name' => 'BBVA']);
+
+        $mail = new BankReconnectEmail($connection->user, new Collection([$connection]), isFollowUp: true);
+
+        expect($mail->envelope()->subject)->toBe('BBVA is still not syncing')
+            ->and($mail->render())->toContain('BBVA is still not syncing');
     });
 
     it('names every bank and gives each its own button when several broke', function () {

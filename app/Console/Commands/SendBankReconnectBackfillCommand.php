@@ -40,7 +40,7 @@ class SendBankReconnectBackfillCommand extends Command
         $emails = 0;
         $connectionsCovered = 0;
 
-        foreach (SendBankReconnectEmailJob::perUser($connections, $afterDays) as $job) {
+        foreach (SendBankReconnectEmailJob::perUser([$afterDays => clone $connections]) as $job) {
             if (! $job->wouldSend()) {
                 continue;
             }
@@ -49,9 +49,7 @@ class SendBankReconnectBackfillCommand extends Command
             $connectionsCovered += $job->dueConnections()->count();
 
             if (! $isDryRun) {
-                // A fresh job: the checked one carries the connections it
-                // worked out, and the queue must work them out again.
-                dispatch(new SendBankReconnectEmailJob($job->user, $job->connectionIds, $afterDays));
+                dispatch($job);
             }
         }
 

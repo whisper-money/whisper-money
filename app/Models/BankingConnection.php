@@ -115,9 +115,15 @@ class BankingConnection extends Model
 
     /**
      * Stamp `broken_at` when the connection first stops working and clear it
-     * once it works again. It is the clock the reconnect reminders run on, so
-     * an Expired connection that turns Error (or back) keeps its first stamp:
-     * the user has been without a sync since then either way.
+     * once it syncs again. It is the clock the reconnect reminders run on, so
+     * an Expired connection that turns Error (or back) keeps its first stamp,
+     * and so does one the user started reconnecting and abandoned at the bank
+     * (Pending): they have been without a sync since then either way.
+     *
+     * An Error is stamped on the first failed cycle, although the reminders
+     * only pick it up once its retries run out (see {@see scopeNeedingReconnect()}):
+     * the date in the email is when transactions stopped arriving, which is
+     * what the user cares about.
      */
     protected static function booted(): void
     {
@@ -128,11 +134,9 @@ class BankingConnection extends Model
 
             if ($connection->isBroken()) {
                 $connection->broken_at ??= now();
-
-                return;
+            } elseif ($connection->isActive()) {
+                $connection->broken_at = null;
             }
-
-            $connection->broken_at = null;
         });
     }
 

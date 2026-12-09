@@ -10,21 +10,21 @@ class BankReconnectEmail extends DripMail
 {
     /**
      * @param  Collection<int, BankingConnection>  $bankingConnections  The broken connections, at least one.
+     * @param  bool  $isFollowUp  Whether a reminder about one of them already went out, so this one says they are still broken.
      */
-    public function __construct(User $user, public Collection $bankingConnections)
+    public function __construct(User $user, public Collection $bankingConnections, public bool $isFollowUp = false)
     {
         parent::__construct($user);
     }
 
     protected function dripSubject(): string
     {
-        if ($this->bankingConnections->count() > 1) {
-            return __('Your banks have stopped syncing');
-        }
+        $provider = $this->bankingConnections->first()?->aspsp_name;
 
-        return __(':provider has stopped syncing', [
-            'provider' => $this->bankingConnections->first()?->aspsp_name,
-        ]);
+        return match (true) {
+            $this->bankingConnections->count() > 1 => $this->isFollowUp ? __('Your banks are still not syncing') : __('Your banks have stopped syncing'),
+            default => $this->isFollowUp ? __(':provider is still not syncing', ['provider' => $provider]) : __(':provider has stopped syncing', ['provider' => $provider]),
+        };
     }
 
     protected function template(): string
@@ -38,6 +38,7 @@ class BankReconnectEmail extends DripMail
     protected function contentData(): array
     {
         return [
+            'heading' => $this->dripSubject(),
             'connections' => $this->bankingConnections
                 ->map(fn (BankingConnection $connection): array => [
                     'providerName' => $connection->aspsp_name,
