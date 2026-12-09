@@ -1,0 +1,57 @@
+use laravel::config::{Env, Section};
+
+use crate::parity;
+
+/// The accounts the PHP app's `config/app.php` names: the shared demo and press logins, whose
+/// credentials are public, and the admins.
+#[derive(Clone, Debug, Section)]
+pub struct Accounts {
+    /// `app.demo.enabled`.
+    #[env("DEMO_ENABLED", default = true)]
+    pub demo_enabled: bool,
+    /// `app.demo.email`.
+    #[env("DEMO_EMAIL", default = "demo@whisper.money")]
+    pub demo_email: String,
+    /// `app.demo.password`, public by design: the login page prefills it.
+    #[env("DEMO_PASSWORD", default = "demo")]
+    pub demo_password: String,
+    /// `app.press.email`.
+    #[env("PRESS_EMAIL", default = "prensa@whisper.money")]
+    pub press_email: String,
+    /// `app.admin_email`: the admins' addresses, comma-separated, trimmed and lowercased.
+    #[env(with = admin_emails_from_env, default = Vec::new())]
+    pub admin_emails: Vec<String>,
+}
+
+fn admin_emails_from_env(env: &Env) -> Option<Vec<String>> {
+    Some(parse_admin_emails(&env.get::<String>("ADMIN_EMAIL")?))
+}
+
+fn parse_admin_emails(emails: &str) -> Vec<String> {
+    emails
+        .split(',')
+        .map(|email| email.trim().to_lowercase())
+        .filter(|email| !email.is_empty())
+        .collect()
+}
+
+impl Accounts {
+    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn current() -> laravel::Result<Self> {
+        let env = laravel::config().section::<Self>().clone();
+        let admin_emails =
+            parity::config::<Option<String>>("app.admin_email", || Some(env.admin_emails.join(","))).await?;
+
+        Ok(Self {
+            demo_enabled: parity::config("app.demo.enabled", || env.demo_enabled).await?,
+            demo_email: parity::config("app.demo.email", || env.demo_email.clone()).await?,
+            demo_password: parity::config("app.demo.password", || env.demo_password.clone()).await?,
+            press_email: parity::config("app.press.email", || env.press_email.clone()).await?,
+            admin_emails: parse_admin_emails(admin_emails.as_deref().unwrap_or_default()),
+        })
+    }
+}

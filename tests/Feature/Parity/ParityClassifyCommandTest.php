@@ -145,6 +145,22 @@ it('applies manual overrides last and reports the ones that match no test', func
         ->reasons->toBe(['no-http-call', 'override: the remote driver covers it']);
 });
 
+it('records the Rust test an override names as the port of an in-process test', function () {
+    parityProjectFile('parity/classification-overrides.json', json_encode([
+        'tests/Unit/MoneyTest.php::it formats' => ['class' => 'in-process', 'reason' => 'ported', 'rust_port' => 'money::it_formats'],
+    ]));
+
+    $this->artisan('parity:classify', ['--root' => base_path(PARITY_CLASSIFY_ROOT)])->assertExitCode(Command::SUCCESS);
+
+    $tests = collect(parityClassification());
+
+    expect($tests->firstWhere('id', 'tests/Unit/MoneyTest.php::it formats'))
+        ->class->toBe('in-process')
+        ->rust_port->toBe('money::it_formats')
+        ->and($tests->firstWhere('id', 'tests/Feature/AccountsTest.php::totals > are computed'))
+        ->rust_port->toBeNull();
+});
+
 it('refuses overrides that are not an object of valid classes and reasons', function (array $overrides, string $error) {
     parityProjectFile('parity/classification-overrides.json', json_encode($overrides));
 
@@ -157,6 +173,7 @@ it('refuses overrides that are not an object of valid classes and reasons', func
     'unknown class' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'remote', 'reason' => 'x']], 'needs a class (portable|in-process) and a reason'],
     'missing reason' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'portable']], 'needs a class (portable|in-process) and a reason'],
     'not an object' => [[['class' => 'portable', 'reason' => 'x']], 'is not a JSON object'],
+    'empty rust port' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'in-process', 'reason' => 'x', 'rust_port' => '']], 'names its rust_port as a Rust test name'],
 ]);
 
 it('warns about tests whose ID cannot be derived statically', function () {

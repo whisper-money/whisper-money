@@ -7446,8 +7446,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/pages.rs:5"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/pages.rs:4"
         },
         {
             "id": "inertia:savings-goals/show",
@@ -7789,8 +7789,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/pages.rs:11"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/pages.rs:9"
         },
         {
             "id": "inertia:transactions/categorize",
@@ -12319,8 +12319,8 @@
                     "App\\Http\\Middleware\\BlockSharedAccountActions:auto"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/app.rs:47"
         },
         {
             "id": "notification:App\\Notifications\\AchievementUnlocked",
@@ -16178,8 +16178,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/routes/web.rs:8"
+            "rust_status": "done",
+            "rust_ref": "rust/src/routes/web.rs:7"
         },
         {
             "id": "route:GET /progress",
@@ -17037,8 +17037,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/routes/web.rs:11"
+            "rust_status": "done",
+            "rust_ref": "rust/src/routes/web.rs:9"
         },
         {
             "id": "route:GET /transactions",
@@ -17149,7 +17149,7 @@
                 "vendor": "laravel/framework"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/app.rs:26"
+            "rust_ref": "rust/src/app.rs:29"
         },
         {
             "id": "route:GET /user/confirm-password",
