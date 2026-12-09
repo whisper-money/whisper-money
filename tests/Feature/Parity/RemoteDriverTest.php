@@ -200,6 +200,29 @@ describe('client', function () {
             ->and($sent[0]->getHeaderLine('Host'))->toBe('127.0.0.1:8765');
     });
 
+    it('keeps the host a signed URL was signed for', function () {
+        [$client, $sent] = rustDriverClient([new PsrResponse(200)]);
+
+        $client->send(SymfonyRequest::create('http://localhost/verify-email/u-1/abc?expires=1&signature=xyz'));
+
+        expect((string) $sent[0]->getUri())->toBe(RUST_DRIVER_URL.'/verify-email/u-1/abc?expires=1&signature=xyz')
+            ->and($sent[0]->getHeaderLine('Host'))->toBe('localhost');
+    });
+
+    it('moves a Referer on the app to the server, so Rust goes back to it', function () {
+        [$client, $sent] = rustDriverClient([new PsrResponse(200), new PsrResponse(200)]);
+
+        $client->send(SymfonyRequest::create('http://localhost/forgot-password', 'POST', server: [
+            'HTTP_REFERER' => 'http://localhost/forgot-password?step=1',
+        ]));
+        $client->send(SymfonyRequest::create('http://localhost/forgot-password', 'POST', server: [
+            'HTTP_REFERER' => 'https://example.com/page',
+        ]));
+
+        expect($sent[0]->getHeaderLine('Referer'))->toBe(RUST_DRIVER_URL.'/forgot-password?step=1')
+            ->and($sent[1]->getHeaderLine('Referer'))->toBe('https://example.com/page');
+    });
+
     it('sends a JSON body as it is', function () {
         [$client, $sent] = rustDriverClient([new PsrResponse(201)]);
 

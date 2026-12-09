@@ -107,6 +107,29 @@ pub fn failed_login_message(language: &str) -> &'static str {
     }
 }
 
+/// `lang/<language>/passwords.php`'s line for one of the password broker's statuses (`sent`,
+/// `reset`, `throttled`, `token`, `user`), which Fortify answers with `trans($status)`. Copied
+/// here, as [`failed_login_message`]'s.
+pub fn password_broker_line(key: &str, language: &str) -> &'static str {
+    match (language, key) {
+        ("es", "reset") => "Tu contraseña ha sido restablecida.",
+        ("es", "sent") => "Te hemos enviado por correo electrónico el enlace para restablecer tu contraseña.",
+        ("es", "throttled") => "Por favor espera antes de intentar de nuevo.",
+        ("es", "token") => "Este token de restablecimiento de contraseña es inválido.",
+        ("es", _) => "No podemos encontrar un usuario con esa dirección de correo electrónico.",
+        ("fr", "reset") => "Votre mot de passe a été réinitialisé.",
+        ("fr", "sent") => "Nous vous avons envoyé par e-mail le lien de réinitialisation de votre mot de passe.",
+        ("fr", "throttled") => "Veuillez patienter avant de réessayer.",
+        ("fr", "token") => "Ce jeton de réinitialisation de mot de passe n'est pas valide.",
+        ("fr", _) => "Aucun utilisateur ne correspond à cette adresse e-mail.",
+        (_, "reset") => "Your password has been reset.",
+        (_, "sent") => "We have emailed your password reset link.",
+        (_, "throttled") => "Please wait before retrying.",
+        (_, "token") => "This password reset token is invalid.",
+        _ => "We can't find a user with that email address.",
+    }
+}
+
 /// A translation file's lines, flat, keyed as written.
 type Lines = Arc<Map<String, Value>>;
 
@@ -197,6 +220,27 @@ mod tests {
             let line = format!("'failed' => '{}'", failed_login_message(language).replace('\'', "\\'"));
 
             assert!(translations.contains(&line), "{path} has no {line}");
+        }
+    }
+
+    #[test]
+    fn the_password_broker_lines_are_the_php_translations() {
+        for language in LANGUAGES {
+            let path = format!("{}/../lang/{language}/passwords.php", env!("CARGO_MANIFEST_DIR"));
+            let translations = std::fs::read_to_string(&path).unwrap();
+
+            for key in ["reset", "sent", "throttled", "token", "user"] {
+                let line = password_broker_line(key, language);
+                let php_line = [
+                    format!("'{key}' => '{}'", line.replace('\'', "\\'")),
+                    format!("'{key}' => \"{line}\""),
+                ];
+
+                assert!(
+                    php_line.iter().any(|php_line| translations.contains(php_line)),
+                    "{path} has no {key} line {line}"
+                );
+            }
         }
     }
 

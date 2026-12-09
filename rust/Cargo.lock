@@ -3810,9 +3810,12 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "crc32fast",
+ "hex",
  "laravel-rust",
  "serde",
  "serde_json",
+ "sha1 0.11.0",
+ "subtle",
  "tracing",
 ]
 

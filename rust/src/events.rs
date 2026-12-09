@@ -20,10 +20,10 @@ impl PortOf for Login {
 
 /// A user signed up: `Illuminate\Auth\Events\Registered`.
 ///
-/// TODO: the PHP app's listeners are not ported yet. Laravel's `SendEmailVerificationNotification`
-/// (`VerifyEmailNotification`, with the email verification follow-up of A11), the
-/// `FortifyServiceProvider` closure that runs `CreateDefaultCategories` (with the categories model)
-/// and `ScheduleDripEmailsListener` (with the drip email jobs).
+/// TODO: two of the PHP app's listeners are not ported yet: the `FortifyServiceProvider` closure
+/// that runs `CreateDefaultCategories` (a 600-line action of its own) and
+/// `ScheduleDripEmailsListener` (with the drip email jobs). Laravel's
+/// `SendEmailVerificationNotification` is [`crate::listeners::send_email_verification_notification`].
 #[derive(Clone, Debug, Event, Serialize)]
 pub struct Registered {
     pub user: User,
@@ -31,4 +31,24 @@ pub struct Registered {
 
 impl PortOf for Registered {
     const PHP_CLASS: &'static str = "Illuminate\\Auth\\Events\\Registered";
+}
+
+/// A user verified their email address: `Illuminate\Auth\Events\Verified`.
+#[derive(Clone, Debug, Event, Serialize)]
+pub struct Verified {
+    pub user: User,
+}
+
+impl PortOf for Verified {
+    const PHP_CLASS: &'static str = "Illuminate\\Auth\\Events\\Verified";
+}
+
+/// A user reset their forgotten password: `Illuminate\Auth\Events\PasswordReset`.
+#[derive(Clone, Debug, Event, Serialize)]
+pub struct PasswordReset {
+    pub user: User,
+}
+
+impl PortOf for PasswordReset {
+    const PHP_CLASS: &'static str = "Illuminate\\Auth\\Events\\PasswordReset";
 }

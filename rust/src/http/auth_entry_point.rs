@@ -76,7 +76,17 @@ pub async fn guest_redirect(request: &Request) -> laravel::Result<String> {
 ///
 /// Fails when the request has no Inertia context for a destination that leaves the app.
 pub fn redirect_to_intended(session: &Session) -> laravel::Result<Response> {
-    let target = session.pull::<String>(INTENDED).unwrap_or_else(|| url::to(HOME));
+    redirect_to_intended_or(session, HOME)
+}
+
+/// [`redirect_to_intended`], to `fallback` (a path) when nothing was intended: Laravel's
+/// `redirect()->intended($fallback)`.
+///
+/// # Errors
+///
+/// Fails when the request has no Inertia context for a destination that leaves the app.
+pub fn redirect_to_intended_or(session: &Session, fallback: &str) -> laravel::Result<Response> {
+    let target = session.pull::<String>(INTENDED).unwrap_or_else(|| url::to(fallback));
     let leaves_the_app = OFF_SITE_DESTINATIONS
         .iter()
         .any(|path| target.starts_with(&url::to(path)));
