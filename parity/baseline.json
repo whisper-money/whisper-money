@@ -3,6 +3,7 @@
     "tests": [
         "tests/Browser/PublicPagesTest.php::it shows the privacy policy to a guest",
         "tests/Browser/PublicPagesTest.php::it shows the terms of service to a guest",
+        "tests/Feature/AutomationRuleTest.php::a generated title is truncated to fit the column instead of failing the write",
         "tests/Feature/BudgetOwnerTimezoneTest.php::User::localToday > it only reports a timezone it can parse",
         "tests/Feature/BudgetOwnerTimezoneTest.php::User::localToday > it reads the date on the user's wall clock",
         "tests/Feature/PublicPagesTest.php::it answers the health check",
@@ -20,6 +21,10 @@
         "tests/Feature/SetLocaleTest.php::it reads a region for a signed-out visitor without storing anything",
         "tests/Feature/Spaces/SpaceFoundationTest.php::it provisions a personal space when a user is created",
         "tests/Feature/Spaces/SpaceFoundationTest.php::it resolves active space back to personal when the pointer is stale",
+        "tests/Feature/TransactionSideClassificationTest.php::it classifies an expense-category transaction as expense side regardless of sign",
+        "tests/Feature/TransactionSideClassificationTest.php::it classifies an income-category transaction as income side regardless of sign",
+        "tests/Feature/TransactionSideClassificationTest.php::it classifies uncategorized inflows as income and outflows as expense",
+        "tests/Feature/TransactionSideClassificationTest.php::it treats transfer, savings and investment categories as neither side",
         "tests/Unit/Enums/AccountTypeTest.php::it counts every account type but credit cards in the net worth total",
         "tests/Unit/Enums/AccountTypeTest.php::it is non-transactional only for balance-only account types",
         "tests/Unit/Enums/AccountTypeTest.php::it reduces net worth only for liability account types",

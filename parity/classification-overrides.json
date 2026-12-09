@@ -1,4 +1,9 @@
 {
+    "tests/Feature/AutomationRuleTest.php::a generated title is truncated to fit the column instead of failing the write": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_generated_rule_title_is_cut_to_fit_the_column"
+    },
     "tests/Feature/BudgetOwnerTimezoneTest.php::User::localToday > it only reports a timezone it can parse": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -84,6 +89,26 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "users_active_space_falls_back_to_personal_when_the_pointer_is_stale"
+    },
+    "tests/Feature/TransactionSideClassificationTest.php::it classifies an expense-category transaction as expense side regardless of sign": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "transactions_in_an_expense_category_are_expense_side_whatever_the_sign"
+    },
+    "tests/Feature/TransactionSideClassificationTest.php::it classifies an income-category transaction as income side regardless of sign": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "transactions_in_an_income_category_are_income_side_whatever_the_sign"
+    },
+    "tests/Feature/TransactionSideClassificationTest.php::it classifies uncategorized inflows as income and outflows as expense": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "uncategorized_inflows_are_income_side_and_outflows_expense_side"
+    },
+    "tests/Feature/TransactionSideClassificationTest.php::it treats transfer, savings and investment categories as neither side": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "transfer_savings_and_investment_categories_are_neither_side"
     },
     "tests/Unit/Enums/AccountTypeTest.php::it counts every account type but credit cards in the net worth total": {
         "class": "in-process",

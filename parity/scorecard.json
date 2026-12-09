@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 0.4,
-        "passing": 23,
+        "percent": 0.6,
+        "passing": 37,
         "php_passing": 5926,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5406,
-                "passing": 17,
-                "percent": 0.3
+                "passing": 22,
+                "percent": 0.4
             },
             {
                 "suite": "Performance",
@@ -25,17 +25,17 @@
             {
                 "suite": "Unit",
                 "php_passing": 196,
-                "passing": 4,
-                "percent": 2
+                "passing": 13,
+                "percent": 6.6
             }
         ]
     },
     "inventory": {
-        "percent": 0.6,
+        "percent": 2.2,
         "items": 1168,
-        "done": 7,
-        "partial": 1,
-        "missing": 1160,
+        "done": 25,
+        "partial": 2,
+        "missing": 1141,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -63,11 +63,11 @@
             },
             {
                 "kind": "enum",
-                "percent": 1.2,
+                "percent": 20.5,
                 "items": 83,
-                "done": 1,
+                "done": 17,
                 "partial": 0,
-                "missing": 82
+                "missing": 66
             },
             {
                 "kind": "event",
@@ -111,11 +111,11 @@
             },
             {
                 "kind": "listener",
-                "percent": 4.2,
+                "percent": 8.3,
                 "items": 24,
-                "done": 1,
+                "done": 2,
                 "partial": 0,
-                "missing": 23
+                "missing": 22
             },
             {
                 "kind": "mailable",
@@ -151,11 +151,11 @@
             },
             {
                 "kind": "observer",
-                "percent": 0,
+                "percent": 30,
                 "items": 5,
-                "done": 0,
-                "partial": 0,
-                "missing": 5
+                "done": 1,
+                "partial": 1,
+                "missing": 3
             },
             {
                 "kind": "policy",
@@ -209,11 +209,11 @@
             },
             {
                 "domain": "Enums",
-                "percent": 1.2,
+                "percent": 20.2,
                 "items": 84,
-                "done": 1,
+                "done": 17,
                 "partial": 0,
-                "missing": 83
+                "missing": 67
             },
             {
                 "domain": "Events",
@@ -465,19 +465,19 @@
             },
             {
                 "domain": "Models",
-                "percent": 7.7,
+                "percent": 15.4,
                 "items": 13,
-                "done": 1,
+                "done": 2,
                 "partial": 0,
-                "missing": 12
+                "missing": 11
             },
             {
                 "domain": "Models/Concerns",
-                "percent": 0,
+                "percent": 75,
                 "items": 2,
-                "done": 0,
-                "partial": 0,
-                "missing": 2
+                "done": 1,
+                "partial": 1,
+                "missing": 0
             },
             {
                 "domain": "Notifications",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 23,
+        "tests": 37,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -839,7 +839,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 3138,
+        "count": 3124,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -902,7 +902,6 @@
             "tests/Feature/AuthenticatedLayoutSafeAreaTest.php": 1,
             "tests/Feature/AutomationRuleApplicationTest.php": 5,
             "tests/Feature/AutomationRuleEvaluationTest.php": 10,
-            "tests/Feature/AutomationRuleTest.php": 1,
             "tests/Feature/BackfillAccountIbansCommandTest.php": 10,
             "tests/Feature/BackfillLatamPriceArmCommandTest.php": 14,
             "tests/Feature/BackfillXxxAccountCurrenciesTest.php": 1,
@@ -1208,7 +1207,6 @@
             "tests/Feature/ThrottleCacheFailoverTest.php": 1,
             "tests/Feature/TransactionCashflowBlockFilterTest.php": 1,
             "tests/Feature/TransactionFilterTest.php": 2,
-            "tests/Feature/TransactionSideClassificationTest.php": 4,
             "tests/Feature/UncategorizeTransactionsLeftOnDeletedCategoriesMigrationTest.php": 2,
             "tests/Feature/WeighBudgetTransactionsMigrationTest.php": 2,
             "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php": 21,
@@ -1221,8 +1219,6 @@
             "tests/Performance/PageQueryCountTest.php": 15,
             "tests/Unit/AccountNameFormatterTest.php": 5,
             "tests/Unit/Database/MysqlSchemaDumpTest.php": 3,
-            "tests/Unit/Enums/AccountTypeTest.php": 5,
-            "tests/Unit/Enums/BankingProviderTest.php": 4,
             "tests/Unit/Enums/ForecastFrequencyTest.php": 4,
             "tests/Unit/Enums/UpsellSourceTest.php": 3,
             "tests/Unit/Forecast/BalanceTrendFitterTest.php": 4,

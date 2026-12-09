@@ -2,14 +2,14 @@
 //!
 //! Ported here: the columns, their casts and hidden list, the relations to the models ported so
 //! far (`setting`, `currentSpace`, `ownedSpaces`, `personalSpace`, `memberSpaces`, `accounts`,
-//! `banks`, `bankingConnections`), the
+//! `banks`, `bankingConnections`, `transactions`, `categories`, `automationRules`,
+//! `suggestionRuns`, `labels`), the
 //! personal-space provisioning on create, and the helpers that only read the user, its settings
 //! and its spaces.
 //!
 //! Left to the tasks that port the models they need (TODO):
-//! - relations: `transactions`, `categories`, `automationRules`,
-//!   `aiConsents`, `suggestionRuns`, `integrationRequests`, `integrationRequestVotes`, `labels`,
-//!   `mailLogs`, `budgets`, `savingsGoals`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
+//! - relations: `aiConsents`, `integrationRequests`, `integrationRequestVotes`, `mailLogs`,
+//!   `budgets`, `savingsGoals`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
 //!   `achievements`, `freePlanSurveyResponses`, `cancellationSurveyResponses`, `monthlySummaries`,
 //!   `imports`, Cashier's `subscriptions`, Sanctum's `tokens`;
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
@@ -40,7 +40,10 @@ use laravel::time::{Timestamp, ZonedDateTime, civil, tz};
 
 use crate::config::accounts::Accounts;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, Bank, BankingConnection, Space, SpaceMembership, UserSetting, php_date};
+use crate::models::{
+    Account, AutomationRule, Bank, BankingConnection, Category, Label, Space, SpaceMembership, SuggestionRun,
+    Transaction, UserSetting, php_date,
+};
 
 /// The language a user who never chose one reads the app in: `User::preferredLocale()`.
 pub const DEFAULT_LOCALE: &str = "en";
@@ -151,6 +154,16 @@ pub struct User {
     pub banks: HasMany<Bank>,
     #[has_many(filter = BankingConnection::not_deleted())]
     pub banking_connections: HasMany<BankingConnection>,
+    #[has_many(filter = Transaction::not_deleted())]
+    pub transactions: HasMany<Transaction>,
+    #[has_many(filter = Category::not_deleted())]
+    pub categories: HasMany<Category>,
+    #[has_many(filter = AutomationRule::not_deleted())]
+    pub automation_rules: HasMany<AutomationRule>,
+    #[has_many]
+    pub suggestion_runs: HasMany<SuggestionRun>,
+    #[has_many(filter = Label::not_deleted())]
+    pub labels: HasMany<Label>,
 }
 
 impl User {
