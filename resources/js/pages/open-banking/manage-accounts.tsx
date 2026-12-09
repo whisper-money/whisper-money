@@ -89,8 +89,22 @@ export default function ManageAccountsPage({
         );
     }
 
-    function postAction(url: string, data: Record<string, string | null>) {
-        router.post(url, data, { preserveState: true, preserveScroll: true });
+    function postAction(
+        url: string,
+        data: Record<string, string | null>,
+        onSuccess?: () => void,
+    ) {
+        router.post(url, data, {
+            preserveState: true,
+            preserveScroll: true,
+            onSuccess,
+            onError: (errors) => {
+                const message = Object.values(errors)[0];
+                if (message) {
+                    toast.error(message);
+                }
+            },
+        });
     }
 
     function handleRefresh() {
@@ -127,16 +141,20 @@ export default function ManageAccountsPage({
         discoveredAccount: DiscoveredBankAccount,
         existingAccountId: string | null,
     ) {
-        postAction(mapUrl, {
-            bank_account_uid: discoveredAccount.uid,
-            action: existingAccountId ? 'link' : 'create',
-            existing_account_id: existingAccountId,
-            name: discoveredAccount.name,
-            currency: discoveredAccount.currency,
-            iban: discoveredAccount.iban,
-        });
-        setDiscovered((prev) =>
-            prev.filter((d) => d.uid !== discoveredAccount.uid),
+        postAction(
+            mapUrl,
+            {
+                bank_account_uid: discoveredAccount.uid,
+                action: existingAccountId ? 'link' : 'create',
+                existing_account_id: existingAccountId,
+                name: discoveredAccount.name,
+                currency: discoveredAccount.currency,
+                iban: discoveredAccount.iban,
+            },
+            () =>
+                setDiscovered((prev) =>
+                    prev.filter((d) => d.uid !== discoveredAccount.uid),
+                ),
         );
     }
 
