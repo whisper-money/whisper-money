@@ -511,3 +511,57 @@ async fn syncing_rule_labels_detaches_links_to_deleted_labels(_app: Application)
 
     Ok(())
 }
+
+#[laravel::test]
+async fn labels_and_rules_serialize_as_the_php_models_do(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let label = Label::factory().for_(Label::user, &user).create().await?;
+    let transaction = create!(Transaction::factory() { user_id: user.id }).await?;
+    transaction.attach_labels([label.id]).await?;
+    let mut rule = AutomationRule::factory()
+        .for_(AutomationRule::user, &user)
+        .create()
+        .await?;
+    rule.sync_labels(&[label.id]).await?;
+
+    let label_keys = [
+        "id",
+        "user_id",
+        "name",
+        "color",
+        "source",
+        "archived_at",
+        "created_at",
+        "updated_at",
+        "deleted_at",
+    ];
+    let mut transaction = Transaction::find(transaction.id).await?.unwrap();
+    transaction.load(Transaction::labels).await?;
+    let json = serde_json::to_value(&transaction)?;
+    assert_eq!(keys(&json["labels"][0]), label_keys);
+
+    let mut rule = AutomationRule::find(rule.id).await?.unwrap();
+    rule.load(AutomationRule::labels).await?;
+    let json = serde_json::to_value(&rule)?;
+    assert_eq!(
+        keys(&json),
+        [
+            "id",
+            "user_id",
+            "title",
+            "priority",
+            "origin",
+            "rules_json",
+            "action_category_id",
+            "action_note",
+            "deleted_at",
+            "created_at",
+            "updated_at",
+            "labels",
+        ]
+    );
+    assert_eq!(keys(&json["labels"][0]), label_keys);
+    assert_eq!(json["origin"], "user");
+
+    Ok(())
+}
