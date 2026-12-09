@@ -9,9 +9,11 @@ use App\Services\Forecast\Data\RecurringCharge;
 /**
  * What one recurring charge has cost over the last 12 months, the month in
  * progress included: what it took each calendar month (empty months
- * included) and the transactions it was detected from in that window,
- * newest first. Only the transactions the detector linked to the charge
- * count, so a payment it did not match is left out. Amounts are what went
+ * included), plus every transaction it was detected from, newest first,
+ * and the last of them. The list reaches past the window so a yearly
+ * charge, last paid a year ago, still shows its payments. Only the
+ * transactions the detector linked to the charge count, so a payment it
+ * did not match is left out. Amounts are what went
  * out, positive: a refund linked to the charge takes off what it gave back.
  *
  * The average is over the months since the charge first shows up in the
@@ -33,7 +35,7 @@ class RecurringChargeHistory
         $transactions = Transaction::query()
             ->where('user_id', $user->id)
             ->whereKey($charge->transactionIds)
-            ->whereBetween('transaction_date', [$from, $today])
+            ->where('transaction_date', '<=', $today)
             ->with(['account:id,name', 'category:id,name'])
             ->orderByDesc('transaction_date')
             ->orderByDesc('id')
@@ -71,7 +73,8 @@ class RecurringChargeHistory
 
     /**
      * Each calendar month of the window, oldest first, with what the charge
-     * took in it (what went out, minor units) and how many times.
+     * took in it (what went out, minor units) and how many times; a
+     * transaction before the window counts in none.
      *
      * @param  list<Transaction>  $transactions
      * @return list<array{month: string, amount: int, count: int}>
@@ -87,6 +90,11 @@ class RecurringChargeHistory
 
         foreach ($transactions as $transaction) {
             $month = $transaction->transaction_date->format('Y-m');
+
+            if (! isset($months[$month])) {
+                continue;
+            }
+
             $months[$month]['amount'] -= $transaction->amount;
             $months[$month]['count']++;
         }

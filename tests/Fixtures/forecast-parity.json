@@ -405,7 +405,7 @@
         }
     },
     {
-        "name": "yearly line on 29 February lands on 28 February, quarterly on the 31st clamps",
+        "name": "yearly line on 29 February lands on 28 February, quarterly and semiannual on the 31st clamp",
         "input": {
             "items": [
                 {
@@ -431,6 +431,18 @@
                         { "effectiveFrom": "2026-10-31", "amount": -2500 }
                     ],
                     "overrides": []
+                },
+                {
+                    "id": "tax",
+                    "accountId": "current",
+                    "destinationAccountId": null,
+                    "frequency": "semiannual",
+                    "anchorDate": "2026-12-31",
+                    "endsOn": null,
+                    "versions": [
+                        { "effectiveFrom": "2026-12-31", "amount": -4000 }
+                    ],
+                    "overrides": []
                 }
             ],
             "accounts": [
@@ -444,7 +456,8 @@
             "occurrences": [
                 { "itemId": "fees", "accountId": "current", "destinationAccountId": null, "date": "2027-01-31", "occurrenceDate": "2027-01-31", "amount": -2500 },
                 { "itemId": "licence", "accountId": "current", "destinationAccountId": null, "date": "2027-02-28", "occurrenceDate": "2027-02-28", "amount": -12000 },
-                { "itemId": "fees", "accountId": "current", "destinationAccountId": null, "date": "2027-04-30", "occurrenceDate": "2027-04-30", "amount": -2500 }
+                { "itemId": "fees", "accountId": "current", "destinationAccountId": null, "date": "2027-04-30", "occurrenceDate": "2027-04-30", "amount": -2500 },
+                { "itemId": "tax", "accountId": "current", "destinationAccountId": null, "date": "2027-06-30", "occurrenceDate": "2027-06-30", "amount": -4000 }
             ],
             "projection": {
                 "accounts": [
@@ -457,7 +470,7 @@
                             { "month": "2027-03", "min": 85500, "minDate": "2027-03-01", "close": 85500, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 85500 },
                             { "month": "2027-04", "min": 83000, "minDate": "2027-04-30", "close": 83000, "income": 0, "expenses": 2500, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 },
                             { "month": "2027-05", "min": 83000, "minDate": "2027-05-01", "close": 83000, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 },
-                            { "month": "2027-06", "min": 83000, "minDate": "2027-06-01", "close": 83000, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 }
+                            { "month": "2027-06", "min": 79000, "minDate": "2027-06-30", "close": 79000, "income": 0, "expenses": 4000, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 79000 }
                         ]
                     }
                 ],
@@ -467,7 +480,7 @@
                     { "month": "2027-03", "min": 85500, "minDate": "2027-03-01", "close": 85500, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 85500 },
                     { "month": "2027-04", "min": 83000, "minDate": "2027-04-30", "close": 83000, "income": 0, "expenses": 2500, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 },
                     { "month": "2027-05", "min": 83000, "minDate": "2027-05-01", "close": 83000, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 },
-                    { "month": "2027-06", "min": 83000, "minDate": "2027-06-01", "close": 83000, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 }
+                    { "month": "2027-06", "min": 79000, "minDate": "2027-06-30", "close": 79000, "income": 0, "expenses": 4000, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 79000 }
                 ]
             }
         }

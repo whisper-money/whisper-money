@@ -65,7 +65,7 @@ it('lists the charge\'s transactions in the window, newest first, with their acc
         ]);
 });
 
-it('leaves out what the charge took before the window', function () {
+it('leaves what the charge took before the window out of the months, but still lists it', function () {
     $checking = Transaction::query()->where('description', 'MAPFRE HOGAR')->firstOrFail()->account;
     forecastCharge($checking, '2025-11-12', -30000, 'MAPFRE HOGAR', null, ['creditor_name' => 'Mapfre']);
     $mapfre = detailChargeNamed($this->user, 'Mapfre');
@@ -75,9 +75,27 @@ it('leaves out what the charge took before the window', function () {
         ->assertOk();
 
     expect($mapfre->transactionIds)->toHaveCount(5)
-        ->and($response->json('transactions'))->toHaveCount(4)
+        ->and($response->json('transactions'))->toHaveCount(5)
+        ->and($response->json('transactions.4.date'))->toBe('2025-11-12')
         ->and($response->json('total'))->toBe(120000)
         ->and(array_column($response->json('months'), 'count'))->toBe([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]);
+});
+
+it('shows a yearly charge last paid over a year ago with its payments and last charge', function () {
+    $checking = Transaction::query()->where('description', 'MAPFRE HOGAR')->firstOrFail()->account;
+    forecastCharge($checking, '2024-12-02', -8900, 'LINEA DIRECTA SEGURO COCHE', attributes: ['creditor_name' => 'Linea Directa']);
+    forecastCharge($checking, '2025-11-28', -9400, 'LINEA DIRECTA SEGURO COCHE', attributes: ['creditor_name' => 'Linea Directa']);
+    $insurance = detailChargeNamed($this->user, 'Linea Directa');
+
+    $response = $this->actingAs($this->user)
+        ->getJson(route('forecast.recurring-charges.show', $insurance->key))
+        ->assertOk();
+
+    expect($insurance->frequency->value)->toBe('yearly')
+        ->and(array_column($response->json('transactions'), 'date'))->toBe(['2025-11-28', '2024-12-02'])
+        ->and($response->json('lastCharge'))->toBe(9400)
+        ->and($response->json('total'))->toBe(0)
+        ->and($response->json('average'))->toBe(0);
 });
 
 it('answers 404 for a charge the user does not pay, another user\'s included', function () {

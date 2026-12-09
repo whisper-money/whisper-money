@@ -13,8 +13,8 @@ use App\Services\Forecast\Data\TransferLeg;
  * account, direction and description fingerprint; those without a
  * fingerprint are grouped by amount (±10 %) and day of the month (±3)
  * instead. A group is a candidate when it has at least three charges, at least
- * three quarters of the gaps between them fit one period (one, two, three or
- * twelve months, by days so a charge a few days early still fits), and it is
+ * three quarters of the gaps between them fit one period (one, two, three, six
+ * or twelve months, by days so a charge a few days early still fits), and it is
  * still going: its next charge is not more than a week overdue.
  *
  * It is `high` only when every gap fits, it has four charges or more, the
@@ -42,6 +42,7 @@ class RecurringDetector
         1 => [26, 35],
         2 => [56, 66],
         3 => [84, 98],
+        6 => [175, 190],
         12 => [350, 380],
     ];
 
@@ -49,6 +50,7 @@ class RecurringDetector
         1 => ForecastFrequency::Monthly,
         2 => ForecastFrequency::Bimonthly,
         3 => ForecastFrequency::Quarterly,
+        6 => ForecastFrequency::Semiannual,
         12 => ForecastFrequency::Yearly,
     ];
 

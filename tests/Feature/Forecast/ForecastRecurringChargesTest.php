@@ -76,6 +76,25 @@ it('lists the outgoing charges only, the most expensive a month first, at the me
         ->and($charges[2]->lastChargedOn)->toBe('2026-11-05');
 });
 
+it('lists semiannual charges and yearly ones paid only twice, the first more than 18 months ago', function () {
+    forecastCharge($this->checking, '2025-03-14', -8900, 'LINEA DIRECTA SEGURO COCHE', attributes: ['creditor_name' => 'Linea Directa']);
+    forecastCharge($this->checking, '2026-03-16', -9400, 'LINEA DIRECTA SEGURO COCHE', attributes: ['creditor_name' => 'Linea Directa']);
+    foreach (['2025-06-20', '2025-12-19', '2026-06-22'] as $date) {
+        forecastCharge($this->checking, $date, -24000, 'IBI AYUNTAMIENTO', attributes: ['creditor_name' => 'Ayuntamiento']);
+    }
+
+    $charges = collect(app(RecurringCharges::class)->for($this->user, $this->user->current_space_id))->keyBy('name');
+
+    expect($charges->get('Linea Directa'))
+        ->frequency->value->toBe('yearly')
+        ->yearly->toBe(9150)
+        ->nextChargeOn->toBe('2027-03-15')
+        ->and($charges->get('Ayuntamiento'))
+        ->frequency->value->toBe('semiannual')
+        ->monthly->toBe(4000)
+        ->nextChargeOn->toBe('2026-12-20');
+});
+
 it('no longer sends recurring charges with the Forecast page', function () {
     $response = $this->actingAs($this->user)->get(route('forecast.index', ['account' => $this->checking->id]))
         ->assertOk()
