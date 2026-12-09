@@ -39,6 +39,41 @@
         "reason": "ported to cargo test",
         "rust_port": "the_inactive_banked_email_is_a_marketing_nudge"
     },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it allows one override and one version per date of a line": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_lines_take_one_override_and_one_version_per_date"
+    },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it creates every forecast model from its factory": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_models_are_created_from_their_factories"
+    },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it keeps a forecast line's account on the same user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_lines_keep_their_accounts_on_the_owner"
+    },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it keeps one alert per account and month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_alerts_are_one_per_account_and_month"
+    },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it pays each transaction into one forecast occurrence at most": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_matches_pay_each_transaction_into_one_occurrence"
+    },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it removes an account's forecast rows with it and frees transfers into it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "deleting_an_account_removes_its_forecast_rows_and_frees_transfers_into_it"
+    },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it stamps a user-owned forecast row with the owner's current space": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_rows_of_a_user_are_stamped_with_the_owners_current_space"
+    },
     "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::the cancellation email counts as marketing while the trial-ending warning stays operational": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -234,6 +269,26 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "banking_providers_use_an_api_key_except_enable_banking"
+    },
+    "tests/Unit/Enums/ForecastFrequencyTest.php::it counts how many times a year a line happens, 52 for a weekly one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_frequency_counts_how_many_times_a_year_a_line_happens"
+    },
+    "tests/Unit/Enums/ForecastFrequencyTest.php::it has no next occurrence for a one-off line": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_frequency_has_no_next_occurrence_for_a_one_off_line"
+    },
+    "tests/Unit/Enums/ForecastFrequencyTest.php::it steps a weekly line 7 days at a time, across the end of a month and of the year": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_frequency_steps_a_weekly_line_seven_days_at_a_time"
+    },
+    "tests/Unit/Enums/ForecastFrequencyTest.php::it steps the monthly frequencies by calendar months, clamped to a short month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_frequency_steps_by_calendar_months_clamped_to_a_short_month"
     },
     "tests/Unit/Enums/LocaleTest.php::it detects the locale from an Accept-Language header": {
         "class": "in-process",

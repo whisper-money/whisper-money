@@ -3629,8 +3629,8 @@
                     "Soft": "soft"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:11"
         },
         {
             "id": "enum:App\\Enums\\ForecastConfidence",
@@ -3643,8 +3643,8 @@
                     "Review": "review"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:20"
         },
         {
             "id": "enum:App\\Enums\\ForecastEstimateBasis",
@@ -3658,8 +3658,8 @@
                     "Adjustment": "adjustment"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:30"
         },
         {
             "id": "enum:App\\Enums\\ForecastEstimateKind",
@@ -3672,8 +3672,8 @@
                     "Expense": "expense"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:41"
         },
         {
             "id": "enum:App\\Enums\\ForecastExclusionReason",
@@ -3685,8 +3685,8 @@
                     "OneOff": "one_off"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:63"
         },
         {
             "id": "enum:App\\Enums\\ForecastFrequency",
@@ -3703,8 +3703,8 @@
                     "Once": "once"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:71"
         },
         {
             "id": "enum:App\\Enums\\ForecastItemKind",
@@ -3717,8 +3717,8 @@
                     "OneOff": "one_off"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:120"
         },
         {
             "id": "enum:App\\Enums\\ForecastItemSource",
@@ -3732,8 +3732,8 @@
                     "Suggested": "suggested"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:129"
         },
         {
             "id": "enum:App\\Enums\\ForecastMatchedBy",
@@ -3746,8 +3746,8 @@
                     "User": "user"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:139"
         },
         {
             "id": "enum:App\\Enums\\ForecastSpikeAnswer",
@@ -3760,8 +3760,8 @@
                     "Repeats": "repeats"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:148"
         },
         {
             "id": "enum:App\\Enums\\ForecastSuggestionKind",
@@ -3777,8 +3777,8 @@
                     "Kept": "kept"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:158"
         },
         {
             "id": "enum:App\\Enums\\FreePlanSurveyReason",
@@ -4196,8 +4196,8 @@
                     "Fixed": "fixed"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:171"
         },
         {
             "id": "enum:App\\Enums\\RecurringChargeKindSource",
@@ -4210,8 +4210,8 @@
                     "Ai": "ai"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/forecast.rs:180"
         },
         {
             "id": "enum:App\\Enums\\RolloverType",
