@@ -2586,6 +2586,28 @@
         "rust_port": null
     },
     {
+        "id": "tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()",
+        "file": "tests/Browser/Parity/RustBrowserSessionTest.php",
+        "suite": "Browser",
+        "class": "portable",
+        "reasons": [
+            "browser",
+            "needs-hook:Http::fake"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Browser/Parity/RustBrowserSessionTest.php::it logs the browser in as the user actingAs() names",
+        "file": "tests/Browser/Parity/RustBrowserSessionTest.php",
+        "suite": "Browser",
+        "class": "portable",
+        "reasons": [
+            "browser",
+            "needs-hook:Http::fake"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Browser/PayNowGatesScreenshotsTest.php::it captures the free plan confirmation, with the banks named",
         "file": "tests/Browser/PayNowGatesScreenshotsTest.php",
         "suite": "Browser",
@@ -2630,6 +2652,28 @@
             "browser",
             "needs-hook:Http::fake",
             "needs-hook:config"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Browser/PublicPagesTest.php::it shows the privacy policy to a guest",
+        "file": "tests/Browser/PublicPagesTest.php",
+        "suite": "Browser",
+        "class": "portable",
+        "reasons": [
+            "browser",
+            "needs-hook:Http::fake"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Browser/PublicPagesTest.php::it shows the terms of service to a guest",
+        "file": "tests/Browser/PublicPagesTest.php",
+        "suite": "Browser",
+        "class": "portable",
+        "reasons": [
+            "browser",
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -46570,6 +46614,116 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it adds the session actingAs() started to a browser that has none",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it keeps the session the browser was handed once it has one",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it leaves out expired jar cookies",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it reads and writes a Cookie header",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it replaces the browser session when actingAs() changed the jar since",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it starts over for the next test",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it forwards the request to the Rust server with the test session",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it passes on the cookies Rust sets and drops the headers of its own hop",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it rewrites only whole origins",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it rewrites redirects to the Rust server or the app URL onto its own origin",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it rewrites the URLs in text bodies, escaped JSON included, and leaves other bodies alone",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
             "no-http-call"
         ],
         "rust_port": null

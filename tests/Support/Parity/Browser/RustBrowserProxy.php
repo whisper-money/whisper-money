@@ -54,11 +54,6 @@ final class RustBrowserProxy
         $this->cookies = new BrowserCookies;
     }
 
-    public function origin(): string
-    {
-        return $this->origin;
-    }
-
     /**
      * Forgets the previous test's cookie jar.
      */

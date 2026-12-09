@@ -114,9 +114,7 @@ final class RustHttpServer implements HttpServer
         config(['app.url' => $this->url()]);
 
         if (app()->bound('url')) {
-            $urls = app('url');
-
-            assert($urls instanceof UrlGenerator);
+            $urls = app(UrlGenerator::class);
 
             $urls->forceScheme('http');
             $urls->useOrigin($this->url());
@@ -179,13 +177,14 @@ final class RustHttpServer implements HttpServer
     }
 
     /**
-     * The running test's client: its Rust server and the cookie jar `actingAs()` logged in with.
+     * The running test's client (its Rust server and the cookie jar `actingAs()` logged in with),
+     * once Rust has caught up with what the test changed.
      */
     private function rustClient(): RustClient
     {
         $test = TestSuite::getInstance()->test;
 
-        $client = $test !== null && method_exists($test, 'parityRustClient') ? $test->parityRustClient() : null;
+        $client = $test !== null && method_exists($test, 'prepareRustForBrowserRequest') ? $test->prepareRustForBrowserRequest() : null;
 
         return $client instanceof RustClient
             ? $client
