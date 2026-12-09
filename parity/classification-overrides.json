@@ -14,6 +14,26 @@
         "reason": "ported to cargo test",
         "rust_port": "users_local_today_reads_the_date_on_their_wall_clock"
     },
+    "tests/Feature/BudgetOwnerTimezoneTest.php::the current period > it is eager loaded per owner when one list mixes timezones": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budgets_current_periods_are_eager_loaded_per_owner"
+    },
+    "tests/Feature/BudgetOwnerTimezoneTest.php::the current period > it is the one covering the owner's today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budgets_current_period_is_the_one_covering_the_owners_today"
+    },
+    "tests/Feature/BudgetPeriodDateTest.php::getCurrentPeriod finds period on its boundary days regardless of time": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budgets_current_period_is_found_on_its_boundary_days"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::getCurrentPeriod picks the on-grid window when two periods cover today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budgets_current_period_is_the_latest_start_when_two_cover_today"
+    },
     "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::sending > it is a marketing nudge": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -59,6 +79,46 @@
     "tests/Feature/SanctumAbilityMiddlewareTest.php::a token with none of the listed abilities is refused": {
         "class": "in-process",
         "reason": "mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
+    },
+    "tests/Feature/SavingsGoalCountingTest.php::a goal with money added on pace during its first month reads on track": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_with_money_added_on_pace_during_its_first_month_reads_on_track"
+    },
+    "tests/Feature/SavingsGoalCountingTest.php::a target inside the first month gets its verdict right away": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_target_inside_the_first_month_gets_its_verdict_right_away"
+    },
+    "tests/Feature/SavingsGoalCountingTest.php::nothing is late during the first month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_nothing_is_late_during_the_first_month"
+    },
+    "tests/Feature/SavingsGoalTest.php::effective start anchors on the earliest contribution predating creation": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_effective_start_anchors_on_the_earliest_contribution_predating_creation"
+    },
+    "tests/Feature/SavingsGoalTest.php::effective start keeps creation date when no earlier contribution exists": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_effective_start_keeps_the_creation_date_without_an_earlier_contribution"
+    },
+    "tests/Feature/SavingsGoalTest.php::projection reports a completed goal": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_projection_reports_a_completed_goal"
+    },
+    "tests/Feature/SavingsGoalTest.php::projection reports behind schedule and a required monthly pace": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_projection_reports_behind_schedule_and_a_required_monthly_pace"
+    },
+    "tests/Feature/SavingsGoalTest.php::the starting amount does not inflate the projected pace": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_starting_amount_does_not_inflate_the_projected_pace"
     },
     "tests/Feature/SetLocaleTest.php::it applies a supported locale from the lang query parameter": {
         "class": "in-process",

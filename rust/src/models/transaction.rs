@@ -8,7 +8,6 @@
 //!   `scopeJoinOwningAccount`, `scopeWithoutArchivedAccountActivity`, `scopeCountingTowardsTotals`,
 //!   `scopeSetAsideInto` and `ownedAmount`, which join `accounts`: they come with the cashflow,
 //!   transactions-list and budget tasks that query through them;
-//! - the `budgetTransactions` relation, with the `BudgetTransaction` model (B9);
 //! - the `ai_categorized` attribute the transactions list appends to its rows:
 //!   [`Transaction::ai_categorized`] computes it, the handler that ports the list writes it.
 
@@ -24,7 +23,7 @@ use laravel::time::civil::Date;
 
 use crate::enums::{AccountType, CategorySource, CategoryType, LabelSource, RuleOrigin, TransactionSource};
 use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
-use crate::models::{Account, AutomationRule, Category, Label, Space, User, php_date, php_float};
+use crate::models::{Account, AutomationRule, BudgetTransaction, Category, Label, Space, User, php_date, php_float};
 
 /// A row of `transactions`: one movement of money on an account.
 ///
@@ -109,6 +108,8 @@ pub struct Transaction {
     /// `labels` with the deleted ones too: a row stays an estimate after its label is deleted.
     #[belongs_to_many(table = "label_transaction")]
     pub labels_with_trashed: BelongsToMany<Label>,
+    #[has_many]
+    pub budget_transactions: HasMany<BudgetTransaction>,
 }
 
 impl Hooks for Transaction {

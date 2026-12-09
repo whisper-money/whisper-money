@@ -4,8 +4,8 @@ use laravel::time::Timestamp;
 
 use crate::models::concerns::SoftDeletes;
 use crate::models::{
-    Account, AutomationRule, BankingConnection, Category, Label, SavedFilter, SpaceInvitation, Transaction, User,
-    php_date,
+    Account, AutomationRule, BankingConnection, Budget, Category, Label, SavedFilter, SpaceInvitation, Transaction,
+    User, php_date,
 };
 
 /// The role `Space::role_for` gives the user who owns the space; members hold their `space_user` one.
@@ -13,8 +13,6 @@ pub const OWNER_ROLE: &str = "owner";
 
 /// A row of `spaces`: the tenant every financial record belongs to. Each user owns one personal
 /// space, created with the user, and may own or be invited into shared ones.
-///
-/// The `budgets` relation is added by the task that ports budgets.
 #[model]
 pub struct Space {
     pub id: Uuid,
@@ -48,6 +46,8 @@ pub struct Space {
     pub automation_rules: HasMany<AutomationRule>,
     #[has_many]
     pub saved_filters: HasMany<SavedFilter>,
+    #[has_many(filter = Budget::not_deleted())]
+    pub budgets: HasMany<Budget>,
 }
 
 /// A row of `space_user`, the membership of an invited user.
