@@ -44,3 +44,18 @@ with `--max-batch-size=1`, `cargo test --features test-hooks`, `parity:schema`, 
 `php artisan parity:score --check`. Set `STRIPE_WEBHOOK_SECRET` to any value or the inventory
 looks stale. Quicker: download a PR run's `parity-junit-*`, `parity-cargo-test` and
 `parity-schema-diff` artifacts and pass them to `parity:score` (`--help` lists the inputs).
+
+## Coverage and gaps are regenerated in CI, never locally
+`parity/coverage.json` and `parity/gaps.json` (`php artisan parity:coverage`) need the whole PHP
+suite run with per-test coverage: ~40 min and more memory than a shared dev machine has. The
+`Parity Coverage` workflow (`.github/workflows/parity-coverage.yml`, not part of `ci.yml`) does it.
+Run it after tests or inventory items were added, removed or renamed (a closed gap, a new route):
+
+- start it: `git push --force origin origin/v1.x:refs/heads/parity/coverage-run` (any commit
+  works; `gh workflow run parity-coverage.yml --ref <branch>` too, once the file is on `main`);
+- it uploads the `parity-coverage` artifact and force-pushes `parity/coverage-refresh`, the
+  measured commit plus the two files. Pushes made with `GITHUB_TOKEN` trigger no CI, so open the PR
+  from that branch yourself (`gh pr create --base v1.x --head parity/coverage-refresh`), or copy the
+  artifact into your own branch (`gh run download <run> -n parity-coverage -D parity`);
+- then refresh what is derived from them: `php artisan parity:score` with a PR run's artifacts
+  (as in "Reproduce the CI check locally") rewrites `parity/SCORECARD.md` and `parity/scorecard.json`; commit them.
