@@ -1403,7 +1403,7 @@
         {
             "id": "command:parity:score",
             "kind": "command",
-            "source": "app/Console/Commands/ParityScoreCommand.php:18",
+            "source": "app/Console/Commands/ParityScoreCommand.php:19",
             "signature": {
                 "class": "App\\Console\\Commands\\ParityScoreCommand",
                 "arguments": [],
