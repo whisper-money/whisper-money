@@ -4362,8 +4362,8 @@
                     "Cashflow": "cashflow"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/widget.rs:12"
         },
         {
             "id": "enum:App\\Enums\\TransactionSource",
@@ -4430,8 +4430,8 @@
                     "None": "none"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/widget.rs:143"
         },
         {
             "id": "enum:App\\Enums\\WidgetHeight",
@@ -4445,8 +4445,8 @@
                     "Auto": "a"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/widget.rs:109"
         },
         {
             "id": "enum:App\\Enums\\WidgetOrigin",
@@ -4459,8 +4459,8 @@
                     "Mcp": "mcp"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/widget.rs:153"
         },
         {
             "id": "enum:App\\Enums\\WidgetWidth",
@@ -4474,8 +4474,8 @@
                     "Full": "1/1"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/widget.rs:78"
         },
         {
             "id": "event:App\\Events\\TransactionCreated",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:401"
+            "rust_ref": "rust/src/models/user.rs:414"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",

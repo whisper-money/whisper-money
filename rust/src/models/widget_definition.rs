@@ -1,0 +1,194 @@
+use laravel::db::{Condition, values};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, factory, model};
+use laravel::str::Uuid;
+use laravel::time::Timestamp;
+use serde_json::{Value, json};
+
+use crate::enums::{WidgetFrame, WidgetHeight, WidgetOrigin, WidgetWidth};
+use crate::models::concerns::SoftDeletes;
+use crate::models::{Dashboard, DashboardWidget, User, WidgetRevision, php_date, php_json};
+
+/// A row of `widget_definitions`: a widget the user's agent wrote, a manifest (what data it reads
+/// and the sizes it admits) and TSX compiled to the ES module the dashboard loads. Its columns hold
+/// the current revision; [`WidgetRevision`] keeps them all.
+///
+/// TODO(C11): `stateValues` and `stateEntries`, which read the manifest through
+/// `WidgetStateSchema`.
+#[model]
+pub struct WidgetDefinition {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub name: String,
+    /// `{name, size: {width, height, allowed_widths?, allowed_heights?}, frame?, data, state?}`,
+    /// kept as read so it serializes back exactly.
+    #[serde(serialize_with = "php_json::serialize")]
+    pub manifest: Value,
+    /// The state keys written so far, each `{value, updated_at}`.
+    #[serde(serialize_with = "php_json::serialize_option")]
+    pub state: Option<Value>,
+    pub source: String,
+    pub compiled_js: String,
+    pub revision: u32,
+    #[serde(serialize_with = "php_json::serialize_option")]
+    pub last_error: Option<Value>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub last_error_at: Option<Timestamp>,
+    pub created_via: WidgetOrigin,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub created_at: Option<Timestamp>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub updated_at: Option<Timestamp>,
+
+    #[belongs_to(filter = User::not_deleted())]
+    pub user: BelongsTo<User>,
+    #[has_many]
+    pub revisions: HasMany<WidgetRevision>,
+    /// Where it is placed, on any of the user's dashboards.
+    #[has_many]
+    pub placements: HasMany<DashboardWidget>,
+}
+
+impl WidgetDefinition {
+    /// How many widgets a user may keep.
+    pub const MAX_PER_USER: usize = 100;
+
+    /// The widgets placed on `dashboard`, each once however many times it is placed:
+    /// `scopeOnDashboard`.
+    #[must_use]
+    pub fn on_dashboard(dashboard: &Dashboard) -> Condition {
+        Self::id.is_in(
+            DashboardWidget::query()
+                .filter(
+                    DashboardWidget::dashboard_id.eq(dashboard.id)
+                        & DashboardWidget::widget_definition_id.is_not_null(),
+                )
+                .select_column(DashboardWidget::widget_definition_id),
+        )
+    }
+
+    /// The size the manifest places it at by default.
+    ///
+    /// # Panics
+    ///
+    /// When the manifest's default size is not a valid one, which the service that saves widgets
+    /// never writes.
+    #[must_use]
+    pub fn default_size(&self) -> (WidgetWidth, WidgetHeight) {
+        let size = &self.manifest["size"];
+        let width = size["width"].as_str().and_then(WidgetWidth::from_value);
+        let height = size["height"].as_str().and_then(WidgetHeight::from_value);
+
+        (
+            width.expect("a saved manifest has a valid width"),
+            height.expect("a saved manifest has a valid height"),
+        )
+    }
+
+    /// What the dashboard draws around it: its card unless the manifest says none.
+    #[must_use]
+    pub fn frame(&self) -> WidgetFrame {
+        match self.manifest["frame"].as_str() {
+            Some("none") => WidgetFrame::None,
+            _ => WidgetFrame::Card,
+        }
+    }
+
+    /// Whether the manifest admits that size: one of `allowed_widths` (else the default width) and
+    /// one of `allowed_heights` (else the default height).
+    #[must_use]
+    pub fn allows_size(&self, width: WidgetWidth, height: WidgetHeight) -> bool {
+        let size = &self.manifest["size"];
+        let admits = |allowed: &str, default: &str, value: &str| match size[allowed].as_array() {
+            Some(values) => values.iter().any(|allowed| allowed.as_str() == Some(value)),
+            None => size[default].as_str() == Some(value),
+        };
+
+        admits("allowed_widths", "width", width.as_str()) && admits("allowed_heights", "height", height.as_str())
+    }
+}
+
+/// `Database\Factories\WidgetDefinitionFactory`: a widget as if already saved and compiled, at its
+/// first revision, which it creates with it. The module is a stand-in.
+///
+/// The manifest states rewrite the whole manifest (a column a state can't read), so only the last
+/// one applies: to combine changes, make them in one [`WidgetDefinitionFactory::with_manifest`].
+#[factory(WidgetDefinition)]
+pub struct WidgetDefinitionFactory;
+
+impl WidgetDefinitionFactory {
+    const SOURCE: &str = "export default function Widget() { return <div />; }";
+    const COMPILED_JS: &str =
+        r#"import{jsx as e}from"react/jsx-runtime";function t(){return e("div",{})}export{t as default};"#;
+
+    fn definition(fake: &mut Faker) -> impl IntoCreate<WidgetDefinition> {
+        let name = fake.words(2);
+        let manifest = Self::default_manifest(&name);
+        let first_revision = WidgetRevision::create()
+            .number(1_u32)
+            .manifest(manifest.clone())
+            .source(Self::SOURCE)
+            .compiled_js(Self::COMPILED_JS)
+            .created_via(WidgetOrigin::Mcp);
+
+        WidgetDefinition::create()
+            .user(User::factory())
+            .name(name)
+            .manifest(manifest)
+            .source(Self::SOURCE)
+            .compiled_js(Self::COMPILED_JS)
+            .revision(1_u32)
+            .created_via(WidgetOrigin::Mcp)
+            .revisions([first_revision])
+    }
+
+    fn default_manifest(name: &str) -> Value {
+        json!({
+            "name": name,
+            "size": {"width": "1/2", "height": "m", "allowed_widths": ["1/2", "1/1"]},
+            "data": {"accounts": {"endpoint": "GET /accounts"}},
+        })
+    }
+
+    /// The default manifest changed by `edit`, in the widget and its first revision.
+    #[must_use]
+    pub fn with_manifest(self, edit: impl Fn(&mut Value) + Send + Sync + 'static) -> Self {
+        self.state(move |widget, fake| {
+            let name = fake.words(2);
+            let mut manifest = Self::default_manifest(&name);
+            edit(&mut manifest);
+            widget.name(name).manifest(manifest)
+        })
+        .after_creating(|widget| async move {
+            WidgetRevision::query()
+                .filter(WidgetRevision::widget_definition_id.eq(widget.id) & WidgetRevision::number.eq(1))
+                .update_values(values! { manifest: widget.manifest })
+                .await?;
+
+            Ok(())
+        })
+    }
+
+    /// Reading `data`: `{key: {endpoint, params?, paginate?}}`.
+    #[must_use]
+    pub fn reading(self, data: Value) -> Self {
+        self.with_manifest(move |manifest| manifest["data"] = data.clone())
+    }
+
+    /// Keeping the state `declarations` declare, by key.
+    #[must_use]
+    pub fn declaring_state(self, declarations: Value) -> Self {
+        self.with_manifest(move |manifest| manifest["state"] = declarations.clone())
+    }
+
+    /// Drawn without the dashboard's card around it.
+    #[must_use]
+    pub fn frameless(self) -> Self {
+        self.with_manifest(|manifest| manifest["frame"] = json!("none"))
+    }
+
+    /// Resizable between the medium height and the height of its content.
+    #[must_use]
+    pub fn auto_height(self) -> Self {
+        self.with_manifest(|manifest| manifest["size"]["allowed_heights"] = json!(["m", "a"]))
+    }
+}

@@ -90,6 +90,11 @@
         "reason": "ported to cargo test",
         "rust_port": "users_active_space_falls_back_to_personal_when_the_pointer_is_stale"
     },
+    "tests/Feature/SubscriptionPauseTest.php::the model reads the window": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_model_reads_the_pause_window"
+    },
     "tests/Feature/TransactionSideClassificationTest.php::it classifies an expense-category transaction as expense side regardless of sign": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -174,5 +179,20 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "currencies::tests::every_offered_currency_has_a_scale"
+    },
+    "tests/Unit/SystemWidgetRegistryParityTest.php::it gives each system widget the sizes the TypeScript registry gives it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "system_widgets_have_the_sizes_of_the_typescript_registry"
+    },
+    "tests/Unit/SystemWidgetRegistryParityTest.php::it lists the same system widgets as the TypeScript registry, in the same order": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "system_widgets_are_the_typescript_registrys_in_the_same_order"
+    },
+    "tests/Unit/SystemWidgetRegistryParityTest.php::it offers the same sizes as the TypeScript types": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "widget_sizes_are_the_typescript_types"
     }
 }

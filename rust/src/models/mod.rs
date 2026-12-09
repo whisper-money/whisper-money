@@ -1,6 +1,7 @@
 mod account;
 mod account_balance;
 mod account_import_config;
+mod achievement;
 mod automation_rule;
 mod bank;
 mod banking_connection;
@@ -9,7 +10,10 @@ mod category;
 mod category_correction;
 pub mod concerns;
 mod credit_card_detail;
+mod dashboard;
+mod dashboard_widget;
 mod exchange_rate;
+mod failed_invoice;
 mod label;
 mod loan_detail;
 mod real_estate_detail;
@@ -17,13 +21,18 @@ mod rule_suggestion;
 mod saved_filter;
 mod space;
 mod space_invitation;
+pub mod subscription;
 mod transaction;
 mod user;
+mod user_active_day;
 mod user_setting;
+mod widget_definition;
+mod widget_revision;
 
 pub use account::{Account, AccountFactory};
 pub use account_balance::{AccountBalance, AccountBalanceFactory};
 pub use account_import_config::{AccountImportConfig, AccountImportConfigFactory};
+pub use achievement::{Achievement, AchievementFactory};
 pub use automation_rule::{AutomationRule, AutomationRuleFactory};
 pub use bank::{Bank, BankFactory};
 pub use banking_connection::{BankingConnection, BankingConnectionFactory, ProviderSession, ProviderSessionAccess};
@@ -31,7 +40,10 @@ pub use banking_sync_log::BankingSyncLog;
 pub use category::{Category, CategoryFactory};
 pub use category_correction::{CategoryCorrection, CategoryCorrectionFactory};
 pub use credit_card_detail::{CreditCardDetail, CreditCardDetailFactory};
+pub use dashboard::{Dashboard, DashboardFactory};
+pub use dashboard_widget::{DashboardWidget, DashboardWidgetFactory};
 pub use exchange_rate::{ExchangeRate, ExchangeRateFactory};
+pub use failed_invoice::{FailedInvoice, FailedInvoiceFactory};
 pub use label::{Label, LabelFactory};
 pub use loan_detail::{LoanDetail, LoanDetailFactory};
 pub use real_estate_detail::{RealEstateDetail, RealEstateDetailFactory};
@@ -39,9 +51,13 @@ pub use rule_suggestion::{RuleSuggestion, RuleSuggestionFactory, SuggestionRun, 
 pub use saved_filter::{SavedFilter, SavedFilterFactory};
 pub use space::{OWNER_ROLE, Space, SpaceFactory, SpaceMembership};
 pub use space_invitation::{SpaceInvitation, SpaceInvitationFactory};
+pub use subscription::{Subscription, SubscriptionItem};
 pub use transaction::{Transaction, TransactionFactory};
 pub use user::{DEFAULT_LOCALE, User, UserFactory, provision_personal_space};
+pub use user_active_day::UserActiveDay;
 pub use user_setting::{UserSetting, UserSettingFactory};
+pub use widget_definition::{WidgetDefinition, WidgetDefinitionFactory};
+pub use widget_revision::{WidgetRevision, WidgetRevisionFactory};
 
 /// Serializes a date as Laravel serializes a model's dates: ISO 8601 in UTC with microseconds,
 /// such as `2026-12-09T10:00:00.000000Z`. For `#[serde(serialize_with = "php_date::serialize")]` on an
@@ -58,6 +74,16 @@ pub(crate) mod php_date {
     pub fn serialize<S: Serializer>(timestamp: &Option<Timestamp>, serializer: S) -> Result<S::Ok, S::Error> {
         match timestamp {
             Some(timestamp) => serializer.serialize_str(&format(*timestamp)),
+            None => serializer.serialize_none(),
+        }
+    }
+
+    /// A timestamp column the PHP model doesn't cast, which `toArray()` gives as the database holds
+    /// it: `2026-12-09 10:00:00`, in UTC as the app's connection stores it.
+    #[allow(clippy::ref_option, reason = "serde's `with` passes the field by reference")]
+    pub fn serialize_raw<S: Serializer>(timestamp: &Option<Timestamp>, serializer: S) -> Result<S::Ok, S::Error> {
+        match timestamp {
+            Some(timestamp) => serializer.serialize_str(&timestamp.strftime("%Y-%m-%d %H:%M:%S").to_string()),
             None => serializer.serialize_none(),
         }
     }
@@ -92,6 +118,40 @@ pub(crate) mod php_decimal {
     ) -> Result<S::Ok, S::Error> {
         match value {
             Some(value) => serialize::<PLACES, S>(value, serializer),
+            None => serializer.serialize_none(),
+        }
+    }
+}
+
+/// Serializes a JSON column under Laravel's `array` cast, which decodes to a PHP array: an empty
+/// object, at any depth, goes back out as `[]`. For `#[serde(serialize_with = "php_json::serialize")]`
+/// on a `serde_json::Value`, or `php_json::serialize_option` on an `Option<serde_json::Value>`.
+pub(crate) mod php_json {
+    use serde::Serializer;
+    use serde_json::Value;
+
+    fn as_php_array(value: &Value) -> Value {
+        match value {
+            Value::Object(object) if object.is_empty() => Value::Array(Vec::new()),
+            Value::Object(object) => Value::Object(
+                object
+                    .iter()
+                    .map(|(key, value)| (key.clone(), as_php_array(value)))
+                    .collect(),
+            ),
+            Value::Array(items) => Value::Array(items.iter().map(as_php_array).collect()),
+            scalar => scalar.clone(),
+        }
+    }
+
+    pub fn serialize<S: Serializer>(value: &Value, serializer: S) -> Result<S::Ok, S::Error> {
+        serde::Serialize::serialize(&as_php_array(value), serializer)
+    }
+
+    #[allow(clippy::ref_option, reason = "serde's `with` passes the field by reference")]
+    pub fn serialize_option<S: Serializer>(value: &Option<Value>, serializer: S) -> Result<S::Ok, S::Error> {
+        match value {
+            Some(value) => serialize(value, serializer),
             None => serializer.serialize_none(),
         }
     }
