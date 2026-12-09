@@ -8,7 +8,8 @@
 //! and its spaces.
 //!
 //! Left to the tasks that port the models they need (TODO):
-//! - relations: `aiConsents`, `integrationRequests`, `integrationRequestVotes`, `mailLogs`, `budgets`, `savingsGoals`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
+//! - relations: `aiConsents`, `integrationRequests`, `integrationRequestVotes`, `mailLogs`,
+//!   `budgets`, `savingsGoals`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
 //!   `achievements`, `freePlanSurveyResponses`, `cancellationSurveyResponses`, `monthlySummaries`,
 //!   `imports`, Cashier's `subscriptions`, Sanctum's `tokens`;
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,

@@ -39,8 +39,11 @@ pub struct Label {
     pub user: BelongsTo<User>,
     #[belongs_to]
     pub space: BelongsTo<Option<Space>>,
+    /// Read-only from this side: links are written by [`Transaction::attach_labels`], which gives
+    /// them the key and timestamps `label_transaction` needs.
     #[belongs_to_many(filter = Transaction::not_deleted())]
     pub transactions: BelongsToMany<Transaction>,
+    /// Read-only from this side: links are written by [`AutomationRule::sync_labels`].
     #[belongs_to_many(table = "automation_rule_labels", filter = AutomationRule::not_deleted())]
     pub automation_rules: BelongsToMany<AutomationRule>,
 }

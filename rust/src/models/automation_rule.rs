@@ -129,7 +129,9 @@ impl AutomationRule {
     ///
     /// Fails when the links or the rule can't be written.
     pub async fn sync_labels(&mut self, label_ids: &[Uuid]) -> laravel::Result<()> {
-        let current = self.label_ids().await?;
+        // The pivot itself, as Eloquent's `sync` reads it: links to deleted labels count too.
+        let links = || db::table("automation_rule_labels").filter(db::col("automation_rule_id").eq(self.id));
+        let current: Vec<Uuid> = links().pluck("label_id").await?;
         let detached: Vec<Uuid> = current.iter().copied().filter(|id| !label_ids.contains(id)).collect();
         let attached: Vec<_> = label_ids
             .iter()
@@ -142,7 +144,7 @@ impl AutomationRule {
             return Ok(());
         }
         if !detached.is_empty() {
-            self.labels().detach(detached).await?;
+            links().filter(db::col("label_id").is_in(detached)).delete().await?;
         }
         if !attached.is_empty() {
             self.labels().attach(attached).await?;

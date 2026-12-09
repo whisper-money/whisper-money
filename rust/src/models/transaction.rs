@@ -8,11 +8,14 @@
 //!   `scopeJoinOwningAccount`, `scopeWithoutArchivedAccountActivity`, `scopeCountingTowardsTotals`,
 //!   `scopeSetAsideInto` and `ownedAmount`, which join `accounts`: they come with the cashflow,
 //!   transactions-list and budget tasks that query through them;
-//! - the `budgetTransactions` relation, with the `BudgetTransaction` model (B9).
+//! - the `budgetTransactions` relation, with the `BudgetTransaction` model (B9);
+//! - the `ai_categorized` attribute the transactions list appends to its rows:
+//!   [`Transaction::ai_categorized`] computes it, the handler that ports the list writes it.
 
 use laravel::db::{self, Condition};
 use laravel::model::{
-    BelongsTo, BelongsToMany, Changes, Draft, Faker, HasMany, Hooks, IntoCreate, Relation, create, factory, model,
+    BelongsTo, BelongsToMany, Changes, Draft, Faker, HasMany, Hooks, IntoCreate, ModelList, Relation, create, factory,
+    model,
 };
 use laravel::numeric::Decimal;
 use laravel::str::Uuid;
@@ -261,24 +264,33 @@ impl Transaction {
         Ok(())
     }
 
-    /// Loads the other parts of a split onto whichever of these rows are parts. Not an eager load on
-    /// the query: that would run even when no row is a part, which is every page of every user who
-    /// has never split anything.
+    /// Loads the other parts of a split onto whichever of these rows are parts, in one query. Not an
+    /// eager load on the query: that would run even when no row is a part, which is every page of
+    /// every user who has never split anything.
+    ///
+    /// PHP selects only `id`, `split_parent_id`, `category_id` and `amount` of each sibling
+    /// (`SPLIT_SIBLING_COLUMNS`); here they are whole rows, a superset of what the table reads.
     ///
     /// # Errors
     ///
     /// Fails when the siblings can't be read.
-    pub async fn load_split_siblings(transactions: &mut [Self]) -> laravel::Result<()> {
-        let mut parts: Vec<&mut Self> = transactions.iter_mut().filter(|row| row.is_split_part()).collect();
-        if parts.is_empty() {
+    pub async fn load_split_siblings(transactions: &mut Vec<Self>) -> laravel::Result<()> {
+        if !transactions.iter().any(Self::is_split_part) {
             return Ok(());
         }
 
-        for part in &mut parts {
-            part.load(Self::split_siblings).await?;
-        }
+        let (mut parts, rest): (Vec<_>, Vec<_>) = std::mem::take(transactions)
+            .into_iter()
+            .enumerate()
+            .partition(|(_, row)| row.is_split_part());
+        let (positions, mut rows): (Vec<usize>, Vec<Self>) = parts.drain(..).unzip();
+        let loaded = rows.load(Self::split_siblings).await;
 
-        Ok(())
+        let mut merged: Vec<(usize, Self)> = positions.into_iter().zip(rows).chain(rest).collect();
+        merged.sort_by_key(|(position, _)| *position);
+        *transactions = merged.into_iter().map(|(_, row)| row).collect();
+
+        loaded
     }
 
     /// Rows the AI backfill can act on: still uncategorized (`scopePendingAiCategorization`).

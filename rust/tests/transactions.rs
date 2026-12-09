@@ -442,3 +442,72 @@ async fn corrections_and_saved_filters_serialize_as_the_php_models_do(_app: Appl
 
     Ok(())
 }
+
+#[laravel::test]
+async fn split_siblings_load_onto_the_parts_only(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let original = create!(Transaction::factory() { user_id: user.id, amount: -10_000_i64 }).await?;
+    let first = create!(Transaction::factory() {
+        user_id: user.id,
+        account_id: original.account_id,
+        split_parent_id: original.id,
+        amount: -4_000_i64,
+    })
+    .await?;
+    let second = create!(Transaction::factory() {
+        user_id: user.id,
+        account_id: original.account_id,
+        split_parent_id: original.id,
+        amount: -6_000_i64,
+    })
+    .await?;
+    let standalone = create!(Transaction::factory() { user_id: user.id }).await?;
+
+    let mut rows = vec![standalone.clone(), first.clone(), second.clone()];
+    Transaction::load_split_siblings(&mut rows).await?;
+
+    assert_eq!(
+        rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+        [standalone.id, first.id, second.id]
+    );
+    assert!(rows[0].split_siblings.try_loaded().is_none());
+    for part in &rows[1..] {
+        let mut siblings: Vec<_> = part.split_siblings.iter().map(|row| row.id).collect();
+        siblings.sort();
+        let mut expected = vec![first.id, second.id];
+        expected.sort();
+        assert_eq!(siblings, expected);
+    }
+
+    let mut unsplit = standalone.clone();
+    unsplit.load(Transaction::split_siblings).await?;
+    assert!(unsplit.split_siblings.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn syncing_rule_labels_detaches_links_to_deleted_labels(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let mut rule = AutomationRule::factory()
+        .for_(AutomationRule::user, &user)
+        .create()
+        .await?;
+    let kept = Label::factory().for_(Label::user, &user).create().await?;
+    let mut gone = Label::factory().for_(Label::user, &user).create().await?;
+    rule.sync_labels(&[kept.id, gone.id]).await?;
+    update!(gone {
+        deleted_at: laravel::now().timestamp()
+    })
+    .await?;
+
+    rule.sync_labels(&[kept.id]).await?;
+
+    let links = laravel::db::table("automation_rule_labels")
+        .filter(laravel::db::col("automation_rule_id").eq(rule.id))
+        .count()
+        .await?;
+    assert_eq!(links, 1);
+
+    Ok(())
+}
