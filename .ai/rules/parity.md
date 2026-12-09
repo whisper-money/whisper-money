@@ -21,6 +21,10 @@ ports something to Rust:
   commits `parity/tests.json`; the `parity` job runs `parity:classify --check`.
 - raises the baseline: `php artisan parity:score --update-baseline`, commit `parity/baseline.json`.
   It only adds tests; the scorecard comment lists the newly passing ones.
+- keeps the README's "Rust migration progress" block current: `parity:inventory`, `parity:classify`
+  and `parity:score --update-baseline` rewrite it (`php artisan parity:progress` alone does too);
+  commit `README.md`. The `parity` job runs `parity:progress --check`. The block is derived: on
+  a conflict in it (or a stale one after rebasing), never merge it by hand, rerun the command.
 
 ## Never drop a baseline test without a waiver
 Removing an ID from `parity/baseline.json` needs a `parity/waivers.json` entry

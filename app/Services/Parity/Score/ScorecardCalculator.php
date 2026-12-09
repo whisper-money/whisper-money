@@ -119,46 +119,9 @@ final class ScorecardCalculator
     private function inventory(array $items): array
     {
         return [
-            ...$this->inventoryRow($items),
-            'by_kind' => $this->inventoryRows($items, fn (array $item): string => $item['kind'], 'kind'),
-            'by_domain' => $this->inventoryRows($items, fn (array $item): string => InventoryDomain::of($item['source']), 'domain'),
-        ];
-    }
-
-    /**
-     * @param  list<array{kind: string, source: string, rust_status: string}>  $items
-     * @param  callable(array{kind: string, source: string, rust_status: string}): string  $groupOf
-     * @return list<array<string, mixed>>
-     */
-    private function inventoryRows(array $items, callable $groupOf, string $label): array
-    {
-        $groups = [];
-
-        foreach ($items as $item) {
-            $groups[$groupOf($item)][] = $item;
-        }
-
-        ksort($groups, SORT_STRING);
-
-        return array_map(fn (string $name, array $group): array => [$label => $name, ...$this->inventoryRow($group)], array_keys($groups), $groups);
-    }
-
-    /**
-     * @param  list<array{rust_status: string}>  $items
-     * @return array{percent: float|null, items: int, done: int, partial: int, missing: int}
-     */
-    private function inventoryRow(array $items): array
-    {
-        $statuses = array_count_values(array_column($items, 'rust_status')) + ['done' => 0, 'partial' => 0];
-        $done = $statuses['done'];
-        $partial = $statuses['partial'];
-
-        return [
-            ...self::share($done + $partial / 2, count($items)),
-            'items' => count($items),
-            'done' => $done,
-            'partial' => $partial,
-            'missing' => count($items) - $done - $partial,
+            ...InventoryShare::of($items),
+            'by_kind' => InventoryShare::byGroup($items, fn (array $item): string => $item['kind'], 'kind'),
+            'by_domain' => InventoryShare::byGroup($items, fn (array $item): string => InventoryDomain::of($item['source']), 'domain'),
         ];
     }
 

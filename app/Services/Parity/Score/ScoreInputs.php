@@ -73,11 +73,13 @@ final readonly class ScoreInputs
     }
 
     /**
+     * A JSON file of the parity tooling, or the value under `$key` in it.
+     *
      * @return array<array-key, mixed>
      *
-     * @throws InvalidScoreInputException
+     * @throws InvalidScoreInputException when the file is missing or the value is not an array
      */
-    private static function json(string $path, ?string $key = null): array
+    public static function json(string $path, ?string $key = null): array
     {
         $document = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
         $value = $key === null ? $document : ($document[$key] ?? null);

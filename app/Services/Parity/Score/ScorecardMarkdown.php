@@ -2,6 +2,8 @@
 
 namespace App\Services\Parity\Score;
 
+use App\Services\Parity\Markdown;
+
 /**
  * `parity/SCORECARD.md`: the scorecard as a PR comment. Headline numbers first,
  * then what needs attention (regressions, newly passing tests), then the
@@ -31,13 +33,13 @@ final class ScorecardMarkdown
             ...$this->headline($data),
             ...$this->attention($data['baseline'], $data['vacuous']['tests']),
             ...$this->section('Behaviour by suite', ['Suite', 'Passing on PHP', 'Passing on Rust', '%'], array_map(
-                fn (array $row): array => [$row['suite'], self::number($row['php_passing']), self::number($row['passing']), self::percent($row['percent'])],
+                fn (array $row): array => [$row['suite'], Markdown::number($row['php_passing']), Markdown::number($row['passing']), Markdown::percent($row['percent'])],
                 $data['behaviour']['by_suite'],
             )),
             ...$this->section('Inventory by kind', ['Kind', 'Items', 'Done', 'Partial', '%'], $this->inventoryRows($data['inventory']['by_kind'], 'kind')),
             ...$this->section('Inventory by domain', ['Domain', 'Items', 'Done', 'Partial', '%'], $this->inventoryRows($data['inventory']['by_domain'], 'domain')),
             ...$this->section('Gaps: inventory items no test covers', ['Kind', 'Items'], array_map(
-                fn (string $kind, int $count): array => [$kind, self::number($count)],
+                fn (string $kind, int $count): array => [$kind, Markdown::number($count)],
                 array_keys((array) $data['coverage']['gaps_by_kind']),
                 (array) $data['coverage']['gaps_by_kind'],
             ), 'See `parity/gaps.json` for the items.'),
@@ -76,13 +78,13 @@ final class ScorecardMarkdown
         $baseline = $data['baseline'];
 
         return [
-            ...self::table(['Metric', 'Score', 'Detail'], [
-                ['Behaviour parity', '**'.self::percent($behaviour['percent']).'**', self::number($behaviour['passing']).' of '.self::number($behaviour['php_passing']).' tests passing on PHP pass against Rust'],
-                ['Inventory', '**'.self::percent($inventory['percent']).'**', self::number($inventory['done']).' done and '.self::number($inventory['partial']).' partial of '.self::number($inventory['items']).' items'],
-                ['Schema', '**'.self::percent($schema['percent']).'**', self::number($schema['identical']).' of '.self::number($schema['tables']).' tables identical (floor '.self::percent($schema['floor']).')'],
-                ['Coverage', self::percent($coverage['percent']), self::number($coverage['gaps']).' inventory items no test covers'],
-                ['Baseline', self::number($baseline['tests']).' tests', count($baseline['regressions']).' regressions, '.count((array) $baseline['waived']).' waived'],
-                ['Vacuous', self::number($data['vacuous']['count']).' tests', 'pass against Rust without reaching a Rust route: not counted'],
+            ...Markdown::table(['Metric', 'Score', 'Detail'], [
+                ['Behaviour parity', '**'.Markdown::percent($behaviour['percent']).'**', Markdown::number($behaviour['passing']).' of '.Markdown::number($behaviour['php_passing']).' tests passing on PHP pass against Rust'],
+                ['Inventory', '**'.Markdown::percent($inventory['percent']).'**', Markdown::number($inventory['done']).' done and '.Markdown::number($inventory['partial']).' partial of '.Markdown::number($inventory['items']).' items'],
+                ['Schema', '**'.Markdown::percent($schema['percent']).'**', Markdown::number($schema['identical']).' of '.Markdown::number($schema['tables']).' tables identical (floor '.Markdown::percent($schema['floor']).')'],
+                ['Coverage', Markdown::percent($coverage['percent']), Markdown::number($coverage['gaps']).' inventory items no test covers'],
+                ['Baseline', Markdown::number($baseline['tests']).' tests', count($baseline['regressions']).' regressions, '.count((array) $baseline['waived']).' waived'],
+                ['Vacuous', Markdown::number($data['vacuous']['count']).' tests', 'pass against Rust without reaching a Rust route: not counted'],
             ]),
             '',
         ];
@@ -139,9 +141,9 @@ final class ScorecardMarkdown
         arsort($files);
 
         return $this->section(
-            $title.' ('.self::number($tests['count']).')',
+            $title.' ('.Markdown::number($tests['count']).')',
             ['File', 'Tests'],
-            array_map(fn (string $file, int $count): array => [self::code($file), self::number($count)], array_keys($files), $files),
+            array_map(fn (string $file, int $count): array => [self::code($file), Markdown::number($count)], array_keys($files), $files),
             $note,
             self::FILE_LIMIT,
         );
@@ -154,7 +156,7 @@ final class ScorecardMarkdown
     private function inventoryRows(array $rows, string $label): array
     {
         return array_map(fn (array $row): array => [
-            $row[$label], self::number($row['items']), self::number($row['done']), self::number($row['partial']), self::percent($row['percent']),
+            $row[$label], Markdown::number($row['items']), Markdown::number($row['done']), Markdown::number($row['partial']), Markdown::percent($row['percent']),
         ], $rows);
     }
 
@@ -177,8 +179,8 @@ final class ScorecardMarkdown
             "<details><summary>{$title}</summary>",
             '',
             ...($note === null ? [] : [$note, '']),
-            ...self::table($header, array_slice($rows, 0, $limit)),
-            ...($more > 0 ? ['', '…and '.self::number($more).' more.'] : []),
+            ...Markdown::table($header, array_slice($rows, 0, $limit)),
+            ...($more > 0 ? ['', '…and '.Markdown::number($more).' more.'] : []),
             '',
             '</details>',
             '',
@@ -209,19 +211,7 @@ final class ScorecardMarkdown
         $more = count($items) - self::LIST_LIMIT;
         $bullets = array_map(fn (string $item): string => "- {$item}", array_slice($items, 0, self::LIST_LIMIT));
 
-        return $more > 0 ? [...$bullets, '- …and '.self::number($more).' more (see `parity/scorecard.json`).'] : $bullets;
-    }
-
-    /**
-     * @param  list<string>  $header
-     * @param  list<list<string>>  $rows
-     * @return list<string>
-     */
-    private static function table(array $header, array $rows): array
-    {
-        $line = fn (array $cells): string => '| '.implode(' | ', array_map(fn (string $cell): string => str_replace('|', '\|', $cell), $cells)).' |';
-
-        return [$line($header), '|'.str_repeat(' --- |', count($header)), ...array_map($line, $rows)];
+        return $more > 0 ? [...$bullets, '- …and '.Markdown::number($more).' more (see `parity/scorecard.json`).'] : $bullets;
     }
 
     /**
@@ -230,15 +220,5 @@ final class ScorecardMarkdown
     private static function code(string $text): string
     {
         return str_contains($text, '`') ? "`` {$text} ``" : "`{$text}`";
-    }
-
-    private static function percent(?float $percent): string
-    {
-        return $percent === null ? 'n/a' : number_format($percent, 1).' %';
-    }
-
-    private static function number(int $number): string
-    {
-        return number_format($number);
     }
 }

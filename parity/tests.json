@@ -46871,6 +46871,105 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::--check fails on a stale README, and writes nothing",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::--check fails once the baseline grows",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::--check passes on a current README",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::gives the same README when run again",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::ignores a marker quoted inside a line",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::refuses a README without its markers",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::refuses a missing or malformed input",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::the other parity commands refresh the progress only when they work on the committed files",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::writes the progress between the README markers, leaving the rest of the README alone",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it fails loudly when a hook does",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
