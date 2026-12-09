@@ -72,4 +72,57 @@ final class TestIdentifier
 
         return self::fromSource($file, $describes, $name);
     }
+
+    /**
+     * The name PHPUnit records coverage under for the test $id, without a dataset row:
+     * `P\Tests\Feature\FooTest::__pest_evaluable_it_works`. Pest turns the file into a class
+     * and the description into a method name, dropping every character an identifier can't
+     * hold, so the way back is lossy: map IDs to this name, never the reverse.
+     *
+     * @api Consumed by parity:coverage to join per-test coverage onto `parity/tests.json`.
+     */
+    public static function coverageName(string $id): string
+    {
+        [$file, $name] = explode('::', $id, 2) + [1 => ''];
+        $describes = explode(self::SEPARATOR, $name);
+        $description = array_pop($describes);
+
+        return self::coverageClass($file).'::'.self::evaluable(
+            implode('', array_map(fn (string $describe): string => "`{$describe}` → ", $describes)).$description,
+        );
+    }
+
+    /**
+     * A test as coverage data names it (`Class::method#dataset row`), without its dataset row,
+     * so it compares with `coverageName()`.
+     *
+     * @api Consumed by parity:coverage.
+     */
+    public static function withoutDataset(string $coverageTestName): string
+    {
+        return explode('#', $coverageTestName, 2)[0];
+    }
+
+    /**
+     * The class Pest compiles a test file into (`Pest\Factories\TestCaseFactory`).
+     */
+    private static function coverageClass(string $file): string
+    {
+        $basename = explode('.', basename($file), 2)[0];
+        $path = str_replace('/', '\\', dirname(ucfirst($file)).'/'.$basename);
+        $path = (string) preg_replace('/%[a-fA-F0-9]{2}/', '', $path);
+
+        return 'P\\'.preg_replace('/[^\p{L}\p{N}\\\\]/u', '', $path);
+    }
+
+    /**
+     * The method name Pest gives a test description (`Pest\Support\Str::evaluable`), copied
+     * because Pest is a dev dependency and this class is autoloaded in production too.
+     */
+    private static function evaluable(string $description): string
+    {
+        $name = '__pest_evaluable_'.str_replace(' ', '_', str_replace('_', '__', $description));
+
+        return (string) preg_replace('/[^a-zA-Z0-9_\x80-\xff]/', '_', $name);
+    }
 }

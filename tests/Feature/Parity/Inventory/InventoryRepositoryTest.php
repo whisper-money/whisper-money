@@ -81,3 +81,20 @@ test('writes pretty-printed JSON it can read back', function () {
 test('reading a missing file gives an empty inventory', function () {
     expect(app(InventoryRepository::class)->read(base_path(INVENTORY_SCRATCH.'/missing.json')))->toBe([]);
 });
+
+test('a step records its fields over the ones on disk, never over the generated or the Rust ones', function () {
+    $existing = ['job:App\Jobs\A' => ['id' => 'job:App\Jobs\A', 'covered_by' => ['tests/Feature/OldTest.php::it ran']]];
+
+    $merged = app(InventoryRepository::class)->merge(
+        $existing,
+        [InventoryItem::make('job', 'App\Jobs\A', 'app/Jobs/A.php:9'), InventoryItem::make('job', 'App\Jobs\B', 'app/Jobs/B.php:9')],
+        ['job:App\Jobs\A' => ['rust_status' => 'done', 'rust_ref' => 'rust/src/jobs.rs:3']],
+        [
+            'job:App\Jobs\A' => ['covered_by' => ['tests/Feature/ATest.php::it works'], 'kind' => 'forged', 'rust_status' => 'missing'],
+            'job:App\Jobs\B' => ['covered_by' => null],
+        ],
+    );
+
+    expect($merged[0])->toMatchArray(['kind' => 'job', 'rust_status' => 'done', 'covered_by' => ['tests/Feature/ATest.php::it works']])
+        ->and($merged[1]['covered_by'])->toBeNull();
+});
