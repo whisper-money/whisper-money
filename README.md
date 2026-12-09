@@ -33,8 +33,8 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `░░░░░░░░░░░░░░░░░░░░` 0.3 % | 16 of the 5,932 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `░░░░░░░░░░░░░░░░░░░░` 0.5 % | 5 done, 1 partial and 1,162 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Behaviour parity | `░░░░░░░░░░░░░░░░░░░░` 0.4 % | 23 of the 5,935 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Inventory | `░░░░░░░░░░░░░░░░░░░░` 0.6 % | 7 done, 1 partial and 1,160 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -44,13 +44,13 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | api-resource | 27 | 0 | 0 | 27 | 0.0 % |
 | command | 75 | 0 | 0 | 75 | 0.0 % |
 | config | 137 | 0 | 0 | 137 | 0.0 % |
-| enum | 83 | 0 | 0 | 83 | 0.0 % |
+| enum | 83 | 1 | 0 | 82 | 1.2 % |
 | event | 3 | 0 | 0 | 3 | 0.0 % |
 | feature | 3 | 0 | 0 | 3 | 0.0 % |
 | form-request | 151 | 0 | 0 | 151 | 0.0 % |
 | inertia | 59 | 2 | 0 | 57 | 3.4 % |
 | job | 45 | 0 | 0 | 45 | 0.0 % |
-| listener | 24 | 0 | 0 | 24 | 0.0 % |
+| listener | 24 | 1 | 0 | 23 | 4.2 % |
 | mailable | 38 | 0 | 0 | 38 | 0.0 % |
 | mcp | 53 | 0 | 0 | 53 | 0.0 % |
 | middleware | 24 | 0 | 1 | 23 | 2.1 % |
@@ -69,7 +69,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Http/Controllers | 156 | 0 | 0 | 156 | 0.0 % |
 | Console/Commands | 98 | 0 | 0 | 98 | 0.0 % |
 | Http/Controllers/Api | 90 | 0 | 0 | 90 | 0.0 % |
-| Enums | 84 | 0 | 0 | 84 | 0.0 % |
+| Enums | 84 | 1 | 0 | 83 | 1.2 % |
 | Http/Controllers/Settings | 60 | 0 | 0 | 60 | 0.0 % |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
 | Http/Requests/Api | 45 | 0 | 0 | 45 | 0.0 % |
