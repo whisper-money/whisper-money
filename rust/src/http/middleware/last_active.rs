@@ -1,11 +1,10 @@
-use laravel::db::{self, values};
 use laravel::http::{Next, middleware};
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::{SignedDuration, Timestamp, civil, tz};
 
 use crate::http::current_user;
-use crate::models::User;
+use crate::models::{User, UserActiveDay};
 
 /// How long a write holds: within the same day, the next one waits this many seconds.
 const THROTTLE_SECONDS: i64 = 300;
@@ -85,9 +84,7 @@ async fn track(user: &mut User) -> laravel::Result<()> {
     .await?;
 
     if new_utc_day {
-        db::table("user_active_days")
-            .insert_or_ignore([values! { user_id: user.id, date: utc_date(now) }])
-            .await?;
+        UserActiveDay::record(user).await?;
     }
 
     Ok(())

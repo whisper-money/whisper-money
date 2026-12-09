@@ -55108,9 +55108,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_model_reads_the_pause_window"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::the pause offer > is not offered for \"just trying it out\"",
@@ -62193,9 +62194,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "system_widgets_have_the_sizes_of_the_typescript_registry"
     },
     {
         "id": "tests/Unit/SystemWidgetRegistryParityTest.php::it lists the same system widgets as the TypeScript registry, in the same order",
@@ -62203,9 +62205,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "system_widgets_are_the_typescript_registrys_in_the_same_order"
     },
     {
         "id": "tests/Unit/SystemWidgetRegistryParityTest.php::it offers the same sizes as the TypeScript types",
@@ -62213,9 +62216,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "widget_sizes_are_the_typescript_types"
     },
     {
         "id": "tests/Unit/Widgets/WidgetCellSizeTest.php::it sizes each cell as the desktop dashboard grid does",

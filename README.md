@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓░░░░░░░░░░░░░░░░░░` 11.2 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓░░░░░░░░░░░░░░░░░░` 11.4 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
 | Behaviour parity | `░░░░░░░░░░░░░░░░░░░░` 0.6 % | 37 of the 5,935 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `░░░░░░░░░░░░░░░░░░░░` 2.2 % | 25 done, 2 partial and 1,141 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Inventory | `▓░░░░░░░░░░░░░░░░░░░` 2.7 % | 30 done, 2 partial and 1,136 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -44,7 +44,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | api-resource | 27 | 0 | 0 | 27 | 0.0 % |
 | command | 75 | 0 | 0 | 75 | 0.0 % |
 | config | 137 | 0 | 0 | 137 | 0.0 % |
-| enum | 83 | 17 | 0 | 66 | 20.5 % |
+| enum | 83 | 22 | 0 | 61 | 26.5 % |
 | event | 3 | 0 | 0 | 3 | 0.0 % |
 | feature | 3 | 0 | 0 | 3 | 0.0 % |
 | form-request | 151 | 0 | 0 | 151 | 0.0 % |
@@ -69,7 +69,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Http/Controllers | 156 | 0 | 0 | 156 | 0.0 % |
 | Console/Commands | 98 | 0 | 0 | 98 | 0.0 % |
 | Http/Controllers/Api | 90 | 0 | 0 | 90 | 0.0 % |
-| Enums | 84 | 17 | 0 | 67 | 20.2 % |
+| Enums | 84 | 22 | 0 | 62 | 26.2 % |
 | Http/Controllers/Settings | 60 | 0 | 0 | 60 | 0.0 % |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
 | Http/Requests/Api | 45 | 0 | 0 | 45 | 0.0 % |

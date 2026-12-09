@@ -3,15 +3,15 @@
 //! Ported here: the columns, their casts and hidden list, the relations to the models ported so
 //! far (`setting`, `currentSpace`, `ownedSpaces`, `personalSpace`, `memberSpaces`, `accounts`,
 //! `banks`, `bankingConnections`, `transactions`, `categories`, `automationRules`,
-//! `suggestionRuns`, `labels`), the
+//! `suggestionRuns`, `labels`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
+//! `achievements`, Cashier's `subscriptions`), the
 //! personal-space provisioning on create, and the helpers that only read the user, its settings
 //! and its spaces.
 //!
 //! Left to the tasks that port the models they need (TODO):
 //! - relations: `aiConsents`, `integrationRequests`, `integrationRequestVotes`, `mailLogs`,
-//!   `budgets`, `savingsGoals`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
-//!   `achievements`, `freePlanSurveyResponses`, `cancellationSurveyResponses`, `monthlySummaries`,
-//!   `imports`, Cashier's `subscriptions`, Sanctum's `tokens`;
+//!   `budgets`, `savingsGoals`, `freePlanSurveyResponses`, `cancellationSurveyResponses`,
+//!   `monthlySummaries`, `imports`, Sanctum's `tokens`;
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
 //!   `hasNothingToPayForYet`, `hasPaidFeaturesToGiveUp`, `canEscapeToFreePlan`, `paywallGate`,
 //!   `hasProPlan`, `pausedSubscription`, `isOnFreePlan`, `hasSeededSubscription`,
@@ -36,13 +36,14 @@ use laravel::model::{
 };
 use laravel::notification::ReceivesMail;
 use laravel::str::Uuid;
-use laravel::time::{Timestamp, ZonedDateTime, civil, tz};
+use laravel::time::{Dates, Timestamp, ToSpan, ZonedDateTime, civil, tz};
 
 use crate::config::accounts::Accounts;
 use crate::models::concerns::SoftDeletes;
+use crate::models::subscription::SubscriptionCreate;
 use crate::models::{
-    Account, AutomationRule, Bank, BankingConnection, Category, Label, Space, SpaceMembership, SuggestionRun,
-    Transaction, UserSetting, php_date,
+    Account, Achievement, AutomationRule, Bank, BankingConnection, Category, Dashboard, Label, Space, SpaceMembership,
+    Subscription, SuggestionRun, Transaction, UserSetting, WidgetDefinition, php_date, subscription,
 };
 
 /// The language a user who never chose one reads the app in: `User::preferredLocale()`.
@@ -164,6 +165,18 @@ pub struct User {
     pub suggestion_runs: HasMany<SuggestionRun>,
     #[has_many(filter = Label::not_deleted())]
     pub labels: HasMany<Label>,
+    #[has_many]
+    pub dashboards: HasMany<Dashboard>,
+    #[has_many]
+    pub widget_definitions: HasMany<WidgetDefinition>,
+    /// The dashboard the user opens on; none means the system dashboard.
+    #[belongs_to(foreign_key = "default_dashboard_id")]
+    pub default_dashboard: BelongsTo<Option<Dashboard>>,
+    #[has_many]
+    pub achievements: HasMany<Achievement>,
+    /// Cashier's `subscriptions()`, which PHP orders newest first: order a query of them yourself.
+    #[has_many]
+    pub subscriptions: HasMany<Subscription>,
 }
 
 impl User {
@@ -407,8 +420,6 @@ pub async fn provision_personal_space(event: Event<Created<User>>) -> laravel::R
 
 /// `Database\Factories\UserFactory`: a verified user with two-factor columns filled, as the PHP
 /// factory leaves them (plain random strings, not encrypted secrets).
-///
-/// TODO(D6): the `subscribed` and `formerSubscriber` states, which need Cashier's `subscriptions`.
 #[factory(User)]
 pub struct UserFactory;
 
@@ -460,5 +471,43 @@ impl UserFactory {
     #[must_use]
     pub fn paywall_seen(self) -> Self {
         self.state(|user, _| user.paywall_seen_at(laravel::now().timestamp()))
+    }
+
+    /// A user with a `default` subscription in `status` (`active` in PHP's argument-less form).
+    #[must_use]
+    pub fn subscribed(self, status: &str) -> Self {
+        let status = status.to_owned();
+        self.with_subscription(move |subscription| subscription.stripe_status(&status))
+    }
+
+    /// A user who paid, canceled, and whose subscription has already ended.
+    #[must_use]
+    pub fn former_subscriber(self) -> Self {
+        self.with_subscription(|subscription| {
+            subscription
+                .stripe_status(subscription::stripe_status::CANCELED)
+                .ends_at(laravel::now().minus(1.days()).timestamp())
+        })
+    }
+
+    fn with_subscription(
+        self,
+        attributes: impl Fn(SubscriptionCreate) -> SubscriptionCreate + Send + Sync + 'static,
+    ) -> Self {
+        let attributes = std::sync::Arc::new(attributes);
+        self.after_creating(move |user| {
+            let attributes = attributes.clone();
+            async move {
+                let stripe_id = format!("sub_factory_{}", laravel::str::random(10));
+                let subscription = Subscription::create()
+                    .user(&user)
+                    .r#type("default")
+                    .stripe_id(stripe_id)
+                    .stripe_price("price_factory");
+                attributes(subscription).await?;
+
+                Ok(())
+            }
+        })
     }
 }
