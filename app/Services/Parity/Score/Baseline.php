@@ -53,6 +53,17 @@ final readonly class Baseline
         return new self($tests, max($this->schemaFloor, $schemaPercent));
     }
 
+    /**
+     * This baseline without these tests. Only for fixing the measurement (`--prune-vacuous`): a test
+     * that stops passing leaves the baseline through a waiver, not this.
+     *
+     * @param  list<string>  $ids
+     */
+    public function without(array $ids): self
+    {
+        return new self(array_values(array_diff($this->tests, $ids)), $this->schemaFloor);
+    }
+
     public function encode(): string
     {
         return JsonFile::encode(['schema_floor' => $this->schemaFloor, 'tests' => $this->tests]);

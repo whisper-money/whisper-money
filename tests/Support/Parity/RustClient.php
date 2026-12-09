@@ -33,6 +33,8 @@ final class RustClient
 
     private CookieJar $cookies;
 
+    private ExercisedRoutes $exercised;
+
     public function __construct(private readonly string $baseUrl, ?HandlerStack $handler = null)
     {
         $this->http = new Client(array_filter([
@@ -43,6 +45,7 @@ final class RustClient
         ], fn (mixed $option): bool => $option !== null));
 
         $this->cookies = new CookieJar;
+        $this->exercised = new ExercisedRoutes;
     }
 
     public function baseUrl(): string
@@ -56,6 +59,14 @@ final class RustClient
     }
 
     /**
+     * The Rust routes the test's requests reached so far.
+     */
+    public function exercisedRoutes(): ExercisedRoutes
+    {
+        return $this->exercised;
+    }
+
+    /**
      * Forgets the previous test's session, and everything it changed on the server: the clock runs
      * again, the cache and rate limiter are empty, no fake or HTTP stub is on and no config is
      * overridden.
@@ -64,7 +75,9 @@ final class RustClient
     {
         $this->cookies = new CookieJar;
 
-        $this->hook('/_test/reset');
+        $state = $this->hook('/_test/reset');
+
+        $this->exercised = new ExercisedRoutes(is_string($state['health_check'] ?? null) ? $state['health_check'] : null);
     }
 
     /**
@@ -145,11 +158,15 @@ final class RustClient
     {
         $this->rememberCookies($request->cookies->all());
 
-        return $this->http->request($request->getMethod(), $this->baseUrl.$request->getRequestUri(), [
+        $response = $this->http->request($request->getMethod(), $this->baseUrl.$request->getRequestUri(), [
             RequestOptions::COOKIES => $this->cookies,
             RequestOptions::HEADERS => $this->headers($request),
             ...$this->body($request),
         ]);
+
+        $this->exercised->record($request->getMethod(), $request->getPathInfo(), $response);
+
+        return $response;
     }
 
     /**

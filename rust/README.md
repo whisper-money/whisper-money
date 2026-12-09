@@ -143,6 +143,21 @@ What the driver (`tests/Support/Parity/`) does in rust mode:
   Rust's session.
 - **Inertia.** `assertInertia()` reads the page from the HTML of a full visit or from the JSON of
   a visit sent with `X-Inertia: true`.
+- **Which passes count.** A test passing against Rust proves parity only when Rust's own code
+  answered it: a test expecting a `404` passes just the same when Rust lacks the route and its
+  fallback answers. So a server built with `test-hooks` names the route that answered each
+  response in an `x-parity-route` header (`GET /privacy`); the fallback, a request no route
+  matches and the `/_test/*` hooks get none. The health check (`/up`, which `/_test/reset` names)
+  answers before any middleware, so the driver counts a `GET` or `HEAD` of it instead. At the end
+  of each test, the driver appends `{"id": "<test ID>", "routes": [...]}` to its process's
+  sidecar, `build/parity/rust-exercised-<process>.jsonl` (`PARITY_RUST_EXERCISED_DIR` moves it),
+  browser tests included. `parity:score` reads the sidecars: a pass with no route there is
+  **vacuous**, reported apart and never counted as passing nor added to the baseline. A test with
+  a dataset writes a line per row and counts only when every row reached a route, as it passes
+  only when every row does. A browser request still in flight when the test ends isn't recorded.
+  Lines append, and a feature run's sidecars must survive the browser run that follows, so the
+  driver never clears them: delete `build/parity/rust-exercised-*.jsonl` before a new run, or old
+  lines vouch for tests that no longer reach Rust.
 
 Before each request, the driver carries over to Rust what the test changed since the previous one
 (`RustTestState`), however it changed it:
@@ -252,7 +267,8 @@ branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
   `cargo test --features test-hooks --no-fail-fast` into `build/parity/cargo-test.txt` and hands both on.
 - `parity-rust` runs the Feature and Performance suites, and the five browser shards, against that
   server (`PARITY_TARGET=rust`, with `PARITY_RUST_BINARY` pointing at the binary so no worker
-  builds its own) into `build/parity/rust-junit-*.xml`. Tests failing against Rust are expected
+  builds its own) into `build/parity/rust-junit-*.xml`. The sidecars of the tests that reached a Rust route
+  (`build/parity/rust-exercised-*.jsonl`) travel with each report. Tests failing against Rust are expected
   and don't fail it; a run that leaves no report does.
 - `parity` gathers the reports and `parity-schema`'s `parity/schema-diff.json`, runs
   `php artisan parity:score --check`, uploads `parity/SCORECARD.md` and `parity/scorecard.json`
@@ -269,6 +285,7 @@ To reproduce it locally, produce the same reports and run the check (`--help` li
 
 ```sh
 mkdir -p build/parity
+rm -f build/parity/rust-exercised-*.jsonl
 ./vendor/bin/pest --parallel --exclude-testsuite=Browser --log-junit=build/parity/php-junit.xml
 composer test:rust -- --parallel --max-batch-size=1 --log-junit=build/parity/rust-junit.xml
 (cd rust && cargo test --features test-hooks --no-fail-fast) > build/parity/cargo-test.txt 2>&1
@@ -294,6 +311,13 @@ reports as above, run `php artisan parity:score --update-baseline`, and commit
 `parity/baseline.json`. It only adds tests that pass on both PHP and Rust, and raises the schema
 floor to the schema % now; it never removes a test. The scorecard comment lists the newly passing
 tests CI saw, so a PR can also add exactly those by hand.
+
+**Fixing the measurement.** When the scoring itself changes so that tests already in the baseline
+turn out never to have passed for real (as when vacuous tests started being told apart),
+`php artisan parity:score --update-baseline --prune-vacuous` also removes from the baseline the
+tests vacuous in the run, and waives each with `vacuous: never exercised Rust`, which the CI check on
+baseline removals needs. Use it for such fixes only, never to drop a test that stopped passing.
+Those waivers then show as no longer needed: delete them in a later PR.
 
 **Waivers.** A baseline test that stops passing on purpose (a test renamed or deleted, a behaviour
 the Rust side deliberately drops, a test that can't pass in CI's environment) needs an entry in
@@ -374,11 +398,13 @@ UTC. The clock stays where it is until the next call, across requests.
 
 Starts a test from a clean slate, in one call: the clock runs again, the cache (and so the rate
 limiter, which counts in it) is flushed, and every config override, fake and HTTP stub is dropped,
-so mail, jobs and outbound HTTP are sent for real again. No body.
+so mail, jobs and outbound HTTP are sent for real again. No body. `health_check` is the health
+check's path: its responses can't carry the `x-parity-route` header every other response of an app
+route carries (see "Which passes count" above).
 
 | Status | Body |
 | --- | --- |
-| `200` | `{ "now": "<the application's time>" }` |
+| `200` | `{ "now": "<the application's time>", "health_check": "/up" }` |
 
 ### `POST /_test/config`
 

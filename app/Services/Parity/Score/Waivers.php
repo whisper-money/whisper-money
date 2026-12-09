@@ -2,12 +2,19 @@
 
 namespace App\Services\Parity\Score;
 
+use App\Services\Parity\JsonFile;
+
 /**
  * `parity/waivers.json`, `{test ID: reason}`: baseline tests allowed to stop
  * passing against Rust for the reason given (reviewed in the PR that adds it).
  */
 final readonly class Waivers
 {
+    /**
+     * The reason `--prune-vacuous` waives a vacuous test it removes from the baseline with.
+     */
+    public const string VACUOUS = 'vacuous: never exercised Rust';
+
     /**
      * @param  array<string, string>  $reasons  by test ID
      */
@@ -39,6 +46,24 @@ final readonly class Waivers
         ksort($document, SORT_STRING);
 
         return new self($document);
+    }
+
+    /**
+     * These waivers plus one with `$reason` for each test, keeping a test's earlier reason.
+     *
+     * @param  list<string>  $ids
+     */
+    public function adding(array $ids, string $reason): self
+    {
+        $reasons = $this->reasons + array_fill_keys($ids, $reason);
+        ksort($reasons, SORT_STRING);
+
+        return new self($reasons);
+    }
+
+    public function encode(): string
+    {
+        return JsonFile::encode((object) $this->reasons);
     }
 
     public function covers(string $id): bool

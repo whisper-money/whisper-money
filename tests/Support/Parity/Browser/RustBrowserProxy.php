@@ -91,6 +91,8 @@ final class RustBrowserProxy
             RequestOptions::BODY => $body,
         ]);
 
+        $rust->exercisedRoutes()->record($method, (string) parse_url($target, PHP_URL_PATH), $response);
+
         return $this->toBrowser($response, $rustUrl);
     }
 

@@ -9,18 +9,21 @@ use App\Services\Parity\Tests\Portability;
  *
  * - behaviour parity: tests passing against Rust (a portable test in the rust-mode Pest
  *   run, an in-process one through its Rust port in `cargo test`) among those passing on PHP;
+ *   a portable test that passed without reaching a route Rust implements is vacuous, and
+ *   doesn't count;
  * - inventory: done items (a partial one counts half) among all, by kind and by domain;
  * - schema: identical tables, against the floor of the baseline;
  * - the baseline: regressions (baseline tests not passing now and not waived), newly
  *   passing tests (against Rust and on PHP, the oracle: only those may join the baseline),
  *   waivers and the ones no longer needed;
- * - apart: tests failing on PHP itself, in-process tests without a Rust port, gaps.
+ * - apart: vacuous tests, tests failing on PHP itself, in-process tests without a Rust port, gaps.
  */
 final class ScorecardCalculator
 {
     public function calculate(ScoreInputs $inputs): Scorecard
     {
         $passing = $this->passing($inputs);
+        $vacuous = $this->vacuousTests($inputs);
         $onPhp = array_values(array_filter($inputs->tests, fn (array $test): bool => $inputs->php->passed($test['id'])));
         $phpFailures = $this->phpFailures($inputs);
 
@@ -35,11 +38,28 @@ final class ScorecardCalculator
                 'identical' => $inputs->schema['identical'],
             ],
             'baseline' => $this->baseline($inputs, $passing),
+            'vacuous' => [...$this->byFile($vacuous), 'tests' => self::sortedIds($vacuous)],
             'php_failures' => $phpFailures,
             'not_run_on_php' => count($inputs->tests) - count($onPhp) - count($phpFailures),
-            'in_process_without_port' => $this->withoutPort($inputs),
+            'in_process_without_port' => $this->byFile($this->withoutPort($inputs)),
             'unknown_tests' => $this->unknownTests($inputs),
         ], array_values(array_filter(array_keys($passing), $inputs->php->passed(...))));
+    }
+
+    /**
+     * Portable tests that passed against Rust without any of their requests reaching a route Rust
+     * implements: they prove nothing about the Rust code.
+     *
+     * @return list<array{id: string, file: string}>
+     */
+    private function vacuousTests(ScoreInputs $inputs): array
+    {
+        return array_values(array_filter(
+            $inputs->tests,
+            fn (array $test): bool => $test['class'] === Portability::Portable->value
+                && $inputs->rust->passed($test['id'])
+                && ! $inputs->exercised->covers($test['id']),
+        ));
     }
 
     /**
@@ -53,7 +73,7 @@ final class ScorecardCalculator
 
         foreach ($inputs->tests as $test) {
             $passes = $test['class'] === Portability::Portable->value
-                ? $inputs->rust->passed($test['id'])
+                ? $inputs->rust->passed($test['id']) && $inputs->exercised->covers($test['id'])
                 : $test['rust_port'] !== null && $inputs->cargo->passed($test['rust_port']);
 
             if ($passes) {
@@ -203,19 +223,42 @@ final class ScorecardCalculator
     }
 
     /**
-     * In-process tests nothing replaces in Rust yet, by file.
+     * In-process tests nothing replaces in Rust yet.
      *
-     * @return array{count: int, by_file: object}
+     * @return list<array{id: string, file: string}>
      */
     private function withoutPort(ScoreInputs $inputs): array
     {
-        $files = array_count_values(array_column(array_filter(
+        return array_values(array_filter(
             $inputs->tests,
             fn (array $test): bool => $test['class'] === Portability::InProcess->value && $test['rust_port'] === null,
-        ), 'file'));
+        ));
+    }
+
+    /**
+     * How many of these tests each file has.
+     *
+     * @param  list<array{id: string, file: string}>  $tests
+     * @return array{count: int, by_file: object}
+     */
+    private function byFile(array $tests): array
+    {
+        $files = array_count_values(array_column($tests, 'file'));
         ksort($files, SORT_STRING);
 
-        return ['count' => array_sum($files), 'by_file' => (object) $files];
+        return ['count' => count($tests), 'by_file' => (object) $files];
+    }
+
+    /**
+     * @param  list<array{id: string}>  $tests
+     * @return list<string>
+     */
+    private static function sortedIds(array $tests): array
+    {
+        $ids = array_column($tests, 'id');
+        sort($ids, SORT_STRING);
+
+        return $ids;
     }
 
     /**

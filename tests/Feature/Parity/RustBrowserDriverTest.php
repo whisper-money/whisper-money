@@ -9,6 +9,7 @@ use GuzzleHttp\Psr7\Response as PsrResponse;
 use Psr\Http\Message\RequestInterface;
 use Tests\Support\Parity\Browser\BrowserCookies;
 use Tests\Support\Parity\Browser\RustBrowserProxy;
+use Tests\Support\Parity\ExercisedRoutes;
 use Tests\Support\Parity\RustClient;
 
 const BROWSER_PROXY_ORIGIN = 'http://127.0.0.1:9100';
@@ -142,6 +143,18 @@ describe('proxy', function () {
             ->and($request->getHeaderLine('X-Inertia'))->toBe('true')
             ->and($request->getHeaderLine('Accept-Encoding'))->toBe('')
             ->and((string) $request->getBody())->toBe('{"a":1}');
+    });
+
+    it('records the Rust route that answered the browser in the test client', function () {
+        [$proxy, $client] = browserProxy([
+            new PsrResponse(200, [ExercisedRoutes::HEADER => 'GET /privacy']),
+            new PsrResponse(200, ['Content-Type' => 'text/css']),
+        ]);
+
+        $proxy->forward($client, 'GET', '/privacy?lang=es', [], '');
+        $proxy->forward($client, 'GET', '/build/assets/app.css', [], '');
+
+        expect($client->exercisedRoutes()->routes())->toBe(['GET /privacy']);
     });
 
     it('rewrites redirects to the Rust server or the app URL onto its own origin', function (string $location, string $expected) {

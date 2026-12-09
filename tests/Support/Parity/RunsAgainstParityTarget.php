@@ -34,9 +34,7 @@ trait RunsAgainstParityTarget
             return;
         }
 
-        $reason = PortableTests::default()->skipReason(
-            PortableTests::idFor(static::$__filename, $this->getPrintableTestCaseMethodName()),
-        );
+        $reason = PortableTests::default()->skipReason($this->parityTestId());
 
         if ($reason !== null) {
             $this->skipAfterEachHooks();
@@ -68,9 +66,21 @@ trait RunsAgainstParityTarget
 
         $server = RustServer::for($this->rustServerEnvironment(...));
 
-        $this->rustClient = new RustClient($server->url);
-        $this->rustClient->startTest();
-        $this->rustTestState = new RustTestState($this->rustClient, $this->app);
+        $client = $this->rustClient = new RustClient($server->url);
+        $client->startTest();
+        $this->rustTestState = new RustTestState($client, $this->app);
+
+        if (property_exists(static::class, '__filename')) {
+            $this->beforeApplicationDestroyed(fn () => ExercisedTestsLog::default()->append($this->parityTestId(), $client->exercisedRoutes()->routes()));
+        }
+    }
+
+    /**
+     * The test's ID in `parity/tests.json`, the JUnit reports and the rust-mode sidecar.
+     */
+    private function parityTestId(): string
+    {
+        return PortableTests::idFor(static::$__filename, $this->getPrintableTestCaseMethodName());
     }
 
     /**

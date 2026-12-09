@@ -63,13 +63,14 @@ pub async fn clock(clock: Inject<TestClock>, Valid(input): Valid<TravelTo>) -> J
 }
 
 /// Starts a test from a clean slate: the clock runs, the cache and rate limiter are empty, no fake
-/// or HTTP stub is on, and no config is overridden.
+/// or HTTP stub is on, and no config is overridden. Also names the health check's path: it answers
+/// before any middleware, so its responses can't carry the `x-parity-route` header.
 pub async fn reset(clock: Inject<TestClock>, state: Inject<TestState>) -> laravel::Result<Json<Value>> {
     clock.application().travel_back();
     cache::flush().await?;
     state.clear();
 
-    Ok(Json(json!({ "now": now() })))
+    Ok(Json(json!({ "now": now(), "health_check": crate::HEALTH_CHECK })))
 }
 
 /// Overrides PHP config keys, given as a flat `{ "app.name": "…" }` object, for the rest of the
