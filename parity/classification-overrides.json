@@ -14,6 +14,21 @@
         "reason": "ported to cargo test",
         "rust_port": "users_local_today_reads_the_date_on_their_wall_clock"
     },
+    "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::sending > it is a marketing nudge": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_inactive_banked_email_is_a_marketing_nudge"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::the cancellation email counts as marketing while the trial-ending warning stays operational": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_cancellation_email_counts_as_marketing_while_the_trial_ending_warning_stays_operational"
+    },
+    "tests/Feature/MonthlySummary/NudgeCooldownTest.php::it counts every nudge, not just the ones that clash today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_nudge_shares_the_cooldown_but_the_report_and_the_welcome"
+    },
     "tests/Feature/RouteNotificationForMailTest.php::user returns email for mail routing when valid": {
         "class": "in-process",
         "reason": "ported to cargo test",

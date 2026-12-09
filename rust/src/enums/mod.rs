@@ -1,22 +1,30 @@
 //! Ports of the PHP app's `app/Enums`, stored and serialized with the same backing values.
 
 mod account_type;
+mod api_credential;
 mod automation;
 mod banking;
 mod category;
 mod chart_color_scheme;
+mod drip_email_type;
+mod exit_survey;
 mod import_config_type;
+mod integration_request_status;
 mod property_type;
 mod statement_frequency;
 mod transaction_source;
 mod widget;
 
 pub use account_type::AccountType;
+pub use api_credential::ApiCredential;
 pub use automation::{RuleOrigin, RuleSuggestionStatus, SuggestionRunStatus};
 pub use banking::{BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, CredentialField};
 pub use category::{CategoryCashflowDirection, CategorySource, CategoryType};
 pub use chart_color_scheme::ChartColorScheme;
+pub use drip_email_type::DripEmailType;
+pub use exit_survey::{CancellationOffer, CancellationOutcome, CancellationReason, FreePlanSurveyReason, PaywallGate};
 pub use import_config_type::ImportConfigType;
+pub use integration_request_status::IntegrationRequestStatus;
 pub use property_type::PropertyType;
 pub use statement_frequency::StatementFrequency;
 pub use transaction_source::{AnalysisMode, LabelSource, TransactionSource};

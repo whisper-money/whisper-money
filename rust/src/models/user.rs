@@ -4,14 +4,14 @@
 //! far (`setting`, `currentSpace`, `ownedSpaces`, `personalSpace`, `memberSpaces`, `accounts`,
 //! `banks`, `bankingConnections`, `transactions`, `categories`, `automationRules`,
 //! `suggestionRuns`, `labels`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
-//! `achievements`, Cashier's `subscriptions`), the
+//! `achievements`, Cashier's `subscriptions`, `aiConsents`, `integrationRequests`,
+//! `integrationRequestVotes`, `mailLogs`, `freePlanSurveyResponses`,
+//! `cancellationSurveyResponses`), the
 //! personal-space provisioning on create, and the helpers that only read the user, its settings
 //! and its spaces.
 //!
 //! Left to the tasks that port the models they need (TODO):
-//! - relations: `aiConsents`, `integrationRequests`, `integrationRequestVotes`, `mailLogs`,
-//!   `budgets`, `savingsGoals`, `freePlanSurveyResponses`, `cancellationSurveyResponses`,
-//!   `monthlySummaries`, `imports`, Sanctum's `tokens`;
+//! - relations: `budgets`, `savingsGoals`, `monthlySummaries`, `imports`, Sanctum's `tokens`;
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
 //!   `hasNothingToPayForYet`, `hasPaidFeaturesToGiveUp`, `canEscapeToFreePlan`, `paywallGate`,
 //!   `hasProPlan`, `pausedSubscription`, `isOnFreePlan`, `hasSeededSubscription`,
@@ -42,8 +42,9 @@ use crate::config::accounts::Accounts;
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::SubscriptionCreate;
 use crate::models::{
-    Account, Achievement, AutomationRule, Bank, BankingConnection, Category, Dashboard, Label, Space, SpaceMembership,
-    Subscription, SuggestionRun, Transaction, UserSetting, WidgetDefinition, php_date, subscription,
+    Account, Achievement, AiConsent, AutomationRule, Bank, BankingConnection, CancellationSurveyResponse, Category,
+    Dashboard, FreePlanSurveyResponse, IntegrationRequest, IntegrationRequestVote, Label, Space, SpaceMembership,
+    Subscription, SuggestionRun, Transaction, UserMailLog, UserSetting, WidgetDefinition, php_date, subscription,
 };
 
 /// The language a user who never chose one reads the app in: `User::preferredLocale()`.
@@ -177,6 +178,18 @@ pub struct User {
     /// Cashier's `subscriptions()`, which PHP orders newest first: order a query of them yourself.
     #[has_many]
     pub subscriptions: HasMany<Subscription>,
+    #[has_many]
+    pub ai_consents: HasMany<AiConsent>,
+    #[has_many]
+    pub integration_requests: HasMany<IntegrationRequest>,
+    #[has_many]
+    pub integration_request_votes: HasMany<IntegrationRequestVote>,
+    #[has_many]
+    pub mail_logs: HasMany<UserMailLog>,
+    #[has_many]
+    pub free_plan_survey_responses: HasMany<FreePlanSurveyResponse>,
+    #[has_many]
+    pub cancellation_survey_responses: HasMany<CancellationSurveyResponse>,
 }
 
 impl User {

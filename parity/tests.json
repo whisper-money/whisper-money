@@ -19468,9 +19468,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_inactive_banked_email_is_a_marketing_nudge"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::sending > it stands down when another nudge went out in the last few days",
@@ -31306,9 +31307,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_cancellation_email_counts_as_marketing_while_the_trial_ending_warning_stays_operational"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::the no-discount note asks what was missing and offers no code",
@@ -37916,9 +37918,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_nudge_shares_the_cooldown_but_the_report_and_the_welcome"
     },
     {
         "id": "tests/Feature/MonthlySummary/NudgeCooldownTest.php::it does not silence operational mail",

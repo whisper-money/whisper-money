@@ -3202,8 +3202,8 @@
                     "Dashboard": "dashboard"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/api_credential.rs:6"
         },
         {
             "id": "enum:App\\Enums\\ApiTokenExpiry",
@@ -3370,8 +3370,8 @@
                     "Support": "support"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/exit_survey.rs:52"
         },
         {
             "id": "enum:App\\Enums\\CancellationOutcome",
@@ -3384,8 +3384,8 @@
                     "Saved": "saved"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/exit_survey.rs:65"
         },
         {
             "id": "enum:App\\Enums\\CancellationReason",
@@ -3405,8 +3405,8 @@
                     "Other": "other"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/exit_survey.rs:8"
         },
         {
             "id": "enum:App\\Enums\\CardFormat",
@@ -3599,8 +3599,8 @@
                     "PaymentActionRequired": "payment_action_required"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/drip_email_type.rs:6"
         },
         {
             "id": "enum:App\\Enums\\DunningStep",
@@ -3795,8 +3795,8 @@
                     "Other": "other"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/exit_survey.rs:74"
         },
         {
             "id": "enum:App\\Enums\\ImportAccountAction",
@@ -3959,8 +3959,8 @@
                     "Done": "done"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/integration_request_status.rs:6"
         },
         {
             "id": "enum:App\\Enums\\LabelColor",
@@ -4128,8 +4128,8 @@
                     "Hard": "hard"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/exit_survey.rs:99"
         },
         {
             "id": "enum:App\\Enums\\PlanFeature",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:414"
+            "rust_ref": "rust/src/models/user.rs:427"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
