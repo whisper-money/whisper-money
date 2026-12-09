@@ -438,3 +438,19 @@ async fn the_sign_up_form_is_validated(app: Application) -> laravel::Result<()> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_post_without_its_csrf_token_is_a_419_as_in_php(app: Application) {
+    app.post("/login")
+        .header("sec-fetch-site", "cross-site")
+        .header("accept", "application/json")
+        .await
+        .assert_status(419)
+        .assert_json(json!({ "message": "CSRF token mismatch." }));
+
+    app.post("/login")
+        .header("sec-fetch-site", "cross-site")
+        .header("x-inertia", "true")
+        .await
+        .assert_status(419);
+}

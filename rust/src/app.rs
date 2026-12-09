@@ -2,6 +2,7 @@ use std::error::Error;
 
 use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::TokenMismatch;
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{
@@ -21,6 +22,11 @@ pub fn configure() -> ApplicationBuilder {
         .with_schema(laravel::db::schema!("database/schema"))
         .with_views(|views, _| {
             views.namespace("rust", "rust/resources/views");
+        })
+        .with_errors(|errors, _| {
+            // Laravel answers a CSRF failure with 419 (`TokenMismatchException`), which the frontend
+            // reads as an expired session (`session-expiry-recovery.ts`).
+            errors.status::<TokenMismatch>(419);
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
