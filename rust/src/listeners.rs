@@ -4,7 +4,7 @@ use laravel::event::{Event, listener};
 use laravel::model::update;
 
 use crate::events::{Login, Registered};
-use crate::http::handlers::auth::email_verification::send_verification_link;
+use crate::notifications::VerifyEmailNotification;
 
 /// Records when the user last signed in, without firing model events:
 /// `App\Listeners\UpdateLastLoggedInAt`.
@@ -31,5 +31,5 @@ pub async fn send_email_verification_notification(event: Event<Registered>) -> l
         return Ok(());
     }
 
-    send_verification_link(&event.user).await
+    VerifyEmailNotification::send_to(&event.user).await
 }

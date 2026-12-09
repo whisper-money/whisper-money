@@ -11,12 +11,9 @@ use serde_json::json;
 
 use crate::config::passwords::Passwords;
 use crate::http::auth_entry_point::{HOME, redirect_to_intended_or};
-use crate::http::middleware::current_language;
+use crate::http::middleware::{CONFIRMED_AT, current_language, seconds_since_confirmed};
 use crate::locale::Translations;
 use crate::models::User;
-
-/// The session key holding when the user last confirmed their password, in Unix seconds.
-pub const CONFIRMED_AT: &str = "auth.password_confirmed_at";
 
 #[laravel::input]
 #[validate(anyone)]
@@ -72,6 +69,7 @@ pub async fn show(session: Session, Query(query): Query<StatusQuery>) -> laravel
         None => Passwords::current().await?.confirmation_timeout,
     };
     let since = seconds_since_confirmed(&session);
+    // `<`, where the middleware lets `<=` through: both as in PHP...
     let confirmed = since < timeout;
     let response = Json(json!({ "confirmed": confirmed })).into_response();
 
@@ -80,9 +78,4 @@ pub async fn show(session: Session, Query(query): Query<StatusQuery>) -> laravel
     }
 
     Ok(response)
-}
-
-/// Seconds since the password was last confirmed: since the epoch when it never was.
-pub fn seconds_since_confirmed(session: &Session) -> i64 {
-    laravel::now().timestamp().as_second() - session.get::<i64>(CONFIRMED_AT).unwrap_or(0)
 }

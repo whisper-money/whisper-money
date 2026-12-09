@@ -109,13 +109,19 @@ pub async fn validate_reset(email: &str, token: &str) -> laravel::Result<Result<
 ///
 /// Fails when the database can't be written.
 pub async fn reset(mut user: User, password: &Password) -> laravel::Result<Status> {
-    update!(user {
-        password: password,
-        remember_token: Some(RememberToken(laravel::str::random(60))),
+    // The password and the spent token change together, so a token never outlives the reset...
+    let user = db::transaction(async |_| {
+        update!(user {
+            password: password,
+            remember_token: Some(RememberToken(laravel::str::random(60))),
+        })
+        .await?;
+        delete_tokens(&user).await?;
+
+        Ok(user)
     })
     .await?;
 
-    delete_tokens(&user).await?;
     PasswordReset { user }.dispatch().await?;
 
     Ok(Status::PasswordReset)
@@ -144,18 +150,22 @@ async fn token_of(user: &User) -> laravel::Result<Option<(String, Timestamp)>> {
 /// `DatabaseTokenRepository::create()`. PHP's tokens are the hex of an HMAC of random bytes; these
 /// are 64 random letters and digits, which the bcrypt hash and the link carry the same way.
 async fn create_token(user: &User) -> laravel::Result<String> {
-    delete_tokens(user).await?;
-
     let token = laravel::str::random(64);
     let hashed = hash::make(&token).await?;
 
-    db::table(TOKENS)
-        .insert(values! {
-            email: &user.email,
-            token: hashed,
-            created_at: laravel::now().timestamp(),
-        })
-        .await?;
+    db::transaction(async |_| {
+        delete_tokens(user).await?;
+        db::table(TOKENS)
+            .insert(values! {
+                email: &user.email,
+                token: hashed,
+                created_at: laravel::now().timestamp(),
+            })
+            .await?;
+
+        Ok(())
+    })
+    .await?;
 
     Ok(token)
 }

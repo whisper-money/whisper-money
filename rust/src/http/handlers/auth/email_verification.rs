@@ -51,7 +51,7 @@ pub async fn store(user: Authenticated<User>, request: Request) -> laravel::Resu
         return redirect_to_intended_or(request.session()?, HOME);
     }
 
-    send_verification_link(&user).await?;
+    VerifyEmailNotification::send_to(&user).await?;
 
     if request.wants_json() {
         return Ok((StatusCode::ACCEPTED, Json("")).into_response());
@@ -65,8 +65,9 @@ pub async fn store(user: Authenticated<User>, request: Request) -> laravel::Resu
 // @parity route:GET /email/verify/{id}/{hash}
 pub async fn verify(user: Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let user = user.0;
-    let is_theirs =
-        matches(request.route("id"), &user.id.to_string()) & matches(request.route("hash"), &email_hash(&user.email));
+    // `&`, not `&&`: both compares run, so the time taken says nothing about which failed...
+    let is_theirs = hash_equals(request.route("id"), &user.id.to_string())
+        & hash_equals(request.route("hash"), &email_hash(&user.email));
 
     if !is_theirs {
         return Err(laravel::abort(403));
@@ -95,7 +96,7 @@ pub async fn verify_public(request: Request) -> laravel::Result<Response> {
         }
         None => None,
     };
-    let Some(user) = user.filter(|user| matches(request.route("hash"), &email_hash(&user.email))) else {
+    let Some(user) = user.filter(|user| hash_equals(request.route("hash"), &email_hash(&user.email))) else {
         return Err(laravel::abort(403));
     };
     let user_id = user.id;
@@ -116,22 +117,6 @@ pub async fn verify_public(request: Request) -> laravel::Result<Response> {
         .into_response())
 }
 
-/// Emails the user a link that verifies their address, unless mail can't reach them:
-/// `User::sendEmailVerificationNotification()`.
-///
-/// # Errors
-///
-/// Fails when the link can't be signed or the email can't be sent.
-pub async fn send_verification_link(user: &User) -> laravel::Result<()> {
-    if !user.can_receive_emails().await? {
-        return Ok(());
-    }
-
-    let notification = VerifyEmailNotification::for_user(user).await?;
-
-    laravel::notification::to(user).send(notification).await
-}
-
 /// Stamps `email_verified_at` and dispatches `Verified`, once: `markEmailAsVerified()`.
 async fn mark_as_verified(mut user: User) -> laravel::Result<()> {
     if user.email_verified_at.is_some() {
@@ -147,6 +132,6 @@ async fn mark_as_verified(mut user: User) -> laravel::Result<()> {
 }
 
 /// `hash_equals()`: a route parameter against what it should be, in constant time.
-fn matches(given: Option<&str>, expected: &str) -> bool {
+fn hash_equals(given: Option<&str>, expected: &str) -> bool {
     bool::from(given.unwrap_or_default().as_bytes().ct_eq(expected.as_bytes()))
 }

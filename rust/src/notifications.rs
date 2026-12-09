@@ -75,6 +75,20 @@ impl VerifyEmailNotification {
 
         Ok(Self { url })
     }
+
+    /// Emails `user` a link that verifies their address, unless mail can't reach them:
+    /// `User::sendEmailVerificationNotification()`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the link can't be signed or the email can't be sent.
+    pub async fn send_to(user: &User) -> laravel::Result<()> {
+        if !user.can_receive_emails().await? {
+            return Ok(());
+        }
+
+        notification::to(user).send(Self::for_user(user).await?).await
+    }
 }
 
 // @parity notification:App\Notifications\VerifyEmailNotification partial

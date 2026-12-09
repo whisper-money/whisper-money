@@ -1,12 +1,12 @@
 use laravel::http::middleware::Throttle;
 use laravel::http::{Method, Next, middleware};
 use laravel::prelude::*;
+use laravel::session::Session;
 use serde_json::json;
 
 use crate::config::passwords::Passwords;
 use crate::http::auth_entry_point::{self, INTENDED};
 use crate::http::current_user;
-use crate::http::handlers::auth::password_confirmation::seconds_since_confirmed;
 use crate::models::concerns::SoftDeletes;
 
 /// Lets only signed-in users through: Laravel's `auth` middleware with the PHP app's
@@ -75,6 +75,14 @@ pub async fn require_password(request: Request, next: Next) -> laravel::Result<R
     }
 
     redirect_guest(&request, laravel::url::to("/user/confirm-password"))
+}
+
+/// The session key holding when the user last confirmed their password, in Unix seconds.
+pub const CONFIRMED_AT: &str = "auth.password_confirmed_at";
+
+/// Seconds since the password was last confirmed: since the epoch when it never was.
+pub fn seconds_since_confirmed(session: &Session) -> i64 {
+    laravel::now().timestamp().as_second() - session.get::<i64>(CONFIRMED_AT).unwrap_or(0)
 }
 
 /// Redirects to `to`, remembering where to come back to: the page of a `GET`, else the page the
