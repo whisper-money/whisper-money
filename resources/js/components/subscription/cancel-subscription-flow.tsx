@@ -14,6 +14,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
@@ -31,7 +32,7 @@ import { type SharedData } from '@/types';
 import { formatDateMedium } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { router, useHttp, usePage } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 export type { CancellationOffer };
@@ -55,6 +56,22 @@ const REASON_LABELS = {
 } satisfies Record<string, () => string>;
 
 export type CancellationReason = keyof typeof REASON_LABELS;
+
+/**
+ * The follow-up question each reason opens, asked right under the chosen
+ * answer. A concrete question gets an answer where "anything else?" gets none.
+ */
+const DETAILS_QUESTIONS = {
+    not_using_enough: () => __('What would make you use it more?'),
+    just_trying: () => __('What were you hoping to find?'),
+    missing_feature: () => __("What's missing?"),
+    switching_app: () => __('Which app are you moving to?'),
+    bank_connection_problems: () => __('Which bank, and what went wrong?'),
+    too_expensive: () => __('What price would feel fair?'),
+    too_complex: () => __('What was hard to use?'),
+    dont_trust_bank: () => __('What would make you trust it?'),
+    other: () => __('Tell us what happened'),
+} satisfies Record<CancellationReason, () => string>;
 
 const REASONS = Object.keys(REASON_LABELS) as CancellationReason[];
 
@@ -80,8 +97,8 @@ type Step =
  * period. "Help us improve", never guilt: every step has a plain way on to
  * the cancellation, and closing the dialog keeps the plan as it is.
  *
- * The free text never leaves for analytics: PostHog gets the reason and the
- * offers, the words stay in our own database.
+ * The free text never leaves for analytics: PostHog gets the reason, whether
+ * any words came with it, and the offers; the words stay in our own database.
  */
 export function CancelSubscriptionFlow({
     open,
@@ -142,6 +159,7 @@ export function CancelSubscriptionFlow({
                 captureEvent('cancel_flow_reason_selected', {
                     ...analytics,
                     reason,
+                    has_details: http.data.details.trim() !== '',
                 });
                 setAnswer(response);
                 showOffer(0, response.offers);
@@ -375,10 +393,6 @@ function ReasonStep({
     onKeep: () => void;
 }) {
     const title = __('Help us improve');
-    const detailsLabel =
-        reason === 'missing_feature'
-            ? __("What's missing? (optional)")
-            : __('Anything else you want to tell us? (optional)');
 
     return (
         <>
@@ -390,41 +404,31 @@ function ReasonStep({
                     )}
                 </DialogDescription>
             </DialogHeader>
-            <div className="flex flex-col gap-3">
-                <RadioGroup
-                    value={reason}
-                    onValueChange={(value) =>
-                        onReason(value as CancellationReason)
-                    }
-                    aria-label={__('Why are you cancelling?')}
-                    className="gap-2"
-                >
-                    {REASONS.map((option) => (
-                        <label
-                            key={option}
-                            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2.5 text-sm transition-colors hover:bg-accent has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent dark:hover:bg-accent/50 dark:has-[[data-state=checked]]:bg-accent/50"
-                        >
+            <RadioGroup
+                value={reason}
+                onValueChange={(value) => onReason(value as CancellationReason)}
+                aria-label={__('Why are you cancelling?')}
+                className="gap-2"
+            >
+                {REASONS.map((option) => (
+                    <Fragment key={option}>
+                        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2.5 text-sm transition-colors hover:bg-accent has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent dark:hover:bg-accent/50 dark:has-[[data-state=checked]]:bg-accent/50">
                             <RadioGroupItem
                                 value={option}
                                 data-testid={`cancel-flow-reason-${option}`}
                             />
                             <span>{REASON_LABELS[option]()}</span>
                         </label>
-                    ))}
-                </RadioGroup>
-
-                {reason !== '' && (
-                    <Textarea
-                        value={details}
-                        onChange={(event) => onDetails(event.target.value)}
-                        placeholder={detailsLabel}
-                        aria-label={detailsLabel}
-                        maxLength={DETAILS_MAX_LENGTH}
-                        rows={3}
-                        data-testid="cancel-flow-details"
-                    />
-                )}
-            </div>
+                        {reason === option && (
+                            <DetailsField
+                                reason={option}
+                                details={details}
+                                onDetails={onDetails}
+                            />
+                        )}
+                    </Fragment>
+                ))}
+            </RadioGroup>
             <DialogFooter>
                 <Button variant="ghost" onClick={onKeep}>
                     {__('Keep my plan')}
@@ -439,6 +443,52 @@ function ReasonStep({
                 </Button>
             </DialogFooter>
         </>
+    );
+}
+
+/**
+ * The question that follows the chosen reason, as a visible label right under
+ * it (scrolled into view, so it is not left below the fold on a phone). Always
+ * optional; "Something else" says nothing on its own, so it asks a bit harder.
+ */
+function DetailsField({
+    reason,
+    details,
+    onDetails,
+}: {
+    reason: CancellationReason;
+    details: string;
+    onDetails: (details: string) => void;
+}) {
+    const id = useId();
+    const hintId = `${id}-hint`;
+    const container = useRef<HTMLDivElement>(null);
+
+    // Mounted anew for each reason, so this runs once per choice.
+    useEffect(() => {
+        container.current?.scrollIntoView?.({ block: 'nearest' });
+    }, []);
+
+    return (
+        <div ref={container} className="flex flex-col gap-2 pb-1 pl-1">
+            <div className="flex flex-col gap-1">
+                <Label htmlFor={id}>{DETAILS_QUESTIONS[reason]()}</Label>
+                <p id={hintId} className="text-xs text-muted-foreground">
+                    {reason === 'other'
+                        ? __('Optional, but even one line helps us fix it.')
+                        : __('Optional answer')}
+                </p>
+            </div>
+            <Textarea
+                id={id}
+                value={details}
+                onChange={(event) => onDetails(event.target.value)}
+                aria-describedby={hintId}
+                maxLength={DETAILS_MAX_LENGTH}
+                rows={3}
+                data-testid="cancel-flow-details"
+            />
+        </div>
     );
 }
 

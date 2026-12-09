@@ -160,20 +160,86 @@ describe('CancelSubscriptionFlow', () => {
             },
         );
         expect(eventsNamed('cancel_flow_reason_selected')).toEqual([
-            { on_trial: false, reason: 'other' },
+            { on_trial: false, reason: 'other', has_details: true },
         ]);
     });
 
-    it('asks what is missing for a missing feature', () => {
+    it('reports an answer without words, even when only spaces were typed', async () => {
+        mocks.post.mockResolvedValue(answerWith([]));
         renderFlow();
 
-        fireEvent.click(
-            screen.getByTestId('cancel-flow-reason-missing_feature'),
-        );
+        await answer('not_using_enough', '   ');
 
+        expect(eventsNamed('cancel_flow_reason_selected')).toEqual([
+            { on_trial: false, reason: 'not_using_enough', has_details: false },
+        ]);
+    });
+
+    it('asks nothing more until a reason is chosen', () => {
+        renderFlow();
+
+        expect(screen.queryByTestId('cancel-flow-details')).toBeNull();
+    });
+
+    it.each<[CancellationReason, string]>([
+        ['switching_app', 'Which app are you moving to?'],
+        ['too_complex', 'What was hard to use?'],
+        ['missing_feature', "What's missing?"],
+        ['other', 'Tell us what happened'],
+    ])(
+        'asks a question of its own for %s, as a visible label',
+        (reason, question) => {
+            renderFlow();
+
+            fireEvent.click(screen.getByTestId(`cancel-flow-reason-${reason}`));
+
+            expect(screen.getByLabelText(question)).toBe(
+                screen.getByTestId('cancel-flow-details'),
+            );
+            expect(screen.getByText(question)).toBeVisible();
+        },
+    );
+
+    it('puts the question right under the chosen reason', () => {
+        renderFlow();
+
+        fireEvent.click(screen.getByTestId('cancel-flow-reason-switching_app'));
+
+        const chosen = screen
+            .getByTestId('cancel-flow-reason-switching_app')
+            .closest('label');
+
+        expect(chosen?.nextElementSibling).toContainElement(
+            screen.getByTestId('cancel-flow-details'),
+        );
+    });
+
+    it('keeps the words optional, and nudges harder for something else', () => {
+        renderFlow();
+
+        fireEvent.click(screen.getByTestId('cancel-flow-reason-too_complex'));
+        expect(screen.getByText('Optional answer')).toBeInTheDocument();
+        expect(screen.getByTestId('cancel-flow-continue')).toBeEnabled();
+
+        fireEvent.click(screen.getByTestId('cancel-flow-reason-other'));
         expect(
-            screen.getByPlaceholderText("What's missing? (optional)"),
+            screen.getByText('Optional, but even one line helps us fix it.'),
         ).toBeInTheDocument();
+        expect(screen.getByTestId('cancel-flow-continue')).toBeEnabled();
+    });
+
+    it('keeps what was typed when another reason is chosen', () => {
+        renderFlow();
+
+        fireEvent.click(screen.getByTestId('cancel-flow-reason-other'));
+        fireEvent.change(screen.getByTestId('cancel-flow-details'), {
+            target: { value: 'Moving to a spreadsheet' },
+        });
+        fireEvent.click(screen.getByTestId('cancel-flow-reason-switching_app'));
+
+        expect(screen.getByTestId('cancel-flow-details')).toHaveValue(
+            'Moving to a spreadsheet',
+        );
     });
 
     it.each<[CancellationReason, CancellationOffer, RegExp]>([

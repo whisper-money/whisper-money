@@ -689,6 +689,30 @@ describe('the yearly switch', function () {
 });
 
 describe('the cancellation', function () {
+    test('keeps the words typed with the reason through to the end of the flow', function () {
+        $user = cancellableSubscriber(paidSubscriberAttributes());
+        $sent = fakeStripeForCancellation();
+
+        $id = $this->actingAs($user)
+            ->postJson(route('settings.billing.cancellation.store'), [
+                'reason' => 'switching_app',
+                'details' => 'Moving to a spreadsheet',
+            ])
+            ->assertCreated()
+            ->json('id');
+
+        $this->actingAs($user)
+            ->post(route('settings.billing.cancellation.cancel', $id))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('settings.billing'));
+
+        $response = $user->cancellationSurveyResponses()->sole();
+
+        expect($response->details)->toBe('Moving to a spreadsheet')
+            ->and($response->outcome)->toBe(CancellationOutcome::Canceled)
+            ->and(json_encode($sent['updates']))->not->toContain('spreadsheet');
+    });
+
     test('cancels a trial at its end, with the reason for Stripe', function () {
         $user = cancellableSubscriber();
         $sent = fakeStripeForCancellation();
