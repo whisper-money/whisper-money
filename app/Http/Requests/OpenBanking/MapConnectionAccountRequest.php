@@ -71,6 +71,10 @@ class MapConnectionAccountRequest extends FormRequest
             return __('This bank account is not part of this connection.');
         }
 
+        if (! $connection->isActive()) {
+            return __('Reconnect this bank to add accounts from it.');
+        }
+
         try {
             $sessionUids = $sessionAccounts->uids($connection);
         } catch (\Throwable $e) {

@@ -416,3 +416,24 @@ test('map rejects a bank account another connection of the user syncs', function
         ])
         ->assertSessionHasErrors('bank_account_uid');
 });
+
+test('map asks to reconnect before adding an account from an inactive connection', function () {
+    Queue::fake();
+
+    $this->mock(BankingProviderInterface::class, function ($mock) {
+        $mock->shouldNotReceive('getSession');
+    });
+
+    $user = onboardedUser();
+    $connection = BankingConnection::factory()->expired()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)
+        ->post(route('open-banking.connection-accounts.map', $connection), [
+            'bank_account_uid' => 'new-uid',
+            'action' => 'create',
+            'name' => 'Checking',
+        ])
+        ->assertSessionHasErrors(['bank_account_uid' => __('Reconnect this bank to add accounts from it.')]);
+
+    $this->assertDatabaseMissing('accounts', ['external_account_id' => 'new-uid']);
+});

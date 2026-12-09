@@ -4804,5 +4804,6 @@
     "Sort them with AI": "Ordenarlas con IA",
     "Sort it with AI": "Ordenarla con IA",
     "This bank account is not part of this connection.": "Esta cuenta bancaria no forma parte de esta conexión.",
-    "We could not check this account with your bank right now. Please try again in a few minutes.": "No hemos podido comprobar esta cuenta con tu banco ahora mismo. Inténtalo de nuevo en unos minutos."
+    "We could not check this account with your bank right now. Please try again in a few minutes.": "No hemos podido comprobar esta cuenta con tu banco ahora mismo. Inténtalo de nuevo en unos minutos.",
+    "Reconnect this bank to add accounts from it.": "Vuelve a conectar este banco para añadir cuentas desde él."
 }
