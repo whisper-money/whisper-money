@@ -14,7 +14,7 @@ class SendBankReconnectEmailsCommand extends Command
      * It is also why the schedule never reaches a connection broken long
      * before this shipped: those are `email:bank-reconnect-backfill`'s.
      */
-    public const CATCH_UP_DAYS = 7;
+    private const CATCH_UP_DAYS = 7;
 
     protected $signature = 'email:bank-reconnect';
 
