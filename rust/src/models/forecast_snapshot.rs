@@ -6,7 +6,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{User, php_date};
+use crate::models::{User, php_date, php_json};
 
 /// A row of `forecast_snapshots`: the forecast as it stood when a month began, frozen so the month
 /// can later be compared with what happened. Serializes without `space_id`.
@@ -17,6 +17,7 @@ pub struct ForecastSnapshot {
     #[serde(skip)]
     pub space_id: Option<Uuid>,
     pub month: Date,
+    #[serde(serialize_with = "php_json::serialize")]
     pub payload: serde_json::Value,
     #[serde(serialize_with = "php_date::serialize_required")]
     pub frozen_at: Timestamp,
