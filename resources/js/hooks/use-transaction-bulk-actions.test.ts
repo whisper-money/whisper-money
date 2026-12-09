@@ -1,3 +1,4 @@
+import { manualCategorizationCount } from '@/lib/manual-categorization';
 import { type Account } from '@/types/account';
 import { type Category } from '@/types/category';
 import { type Label } from '@/types/label';
@@ -111,6 +112,7 @@ function renderBulk(
 describe('useTransactionBulkActions', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        window.sessionStorage.clear();
         sync.delete.mockResolvedValue(undefined);
         sync.deleteMany.mockResolvedValue(undefined);
         sync.updateMany.mockResolvedValue(undefined);
@@ -169,6 +171,50 @@ describe('useTransactionBulkActions', () => {
         expect(result.current.rowSelection).toEqual({});
         expect(onTransactionsChanged).toHaveBeenCalledOnce();
         expect(toastMock.success).not.toHaveBeenCalled();
+    });
+
+    it('counts each newly categorized row as categorized by hand', async () => {
+        const { result } = renderBulk(
+            [
+                transaction('a'),
+                transaction('b'),
+                transaction('c'),
+                transaction('d', { category_id: 'rent' as unknown as number }),
+            ],
+            ['a', 'b', 'd'],
+        );
+
+        await act(() =>
+            result.current.bulk.barProps.onCategoryChange(
+                'food' as unknown as number,
+            ),
+        );
+
+        expect(manualCategorizationCount('user-1')).toBe(2);
+    });
+
+    it('counts every row the server changed while reaching every matching row', async () => {
+        const { result } = renderBulk([transaction('a')], ['a'], {
+            matchingFilters: {},
+        });
+
+        act(() => result.current.bulk.barProps.onSelectAll?.());
+        await act(() =>
+            result.current.bulk.barProps.onCategoryChange(
+                'food' as unknown as number,
+            ),
+        );
+
+        expect(manualCategorizationCount('user-1')).toBe(42);
+    });
+
+    it('does not count clearing a category or changing labels', async () => {
+        const { result } = renderBulk([transaction('a')], ['a']);
+
+        await act(() => result.current.bulk.barProps.onCategoryChange(null));
+        await act(() => result.current.bulk.barProps.onLabelsChange(['label']));
+
+        expect(manualCategorizationCount('user-1')).toBe(0);
     });
 
     it('announces the outcome when asked to', async () => {

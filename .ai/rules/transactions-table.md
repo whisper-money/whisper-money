@@ -49,7 +49,8 @@ in-memory one counts its held rows.
 The two pages are thin wrappers: a source, plus what only they show, passed to
 the table as props (`renderToolbar` for the actions menu, export and the
 `columnPicker` it hands over; `topRow` for the AI consent banner, whose logic is
-`useAiCategorizationConsent`; `footerActions` for "View in Transactions";
+`useAiCategorizationConsent`, and the second offer's row, whose logic is
+`useSecondOffer` (both stacked in one `divide-y` box); `footerActions` for "View in Transactions";
 `isNewRow`, `hiddenLabelId`, `statementPayments`, `categorizingIds`, …).
 
 ## Where a change goes
@@ -65,6 +66,14 @@ the table as props (`renderToolbar` for the actions menu, export and the
   source it was handed.
 - **How rows are fetched, filtered, ordered or paged**: the source. A new kind of
   list implements `TransactionTableSource` rather than growing the table.
+
+## Manual categorizations are reported, not wired
+
+Giving an uncategorized row a category by hand (the category cell, the edit
+dialog, the bulk bar) calls `recordManualCategorization()`
+(`lib/manual-categorization.ts`): a per-tab session count plus a window event.
+A screen that reacts to it (the second offer) listens there, so the table
+takes no prop for it and knows nothing of who listens.
 
 ## Always newest first, always by day
 

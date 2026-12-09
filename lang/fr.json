@@ -3551,5 +3551,9 @@
     "No category matches “:query”": "Aucune catégorie ne correspond à « :query »",
     "Clear search": "Effacer la recherche",
     "Enter your current password to change your email address.": "Saisissez votre mot de passe actuel pour changer votre adresse e-mail.",
-    "Too many attempts. Try again in :seconds seconds.": "Trop de tentatives. Réessayez dans :seconds secondes."
+    "Too many attempts. Try again in :seconds seconds.": "Trop de tentatives. Réessayez dans :seconds secondes.",
+    ":count uncategorized · AI sorts them in a minute": ":count sans catégorie · l'IA les classe en une minute",
+    ":count uncategorized · AI sorts it in a minute": ":count sans catégorie · l'IA la classe en une minute",
+    "Sort them with AI": "Les classer avec l'IA",
+    "Sort it with AI": "La classer avec l'IA"
 }

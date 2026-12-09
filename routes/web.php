@@ -256,13 +256,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('progress/uncategorized/snooze', UncategorizedPromptController::class)
             ->name('achievements.uncategorized.snooze');
 
-        // The second Pro offer, seen once after a free user's first import.
-        // Outside the paywall like the snooze above: the dialog is drawn by the
-        // app shell, wherever the user lands.
-        Route::post('subscribe/second-offer/shown', SecondOfferController::class)
+        // The second Pro offer, a row on the transactions list seen once after
+        // a free user's first import. Outside the paywall like the snooze above.
+        Route::get('subscribe/second-offer/backlog', [SecondOfferController::class, 'backlog'])
+            ->name('subscribe.second-offer.backlog');
+        Route::post('subscribe/second-offer/shown', [SecondOfferController::class, 'shown'])
             ->name('subscribe.second-offer.shown');
 
-        // The trial-ending banner, drawn by the app shell like the dialog above.
+        // The trial-ending banner, drawn by the app shell.
         Route::post('trial-banner/dismiss', TrialBannerDismissalController::class)
             ->name('trial-banner.dismiss');
 
