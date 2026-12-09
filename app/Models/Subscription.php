@@ -5,6 +5,8 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Laravel\Cashier\Subscription as CashierSubscription;
+use Stripe\Exception\ApiErrorException;
+use Stripe\Subscription as StripeSubscription;
 
 /**
  * Cashier's subscription, plus the pause window (see
@@ -27,6 +29,14 @@ class Subscription extends CashierSubscription
 {
     /** How long before the renewal that ends a pause Stripe collects again. */
     public const STRIPE_RESUME_AHEAD_MINUTES = 60;
+
+    /**
+     * The statuses of a subscription that is still being billed for its
+     * renewals: `past_due` while Stripe retries one, `active` otherwise.
+     *
+     * @var list<string>
+     */
+    public const BILLING_STATUSES = [StripeSubscription::STATUS_PAST_DUE, StripeSubscription::STATUS_ACTIVE];
 
     /**
      * Only the pause window: the rest are Cashier's own `$casts`, merged in.
@@ -93,5 +103,26 @@ class Subscription extends CashierSubscription
     public static function stripeResumesAt(CarbonInterface $renewal): CarbonImmutable
     {
         return $renewal->toImmutable()->subMinutes(self::STRIPE_RESUME_AHEAD_MINUTES);
+    }
+
+    /**
+     * Takes `past_due` or `active` from Stripe as it stands now.
+     *
+     * Cashier copies the status of every `customer.subscription.updated` in
+     * the order they arrive, and Stripe does not deliver them in order: an
+     * update sent before a renewal failed, landing after the one that moved
+     * the subscription to `past_due`, sets it back to `active`. Any other
+     * status is left to the events that bring it, so a cancellation is never
+     * half-written here without the `ends_at` Cashier stores with it.
+     *
+     * @throws ApiErrorException
+     */
+    public function syncBillingStatusFromStripe(): void
+    {
+        $status = $this->asStripeSubscription()->status;
+
+        if (in_array($status, self::BILLING_STATUSES, true) && $status !== $this->stripe_status) {
+            $this->forceFill(['stripe_status' => $status])->save();
+        }
     }
 }

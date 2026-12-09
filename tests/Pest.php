@@ -37,6 +37,7 @@ use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Passport\Client;
 use Laravel\Passport\ClientRepository;
 use Stripe\Collection as StripeCollection;
+use Stripe\Invoice as StripeInvoice;
 use Stripe\Service\InvoiceService;
 use Stripe\Service\SubscriptionService;
 use Stripe\StripeClient;
@@ -823,6 +824,43 @@ function bindStripeBillingHistory(
     $stripeClient->invoices = $invoiceService;
     $stripeClient->subscriptions = $subscriptionService;
     app()->bind(StripeClient::class, fn () => $stripeClient);
+}
+
+/**
+ * Bind a Stripe client that answers the dunning's reads: any invoice with the
+ * given status (or the given failure) and any subscription with the given
+ * one. Counts the reads, so a test can tell whether Stripe was asked at all.
+ *
+ * @return ArrayObject<string, int>
+ */
+function fakeStripeForDunning(string $invoiceStatus = 'open', string $subscriptionStatus = 'past_due', ?Throwable $invoiceFailure = null): ArrayObject
+{
+    $reads = new ArrayObject(['invoices' => 0, 'subscriptions' => 0]);
+
+    $invoiceService = Mockery::mock(InvoiceService::class);
+    $invoiceService->shouldReceive('retrieve')->andReturnUsing(function (string $id) use ($reads, $invoiceStatus, $invoiceFailure): StripeInvoice {
+        $reads['invoices']++;
+
+        if ($invoiceFailure !== null) {
+            throw $invoiceFailure;
+        }
+
+        return StripeInvoice::constructFrom(['id' => $id, 'object' => 'invoice', 'status' => $invoiceStatus]);
+    });
+
+    $subscriptionService = Mockery::mock(SubscriptionService::class);
+    $subscriptionService->shouldReceive('retrieve')->andReturnUsing(function (string $id) use ($reads, $subscriptionStatus): Subscription {
+        $reads['subscriptions']++;
+
+        return Subscription::constructFrom(['id' => $id, 'object' => 'subscription', 'status' => $subscriptionStatus]);
+    });
+
+    $stripeClient = Mockery::mock(StripeClient::class);
+    $stripeClient->invoices = $invoiceService;
+    $stripeClient->subscriptions = $subscriptionService;
+    app()->bind(StripeClient::class, fn () => $stripeClient);
+
+    return $reads;
 }
 
 /*
