@@ -235,6 +235,36 @@
         "reason": "ported to cargo test",
         "rust_port": "the_old_pages_redirect_leaves_account_creation_to_the_store_action"
     },
+    "tests/Feature/Settings/BudgetNotificationPreferenceTest.php::a settings row created without the budget columns leaves the per-transaction default off": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_settings_row_created_without_the_budget_columns_leaves_the_per_transaction_default_off"
+    },
+    "tests/Feature/Settings/NotificationPreferenceTest.php::an email toggle defaults to true when no setting exists": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_email_toggle_defaults_to_on_without_a_settings_row"
+    },
+    "tests/Feature/Settings/ProfileUpdateTest.php::a wrong password leaves the unpaid subscription alone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_wrong_password_leaves_the_unpaid_subscription_alone"
+    },
+    "tests/Feature/Settings/ProfileUpdateTest.php::deleting the account cancels a subscription whose payment failed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "deleting_the_account_cancels_a_subscription_whose_payment_failed"
+    },
+    "tests/Feature/Settings/ProfileUpdateTest.php::the account is kept when Stripe cannot cancel the unpaid subscription": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_account_is_kept_when_stripe_cannot_cancel_the_unpaid_subscription"
+    },
+    "tests/Feature/Settings/SettingsGuestAccessTest.php::guests are sent to register from a settings endpoint": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "guests_are_sent_to_register_from_a_settings_endpoint"
+    },
     "tests/Feature/Spaces/SpaceFoundationTest.php::it provisions a personal space when a user is created": {
         "class": "in-process",
         "reason": "ported to cargo test",

@@ -2,7 +2,7 @@
 //! (`swap`, `cancel`, `pause`…) and the webhooks that keep these rows in step are D6's.
 
 use laravel::db::Condition;
-use laravel::model::{BelongsTo, HasMany, model};
+use laravel::model::{BelongsTo, HasMany, model, update};
 use laravel::str::Uuid;
 use laravel::time::{Dates, SignedDuration, Timestamp, ToSpan, tz};
 
@@ -23,6 +23,27 @@ pub mod stripe_status {
     /// subscriptions active (`Cashier::keepPastDueSubscriptionsActive()`).
     pub const INACTIVE: [&str; 3] = [INCOMPLETE, INCOMPLETE_EXPIRED, UNPAID];
 }
+
+/// The statuses that leave an invoice Stripe can still put on the card: `User`'s
+/// `COLLECTABLE_STRIPE_STATUSES`. An allowlist, so an unknown status never blocks account deletion.
+pub const COLLECTABLE_STATUSES: [&str; 5] = [
+    stripe_status::ACTIVE,
+    stripe_status::TRIALING,
+    stripe_status::PAST_DUE,
+    stripe_status::UNPAID,
+    stripe_status::INCOMPLETE,
+];
+
+/// The collectable statuses whose latest invoice was never paid: `UNPAID_STRIPE_STATUSES`.
+pub const UNPAID_STATUSES: [&str; 3] = [
+    stripe_status::PAST_DUE,
+    stripe_status::UNPAID,
+    stripe_status::INCOMPLETE,
+];
+
+/// The `stripe_id` prefixes of the subscriptions the seeders make up (demo, press, e2e), which
+/// Stripe has never heard of.
+pub const SEEDED_PREFIXES: [&str; 3] = ["sub_demo_", "sub_press_", "sub_e2e_"];
 
 /// A row of `subscriptions`: Cashier's subscription, plus the pause window.
 ///
@@ -78,6 +99,20 @@ pub struct Subscription {
 impl Subscription {
     /// How long before the renewal that ends a pause Stripe collects again.
     pub const STRIPE_RESUME_AHEAD_MINUTES: i64 = 60;
+
+    /// Records a cancellation that takes effect now, without telling Stripe: Cashier's
+    /// `markAsCanceled()`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the row can't be written.
+    pub async fn mark_as_canceled(&mut self) -> laravel::Result<()> {
+        update!(self {
+            stripe_status: stripe_status::CANCELED,
+            ends_at: laravel::now().timestamp(),
+        })
+        .await
+    }
 
     /// `valid()`: active, on trial or on its grace period.
     #[must_use]

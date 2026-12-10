@@ -1,0 +1,135 @@
+//! `App\Http\Controllers\Settings\ProfileController@destroy` and `User::markAsDeleted()`, ported from
+//! the in-process tests of `tests/Feature/Settings/ProfileUpdateTest.php`, which mock
+//! `CancelSubscriptionNow`, and `SettingsGuestAccessTest.php`.
+
+use app::models::concerns::SoftDeletes;
+use app::models::{Dashboard, Subscription, User, WidgetDefinition};
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
+
+fn app_with_subscriptions() -> Application {
+    app::testing::configure()
+        .with_env("SUBSCRIPTIONS_ENABLED", "true")
+        .create()
+}
+
+async fn unpaid_subscriber(status: &str) -> laravel::Result<(User, Subscription)> {
+    let user = User::factory().subscribed(status).create().await?;
+    let mut subscription = Subscription::first_where(Subscription::user_id.eq(user.id))
+        .await?
+        .expect("the subscription");
+    update!(subscription {
+        trial_ends_at: laravel::now().minus(3.days()).timestamp()
+    })
+    .await?;
+
+    Ok((user, subscription))
+}
+
+async fn is_deleted(user: &User) -> laravel::Result<bool> {
+    Ok(User::find(user.id).await?.expect("the user").is_deleted())
+}
+
+#[laravel::test(app = app_with_subscriptions)]
+async fn deleting_the_account_cancels_a_subscription_whose_payment_failed(app: Application) -> laravel::Result<()> {
+    for status in ["past_due", "unpaid", "incomplete"] {
+        let (user, subscription) = unpaid_subscriber(status).await?;
+
+        app.delete("/settings/profile")
+            .acting_as(&user)
+            .form([("password", "password")])
+            .await
+            .assert_redirect_to("http://localhost/");
+
+        assert!(is_deleted(&user).await?, "{status}");
+        let subscription = Subscription::find(subscription.id).await?.expect("the subscription");
+        assert_eq!(subscription.stripe_status, "canceled", "{status}");
+        assert!(subscription.ends_at.is_some(), "{status}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_subscriptions)]
+async fn a_wrong_password_leaves_the_unpaid_subscription_alone(app: Application) -> laravel::Result<()> {
+    let (user, subscription) = unpaid_subscriber("unpaid").await?;
+
+    app.delete("/settings/profile")
+        .acting_as(&user)
+        .from("http://localhost/settings/delete-account")
+        .form([("password", "wrong-password")])
+        .await
+        .assert_redirect_back_with_errors(&["password"]);
+
+    assert!(!is_deleted(&user).await?);
+    let subscription = Subscription::find(subscription.id).await?.expect("the subscription");
+    assert_eq!(subscription.stripe_status, "unpaid");
+
+    Ok(())
+}
+
+/// Until Stripe cancellations are ported, a Stripe customer's unpaid subscription is answered as
+/// PHP answers Stripe being down: the account and the subscription stay.
+#[laravel::test(app = app_with_subscriptions)]
+async fn the_account_is_kept_when_stripe_cannot_cancel_the_unpaid_subscription(
+    app: Application,
+) -> laravel::Result<()> {
+    let (mut user, subscription) = unpaid_subscriber("unpaid").await?;
+    update!(user {
+        stripe_id: "cus_delete_test"
+    })
+    .await?;
+
+    app.delete("/settings/profile")
+        .acting_as(&user)
+        .from("http://localhost/settings/delete-account")
+        .form([("password", "password")])
+        .await
+        .assert_redirect_back_with_errors(&["subscription"]);
+
+    assert!(!is_deleted(&user).await?);
+    let subscription = Subscription::find(subscription.id).await?.expect("the subscription");
+    assert_eq!(subscription.stripe_status, "unpaid");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_the_account_frees_its_email_and_drops_its_dashboards(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let dashboard = create!(Dashboard::factory() { user_id: user.id }).await?;
+    let widget = create!(WidgetDefinition::factory() { user_id: user.id }).await?;
+
+    app.delete("/settings/profile")
+        .acting_as(&user)
+        .form([("password", "password")])
+        .await
+        .assert_redirect_to("http://localhost/")
+        .assert_guest();
+
+    let deleted = User::find(user.id).await?.expect("the user");
+    assert!(deleted.is_deleted());
+    assert!(deleted.email.ends_with(&format!("_{}", user.email)));
+    assert!(Dashboard::find(dashboard.id).await?.is_none());
+    assert!(WidgetDefinition::find(widget.id).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn guests_are_sent_to_register_from_a_settings_endpoint(app: Application) -> laravel::Result<()> {
+    let paths = [
+        "/settings/chart-color-scheme",
+        "/settings/notifications",
+        "/settings/net-worth-chart-loan-preference",
+        "/settings/net-worth-chart-real-estate-preference",
+        "/settings/timezone",
+    ];
+
+    for path in paths {
+        app.patch(path).await.assert_redirect_to("http://localhost/register");
+    }
+
+    Ok(())
+}

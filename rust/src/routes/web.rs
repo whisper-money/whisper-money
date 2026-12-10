@@ -8,8 +8,9 @@ use crate::http::handlers::auth::{
 };
 use crate::http::handlers::{account_balances, pages, settings};
 use crate::http::middleware::{
-    authenticate, hide_deleted_accounts, hide_deleted_categories, hide_deleted_labels, redirect_if_authenticated,
-    require_password, throttle_api, throttle_login, throttle_two_factor,
+    authenticate, block_shared, hide_deleted_accounts, hide_deleted_categories, hide_deleted_labels,
+    redirect_if_authenticated, require_password, throttle_api, throttle_login, throttle_password_confirmation,
+    throttle_two_factor,
 };
 
 pub fn routes(route: &mut Router) {
@@ -48,6 +49,44 @@ pub fn routes(route: &mut Router) {
         route.get("/user/confirm-password", password_confirmation::create);
         route.post("/user/confirm-password", password_confirmation::store);
         route.get("/user/confirmed-password-status", password_confirmation::show);
+
+        route.get("/settings", settings::appearance::index);
+        route.get("/settings/appearance", settings::appearance::edit);
+        route.get("/settings/account", settings::profile::account);
+        route.get("/settings/profile", settings::profile::edit);
+        route
+            .patch("/settings/profile", settings::profile::update)
+            .middleware(throttle_password_confirmation)
+            .middleware(block_shared);
+        route
+            .delete("/settings/profile", settings::profile::destroy)
+            .middleware(block_shared);
+        route.get("/settings/delete-account", settings::profile::delete_account);
+        route.patch("/settings/timezone", settings::timezone::update);
+        route.get("/settings/password", settings::password::edit);
+        route
+            .put("/settings/password", settings::password::update)
+            .middleware(Throttle::per_minute(6))
+            .middleware(block_shared);
+        route.get("/settings/notifications", settings::notifications::index);
+        route.patch("/settings/notifications", settings::notifications::update);
+        route.patch(
+            "/settings/notifications/budgets/{budget}",
+            settings::notifications::update_budget,
+        );
+        route.patch(
+            "/settings/notifications/savings-goals/{savings_goal}",
+            settings::notifications::update_savings_goal,
+        );
+        route.patch("/settings/chart-color-scheme", settings::chart_color_scheme::update);
+        route.patch(
+            "/settings/net-worth-chart-loan-preference",
+            settings::net_worth_chart_loan_preference::update,
+        );
+        route.patch(
+            "/settings/net-worth-chart-real-estate-preference",
+            settings::net_worth_chart_real_estate_preference::update,
+        );
 
         route.get("/settings/accounts", settings::accounts::index);
         route.post("/settings/accounts", settings::accounts::store);

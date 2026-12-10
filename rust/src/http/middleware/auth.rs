@@ -1,12 +1,17 @@
 use laravel::http::middleware::Throttle;
 use laravel::http::{Method, Next, middleware};
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
 use laravel::session::Session;
+use laravel::validation::InvalidInput;
 use serde_json::json;
 
+use crate::config::accounts::Accounts;
 use crate::config::passwords::Passwords;
 use crate::http::auth_entry_point::{self, INTENDED};
 use crate::http::current_user;
+use crate::http::handlers::translate;
+use crate::http::redirects::back;
 use crate::models::concerns::SoftDeletes;
 
 /// Lets only signed-in users through: Laravel's `auth` middleware with the PHP app's
@@ -199,4 +204,54 @@ pub async fn throttle_two_factor(request: Request, next: Next) -> laravel::Resul
         .by(login_id)
         .handle(request, next)
         .await
+}
+
+#[laravel::input]
+struct PasswordAttempt {
+    password: Option<serde_json::Value>,
+}
+
+/// The `password-confirmation` limiter: six password attempts a minute for each user on the forms
+/// that ask for the current password to confirm a change, sixty for the shared accounts. A request
+/// without a password is never counted, and one over the limit is an error on `password`.
+///
+/// Partial: PHP counts in a fixed one-minute window where the limiter refills a token bucket.
+// @parity middleware:alias:throttle partial
+#[middleware]
+pub async fn throttle_password_confirmation(mut request: Request, next: Next) -> laravel::Result<Response> {
+    request.load_input().await?;
+    let attempt: PasswordAttempt = request.parse().unwrap_or(PasswordAttempt { password: None });
+    let Some(user) = current_user(&request).await? else {
+        return Ok(next.run(request).await);
+    };
+    if !is_filled(attempt.password.as_ref()) {
+        return Ok(next.run(request).await);
+    }
+
+    let per_minute = if user.is_restricted_shared_account(&Accounts::current().await?) {
+        60
+    } else {
+        6
+    };
+    let key = format!("password-confirmation|{}", user.id);
+    if let Err(too_many) = rate_limit::attempt(&key, Limit::per_minute(per_minute)).await? {
+        let seconds = too_many.retry_after().as_secs().max(1).to_string();
+        let message = translate("Too many attempts. Try again in :seconds seconds.").replace(":seconds", &seconds);
+
+        return Ok(back(&request)
+            .with_errors(InvalidInput::new().with("password", message))
+            .into_response());
+    }
+
+    Ok(next.run(request).await)
+}
+
+/// Laravel's `filled()`: present, and neither null nor blank text nor an empty list.
+fn is_filled(value: Option<&serde_json::Value>) -> bool {
+    match value {
+        None | Some(serde_json::Value::Null) => false,
+        Some(serde_json::Value::String(text)) => !text.trim().is_empty(),
+        Some(serde_json::Value::Array(items)) => !items.is_empty(),
+        Some(_) => true,
+    }
 }

@@ -14,15 +14,13 @@
 //! - relations: `monthlySummaries`, `imports`, Sanctum's `tokens`;
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
 //!   `hasNothingToPayForYet`, `hasPaidFeaturesToGiveUp`, `canEscapeToFreePlan`, `paywallGate`,
-//!   `pausedSubscription`, `isOnFreePlan`, `hasSeededSubscription`,
-//!   `cannotUseStripe`, `offeredPlans`, `canUseFeature`, `paysLatamPrice`, the past-due, canceled,
-//!   collectable and unpaid subscription helpers, `taxRates`;
+//!   `pausedSubscription`, `isOnFreePlan`, `cannotUseStripe`, `offeredPlans`, `canUseFeature`,
+//!   `paysLatamPrice`, the past-due and canceled subscription helpers, `taxRates`;
 //! - AI consent (D5): `hasActiveAiConsent`, `recordAiConsent`, `revokeAiConsent`,
 //!   `hasDismissedAiConsentPrompt`, `dismissAiConsentPrompt`;
 //! - imports (D1): `canUseFullImport`, `fullImportWindowEndsAt`, `canSeeFullImportSettings`
 //!   (`addsTransactionsByHand` is a query of A10's `shared_queries`);
 //! - mail (E2/E3): `hasReceivedEmail`, `hasReceivedNudgeSince`, `sendEmailVerificationNotification`;
-//! - account deletion (B1): `markAsDeleted`, which also deletes the user's dashboards and widgets;
 //! - `localDate`, which writes a day in the app's locale (`isoFormat('LL')`);
 //! - API tokens (D7): `HasPrefixedApiTokens::createToken`.
 
@@ -364,14 +362,144 @@ impl User {
             return Ok(true);
         }
 
-        let subscription = self
-            .subscriptions()
+        let subscription = self.default_subscription().await?;
+
+        Ok(subscription.is_some_and(|subscription| subscription.is_valid() && !subscription.is_paused()))
+    }
+
+    /// Cashier's `subscription('default')`: the newest `default` subscription.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscription can't be read.
+    pub async fn default_subscription(&self) -> laravel::Result<Option<Subscription>> {
+        self.subscriptions()
             .filter(Subscription::r#type.eq("default"))
             .order_by(Subscription::created_at.desc())
             .first()
-            .await?;
+            .await
+    }
 
-        Ok(subscription.is_some_and(|subscription| subscription.is_valid() && !subscription.is_paused()))
+    /// The subscription Stripe can still collect on, whatever its payment state:
+    /// `collectableSubscription()`. A cancelled one issues no further invoices, so it doesn't count.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscription can't be read.
+    pub async fn collectable_subscription(&self) -> laravel::Result<Option<Subscription>> {
+        Ok(self.default_subscription().await?.filter(|subscription| {
+            !subscription.is_canceled()
+                && subscription::COLLECTABLE_STATUSES.contains(&subscription.stripe_status.as_str())
+        }))
+    }
+
+    /// The collectable subscription whose last charge failed, which deleting the account cancels on
+    /// the spot: `unpaidSubscription()`. Always none with subscriptions off.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a setting or the subscription can't be read.
+    pub async fn unpaid_subscription(&self) -> laravel::Result<Option<Subscription>> {
+        if !Subscriptions::current().await?.enabled {
+            return Ok(None);
+        }
+
+        Ok(self
+            .collectable_subscription()
+            .await?
+            .filter(|subscription| subscription::UNPAID_STATUSES.contains(&subscription.stripe_status.as_str())))
+    }
+
+    /// Whether the user is still being billed, on a trial or a collectable subscription:
+    /// `hasActiveSubscriptionOrTrial()`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a setting or the subscription can't be read.
+    pub async fn has_active_subscription_or_trial(&self) -> laravel::Result<bool> {
+        if !Subscriptions::current().await?.enabled {
+            return Ok(false);
+        }
+
+        if self.on_generic_trial() {
+            return Ok(true);
+        }
+
+        Ok(self.collectable_subscription().await?.is_some())
+    }
+
+    /// Whether deleting the account has to wait until the user cancels a trial or a paid-up plan
+    /// themselves: `mustCancelSubscriptionBeforeDeleting()`. An unpaid one is cancelled with it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a setting or the subscription can't be read.
+    pub async fn must_cancel_subscription_before_deleting(&self) -> laravel::Result<bool> {
+        Ok(self.unpaid_subscription().await?.is_none() && self.has_active_subscription_or_trial().await?)
+    }
+
+    /// Cashier's `onGenericTrial()`: a trial on the user, without a subscription.
+    #[must_use]
+    pub fn on_generic_trial(&self) -> bool {
+        self.trial_ends_at.is_some_and(|ends| ends.is_future())
+    }
+
+    /// Whether the `default` subscription was seeded (demo, press, e2e) rather than made in Stripe:
+    /// `hasSeededSubscription()`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscription can't be read.
+    pub async fn has_seeded_subscription(&self) -> laravel::Result<bool> {
+        let stripe_id = self
+            .default_subscription()
+            .await?
+            .map(|subscription| subscription.stripe_id)
+            .unwrap_or_default();
+
+        Ok(subscription::SEEDED_PREFIXES
+            .iter()
+            .any(|prefix| stripe_id.starts_with(prefix)))
+    }
+
+    /// Deletes the account, keeping the row: `markAsDeleted()`. The email gets a timestamp prefix
+    /// so the address can sign up again, and the dashboards and widgets the user built go with it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the database can't be read or written.
+    pub async fn mark_as_deleted(&mut self) -> laravel::Result<()> {
+        if self.is_deleted() {
+            return Ok(());
+        }
+
+        let email = self.deleted_email().await?;
+        let id = self.id;
+        db::transaction(async |_| {
+            update!(self { email: email }).quietly().await?;
+            WidgetDefinition::query()
+                .filter(WidgetDefinition::user_id.eq(id))
+                .delete()
+                .await?;
+            Dashboard::query().filter(Dashboard::user_id.eq(id)).delete().await?;
+            update!(self {
+                deleted_at: laravel::now().timestamp()
+            })
+            .await
+        })
+        .await
+    }
+
+    /// `20260422105124_jane@example.com`, or with the user's ID too when a deleted account already
+    /// took that one in the same second.
+    async fn deleted_email(&self) -> laravel::Result<String> {
+        let timestamp = laravel::now().strftime("%Y%m%d%H%M%S").to_string();
+        let candidate = format!("{timestamp}_{}", self.email);
+        if !User::query().filter(User::email.eq(&candidate)).exists().await? {
+            return Ok(candidate);
+        }
+
+        Ok(format!("{timestamp}_{}_{}", self.id, self.email))
     }
 
     /// Every space the user can open, the ones they own and the ones they were invited into, with

@@ -6166,8 +6166,8 @@
                     "name"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:22"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\RotateAccessTokenRequest",
@@ -6344,8 +6344,8 @@
                     "notify_on_over_limit"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/notifications.rs:99"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\UpdateCategoryRequest",
@@ -6373,8 +6373,8 @@
                     "chart_color_scheme"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/chart_color_scheme.rs:11"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\UpdateLabelRequest",
@@ -6398,8 +6398,8 @@
                     "include_loans_in_net_worth_chart"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/net_worth_chart_loan_preference.rs:11"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\UpdateNetWorthChartRealEstatePreferenceRequest",
@@ -6410,8 +6410,8 @@
                     "include_real_estate_in_net_worth_chart"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/net_worth_chart_real_estate_preference.rs:11"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\UpdateNotificationPreferencesRequest",
@@ -6423,8 +6423,8 @@
                     "notifications.*"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/notifications.rs:37"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\UpdateSavingsGoalNotificationPreferencesRequest",
@@ -6435,8 +6435,8 @@
                     "notify_on_month_end_reminder"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/notifications.rs:108"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\UpdateTimezoneRequest",
@@ -6447,8 +6447,8 @@
                     "timezone"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/timezone.rs:11"
         },
         {
             "id": "form-request:App\\Http\\Requests\\SplitTransactionRequest",
@@ -7507,8 +7507,8 @@
                 "dynamic": false,
                 "renders": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:67"
         },
         {
             "id": "inertia:settings/api",
@@ -7537,8 +7537,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/appearance.rs:8"
         },
         {
             "id": "inertia:settings/automation-rules",
@@ -7609,8 +7609,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:147"
         },
         {
             "id": "inertia:settings/full-import",
@@ -7691,8 +7691,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/notifications.rs:117"
         },
         {
             "id": "inertia:settings/password",
@@ -7703,8 +7703,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/password.rs:26"
         },
         {
             "id": "inertia:settings/two-factor",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:474"
+            "rust_ref": "rust/src/models/user.rs:602"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -12115,7 +12115,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\Authenticate"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:17"
+            "rust_ref": "rust/src/http/middleware/auth.rs:22"
         },
         {
             "id": "middleware:alias:auth.basic",
@@ -12154,8 +12154,8 @@
             "signature": {
                 "class": "App\\Http\\Middleware\\BlockSharedAccountActions"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/shared_accounts.rs:33"
         },
         {
             "id": "middleware:alias:cache.headers",
@@ -12195,7 +12195,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:106"
+            "rust_ref": "rust/src/http/middleware/auth.rs:111"
         },
         {
             "id": "middleware:alias:inertia.encrypt",
@@ -12235,7 +12235,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\RequirePassword"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:61"
+            "rust_ref": "rust/src/http/middleware/auth.rs:66"
         },
         {
             "id": "middleware:alias:precognitive",
@@ -12275,7 +12275,7 @@
                 "class": "Illuminate\\Routing\\Middleware\\ThrottleRequests"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/middleware/auth.rs:147"
+            "rust_ref": "rust/src/http/middleware/auth.rs:152"
         },
         {
             "id": "middleware:alias:verified",
@@ -12285,7 +12285,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:36"
+            "rust_ref": "rust/src/http/middleware/auth.rs:41"
         },
         {
             "id": "middleware:group:api",
@@ -13572,8 +13572,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:109"
         },
         {
             "id": "route:DELETE /summaries/{summary}/share",
@@ -16370,8 +16370,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:67"
         },
         {
             "id": "route:GET /settings/accounts",
@@ -16434,8 +16434,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/appearance.rs:8"
         },
         {
             "id": "route:GET /settings/automation-rules",
@@ -16644,8 +16644,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:147"
         },
         {
             "id": "route:GET /settings/import",
@@ -16750,8 +16750,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/notifications.rs:117"
         },
         {
             "id": "route:GET /settings/password",
@@ -16771,8 +16771,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/password.rs:26"
         },
         {
             "id": "route:GET /settings/profile",
@@ -16792,8 +16792,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:81"
         },
         {
             "id": "route:GET /settings/two-factor",
@@ -18193,8 +18193,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/chart_color_scheme.rs:19"
         },
         {
             "id": "route:PATCH /settings/connections/{connection}/credentials",
@@ -18277,8 +18277,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/net_worth_chart_loan_preference.rs:19"
         },
         {
             "id": "route:PATCH /settings/net-worth-chart-real-estate-preference",
@@ -18298,8 +18298,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/net_worth_chart_real_estate_preference.rs:19"
         },
         {
             "id": "route:PATCH /settings/notifications",
@@ -18319,8 +18319,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/notifications.rs:181"
         },
         {
             "id": "route:PATCH /settings/notifications/budgets/{budget}",
@@ -18340,8 +18340,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/notifications.rs:196"
         },
         {
             "id": "route:PATCH /settings/notifications/savings-goals/{savingsGoal}",
@@ -18361,8 +18361,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/notifications.rs:213"
         },
         {
             "id": "route:PATCH /settings/profile",
@@ -18384,8 +18384,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:87"
         },
         {
             "id": "route:PATCH /settings/timezone",
@@ -18405,8 +18405,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/timezone.rs:20"
         },
         {
             "id": "route:PATCH /transactions/bulk",
@@ -21496,8 +21496,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/password.rs:31"
         },
         {
             "id": "schedule:achievements:sweep",
