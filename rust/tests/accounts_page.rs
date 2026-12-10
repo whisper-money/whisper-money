@@ -218,6 +218,29 @@ async fn users_reorder_their_own_accounts_only(app: Application) -> laravel::Res
 }
 
 #[laravel::test]
+async fn reordering_leaves_deleted_accounts_where_they_were(app: Application) -> laravel::Result<()> {
+    let user = onboarded_user().await?;
+    let live = create!(Account::factory() { user_id: user.id, position: 0_u32 }).await?;
+    let deleted = create!(Account::factory() {
+        user_id: user.id,
+        position: 5_u32,
+        deleted_at: Some(laravel::now().timestamp()),
+    })
+    .await?;
+
+    app.patch("/accounts/reorder")
+        .acting_as(&user)
+        .json(json!({ "ids": [deleted.id.to_string().to_uppercase(), live.id] }))
+        .await
+        .assert_redirect();
+
+    assert_eq!(fresh(&deleted).await?.position, 5);
+    assert_eq!(fresh(&live).await?.position, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn users_toggle_the_dashboard_visibility_of_their_own_accounts(app: Application) -> laravel::Result<()> {
     let user = onboarded_user().await?;
     let account = create!(Account::factory() { user_id: user.id }).await?;

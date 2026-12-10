@@ -142,7 +142,10 @@ fn months_before(day: Date, months: i16) -> Date {
 fn month_ends(start: Date, end: Date) -> Vec<Date> {
     let last = end.first_of_month();
     std::iter::successors(Some(start.first_of_month()), |month| {
-        Some(months_before(*month, -1)).filter(|next| *next <= last)
+        month
+            .checked_add(laravel::time::ToSpan::months(1))
+            .ok()
+            .filter(|next| *next <= last)
     })
     .map(Date::last_of_month)
     .collect()
@@ -165,7 +168,6 @@ mod tests {
     fn twelve_months_before_a_leap_day_overflows_into_march() {
         assert_eq!(months_before(date(2024, 2, 29), 12), date(2023, 3, 1));
         assert_eq!(months_before(date(2024, 1, 31), 12), date(2023, 1, 31));
-        assert_eq!(months_before(date(2024, 3, 15), -1), date(2024, 4, 15));
     }
 
     #[test]

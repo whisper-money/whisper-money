@@ -1,5 +1,6 @@
 //! `App\Services\ExchangeRateService`: converting an amount between currencies with the day's
-//! rates, memoized for the request.
+//! rates, memoized for as long as one instance lives (PHP's lives for the request; here one
+//! serves one metrics computation).
 //!
 //! Partial (TODO(B11)): only the rates already stored in `exchange_rates` are read. A day without
 //! them isn't fetched from the currency API (`CurrencyConversionService`), so its amounts stay

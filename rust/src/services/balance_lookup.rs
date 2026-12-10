@@ -28,6 +28,13 @@ impl DatedSeries {
 }
 
 #[derive(FromRow)]
+struct DailyNet {
+    account_id: Uuid,
+    transaction_date: Date,
+    net: i64,
+}
+
+#[derive(FromRow)]
 struct BalanceRow {
     account_id: Uuid,
     balance_date: Date,
@@ -227,29 +234,17 @@ impl BalanceLookup {
 
 /// Each account's latest balance before `start` (with an invested amount, when `invested`).
 async fn seeds_before(account_ids: &[Uuid], start: Date, invested: bool) -> laravel::Result<Vec<BalanceRow>> {
-    let rows = if invested {
-        db::query!(
-            "SELECT ab.account_id, ab.balance_date, ab.balance, ab.invested_amount FROM account_balances ab
-             JOIN (SELECT account_id, MAX(balance_date) AS max_date FROM account_balances
-                   WHERE account_id IN ({...account_ids}) AND balance_date < {start} AND invested_amount IS NOT NULL
-                   GROUP BY account_id) latest
-               ON ab.account_id = latest.account_id AND ab.balance_date = latest.max_date
-             WHERE ab.account_id IN ({...account_ids})"
-        )
-        .select_as::<BalanceRow>()
-        .await?
-    } else {
-        db::query!(
-            "SELECT ab.account_id, ab.balance_date, ab.balance, ab.invested_amount FROM account_balances ab
-             JOIN (SELECT account_id, MAX(balance_date) AS max_date FROM account_balances
-                   WHERE account_id IN ({...account_ids}) AND balance_date < {start}
-                   GROUP BY account_id) latest
-               ON ab.account_id = latest.account_id AND ab.balance_date = latest.max_date
-             WHERE ab.account_id IN ({...account_ids})"
-        )
-        .select_as::<BalanceRow>()
-        .await?
-    };
+    let rows = db::query!(
+        "SELECT ab.account_id, ab.balance_date, ab.balance, ab.invested_amount FROM account_balances ab
+         JOIN (SELECT account_id, MAX(balance_date) AS max_date FROM account_balances
+               WHERE account_id IN ({...account_ids}) AND balance_date < {start}
+                 AND ({invested} = FALSE OR invested_amount IS NOT NULL)
+               GROUP BY account_id) latest
+           ON ab.account_id = latest.account_id AND ab.balance_date = latest.max_date
+         WHERE ab.account_id IN ({...account_ids})"
+    )
+    .select_as::<BalanceRow>()
+    .await?;
 
     Ok(rows)
 }
@@ -274,7 +269,7 @@ async fn daily_net_for(
         return Ok(HashMap::new());
     }
 
-    let movements = Transaction::query()
+    let rows = db::table("transactions")
         .filter(
             Transaction::account_id.is_in(account_ids.to_vec())
                 & Transaction::transaction_date.ge(start)
@@ -282,17 +277,18 @@ async fn daily_net_for(
                 & Transaction::not_deleted()
                 & Transaction::without_estimates(),
         )
-        .order_by(Transaction::transaction_date)
-        .get()
+        .select(("account_id", "transaction_date", db::col("amount").sum().alias("net")))
+        .group_by(["account_id", "transaction_date"])
+        .order_by("transaction_date")
+        .get::<DailyNet>()
         .await?;
 
     let mut daily: HashMap<Uuid, Vec<(Date, i64)>> = HashMap::new();
-    for movement in movements {
-        let days = daily.entry(movement.account_id).or_default();
-        match days.last_mut() {
-            Some((day, total)) if *day == movement.transaction_date => *total += movement.amount,
-            _ => days.push((movement.transaction_date, movement.amount)),
-        }
+    for row in rows {
+        daily
+            .entry(row.account_id)
+            .or_default()
+            .push((row.transaction_date, row.net));
     }
 
     Ok(daily)

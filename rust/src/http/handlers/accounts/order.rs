@@ -1,9 +1,13 @@
 //! The order of the accounts on the accounts page (`AccountController::reorder`).
 
+use std::collections::HashSet;
+
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::validation::{InvalidInput, ValidRequest};
 
 use crate::http::redirects::back;
+use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, User};
 
 /// `ReorderAccountsRequest`. The ids must name accounts of the user, which [`update`] checks.
@@ -22,29 +26,32 @@ pub async fn update(
     input: ValidRequest<ReorderAccounts>,
 ) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
-    let owned: Vec<String> = Account::query()
+    let owned: HashSet<Uuid> = Account::query()
         .filter(Account::user_id.eq(user.id))
         .pluck(Account::id)
         .await?
         .into_iter()
-        .map(|id| id.to_string())
         .collect();
 
     // `Rule::exists` scoped to the user, deleted accounts included as PHP's rule counts them.
     let mut errors = InvalidInput::new();
+    let mut ids = Vec::with_capacity(form.ids.len());
     for (index, id) in form.ids.iter().enumerate() {
-        if !owned.contains(id) {
-            errors.add(format!("ids.{index}"), format!("The selected ids.{index} is invalid."));
+        match id.parse::<Uuid>() {
+            Ok(id) if owned.contains(&id) => ids.push(id),
+            _ => {
+                errors.add(format!("ids.{index}"), format!("The selected ids.{index} is invalid."));
+            }
         }
     }
     if !errors.is_empty() {
         return Err(errors.into());
     }
 
-    // One update per account: fine for the handful of accounts a user has.
-    for (position, id) in form.ids.iter().enumerate() {
+    // One update per account, as PHP does: fine for the handful of accounts a user has.
+    for (position, id) in ids.into_iter().enumerate() {
         Account::query()
-            .filter(Account::id.eq(id.parse::<laravel::str::Uuid>()?) & Account::user_id.eq(user.id))
+            .filter(Account::id.eq(id) & Account::user_id.eq(user.id) & Account::not_deleted())
             .update()
             .position(u32::try_from(position)?)
             .await?;

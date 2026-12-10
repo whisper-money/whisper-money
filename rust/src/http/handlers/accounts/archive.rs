@@ -3,8 +3,8 @@
 use laravel::prelude::*;
 use laravel::validation::{ValidRequest, ValidatesRequest};
 
+use super::owns_routed_account;
 use crate::actions::archive_account;
-use crate::http::handlers::accounts::visibility::owns_routed_account;
 use crate::http::redirects::back;
 use crate::models::Account;
 
