@@ -30413,9 +30413,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "another_users_category_account_or_transaction_is_refused"
     },
     {
         "id": "tests/Feature/ImportDataTest.php::import data endpoint includes automation rules with labels",
