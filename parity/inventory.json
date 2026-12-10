@@ -6924,7 +6924,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:28"
+            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:27"
         },
         {
             "id": "inertia:Accounts/Show",
@@ -13801,7 +13801,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:28"
+            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:27"
         },
         {
             "id": "route:GET /accounts/{account}",
