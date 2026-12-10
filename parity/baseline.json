@@ -468,6 +468,7 @@
         "tests/Feature/MonthlySummary/NudgeCooldownTest.php::it counts every nudge, not just the ones that clash today",
         "tests/Feature/NetWorthCalculatorDefaultsTest.php::a user who opted both in keeps loans and real estate in net worth",
         "tests/Feature/NetWorthCalculatorDefaultsTest.php::a user with no settings row keeps loans and real estate out of net worth",
+        "tests/Feature/NetWorthOwnerTimezoneTest.php::it ends the accounts page history on the owner's current month",
         "tests/Feature/NetWorthOwnerTimezoneTest.php::it projects a loan from the month after the owner's current one",
         "tests/Feature/NetWorthOwnerTimezoneTest.php::it projects real estate from the month after the owner's current one",
         "tests/Feature/NewTransactionsMarkerTest.php::a later visit sees the previous marker and advances it forward",
