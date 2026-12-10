@@ -1,11 +1,16 @@
 //! `App\Http\Controllers\Settings\AccountController` and `App\Services\AccountWriteService`,
-//! ported from `tests/Feature/Settings/AccountTest.php`.
+//! ported from `tests/Feature/Settings/AccountTest.php`, and the real estate and loan accounts of
+//! `RealEstateTest.php` and `LoanTest.php`.
 
-use app::enums::AccountType;
+use app::enums::{AccountType, PropertyType};
+use app::jobs::{GenerateHistoricalLoanBalancesJob, GenerateHistoricalRealEstateBalancesJob};
 use app::models::concerns::SoftDeletes;
-use app::models::{Account, AccountBalance, Bank, CreditCardDetail, Transaction, User};
+use app::models::{Account, AccountBalance, Bank, CreditCardDetail, LoanDetail, RealEstateDetail, Transaction, User};
 use laravel::model::create;
+use laravel::queue;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use laravel::time::civil::date;
 
 fn form<'a>(fields: &[(&'a str, &'a str)]) -> Vec<(&'a str, String)> {
     fields
@@ -363,6 +368,322 @@ async fn a_connected_account_has_to_be_archived_before_it_is_deleted(app: Applic
         );
 
     assert!(!Account::find(account.id).await?.expect("the account").is_deleted());
+
+    Ok(())
+}
+
+async fn balances_of(account: &Account) -> laravel::Result<Vec<AccountBalance>> {
+    AccountBalance::query()
+        .filter(AccountBalance::account_id.eq(account.id))
+        .order_by(AccountBalance::balance_date)
+        .get()
+        .await
+}
+
+#[laravel::test]
+async fn a_property_is_created_with_its_detail_and_a_year_of_value_history(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    app.travel_to("2026-03-15T12:00:00Z".parse::<Timestamp>()?);
+    let user = User::factory().create().await?;
+
+    app.post("/settings/accounts")
+        .acting_as(&user)
+        .form(form(&[
+            ("name", "Old Property"),
+            ("currency_code", "EUR"),
+            ("type", "real_estate"),
+            ("property_type", "residential"),
+            ("purchase_price", "10000000"),
+            ("purchase_date", "2020-06-15"),
+            ("revaluation_percentage", "2.5"),
+            ("notes", ""),
+            ("balance", "18000000"),
+        ]))
+        .await
+        .assert_redirect();
+
+    let account = Account::first_where(Account::user_id.eq(user.id))
+        .await?
+        .expect("the account");
+    let detail = RealEstateDetail::first_where(RealEstateDetail::account_id.eq(account.id))
+        .await?
+        .expect("the detail");
+    assert_eq!(detail.property_type, PropertyType::Residential);
+    assert_eq!(detail.purchase_date, Some(date(2020, 6, 15)));
+    assert_eq!(detail.notes, None);
+    let balances = balances_of(&account).await?;
+    assert_eq!(
+        balances.first().map(|balance| balance.balance_date),
+        Some(date(2025, 3, 1))
+    );
+    assert_eq!(
+        balances.last().map(|balance| (balance.balance_date, balance.balance)),
+        Some((date(2026, 3, 15), 18_000_000))
+    );
+    queue.assert_pushed_where::<GenerateHistoricalRealEstateBalancesJob>(|job| {
+        job.purchase_date == date(2020, 6, 15) && job.purchase_price == 10_000_000 && job.current_value == 18_000_000
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_property_is_refused_without_its_type_or_with_an_ancient_purchase(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post("/settings/accounts")
+        .acting_as(&user)
+        .form(form(&[
+            ("name", "House"),
+            ("currency_code", "EUR"),
+            ("type", "real_estate"),
+        ]))
+        .await
+        .assert_invalid(&["property_type"]);
+    app.post("/settings/accounts")
+        .acting_as(&user)
+        .form(form(&[
+            ("name", "House"),
+            ("currency_code", "EUR"),
+            ("type", "real_estate"),
+            ("property_type", "residential"),
+            ("purchase_date", "1899-12-31"),
+            ("revaluation_percentage", "150"),
+        ]))
+        .await
+        .assert_invalid(&["purchase_date", "revaluation_percentage"]);
+
+    assert!(Account::first_where(Account::user_id.eq(user.id)).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_loan_is_created_with_its_terms_its_history_and_its_property(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = User::factory().create().await?;
+    let property = create!(Account::factory().real_estate() { user_id: user.id }).await?;
+    create!(RealEstateDetail::factory() { account_id: property.id }).await?;
+    let start = laravel::time::today().saturating_sub(laravel::time::ToSpan::years(3));
+
+    app.post("/settings/accounts")
+        .acting_as(&user)
+        .form(form(&[
+            ("name", "Mortgage"),
+            ("currency_code", "EUR"),
+            ("type", "loan"),
+            ("annual_interest_rate", "3.5"),
+            ("loan_term_months", "360"),
+            ("loan_start_date", &start.to_string()),
+            ("original_amount", "20000000"),
+            ("balance", "15000000"),
+            ("linked_real_estate_account_id", &property.id.to_string()),
+        ]))
+        .await
+        .assert_redirect();
+
+    let loan = Account::first_where(Account::user_id.eq(user.id) & Account::r#type.eq(AccountType::Loan))
+        .await?
+        .expect("the loan");
+    let detail = LoanDetail::first_where(LoanDetail::account_id.eq(loan.id))
+        .await?
+        .expect("the detail");
+    assert_eq!(detail.annual_interest_rate.to_string(), "3.500");
+    assert_eq!(detail.start_date, start);
+    assert!(balances_of(&loan).await?.len() > 1);
+    queue.assert_pushed::<GenerateHistoricalLoanBalancesJob>();
+    let linked = RealEstateDetail::first_where(RealEstateDetail::account_id.eq(property.id)).await?;
+    assert_eq!(linked.and_then(|detail| detail.linked_loan_account_id), Some(loan.id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_loan_takes_its_terms_all_together_and_a_free_property_of_the_user(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let taken = create!(Account::factory().real_estate() { user_id: user.id }).await?;
+    let other_loan = create!(Account::factory().loan() { user_id: user.id }).await?;
+    create!(RealEstateDetail::factory().with_linked_loan(&other_loan) { account_id: taken.id }).await?;
+
+    app.post("/settings/accounts")
+        .acting_as(&user)
+        .form(form(&[
+            ("name", "Loan"),
+            ("currency_code", "EUR"),
+            ("type", "loan"),
+            ("loan_term_months", "360"),
+            ("linked_real_estate_account_id", &taken.id.to_string()),
+        ]))
+        .await
+        .assert_invalid_messages(&[
+            ("annual_interest_rate", "required"),
+            ("original_amount", "required"),
+            ("linked_real_estate_account_id", "already linked to a loan"),
+        ]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_a_loan_without_terms_reports_the_ones_missing(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let bank = Bank::factory().create().await?;
+    let loan = create!(Account::factory().loan() { user_id: user.id, bank_id: bank.id }).await?;
+    let bank_id = bank.id.to_string();
+    let edit = |name: &'static str, extra: &[(&'static str, &'static str)]| {
+        let mut fields = form(&[
+            ("name", name),
+            ("bank_id", &bank_id),
+            ("currency_code", "EUR"),
+            ("type", "loan"),
+        ]);
+        fields.extend(form(extra));
+        fields
+    };
+
+    app.patch(format!("/settings/accounts/{}", loan.id))
+        .acting_as(&user)
+        .from("http://localhost/accounts")
+        .form(edit("Renamed", &[("loan_start_date", "2011-09-23")]))
+        .await
+        .assert_redirect_back_with_errors(&["annual_interest_rate", "loan_term_months", "original_amount"]);
+    assert_eq!(
+        Account::find(loan.id).await?.map(|loan| loan.name),
+        Some("Renamed".to_owned())
+    );
+    assert!(
+        LoanDetail::first_where(LoanDetail::account_id.eq(loan.id))
+            .await?
+            .is_none()
+    );
+
+    app.patch(format!("/settings/accounts/{}", loan.id))
+        .acting_as(&user)
+        .from("http://localhost/accounts")
+        .form(edit(
+            "Renamed",
+            &[
+                ("annual_interest_rate", "3.5"),
+                ("loan_term_months", "360"),
+                ("original_amount", "200000"),
+            ],
+        ))
+        .await
+        .assert_redirect_back_without_errors();
+    let detail = LoanDetail::first_where(LoanDetail::account_id.eq(loan.id))
+        .await?
+        .expect("the detail");
+    assert_eq!(detail.start_date, laravel::time::today());
+
+    app.patch(format!("/settings/accounts/{}", loan.id))
+        .acting_as(&user)
+        .from("http://localhost/accounts")
+        .form(edit("Renamed", &[("loan_start_date", "2011-09-23")]))
+        .await
+        .assert_redirect_back_without_errors();
+    let detail = LoanDetail::find(detail.id).await?.expect("the detail");
+    assert_eq!((detail.start_date, detail.loan_term_months), (date(2011, 9, 23), 360));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_a_property_creates_its_detail_and_never_clears_a_field(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let property = create!(Account::factory().real_estate() { user_id: user.id }).await?;
+    let edit = |address: &'static str| {
+        form(&[
+            ("name", "Property"),
+            ("currency_code", "EUR"),
+            ("type", "real_estate"),
+            ("property_type", "land"),
+            ("address", address),
+            ("revaluation_percentage", "1.50"),
+        ])
+    };
+
+    app.patch(format!("/settings/accounts/{}", property.id))
+        .acting_as(&user)
+        .from("http://localhost/accounts")
+        .form(edit("Main Street"))
+        .await
+        .assert_redirect_back_without_errors();
+    app.patch(format!("/settings/accounts/{}", property.id))
+        .acting_as(&user)
+        .from("http://localhost/accounts")
+        .form(edit(""))
+        .await
+        .assert_redirect_back_without_errors();
+
+    let detail = RealEstateDetail::first_where(RealEstateDetail::account_id.eq(property.id))
+        .await?
+        .expect("the detail");
+    assert_eq!(detail.property_type, PropertyType::Land);
+    assert_eq!(detail.address.as_deref(), Some("Main Street"));
+    assert_eq!(
+        detail.revaluation_percentage.map(|value| value.to_string()),
+        Some("1.50".to_owned())
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_create_dialogs_payloads_are_taken_as_sent(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let user = User::factory().create().await?;
+
+    app.post("/settings/accounts")
+        .acting_as(&user)
+        .json(serde_json::json!({
+            "name": "Flat",
+            "type": "real_estate",
+            "currency_code": "EUR",
+            "balance": 30_000_000,
+            "property_type": "residential",
+            "address": null,
+            "purchase_price": 25_000_000,
+            "purchase_date": "2020-05-01",
+            "area_value": "80",
+            "area_unit": "",
+            "linked_loan_account_id": null,
+            "notes": null,
+            "revaluation_percentage": "2.5",
+        }))
+        .await
+        .assert_created();
+    app.post("/settings/accounts")
+        .acting_as(&user)
+        .json(serde_json::json!({
+            "name": "Mortgage",
+            "type": "loan",
+            "currency_code": "EUR",
+            "balance": 15_000_000,
+            "annual_interest_rate": "3.5",
+            "loan_term_months": "360",
+            "loan_start_date": "2020-01-15",
+            "original_amount": 20_000_000,
+            "linked_real_estate_account_id": null,
+        }))
+        .await
+        .assert_created();
+
+    let property = Account::first_where(Account::user_id.eq(user.id) & Account::r#type.eq(AccountType::RealEstate))
+        .await?
+        .expect("the property");
+    let detail = RealEstateDetail::first_where(RealEstateDetail::account_id.eq(property.id))
+        .await?
+        .expect("its detail");
+    assert_eq!(detail.area_unit, None);
+    let loan = Account::first_where(Account::user_id.eq(user.id) & Account::r#type.eq(AccountType::Loan))
+        .await?
+        .expect("the loan");
+    let terms = LoanDetail::first_where(LoanDetail::account_id.eq(loan.id))
+        .await?
+        .expect("its terms");
+    assert_eq!(terms.loan_term_months, 360);
 
     Ok(())
 }

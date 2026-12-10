@@ -4,7 +4,10 @@
 //! `show` (`GET /accounts/{account}`, the account's own page) isn't ported yet.
 
 pub mod archive;
+pub mod credit_card_detail;
+pub mod loan_detail;
 pub mod order;
+pub mod real_estate_detail;
 pub mod visibility;
 
 use laravel::inertia::{self, Page, props};
@@ -91,4 +94,14 @@ pub(super) async fn owns_routed_account(request: &Request) -> laravel::Result<bo
     let user: Option<crate::models::User> = request.user().await?;
 
     Ok(user.is_some_and(|user| user.id == account.user_id))
+}
+
+/// The account's own page: `route('accounts.show', $account)`.
+fn show_url(account: &Account) -> String {
+    laravel::url::to(&format!("/accounts/{}", account.id))
+}
+
+/// `to_route('accounts.show', $account)`.
+fn to_show(account: &Account) -> Redirect {
+    Redirect::to(show_url(account))
 }

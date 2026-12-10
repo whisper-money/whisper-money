@@ -13,3 +13,13 @@ use crate::locale::Translations;
 pub fn translate(key: &str) -> String {
     Translations::of(&current_language()).get(key)
 }
+
+/// Laravel's `required` error on each of `fields`, for a check a controller runs after validation.
+#[must_use]
+pub fn required_errors(fields: &[&str]) -> laravel::validation::InvalidInput {
+    let mut errors = laravel::validation::InvalidInput::new();
+    for field in fields {
+        errors.add(*field, translate("This field is required."));
+    }
+    errors
+}

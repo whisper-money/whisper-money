@@ -3,21 +3,21 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **7.3 %** | 435 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **16.8 %** | 188 done and 17 partial of 1,168 items |
+| Behaviour parity | **8.9 %** | 529 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **17.6 %** | 197 done and 17 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 435 tests | 0 regressions, 0 waived |
-| Vacuous | 93 tests | pass against Rust without reaching a Rust route: not counted |
+| Baseline | 529 tests | 0 regressions, 0 waived |
+| Vacuous | 89 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
-| Browser | 300 | 32 | 10.7 % |
-| Feature | 5,414 | 383 | 7.1 % |
+| Browser | 300 | 35 | 11.7 % |
+| Feature | 5,414 | 465 | 8.6 % |
 | Performance | 24 | 0 | 0.0 % |
-| Unit | 197 | 20 | 10.2 % |
+| Unit | 197 | 29 | 14.7 % |
 
 </details>
 
@@ -31,9 +31,9 @@
 | enum | 83 | 53 | 0 | 63.9 % |
 | event | 3 | 0 | 0 | 0.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
-| form-request | 151 | 20 | 4 | 14.6 % |
+| form-request | 151 | 23 | 4 | 16.6 % |
 | inertia | 59 | 17 | 1 | 29.7 % |
-| job | 45 | 0 | 0 | 0.0 % |
+| job | 45 | 2 | 0 | 4.4 % |
 | listener | 24 | 4 | 0 | 16.7 % |
 | mailable | 38 | 0 | 0 | 0.0 % |
 | mcp | 53 | 0 | 0 | 0.0 % |
@@ -41,7 +41,7 @@
 | notification | 6 | 0 | 1 | 8.3 % |
 | observer | 5 | 1 | 1 | 30.0 % |
 | policy | 21 | 20 | 0 | 95.2 % |
-| route | 386 | 61 | 8 | 16.8 % |
+| route | 386 | 65 | 8 | 17.9 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -56,7 +56,7 @@
 | Enums | 84 | 53 | 0 | 63.1 % |
 | Events | 3 | 0 | 0 | 0.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 7 | 3 | 5.4 % |
+| Http/Controllers | 156 | 11 | 3 | 8.0 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
 | Http/Controllers/Api | 90 | 0 | 0 | 0.0 % |
@@ -69,7 +69,7 @@
 | Http/Controllers/Sync | 1 | 0 | 0 | 0.0 % |
 | Http/Controllers/Widgets | 6 | 0 | 0 | 0.0 % |
 | Http/Middleware | 8 | 0 | 0 | 0.0 % |
-| Http/Requests | 42 | 4 | 2 | 11.9 % |
+| Http/Requests | 42 | 7 | 2 | 19.0 % |
 | Http/Requests/Ai | 2 | 0 | 0 | 0.0 % |
 | Http/Requests/Api | 45 | 0 | 0 | 0.0 % |
 | Http/Requests/Dashboards | 7 | 0 | 0 | 0.0 % |
@@ -78,7 +78,7 @@
 | Http/Requests/Settings | 24 | 16 | 2 | 70.8 % |
 | Http/Requests/Widgets | 5 | 0 | 0 | 0.0 % |
 | Http/Resources/V1 | 27 | 0 | 0 | 0.0 % |
-| Jobs | 26 | 0 | 0 | 0.0 % |
+| Jobs | 26 | 2 | 0 | 7.7 % |
 | Jobs/Drip | 20 | 0 | 0 | 0.0 % |
 | Listeners | 20 | 1 | 0 | 5.0 % |
 | Mail | 20 | 0 | 0 | 0.0 % |
@@ -123,7 +123,7 @@ See `parity/gaps.json` for the items.
 
 </details>
 
-<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (93)</summary>
+<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (89)</summary>
 
 Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don't count as passing nor join the baseline. The files with the most of them first.
 
@@ -136,7 +136,6 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Feature/AdminTest.php` | 3 |
 | `tests/Feature/Api/V1/BalancesTest.php` | 3 |
 | `tests/Feature/Api/V1/TransactionsTest.php` | 3 |
-| `tests/Feature/CreditCardStatementTest.php` | 3 |
 | `tests/Feature/Forecast/ForecastEditingTest.php` | 3 |
 | `tests/Feature/Forecast/ForecastPageTest.php` | 3 |
 | `tests/Feature/IntegrationRequestTest.php` | 3 |
@@ -149,12 +148,13 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Feature/Forecast/RecurringChargesInTransactionsTest.php` | 2 |
 | `tests/Feature/Onboarding/OnboardingImportLinkTest.php` | 2 |
 | `tests/Feature/ReEvaluateTransactionRulesTest.php` | 2 |
+| `tests/Feature/Settings/ApiTokenTest.php` | 2 |
 
-…and 29 more.
+…and 27 more.
 
 </details>
 
-<details><summary>Vacuous tests: 93</summary>
+<details><summary>Vacuous tests: 89</summary>
 
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()`
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it logs the browser in as the user actingAs() names`
@@ -193,9 +193,6 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/BudgetTest.php::budget show returns 404 when period does not belong to budget`
 - `tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other`
 - `tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language`
-- `tests/Feature/CreditCardStatementTest.php::it accepts a due date exactly 45 days after closing`
-- `tests/Feature/CreditCardStatementTest.php::it keeps the stored statement frequency when it is not sent`
-- `tests/Feature/CreditCardStatementTest.php::it only takes statement dates on a credit card`
 - `tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's`
 - `tests/Feature/Dashboards/DashboardManagementTest.php::ownership > it does not reach a widget through another dashboard`
 - `tests/Feature/Dashboards/DashboardSetupChecklistTest.php::it keeps the demo account from hiding the card for everybody`
@@ -206,11 +203,14 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/Forecast/ForecastEditingTest.php::changing a line > it never reaches another user's line, or one in another space`
 - `tests/Feature/Forecast/ForecastEditingTest.php::the account settings > it never reaches another user's account`
 - `tests/Feature/Forecast/ForecastEditingTest.php::with the Forecast flag off > it has none of the editing endpoints and changes nothing`
-- …and 43 more (see `parity/scorecard.json`).
+- `tests/Feature/Forecast/ForecastEntryCardsTest.php::snoozing > it does not exist without the flag`
+- `tests/Feature/Forecast/ForecastPageTest.php::the account shown > it is never another user's, which reads like one that does not exist`
+- `tests/Feature/Forecast/ForecastPageTest.php::the account shown > it is never one outside the forecast or the active space`
+- …and 39 more (see `parity/scorecard.json`).
 
 </details>
 
-<details><summary>In-process tests without a Rust port (3,060)</summary>
+<details><summary>In-process tests without a Rust port (3,031)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -237,7 +237,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Forecast/ForecastReviewTest.php` | 22 |
 | `tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php` | 21 |
 
-…and 384 more.
+…and 380 more.
 
 </details>
 

@@ -6196,7 +6196,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:26"
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:33"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\StoreApiTokenRequest",
@@ -6313,7 +6313,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:77"
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:84"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\UpdateAutomationRuleRequest",
@@ -6712,8 +6712,8 @@
                     "statement_frequency"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/credit_card_detail.rs:18"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateCurrentAccountBalanceRequest",
@@ -6753,8 +6753,8 @@
                     "start_date"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/actions/account_details.rs:110"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateOnboardingCurrencyRequest",
@@ -6785,8 +6785,8 @@
                     "revaluation_percentage"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/actions/account_details.rs:23"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateSavingsGoalCountingRequest",
@@ -6924,7 +6924,7 @@
                 "renders": 1
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:25"
+            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:28"
         },
         {
             "id": "inertia:Accounts/Show",
@@ -8325,8 +8325,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs.rs:14"
         },
         {
             "id": "job:App\\Jobs\\GenerateHistoricalRealEstateBalancesJob",
@@ -8345,8 +8345,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs.rs:44"
         },
         {
             "id": "job:App\\Jobs\\GenerateRuleSuggestionsJob",
@@ -12936,8 +12936,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/credit_card_detail.rs:88"
         },
         {
             "id": "route:DELETE /admin/newsletters/{newsletter}",
@@ -13357,7 +13357,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:187"
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:211"
         },
         {
             "id": "route:DELETE /settings/api/apps/{client}",
@@ -13801,7 +13801,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:25"
+            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:28"
         },
         {
             "id": "route:GET /accounts/{account}",
@@ -16392,7 +16392,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:119"
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:126"
         },
         {
             "id": "route:GET /settings/api",
@@ -17537,8 +17537,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/credit_card_detail.rs:67"
         },
         {
             "id": "route:PATCH /accounts/{account}/loan-detail",
@@ -17561,8 +17561,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/loan_detail.rs:14"
         },
         {
             "id": "route:PATCH /accounts/{account}/real-estate-detail",
@@ -17585,8 +17585,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/real_estate_detail.rs:12"
         },
         {
             "id": "route:PATCH /accounts/{account}/visibility",
@@ -18131,7 +18131,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:155"
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:171"
         },
         {
             "id": "route:PATCH /settings/automation-rules/{automationRule}",
@@ -20368,7 +20368,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:127"
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:134"
         },
         {
             "id": "route:POST /settings/api/tokens",

@@ -149,6 +149,19 @@ pub fn routes(route: &mut Router) {
         route.middleware(hide_deleted_accounts).group(|route| {
             route.patch("/accounts/{account}/visibility", accounts::visibility::update);
             route.patch("/accounts/{account}/archived", accounts::archive::update);
+            route.patch(
+                "/accounts/{account}/real-estate-detail",
+                accounts::real_estate_detail::update,
+            );
+            route.patch("/accounts/{account}/loan-detail", accounts::loan_detail::update);
+            route.patch(
+                "/accounts/{account}/credit-card-detail",
+                accounts::credit_card_detail::update,
+            );
+            route.delete(
+                "/accounts/{account}/credit-card-detail",
+                accounts::credit_card_detail::destroy,
+            );
         });
     });
 

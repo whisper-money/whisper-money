@@ -9,6 +9,7 @@ pub mod enums;
 pub mod events;
 pub mod features;
 pub mod http;
+pub mod jobs;
 pub mod listeners;
 pub mod locale;
 pub mod models;

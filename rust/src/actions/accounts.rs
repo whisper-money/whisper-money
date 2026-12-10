@@ -1,19 +1,17 @@
 //! `App\Services\AccountWriteService`: creating and editing an account, with its opening balance
-//! and the detail its type carries.
+//! and the detail its type carries (see [`account_details`]).
 //!
-//! Partial: a real estate or loan account gets no detail row, no link to its property and no
-//! balance history (`createRealEstateDetail`, `createLoanDetail`, `syncLoanDetail` and the
-//! historical balance generators and jobs), which come with the detail routes (B3). The MCP write
-//! tools, the service's other caller, aren't ported either.
+//! The MCP write tools, the service's other caller, aren't ported yet.
 
 use laravel::db;
 use laravel::model::{Fill, create};
 use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
-use crate::enums::{AccountType, StatementFrequency};
+use super::account_details::{self, CreditCardChanges, LoanDetailFields, RealEstateDetailFields};
+use crate::enums::AccountType;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, AccountBalance, CreditCardDetail, User};
+use crate::models::{Account, AccountBalance, User};
 
 /// What a new account is made from, already validated.
 pub struct NewAccount {
@@ -25,6 +23,12 @@ pub struct NewAccount {
     pub invested_amount: Option<i64>,
     /// Only for a type without a balance: `None` when the request left it out.
     pub credit_limit: Sometimes<Option<i64>>,
+    /// Only for a real estate account.
+    pub real_estate: Option<RealEstateDetailFields>,
+    /// Only for a loan account.
+    pub loan: Option<LoanDetailFields>,
+    /// The property a new loan is the mortgage of.
+    pub linked_real_estate_account_id: Option<Uuid>,
 }
 
 /// The account's own columns an edit may change, already validated.
@@ -39,8 +43,17 @@ pub struct AccountChanges {
     pub ownership_applies_to_balance: Sometimes<bool>,
 }
 
-/// Creates the account, its opening balance and its credit card detail, and makes the first
-/// account's currency the user's own, in one transaction: `create()`.
+/// The detail a settings edit carries for the account's type, already validated. A settings edit
+/// never clears a detail field, so only what it sends filled in is here.
+pub enum DetailChanges {
+    None,
+    RealEstate(RealEstateDetailFields),
+    Loan(LoanDetailFields),
+}
+
+/// Creates the account, its opening balance, the detail its type carries and the balance history
+/// they imply, and makes the first account's currency the user's own, in one transaction:
+/// `create()`. A history older than twelve months is queued once the transaction commits.
 ///
 /// # Errors
 ///
@@ -72,10 +85,26 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
             .await?;
         }
 
-        if account.r#type == AccountType::CreditCard
-            && let Sometimes::Present(credit_limit) = form.credit_limit
-        {
-            sync_credit_limit(&account, credit_limit).await?;
+        match account.r#type {
+            AccountType::RealEstate => {
+                if let Some(fields) = form.real_estate {
+                    account_details::create_real_estate_detail(&account, fields, balance).await?;
+                }
+            }
+            AccountType::Loan => {
+                if let Some(fields) = form.loan {
+                    account_details::create_loan_detail(&account, fields, balance).await?;
+                }
+                account_details::link_property(&account, form.linked_real_estate_account_id).await?;
+            }
+            AccountType::CreditCard => {
+                let changes = CreditCardChanges {
+                    credit_limit: form.credit_limit,
+                    ..CreditCardChanges::default()
+                };
+                account_details::sync_credit_card_detail(&account, changes).await?;
+            }
+            _ => {}
         }
 
         sync_currency_from_first_account(user, &account).await?;
@@ -87,9 +116,10 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
     Ok(account)
 }
 
-/// Writes the edit to the account's own columns: `update()`. Only a real estate, loan or credit
-/// card account does more in PHP, and the form a settings edit sends a credit card carries
-/// nothing of its detail.
+/// Writes the edit to the account's own columns and to the detail of its type: `update()`. Returns
+/// the loan terms still missing when a loan without a detail gets only some of them, which are
+/// then written nowhere. The form a settings edit sends a credit card carries nothing of its
+/// detail.
 ///
 /// Partial: a new ownership share doesn't re-weigh the budget snapshots that already counted the
 /// account (`Account::booted()`, `BudgetTransactionService::reweighAccountSnapshots`), which
@@ -98,27 +128,21 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
 /// # Errors
 ///
 /// Fails when the database can't be written.
-pub async fn update(account: &mut Account, changes: AccountChanges) -> laravel::Result<()> {
+pub async fn update(
+    account: &mut Account,
+    changes: AccountChanges,
+    details: DetailChanges,
+) -> laravel::Result<Vec<&'static str>> {
     account.update().fill(changes).await?;
 
-    Ok(())
-}
-
-/// Sets a new card's limit: `syncCreditCardDetail()` with only `credit_limit`, which is all a new
-/// account's form carries. A cleared limit leaves no row behind.
-async fn sync_credit_limit(account: &Account, credit_limit: Option<i64>) -> laravel::Result<()> {
-    let Some(credit_limit) = credit_limit else {
-        return Ok(());
-    };
-
-    create!(CreditCardDetail {
-        account_id: account.id,
-        credit_limit: credit_limit,
-        statement_frequency: StatementFrequency::default(),
-    })
-    .await?;
-
-    Ok(())
+    match (account.r#type, details) {
+        (AccountType::RealEstate, DetailChanges::RealEstate(fields)) => {
+            account_details::sync_real_estate_detail(account, fields).await?;
+            Ok(Vec::new())
+        }
+        (AccountType::Loan, DetailChanges::Loan(fields)) => account_details::sync_loan_detail(account, fields).await,
+        _ => Ok(Vec::new()),
+    }
 }
 
 /// The user's first account sets the currency their totals are shown in:

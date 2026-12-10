@@ -184,6 +184,51 @@
         "reason": "ported to cargo test",
         "rust_port": "the_cancellation_email_counts_as_marketing_while_the_trial_ending_warning_stays_operational"
     },
+    "tests/Feature/Jobs/GenerateHistoricalBalancesJobTest.php::it generates balances for the specified date range when dispatched": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_job_writes_the_older_part_of_the_history"
+    },
+    "tests/Feature/LoanTest.php::it calculates balance at a specific date from loan details": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_balance_follows_the_schedule_without_recorded_balances"
+    },
+    "tests/Feature/LoanTest.php::it calculates remaining months correctly": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_months_left_count_from_the_start"
+    },
+    "tests/Feature/LoanTest.php::it generates projection from last account balance entry": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_projection_starts_from_the_last_recorded_balance"
+    },
+    "tests/Feature/LoanTest.php::it projects from existing balance entries instead of original loan params": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_balance_is_projected_from_the_last_one_recorded"
+    },
+    "tests/Feature/LoanTest.php::it returns existing balance when target date is in the same month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_balance_recorded_this_month_is_the_balance"
+    },
+    "tests/Feature/LoanTest.php::it returns original amount for balance before loan start": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_balance_follows_the_schedule_without_recorded_balances"
+    },
+    "tests/Feature/LoanTest.php::it returns zero for balance after loan term ends": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_balance_follows_the_schedule_without_recorded_balances"
+    },
+    "tests/Feature/LoanTest.php::it returns zero remaining months when loan is past term": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "no_months_are_left_past_the_term"
+    },
     "tests/Feature/MonthlySummary/NudgeCooldownTest.php::it counts every nudge, not just the ones that clash today": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -294,6 +339,61 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "savings_goal_starting_amount_does_not_inflate_the_projected_pace"
+    },
+    "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it creates a single balance when start date is today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_start_today_writes_one_balance_and_a_future_one_none"
+    },
+    "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it does not create balances when start date is in the future": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_start_today_writes_one_balance_and_a_future_one_none"
+    },
+    "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it generates a long series across multiple upsert batches without gaps or duplicates": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_long_history_is_written_in_batches_without_gaps"
+    },
+    "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it generates linearly interpolated balances from start date to today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_history_runs_from_the_start_through_every_first_of_the_month_to_today"
+    },
+    "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it generates only balances within a from/to range excluding today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_range_writes_only_its_part_of_the_line"
+    },
+    "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it places intermediate balances on the 1st of each month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_history_runs_from_the_start_through_every_first_of_the_month_to_today"
+    },
+    "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it updates an existing balance date instead of duplicating it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_existing_balance_is_overwritten"
+    },
+    "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php::it combines two ranged calls to produce the same result as a full generation": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_range_writes_only_its_part_of_the_line"
+    },
+    "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php::it generates flat balances when purchase price equals current value": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_property_keeping_or_losing_value_draws_a_flat_or_falling_line"
+    },
+    "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php::it generates only balances within a from/to date range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_range_writes_only_its_part_of_the_line"
+    },
+    "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php::it handles depreciation (current value less than purchase price)": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_property_keeping_or_losing_value_draws_a_flat_or_falling_line"
     },
     "tests/Feature/SetLocaleTest.php::it applies a supported locale from the lang query parameter": {
         "class": "in-process",
@@ -484,6 +584,51 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "currencies::tests::every_offered_currency_has_a_scale"
+    },
+    "tests/Unit/Services/LoanAmortizationServiceTest.php::it calculates monthly payment for a standard loan": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::loan_amortization::tests::a_thirty_year_mortgage_pays_about_898_a_month"
+    },
+    "tests/Unit/Services/LoanAmortizationServiceTest.php::it calculates monthly payment for a zero interest loan": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::loan_amortization::tests::a_zero_rate_loan_is_split_evenly"
+    },
+    "tests/Unit/Services/LoanAmortizationServiceTest.php::it calculates remaining balance after payments": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::loan_amortization::tests::a_year_of_payments_leaves_most_of_the_principal"
+    },
+    "tests/Unit/Services/LoanAmortizationServiceTest.php::it calculates remaining balance for zero interest loan": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::loan_amortization::tests::a_zero_rate_loan_goes_down_evenly"
+    },
+    "tests/Unit/Services/LoanAmortizationServiceTest.php::it limits projection to remaining months when fewer than requested": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::loan_amortization::tests::the_projection_stops_with_the_loan"
+    },
+    "tests/Unit/Services/LoanAmortizationServiceTest.php::it projects future balances from a known balance point": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::loan_amortization::tests::the_projection_goes_down_month_after_month"
+    },
+    "tests/Unit/Services/LoanAmortizationServiceTest.php::it returns full principal when no payments made": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::loan_amortization::tests::the_whole_principal_is_left_before_any_payment"
+    },
+    "tests/Unit/Services/LoanAmortizationServiceTest.php::it returns zero balance once every payment is made": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::loan_amortization::tests::nothing_is_left_once_every_payment_is_made"
+    },
+    "tests/Unit/Services/LoanAmortizationServiceTest.php::it returns zero payment for zero term": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::loan_amortization::tests::a_loan_without_a_term_has_no_payment"
     },
     "tests/Unit/SystemWidgetRegistryParityTest.php::it gives each system widget the sizes the TypeScript registry gives it": {
         "class": "in-process",

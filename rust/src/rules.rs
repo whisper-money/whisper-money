@@ -36,6 +36,21 @@ impl ValidationRule for StorableDate {
     }
 }
 
+/// `after_or_equal:1900-01-01`, the floor on a purchase or loan start date: an ancient year would
+/// draw a balance history centuries long.
+pub struct NotBefore1900;
+
+impl ValidationRule for NotBefore1900 {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let day = field.value.and_then(|value| value.as_str()).and_then(parse_day);
+        if day.is_some_and(|day| day.year() < MIN_YEAR) {
+            return Err(field.reject("The :attribute field must be a date after or equal to 1900-01-01."));
+        }
+
+        Ok(())
+    }
+}
+
 /// The day a date or date-time is on, as written: `2026-01-05` and `2026-01-05T10:00:00` are both
 /// the 5th of January, whatever the time's offset. A time that isn't one refuses the whole value.
 pub fn parse_day(value: &str) -> Option<Date> {
