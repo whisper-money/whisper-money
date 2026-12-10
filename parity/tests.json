@@ -20922,9 +20922,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_attributes_a_payment_on_the_closing_day_to_the_statement_closing_that_day"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::a weekly statement charged the day it closes > it charges the statement closing that day as the next payment, already paid",
@@ -20933,9 +20934,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_charges_the_statement_closing_that_day_as_the_next_payment_already_paid"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::a weekly statement charged the day it closes > it moves on to the open cycle the day after, with the charged statement settled",
@@ -20944,9 +20946,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_moves_on_to_the_open_cycle_the_day_after_with_the_charged_statement_settled"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it accepts a due date exactly 45 days after closing",
@@ -20975,9 +20978,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_adds_up_a_week_of_purchases_on_a_weekly_card"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it adds up the closed statement and the open cycle separately",
@@ -20986,9 +20990,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_adds_up_the_closed_statement_and_the_open_cycle_separately"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it attributes a payment made after the due date to the last statement closed before it",
@@ -20997,9 +21002,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_attributes_a_payment_made_after_the_due_date_to_the_last_statement_closed_before_it"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it attributes a payment made between closing and due date to the statement that just closed",
@@ -21008,9 +21014,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_attributes_a_payment_made_between_closing_and_due_date_to_the_statement_that_just_closed"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it attributes a payment on the closing day of a monthly statement charged that day",
@@ -21019,9 +21026,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_attributes_a_payment_on_the_closing_day_of_a_monthly_statement_charged_that_day"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it caps the gap between closing and due date by the statement frequency",
@@ -21040,9 +21048,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_charges_the_open_cycle_as_a_provisional_amount_once_the_due_date_has_passed"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it charges the whole amount whatever share of the card the user owns",
@@ -21051,9 +21060,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_charges_the_whole_amount_whatever_share_of_the_card_the_user_owns"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it checks the gap against the stored frequency when only the dates are sent",
@@ -21092,9 +21102,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_converts_rows_in_another_currency_to_the_card_currency"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it counts only the open cycle once the last statement has been charged",
@@ -21103,9 +21114,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_counts_only_the_open_cycle_once_the_last_statement_has_been_charged"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it counts the calendar month as used on a card without statement dates",
@@ -21114,9 +21126,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_counts_the_calendar_month_as_used_on_a_card_without_statement_dates"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it counts the parts of a split once, not the original",
@@ -21125,9 +21138,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_counts_the_parts_of_a_split_once_not_the_original"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it counts the statement still to be charged and the open cycle as used",
@@ -21136,9 +21150,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_counts_the_statement_still_to_be_charged_and_the_open_cycle_as_used"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it creates no card details when a credit card is created without a limit",
@@ -21167,9 +21182,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_subtract_a_payment_booked_after_today"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it does not subtract a payment made after the statement was charged from the open cycle",
@@ -21178,9 +21194,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_subtract_a_payment_made_after_the_statement_was_charged_from_the_open_cycle"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it does not subtract a payment on the statement before the one still to be charged",
@@ -21189,9 +21206,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_subtract_a_payment_on_the_statement_before_the_one_still_to_be_charged"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it flags a paid statement from before the card has any recorded purchase",
@@ -21200,9 +21218,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_flags_a_paid_statement_from_before_the_card_has_any_recorded_purchase"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it floors the pending amount at zero when a statement is overpaid",
@@ -21211,9 +21230,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_floors_the_pending_amount_at_zero_when_a_statement_is_overpaid"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it floors the usage at zero when a payment overpays, counting the purchases after it",
@@ -21222,9 +21242,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_floors_the_usage_at_zero_when_a_payment_overpays_counting_the_purchases_after_it"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it forgets a card left with only its statement frequency",
@@ -21253,9 +21274,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_ignores_other_accounts"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it keeps the credit limit when the statement dates are cleared",
@@ -21284,9 +21306,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_knows_an_empty_paid_statement_has_recorded_purchases_from_before_it"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it leaves other account types alone",
@@ -21305,9 +21328,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_out_repayments_booked_to_a_transfer_category_and_uncategorized_inflows"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it leaves the available credit empty while no limit is set",
@@ -21316,9 +21340,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_the_available_credit_empty_while_no_limit_is_set"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it lists neither payments booked after today nor transfers out of the card",
@@ -21327,9 +21352,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_lists_neither_payments_booked_after_today_nor_transfers_out_of_the_card"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it only takes statement dates on a credit card",
@@ -21348,9 +21374,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reads_a_payment_on_the_date_the_bank_booked_it"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it reads the date the bank booked a row, not the one the user moved it to",
@@ -21359,9 +21386,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reads_the_date_the_bank_booked_a_row_not_the_one_the_user_moved_it_to"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it reads today in the user timezone",
@@ -21472,9 +21500,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_says_how_much_of_the_next_payment_is_already_paid"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it sends an empty state when the card has no statement dates yet",
@@ -21525,9 +21554,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_subtracts_a_payment_on_a_weekly_statement_still_to_be_charged"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it subtracts a payment on the statement still to be charged from the day it is booked",
@@ -21536,9 +21566,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_subtracts_a_payment_on_the_statement_still_to_be_charged_from_the_day_it_is_booked"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it subtracts an uncategorized payment on the statement still to be charged",
@@ -21547,9 +21578,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_subtracts_an_uncategorized_payment_on_the_statement_still_to_be_charged"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it subtracts refunds",
@@ -21558,9 +21590,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_subtracts_refunds"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it sums up the previous statement against what was paid on it",
@@ -21569,9 +21602,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sums_up_the_previous_statement_against_what_was_paid_on_it"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::it treats a card with a limit but no statement dates as having no dates",
@@ -61645,9 +61679,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_counts_both_ends_of_the_period_as_part_of_the_cycle"
     },
     {
         "id": "tests/Unit/Services/CreditCards/StatementScheduleTest.php::it keeps a closing on the 31st on the last day of short months without drifting",
@@ -61655,9 +61690,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_keeps_a_closing_on_the_31st_on_the_last_day_of_short_months_without_drifting"
     },
     {
         "id": "tests/Unit/Services/CreditCards/StatementScheduleTest.php::it moves weekly cycles a week at a time from the anchor",
@@ -61665,9 +61701,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_moves_weekly_cycles_a_week_at_a_time_from_the_anchor"
     },
     {
         "id": "tests/Unit/Services/CreditCards/StatementScheduleTest.php::it picks the statement charged next",
@@ -61675,9 +61712,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_picks_the_statement_charged_next"
     },
     {
         "id": "tests/Unit/Services/CreditCards/StatementScheduleTest.php::it picks the statement charged the day it closes",
@@ -61685,9 +61723,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_picks_the_statement_charged_the_day_it_closes"
     },
     {
         "id": "tests/Unit/Services/CreditCards/StatementScheduleTest.php::it picks the weekly statement charged next",
@@ -61695,9 +61734,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_picks_the_weekly_statement_charged_next"
     },
     {
         "id": "tests/Unit/Services/CreditCards/StatementScheduleTest.php::it reports the cycle still collecting purchases",
@@ -61705,9 +61745,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reports_the_cycle_still_collecting_purchases"
     },
     {
         "id": "tests/Unit/Services/CreditCards/StatementScheduleTest.php::it reports the statement a payment made on a day pays",
@@ -61715,9 +61756,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reports_the_statement_a_payment_made_on_a_day_pays"
     },
     {
         "id": "tests/Unit/Services/CreditCards/StatementScheduleTest.php::it reports the weekly cycle still collecting purchases",
@@ -61725,9 +61767,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reports_the_weekly_cycle_still_collecting_purchases"
     },
     {
         "id": "tests/Unit/Services/CreditCards/StatementScheduleTest.php::it starts each period the day after the previous closing",
@@ -61735,9 +61778,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_starts_each_period_the_day_after_the_previous_closing"
     },
     {
         "id": "tests/Unit/Services/CurrencyDecimalsTest.php::it falls back to two decimals for a currency it does not know",

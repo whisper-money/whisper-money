@@ -17,14 +17,13 @@ use serde_json::{Value, json};
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, User};
 use crate::services::account_metrics;
+use crate::services::credit_cards::CreditCardStatements;
 
 /// The live accounts in the order the user gave them, the archived ones apart so they can be
-/// brought back, and, deferred, each account's metrics.
-///
-/// Partial: `creditCardUsage` is an empty map, so a credit card shows its balance rather than
-/// what is in use of it, until `CreditCardStatementService` is ported with the card details (B3).
-// @parity route:GET /accounts partial
-// @parity inertia:Accounts/Index partial
+/// brought back, and, deferred, each account's metrics and what is in use of each credit card,
+/// which it shows instead of a balance.
+// @parity route:GET /accounts
+// @parity inertia:Accounts/Index
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let accounts = Account::query()
         .filter(Account::user_id.eq(user.id) & Account::not_archived() & Account::not_deleted())
@@ -48,6 +47,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .collect::<laravel::Result<_>>()?;
     let currency = user.currency_code.clone();
     let today = user.local_today();
+    let cards = accounts.clone();
 
     Ok(inertia::render(
         "Accounts/Index",
@@ -57,7 +57,9 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             accountMetrics => inertia::defer(async move || {
                 account_metrics::for_accounts(&currency, &accounts, today).await
             }),
-            creditCardUsage => inertia::defer(async || Ok::<_, laravel::Error>(json!([]))),
+            creditCardUsage => inertia::defer(async move || {
+                CreditCardStatements::default().usage_by_account(&cards, &user).await
+            }),
         },
     ))
 }

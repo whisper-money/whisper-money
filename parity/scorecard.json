@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 8.9,
-        "passing": 529,
+        "percent": 10.4,
+        "passing": 620,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 465,
-                "percent": 8.6
+                "passing": 544,
+                "percent": 10
             },
             {
                 "suite": "Performance",
@@ -25,17 +25,17 @@
             {
                 "suite": "Unit",
                 "php_passing": 197,
-                "passing": 29,
-                "percent": 14.7
+                "passing": 41,
+                "percent": 20.8
             }
         ]
     },
     "inventory": {
-        "percent": 17.6,
+        "percent": 18.1,
         "items": 1168,
-        "done": 197,
-        "partial": 17,
-        "missing": 954,
+        "done": 204,
+        "partial": 15,
+        "missing": 949,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -55,11 +55,11 @@
             },
             {
                 "kind": "config",
-                "percent": 0,
+                "percent": 1.5,
                 "items": 137,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 137
+                "missing": 135
             },
             {
                 "kind": "enum",
@@ -87,18 +87,18 @@
             },
             {
                 "kind": "form-request",
-                "percent": 16.6,
+                "percent": 17.2,
                 "items": 151,
-                "done": 23,
+                "done": 24,
                 "partial": 4,
-                "missing": 124
+                "missing": 123
             },
             {
                 "kind": "inertia",
-                "percent": 29.7,
+                "percent": 30.5,
                 "items": 59,
-                "done": 17,
-                "partial": 1,
+                "done": 18,
+                "partial": 0,
                 "missing": 41
             },
             {
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 17.9,
+                "percent": 18.5,
                 "items": 386,
-                "done": 65,
-                "partial": 8,
-                "missing": 313
+                "done": 68,
+                "partial": 7,
+                "missing": 311
             },
             {
                 "kind": "schedule",
@@ -233,10 +233,10 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 8,
+                "percent": 8.7,
                 "items": 156,
-                "done": 11,
-                "partial": 3,
+                "done": 13,
+                "partial": 1,
                 "missing": 142
             },
             {
@@ -257,11 +257,11 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 0,
+                "percent": 2.2,
                 "items": 90,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 90
+                "missing": 88
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -353,11 +353,11 @@
             },
             {
                 "domain": "Http/Requests/Api",
-                "percent": 0,
+                "percent": 2.2,
                 "items": 45,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 45
+                "missing": 44
             },
             {
                 "domain": "Http/Requests/Dashboards",
@@ -505,11 +505,11 @@
             },
             {
                 "domain": "Services",
-                "percent": 0,
+                "percent": 25,
                 "items": 8,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 8
+                "missing": 6
             },
             {
                 "domain": "Services/Achievements",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 529,
+        "tests": 620,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -834,7 +834,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 3031,
+        "count": 2952,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -845,7 +845,6 @@
             "tests/Browser/OnboardingBankPathScreenshotsTest.php": 4,
             "tests/Browser/OnboardingBrokerPathScreenshotsTest.php": 4,
             "tests/Feature/AccountControllerTest.php": 1,
-            "tests/Feature/AccountUserCurrencyServiceTest.php": 4,
             "tests/Feature/Achievements/AchievementCardTest.php": 1,
             "tests/Feature/Achievements/AchievementCatalogTest.php": 7,
             "tests/Feature/Achievements/AchievementEmailTest.php": 8,
@@ -952,8 +951,7 @@
             "tests/Feature/Console/TestScheduledDripEmailCommandTest.php": 5,
             "tests/Feature/CrapCommandTest.php": 9,
             "tests/Feature/CreditCardNoBalanceTest.php": 1,
-            "tests/Feature/CreditCardStatementTest.php": 34,
-            "tests/Feature/CurrencyConversionServiceTest.php": 18,
+            "tests/Feature/CurrencyConversionServiceTest.php": 3,
             "tests/Feature/CustomDashboardsFlagCleanupTest.php": 1,
             "tests/Feature/DashboardAnalyticsTest.php": 2,
             "tests/Feature/DashboardNetWorthHistoryTest.php": 1,
@@ -973,7 +971,6 @@
             "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php": 9,
             "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php": 24,
             "tests/Feature/Events/TransactionListenerRegistrationTest.php": 3,
-            "tests/Feature/ExchangeRateServiceTest.php": 14,
             "tests/Feature/Forecast/AnnualSuggesterTest.php": 4,
             "tests/Feature/Forecast/DescriptionFingerprintTest.php": 4,
             "tests/Feature/Forecast/EstimateCalculatorTest.php": 18,
@@ -1220,9 +1217,6 @@
             "tests/Unit/Services/Banking/TransactionDescriptionFormatterTest.php": 5,
             "tests/Unit/Services/Banking/TransactionFingerprintTest.php": 12,
             "tests/Unit/Services/Banking/TransactionSettlementTest.php": 4,
-            "tests/Unit/Services/CreditCards/StatementScheduleTest.php": 10,
-            "tests/Unit/Services/CurrencyDecimalsTest.php": 1,
-            "tests/Unit/Services/CurrencyForTimezoneTest.php": 1,
             "tests/Unit/Services/Forecast/EstimateTimingTest.php": 4,
             "tests/Unit/Services/Forecast/ForecastCalendarTest.php": 2,
             "tests/Unit/Services/Forecast/ForecastProjectorTest.php": 12,
