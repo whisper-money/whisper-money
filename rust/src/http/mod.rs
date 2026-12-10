@@ -1,6 +1,7 @@
 pub mod auth_entry_point;
 pub mod handlers;
 pub mod middleware;
+pub mod redirects;
 
 use laravel::prelude::*;
 

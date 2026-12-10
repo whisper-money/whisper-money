@@ -1,6 +1,7 @@
 //! `App\Http\Controllers\Settings\AccountController`: creating, editing and deleting an account
 //! from the accounts page. The old "Manage accounts" page it replaced is a redirect now.
 
+use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -9,7 +10,8 @@ use laravel::validation::{Rule, Rules, Sometimes, ValidRequest, ValidatesRequest
 use crate::actions::accounts::{self, AccountChanges, NewAccount};
 use crate::currencies;
 use crate::enums::AccountType;
-use crate::http::handlers::{back, previous_path, translate, undeleted};
+use crate::http::handlers::translate;
+use crate::http::redirects::{back, previous_path};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountPolicy, Bank, Transaction, User};
 
@@ -52,16 +54,11 @@ impl ValidatesRequest for StoreAccount {
             .filter(Account::user_id.eq(user.id) & Account::not_deleted())
             .exists()
             .await?;
-        let codes = currencies::CURRENCIES
-            .iter()
-            .filter(|currency| {
-                if has_accounts {
-                    currency.allows_account
-                } else {
-                    currency.allows_primary
-                }
-            })
-            .map(|currency| currency.code);
+        let codes: Vec<_> = if has_accounts {
+            currencies::account_codes().collect()
+        } else {
+            currencies::primary_codes().collect()
+        };
 
         let rules = rules.field("currency_code", [Rule::one_of(codes)]);
         if self.r#type.has_balance() {
@@ -105,14 +102,9 @@ impl ValidatesRequest for UpdateAccount {
     async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
         let account: Account = request.model("account").await?;
         if !account.is_connected() {
-            let codes = currencies::CURRENCIES
-                .iter()
-                .filter(|currency| currency.allows_account)
-                .map(|currency| currency.code);
-
             return Ok(rules
                 .field("bank_id", [Rule::exists(Bank::id)])
-                .field("currency_code", [Rule::one_of(codes)]));
+                .field("currency_code", [Rule::one_of(currencies::account_codes())]));
         }
 
         let bank_id = account.bank_id.map(|bank_id| bank_id.to_string()).unwrap_or_default();
@@ -162,11 +154,10 @@ pub async fn store(
 // Partial: see `crate::actions::accounts` for what editing an account doesn't do yet.
 pub async fn update(
     Authenticated(user): Authenticated<User>,
-    account: Account,
+    mut account: Account,
     input: ValidRequest<UpdateAccount>,
 ) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
-    let mut account = undeleted(account)?;
     user.authorize(AccountPolicy::update, &account).await?;
     // The request's rules skip a field it leaves out, so a connected account's bank is required here...
     if account.is_connected() && form.bank_id.is_missing() {
@@ -179,7 +170,8 @@ pub async fn update(
         currency_code: form.currency_code,
         r#type: form.r#type,
         ownership_percentage: match form.ownership_percentage {
-            Sometimes::Present(percentage) => Sometimes::Present(i8::try_from(percentage).unwrap_or(100)),
+            // Validated as 1 to 100.
+            Sometimes::Present(percentage) => Sometimes::Present(i8::try_from(percentage).ok().or_abort(422)?),
             Sometimes::Missing => Sometimes::Missing,
         },
         ownership_applies_to_balance: form.ownership_applies_to_balance,
@@ -192,8 +184,7 @@ pub async fn update(
 /// Deletes the account and its transactions. A connected account has to be archived first:
 /// archiving detaches it from the bank, which deleting doesn't do.
 // @parity route:DELETE /settings/accounts/{account}
-pub async fn destroy(Authenticated(user): Authenticated<User>, account: Account) -> laravel::Result<Redirect> {
-    let mut account = undeleted(account)?;
+pub async fn destroy(Authenticated(user): Authenticated<User>, mut account: Account) -> laravel::Result<Redirect> {
     user.authorize(AccountPolicy::delete, &account).await?;
 
     if account.is_connected() {
@@ -205,12 +196,15 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, account: Account)
     }
 
     let now = laravel::now().timestamp();
-    Transaction::query()
-        .filter(Transaction::account_id.eq(account.id) & Transaction::not_deleted())
-        .update()
-        .deleted_at(now)
-        .await?;
-    update!(account { deleted_at: now }).await?;
+    db::transaction(async |_| {
+        Transaction::query()
+            .filter(Transaction::account_id.eq(account.id) & Transaction::not_deleted())
+            .update()
+            .deleted_at(now)
+            .await?;
+        update!(account { deleted_at: now }).await
+    })
+    .await?;
 
     Ok(Redirect::to(laravel::url::to("/accounts")))
 }

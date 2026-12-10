@@ -39,8 +39,8 @@ pub struct AccountChanges {
     pub ownership_applies_to_balance: Sometimes<bool>,
 }
 
-/// Creates the account, its opening balance and its credit card detail in one transaction, then
-/// makes the first account's currency the user's own: `create()`.
+/// Creates the account, its opening balance and its credit card detail, and makes the first
+/// account's currency the user's own, in one transaction: `create()`.
 ///
 /// # Errors
 ///
@@ -78,11 +78,11 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
             sync_credit_limit(&account, credit_limit).await?;
         }
 
+        sync_currency_from_first_account(user, &account).await?;
+
         Ok(account)
     })
     .await?;
-
-    sync_currency_from_first_account(user, &account).await?;
 
     Ok(account)
 }
@@ -90,6 +90,10 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
 /// Writes the edit to the account's own columns: `update()`. Only a real estate, loan or credit
 /// card account does more in PHP, and the form a settings edit sends a credit card carries
 /// nothing of its detail.
+///
+/// Partial: a new ownership share doesn't re-weigh the budget snapshots that already counted the
+/// account (`Account::booted()`, `BudgetTransactionService::reweighAccountSnapshots`), which
+/// comes with the budgets (B9).
 ///
 /// # Errors
 ///

@@ -1,6 +1,7 @@
 //! Validation rules shared by several forms, ported from `app/Rules`.
 
-use laravel::time::civil::Date;
+use laravel::time::Timestamp;
+use laravel::time::civil::{Date, DateTime};
 use laravel::validation::{Field, Message, RuleError, ValidationRule};
 
 const MIN_YEAR: i16 = 1900;
@@ -36,11 +37,12 @@ impl ValidationRule for StorableDate {
 }
 
 /// The day a date or date-time is on, as written: `2026-01-05` and `2026-01-05T10:00:00` are both
-/// the 5th of January.
+/// the 5th of January, whatever the time's offset. A time that isn't one refuses the whole value.
 pub fn parse_day(value: &str) -> Option<Date> {
     let value = value.trim();
     let (day, rest) = value.split_at_checked(10).unwrap_or((value, ""));
-    if !(rest.is_empty() || rest.starts_with(['T', ' '])) {
+    let valid_time = rest.is_empty() || value.parse::<DateTime>().is_ok() || value.parse::<Timestamp>().is_ok();
+    if !valid_time {
         return None;
     }
 
@@ -58,6 +60,9 @@ mod tests {
         assert_eq!(parse_day("2026-01-05 10:00:00").map(|date| date.day()), Some(5));
         assert_eq!(parse_day("2026-02-30"), None);
         assert_eq!(parse_day("not-a-date"), None);
+        assert_eq!(parse_day("2026-01-05T10:00:00+01:00").map(|date| date.day()), Some(5));
+        assert_eq!(parse_day("2026-01-05T10:00:00Z").map(|date| date.day()), Some(5));
         assert_eq!(parse_day("2026-01-05x"), None);
+        assert_eq!(parse_day("2026-01-05T99:99"), None);
     }
 }

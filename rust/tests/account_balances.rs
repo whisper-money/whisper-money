@@ -224,3 +224,71 @@ async fn a_bulk_row_error_names_the_field(app: Application) -> laravel::Result<(
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_null_invested_amount_clears_the_days_one(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = account_of(&user, AccountType::Investment).await?;
+    create!(AccountBalance {
+        account_id: account.id,
+        balance_date: date(2026, 1, 31),
+        balance: 100,
+        invested_amount: 50_i64
+    })
+    .await?;
+
+    app.post(format!("/api/accounts/{}/balances", account.id))
+        .acting_as(&user)
+        .json(json!({ "balance_date": "2026-01-31", "balance": 200 }))
+        .await
+        .assert_created()
+        .assert_json_path("data.invested_amount", 50);
+
+    app.post(format!("/api/accounts/{}/balances", account.id))
+        .acting_as(&user)
+        .json(json!({ "balance_date": "2026-01-31", "balance": 300, "invested_amount": null }))
+        .await
+        .assert_created()
+        .assert_json_path("data.invested_amount", serde_json::Value::Null);
+
+    assert_eq!(balances_of(&account).await?[0].invested_amount, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_credit_card_refuses_bulk_balances(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let card = account_of(&user, AccountType::CreditCard).await?;
+
+    app.post(format!("/api/accounts/{}/balances/bulk", card.id))
+        .acting_as(&user)
+        .json(json!({ "balances": [{ "balance_date": "2026-01-01", "balance": 1000 }] }))
+        .await
+        .assert_unprocessable()
+        .assert_json_path("errors.balances.0", AccountType::NO_BALANCE_MESSAGE);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_deleted_accounts_balances_are_not_found(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() {
+        user_id: user.id,
+        deleted_at: laravel::now().timestamp()
+    })
+    .await?;
+
+    app.get(format!("/api/accounts/{}/balances", account.id))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+    app.post(format!("/api/accounts/{}/balances", account.id))
+        .acting_as(&user)
+        .json(json!({}))
+        .await
+        .assert_not_found();
+
+    Ok(())
+}

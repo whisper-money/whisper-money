@@ -8,7 +8,7 @@ use laravel::model::{create, row};
 use laravel::pagination::Paginator;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
-use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule};
+use laravel::validation::{Field, Rule, RuleError, Rules, Sometimes, ValidatesRequest, ValidationRule};
 use serde_json::json;
 
 use crate::enums::AccountType;
@@ -32,7 +32,7 @@ pub struct StoreBalance {
     )]
     balance: i64,
     #[validate(invalid = "The invested amount field must be an integer.")]
-    invested_amount: Option<i64>,
+    invested_amount: Sometimes<Option<i64>>,
 }
 
 impl ValidatesRequest for StoreBalance {
@@ -55,7 +55,7 @@ pub struct CurrentBalance {
     )]
     balance: i64,
     #[validate(invalid = "The invested amount field must be an integer.")]
-    invested_amount: Option<i64>,
+    invested_amount: Sometimes<Option<i64>>,
 }
 
 impl ValidatesRequest for CurrentBalance {
@@ -68,17 +68,18 @@ impl ValidatesRequest for CurrentBalance {
     }
 }
 
-/// `StoreAccountBalancesBulkRequest`: a balance a day, for an import that carries one.
+/// `StoreAccountBalancesBulkRequest`: a balance a day, for an import that carries one, at most
+/// 5,000 a request.
 ///
 /// Partial: see [`StorableDate`] for the dates it refuses that PHP takes.
 // @parity form-request:App\Http\Requests\StoreAccountBalancesBulkRequest partial
-/// At most 5,000 balances a request.
 #[laravel::input]
 pub struct BulkBalances {
     #[validate(required, max_items(5000))]
     balances: Vec<BulkBalance>,
 }
 
+/// One day of [`BulkBalances`].
 #[laravel::input]
 pub struct BulkBalance {
     #[validate(required, StorableDate, label = "balance date")]
@@ -239,13 +240,13 @@ pub async fn destroy(
 }
 
 /// The user's own figure for the day, replacing the one there: `AccountBalance::updateOrCreate`.
-/// A missing invested amount leaves the stored one alone. No longer `derived`, so the backwards
-/// balance walk stops recalculating the day.
+/// An invested amount left out leaves the stored one alone, where a `null` clears it. No longer
+/// `derived`, so the backwards balance walk stops recalculating the day.
 async fn record(
     account: &Account,
     date: Date,
     balance: i64,
-    invested_amount: Option<i64>,
+    invested_amount: Sometimes<Option<i64>>,
 ) -> laravel::Result<AccountBalance> {
     let existing = account
         .balances()
@@ -259,13 +260,13 @@ async fn record(
             balance_date: date,
             balance: balance,
             derived: false,
-            invested_amount: invested_amount,
+            invested_amount: invested_amount.present().copied().flatten(),
         })
         .await;
     };
 
     let mut changes = existing.update().balance(balance).derived(false);
-    if invested_amount.is_some() {
+    if let Sometimes::Present(invested_amount) = invested_amount {
         changes = changes.invested_amount(invested_amount);
     }
     changes.await?;
@@ -274,8 +275,11 @@ async fn record(
 }
 
 /// `RefusesCreditCardBalance`: a credit card has a limit instead of a balance, so a balance
-/// written for one is refused under `field`. Another user's card is left to the handler's `403`,
-/// so a validation error doesn't reveal its type first.
+/// written for one is refused under `field`, even a blank one, as PHP's `after()` hook adds the
+/// error whatever was sent. Another user's card is left to the handler's `403`, so a validation
+/// error doesn't reveal its type first.
+///
+/// Partial: a field that fails `required` gets only that error, where PHP adds this one too.
 async fn refuse_credit_card(request: &Request, rules: Rules, field: &'static str) -> laravel::Result<Rules> {
     let account: Account = request.model("account").await?;
     let owned = match request.user::<User>().await? {
@@ -292,6 +296,11 @@ async fn refuse_credit_card(request: &Request, rules: Rules, field: &'static str
 struct NoBalance;
 
 impl ValidationRule for NoBalance {
+    /// Refused even when blank, like the error PHP adds after validating.
+    fn implicit(&self) -> bool {
+        true
+    }
+
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
         Err(field.reject(AccountType::NO_BALANCE_MESSAGE))
     }

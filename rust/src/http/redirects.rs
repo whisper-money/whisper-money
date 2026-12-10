@@ -1,0 +1,40 @@
+//! Laravel's redirects back to the page a request came from.
+
+use laravel::prelude::*;
+
+/// Back to the page the request came from: Laravel's `back()`, which takes the `Referer` from any
+/// origin, as PHP does, where the framework's own redirect keeps to the app's.
+pub fn back(request: &Request) -> Redirect {
+    Redirect::to(previous_url(request))
+}
+
+/// The page the request came from: Laravel's `url()->previous()`. The `Referer` wins, then the
+/// last page the session saw, then the app's root.
+pub fn previous_url(request: &Request) -> String {
+    request
+        .header("referer")
+        .map(str::to_owned)
+        .or_else(|| request.session().ok()?.previous_url())
+        .unwrap_or_else(|| laravel::url::to("/"))
+}
+
+/// [`previous_url`] as a path without its query string: Laravel's `url()->previousPath()`, which
+/// leaves a `Referer` on another site whole.
+pub fn previous_path(request: &Request) -> String {
+    let previous = previous_url(request);
+    let without_query = previous
+        .split(['?', '#'])
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches('/');
+    let root = laravel::url::to("/");
+    let path = without_query
+        .strip_prefix(root.trim_end_matches('/'))
+        .unwrap_or(without_query);
+
+    if path.is_empty() {
+        "/".to_owned()
+    } else {
+        path.to_owned()
+    }
+}

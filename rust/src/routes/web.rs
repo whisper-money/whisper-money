@@ -5,7 +5,9 @@ use crate::http::handlers::auth::{
     email_verification, new_password, password_confirmation, password_reset_link, registration, session,
 };
 use crate::http::handlers::{account_balances, pages, settings};
-use crate::http::middleware::{authenticate, redirect_if_authenticated, throttle_api, throttle_login};
+use crate::http::middleware::{
+    authenticate, hide_deleted_accounts, redirect_if_authenticated, throttle_api, throttle_login,
+};
 
 pub fn routes(route: &mut Router) {
     // @parity route:GET /privacy
@@ -42,8 +44,10 @@ pub fn routes(route: &mut Router) {
 
         route.get("/settings/accounts", settings::accounts::index);
         route.post("/settings/accounts", settings::accounts::store);
-        route.patch("/settings/accounts/{account}", settings::accounts::update);
-        route.delete("/settings/accounts/{account}", settings::accounts::destroy);
+        route.middleware(hide_deleted_accounts).group(|route| {
+            route.patch("/settings/accounts/{account}", settings::accounts::update);
+            route.delete("/settings/accounts/{account}", settings::accounts::destroy);
+        });
         route.get("/settings/banks", settings::banks::index);
         route.post("/settings/banks", settings::banks::store);
     });
@@ -58,6 +62,7 @@ pub fn routes(route: &mut Router) {
         .prefix("/api")
         .middleware(authenticate)
         .middleware(throttle_api)
+        .middleware(hide_deleted_accounts)
         .group(|route| {
             route.put("/accounts/{account}/balance/current", account_balances::update_current);
             route.get("/accounts/{account}/balances", account_balances::index);
