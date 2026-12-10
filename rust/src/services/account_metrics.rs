@@ -1,19 +1,16 @@
-//! `App\Services\AccountMetricsService::getAccountMetrics`: what the accounts page draws on each
-//! account, its balance against last month's and a twelve-month sparkline.
-//!
-//! The net worth evolutions (`getNetWorthEvolution`, `getNetWorthDailyEvolution`) come with the
-//! net worth pages (C3).
+//! `App\Services\AccountMetricsService`: what the accounts page draws on each account (its
+//! balance against last month's and a twelve-month sparkline), and every account's balance over a
+//! period for the net worth chart.
 
 use laravel::str::Uuid;
-use laravel::time::civil::Date;
-use laravel::time::{Timestamp, tz};
+use laravel::time::civil::{Date, DateTime, Time};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::models::Account;
+use crate::models::{Account, php_date};
 use crate::services::balance_lookup::BalanceLookup;
 use crate::services::exchange_rates::ExchangeRates;
-use crate::support::dates::add_months_overflowing;
+use crate::support::dates::{add_months_overflowing, days_between, end_of_day, month_ends, utc};
 
 const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -44,26 +41,19 @@ pub async fn for_accounts(user_currency: &str, accounts: &[Account], today: Date
     let ids: Vec<Uuid> = accounts.iter().map(|account| account.id).collect();
     let lookup = BalanceLookup::for_accounts(&ids, range_start, today).await?;
     let month_ends = month_ends(range_start, today);
-
-    let mut rates = ExchangeRates::default();
-    if accounts
-        .iter()
-        .any(|account| !account.currency_code.eq_ignore_ascii_case(user_currency))
-    {
-        rates.preload(user_currency, &month_ends).await?;
-    }
+    let mut rates = preloaded_rates(user_currency, accounts, &month_ends).await?;
 
     let mut metrics = Map::new();
     for account in accounts {
         let mut history = Vec::with_capacity(month_ends.len());
         for month_end in &month_ends {
-            let balance = balance_at(&lookup, account, *month_end);
+            let balance = balance_at(&lookup, account, end_of_day(*month_end));
             let mut point = json!({
                 "date": month_label(*month_end, today.year()),
                 "value": rates.convert(&account.currency_code, user_currency, balance, *month_end).await?,
             });
             if account.r#type.supports_invested_amount() {
-                point["investedAmount"] = json!(invested_amount_at(&lookup, account, *month_end));
+                point["investedAmount"] = json!(invested_amount_at(&lookup, account, end_of_day(*month_end)));
             }
             history.push(point);
         }
@@ -74,7 +64,7 @@ pub async fn for_accounts(user_currency: &str, accounts: &[Account], today: Date
         let invested_amount = account
             .r#type
             .supports_invested_amount()
-            .then(|| invested_amount_at(&lookup, account, today))
+            .then(|| invested_amount_at(&lookup, account, end_of_day(today)))
             .flatten();
 
         metrics.insert(
@@ -96,42 +86,223 @@ pub async fn for_accounts(user_currency: &str, accounts: &[Account], today: Date
     })
 }
 
-fn balance_at(lookup: &BalanceLookup, account: &Account, day: Date) -> i64 {
-    if account.is_archived_on(end_of_day(day)) {
+/// Each account's balance at the end of every month from `start`'s through `end`'s, in the user's
+/// currency, with its original amount when it is kept in another one and, for an account that
+/// tracks one, its invested amount (`getNetWorthEvolution`). The current invested amount is read
+/// at the end of the owner's `today`.
+///
+/// With `unknown_as_null`, a month the account has no figure for (archived by then, or before
+/// anything is known of it) reads `null` instead of a balance walked back across months nobody
+/// recorded.
+///
+/// # Errors
+///
+/// Fails when the balances or the exchange rates can't be read.
+pub async fn net_worth_evolution(
+    user_currency: &str,
+    accounts: &[Account],
+    start: Date,
+    end: Date,
+    today: Date,
+    unknown_as_null: bool,
+) -> laravel::Result<Value> {
+    let ids: Vec<Uuid> = accounts.iter().map(|account| account.id).collect();
+    let mut lookup = BalanceLookup::for_accounts(&ids, start.first_of_month(), today.max(end)).await?;
+    let month_ends = month_ends(start, end);
+    let mut rates = preloaded_rates(user_currency, accounts, &month_ends).await?;
+
+    let mut points = Vec::with_capacity(month_ends.len());
+    for month_end in &month_ends {
+        let at = end_of_day(*month_end);
+        let mut point = Map::new();
+        point.insert("month".into(), json!(month_end.strftime("%Y-%m").to_string()));
+        point.insert("timestamp".into(), json!(utc(at).as_second()));
+
+        for account in accounts {
+            let known = balance_entries(
+                &mut point,
+                &mut lookup,
+                account,
+                at,
+                user_currency,
+                unknown_as_null,
+                &mut rates,
+            )
+            .await?;
+            if account.r#type.supports_invested_amount() {
+                let invested = known.then(|| invested_amount_at(&lookup, account, at)).flatten();
+                point.insert(format!("{}_invested", account.id), json!(invested));
+            }
+        }
+        points.push(Value::Object(point));
+    }
+
+    let configs = keyed_by_id(accounts, |account| {
+        let mut config = json!({
+            "id": account.id,
+            "name": account.name,
+            "type": account.r#type.as_str(),
+            "currency_code": account.currency_code,
+            "bank": bank_of(account),
+            "banking_connection_id": account.banking_connection_id,
+            "hidden_on_dashboard": account.hidden_on_dashboard,
+            "archived_at": account.archived_at.map(php_date::format),
+        });
+        if let Some(loan_id) = account.linked_loan_account_id() {
+            config["linked_loan_account_id"] = json!(loan_id);
+        }
+        if account.r#type.supports_invested_amount() {
+            config["invested_amount"] = json!(invested_amount_at(&lookup, account, end_of_day(today)));
+        }
+        config
+    });
+
+    Ok(json!({ "data": points, "accounts": configs, "currency_code": user_currency }))
+}
+
+/// As [`net_worth_evolution`], a point a day from `start` to `end`, read at the day's midnight
+/// (`getNetWorthDailyEvolution`), without invested amounts.
+///
+/// # Errors
+///
+/// Fails when the balances or the exchange rates can't be read.
+pub async fn net_worth_daily_evolution(
+    user_currency: &str,
+    accounts: &[Account],
+    start: Date,
+    end: Date,
+    unknown_as_null: bool,
+) -> laravel::Result<Value> {
+    let ids: Vec<Uuid> = accounts.iter().map(|account| account.id).collect();
+    let mut lookup = BalanceLookup::for_accounts(&ids, start, end).await?;
+    let days = days_between(start, end);
+    let mut rates = preloaded_rates(user_currency, accounts, &days).await?;
+
+    let mut points = Vec::with_capacity(days.len());
+    for day in &days {
+        let mut point = Map::new();
+        point.insert("date".into(), json!(day.to_string()));
+        point.insert("timestamp".into(), json!(utc(end_of_day(*day)).as_second()));
+
+        for account in accounts {
+            let at = day.to_datetime(Time::midnight());
+            balance_entries(
+                &mut point,
+                &mut lookup,
+                account,
+                at,
+                user_currency,
+                unknown_as_null,
+                &mut rates,
+            )
+            .await?;
+        }
+        points.push(Value::Object(point));
+    }
+
+    let configs = keyed_by_id(accounts, |account| {
+        json!({
+            "id": account.id,
+            "name": account.name,
+            "type": account.r#type.as_str(),
+            "currency_code": account.currency_code,
+            "bank": bank_of(account),
+        })
+    });
+
+    Ok(json!({ "data": points, "accounts": configs, "currency_code": user_currency }))
+}
+
+/// Adds the account's balance at `at` to a net worth point, in the user's currency, and its
+/// original amount when it is kept in another one (`balanceEntries`). Gives back whether the
+/// balance is known: with `unknown_as_null`, an unknown one reads `null` and has no original.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the PHP helper's arguments, plus the lookup's caches"
+)]
+async fn balance_entries(
+    point: &mut Map<String, Value>,
+    lookup: &mut BalanceLookup,
+    account: &Account,
+    at: DateTime,
+    user_currency: &str,
+    unknown_as_null: bool,
+    rates: &mut ExchangeRates,
+) -> laravel::Result<bool> {
+    let id = account.id.to_string();
+    if unknown_as_null && (account.is_archived_on(utc(at)) || !lookup.has_history_on(account.id, at.date()).await?) {
+        point.insert(id, Value::Null);
+        return Ok(false);
+    }
+
+    let original = balance_at(lookup, account, at);
+    let converted = rates
+        .convert(&account.currency_code, user_currency, original, at.date())
+        .await?;
+    point.insert(id.clone(), json!(converted));
+    // PHP compares the codes case-sensitively here, unlike the conversion itself.
+    if account.currency_code != user_currency {
+        point.insert(
+            format!("{id}_original"),
+            json!({ "amount": original, "currency_code": account.currency_code }),
+        );
+    }
+
+    Ok(true)
+}
+
+/// An archived account stops contributing from the moment it was archived; what came before keeps
+/// the figures it always had.
+fn balance_at(lookup: &BalanceLookup, account: &Account, at: DateTime) -> i64 {
+    if account.is_archived_on(utc(at)) {
         return 0;
     }
 
-    lookup.balance_at(account.id, day)
+    lookup.balance_at(account.id, at.date())
 }
 
 /// Dropped once the account is archived, so it can't contradict a zeroed balance.
-fn invested_amount_at(lookup: &BalanceLookup, account: &Account, day: Date) -> Option<i64> {
-    if account.is_archived_on(end_of_day(day)) {
+fn invested_amount_at(lookup: &BalanceLookup, account: &Account, at: DateTime) -> Option<i64> {
+    if account.is_archived_on(utc(at)) {
         return None;
     }
 
-    lookup.invested_amount_at(account.id, day)
+    lookup.invested_amount_at(account.id, at.date())
 }
 
-/// The last instant of the day in the app's timezone (UTC), as PHP reads `localToday()`.
-fn end_of_day(day: Date) -> Timestamp {
-    day.at(23, 59, 59, 999_999_999)
-        .to_zoned_datetime(tz::TimeZone::UTC)
-        .expect("a UTC time exists")
-        .timestamp()
+/// The rates of every date the user's currency is read on, when an account is kept in another one.
+async fn preloaded_rates(user_currency: &str, accounts: &[Account], dates: &[Date]) -> laravel::Result<ExchangeRates> {
+    let mut rates = ExchangeRates::default();
+    if accounts
+        .iter()
+        .any(|account| !account.currency_code.eq_ignore_ascii_case(user_currency))
+    {
+        rates.preload(user_currency, dates).await?;
+    }
+
+    Ok(rates)
 }
 
-/// The last day of every month from `start`'s through `end`'s.
-fn month_ends(start: Date, end: Date) -> Vec<Date> {
-    let last = end.first_of_month();
-    std::iter::successors(Some(start.first_of_month()), |month| {
-        month
-            .checked_add(laravel::time::ToSpan::months(1))
-            .ok()
-            .filter(|next| *next <= last)
-    })
-    .map(Date::last_of_month)
-    .collect()
+/// The accounts' entries keyed by id, as `mapWithKeys` does: an empty list when there are none.
+fn keyed_by_id(accounts: &[Account], entry: impl Fn(&Account) -> Value) -> Value {
+    if accounts.is_empty() {
+        return json!([]);
+    }
+
+    Value::Object(
+        accounts
+            .iter()
+            .map(|account| (account.id.to_string(), entry(account)))
+            .collect(),
+    )
+}
+
+/// The account's bank as the evolution loads it, `bank:id,name,logo`.
+fn bank_of(account: &Account) -> Value {
+    account.bank.try_loaded().and_then(Option::as_ref).map_or(
+        Value::Null,
+        |bank| json!({ "id": bank.id, "name": bank.name, "logo": bank.logo }),
+    )
 }
 
 fn month_label(day: Date, current_year: i16) -> String {
@@ -148,15 +319,6 @@ mod tests {
     use laravel::time::civil::date;
 
     use super::*;
-
-    #[test]
-    fn the_history_runs_through_the_current_month() {
-        let ends = month_ends(date(2023, 12, 1), date(2024, 12, 10));
-
-        assert_eq!(ends.len(), 13);
-        assert_eq!(ends.first(), Some(&date(2023, 12, 31)));
-        assert_eq!(ends.last(), Some(&date(2024, 12, 31)));
-    }
 
     #[test]
     fn months_of_other_years_carry_the_year() {

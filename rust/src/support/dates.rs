@@ -1,7 +1,7 @@
 //! Carbon's date arithmetic where it differs from jiff's.
 
-use laravel::time::ToSpan;
-use laravel::time::civil::{Date, date};
+use laravel::time::civil::{Date, DateTime, date};
+use laravel::time::{Timestamp, ToSpan, tz};
 
 /// Carbon's `addMonths` (and `subMonths` with a negative count), which overflows into the next
 /// month where jiff clamps: 31 January plus a month is 3 March, and 29 February less twelve
@@ -28,6 +28,41 @@ pub fn months_between(from: Date, to: Date) -> i32 {
     (i32::from(to.year()) - i32::from(from.year())) * 12 + i32::from(to.month()) - i32::from(from.month())
 }
 
+/// Carbon's `endOfDay()`: the day's last microsecond.
+#[must_use]
+pub fn end_of_day(day: Date) -> DateTime {
+    day.at(23, 59, 59, 999_999_000)
+}
+
+/// The instant a wall time stands for in the app's timezone (UTC, `config/app.php`), where every
+/// `Carbon::parse()` of a request's date lands.
+#[must_use]
+pub fn utc(at: DateTime) -> Timestamp {
+    at.to_zoned_datetime(tz::TimeZone::UTC)
+        .expect("every UTC wall time exists")
+        .timestamp()
+}
+
+/// Every day from `start` to `end`, both included.
+#[must_use]
+pub fn days_between(start: Date, end: Date) -> Vec<Date> {
+    std::iter::successors(Some(start).filter(|day| *day <= end), |day| {
+        day.tomorrow().ok().filter(|next| *next <= end)
+    })
+    .collect()
+}
+
+/// The last day of every month from `start`'s through `end`'s.
+#[must_use]
+pub fn month_ends(start: Date, end: Date) -> Vec<Date> {
+    let last = end.first_of_month();
+    std::iter::successors(Some(start.first_of_month()).filter(|month| *month <= last), |month| {
+        month.checked_add(1.month()).ok().filter(|next| *next <= last)
+    })
+    .map(Date::last_of_month)
+    .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -39,6 +74,15 @@ mod tests {
         assert_eq!(add_months_overflowing(date(2025, 1, 31), 1), date(2025, 3, 3));
         assert_eq!(add_months_overflowing(date(2024, 1, 30), 1), date(2024, 3, 1));
         assert_eq!(add_months_overflowing(date(2024, 12, 15), 1), date(2025, 1, 15));
+    }
+
+    #[test]
+    fn the_history_runs_through_the_current_month() {
+        let ends = month_ends(date(2023, 12, 1), date(2024, 12, 10));
+
+        assert_eq!(ends.len(), 13);
+        assert_eq!(ends.first(), Some(&date(2023, 12, 31)));
+        assert_eq!(ends.last(), Some(&date(2024, 12, 31)));
     }
 
     #[test]

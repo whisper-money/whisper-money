@@ -8,7 +8,7 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, converted_amounts, exchange_rate, pages, settings, transactions,
+    account_balances, accounts, converted_amounts, dashboard, exchange_rate, pages, settings, transactions,
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
@@ -194,7 +194,19 @@ pub fn routes(route: &mut Router) {
                 .get("/transactions/{transaction}", transactions::api::show)
                 .middleware(hide_deleted_transactions);
 
+            route.get("/dashboard/net-worth", dashboard::net_worth::show);
+            route.get("/dashboard/net-worth-evolution", dashboard::net_worth::monthly);
+            route.get("/dashboard/net-worth-daily-evolution", dashboard::net_worth::daily);
+
             route.middleware(hide_deleted_accounts).group(|route| {
+                route.get(
+                    "/dashboard/account/{account}/balance-evolution",
+                    dashboard::balance_evolution::monthly,
+                );
+                route.get(
+                    "/dashboard/account/{account}/daily-balance-evolution",
+                    dashboard::balance_evolution::daily,
+                );
                 route.put("/accounts/{account}/balance/current", account_balances::update_current);
                 route.get("/accounts/{account}/balances", account_balances::index);
                 route.post("/accounts/{account}/balances", account_balances::store);

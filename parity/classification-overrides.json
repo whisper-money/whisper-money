@@ -1104,5 +1104,20 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "date_range_matches_nothing_for_an_unparseable_bound"
+    },
+    "tests/Feature/NetWorthCalculatorDefaultsTest.php::a user with no settings row keeps loans and real estate out of net worth": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_user_with_no_settings_row_keeps_loans_and_real_estate_out_of_net_worth"
+    },
+    "tests/Feature/NetWorthCalculatorDefaultsTest.php::a user who opted both in keeps loans and real estate in net worth": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_user_who_opted_both_in_keeps_loans_and_real_estate_in_net_worth"
+    },
+    "tests/Feature/DashboardNetWorthHistoryTest.php::it keeps every period an integer for the API and MCP readers": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_keeps_every_period_an_integer_for_the_api_and_mcp_readers"
     }
 }

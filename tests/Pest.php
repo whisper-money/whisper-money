@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Request;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
@@ -593,20 +593,20 @@ function accountsAcrossArchiveCutoff(User $user, Category $category): array
  * currency conversion (e.g. the balance-evolution endpoint) can call this in
  * their setup to stay hermetic under the stray-request guard.
  *
- * The stub only matches the provider's `/currencies/{code}.min.json` path and
- * returns null otherwise, so it never shadows another test's own Http::fake()
- * nor the stray-request guard for unrelated hosts.
+ * The stubs only match the provider's `/currencies/{code}.min.json` path, so
+ * they never shadow another test's own Http::fake() nor the stray-request
+ * guard for unrelated hosts. They are URL patterns with a fixed body, one per
+ * currency the app offers, rather than one closure, so the parity driver can
+ * hand them to the Rust server as well.
  */
 function fakeCurrencyApi(): void
 {
-    Http::fake(function (Request $request) {
-        if (! preg_match('#/currencies/([a-z0-9]+)\.min\.json#i', $request->url(), $matches)) {
-            return null;
-        }
+    $stubs = [];
 
-        $currency = strtolower($matches[1]);
+    foreach (config('currencies.options') as $option) {
+        $currency = strtolower($option['code']);
 
-        return Http::response([
+        $stubs["*/currencies/{$currency}.min.json"] = Http::response([
             'date' => '2024-01-01',
             $currency => [
                 'usd' => 1.0,
@@ -617,7 +617,9 @@ function fakeCurrencyApi(): void
                 'eth' => 1.0,
             ],
         ]);
-    });
+    }
+
+    Http::fake($stubs);
 }
 
 /*
@@ -653,13 +655,13 @@ function apiV1Bearer(User $user, array $abilities = ['api:read'], ?DateTimeInter
 function registerApiV1TestRoutes(): void
 {
     Route::middleware('api-v1')->prefix('api/v1/_test')->name('api.v1._test.')->group(function (): void {
-        Route::post('echo', fn (Illuminate\Http\Request $request) => response()->json([
+        Route::post('echo', fn (Request $request) => response()->json([
             'data' => ['id' => (string) Str::uuid(), ...$request->validate(['name' => ['sometimes', 'string', 'max:10']])],
         ], 201))->name('echo');
-        Route::get('space', fn (Illuminate\Http\Request $request) => (new class extends Controller
+        Route::get('space', fn (Request $request) => (new class extends Controller
         {
             /** @return array{data: array{id: string}} */
-            public function __invoke(Illuminate\Http\Request $request): array
+            public function __invoke(Request $request): array
             {
                 return ['data' => ['id' => $this->space($request)->id]];
             }
