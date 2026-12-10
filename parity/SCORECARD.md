@@ -3,11 +3,11 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **8.9 %** | 529 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **17.6 %** | 197 done and 17 partial of 1,168 items |
+| Behaviour parity | **10.4 %** | 620 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **18.1 %** | 204 done and 15 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 529 tests | 0 regressions, 0 waived |
+| Baseline | 620 tests | 0 regressions, 0 waived |
 | Vacuous | 89 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
@@ -15,9 +15,9 @@
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 35 | 11.7 % |
-| Feature | 5,414 | 465 | 8.6 % |
+| Feature | 5,414 | 544 | 10.0 % |
 | Performance | 24 | 0 | 0.0 % |
-| Unit | 197 | 29 | 14.7 % |
+| Unit | 197 | 41 | 20.8 % |
 
 </details>
 
@@ -27,12 +27,12 @@
 | --- | --- | --- | --- | --- |
 | api-resource | 27 | 0 | 0 | 0.0 % |
 | command | 75 | 0 | 0 | 0.0 % |
-| config | 137 | 0 | 0 | 0.0 % |
+| config | 137 | 2 | 0 | 1.5 % |
 | enum | 83 | 53 | 0 | 63.9 % |
 | event | 3 | 0 | 0 | 0.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
-| form-request | 151 | 23 | 4 | 16.6 % |
-| inertia | 59 | 17 | 1 | 29.7 % |
+| form-request | 151 | 24 | 4 | 17.2 % |
+| inertia | 59 | 18 | 0 | 30.5 % |
 | job | 45 | 2 | 0 | 4.4 % |
 | listener | 24 | 4 | 0 | 16.7 % |
 | mailable | 38 | 0 | 0 | 0.0 % |
@@ -41,7 +41,7 @@
 | notification | 6 | 0 | 1 | 8.3 % |
 | observer | 5 | 1 | 1 | 30.0 % |
 | policy | 21 | 20 | 0 | 95.2 % |
-| route | 386 | 65 | 8 | 17.9 % |
+| route | 386 | 68 | 7 | 18.5 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -56,10 +56,10 @@
 | Enums | 84 | 53 | 0 | 63.1 % |
 | Events | 3 | 0 | 0 | 0.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 11 | 3 | 8.0 % |
+| Http/Controllers | 156 | 13 | 1 | 8.7 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
-| Http/Controllers/Api | 90 | 0 | 0 | 0.0 % |
+| Http/Controllers/Api | 90 | 2 | 0 | 2.2 % |
 | Http/Controllers/Auth | 1 | 1 | 0 | 100.0 % |
 | Http/Controllers/Dashboards | 9 | 0 | 0 | 0.0 % |
 | Http/Controllers/Forecast | 12 | 0 | 0 | 0.0 % |
@@ -71,7 +71,7 @@
 | Http/Middleware | 8 | 0 | 0 | 0.0 % |
 | Http/Requests | 42 | 7 | 2 | 19.0 % |
 | Http/Requests/Ai | 2 | 0 | 0 | 0.0 % |
-| Http/Requests/Api | 45 | 0 | 0 | 0.0 % |
+| Http/Requests/Api | 45 | 1 | 0 | 2.2 % |
 | Http/Requests/Dashboards | 7 | 0 | 0 | 0.0 % |
 | Http/Requests/Forecast | 13 | 0 | 0 | 0.0 % |
 | Http/Requests/OpenBanking | 13 | 0 | 0 | 0.0 % |
@@ -90,7 +90,7 @@
 | Notifications | 7 | 0 | 1 | 7.1 % |
 | Policies | 21 | 20 | 0 | 95.2 % |
 | Providers | 14 | 8 | 0 | 57.1 % |
-| Services | 8 | 0 | 0 | 0.0 % |
+| Services | 8 | 2 | 0 | 25.0 % |
 | Services/Achievements | 5 | 0 | 0 | 0.0 % |
 | Services/Ai | 33 | 0 | 0 | 0.0 % |
 | Services/Banking | 1 | 0 | 0 | 0.0 % |
@@ -210,7 +210,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (3,031)</summary>
+<details><summary>In-process tests without a Rust port (2,952)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -225,7 +225,6 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/SubscriptionCancellationFlowTest.php` | 39 |
 | `tests/Feature/SubscriptionPauseTest.php` | 39 |
 | `tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php` | 36 |
-| `tests/Feature/CreditCardStatementTest.php` | 34 |
 | `tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php` | 33 |
 | `tests/Feature/Console/BankHealthCommandTest.php` | 30 |
 | `tests/Feature/OpenBanking/TransactionSyncServiceTest.php` | 29 |
@@ -236,8 +235,9 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Console/SendUpdateEmailCommandTest.php` | 22 |
 | `tests/Feature/Forecast/ForecastReviewTest.php` | 22 |
 | `tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php` | 21 |
+| `tests/Feature/Listeners/SendTrialEndingEmailTest.php` | 21 |
 
-…and 380 more.
+…and 374 more.
 
 </details>
 
