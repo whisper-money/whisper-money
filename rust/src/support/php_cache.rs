@@ -1,0 +1,277 @@
+//! The `database` cache store over the PHP app's `cache` and `cache_locks` tables.
+//!
+//! The framework's own `database` store writes `expiration` as a timestamp, where PHP's
+//! `DatabaseStore` keeps Unix seconds in an `int` column. This store keeps PHP's shape, so the
+//! scheduler's overlap locks, the queue's unique and overlap locks, rate limits and worker restart
+//! signals are shared by every process, as they are in PHP with `CACHE_STORE=database`.
+//!
+//! Values don't carry over between the backends: PHP stores `serialize()`d values, Rust JSON, so
+//! each reads the other's as missing or undecodable. Locks do: a lock row is a key, an owner and an
+//! expiry in both.
+
+use std::collections::{BTreeMap, HashMap};
+use std::time::Duration;
+
+use laravel::cache::Store;
+use laravel::db::{self, Builder, Values, col, values};
+
+/// The latest expiry PHP's signed `int` column holds (2038), where a longer lifetime is cut.
+const MAX_EXPIRATION: i64 = i32::MAX as i64;
+
+/// Where the store keeps values and locks, as `config/cache.php` reads it.
+#[derive(Debug, Clone)]
+pub struct Settings {
+    /// `DB_CACHE_CONNECTION`, or `None` for the default connection.
+    pub connection: Option<String>,
+    /// `DB_CACHE_TABLE`, `cache` by default.
+    pub table: String,
+    /// `DB_CACHE_LOCK_CONNECTION`, or the values' connection.
+    pub lock_connection: Option<String>,
+    /// `DB_CACHE_LOCK_TABLE`, `cache_locks` by default.
+    pub lock_table: String,
+}
+
+pub struct PhpDatabaseCache {
+    pub settings: Settings,
+}
+
+impl PhpDatabaseCache {
+    fn values(&self) -> Builder {
+        db::table(self.settings.table.as_str()).when_some(self.settings.connection.clone(), Builder::connection)
+    }
+
+    /// Locks stay outside any open transaction, so other processes see a lock while it's held.
+    fn locks(&self) -> laravel::Result<Builder> {
+        let connection = match self
+            .settings
+            .lock_connection
+            .as_ref()
+            .or(self.settings.connection.as_ref())
+        {
+            Some(name) => db::connection(name)?,
+            None => db::default_connection()?,
+        };
+
+        Ok(connection
+            .outside_transaction()
+            .table(self.settings.lock_table.as_str()))
+    }
+}
+
+impl Store for PhpDatabaseCache {
+    async fn get(&self, key: &str) -> laravel::Result<Option<String>> {
+        let row: Option<(String, i64)> = self
+            .values()
+            .filter(col("key").eq(key))
+            .select(["value", "expiration"])
+            .first()
+            .await?;
+
+        Ok(row.and_then(|(value, expiration)| (expiration > now()).then_some(value)))
+    }
+
+    async fn put(&self, key: &str, value: String, ttl: Duration) -> laravel::Result<()> {
+        self.put_many(vec![(key.to_owned(), value)], ttl).await
+    }
+
+    async fn add(&self, key: &str, value: String, ttl: Duration) -> laravel::Result<bool> {
+        let values = self.values();
+        values
+            .clone()
+            .filter(col("key").eq(key) & col("expiration").le(now()))
+            .delete()
+            .await?;
+        let inserted = values
+            .insert_or_ignore(values! { key: key, value: value, expiration: expiration(ttl) })
+            .await?;
+
+        Ok(inserted > 0)
+    }
+
+    async fn increment(&self, key: &str, by: i64) -> laravel::Result<Option<i64>> {
+        let values = self.values().filter(col("key").eq(key));
+        loop {
+            let row: Option<(String, i64)> = values
+                .clone()
+                .select(["value", "expiration"])
+                .lock_for_update()
+                .first()
+                .await?;
+            let Some((current, expires)) = row else {
+                return Ok(None);
+            };
+            if expires <= now() {
+                return Ok(None);
+            }
+
+            let value = current
+                .trim()
+                .parse::<i64>()
+                .ok()
+                .and_then(|current| current.checked_add(by))
+                .ok_or_else(|| laravel::Error::msg(format!("the cache value `{key}` isn't an integer")))?;
+            if by == 0 {
+                return Ok(Some(value));
+            }
+
+            let updated = values
+                .clone()
+                .filter(col("value").eq(current))
+                .update(values! { value: value.to_string() })
+                .await?;
+            if updated > 0 {
+                return Ok(Some(value));
+            }
+        }
+    }
+
+    async fn forget(&self, key: &str) -> laravel::Result<bool> {
+        let values = self.values().filter(col("key").eq(key));
+        let removed = values.clone().filter(col("expiration").gt(now())).delete().await?;
+        values.delete().await?;
+
+        Ok(removed > 0)
+    }
+
+    async fn flush(&self) -> laravel::Result<()> {
+        self.values().delete().await?;
+
+        Ok(())
+    }
+
+    async fn compare_and_swap(
+        &self,
+        key: &str,
+        current: Option<&str>,
+        new: String,
+        ttl: Duration,
+    ) -> laravel::Result<bool> {
+        let Some(current) = current else {
+            return self.add(key, new, ttl).await;
+        };
+
+        let swapped = self
+            .values()
+            .filter(col("key").eq(key) & col("value").eq(current) & col("expiration").gt(now()))
+            .update(values! { value: new, expiration: expiration(ttl) })
+            .await?;
+
+        Ok(swapped > 0)
+    }
+
+    async fn touch(&self, key: &str, ttl: Duration) -> laravel::Result<bool> {
+        let touched = self
+            .values()
+            .filter(col("key").eq(key) & col("expiration").gt(now()))
+            .update(values! { expiration: expiration(ttl) })
+            .await?;
+
+        Ok(touched > 0)
+    }
+
+    async fn many(&self, keys: &[String]) -> laravel::Result<Vec<Option<String>>> {
+        if keys.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let now = now();
+        let rows: Vec<(String, String, i64)> = self
+            .values()
+            .select(["key", "value", "expiration"])
+            .filter(col("key").is_in(keys))
+            .get()
+            .await?;
+        let found: HashMap<String, String> = rows
+            .into_iter()
+            .filter(|(_, _, expiration)| *expiration > now)
+            .map(|(key, value, _)| (key, value))
+            .collect();
+
+        Ok(keys.iter().map(|key| found.get(key).cloned()).collect())
+    }
+
+    async fn put_many(&self, values: Vec<(String, String)>, ttl: Duration) -> laravel::Result<()> {
+        // One statement can't change a row twice, so a repeated key keeps its last value.
+        let unique: BTreeMap<String, String> = values.into_iter().collect();
+        let expiration = expiration(ttl);
+        let rows: Vec<Values> = unique
+            .into_iter()
+            .map(|(key, value)| values! { key: key, value: value, expiration: expiration })
+            .collect();
+        self.values().upsert(rows, ["key"], ["value", "expiration"]).await?;
+
+        Ok(())
+    }
+
+    async fn prune(&self) -> laravel::Result<bool> {
+        let now = now();
+        self.values().filter(col("expiration").le(now)).delete().await?;
+        self.locks()?.filter(col("expiration").le(now)).delete().await?;
+
+        Ok(true)
+    }
+
+    /// `DatabaseLock::acquire`: insert the lock, or take it over once it has expired.
+    async fn acquire_lock(&self, name: &str, owner: &str, ttl: Duration) -> laravel::Result<bool> {
+        let locks = self.locks()?;
+        let expiration = expiration(ttl);
+        let inserted = locks
+            .insert_or_ignore(values! { key: name, owner: owner, expiration: expiration })
+            .await?;
+
+        Ok(inserted > 0
+            || locks
+                .filter(col("key").eq(name) & col("expiration").le(now()))
+                .update(values! { owner: owner, expiration: expiration })
+                .await?
+                > 0)
+    }
+
+    async fn release_lock(&self, name: &str, owner: &str) -> laravel::Result<bool> {
+        let released = self
+            .locks()?
+            .filter(col("key").eq(name) & col("owner").eq(owner))
+            .delete()
+            .await?;
+
+        Ok(released > 0)
+    }
+
+    async fn force_release_lock(&self, name: &str) -> laravel::Result<()> {
+        self.locks()?.filter(col("key").eq(name)).delete().await?;
+
+        Ok(())
+    }
+
+    async fn refresh_lock(&self, name: &str, owner: &str, ttl: Duration) -> laravel::Result<bool> {
+        let refreshed = self
+            .locks()?
+            .filter(col("key").eq(name) & col("owner").eq(owner) & col("expiration").gt(now()))
+            .update(values! { expiration: expiration(ttl) })
+            .await?;
+
+        Ok(refreshed > 0)
+    }
+
+    async fn lock_owner(&self, name: &str) -> laravel::Result<Option<String>> {
+        self.locks()?
+            .filter(col("key").eq(name) & col("expiration").gt(now()))
+            .use_write_connection()
+            .value("owner")
+            .await
+    }
+}
+
+fn now() -> i64 {
+    laravel::now().timestamp().as_second()
+}
+
+/// When a value or lock written now with `ttl` expires, in whole Unix seconds rounded up, so a
+/// sub-second lifetime doesn't expire on the spot.
+fn expiration(ttl: Duration) -> i64 {
+    let seconds = ttl.as_secs().saturating_add(u64::from(ttl.subsec_nanos() > 0));
+
+    now()
+        .saturating_add(i64::try_from(seconds).unwrap_or(i64::MAX))
+        .min(MAX_EXPIRATION)
+}

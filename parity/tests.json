@@ -48927,9 +48927,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_production_worker_reads_the_budget_backfill_queue"
     },
     {
         "id": "tests/Feature/QueueConfigTest.php::every queued job timeout stays below the database queue retry_after",
@@ -48937,9 +48938,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_queued_job_timeout_stays_below_the_database_queue_retry_after"
     },
     {
         "id": "tests/Feature/ReEvaluateTransactionRulesTest.php::bulk endpoint dispatches job and returns job_id",

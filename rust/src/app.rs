@@ -11,7 +11,9 @@ use crate::http::middleware::{
     handle_appearance, set_locale, track_last_active_at,
 };
 use crate::models::User;
-use crate::routes;
+use crate::queue::php_database::PhpDatabaseQueue;
+use crate::support::php_cache::{self, PhpDatabaseCache};
+use crate::{config, queue, routes};
 
 /// The path of the framework's health check, which answers before routing and any middleware.
 pub const HEALTH_CHECK: &str = "/up";
@@ -31,6 +33,20 @@ pub fn configure() -> ApplicationBuilder {
                     table: config.table.clone(),
                 })
             });
+            // The queue and cache keep PHP's tables (`rust/README.md`, "Queue and scheduler").
+            app.queue()
+                .extend(config::queue::PHP_DATABASE_DRIVER, |_app, connection| async move {
+                    Ok(PhpDatabaseQueue {
+                        name: connection.name().to_owned(),
+                        settings: connection.settings::<queue::php_database::Settings>()?.clone(),
+                    })
+                });
+            app.cache()
+                .extend(config::cache::PHP_DATABASE_DRIVER, |_app, store| async move {
+                    Ok(PhpDatabaseCache {
+                        settings: store.settings::<php_cache::Settings>()?.clone(),
+                    })
+                });
         })
         .with_views(|views, _| {
             views.namespace("rust", "rust/resources/views");

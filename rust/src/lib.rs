@@ -4,6 +4,7 @@ compile_error!("the `test-hooks` feature exposes `/_test/*` routes and must neve
 pub mod actions;
 mod app;
 pub mod config;
+pub mod console;
 pub mod currencies;
 pub mod enums;
 pub mod events;
@@ -16,6 +17,7 @@ pub mod models;
 pub mod notifications;
 pub mod parity;
 pub mod pricing;
+pub mod queue;
 pub mod routes;
 pub mod rules;
 pub mod services;
