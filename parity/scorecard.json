@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 7.3,
-        "passing": 435,
+        "percent": 8.9,
+        "passing": 529,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 32,
-                "percent": 10.7
+                "passing": 35,
+                "percent": 11.7
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 383,
-                "percent": 7.1
+                "passing": 465,
+                "percent": 8.6
             },
             {
                 "suite": "Performance",
@@ -25,17 +25,17 @@
             {
                 "suite": "Unit",
                 "php_passing": 197,
-                "passing": 20,
-                "percent": 10.2
+                "passing": 29,
+                "percent": 14.7
             }
         ]
     },
     "inventory": {
-        "percent": 16.8,
+        "percent": 17.6,
         "items": 1168,
-        "done": 188,
+        "done": 197,
         "partial": 17,
-        "missing": 963,
+        "missing": 954,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,11 +87,11 @@
             },
             {
                 "kind": "form-request",
-                "percent": 14.6,
+                "percent": 16.6,
                 "items": 151,
-                "done": 20,
+                "done": 23,
                 "partial": 4,
-                "missing": 127
+                "missing": 124
             },
             {
                 "kind": "inertia",
@@ -103,11 +103,11 @@
             },
             {
                 "kind": "job",
-                "percent": 0,
+                "percent": 4.4,
                 "items": 45,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 45
+                "missing": 43
             },
             {
                 "kind": "listener",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 16.8,
+                "percent": 17.9,
                 "items": 386,
-                "done": 61,
+                "done": 65,
                 "partial": 8,
-                "missing": 317
+                "missing": 313
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 5.4,
+                "percent": 8,
                 "items": 156,
-                "done": 7,
+                "done": 11,
                 "partial": 3,
-                "missing": 146
+                "missing": 142
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -337,11 +337,11 @@
             },
             {
                 "domain": "Http/Requests",
-                "percent": 11.9,
+                "percent": 19,
                 "items": 42,
-                "done": 4,
+                "done": 7,
                 "partial": 2,
-                "missing": 36
+                "missing": 33
             },
             {
                 "domain": "Http/Requests/Ai",
@@ -409,11 +409,11 @@
             },
             {
                 "domain": "Jobs",
-                "percent": 0,
+                "percent": 7.7,
                 "items": 26,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 26
+                "missing": 24
             },
             {
                 "domain": "Jobs/Drip",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 435,
+        "tests": 529,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 93,
+        "count": 89,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -707,7 +707,6 @@
             "tests/Feature/Api/V1/TransactionsTest.php": 3,
             "tests/Feature/BudgetTest.php": 1,
             "tests/Feature/ComparisonPageTest.php": 2,
-            "tests/Feature/CreditCardStatementTest.php": 3,
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php": 1,
             "tests/Feature/Dashboards/DashboardManagementTest.php": 1,
             "tests/Feature/Dashboards/DashboardSetupChecklistTest.php": 1,
@@ -733,7 +732,6 @@
             "tests/Feature/OpenBanking/UnconfiguredOpenBankingTest.php": 1,
             "tests/Feature/Parity/RustHooksTest.php": 6,
             "tests/Feature/ReEvaluateTransactionRulesTest.php": 2,
-            "tests/Feature/RealEstateTest.php": 1,
             "tests/Feature/RoadmapTest.php": 1,
             "tests/Feature/Settings/ApiTokenTest.php": 2,
             "tests/Feature/Settings/McpTokenTest.php": 1,
@@ -779,9 +777,6 @@
             "tests/Feature/BudgetTest.php::budget show returns 404 when period does not belong to budget",
             "tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other",
             "tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language",
-            "tests/Feature/CreditCardStatementTest.php::it accepts a due date exactly 45 days after closing",
-            "tests/Feature/CreditCardStatementTest.php::it keeps the stored statement frequency when it is not sent",
-            "tests/Feature/CreditCardStatementTest.php::it only takes statement dates on a credit card",
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's",
             "tests/Feature/Dashboards/DashboardManagementTest.php::ownership > it does not reach a widget through another dashboard",
             "tests/Feature/Dashboards/DashboardSetupChecklistTest.php::it keeps the demo account from hiding the card for everybody",
@@ -825,7 +820,6 @@
             "tests/Feature/Parity/RustHooksTest.php::it stops the Rust clock where the test travelled to",
             "tests/Feature/ReEvaluateTransactionRulesTest.php::status endpoint does not leak another user's job progress",
             "tests/Feature/ReEvaluateTransactionRulesTest.php::status endpoint returns 404 for unknown job",
-            "tests/Feature/RealEstateTest.php::it returns 404 when updating real estate detail for account without one",
             "tests/Feature/RoadmapTest.php::the roadmap page is gone",
             "tests/Feature/Settings/ApiTokenTest.php::it hides the API page from both shared accounts",
             "tests/Feature/Settings/ApiTokenTest.php::it rotates a token that never expires into one that never expires",
@@ -840,7 +834,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 3060,
+        "count": 3031,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1030,7 +1024,6 @@
             "tests/Feature/Jobs/Drip/SendPromoCodeEmailJobTest.php": 4,
             "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php": 17,
             "tests/Feature/Jobs/Drip/SendWelcomeEmailJobTest.php": 1,
-            "tests/Feature/Jobs/GenerateHistoricalBalancesJobTest.php": 1,
             "tests/Feature/LabelBudgetReassignmentTest.php": 9,
             "tests/Feature/Listeners/AssignTransactionToBudgetTest.php": 1,
             "tests/Feature/Listeners/ScheduleDripEmailsListenerTest.php": 4,
@@ -1038,7 +1031,7 @@
             "tests/Feature/Listeners/SendSubscriptionCancelledEmailTest.php": 8,
             "tests/Feature/Listeners/SendTrialEndingEmailTest.php": 21,
             "tests/Feature/Listeners/SyncUserToResendListenerTest.php": 2,
-            "tests/Feature/LoanTest.php": 14,
+            "tests/Feature/LoanTest.php": 6,
             "tests/Feature/LocalizationTest.php": 2,
             "tests/Feature/LocalizedCopyTest.php": 3,
             "tests/Feature/LoggingConfigTest.php": 1,
@@ -1166,8 +1159,6 @@
             "tests/Feature/SendSubscriptionFunnelReportCommandTest.php": 11,
             "tests/Feature/SentryUserMiddlewareTest.php": 2,
             "tests/Feature/Services/Demo/DemoTransactionsProviderTest.php": 1,
-            "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php": 7,
-            "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php": 4,
             "tests/Feature/SesFeedbackTest.php": 7,
             "tests/Feature/SetLocaleTest.php": 1,
             "tests/Feature/Settings/ApiTokenTest.php": 2,
@@ -1236,7 +1227,6 @@
             "tests/Unit/Services/Forecast/ForecastCalendarTest.php": 2,
             "tests/Unit/Services/Forecast/ForecastProjectorTest.php": 12,
             "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php": 11,
-            "tests/Unit/Services/LoanAmortizationServiceTest.php": 9,
             "tests/Unit/Support/DatedSeriesTest.php": 4,
             "tests/Unit/Support/MoneyTest.php": 4,
             "tests/Unit/Support/PriceTiersTest.php": 4,
