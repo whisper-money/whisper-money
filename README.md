@@ -29,11 +29,11 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓░░░░░░░░░░░░░░░░` 19.9 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓░░░░░░░░░░░░░░░░` 20.4 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓░░░░░░░░░░░░░░░░░░░` 6.4 % | 382 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Behaviour parity | `▓░░░░░░░░░░░░░░░░░░░` 7.3 % | 435 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
 | Inventory | `▓▓▓░░░░░░░░░░░░░░░░░` 16.8 % | 188 done, 17 partial and 963 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 

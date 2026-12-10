@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 6.4,
-        "passing": 382,
-        "php_passing": 5934,
+        "percent": 7.3,
+        "passing": 435,
+        "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 17,
-                "percent": 5.7
+                "passing": 32,
+                "percent": 10.7
             },
             {
                 "suite": "Feature",
-                "php_passing": 5413,
-                "passing": 345,
-                "percent": 6.4
+                "php_passing": 5414,
+                "passing": 383,
+                "percent": 7.1
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 15.9,
+        "percent": 16.8,
         "items": 1168,
-        "done": 179,
-        "partial": 14,
-        "missing": 975,
+        "done": 188,
+        "partial": 17,
+        "missing": 963,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,19 +87,19 @@
             },
             {
                 "kind": "form-request",
-                "percent": 12.6,
+                "percent": 14.6,
                 "items": 151,
-                "done": 17,
+                "done": 20,
                 "partial": 4,
-                "missing": 130
+                "missing": 127
             },
             {
                 "kind": "inertia",
-                "percent": 28.8,
+                "percent": 29.7,
                 "items": 59,
                 "done": 17,
-                "partial": 0,
-                "missing": 42
+                "partial": 1,
+                "missing": 41
             },
             {
                 "kind": "job",
@@ -135,11 +135,11 @@
             },
             {
                 "kind": "middleware",
-                "percent": 25,
+                "percent": 41.7,
                 "items": 24,
-                "done": 5,
+                "done": 9,
                 "partial": 2,
-                "missing": 17
+                "missing": 13
             },
             {
                 "kind": "notification",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 16.1,
+                "percent": 16.8,
                 "items": 386,
-                "done": 59,
-                "partial": 6,
-                "missing": 321
+                "done": 61,
+                "partial": 8,
+                "missing": 317
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 3.2,
+                "percent": 5.4,
                 "items": 156,
-                "done": 5,
-                "partial": 0,
-                "missing": 151
+                "done": 7,
+                "partial": 3,
+                "missing": 146
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -337,11 +337,11 @@
             },
             {
                 "domain": "Http/Requests",
-                "percent": 4.8,
+                "percent": 11.9,
                 "items": 42,
-                "done": 1,
+                "done": 4,
                 "partial": 2,
-                "missing": 39
+                "missing": 36
             },
             {
                 "domain": "Http/Requests/Ai",
@@ -601,11 +601,11 @@
             },
             {
                 "domain": "bootstrap",
-                "percent": 12.5,
+                "percent": 45.8,
                 "items": 12,
-                "done": 1,
+                "done": 5,
                 "partial": 1,
-                "missing": 10
+                "missing": 6
             },
             {
                 "domain": "routes",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 382,
+        "tests": 435,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -840,7 +840,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 3079,
+        "count": 3060,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -850,7 +850,7 @@
             "tests/Browser/MonthlySummariesTest.php": 7,
             "tests/Browser/OnboardingBankPathScreenshotsTest.php": 4,
             "tests/Browser/OnboardingBrokerPathScreenshotsTest.php": 4,
-            "tests/Feature/AccountControllerTest.php": 2,
+            "tests/Feature/AccountControllerTest.php": 1,
             "tests/Feature/AccountUserCurrencyServiceTest.php": 4,
             "tests/Feature/Achievements/AchievementCardTest.php": 1,
             "tests/Feature/Achievements/AchievementCatalogTest.php": 7,
@@ -905,7 +905,7 @@
             "tests/Feature/BackfillAccountIbansCommandTest.php": 10,
             "tests/Feature/BackfillLatamPriceArmCommandTest.php": 14,
             "tests/Feature/BackfillXxxAccountCurrenciesTest.php": 1,
-            "tests/Feature/BalanceLookupTest.php": 31,
+            "tests/Feature/BalanceLookupTest.php": 12,
             "tests/Feature/BankTransactionsSyncedDigestTest.php": 1,
             "tests/Feature/BillingSubscriptionStateTest.php": 10,
             "tests/Feature/BlackFriday2026CampaignTest.php": 7,
@@ -1132,7 +1132,7 @@
             "tests/Feature/Parity/ParityClassifyCommandTest.php": 8,
             "tests/Feature/Parity/ParitySchemaCommandTest.php": 8,
             "tests/Feature/Parity/Progress/ParityProgressCommandTest.php": 9,
-            "tests/Feature/Parity/RemoteDriverTest.php": 40,
+            "tests/Feature/Parity/RemoteDriverTest.php": 41,
             "tests/Feature/Parity/RemoteHooksTest.php": 28,
             "tests/Feature/Parity/RustBrowserDriverTest.php": 15,
             "tests/Feature/Parity/Score/ParityScoreCommandTest.php": 26,
