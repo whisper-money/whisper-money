@@ -4,12 +4,10 @@
 //! Left to the tasks that port what it needs (TODO):
 //! - the `TransactionCreated`, `TransactionUpdated` and `TransactionDeleted` events the model
 //!   dispatches, and the budget, balance and savings-goal listeners behind them (B*);
-//! - `scopeApplyFilters` (needs `CurrencyOptions`, `CategoryTree` and `CashflowBlockQuery`),
-//!   `scopeJoinOwningAccount`, `scopeWithoutArchivedAccountActivity`, `scopeCountingTowardsTotals`,
-//!   `scopeSetAsideInto` and `ownedAmount`, which join `accounts`: they come with the cashflow,
-//!   transactions-list and budget tasks that query through them;
-//! - the `ai_categorized` attribute the transactions list appends to its rows:
-//!   [`Transaction::ai_categorized`] computes it, the handler that ports the list writes it.
+//! - `scopeJoinOwningAccount`, `scopeWithoutArchivedAccountActivity`, `scopeCountingTowardsTotals`,
+//!   `scopeSetAsideInto` and `ownedAmount`, which join `accounts`: they come with the cashflow and
+//!   budget tasks that query through them (`scopeApplyFilters` is
+//!   `services::transaction_filters`, and the cashflow block filter joins `accounts` there).
 
 use laravel::db::{self, Condition};
 use laravel::model::{

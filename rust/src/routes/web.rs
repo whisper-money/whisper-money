@@ -7,11 +7,12 @@ use crate::http::handlers::auth::{
     recovery_codes, registration, session, two_factor_authentication, two_factor_challenge, two_factor_qr_code,
     two_factor_secret_key,
 };
-use crate::http::handlers::{account_balances, accounts, converted_amounts, exchange_rate, pages, settings};
+use crate::http::handlers::{account_balances, accounts, converted_amounts, exchange_rate, pages, settings, transactions};
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
     hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
-    hide_deleted_savings_goals, redirect_if_authenticated, require_password, throttle_api, throttle_converted_amounts,
+    hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated, require_password, throttle_api,
+    throttle_converted_amounts,
     throttle_login, throttle_password_confirmation, throttle_two_factor,
 };
 
@@ -163,6 +164,8 @@ pub fn routes(route: &mut Router) {
                 accounts::credit_card_detail::destroy,
             );
         });
+        route.get("/transactions", transactions::index);
+        route.get("/transactions/categorize", transactions::categorize::index);
     });
 
     route
@@ -180,6 +183,15 @@ pub fn routes(route: &mut Router) {
             route
                 .post("/converted-amounts", converted_amounts::store)
                 .middleware(throttle_converted_amounts);
+
+            route.get("/transactions", transactions::api::index);
+            route.get("/transactions/estimates", transactions::api::estimates);
+            route.post("/transactions/check-duplicates", transactions::api::check_duplicates);
+            route.get("/transactions/count", transactions::api::count);
+            route.get("/transactions/summary", transactions::api::summary);
+            route
+                .get("/transactions/{transaction}", transactions::api::show)
+                .middleware(hide_deleted_transactions);
 
             route.middleware(hide_deleted_accounts).group(|route| {
                 route.put("/accounts/{account}/balance/current", account_balances::update_current);

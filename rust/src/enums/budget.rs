@@ -15,6 +15,19 @@ pub enum BudgetExpenseType {
     Variable,
 }
 
+/// A block of a cashflow period: the expenses fixed budgets track, the ones variable budgets track,
+/// the ones no budget tracks, and what was saved or invested.
+// @parity enum:App\Enums\CashflowBlock
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum CashflowBlock {
+    Fixed,
+    Variable,
+    General,
+    Saved,
+    Invested,
+}
+
 /// The alerts a budget can send about its periods.
 // @parity enum:App\Enums\BudgetNotificationType
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]

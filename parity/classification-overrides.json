@@ -1089,5 +1089,20 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_starts_each_period_the_day_after_the_previous_closing"
+    },
+    "tests/Feature/Ai/CategorySourceFilterTest.php::it filters transactions to only AI-categorized ones": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "filters_transactions_to_only_ai_categorized_ones"
+    },
+    "tests/Feature/TransactionFilterTest.php::date range scope keeps the whole boundary day when a bound carries a time": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "date_range_keeps_the_whole_boundary_day_when_a_bound_carries_a_time"
+    },
+    "tests/Feature/TransactionFilterTest.php::date range scope matches nothing for an unparseable bound instead of throwing or dropping it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "date_range_matches_nothing_for_an_unparseable_bound"
     }
 }
