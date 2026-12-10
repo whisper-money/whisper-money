@@ -17,7 +17,7 @@ use laravel::time::civil::Date;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::enums::AccountType;
+use crate::enums::{AccountType, CategoryType};
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, CreditCardDetail, User};
 use crate::services::exchange_rates::ExchangeRates;
@@ -104,7 +104,7 @@ struct LedgerRow {
     currency_code: String,
     transaction_date: Date,
     source_date: Option<Date>,
-    category_type: Option<String>,
+    category_type: Option<CategoryType>,
 }
 
 impl LedgerRow {
@@ -117,7 +117,7 @@ impl LedgerRow {
     /// Repays the card instead of ending up on a statement: a row in a transfer category, or an
     /// uncategorized inflow, which on a card is almost always the repayment itself.
     fn is_repayment(&self) -> bool {
-        self.category_type.as_deref() == Some("transfer") || (self.category_id.is_none() && self.amount > 0)
+        self.category_type == Some(CategoryType::Transfer) || (self.category_id.is_none() && self.amount > 0)
     }
 }
 
@@ -438,7 +438,8 @@ async fn previous_statement_summary(
 
 /// Whether the card has any purchase booked by the end of `statement`. Looks back in SQL only when
 /// the statement itself is empty and something was paid on it: an empty statement nobody paid has
-/// nothing to explain. The SQL condition is [`LedgerRow::is_repayment`] negated.
+/// nothing to explain. The earlier rows come in chunks until the first purchase, so
+/// [`LedgerRow::is_repayment`] stays the one rule.
 async fn has_recorded_purchases_by(
     account: &Account,
     statement: &StatementCycle,
@@ -455,25 +456,29 @@ async fn has_recorded_purchases_by(
         return Ok(false);
     }
 
-    let earlier = db::query!(
-        "SELECT transactions.id FROM transactions
-         LEFT JOIN categories ON categories.id = transactions.category_id AND categories.deleted_at IS NULL
-         WHERE transactions.account_id = {account.id} AND transactions.deleted_at IS NULL
-           AND COALESCE(transactions.source_date, transactions.transaction_date) < {statement.period_from}
-           AND COALESCE(categories.type, '') <> 'transfer'
-           AND NOT (transactions.category_id IS NULL AND transactions.amount > 0)
-         LIMIT 1"
-    )
-    .select_as::<PurchaseId>()
-    .await?;
-
-    Ok(!earlier.is_empty())
-}
-
-#[derive(FromRow)]
-struct PurchaseId {
-    #[allow(dead_code, reason = "only whether a row exists is read")]
-    id: Uuid,
+    const CHUNK: u64 = 100;
+    let mut offset = 0;
+    loop {
+        let earlier = db::query!(
+            "SELECT transactions.id, transactions.category_id, transactions.amount, transactions.currency_code,
+                    transactions.transaction_date, transactions.source_date, categories.type AS category_type
+             FROM transactions
+             LEFT JOIN categories ON categories.id = transactions.category_id AND categories.deleted_at IS NULL
+             WHERE transactions.account_id = {account.id} AND transactions.deleted_at IS NULL
+               AND COALESCE(transactions.source_date, transactions.transaction_date) < {statement.period_from}
+             ORDER BY transactions.id
+             LIMIT {CHUNK} OFFSET {offset}"
+        )
+        .select_as::<LedgerRow>()
+        .await?;
+        if earlier.iter().any(|row| !row.is_repayment()) {
+            return Ok(true);
+        }
+        if (earlier.len() as u64) < CHUNK {
+            return Ok(false);
+        }
+        offset += CHUNK;
+    }
 }
 
 /// The running total of what the card has drawn day by day from `from` through `today`, less what

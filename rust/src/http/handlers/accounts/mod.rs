@@ -14,7 +14,6 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::enums::AccountType;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, User};
 use crate::services::account_metrics;
@@ -48,11 +47,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .collect::<laravel::Result<_>>()?;
     let currency = user.currency_code.clone();
     let today = user.local_today();
-    let cards: Vec<Account> = accounts
-        .iter()
-        .filter(|account| account.r#type == AccountType::CreditCard)
-        .cloned()
-        .collect();
+    let cards = accounts.clone();
 
     Ok(inertia::render(
         "Accounts/Index",
