@@ -34,7 +34,7 @@ async fn a_form_archives_and_unarchives_a_label(app: Application) -> laravel::Re
     let user = User::factory().create().await?;
     let label = Label::factory().for_(Label::user, &user).create().await?;
     let archive = |archived: &'static str| {
-        app.patch(&format!("/settings/labels/{}/archived", label.id))
+        app.patch(format!("/settings/labels/{}/archived", label.id))
             .acting_as(&user)
             .form([("archived", archived)])
     };
@@ -57,11 +57,11 @@ async fn a_deleted_label_is_not_found(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let label = Label::factory().for_(Label::user, &user).create().await?;
 
-    app.delete(&format!("/settings/labels/{}", label.id))
+    app.delete(format!("/settings/labels/{}", label.id))
         .acting_as(&user)
         .await
         .assert_redirect();
-    app.patch(&format!("/settings/labels/{}", label.id))
+    app.patch(format!("/settings/labels/{}", label.id))
         .acting_as(&user)
         .form([("name", "Again")])
         .await

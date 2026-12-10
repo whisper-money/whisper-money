@@ -1,5 +1,6 @@
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
+use laravel::routing::RouteModel;
 
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Category, Label};
@@ -16,10 +17,7 @@ pub async fn hide_deleted_accounts(request: Request, next: Next) -> laravel::Res
 /// As [`hide_deleted_accounts`], for a category.
 #[middleware]
 pub async fn hide_deleted_categories(request: Request, next: Next) -> laravel::Result<Response> {
-    let category: Category = request.model("category").await?;
-    if category.is_deleted() {
-        laravel::abort!(404);
-    }
+    abort_if_deleted::<Category>(&request, "category").await?;
 
     Ok(next.run(request).await)
 }
@@ -27,10 +25,16 @@ pub async fn hide_deleted_categories(request: Request, next: Next) -> laravel::R
 /// As [`hide_deleted_accounts`], for a label.
 #[middleware]
 pub async fn hide_deleted_labels(request: Request, next: Next) -> laravel::Result<Response> {
-    let label: Label = request.model("label").await?;
-    if label.is_deleted() {
+    abort_if_deleted::<Label>(&request, "label").await?;
+
+    Ok(next.run(request).await)
+}
+
+async fn abort_if_deleted<M: SoftDeletes + RouteModel>(request: &Request, parameter: &str) -> laravel::Result<()> {
+    let model: M = request.model(parameter).await?;
+    if model.is_deleted() {
         laravel::abort!(404);
     }
 
-    Ok(next.run(request).await)
+    Ok(())
 }

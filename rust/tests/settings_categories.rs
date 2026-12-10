@@ -175,7 +175,13 @@ async fn category_names_are_unique_per_user(_app: Application) -> laravel::Resul
     category("red").await?;
     let duplicate = category("blue").await;
 
-    assert!(duplicate.is_err_and(|error| db::is_unique_violation(&error)));
+    // The settings handler tells a duplicate name from other violations by the index's name...
+    assert!(duplicate.is_err_and(|error| {
+        db::is_unique_violation(&error)
+            && error
+                .to_string()
+                .contains("categories_user_id_parent_name_active_unique")
+    }));
 
     Ok(())
 }

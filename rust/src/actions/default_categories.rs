@@ -71,7 +71,7 @@ pub async fn create_default_categories(user: &mut User, language: &str) -> larav
         return Ok(());
     }
     for (id, category) in &pending {
-        ids_by_name.entry(category.name.clone()).or_insert(*id);
+        ids_by_name.insert(category.name.clone(), *id);
     }
 
     let (children, roots): (Vec<_>, Vec<_>) = pending.into_iter().partition(|(_, category)| category.parent.is_some());
