@@ -34,6 +34,35 @@ final readonly class RecurringCharge
         public array $transactionIds,
     ) {}
 
+    /**
+     * @param  array{key: string, name: string, accountId: string, currencyCode: string, categoryId: ?string, frequency: string, amount: int, monthly: int, yearly: int, lastChargedOn: string, nextChargeOn: string, transactionIds: list<string>}  $charge
+     */
+    public static function fromArray(array $charge): self
+    {
+        return new self(...[...$charge, 'frequency' => ForecastFrequency::from($charge['frequency'])]);
+    }
+
+    /**
+     * @return array{key: string, name: string, accountId: string, currencyCode: string, categoryId: ?string, frequency: string, amount: int, monthly: int, yearly: int, lastChargedOn: string, nextChargeOn: string, transactionIds: list<string>}
+     */
+    public function toArray(): array
+    {
+        return [
+            'key' => $this->key,
+            'name' => $this->name,
+            'accountId' => $this->accountId,
+            'currencyCode' => $this->currencyCode,
+            'categoryId' => $this->categoryId,
+            'frequency' => $this->frequency->value,
+            'amount' => $this->amount,
+            'monthly' => $this->monthly,
+            'yearly' => $this->yearly,
+            'lastChargedOn' => $this->lastChargedOn,
+            'nextChargeOn' => $this->nextChargeOn,
+            'transactionIds' => $this->transactionIds,
+        ];
+    }
+
     public static function keyOf(string $accountId, string $identity): string
     {
         return sha1($accountId.'|'.$identity);

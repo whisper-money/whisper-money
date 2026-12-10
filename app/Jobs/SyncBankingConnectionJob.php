@@ -14,6 +14,7 @@ use App\Mail\BankingConnectionExpiredEmail;
 use App\Models\BankingConnection;
 use App\Models\BankingSyncLog;
 use App\Services\Banking\Sync\BankingConnectionSyncerFactory;
+use App\Services\Forecast\RecurringCharges;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -189,12 +190,35 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
             ]);
 
             $this->logSyncAttempt($connection, BankingSyncLogStatus::Success, $startTime, metadata: $metadata ?: null);
+            $this->forgetRecurringCharges($connection, $isFirstSync);
         } catch (ExpiredBankingSessionException) {
             $this->markExpired($connection, $startTime);
 
             return;
         } catch (\Throwable $e) {
             $this->handleSyncFailure($connection, $syncer, $e, $startTime);
+        }
+    }
+
+    /**
+     * A first or full sync, and one right after the user connected,
+     * reconnected, linked or mapped accounts, brings history in bulk, so the
+     * recurring charges kept for the connection's spaces (see
+     * RecurringCharges) are worked out again on the next visit. A scheduled
+     * or manual sync leaves them be: they are kept for three days on purpose.
+     */
+    private function forgetRecurringCharges(BankingConnection $connection, bool $isFirstSync): void
+    {
+        $bringsHistory = in_array($this->trigger, [BankingSyncTrigger::Connect, BankingSyncTrigger::Reconnect, BankingSyncTrigger::AccountLinked, BankingSyncTrigger::AccountMapping], true);
+
+        if (! $isFirstSync && ! $bringsHistory) {
+            return;
+        }
+
+        $spaceIds = $connection->accounts()->pluck('space_id')->push($connection->space_id)->filter()->unique();
+
+        foreach ($spaceIds as $spaceId) {
+            app(RecurringCharges::class)->forget($connection->user, $spaceId);
         }
     }
 

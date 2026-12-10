@@ -109,9 +109,17 @@ export function useRecurringChargesPanel(
     const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
     const newKeys = useNewOnOpen(open, recurringCharges);
 
+    // Built from what the charges say, not from their identity: the table
+    // rebuilds its columns (remounting every cell, closing a row's open menu)
+    // when `markOf` changes, and the charges are a deferred prop that lands
+    // after the rows, as a new object even when it changes no mark.
+    const chargesKey = JSON.stringify(recurringCharges?.charges ?? []);
     const byTransactionId = useMemo(
-        () => chargesByTransactionId(recurringCharges?.charges ?? []),
-        [recurringCharges],
+        () =>
+            chargesByTransactionId(
+                JSON.parse(chargesKey) as ForecastRecurringCharge[],
+            ),
+        [chargesKey],
     );
 
     const openOn = useCallback((charge: ForecastRecurringCharge) => {
