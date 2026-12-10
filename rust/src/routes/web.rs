@@ -149,6 +149,7 @@ pub fn routes(route: &mut Router) {
         route.get("/accounts", accounts::index);
         route.patch("/accounts/reorder", accounts::order::update);
         route.middleware(hide_deleted_accounts).group(|route| {
+            route.get("/accounts/{account}", accounts::show);
             route.patch("/accounts/{account}/visibility", accounts::visibility::update);
             route.patch("/accounts/{account}/archived", accounts::archive::update);
             route.patch(
