@@ -197,3 +197,30 @@ async fn changing_the_email_address_is_throttled_after_six_attempts(app: Applica
 
     Ok(())
 }
+
+/// The session is tied to the password hash: changing the password refreshes it for this device.
+#[laravel::test]
+async fn changing_the_password_keeps_the_user_signed_in(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let response = app
+        .put("/settings/password")
+        .acting_as(&user)
+        .from("http://localhost/settings/password")
+        .form([
+            ("current_password", "password"),
+            ("password", "new-password"),
+            ("password_confirmation", "new-password"),
+        ])
+        .await;
+    response.assert_redirect_to("http://localhost/settings/password");
+
+    app.get("/settings/password")
+        .with_cookies_from(&response)
+        .await
+        .assert_ok();
+    let user = User::find(user.id).await?.expect("the user");
+    assert!(laravel::hash::check("new-password", &user.password).await);
+
+    Ok(())
+}
