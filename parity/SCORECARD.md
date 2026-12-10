@@ -3,11 +3,11 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **13.6 %** | 805 of 5,911 tests passing on PHP pass against Rust |
+| Behaviour parity | **13.7 %** | 814 of 5,935 tests passing on PHP pass against Rust |
 | Inventory | **19.4 %** | 215 done and 23 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 805 tests | 0 regressions, 0 waived |
+| Baseline | 814 tests | 0 regressions, 0 waived |
 | Vacuous | 88 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
@@ -15,7 +15,8 @@
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 65 | 21.7 % |
-| Feature | 5,414 | 699 | 12.9 % |
+| Feature | 5,414 | 708 | 13.1 % |
+| Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 41 | 20.8 % |
 
 </details>

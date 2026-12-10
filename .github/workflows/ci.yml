@@ -704,8 +704,11 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
 
       # The Rust server serves the PHP app's Vite build (APP_BASE_PATH=..).
-      # Same cache as `browser-tests-matrix`.
+      # Same cache as `browser-tests-matrix`. Browser runs only: the `feature`
+      # run matches the `tests` job, which has no build, so both backends give
+      # the empty asset version the suites' Inertia requests send.
       - name: Cache built assets
+        if: startsWith(matrix.run, 'browser')
         id: build-cache
         uses: actions/cache@v4
         with:
@@ -713,7 +716,7 @@ jobs:
           key: build-${{ runner.os }}-${{ hashFiles('resources/**', 'app/**', 'routes/**', 'config/**', 'vite.config.*', 'package.json', 'bun.lock', 'tsconfig*.json', 'components.json') }}
 
       - name: Build Assets
-        if: steps.build-cache.outputs.cache-hit != 'true'
+        if: startsWith(matrix.run, 'browser') && steps.build-cache.outputs.cache-hit != 'true'
         run: bun run build
 
       - name: Download Server

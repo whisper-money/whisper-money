@@ -257,3 +257,55 @@ async fn insert_user(email: &str) -> laravel::Result<User> {
 
     Ok(User::find(id).await?.expect("the user was just inserted"))
 }
+
+fn app_with_a_built_manifest() -> Application {
+    let fixture = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/asset-version");
+
+    app::testing::configure().with_env("APP_BASE_PATH", fixture).create()
+}
+
+fn app_without_a_build() -> Application {
+    let fixture = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
+
+    app::testing::configure().with_env("APP_BASE_PATH", fixture).create()
+}
+
+fn app_with_an_asset_url() -> Application {
+    app::testing::configure()
+        .with_env("ASSET_URL", "https://cdn.example.com")
+        .create()
+}
+
+/// The asset version is the one PHP's Inertia middleware gives for the same build, so that a
+/// client's `X-Inertia-Version` from either backend matches the other's. The expected hashes are
+/// PHP's `hash('xxh128', …)` and `hash_file('xxh128', …)`.
+#[laravel::test(app = app_with_a_built_manifest)]
+async fn the_asset_version_hashes_the_vite_manifest_as_php_does(app: Application) {
+    // An Inertia visit: the fixture has no root view, and a stale version would answer `409`.
+    app.get("/privacy")
+        .header("x-inertia", "true")
+        .header("x-inertia-version", "7f7d8de7262585a7b744f23733495563")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .version("7f7d8de7262585a7b744f23733495563");
+}
+
+#[laravel::test(app = app_with_an_asset_url)]
+async fn the_asset_version_hashes_the_asset_url_when_set(app: Application) {
+    app.get("/privacy")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .version("dc213476a33179c7653461de39933c44");
+}
+
+#[laravel::test(app = app_without_a_build)]
+async fn the_asset_version_is_empty_without_a_build(app: Application) {
+    app.get("/privacy")
+        .header("x-inertia", "true")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .version("");
+}

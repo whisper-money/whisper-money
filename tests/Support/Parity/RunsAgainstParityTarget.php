@@ -3,12 +3,15 @@
 namespace Tests\Support\Parity;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Http\Request;
 use Illuminate\Testing\TestResponse;
 use InvalidArgumentException;
 use Pest\Plugins\Tia\Enums\ReplayType;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Lets the suite run against the Rust server (`PARITY_TARGET=rust`): HTTP test requests go to it
@@ -69,10 +72,32 @@ trait RunsAgainstParityTarget
         $client = $this->rustClient = new RustClient($server->url);
         $client->startTest();
         $this->rustTestState = new RustTestState($client, $this->app);
+        $this->routeInProcessRequestsToRust();
 
         if (property_exists(static::class, '__filename')) {
             $this->beforeApplicationDestroyed(fn () => ExercisedTestsLog::default()->append($this->parityTestId(), $client->exercisedRoutes()->routes()));
         }
+    }
+
+    /**
+     * Sends what reaches the HTTP kernel to Rust too: Inertia's `reload()`, `reloadOnly()` and
+     * `loadDeferredProps()` make their request through their own `MakesHttpRequests`, not the
+     * test's `call()`, so they would otherwise ask PHP.
+     */
+    private function routeInProcessRequestsToRust(): void
+    {
+        $this->app->extend(HttpKernel::class, fn (HttpKernel $kernel): HttpKernel => new RustHttpKernel($kernel, $this->sendInProcessRequestToRust(...)));
+    }
+
+    /**
+     * Sends a request made in process, outside the test's own `call()`, to Rust through it.
+     */
+    private function sendInProcessRequestToRust(Request $request): Response
+    {
+        return $this->call(
+            $request->getMethod(), $request->getUri(), $request->request->all(), $request->cookies->all(),
+            $request->files->all(), $request->server->all(), $request->getContent(),
+        )->baseResponse;
     }
 
     /**

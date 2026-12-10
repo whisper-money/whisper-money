@@ -1,8 +1,8 @@
 {
     "behaviour": {
-        "percent": 13.6,
-        "passing": 805,
-        "php_passing": 5911,
+        "percent": 13.7,
+        "passing": 814,
+        "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
@@ -13,8 +13,14 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 699,
-                "percent": 12.9
+                "passing": 708,
+                "percent": 13.1
+            },
+            {
+                "suite": "Performance",
+                "php_passing": 24,
+                "passing": 0,
+                "percent": 0
             },
             {
                 "suite": "Unit",
@@ -676,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 805,
+        "tests": 814,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -824,7 +830,7 @@
         ]
     },
     "php_failures": [],
-    "not_run_on_php": 33,
+    "not_run_on_php": 9,
     "in_process_without_port": {
         "count": 2944,
         "by_file": {

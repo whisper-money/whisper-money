@@ -1,4 +1,5 @@
 pub mod accounts;
+pub mod assets;
 pub mod cache;
 mod database;
 pub mod passwords;
