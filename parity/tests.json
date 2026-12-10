@@ -22279,9 +22279,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_keeps_every_period_an_integer_for_the_api_and_mcp_readers"
     },
     {
         "id": "tests/Feature/DashboardNetWorthHistoryTest.php::it leaves an account empty once it is archived",
@@ -38396,9 +38397,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_user_who_opted_both_in_keeps_loans_and_real_estate_in_net_worth"
     },
     {
         "id": "tests/Feature/NetWorthCalculatorDefaultsTest.php::a user with no settings row keeps loans and real estate out of net worth",
@@ -38406,9 +38408,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_user_with_no_settings_row_keeps_loans_and_real_estate_out_of_net_worth"
     },
     {
         "id": "tests/Feature/NetWorthCalculatorDefaultsTest.php::it backfills loans and real estate on for users who never touched the toggles",

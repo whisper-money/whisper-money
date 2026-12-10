@@ -14261,8 +14261,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/dashboard/balance_evolution.rs:16"
         },
         {
             "id": "route:GET /api/dashboard/account/{account}/daily-balance-evolution",
@@ -14284,8 +14284,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/dashboard/balance_evolution.rs:30"
         },
         {
             "id": "route:GET /api/dashboard/monthly-spending",
@@ -14330,8 +14330,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/dashboard/net_worth.rs:15"
         },
         {
             "id": "route:GET /api/dashboard/net-worth-daily-evolution",
@@ -14353,8 +14353,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/dashboard/net_worth.rs:41"
         },
         {
             "id": "route:GET /api/dashboard/net-worth-evolution",
@@ -14376,8 +14376,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/dashboard/net_worth.rs:28"
         },
         {
             "id": "route:GET /api/dashboard/top-categories",
