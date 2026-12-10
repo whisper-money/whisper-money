@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 4.2,
-        "passing": 249,
-        "php_passing": 5933,
+        "percent": 6.4,
+        "passing": 382,
+        "php_passing": 5934,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 3,
-                "percent": 1
+                "passing": 17,
+                "percent": 5.7
             },
             {
                 "suite": "Feature",
                 "php_passing": 5413,
-                "passing": 226,
-                "percent": 4.2
+                "passing": 345,
+                "percent": 6.4
             },
             {
                 "suite": "Performance",
@@ -24,18 +24,18 @@
             },
             {
                 "suite": "Unit",
-                "php_passing": 196,
+                "php_passing": 197,
                 "passing": 20,
                 "percent": 10.2
             }
         ]
     },
     "inventory": {
-        "percent": 11.6,
+        "percent": 15.9,
         "items": 1168,
-        "done": 129,
-        "partial": 13,
-        "missing": 1026,
+        "done": 179,
+        "partial": 14,
+        "missing": 975,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -63,11 +63,11 @@
             },
             {
                 "kind": "enum",
-                "percent": 60.2,
+                "percent": 63.9,
                 "items": 83,
-                "done": 50,
+                "done": 53,
                 "partial": 0,
-                "missing": 33
+                "missing": 30
             },
             {
                 "kind": "event",
@@ -87,19 +87,19 @@
             },
             {
                 "kind": "form-request",
-                "percent": 3.3,
+                "percent": 12.6,
                 "items": 151,
-                "done": 3,
+                "done": 17,
                 "partial": 4,
-                "missing": 144
+                "missing": 130
             },
             {
                 "kind": "inertia",
-                "percent": 16.9,
+                "percent": 28.8,
                 "items": 59,
-                "done": 10,
+                "done": 17,
                 "partial": 0,
-                "missing": 49
+                "missing": 42
             },
             {
                 "kind": "job",
@@ -111,11 +111,11 @@
             },
             {
                 "kind": "listener",
-                "percent": 12.5,
+                "percent": 16.7,
                 "items": 24,
-                "done": 3,
+                "done": 4,
                 "partial": 0,
-                "missing": 21
+                "missing": 20
             },
             {
                 "kind": "mailable",
@@ -135,11 +135,11 @@
             },
             {
                 "kind": "middleware",
-                "percent": 20.8,
+                "percent": 25,
                 "items": 24,
-                "done": 4,
+                "done": 5,
                 "partial": 2,
-                "missing": 18
+                "missing": 17
             },
             {
                 "kind": "notification",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 9.7,
+                "percent": 16.1,
                 "items": 386,
-                "done": 35,
-                "partial": 5,
-                "missing": 346
+                "done": 59,
+                "partial": 6,
+                "missing": 321
             },
             {
                 "kind": "schedule",
@@ -209,11 +209,11 @@
             },
             {
                 "domain": "Enums",
-                "percent": 59.5,
+                "percent": 63.1,
                 "items": 84,
-                "done": 50,
+                "done": 53,
                 "partial": 0,
-                "missing": 34
+                "missing": 31
             },
             {
                 "domain": "Events",
@@ -305,11 +305,11 @@
             },
             {
                 "domain": "Http/Controllers/Settings",
-                "percent": 10,
+                "percent": 55.8,
                 "items": 60,
-                "done": 5,
-                "partial": 2,
-                "missing": 53
+                "done": 32,
+                "partial": 3,
+                "missing": 25
             },
             {
                 "domain": "Http/Controllers/Sync",
@@ -385,11 +385,11 @@
             },
             {
                 "domain": "Http/Requests/Settings",
-                "percent": 12.5,
+                "percent": 70.8,
                 "items": 24,
-                "done": 2,
+                "done": 16,
                 "partial": 2,
-                "missing": 20
+                "missing": 6
             },
             {
                 "domain": "Http/Requests/Widgets",
@@ -497,11 +497,11 @@
             },
             {
                 "domain": "Providers",
-                "percent": 50,
+                "percent": 57.1,
                 "items": 14,
-                "done": 7,
+                "done": 8,
                 "partial": 0,
-                "missing": 7
+                "missing": 6
             },
             {
                 "domain": "Services",
@@ -601,19 +601,19 @@
             },
             {
                 "domain": "bootstrap",
-                "percent": 4.2,
+                "percent": 12.5,
                 "items": 12,
-                "done": 0,
+                "done": 1,
                 "partial": 1,
-                "missing": 11
+                "missing": 10
             },
             {
                 "domain": "routes",
-                "percent": 11.4,
+                "percent": 20.5,
                 "items": 44,
-                "done": 5,
+                "done": 9,
                 "partial": 0,
-                "missing": 39
+                "missing": 35
             },
             {
                 "domain": "vendor/inertiajs/inertia-laravel",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 249,
+        "tests": 382,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 96,
+        "count": 93,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -705,14 +705,12 @@
             "tests/Feature/Api/V1/LabelsTest.php": 1,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 1,
             "tests/Feature/Api/V1/TransactionsTest.php": 3,
-            "tests/Feature/ArchivedLabelsTest.php": 2,
             "tests/Feature/BudgetTest.php": 1,
             "tests/Feature/ComparisonPageTest.php": 2,
             "tests/Feature/CreditCardStatementTest.php": 3,
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php": 1,
             "tests/Feature/Dashboards/DashboardManagementTest.php": 1,
             "tests/Feature/Dashboards/DashboardSetupChecklistTest.php": 1,
-            "tests/Feature/DemoAccountRestrictionsTest.php": 1,
             "tests/Feature/DocumentationTest.php": 1,
             "tests/Feature/Forecast/ForecastAccountsByTypeTest.php": 1,
             "tests/Feature/Forecast/ForecastAllAccountsTest.php": 1,
@@ -778,8 +776,6 @@
             "tests/Feature/Api/V1/TransactionsTest.php::delete > it answers 404 for a transaction of another user",
             "tests/Feature/Api/V1/TransactionsTest.php::labels > it answers 404 for a transaction of another user",
             "tests/Feature/Api/V1/TransactionsTest.php::update > it answers 404 for a transaction of another user",
-            "tests/Feature/ArchivedLabelsTest.php::archiving a label > it keeps the label on the transactions that carry it",
-            "tests/Feature/ArchivedLabelsTest.php::archiving a label > it keeps the original date when an archived label is archived again",
             "tests/Feature/BudgetTest.php::budget show returns 404 when period does not belong to budget",
             "tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other",
             "tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language",
@@ -789,7 +785,6 @@
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's",
             "tests/Feature/Dashboards/DashboardManagementTest.php::ownership > it does not reach a widget through another dashboard",
             "tests/Feature/Dashboards/DashboardSetupChecklistTest.php::it keeps the demo account from hiding the card for everybody",
-            "tests/Feature/DemoAccountRestrictionsTest.php::regular user is not restricted",
             "tests/Feature/DocumentationTest.php::it returns not found for unknown pages, in html and in markdown",
             "tests/Feature/Forecast/ForecastAccountsByTypeTest.php::with the Forecast flag off > it has no forecast page and its settings route is not reached",
             "tests/Feature/Forecast/ForecastAllAccountsTest.php::with the Forecast flag off > it does not have the view",
@@ -845,7 +840,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 3092,
+        "count": 3079,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -903,7 +898,7 @@
             "tests/Feature/Api/V1/TransactionsTest.php": 1,
             "tests/Feature/Api/V1/UsageMetricsTest.php": 5,
             "tests/Feature/ApplyRealEstateRevaluationTest.php": 6,
-            "tests/Feature/ArchivedLabelsTest.php": 13,
+            "tests/Feature/ArchivedLabelsTest.php": 12,
             "tests/Feature/AuthenticatedLayoutSafeAreaTest.php": 1,
             "tests/Feature/AutomationRuleApplicationTest.php": 5,
             "tests/Feature/AutomationRuleEvaluationTest.php": 10,
@@ -1176,13 +1171,9 @@
             "tests/Feature/SesFeedbackTest.php": 7,
             "tests/Feature/SetLocaleTest.php": 1,
             "tests/Feature/Settings/ApiTokenTest.php": 2,
-            "tests/Feature/Settings/BudgetNotificationPreferenceTest.php": 1,
-            "tests/Feature/Settings/CategoryTest.php": 10,
-            "tests/Feature/Settings/CategoryTreeTest.php": 3,
+            "tests/Feature/Settings/CategoryTest.php": 4,
+            "tests/Feature/Settings/CategoryTreeTest.php": 2,
             "tests/Feature/Settings/McpTokenTest.php": 1,
-            "tests/Feature/Settings/NotificationPreferenceTest.php": 1,
-            "tests/Feature/Settings/ProfileUpdateTest.php": 3,
-            "tests/Feature/Settings/SettingsGuestAccessTest.php": 1,
             "tests/Feature/SharedAccountOwnershipTest.php": 6,
             "tests/Feature/SharedAccountRestrictionsTest.php": 5,
             "tests/Feature/SharedAccountsExcludedFromMetricsTest.php": 4,
@@ -1220,6 +1211,7 @@
             "tests/Performance/ApiQueryCountTest.php": 9,
             "tests/Performance/PageQueryCountTest.php": 15,
             "tests/Unit/AccountNameFormatterTest.php": 5,
+            "tests/Unit/Actions/DefaultCategoriesRustDataTest.php": 1,
             "tests/Unit/Database/MysqlSchemaDumpTest.php": 3,
             "tests/Unit/Enums/UpsellSourceTest.php": 3,
             "tests/Unit/Forecast/BalanceTrendFitterTest.php": 4,
