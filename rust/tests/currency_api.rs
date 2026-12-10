@@ -251,3 +251,17 @@ async fn still_looks_up_the_first_release_day_itself(_app: Application) -> larav
 
     Ok(())
 }
+
+/// A divergence from PHP, which would request these too and get 404s back.
+#[laravel::test]
+async fn answers_a_code_that_is_not_three_letters_without_any_request(_app: Application) -> laravel::Result<()> {
+    let http = client::fake();
+    let mut api = CurrencyApi::default();
+
+    for code in ["../", "e r", "€ab", "eu"] {
+        assert!(api.rates_for(code, "2026-01-15").await?.is_empty(), "{code}");
+    }
+    http.assert_nothing_sent();
+
+    Ok(())
+}

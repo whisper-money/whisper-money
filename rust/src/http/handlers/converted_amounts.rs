@@ -75,18 +75,18 @@ fn validated(body: &Value) -> laravel::Result<Vec<Item<'_>>> {
         .iter()
         .map(|(key, item)| input.day(&field(key, "date"), item.get("date")))
         .collect();
-    input.finish()?;
-
-    Ok(froms
+    let checked = froms
         .into_iter()
         .zip(amounts)
         .zip(dates)
-        .filter_map(|((from, amount), date)| {
+        .map(|((from, amount), date)| {
             Some(Item {
                 from: from?,
                 amount: amount?,
                 date: date?,
             })
         })
-        .collect())
+        .collect::<Option<Vec<_>>>();
+
+    Ok(input.validated(checked)?)
 }

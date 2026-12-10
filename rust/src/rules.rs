@@ -77,18 +77,27 @@ impl RawInput {
     /// `required|string|size:3`.
     pub fn currency_code<'a>(&mut self, field: &str, value: Option<&'a Value>) -> Option<&'a str> {
         let value = self.required(field, value)?;
-        let Some(code) = value.as_str() else {
+        let code = value.as_str().map(str::trim);
+        if code.is_none() {
             self.errors.add(field, format!("The {field} field must be a string."));
-            return None;
+        }
+        // Without `bail`, Laravel still sizes a value that isn't a string: by its digits, or by
+        // how many items a list holds.
+        let size = match value {
+            Value::String(_) => code.map_or(0, |code| code.chars().count()),
+            Value::Number(number) => number.to_string().chars().count(),
+            Value::Array(items) => items.len(),
+            Value::Object(entries) => entries.len(),
+            Value::Bool(true) => 1,
+            Value::Bool(false) | Value::Null => 0,
         };
-        let code = code.trim();
-        if code.chars().count() != 3 {
+        if size != 3 {
             self.errors
                 .add(field, format!("The {field} field must be 3 characters."));
             return None;
         }
 
-        Some(code)
+        code
     }
 
     /// `required|integer`: what `filter_var(…, FILTER_VALIDATE_INT)` accepts.
@@ -164,16 +173,15 @@ impl RawInput {
         self.errors.add(field, message);
     }
 
-    /// The errors found, if any.
+    /// The values the checks gave back, once every check passed.
     ///
     /// # Errors
     ///
     /// Fails, as a `422`, when any check failed.
-    pub fn finish(self) -> Result<(), InvalidInput> {
-        if self.errors.is_empty() {
-            Ok(())
-        } else {
-            Err(self.errors)
+    pub fn validated<T>(self, checked: Option<T>) -> Result<T, InvalidInput> {
+        match checked {
+            Some(checked) if self.errors.is_empty() => Ok(checked),
+            _ => Err(self.errors),
         }
     }
 }
@@ -205,6 +213,24 @@ mod tests {
         assert_eq!(php_int("1.5"), None);
         assert_eq!(php_int("ten"), None);
         assert_eq!(php_int("99999999999999999999"), None);
+    }
+
+    #[test]
+    fn a_code_that_is_not_a_string_is_still_sized() {
+        let mut input = RawInput::default();
+
+        assert_eq!(input.currency_code("from", Some(&Value::from(12))), None);
+        assert_eq!(input.currency_code("to", Some(&Value::from(123))), None);
+        let errors = input.validated(Some(())).unwrap_err();
+
+        assert_eq!(
+            errors.errors()["from"],
+            [
+                "The from field must be a string.",
+                "The from field must be 3 characters."
+            ]
+        );
+        assert_eq!(errors.errors()["to"], ["The to field must be a string."]);
     }
 
     #[test]

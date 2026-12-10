@@ -83,7 +83,7 @@ impl CurrencyApi {
         let key = format!("{currency}:{date}");
 
         if !self.rates.contains_key(&key) {
-            let rates = if predates_first_release(date) {
+            let rates = if predates_first_release(date) || !is_currency_code(&currency) {
                 Rates::new()
             } else {
                 cached_or_fetched(&currency, date, &format!("currency-rates:{key}")).await?
@@ -202,6 +202,12 @@ fn candidate_dates(date: &str) -> laravel::Result<Vec<String>> {
         .map(|days| (day - days.days()).to_string())
         .filter(|candidate| !predates_first_release(candidate))
         .collect())
+}
+
+/// Three letters, as every code the API publishes is. PHP requests anything three characters
+/// long; anything else could only come back as 404s, after up to 16 requests, or reshape the URL.
+fn is_currency_code(currency: &str) -> bool {
+    currency.len() == 3 && currency.bytes().all(|byte| byte.is_ascii_lowercase())
 }
 
 fn predates_first_release(date: &str) -> bool {

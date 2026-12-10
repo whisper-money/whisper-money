@@ -34,10 +34,7 @@ pub async fn show(Query(query): Query<Conversion>) -> laravel::Result<Json<Value
     let to = input.currency_code("to", to.as_ref());
     let amount = input.integer("amount", amount.as_ref());
     let date = input.day("date", date.as_ref());
-    input.finish()?;
-    let (Some(from), Some(to), Some(amount), Some(date)) = (from, to, amount, date) else {
-        unreachable!("every field passed its rules");
-    };
+    let (((from, to), amount), date) = input.validated(from.zip(to).zip(amount).zip(date))?;
 
     let amount = ExchangeRates::default().convert_or_null(from, to, amount, date).await?;
 
