@@ -22,5 +22,6 @@ pub mod support;
 #[cfg(feature = "test-hooks")]
 pub mod test_hooks;
 pub mod testing;
+pub mod totp;
 
 pub use app::{HEALTH_CHECK, build, configure};

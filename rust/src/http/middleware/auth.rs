@@ -183,3 +183,20 @@ pub async fn throttle_api(request: Request, next: Next) -> laravel::Result<Respo
         .handle(request, next)
         .await
 }
+
+/// Fortify's `two-factor` limiter (`throttle:two-factor`): five challenge attempts a minute for each
+/// login waiting on its second factor (`login.id`). Without one, every such request shares a
+/// bucket, as PHP's null key does. Like [`throttle_api`], it counts in a token bucket.
+#[middleware]
+pub async fn throttle_two_factor(request: Request, next: Next) -> laravel::Result<Response> {
+    let login_id = request
+        .session()?
+        .get::<String>(auth_entry_point::LOGIN_ID)
+        .unwrap_or_default();
+
+    Throttle::per_minute(5)
+        .bucket("two-factor")
+        .by(login_id)
+        .handle(request, next)
+        .await
+}

@@ -30,6 +30,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "auth.registration_enabled",
     "auth.verification.expire",
     "cashier.currency",
+    "fortify.features",
     "mail.email_verification_enabled",
     "services.enablebanking.enabled",
     "subscriptions.default_plan",

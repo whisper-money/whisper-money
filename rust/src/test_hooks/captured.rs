@@ -16,7 +16,11 @@ use serde_json::{Value, json};
 
 use super::probe::{ProbeEvent, ProbeJob, ProbeMail, ProbeNotification};
 use super::state::{Fakes, Kind};
-use crate::events::{Login, PasswordReset, Registered, Verified};
+use crate::events::{
+    Login, PasswordReset, RecoveryCodeReplaced, RecoveryCodesGenerated, Registered, TwoFactorAuthenticationChallenged,
+    TwoFactorAuthenticationConfirmed, TwoFactorAuthenticationDisabled, TwoFactorAuthenticationEnabled,
+    TwoFactorAuthenticationFailed, ValidTwoFactorAuthenticationCodeProvided, Verified,
+};
 use crate::models::User;
 use crate::notifications::{ResetPassword, VerifyEmailNotification};
 use crate::parity::PortOf;
@@ -71,6 +75,14 @@ fn events(fake: &EventFake) -> Vec<Value> {
         events_of::<Registered>(fake),
         events_of::<Verified>(fake),
         events_of::<PasswordReset>(fake),
+        events_of::<TwoFactorAuthenticationChallenged>(fake),
+        events_of::<TwoFactorAuthenticationEnabled>(fake),
+        events_of::<TwoFactorAuthenticationConfirmed>(fake),
+        events_of::<TwoFactorAuthenticationDisabled>(fake),
+        events_of::<RecoveryCodesGenerated>(fake),
+        events_of::<RecoveryCodeReplaced>(fake),
+        events_of::<ValidTwoFactorAuthenticationCodeProvided>(fake),
+        events_of::<TwoFactorAuthenticationFailed>(fake),
         model_events_of::<User>(fake, "App\\Models\\User"),
     ]
     .concat()

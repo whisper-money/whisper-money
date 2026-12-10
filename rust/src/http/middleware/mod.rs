@@ -10,7 +10,7 @@ mod shared_queries;
 pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, handle_appearance};
 pub use auth::{
     CONFIRMED_AT, authenticate, ensure_email_is_verified, redirect_if_authenticated, require_password,
-    seconds_since_confirmed, throttle_api, throttle_login,
+    seconds_since_confirmed, throttle_api, throttle_login, throttle_two_factor,
 };
 pub use deleted_accounts::hide_deleted_accounts;
 pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE};

@@ -11,15 +11,12 @@ use serde_json::json;
 
 use crate::config::accounts::Accounts;
 use crate::config::registration::Registration;
-use crate::http::auth_entry_point::{redirect_to_intended, returning_user_cookie};
+use crate::events::TwoFactorAuthenticationChallenged;
+use crate::http::auth_entry_point::{LOGIN_ID, LOGIN_REMEMBER, redirect_to_intended, returning_user_cookie};
 use crate::http::middleware::current_language;
 use crate::locale;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
-
-/// Where Fortify sends a login that still needs the second factor: `two-factor.login`, which the
-/// two-factor task (A12) ports.
-const TWO_FACTOR_CHALLENGE: &str = "/two-factor-challenge";
 
 /// Fortify's `LoginRequest`. Fortify lowercases the email before it looks the user up.
 #[laravel::input]
@@ -51,10 +48,9 @@ pub async fn create(session: Session) -> laravel::Result<Page> {
 /// the session (`login.id`, `login.remember`) and sends them to the challenge, as Fortify's
 /// `RedirectIfTwoFactorAuthenticatable` does.
 ///
-/// Partial: Fortify's `Failed` and `TwoFactorAuthenticationChallenged` events aren't dispatched
-/// (nothing in the PHP app listens for them), and a failure isn't held to Fortify's 200 ms timebox;
-/// `Auth::validate` hashes even when no user matches, so a miss costs about the same as a wrong
-/// password.
+/// Partial: Fortify's `Failed` event isn't dispatched (nothing in the PHP app listens for it), and a
+/// failure isn't held to Fortify's 200 ms timebox; `Auth::validate` hashes even when no user
+/// matches, so a miss costs about the same as a wrong password.
 // @parity route:POST /login partial
 pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Credentials>) -> laravel::Result<Response> {
     let (credentials, request) = input.into_parts();
@@ -62,15 +58,16 @@ pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Crede
         invalid!(email => locale::failed_login_message(&current_language()));
     };
 
-    if user.two_factor_secret.is_some() && user.two_factor_confirmed_at.is_some() {
-        session.put("login.id", user.id);
-        session.put("login.remember", credentials.remember);
+    if user.has_enabled_two_factor_authentication() {
+        session.put(LOGIN_ID, user.id);
+        session.put(LOGIN_REMEMBER, credentials.remember);
+        TwoFactorAuthenticationChallenged { user }.dispatch().await?;
 
         if request.wants_json() {
             return Ok(Json(json!({ "two_factor": true })).into_response());
         }
 
-        return Ok(Redirect::to(laravel::url::to(TWO_FACTOR_CHALLENGE)).into_response());
+        return Ok(Redirect::to(laravel::url::to("/two-factor-challenge")).into_response());
     }
 
     super::log_in(&auth, user, credentials.remember).await?;
