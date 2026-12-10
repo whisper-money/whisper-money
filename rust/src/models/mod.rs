@@ -19,6 +19,20 @@ mod dashboard;
 mod dashboard_widget;
 mod exchange_rate;
 mod failed_invoice;
+mod forecast_account_setting;
+mod forecast_alert;
+mod forecast_dismissal;
+mod forecast_estimate_adjustment;
+mod forecast_excluded_transaction;
+mod forecast_item;
+mod forecast_item_override;
+mod forecast_item_version;
+mod forecast_match;
+mod forecast_recurring_drop;
+mod forecast_recurring_kind;
+mod forecast_recurring_view;
+mod forecast_review_completion;
+mod forecast_snapshot;
 mod integration_request;
 mod label;
 mod loan_detail;
@@ -62,6 +76,26 @@ pub use dashboard::{Dashboard, DashboardFactory, DashboardPolicy};
 pub use dashboard_widget::{DashboardWidget, DashboardWidgetFactory};
 pub use exchange_rate::{ExchangeRate, ExchangeRateFactory};
 pub use failed_invoice::{FailedInvoice, FailedInvoiceFactory};
+pub use forecast_account_setting::{
+    ForecastAccountSetting, ForecastAccountSettingFactory, ForecastAccountSettingPolicy,
+};
+pub use forecast_alert::{ForecastAlert, ForecastAlertFactory, ForecastAlertPolicy};
+pub use forecast_dismissal::{ForecastDismissal, ForecastDismissalFactory, ForecastDismissalPolicy};
+pub use forecast_estimate_adjustment::{
+    ForecastEstimateAdjustment, ForecastEstimateAdjustmentFactory, ForecastEstimateAdjustmentPolicy,
+};
+pub use forecast_excluded_transaction::{
+    ForecastExcludedTransaction, ForecastExcludedTransactionFactory, ForecastExcludedTransactionPolicy,
+};
+pub use forecast_item::{ForecastItem, ForecastItemFactory, ForecastItemPolicy};
+pub use forecast_item_override::{ForecastItemOverride, ForecastItemOverrideFactory, ForecastItemOverridePolicy};
+pub use forecast_item_version::{ForecastItemVersion, ForecastItemVersionFactory, ForecastItemVersionPolicy};
+pub use forecast_match::{ForecastMatch, ForecastMatchFactory, ForecastMatchPolicy};
+pub use forecast_recurring_drop::{ForecastRecurringDrop, ForecastRecurringDropFactory};
+pub use forecast_recurring_kind::ForecastRecurringKind;
+pub use forecast_recurring_view::{ForecastRecurringView, ForecastRecurringViewFactory};
+pub use forecast_review_completion::{ForecastReviewCompletion, ForecastReviewCompletionFactory};
+pub use forecast_snapshot::{ForecastSnapshot, ForecastSnapshotFactory, ForecastSnapshotPolicy};
 pub use integration_request::{
     IntegrationRequest, IntegrationRequestFactory, IntegrationRequestVote, IntegrationRequestVoteFactory,
 };
@@ -210,4 +244,9 @@ pub(crate) mod php_float {
             None => serializer.serialize_none(),
         }
     }
+}
+
+/// A charge key as PHP's factories make one, `sha1()` of a random value: 40 lowercase hex digits.
+pub(crate) fn fake_charge_key(fake: &mut laravel::model::Faker) -> String {
+    format!("{}{}", fake.uuid().simple(), fake.uuid().simple())[..40].to_owned()
 }

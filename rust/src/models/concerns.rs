@@ -32,8 +32,8 @@ pub trait BelongsToSpace: Model {
 /// Fails when the owner's space can't be read.
 // @parity observer:App\Models\Concerns\BelongsToSpace::creating partial
 // Partial: `Account`, `BankingConnection`, `Transaction` (which tries its account's space first),
-// `Category`, `Label`, `AutomationRule`, `SavedFilter`, `Budget` and `SavingsGoal` are ported; each
-// later model with the trait (`Import`, …) calls this from its own `creating` hook.
+// `Category`, `Label`, `AutomationRule`, `SavedFilter`, `Budget`, `SavingsGoal` and the forecast models
+// are ported; `Import`, the last model with the trait, calls this from its own `creating` hook.
 pub async fn fill_default_space<M: BelongsToSpace>(draft: &mut Draft<M>) -> laravel::Result<()> {
     if draft.get(M::SPACE_ID).is_some_and(Option::is_some) {
         return Ok(());
@@ -185,3 +185,48 @@ macro_rules! archivable_by_owner {
 }
 
 pub(crate) use archivable_by_owner;
+
+/// `App\Policies\Concerns\HandlesForecastOwnership`: anyone may list and create forecast rows,
+/// and only the row's owner may see, update or delete one, also inside a shared space. Each policy
+/// names where the owner lives: on the row itself, or on the line, account or transaction it hangs
+/// off. A parent PHP's soft-delete scope hides reads as no owner, so the check fails.
+///
+/// The parity marker goes above the invocation, which is where the policy is declared.
+macro_rules! handles_forecast_ownership {
+    ($policy:ident for $model:ident, owner: |$row:ident| $owner:expr) => {
+        pub struct $policy;
+
+        #[laravel::auth::policy]
+        impl $policy {
+            pub fn view_any(_user: &crate::models::User) -> bool {
+                true
+            }
+
+            pub async fn view(user: &crate::models::User, model: &$model) -> laravel::Result<bool> {
+                Self::owns(user, model).await
+            }
+
+            pub fn create(_user: &crate::models::User) -> bool {
+                true
+            }
+
+            pub async fn update(user: &crate::models::User, model: &$model) -> laravel::Result<bool> {
+                Self::owns(user, model).await
+            }
+
+            pub async fn delete(user: &crate::models::User, model: &$model) -> laravel::Result<bool> {
+                Self::owns(user, model).await
+            }
+        }
+
+        impl $policy {
+            async fn owns(user: &crate::models::User, $row: &$model) -> laravel::Result<bool> {
+                let owner: Option<laravel::str::Uuid> = $owner;
+
+                Ok(owner == Some(user.id))
+            }
+        }
+    };
+}
+
+pub(crate) use handles_forecast_ownership;

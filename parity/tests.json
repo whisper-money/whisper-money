@@ -26868,9 +26868,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_lines_take_one_override_and_one_version_per_date"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it creates every forecast model from its factory",
@@ -26878,9 +26879,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_models_are_created_from_their_factories"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it defaults the forecast email preference to on",
@@ -26898,9 +26900,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_lines_keep_their_accounts_on_the_owner"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it keeps every forecast route behind the Forecast flag, and the recurring-charges ones behind the panel's (ForecastPageTest, ForecastEditingTest, RecurringChargesInTransactionsTest)",
@@ -26918,9 +26921,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_alerts_are_one_per_account_and_month"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it pays each transaction into one forecast occurrence at most",
@@ -26928,9 +26932,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_matches_pay_each_transaction_into_one_occurrence"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it reads a stored line into the expander with its versions and overrides",
@@ -26948,9 +26953,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "deleting_an_account_removes_its_forecast_rows_and_frees_transfers_into_it"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it stamps a user-owned forecast row with the owner's current space",
@@ -26958,9 +26964,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_rows_of_a_user_are_stamped_with_the_owners_current_space"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it treats a transfer out of the app as spend of its account",
@@ -60502,9 +60509,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_frequency_counts_how_many_times_a_year_a_line_happens"
     },
     {
         "id": "tests/Unit/Enums/ForecastFrequencyTest.php::it has no next occurrence for a one-off line",
@@ -60512,9 +60520,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_frequency_has_no_next_occurrence_for_a_one_off_line"
     },
     {
         "id": "tests/Unit/Enums/ForecastFrequencyTest.php::it steps a weekly line 7 days at a time, across the end of a month and of the year",
@@ -60522,9 +60531,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_frequency_steps_a_weekly_line_seven_days_at_a_time"
     },
     {
         "id": "tests/Unit/Enums/ForecastFrequencyTest.php::it steps the monthly frequencies by calendar months, clamped to a short month",
@@ -60532,9 +60542,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_frequency_steps_by_calendar_months_clamped_to_a_short_month"
     },
     {
         "id": "tests/Unit/Enums/LocaleTest.php::it detects the locale from an Accept-Language header",
