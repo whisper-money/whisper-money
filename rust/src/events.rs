@@ -3,7 +3,7 @@
 use laravel::event::Event;
 use serde::Serialize;
 
-use crate::models::User;
+use crate::models::{Transaction, User};
 use crate::parity::PortOf;
 
 /// A user signed in through the session guard: `Illuminate\Auth\Events\Login`.
@@ -98,4 +98,49 @@ pub struct RecoveryCodeReplaced {
 
 impl PortOf for RecoveryCodeReplaced {
     const PHP_CLASS: &'static str = "Laravel\\Fortify\\Events\\RecoveryCodeReplaced";
+}
+
+/// A transaction was created: `App\Events\TransactionCreated`, which the PHP model dispatches on
+/// `created`. Rust has no model hook after a write, so whoever creates one dispatches it.
+// @parity event:App\Events\TransactionCreated
+#[derive(Clone, Debug, Event, Serialize)]
+pub struct TransactionCreated {
+    pub transaction: Transaction,
+}
+
+impl PortOf for TransactionCreated {
+    const PHP_CLASS: &'static str = "App\\Events\\TransactionCreated";
+}
+
+/// A transaction was saved with changes: `App\Events\TransactionUpdated`, dispatched by whoever
+/// updates one. `changed` names the columns the save wrote (PHP's `wasChanged()`).
+// @parity event:App\Events\TransactionUpdated
+#[derive(Clone, Debug, Event, Serialize)]
+pub struct TransactionUpdated {
+    pub transaction: Transaction,
+    #[serde(skip)]
+    pub changed: Vec<&'static str>,
+}
+
+impl TransactionUpdated {
+    #[must_use]
+    pub fn was_changed(&self, columns: &[&str]) -> bool {
+        self.changed.iter().any(|column| columns.contains(column))
+    }
+}
+
+impl PortOf for TransactionUpdated {
+    const PHP_CLASS: &'static str = "App\\Events\\TransactionUpdated";
+}
+
+/// A transaction was (soft) deleted: `App\Events\TransactionDeleted`, dispatched by whoever
+/// deletes one.
+// @parity event:App\Events\TransactionDeleted
+#[derive(Clone, Debug, Event, Serialize)]
+pub struct TransactionDeleted {
+    pub transaction: Transaction,
+}
+
+impl PortOf for TransactionDeleted {
+    const PHP_CLASS: &'static str = "App\\Events\\TransactionDeleted";
 }

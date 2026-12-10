@@ -1,9 +1,11 @@
 //! The `transactions` table: `App\Models\Transaction`, and its `label_transaction` pivot
 //! (`App\Models\LabelTransaction`), written through [`Transaction::attach_labels`].
 //!
+//! The `TransactionCreated`, `TransactionUpdated` and `TransactionDeleted` events the PHP model
+//! dispatches are in [`crate::events`]: Rust has no model hook after a write, so the code that writes
+//! a transaction dispatches them.
+//!
 //! Left to the tasks that port what it needs (TODO):
-//! - the `TransactionCreated`, `TransactionUpdated` and `TransactionDeleted` events the model
-//!   dispatches, and the budget, balance and savings-goal listeners behind them (B*);
 //! - `scopeJoinOwningAccount`, `scopeWithoutArchivedAccountActivity`, `scopeCountingTowardsTotals`,
 //!   `scopeSetAsideInto` and `ownedAmount`, which join `accounts`: they come with the cashflow and
 //!   budget tasks that query through them (`scopeApplyFilters` is
@@ -261,6 +263,37 @@ impl Transaction {
         self.labels().attach(links).await?;
 
         Ok(())
+    }
+
+    /// Makes `label_ids` the transaction's only labels (`labels()->sync()`): links every one it
+    /// lacks and drops every other link, a deleted label's included, as PHP's pivot query reads
+    /// the join table alone.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the links can't be read or written.
+    pub async fn sync_labels(&self, label_ids: impl IntoIterator<Item = Uuid>) -> laravel::Result<()> {
+        let mut wanted: Vec<Uuid> = Vec::new();
+        for id in label_ids {
+            if !wanted.contains(&id) {
+                wanted.push(id);
+            }
+        }
+        let current: Vec<Uuid> = self
+            .labels_with_trashed()
+            .get()
+            .await?
+            .into_iter()
+            .map(|label| label.id)
+            .collect();
+
+        let dropped: Vec<Uuid> = current.iter().copied().filter(|id| !wanted.contains(id)).collect();
+        if !dropped.is_empty() {
+            self.labels_with_trashed().detach(dropped).await?;
+        }
+
+        self.attach_labels(wanted.into_iter().filter(|id| !current.contains(id)))
+            .await
     }
 
     /// Loads the other parts of a split onto whichever of these rows are parts, in one query. Not an

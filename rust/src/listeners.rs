@@ -4,7 +4,7 @@ use laravel::event::{Event, listener};
 use laravel::model::update;
 
 use crate::actions::default_categories::create_default_categories;
-use crate::events::{Login, Registered};
+use crate::events::{Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated};
 use crate::http::middleware::current_language;
 use crate::notifications::VerifyEmailNotification;
 
@@ -44,4 +44,78 @@ pub async fn seed_default_categories(event: Event<Registered>) -> laravel::Resul
     let mut user = event.user.clone();
 
     create_default_categories(&mut user, &current_language()).await
+}
+
+/// Assigns a created or edited transaction to the budgets that track it:
+/// `App\Listeners\AssignTransactionToBudget`.
+///
+/// TODO(B9): a no-op until `BudgetTransactionService` is ported; then a queued listener that
+/// skips an import's creation (`import_id`), which assigns its rows in one batch.
+// @parity listener:App\Listeners\AssignTransactionToBudget@handle partial
+#[listener]
+pub async fn assign_transaction_to_budget(_event: Event<TransactionCreated>) -> laravel::Result<()> {
+    Ok(())
+}
+
+/// [`assign_transaction_to_budget`] for an edit. TODO(B9), as there.
+#[listener]
+pub async fn reassign_updated_transaction_to_budget(_event: Event<TransactionUpdated>) -> laravel::Result<()> {
+    Ok(())
+}
+
+/// Takes a deleted transaction out of its budgets: `App\Listeners\UnassignTransactionFromBudget`.
+///
+/// TODO(B9): a no-op until `BudgetTransactionService` is ported.
+// @parity listener:App\Listeners\UnassignTransactionFromBudget@handle partial
+#[listener]
+pub async fn unassign_transaction_from_budget(_event: Event<TransactionDeleted>) -> laravel::Result<()> {
+    Ok(())
+}
+
+/// Matches a created or edited transaction to the forecast line it pays:
+/// `App\Listeners\MatchTransactionToForecast`.
+///
+/// TODO(C7–C10): a no-op until `ForecastMatcher` and `ForecastAudience` are ported; then a
+/// queued listener that skips an import's creation and an edit of none of the matched columns.
+// @parity listener:App\Listeners\MatchTransactionToForecast@handle partial
+#[listener]
+pub async fn match_transaction_to_forecast(_event: Event<TransactionCreated>) -> laravel::Result<()> {
+    Ok(())
+}
+
+/// [`match_transaction_to_forecast`] for an edit. TODO(C7–C10), as there.
+#[listener]
+pub async fn rematch_updated_transaction_to_forecast(_event: Event<TransactionUpdated>) -> laravel::Result<()> {
+    Ok(())
+}
+
+/// Drops a deleted transaction's forecast match: `App\Listeners\UnmatchTransactionFromForecast`.
+///
+/// TODO(C7–C10): a no-op until `ForecastMatcher` is ported.
+// @parity listener:App\Listeners\UnmatchTransactionFromForecast@handle partial
+#[listener]
+pub async fn unmatch_transaction_from_forecast(_event: Event<TransactionDeleted>) -> laravel::Result<()> {
+    Ok(())
+}
+
+/// Runs the user's automation rules on a new transaction a person didn't categorize on the way in:
+/// `App\Listeners\ApplyAutomationRules`.
+///
+/// TODO(B7): a no-op until `AutomationRuleService::applyRules` is ported.
+// @parity listener:App\Listeners\ApplyAutomationRules@handle partial
+#[listener]
+pub async fn apply_automation_rules(_event: Event<TransactionCreated>) -> laravel::Result<()> {
+    Ok(())
+}
+
+/// Sends a new uncategorized transaction to the AI categorizer:
+/// `App\Listeners\CategorizeTransactionWithAi`.
+///
+/// TODO(D5): a no-op until `AiCategorizationGate` and `AiCategorizer` are ported; then a queued
+/// listener on the `ai` queue, skipping a categorized row, an import's, and a user not onboarded
+/// or not let through the gate.
+// @parity listener:App\Listeners\CategorizeTransactionWithAi@handle partial
+#[listener]
+pub async fn categorize_transaction_with_ai(_event: Event<TransactionCreated>) -> laravel::Result<()> {
+    Ok(())
 }

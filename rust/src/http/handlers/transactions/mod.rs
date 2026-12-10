@@ -1,9 +1,11 @@
-//! `App\Http\Controllers\TransactionController`, its read side: the transactions page and the page
-//! that sorts the uncategorized ones. The writes (`store`, `update`, `destroy`, the bulk update)
-//! aren't ported yet.
+//! `App\Http\Controllers\TransactionController`: the transactions page and the page that sorts the
+//! uncategorized ones, and the single-row writes ([`writes`]). The bulk update isn't ported yet.
 
 pub mod api;
 pub mod categorize;
+pub mod writes;
+
+pub use writes::{destroy, store, update};
 
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
