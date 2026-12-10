@@ -393,6 +393,16 @@ pub fn account_codes() -> impl Iterator<Item = &'static str> {
         .map(|currency| currency.code)
 }
 
+/// A currency's minor units per major unit, as a power of ten: 2 for one the app doesn't list
+/// (`CurrencyOptions::decimals`).
+#[must_use]
+pub fn decimals_of(code: &str) -> u8 {
+    CURRENCIES
+        .iter()
+        .find(|currency| currency.code.eq_ignore_ascii_case(code))
+        .map_or(2, |currency| currency.decimals)
+}
+
 /// Every currency's decimals, keyed by code.
 pub fn decimals() -> Map<String, Value> {
     CURRENCIES

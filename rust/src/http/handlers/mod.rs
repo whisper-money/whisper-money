@@ -1,4 +1,5 @@
 pub mod account_balances;
+pub mod accounts;
 pub mod auth;
 pub mod pages;
 pub mod settings;

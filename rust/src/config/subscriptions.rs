@@ -19,6 +19,10 @@ pub struct Subscriptions {
     /// `subscriptions.promo.enabled`.
     #[env("PROMO_ENABLED", default = true)]
     pub promo_enabled: bool,
+    /// `subscriptions.second_offer`: the paywall waits for a user's first transactions, and the
+    /// second offer follows them.
+    #[env("SUBSCRIPTION_SECOND_OFFER", default = false)]
+    pub second_offer: bool,
     /// `subscriptions.second_offer_coupon.id`: the second offer quotes no discount without one.
     #[env("STRIPE_SECOND_OFFER_COUPON_ID", default = "wm_second_offer_30_3m")]
     pub second_offer_coupon: String,
@@ -51,6 +55,7 @@ impl Subscriptions {
             latam_pricing: parity::config("subscriptions.latam_pricing", || env.latam_pricing).await?,
             default_plan: parity::config("subscriptions.default_plan", || env.default_plan.clone()).await?,
             promo_enabled: env.promo_enabled,
+            second_offer: parity::config("subscriptions.second_offer", || env.second_offer).await?,
             second_offer_coupon: parity::config::<Option<String>>("subscriptions.second_offer_coupon.id", || {
                 Some(env.second_offer_coupon.clone())
             })

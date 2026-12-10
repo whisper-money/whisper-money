@@ -39,6 +39,21 @@ pub async fn block_shared(request: Request, next: Next) -> laravel::Result<Respo
     Ok(next.run(request).await)
 }
 
+/// Keeps the demo account alone away from a route's writes: the `block-demo` alias of
+/// `BlockSharedAccountActions`. The press account keeps what it needs, such as creating MCP tokens.
+// @parity middleware:alias:block-demo
+#[middleware]
+pub async fn block_demo(request: Request, next: Next) -> laravel::Result<Response> {
+    if is_write(&request)
+        && let Some(user) = current_user(&request).await?
+        && user.is_restricted_demo_account(&Accounts::current().await?)
+    {
+        return Ok(refuse(&request));
+    }
+
+    Ok(next.run(request).await)
+}
+
 fn is_write(request: &Request) -> bool {
     matches!(
         *request.method(),

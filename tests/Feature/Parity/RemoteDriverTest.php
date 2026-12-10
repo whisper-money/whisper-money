@@ -179,6 +179,19 @@ describe('client', function () {
             ->and($sent[1]->getHeaderLine('Cookie'))->toBe('whisper_money_session=logged-in');
     });
 
+    it('forgets a cookie so the next request goes without it', function () {
+        [$client, $sent] = rustDriverClient([
+            new PsrResponse(200, ['Set-Cookie' => 'whisper_money_session=logged-in; Path=/'], '{"user_id":"u-1"}'),
+            new PsrResponse(200),
+        ]);
+
+        $client->loginAs('u-1');
+        $client->forgetCookie('whisper_money_session');
+        $client->send(SymfonyRequest::create('http://localhost/accounts'));
+
+        expect($sent[1]->getHeaderLine('Cookie'))->toBe('');
+    });
+
     it('fails loudly when a hook does', function () {
         [$client] = rustDriverClient([new PsrResponse(404, [], '{"message":"No user with ID u-1."}')]);
 

@@ -36,6 +36,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "subscriptions.default_plan",
     "subscriptions.enabled",
     "subscriptions.latam_pricing",
+    "subscriptions.second_offer",
     "subscriptions.second_offer_coupon.id",
 ];
 

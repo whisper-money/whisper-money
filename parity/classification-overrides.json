@@ -1,4 +1,9 @@
 {
+    "tests/Feature/AccountControllerTest.php::archiving a connected account keeps the connection alive for its other accounts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "archiving_a_connected_account_keeps_the_connection_for_its_siblings"
+    },
     "tests/Feature/Auth/VerificationNotificationTest.php::verification email links to the public signed route": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -8,6 +13,101 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_generated_rule_title_is_cut_to_fit_the_column"
+    },
+    "tests/Feature/BalanceLookupTest.php::forAccounts handles empty account list": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_with_no_accounts_reads_nothing"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt does not walk a balance back through onboarding estimates": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_leaves_onboarding_estimates_out_of_the_walk_back"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt ignores deleted movements before the range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_stays_silent_without_movements_to_walk_back"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt leaves the recorded day itself alone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_never_walks_a_balance_forward"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt never walks a balance forward past its own date": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_never_walks_a_balance_forward"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt refuses to walk a balance back past the range start": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_refuses_to_walk_back_past_the_range_start"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt repeats a later balance when the account only moved before the range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_repeats_a_later_balance_for_an_account_that_moved_before_the_range"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt returns carry-forward balance from before range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_carries_a_balance_from_before_the_range"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt returns latest balance on or before date within range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_reads_the_latest_balance_on_or_before_the_day"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt returns zero when no balance exists": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_reads_zero_without_a_balance"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt stays silent when the only movements are after the range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_stays_silent_without_movements_to_walk_back"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt walks a later balance back through the movements since": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_walks_a_later_balance_back_through_the_movements"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt walks a shared account back through its scaled daily movements": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_walks_a_shared_account_back_through_its_scaled_days"
+    },
+    "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt carries forward last known invested amount across null gaps": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_seeds_the_invested_amount_with_the_latest_one_before_the_range"
+    },
+    "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt carry-forward seed uses latest non-null invested amount before range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_seeds_the_invested_amount_with_the_latest_one_before_the_range"
+    },
+    "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt scales a shared account and carries it over null days": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_scales_a_shared_accounts_invested_amount"
+    },
+    "tests/Feature/BalanceLookupTest.php::hasHistoryOn covers the whole range for a seeded account and none of it for one with no balance": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_history_covers_the_range_for_an_account_known_before_it"
+    },
+    "tests/Feature/BalanceLookupTest.php::hasHistoryOn starts at the first balance when it comes before any movement": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_history_starts_at_the_first_movement_or_balance"
+    },
+    "tests/Feature/BalanceLookupTest.php::hasHistoryOn starts at the first movement of an account connected inside the range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_history_starts_at_the_first_movement_or_balance"
     },
     "tests/Feature/BudgetOwnerTimezoneTest.php::User::localToday > it only reports a timezone it can parse": {
         "class": "in-process",
