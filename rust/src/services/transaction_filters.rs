@@ -76,12 +76,13 @@ impl ListQuery {
     pub async fn from_request(request: &Request, user_id: Uuid) -> laravel::Result<Self> {
         let raw: RawFilters = request.query().await?;
         let mut errors = InvalidInput::new();
-        let mut check = Checker::new(&mut errors, "", true);
+        let mut check = Checker::new(&mut errors, Source::QueryString);
 
         let date_from = check.date("date_from", raw.date_from.as_ref());
         let date_to = check.date("date_to", raw.date_to.as_ref());
         let cashflow_block = check.choice("cashflow_block", raw.cashflow_block.as_ref());
         check.dates_for_block(
+            "",
             raw.cashflow_block.as_ref(),
             raw.date_from.as_ref(),
             raw.date_to.as_ref(),
@@ -139,20 +140,23 @@ const SAVED_KEYS: [&str; 12] = [
     "search",
 ];
 
+/// The saved filters that are lists.
+const LIST_KEYS: [&str; 4] = ["category_ids", "category_types", "account_ids", "label_ids"];
+
 /// The `filters.*` rules of `StoreSavedFilterRequest` and `UpdateSavedFilterRequest`: the list's
 /// own filters, nested under `filters` and sent as JSON, so a list is never a comma-separated
 /// string and the ids are any text. Gives back what `validated('filters')` holds: the keys with a
-/// rule, as sent, `None` when the filters hold none of them (PHP then has no `filters` to store).
+/// rule, as sent: none at all when the filters hold none of them. Errors go to `errors`.
 ///
 /// The filters themselves must already be an object or a list (`filters` is `required|array`).
-pub fn validate_saved(filters: &Value, errors: &mut InvalidInput) -> Option<serde_json::Map<String, Value>> {
-    let mut check = Checker::new(errors, "filters.", false);
+pub fn validate_saved(filters: &Value, errors: &mut InvalidInput) -> serde_json::Map<String, Value> {
+    let mut check = Checker::new(errors, Source::Json);
     let get = |key: &str| filters.get(key);
     let field = |key: &str| format!("filters.{key}");
 
     check.date(&field("date_from"), get("date_from"));
     check.date(&field("date_to"), get("date_to"));
-    check.dates_for_block(get("cashflow_block"), get("date_from"), get("date_to"));
+    check.dates_for_block("filters.", get("cashflow_block"), get("date_from"), get("date_to"));
     check.choice::<CashflowBlock>(&field("cashflow_block"), get("cashflow_block"));
     check.number(&field("amount_min"), get("amount_min"));
     check.number(&field("amount_max"), get("amount_max"));
@@ -168,12 +172,24 @@ pub fn validate_saved(filters: &Value, errors: &mut InvalidInput) -> Option<serd
     check.string(&field("debtor_name"), get("debtor_name"), Some(255));
     check.string(&field("search"), get("search"), Some(200));
 
-    let kept: serde_json::Map<String, Value> = SAVED_KEYS
+    // Laravel sets a list holding items through its expanded `.*` rules, which come after the
+    // others: such lists go last, and an answer's keys come in the same order as PHP's.
+    let expanded = |key: &str| {
+        LIST_KEYS.contains(&key)
+            && get(key).is_some_and(|value| match value {
+                Value::Array(items) => !items.is_empty(),
+                Value::Object(entries) => !entries.is_empty(),
+                _ => false,
+            })
+    };
+    let ordered = SAVED_KEYS
         .iter()
-        .filter_map(|key| Some(((*key).to_owned(), get(key)?.clone())))
-        .collect();
+        .filter(|key| !expanded(key))
+        .chain(SAVED_KEYS.iter().filter(|key| expanded(key)));
 
-    (!kept.is_empty()).then_some(kept)
+    ordered
+        .filter_map(|key| Some(((*key).to_owned(), get(key)?.clone())))
+        .collect()
 }
 
 impl TransactionFilters {
@@ -364,24 +380,30 @@ fn amount_bound(major_units: f64, end: End) -> Condition {
     )
 }
 
+/// Where the filters come from, which decides how a list may be written.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Source {
+    /// The list's query string, where `prepareForValidation` reads a comma-separated string as a
+    /// list.
+    QueryString,
+    /// A saved filter's JSON body, where a list is a JSON array or object.
+    Json,
+}
+
 /// Laravel's rules over the raw input values, collecting the errors with PHP's default messages.
+/// Callers name each field in full (`filters.date_from` in a saved filter).
 struct Checker<'a> {
     errors: &'a mut InvalidInput,
-    /// Put before every field name: `filters.` when the filters are nested in a saved filter.
-    prefix: &'static str,
-    /// Whether a comma-separated string counts as a list, as the query string's
-    /// `prepareForValidation` reads one.
-    split_lists: bool,
+    source: Source,
     /// Whether the field being checked is a list's item, which Laravel names as written.
     in_item: bool,
 }
 
 impl<'a> Checker<'a> {
-    fn new(errors: &'a mut InvalidInput, prefix: &'static str, split_lists: bool) -> Self {
+    fn new(errors: &'a mut InvalidInput, source: Source) -> Self {
         Self {
             errors,
-            prefix,
-            split_lists,
+            source,
             in_item: false,
         }
     }
@@ -399,19 +421,22 @@ impl<'a> Checker<'a> {
         field.replace('_', " ")
     }
 
-    fn field(&self, name: &str) -> String {
-        format!("{}{name}", self.prefix)
-    }
-
-    /// `required_with:cashflow_block` on both dates: a block is cut out of a range.
-    fn dates_for_block(&mut self, block: Option<&Value>, date_from: Option<&Value>, date_to: Option<&Value>) {
+    /// `required_with:cashflow_block` on both dates, the fields named under `prefix`: a block is
+    /// cut out of a range.
+    fn dates_for_block(
+        &mut self,
+        prefix: &str,
+        block: Option<&Value>,
+        date_from: Option<&Value>,
+        date_to: Option<&Value>,
+    ) {
         if Self::present(block).is_none() {
             return;
         }
-        let block = self.label(&self.field("cashflow_block"));
+        let block = self.label(&format!("{prefix}cashflow_block"));
         for (name, value) in [("date_from", date_from), ("date_to", date_to)] {
             if Self::present(value).is_none() {
-                let field = self.field(name);
+                let field = format!("{prefix}{name}");
                 let message = format!("The {} field is required when {block} is present.", self.label(&field));
                 self.fail(&field, message);
             }
@@ -524,7 +549,7 @@ impl<'a> Checker<'a> {
     ) -> Vec<T> {
         let items: Vec<(String, Value)> = match Self::present(value) {
             None => return Vec::new(),
-            Some(Value::String(text)) if self.split_lists => text
+            Some(Value::String(text)) if self.source == Source::QueryString => text
                 .split(',')
                 .filter(|part| !part.is_empty() && *part != "0")
                 .enumerate()

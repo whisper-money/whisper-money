@@ -5,15 +5,12 @@
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use crate::enums::AnalysisMode;
 use crate::models::{SavedFilter, User};
 use crate::rules::php_int;
 use crate::services::transaction_filters;
-
-/// The keys of a saved filter PHP has just created, which holds only what it wrote and its id.
-const CREATED_KEYS: [&str; 3] = ["name", "filters", "id"];
 
 /// The user's saved filters, by name.
 // @parity route:GET /api/saved-filters
@@ -31,28 +28,36 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let body: Value = request.parse()?;
     let mut errors = InvalidInput::new();
-    let name = name(&user, body.get("name"), &mut errors).await?;
-    let filters = filters(body.get("filters"), &mut errors);
+    let name = validated_name(&user, body.get("name"), &mut errors).await?;
+    let filters = validated_filters(body.get("filters"), &mut errors);
+    let (Some(name), Some(filters)) = (name, filters) else {
+        return Err(errors.into());
+    };
     if !errors.is_empty() {
         return Err(errors.into());
     }
 
+    let filters = stored(filters)?;
     let saved_filter = create!(SavedFilter {
         user_id: user.id,
-        name: name.unwrap_or_default(),
-        filters: stored(filters)?,
+        name: name,
+        filters: filters.clone(),
     })
     .await?;
 
-    let mut attributes = serde_json::to_value(&saved_filter)?;
-    if let Value::Object(map) = &mut attributes {
-        map.retain(|key, _| CREATED_KEYS.contains(&key.as_str()));
-    }
+    // PHP answers with the row as `create()` left it: what it wrote (the filters as validated,
+    // not as MySQL reorders them) and its id, no analysis yet.
+    let created = json!({
+        "name": saved_filter.name,
+        "filters": filters,
+        "id": saved_filter.id,
+    });
 
-    Ok((StatusCode::CREATED, Json(json!({ "data": attributes }))).into_response())
+    Ok((StatusCode::CREATED, Json(json!({ "data": created }))).into_response())
 }
 
-/// Replaces the saved filter's filters; its name stays.
+/// Replaces the saved filter's filters; its name stays. The request is validated before the
+/// owner is checked, as the form request runs before the controller.
 // @parity route:PATCH /api/saved-filters/{savedFilter}
 pub async fn update(
     Authenticated(user): Authenticated<User>,
@@ -61,16 +66,19 @@ pub async fn update(
 ) -> laravel::Result<Json<Value>> {
     let body: Value = request.parse()?;
     let mut errors = InvalidInput::new();
-    let filters = filters(body.get("filters"), &mut errors);
-    if !errors.is_empty() {
+    let filters = validated_filters(body.get("filters"), &mut errors);
+    let Some(filters) = filters.filter(|_| errors.is_empty()) else {
         return Err(errors.into());
-    }
+    };
     owned_by(&saved_filter, &user)?;
 
+    let filters = stored(filters)?;
     update!(saved_filter {
-        filters: stored(filters)?
+        filters: filters.clone()
     })
     .await?;
+    // Answered as validated, not as MySQL reorders them, like PHP's model in memory.
+    saved_filter.filters = filters;
 
     data(&saved_filter)
 }
@@ -84,7 +92,7 @@ pub async fn update_analysis_days(
 ) -> laravel::Result<Json<Value>> {
     owned_by(&saved_filter, &user)?;
     let body: Value = request.parse()?;
-    let analysis_days = analysis_days(body.get("analysis_days"))?;
+    let analysis_days = validated_analysis_days(body.get("analysis_days"))?;
 
     update!(saved_filter {
         analysis_days: analysis_days
@@ -103,14 +111,7 @@ pub async fn update_analysis_mode(
 ) -> laravel::Result<Json<Value>> {
     owned_by(&saved_filter, &user)?;
     let body: Value = request.parse()?;
-    let analysis_mode = match body.get("analysis_mode").filter(|value| !value.is_null()) {
-        None => None,
-        Some(value) => Some(serde_json::from_value::<AnalysisMode>(value.clone()).map_err(|_| {
-            let mut errors = InvalidInput::new();
-            errors.add("analysis_mode", "The selected analysis mode is invalid.");
-            errors
-        })?),
-    };
+    let analysis_mode = validated_analysis_mode(body.get("analysis_mode"))?;
 
     update!(saved_filter {
         analysis_mode: analysis_mode
@@ -147,7 +148,11 @@ fn data(saved_filter: &SavedFilter) -> laravel::Result<Json<Value>> {
 
 /// `StoreSavedFilterRequest`'s `name`: `required|string|max:255`, unique among the user's.
 // @parity form-request:App\Http\Requests\Api\StoreSavedFilterRequest
-async fn name(user: &User, value: Option<&Value>, errors: &mut InvalidInput) -> laravel::Result<Option<String>> {
+async fn validated_name(
+    user: &User,
+    value: Option<&Value>,
+    errors: &mut InvalidInput,
+) -> laravel::Result<Option<String>> {
     let name = match value {
         None | Some(Value::Null) => {
             errors.add("name", "The name field is required.");
@@ -176,40 +181,43 @@ async fn name(user: &User, value: Option<&Value>, errors: &mut InvalidInput) -> 
 }
 
 /// `filters`: `required|array`, then the list's own rules on what it holds
-/// ([`transaction_filters::validate_saved`]).
+/// ([`transaction_filters::validate_saved`], whose errors also go to `errors`). Gives back
+/// `validated('filters')`, `null` when it kept nothing.
 // @parity form-request:App\Http\Requests\Api\UpdateSavedFilterRequest
-fn filters(value: Option<&Value>, errors: &mut InvalidInput) -> Option<Map<String, Value>> {
+fn validated_filters(value: Option<&Value>, errors: &mut InvalidInput) -> Option<Value> {
     let message = match value {
-        Some(filters @ (Value::Array(_) | Value::Object(_))) if !is_empty(filters) => {
-            return transaction_filters::validate_saved(filters, errors);
-        }
+        Some(Value::Array(items)) if !items.is_empty() => "",
+        Some(Value::Object(entries)) if !entries.is_empty() => "",
         None | Some(Value::Null | Value::Array(_) | Value::Object(_)) => "The filters field is required.",
         Some(_) => "The filters field must be an array.",
     };
-    errors.add("filters", message);
-
-    None
-}
-
-fn is_empty(value: &Value) -> bool {
-    match value {
-        Value::Array(items) => items.is_empty(),
-        Value::Object(entries) => entries.is_empty(),
-        _ => false,
+    if !message.is_empty() {
+        errors.add("filters", message);
+        return None;
     }
-}
 
-/// The validated filters as the row stores them. Filters holding none of the keys the requests
-/// validate leave PHP with `null` for a `NOT NULL` column, a server error, which this keeps.
-fn stored(filters: Option<Map<String, Value>>) -> laravel::Result<Value> {
-    filters.map(Value::Object).ok_or_else(|| {
-        laravel::Error::msg("Column 'filters' cannot be null: no filter the request validates was sent.")
+    let kept = transaction_filters::validate_saved(value?, errors);
+    Some(if kept.is_empty() {
+        Value::Null
+    } else {
+        Value::Object(kept)
     })
 }
 
+/// The validated filters as the row stores them. When the request validated none, PHP stores
+/// `null` in a `NOT NULL` column and fails with a server error, which this keeps.
+fn stored(filters: Value) -> laravel::Result<Value> {
+    if filters.is_null() {
+        return Err(laravel::Error::msg(
+            "Column 'filters' cannot be null: no filter the request validates was sent.",
+        ));
+    }
+
+    Ok(filters)
+}
+
 /// `nullable|integer|min:1|max:36500`.
-fn analysis_days(value: Option<&Value>) -> Result<Option<u32>, InvalidInput> {
-    let mut errors = InvalidInput::new();
+fn validated_analysis_days(value: Option<&Value>) -> Result<Option<u32>, InvalidInput> {
     let integer = match value {
         None | Some(Value::Null) => return Ok(None),
         Some(Value::Number(number)) => number.as_i64().or_else(|| {
@@ -222,21 +230,23 @@ fn analysis_days(value: Option<&Value>) -> Result<Option<u32>, InvalidInput> {
         Some(Value::Bool(true)) => Some(1),
         Some(_) => None,
     };
-    let Some(days) = integer else {
-        errors.add("analysis_days", "The analysis days field must be an integer.");
-        return Err(errors);
+    let message = match integer {
+        None => "The analysis days field must be an integer.",
+        Some(days) if days < 1 => "The analysis days field must be at least 1.",
+        Some(days) if days > 36_500 => "The analysis days field must not be greater than 36500.",
+        Some(days) => return Ok(u32::try_from(days).ok()),
     };
-    if days < 1 {
-        errors.add("analysis_days", "The analysis days field must be at least 1.");
-        return Err(errors);
-    }
-    if days > 36_500 {
-        errors.add(
-            "analysis_days",
-            "The analysis days field must not be greater than 36500.",
-        );
-        return Err(errors);
-    }
 
-    Ok(u32::try_from(days).ok())
+    Err(InvalidInput::new().with("analysis_days", message))
+}
+
+/// `nullable` and one of [`AnalysisMode`]'s values.
+fn validated_analysis_mode(value: Option<&Value>) -> Result<Option<AnalysisMode>, InvalidInput> {
+    let Some(value) = value.filter(|value| !value.is_null()) else {
+        return Ok(None);
+    };
+
+    serde_json::from_value(value.clone())
+        .map(Some)
+        .map_err(|_| InvalidInput::new().with("analysis_mode", "The selected analysis mode is invalid."))
 }

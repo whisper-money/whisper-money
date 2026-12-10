@@ -15,26 +15,15 @@ pub struct SyncQuery {
     since: Option<Value>,
 }
 
-/// Newest day first, the latest change first within a day. `since` is compared as written, as
-/// PHP binds it: MySQL reads a date-time in it and drops a trailing `Z` or offset.
+/// Newest day first, the latest change first within a day. `since` is bound as written, as PHP
+/// binds it, so MySQL reads the client's ISO 8601 cursor (`…T10:00:00.123Z`) the same way.
 // @parity route:GET /api/sync/transactions
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(query): Query<SyncQuery>,
 ) -> laravel::Result<Json<Value>> {
     let mut rows = Transaction::query().filter(Transaction::user_id.eq(user.id) & Transaction::not_deleted());
-    if let Some(since) = query.since {
-        // `where('updated_at', '>', $since)` binds an array's first value, and refuses `null`
-        // (a blank `since=`) with a server error.
-        let since = match since {
-            Value::Array(values) => values.into_iter().next().unwrap_or(Value::Null),
-            since => since,
-        };
-        let since = match since {
-            Value::String(since) => since,
-            Value::Null => return Err(laravel::Error::msg("Illegal operator and value combination.")),
-            since => since.to_string(),
-        };
+    if let Some(since) = query.since.and_then(bound) {
         rows = rows.filter(db::col("transactions.updated_at").gt(since));
     }
 
@@ -46,4 +35,18 @@ pub async fn index(
         .await?;
 
     Ok(Json(json!({ "data": transactions })))
+}
+
+/// The value `where('updated_at', '>', $since)` binds: an array's first item, any other value as
+/// text.
+///
+/// Unlike PHP: a blank `since=` reaches PHP as `null`, which `where()` refuses with a server error
+/// (a PHP bug); the query string drops it here, so every row is sent.
+fn bound(since: Value) -> Option<String> {
+    match since {
+        Value::Array(values) => values.into_iter().next().and_then(bound),
+        Value::String(since) => Some(since),
+        Value::Null => None,
+        since => Some(since.to_string()),
+    }
 }
