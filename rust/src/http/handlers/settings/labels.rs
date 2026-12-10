@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::enums::{LabelSource, PALETTE};
 use crate::http::handlers::translate;
+use crate::http::redirects::back;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Label, LabelPolicy, User};
 
@@ -158,7 +159,8 @@ pub async fn update(
 /// carries it but can't be assigned anew. Archiving it again keeps the first date. A savings
 /// goal's label is archived with its goal.
 // @parity route:PATCH /settings/labels/{label}/archived
-pub async fn update_archived(mut label: Label, Valid(form): Valid<ArchiveLabel>) -> laravel::Result<Redirect> {
+pub async fn update_archived(mut label: Label, input: ValidRequest<ArchiveLabel>) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
     if label.source == LabelSource::SavingsGoal {
         invalid!(archived => "This label tracks a savings goal's contributions, so it cannot be archived on its own. Archive the goal instead.");
     }
@@ -174,7 +176,7 @@ pub async fn update_archived(mut label: Label, Valid(form): Valid<ArchiveLabel>)
         .await?;
     }
 
-    Ok(Redirect::back())
+    Ok(back(&request))
 }
 
 // @parity route:DELETE /settings/labels/{label}
