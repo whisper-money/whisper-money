@@ -5,10 +5,13 @@ pub mod converted_amounts;
 pub mod dashboard;
 pub mod exchange_rate;
 pub mod pages;
+pub mod saved_filters;
 pub mod settings;
 #[cfg(feature = "test-hooks")]
 pub mod test_hooks;
+pub mod transaction_sync;
 pub mod transactions;
+pub mod uncategorized_prompt;
 
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
