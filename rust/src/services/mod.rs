@@ -13,3 +13,4 @@ pub mod net_worth;
 pub mod period;
 pub mod transaction_filters;
 pub mod transaction_totals;
+pub mod user_collection_versions;

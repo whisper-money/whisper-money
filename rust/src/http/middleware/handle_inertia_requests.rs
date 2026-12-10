@@ -12,6 +12,7 @@ use crate::config::subscriptions::Subscriptions;
 use crate::http::current_user;
 use crate::http::middleware::appearance::{DEFAULT_CHART_COLOR_SCHEME, appearance, chart_color_scheme};
 use crate::http::middleware::language::current_language;
+use crate::http::middleware::shared_collections::SharedCollections;
 use crate::http::middleware::shared_queries;
 use crate::locale::{self, TranslationFile, Translations};
 use crate::models::{User, UserSetting};
@@ -60,8 +61,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 
     /// A guest gets every prop as PHP shares it. For a logged-in user, the props that read the
     /// subscription (Cashier), the full-import windows, notifications, challenges, the second offer, the
-    /// trial banner, the AI import gate and the user's collections (accounts, categories, banks,
-    /// rules, labels, connection issues) still answer as for a user without any of those, until
+    /// trial banner and the AI import gate still answer as for a user without any of those, until
     /// their domains are ported.
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user = current_user(request).await?;
@@ -93,6 +93,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let sidebar_open = request.cookie(SIDEBAR_COOKIE).is_none_or(|state| state == "true");
         let is_subscription_flow = request.path() == "/subscribe" || request.path().starts_with("/subscribe/");
         let translations = Translations::of(&language);
+        let collections = SharedCollections::of(user.as_ref(), !request.expects_json()).await?;
 
         Ok(props! {
             flash => flash,
@@ -123,13 +124,13 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .filter(|_| !is_subscription_flow)
                 .map(|user| json!({ "unlocked": user.achievements_count, "total": ACHIEVEMENTS_IN_CATALOG })),
             challenges => Value::Null,
-            bankConnectionIssues => Value::Array(Vec::new()),
-            bankingConnections => banking_connections(user.as_ref()),
-            accounts => Value::Array(Vec::new()),
-            categories => Value::Array(Vec::new()),
-            banks => Value::Array(Vec::new()),
-            automationRules => Value::Array(Vec::new()),
-            labels => Value::Array(Vec::new()),
+            bankConnectionIssues => collections.bank_connection_issues,
+            bankingConnections => collections.banking_connections,
+            accounts => collections.accounts,
+            categories => collections.categories,
+            banks => collections.banks,
+            automationRules => collections.automation_rules,
+            labels => collections.labels,
             showHeaderAddTransaction => show_header_add_transaction(user.as_ref()),
             locale => format_locale,
             translations => translations_prop(&language),
@@ -247,15 +248,6 @@ async fn features(user: Option<&User>) -> laravel::Result<Value> {
         "forecast": forecast,
         "recurringInTransactions": recurring_in_transactions,
     }))
-}
-
-/// The user's banking connections, small enough to send on every page.
-fn banking_connections(user: Option<&User>) -> inertia::Prop {
-    let Some(user_id) = user.map(|user| user.id) else {
-        return inertia::lazy(async || Vec::<Value>::new());
-    };
-
-    inertia::lazy(async move || shared_queries::banking_connections(user_id).await)
 }
 
 /// Resolved once and kept by the client for an hour, keyed by the user: the client keeps once

@@ -12,20 +12,13 @@ use serde_json::{Map, Value};
 use crate::enums::AccountType;
 use crate::http::handlers::transactions::with_split_sibling_columns;
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{
-    Account, AccountBalance, AccountPolicy, AutomationRule, Bank, Category, Label, LoanDetail, Transaction, User,
-};
+use crate::models::{Account, AccountBalance, AccountPolicy, LoanDetail, Transaction, User};
 use crate::services::credit_cards::CreditCardStatements;
 use crate::services::loan_amortization::{self, LoanTerms};
 
 /// The account as `toArray()` writes it, merged with the details its type has, and its ledger,
 /// newest first, deferred so the page paints before it (an empty list for a type without one).
-///
-/// Partial: the app shell's lists (`accounts`, `categories`, `banks`, `labels`,
-/// `automationRules`) are sent as lazy page props, worked out on every full visit. PHP shares them
-/// from `HandleInertiaRequests` as once props keyed by `UserCollectionVersions`' fingerprints
-/// (B8), so the client keeps them between visits.
-// @parity route:GET /accounts/{account} partial
+// @parity route:GET /accounts/{account}
 // @parity inertia:Accounts/Show
 pub async fn show(Authenticated(user): Authenticated<User>, mut account: Account) -> laravel::Result<Page> {
     user.authorize(AccountPolicy::view, &account).await?;
@@ -55,13 +48,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut account: Account
 
     Ok(inertia::render(
         "Accounts/Show",
-        // Shared props come first in PHP's page, then the controller's.
         props! {
-            accounts => inertia::lazy(async move || shared_accounts(user.id).await),
-            categories => inertia::lazy(async move || shared_categories(user.id).await),
-            banks => inertia::lazy(async move || shared_banks(user.id).await),
-            automationRules => inertia::lazy(async move || shared_automation_rules(user.id).await),
-            labels => inertia::lazy(async move || shared_labels(user.id).await),
             account => data,
             transactions => transactions,
         },
@@ -179,54 +166,6 @@ async fn ledger(account: &Account) -> laravel::Result<Vec<Value>> {
             Ok(Value::Object(fields))
         })
         .collect()
-}
-
-// The lists `HandleInertiaRequests::userCollectionProps` shares with every page of the app shell.
-
-async fn shared_accounts(user_id: Uuid) -> laravel::Result<Vec<Value>> {
-    let accounts = Account::query()
-        .filter(Account::user_id.eq(user_id) & Account::not_deleted())
-        .with((Account::bank, Account::real_estate_detail))
-        .order_by(Account::name)
-        .get()
-        .await?;
-
-    accounts.iter().map(super::listed).collect()
-}
-
-async fn shared_categories(user_id: Uuid) -> laravel::Result<Vec<Category>> {
-    Category::query()
-        .filter(Category::user_id.eq(user_id) & Category::not_deleted())
-        .order_by(Category::name)
-        .get()
-        .await
-}
-
-/// `$user->banks()` is a has-many (`banks.user_id = ?`) before its `whereNull('user_id')` group,
-/// so it holds the user's own banks only, unlike the public-or-own `Bank::available_for`.
-async fn shared_banks(user_id: Uuid) -> laravel::Result<Vec<Bank>> {
-    Bank::query()
-        .filter(Bank::user_id.eq(user_id) & Bank::not_deleted())
-        .order_by(Bank::name)
-        .get()
-        .await
-}
-
-async fn shared_automation_rules(user_id: Uuid) -> laravel::Result<Vec<AutomationRule>> {
-    AutomationRule::query()
-        .filter(AutomationRule::user_id.eq(user_id) & AutomationRule::not_deleted())
-        .with((AutomationRule::category, AutomationRule::labels))
-        .order_by(AutomationRule::priority)
-        .get()
-        .await
-}
-
-async fn shared_labels(user_id: Uuid) -> laravel::Result<Vec<Label>> {
-    Label::query()
-        .filter(Label::user_id.eq(user_id) & Label::not_deleted())
-        .order_by(Label::name)
-        .get()
-        .await
 }
 
 /// A model's `toArray()`, to add fields to.
