@@ -75,10 +75,7 @@ pub async fn count(request: Request) -> laravel::Result<Json<Value>> {
 }
 
 /// What the rows a filter set matches add up to, applied or not yet.
-///
-/// Partial: a day holding a currency whose rate `exchange_rates` lacks leaves the total null, where
-/// PHP fetches the rate from the currency API first (B11).
-// @parity route:GET /api/transactions/summary partial
+// @parity route:GET /api/transactions/summary
 pub async fn summary(request: Request) -> laravel::Result<Response> {
     let user: User = request.user().await?.or_abort(401)?;
     let ListQuery { filters, .. } = ListQuery::from_request(&request, user.id).await?;

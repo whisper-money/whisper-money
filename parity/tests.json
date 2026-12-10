@@ -7091,9 +7091,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "filters_transactions_to_only_ai_categorized_ones"
     },
     {
         "id": "tests/Feature/Ai/ClassifyRecurringChargesTest.php::it never asks again about a charge the user or the AI already classified",
@@ -58312,9 +58313,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "date_range_keeps_the_whole_boundary_day_when_a_bound_carries_a_time"
     },
     {
         "id": "tests/Feature/TransactionFilterTest.php::date range scope matches nothing for an unparseable bound instead of throwing or dropping it",
@@ -58323,9 +58325,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "date_range_matches_nothing_for_an_unparseable_bound"
     },
     {
         "id": "tests/Feature/TransactionFilterTest.php::empty results when no matches",

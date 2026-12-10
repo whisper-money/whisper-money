@@ -8,6 +8,7 @@
 use app::enums::{CategorySource, CategoryType};
 use app::models::{Account, Category, ExchangeRate, Label, Transaction, User};
 use app::services::transaction_filters::TransactionFilters;
+use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::civil::{Date, date};
@@ -138,7 +139,8 @@ async fn the_cursor_pages_through_the_list_and_day_totals_count_every_matching_r
 }
 
 #[laravel::test]
-async fn a_day_with_an_amount_without_a_rate_has_no_total(app: Application) -> laravel::Result<()> {
+async fn a_day_without_a_stored_rate_reads_it_from_the_currency_api(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with("cdn.jsdelivr.net/*currencies/usd*", json!({ "usd": { "eur": 0.5 } }));
     let user = onboarded_user().await?;
     let dollars = create!(Account::factory() { user_id: user.id, currency_code: "USD" }).await?;
     let euros = create!(Account::factory() { user_id: user.id, currency_code: "EUR" }).await?;
@@ -157,8 +159,26 @@ async fn a_day_with_an_amount_without_a_rate_has_no_total(app: Application) -> l
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("dayTotals.2026-01-05", json!({ "count": 2, "total": null }))
+        .equals("dayTotals.2026-01-05", json!({ "count": 2, "total": -3000 }))
         .equals("dayTotals.2026-01-06", json!({ "count": 2, "total": -2000 }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_day_whose_rate_no_source_has_has_no_total(app: Application) -> laravel::Result<()> {
+    let _http = client::fake();
+    let user = onboarded_user().await?;
+    let dollars = create!(Account::factory() { user_id: user.id, currency_code: "USD" }).await?;
+    let euros = create!(Account::factory() { user_id: user.id, currency_code: "EUR" }).await?;
+    row(&user, &dollars, date(2026, 1, 5), -1000, "Here").await?;
+    row(&user, &euros, date(2026, 1, 5), -1000, "Abroad").await?;
+
+    app.get("/transactions")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("dayTotals.2026-01-05", json!({ "count": 2, "total": null }));
 
     Ok(())
 }

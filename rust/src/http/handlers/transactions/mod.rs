@@ -24,9 +24,7 @@ use crate::services::transaction_totals::{self, summarize};
 /// the visit's marker up to them.
 ///
 /// Partial: the "Recurring charges" panel (`recurringCharges`, behind
-/// `RecurringChargesInTransactions`) isn't sent: it needs the forecast's recurring detector. And a
-/// day holding a currency whose rate `exchange_rates` lacks has no total, where PHP fetches the
-/// rate from the currency API first (B11).
+/// `RecurringChargesInTransactions`) isn't sent: it needs the forecast's recurring detector.
 // @parity route:GET /transactions partial
 // @parity inertia:transactions/index partial
 pub async fn index(request: Request) -> laravel::Result<Page> {

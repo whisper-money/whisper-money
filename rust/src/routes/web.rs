@@ -7,13 +7,14 @@ use crate::http::handlers::auth::{
     recovery_codes, registration, session, two_factor_authentication, two_factor_challenge, two_factor_qr_code,
     two_factor_secret_key,
 };
-use crate::http::handlers::{account_balances, accounts, converted_amounts, exchange_rate, pages, settings, transactions};
+use crate::http::handlers::{
+    account_balances, accounts, converted_amounts, exchange_rate, pages, settings, transactions,
+};
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
     hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
     hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated, require_password, throttle_api,
-    throttle_converted_amounts,
-    throttle_login, throttle_password_confirmation, throttle_two_factor,
+    throttle_converted_amounts, throttle_login, throttle_password_confirmation, throttle_two_factor,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
