@@ -76,24 +76,16 @@ impl ListQuery {
     pub async fn from_request(request: &Request, user_id: Uuid) -> laravel::Result<Self> {
         let raw: RawFilters = request.query().await?;
         let mut errors = InvalidInput::new();
-        let mut check = Checker { errors: &mut errors };
+        let mut check = Checker::new(&mut errors, "", true);
 
         let date_from = check.date("date_from", raw.date_from.as_ref());
         let date_to = check.date("date_to", raw.date_to.as_ref());
         let cashflow_block = check.choice("cashflow_block", raw.cashflow_block.as_ref());
-        if raw.cashflow_block.as_ref().is_some_and(|value| !value.is_null()) {
-            for (field, value) in [("date_from", &raw.date_from), ("date_to", &raw.date_to)] {
-                if value.as_ref().is_none_or(Value::is_null) {
-                    check.fail(
-                        field,
-                        format!(
-                            "The {} field is required when cashflow block is present.",
-                            field.replace('_', " ")
-                        ),
-                    );
-                }
-            }
-        }
+        check.dates_for_block(
+            raw.cashflow_block.as_ref(),
+            raw.date_from.as_ref(),
+            raw.date_to.as_ref(),
+        );
         let category_source = raw
             .category_source
             .as_ref()
@@ -129,6 +121,59 @@ impl ListQuery {
 
         Ok(Self { filters, per_page })
     }
+}
+
+/// The filters a saved filter keeps, in the order its form requests list them.
+const SAVED_KEYS: [&str; 12] = [
+    "date_from",
+    "date_to",
+    "cashflow_block",
+    "amount_min",
+    "amount_max",
+    "category_ids",
+    "category_types",
+    "account_ids",
+    "label_ids",
+    "creditor_name",
+    "debtor_name",
+    "search",
+];
+
+/// The `filters.*` rules of `StoreSavedFilterRequest` and `UpdateSavedFilterRequest`: the list's
+/// own filters, nested under `filters` and sent as JSON, so a list is never a comma-separated
+/// string and the ids are any text. Gives back what `validated('filters')` holds: the keys with a
+/// rule, as sent, `None` when the filters hold none of them (PHP then has no `filters` to store).
+///
+/// The filters themselves must already be an object or a list (`filters` is `required|array`).
+pub fn validate_saved(filters: &Value, errors: &mut InvalidInput) -> Option<serde_json::Map<String, Value>> {
+    let mut check = Checker::new(errors, "filters.", false);
+    let get = |key: &str| filters.get(key);
+    let field = |key: &str| format!("filters.{key}");
+
+    check.date(&field("date_from"), get("date_from"));
+    check.date(&field("date_to"), get("date_to"));
+    check.dates_for_block(get("cashflow_block"), get("date_from"), get("date_to"));
+    check.choice::<CashflowBlock>(&field("cashflow_block"), get("cashflow_block"));
+    check.number(&field("amount_min"), get("amount_min"));
+    check.number(&field("amount_max"), get("amount_max"));
+    for list in ["category_ids", "account_ids", "label_ids"] {
+        check.list(&field(list), get(list), |check, field, item| {
+            check.string(field, Some(item), None)
+        });
+    }
+    check.list(&field("category_types"), get("category_types"), |check, field, item| {
+        check.choice::<CategoryType>(field, Some(item))
+    });
+    check.string(&field("creditor_name"), get("creditor_name"), Some(255));
+    check.string(&field("debtor_name"), get("debtor_name"), Some(255));
+    check.string(&field("search"), get("search"), Some(200));
+
+    let kept: serde_json::Map<String, Value> = SAVED_KEYS
+        .iter()
+        .filter_map(|key| Some(((*key).to_owned(), get(key)?.clone())))
+        .collect();
+
+    (!kept.is_empty()).then_some(kept)
 }
 
 impl TransactionFilters {
@@ -319,18 +364,58 @@ fn amount_bound(major_units: f64, end: End) -> Condition {
     )
 }
 
-/// Laravel's rules over the raw query values, collecting the errors with PHP's default messages.
+/// Laravel's rules over the raw input values, collecting the errors with PHP's default messages.
 struct Checker<'a> {
     errors: &'a mut InvalidInput,
+    /// Put before every field name: `filters.` when the filters are nested in a saved filter.
+    prefix: &'static str,
+    /// Whether a comma-separated string counts as a list, as the query string's
+    /// `prepareForValidation` reads one.
+    split_lists: bool,
+    /// Whether the field being checked is a list's item, which Laravel names as written.
+    in_item: bool,
 }
 
-impl Checker<'_> {
+impl<'a> Checker<'a> {
+    fn new(errors: &'a mut InvalidInput, prefix: &'static str, split_lists: bool) -> Self {
+        Self {
+            errors,
+            prefix,
+            split_lists,
+            in_item: false,
+        }
+    }
+
     fn fail(&mut self, field: &str, message: String) {
         self.errors.add(field.to_owned(), message);
     }
 
-    fn label(field: &str) -> String {
+    /// The field as a message names it: underscores read as spaces, except in a list item's
+    /// name (`filters.label_ids.0`), which Laravel leaves as is.
+    fn label(&self, field: &str) -> String {
+        if self.in_item {
+            return field.to_owned();
+        }
         field.replace('_', " ")
+    }
+
+    fn field(&self, name: &str) -> String {
+        format!("{}{name}", self.prefix)
+    }
+
+    /// `required_with:cashflow_block` on both dates: a block is cut out of a range.
+    fn dates_for_block(&mut self, block: Option<&Value>, date_from: Option<&Value>, date_to: Option<&Value>) {
+        if Self::present(block).is_none() {
+            return;
+        }
+        let block = self.label(&self.field("cashflow_block"));
+        for (name, value) in [("date_from", date_from), ("date_to", date_to)] {
+            if Self::present(value).is_none() {
+                let field = self.field(name);
+                let message = format!("The {} field is required when {block} is present.", self.label(&field));
+                self.fail(&field, message);
+            }
+        }
     }
 
     fn present(value: Option<&Value>) -> Option<&Value> {
@@ -341,7 +426,7 @@ impl Checker<'_> {
     fn string(&mut self, field: &str, value: Option<&Value>, max: Option<usize>) -> Option<String> {
         let value = Self::present(value)?;
         let Some(text) = value.as_str() else {
-            self.fail(field, format!("The {} field must be a string.", Self::label(field)));
+            self.fail(field, format!("The {} field must be a string.", self.label(field)));
             return None;
         };
         if let Some(max) = max
@@ -351,7 +436,7 @@ impl Checker<'_> {
                 field,
                 format!(
                     "The {} field must not be greater than {max} characters.",
-                    Self::label(field)
+                    self.label(field)
                 ),
             );
             return None;
@@ -373,7 +458,7 @@ impl Checker<'_> {
         if !well_formed {
             self.fail(
                 field,
-                format!("The {} field must match the format Y-m-d.", Self::label(field)),
+                format!("The {} field must match the format Y-m-d.", self.label(field)),
             );
             return None;
         }
@@ -384,14 +469,16 @@ impl Checker<'_> {
     /// `nullable|numeric`, as PHP's `is_numeric` reads a string.
     fn number(&mut self, field: &str, value: Option<&Value>) -> Option<f64> {
         let value = Self::present(value)?;
-        let number = value
-            .as_str()
-            .map(str::trim)
-            .filter(|text| is_numeric(text))
-            .and_then(|text| text.parse::<f64>().ok())
-            .filter(|number| number.is_finite());
+        let number = match value {
+            Value::Number(number) => number.as_f64(),
+            Value::String(text) => Some(text.trim())
+                .filter(|text| is_numeric(text))
+                .and_then(|text| text.parse::<f64>().ok()),
+            _ => None,
+        }
+        .filter(|number| number.is_finite());
         if number.is_none() {
-            self.fail(field, format!("The {} field must be a number.", Self::label(field)));
+            self.fail(field, format!("The {} field must be a number.", self.label(field)));
         }
 
         number
@@ -402,7 +489,7 @@ impl Checker<'_> {
         let value = Self::present(value)?;
         let choice = value.as_str().and_then(|text| serde_json::from_value(json!(text)).ok());
         if choice.is_none() {
-            self.fail(field, format!("The selected {} is invalid.", Self::label(field)));
+            self.fail(field, format!("The selected {} is invalid.", self.label(field)));
         }
 
         choice
@@ -410,7 +497,7 @@ impl Checker<'_> {
 
     fn uuid(&mut self, field: &str, value: &Value) -> Option<Uuid> {
         let Some(text) = value.as_str() else {
-            self.fail(field, format!("The {} field must be a string.", Self::label(field)));
+            self.fail(field, format!("The {} field must be a string.", self.label(field)));
             return None;
         };
         let shaped = text.len() == 36
@@ -421,7 +508,7 @@ impl Checker<'_> {
         match text.parse().ok().filter(|_| shaped) {
             Some(uuid) => Some(uuid),
             None => {
-                self.fail(field, format!("The {} field must be a valid UUID.", Self::label(field)));
+                self.fail(field, format!("The {} field must be a valid UUID.", self.label(field)));
                 None
             }
         }
@@ -437,7 +524,7 @@ impl Checker<'_> {
     ) -> Vec<T> {
         let items: Vec<(String, Value)> = match Self::present(value) {
             None => return Vec::new(),
-            Some(Value::String(text)) => text
+            Some(Value::String(text)) if self.split_lists => text
                 .split(',')
                 .filter(|part| !part.is_empty() && *part != "0")
                 .enumerate()
@@ -450,15 +537,19 @@ impl Checker<'_> {
                 .collect(),
             Some(Value::Object(values)) => values.iter().map(|(key, value)| (key.clone(), value.clone())).collect(),
             Some(_) => {
-                self.fail(field, format!("The {} field must be an array.", Self::label(field)));
+                self.fail(field, format!("The {} field must be an array.", self.label(field)));
                 return Vec::new();
             }
         };
 
-        items
+        self.in_item = true;
+        let checked = items
             .iter()
             .filter_map(|(key, value)| item(self, &format!("{field}.{key}"), value))
-            .collect()
+            .collect();
+        self.in_item = false;
+
+        checked
     }
 
     /// `nullable|integer|min:10|max:100`.

@@ -203,7 +203,7 @@ impl RawInput {
 
 /// An integer as PHP's `FILTER_VALIDATE_INT` reads one: an optional sign, no leading zero, and
 /// within the platform's integer range.
-fn php_int(text: &str) -> Option<i64> {
+pub fn php_int(text: &str) -> Option<i64> {
     let text = text.trim();
     let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
     let canonical = digits == "0" || (!digits.starts_with('0') && !digits.is_empty());

@@ -8,7 +8,8 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, converted_amounts, dashboard, exchange_rate, pages, settings, transactions,
+    account_balances, accounts, converted_amounts, dashboard, exchange_rate, pages, saved_filters, settings,
+    transaction_sync, transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
@@ -183,6 +184,15 @@ pub fn routes(route: &mut Router) {
             });
         });
 
+    // Outside the paywall: the prompt is drawn by the app shell wherever the user is.
+    route
+        .middleware(authenticate)
+        .middleware(ensure_email_is_verified)
+        .middleware(ensure_onboarding_complete)
+        .group(|route| {
+            route.post("/progress/uncategorized/snooze", uncategorized_prompt::store);
+        });
+
     route
         .get("/verify-email/{id}/{hash}", email_verification::verify_public)
         .middleware(ValidateSignature)
@@ -199,6 +209,8 @@ pub fn routes(route: &mut Router) {
                 .post("/converted-amounts", converted_amounts::store)
                 .middleware(throttle_converted_amounts);
 
+            route.get("/sync/transactions", transaction_sync::index);
+
             route.get("/transactions", transactions::api::index);
             route.get("/transactions/estimates", transactions::api::estimates);
             route.post("/transactions/check-duplicates", transactions::api::check_duplicates);
@@ -207,6 +219,19 @@ pub fn routes(route: &mut Router) {
             route
                 .get("/transactions/{transaction}", transactions::api::show)
                 .middleware(hide_deleted_transactions);
+
+            route.get("/saved-filters", saved_filters::index);
+            route.post("/saved-filters", saved_filters::store);
+            route.patch("/saved-filters/{saved_filter}", saved_filters::update);
+            route.patch(
+                "/saved-filters/{saved_filter}/analysis-days",
+                saved_filters::update_analysis_days,
+            );
+            route.patch(
+                "/saved-filters/{saved_filter}/analysis-mode",
+                saved_filters::update_analysis_mode,
+            );
+            route.delete("/saved-filters/{saved_filter}", saved_filters::destroy);
 
             route.get("/dashboard/net-worth", dashboard::net_worth::show);
             route.get("/dashboard/net-worth-evolution", dashboard::net_worth::monthly);
