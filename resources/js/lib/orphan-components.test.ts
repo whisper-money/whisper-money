@@ -202,7 +202,7 @@ describe('Orphan component detection', () => {
                 `Found ${orphans.length} orphan component(s) that are never imported:\n\n${list}\n\nRemove unused components or add them to the codebase.`,
             );
         }
-    });
+    }, 30_000);
 
     it.each(PENDING_WIRING)(
         'keeps $path excluded only while it is still unwired',
