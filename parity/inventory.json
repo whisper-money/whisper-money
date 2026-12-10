@@ -4803,8 +4803,8 @@
                     "name"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/saved_filters.rs:151"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\SuggestImportColumnsRequest",
@@ -4864,8 +4864,8 @@
                     "filters.search"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/saved_filters.rs:187"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\AggregateTransactionsRequest",
@@ -13028,8 +13028,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/saved_filters.rs:125"
         },
         {
             "id": "route:DELETE /api/v1/automation-rules/{automation_rule}",
@@ -14537,8 +14537,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/saved_filters.rs:17"
         },
         {
             "id": "route:GET /api/sync/transactions",
@@ -14560,8 +14560,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transaction_sync.rs:21"
         },
         {
             "id": "route:GET /api/transactions",
@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:32"
+            "rust_ref": "rust/src/routes/web.rs:33"
         },
         {
             "id": "route:GET /progress",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:34"
+            "rust_ref": "rust/src/routes/web.rs:35"
         },
         {
             "id": "route:GET /transactions",
@@ -17655,8 +17655,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/saved_filters.rs:62"
         },
         {
             "id": "route:PATCH /api/saved-filters/{savedFilter}/analysis-days",
@@ -17678,8 +17678,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/saved_filters.rs:88"
         },
         {
             "id": "route:PATCH /api/saved-filters/{savedFilter}/analysis-mode",
@@ -17701,8 +17701,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/saved_filters.rs:107"
         },
         {
             "id": "route:PATCH /api/transactions/bulk",
@@ -18941,8 +18941,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/saved_filters.rs:28"
         },
         {
             "id": "route:POST /api/ses/feedback",
@@ -20256,8 +20256,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/uncategorized_prompt.rs:15"
         },
         {
             "id": "route:POST /register",
