@@ -258,6 +258,41 @@ describe('client', function () {
             ->and($body)->toContain("date,amount\n");
     });
 
+    it('sends a PATCH form url-encoded, with a null field sent empty', function () {
+        [$client, $sent] = rustDriverClient([new PsrResponse(302)]);
+
+        $client->send(SymfonyRequest::create('http://localhost/settings/accounts/a-1', 'PATCH', ['name' => 'Cash', 'bank_id' => null]));
+
+        expect(urldecode((string) $sent[0]->getBody()))->toBe('name=Cash&bank_id=')
+            ->and($sent[0]->getHeaderLine('Content-Type'))->toBe('application/x-www-form-urlencoded');
+    });
+
+    it('sends the JSON fields of an upload along with it as multipart', function () {
+        [$client, $sent] = rustDriverClient([new PsrResponse(200)]);
+
+        $client->send(SymfonyRequest::create('http://localhost/settings/banks', 'POST', files: [
+            'logo' => UploadedFile::fake()->createWithContent('logo.png', 'png'),
+        ], server: ['CONTENT_TYPE' => 'application/json'], content: '{"name":"My Bank"}'));
+
+        $body = (string) $sent[0]->getBody();
+
+        expect($sent[0]->getHeaderLine('Content-Type'))->toStartWith('multipart/form-data; boundary=')
+            ->and($body)->toContain('name="name"')
+            ->and($body)->toContain('My Bank')
+            ->and($body)->toContain('filename="logo.png"');
+    });
+
+    it('sends a JSON body as it is when its arrays hold no upload', function () {
+        [$client, $sent] = rustDriverClient([new PsrResponse(201)]);
+
+        $client->send(SymfonyRequest::create('http://localhost/api/balances', 'POST', files: ['balances' => [[], []]], server: [
+            'CONTENT_TYPE' => 'application/json',
+        ], content: '{"balances":[{},{}]}'));
+
+        expect((string) $sent[0]->getBody())->toBe('{"balances":[{},{}]}')
+            ->and($sent[0]->getHeaderLine('Content-Type'))->toBe('application/json');
+    });
+
     it('sends the cookies a test sets along with the session', function () {
         [$client, $sent] = rustDriverClient([new PsrResponse(200)]);
 

@@ -243,6 +243,9 @@ trait RunsAgainstParityTarget
             'DB_PASSWORD' => (string) $database['password'],
             'SESSION_DRIVER' => 'cookie',
             'SESSION_COOKIE' => (string) config('session.cookie'),
+            // Laravel for Rust makes the cookie secure when `APP_URL` is `https`, PHP only when
+            // told to: a secure cookie never comes back over the driver's plain HTTP.
+            'SESSION_SECURE_COOKIE' => config('session.secure') ? 'true' : 'false',
             'CACHE_STORE' => 'memory',
             'QUEUE_CONNECTION' => 'sync',
             'MAIL_MAILER' => 'log',

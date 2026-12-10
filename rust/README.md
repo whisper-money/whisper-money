@@ -7,7 +7,9 @@ app is the reference: same MySQL database, same React frontend.
 
 It implements little yet: `/up`, two Inertia pages (`/privacy`, `/terms`) with the props the PHP
 app shares with every page (`HandleInertiaRequests`) and the `web` middleware around them, signing
-in, out and up ([Signing in](#signing-in)), and the test hooks below.
+in, out and up ([Signing in](#signing-in)), creating, editing and deleting accounts and banks from
+settings, the session-authenticated balance API (`/api/accounts/{account}/balances…`), and the
+test hooks below.
 What it implements is tracked with [parity markers](#parity-markers).
 
 ## How it fits in the repository

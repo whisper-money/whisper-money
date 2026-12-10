@@ -16,6 +16,7 @@ pub mod notifications;
 pub mod parity;
 pub mod pricing;
 pub mod routes;
+pub mod rules;
 pub mod space_resolver;
 pub mod support;
 #[cfg(feature = "test-hooks")]

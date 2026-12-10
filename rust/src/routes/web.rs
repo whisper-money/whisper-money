@@ -4,8 +4,10 @@ use laravel::prelude::*;
 use crate::http::handlers::auth::{
     email_verification, new_password, password_confirmation, password_reset_link, registration, session,
 };
-use crate::http::handlers::pages;
-use crate::http::middleware::{authenticate, redirect_if_authenticated, throttle_login};
+use crate::http::handlers::{account_balances, pages, settings};
+use crate::http::middleware::{
+    authenticate, hide_deleted_accounts, redirect_if_authenticated, throttle_api, throttle_login,
+};
 
 pub fn routes(route: &mut Router) {
     // @parity route:GET /privacy
@@ -39,12 +41,38 @@ pub fn routes(route: &mut Router) {
         route.get("/user/confirm-password", password_confirmation::create);
         route.post("/user/confirm-password", password_confirmation::store);
         route.get("/user/confirmed-password-status", password_confirmation::show);
+
+        route.get("/settings/accounts", settings::accounts::index);
+        route.post("/settings/accounts", settings::accounts::store);
+        route.middleware(hide_deleted_accounts).group(|route| {
+            route.patch("/settings/accounts/{account}", settings::accounts::update);
+            route.delete("/settings/accounts/{account}", settings::accounts::destroy);
+        });
+        route.get("/settings/banks", settings::banks::index);
+        route.post("/settings/banks", settings::banks::store);
     });
 
     route
         .get("/verify-email/{id}/{hash}", email_verification::verify_public)
         .middleware(ValidateSignature)
         .middleware(Throttle::per_minute(6));
+
+    // `routes/api.php`'s session-authenticated group: the `web` middleware, then `auth`.
+    route
+        .prefix("/api")
+        .middleware(authenticate)
+        .middleware(throttle_api)
+        .middleware(hide_deleted_accounts)
+        .group(|route| {
+            route.put("/accounts/{account}/balance/current", account_balances::update_current);
+            route.get("/accounts/{account}/balances", account_balances::index);
+            route.post("/accounts/{account}/balances", account_balances::store);
+            route.post("/accounts/{account}/balances/bulk", account_balances::store_many);
+            route.delete(
+                "/accounts/{account}/balances/{account_balance}",
+                account_balances::destroy,
+            );
+        });
 
     route.fallback(async || laravel::abort(404));
 }

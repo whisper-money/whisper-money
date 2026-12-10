@@ -377,6 +377,22 @@ pub fn account_options(translations: &Translations) -> Vec<CurrencyOption> {
     options(translations, |currency| currency.allows_account)
 }
 
+/// The codes of the currencies a user may keep their totals in.
+pub fn primary_codes() -> impl Iterator<Item = &'static str> {
+    CURRENCIES
+        .iter()
+        .filter(|currency| currency.allows_primary)
+        .map(|currency| currency.code)
+}
+
+/// The codes of the currencies an account may hold.
+pub fn account_codes() -> impl Iterator<Item = &'static str> {
+    CURRENCIES
+        .iter()
+        .filter(|currency| currency.allows_account)
+        .map(|currency| currency.code)
+}
+
 /// Every currency's decimals, keyed by code.
 pub fn decimals() -> Map<String, Value> {
     CURRENCIES

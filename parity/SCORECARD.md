@@ -3,19 +3,19 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **1.9 %** | 110 of 5,930 tests passing on PHP pass against Rust |
-| Inventory | **9.3 %** | 105 done and 7 partial of 1,168 items |
+| Behaviour parity | **3.8 %** | 223 of 5,933 tests passing on PHP pass against Rust |
+| Inventory | **10.5 %** | 116 done and 13 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 110 tests | 0 regressions, 0 waived |
-| Vacuous | 98 tests | pass against Rust without reaching a Rust route: not counted |
+| Baseline | 223 tests | 0 regressions, 0 waived |
+| Vacuous | 96 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 3 | 1.0 % |
-| Feature | 5,410 | 87 | 1.6 % |
+| Feature | 5,413 | 200 | 3.7 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 196 | 20 | 10.2 % |
 
@@ -31,7 +31,7 @@
 | enum | 83 | 50 | 0 | 60.2 % |
 | event | 3 | 0 | 0 | 0.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
-| form-request | 151 | 0 | 0 | 0.0 % |
+| form-request | 151 | 2 | 4 | 2.6 % |
 | inertia | 59 | 8 | 0 | 13.6 % |
 | job | 45 | 0 | 0 | 0.0 % |
 | listener | 24 | 3 | 0 | 12.5 % |
@@ -41,7 +41,7 @@
 | notification | 6 | 0 | 1 | 8.3 % |
 | observer | 5 | 1 | 1 | 30.0 % |
 | policy | 21 | 20 | 0 | 95.2 % |
-| route | 386 | 16 | 3 | 4.5 % |
+| route | 386 | 25 | 5 | 7.1 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -56,7 +56,7 @@
 | Enums | 84 | 50 | 0 | 59.5 % |
 | Events | 3 | 0 | 0 | 0.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 0 | 0 | 0.0 % |
+| Http/Controllers | 156 | 5 | 0 | 3.2 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
 | Http/Controllers/Api | 90 | 0 | 0 | 0.0 % |
@@ -65,17 +65,17 @@
 | Http/Controllers/Forecast | 12 | 0 | 0 | 0.0 % |
 | Http/Controllers/OAuth | 1 | 0 | 0 | 0.0 % |
 | Http/Controllers/OpenBanking | 27 | 0 | 0 | 0.0 % |
-| Http/Controllers/Settings | 60 | 0 | 0 | 0.0 % |
+| Http/Controllers/Settings | 60 | 3 | 2 | 6.7 % |
 | Http/Controllers/Sync | 1 | 0 | 0 | 0.0 % |
 | Http/Controllers/Widgets | 6 | 0 | 0 | 0.0 % |
 | Http/Middleware | 8 | 0 | 0 | 0.0 % |
-| Http/Requests | 42 | 0 | 0 | 0.0 % |
+| Http/Requests | 42 | 1 | 2 | 4.8 % |
 | Http/Requests/Ai | 2 | 0 | 0 | 0.0 % |
 | Http/Requests/Api | 45 | 0 | 0 | 0.0 % |
 | Http/Requests/Dashboards | 7 | 0 | 0 | 0.0 % |
 | Http/Requests/Forecast | 13 | 0 | 0 | 0.0 % |
 | Http/Requests/OpenBanking | 13 | 0 | 0 | 0.0 % |
-| Http/Requests/Settings | 24 | 0 | 0 | 0.0 % |
+| Http/Requests/Settings | 24 | 1 | 2 | 8.3 % |
 | Http/Requests/Widgets | 5 | 0 | 0 | 0.0 % |
 | Http/Resources/V1 | 27 | 0 | 0 | 0.0 % |
 | Jobs | 26 | 0 | 0 | 0.0 % |
@@ -103,7 +103,7 @@
 | Support | 1 | 0 | 0 | 0.0 % |
 | Support/Documentation | 1 | 0 | 0 | 0.0 % |
 | bootstrap | 12 | 0 | 1 | 4.2 % |
-| routes | 44 | 4 | 0 | 9.1 % |
+| routes | 44 | 5 | 0 | 11.4 % |
 | vendor/inertiajs/inertia-laravel | 1 | 0 | 0 | 0.0 % |
 | vendor/laravel/cashier | 2 | 0 | 0 | 0.0 % |
 | vendor/laravel/fortify | 24 | 12 | 3 | 56.3 % |
@@ -123,14 +123,14 @@ See `parity/gaps.json` for the items.
 
 </details>
 
-<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (98)</summary>
+<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (96)</summary>
 
 Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don't count as passing nor join the baseline. The files with the most of them first.
 
 | File | Tests |
 | --- | --- |
 | `tests/Browser/RenderWidgetTest.php` | 10 |
-| `tests/Feature/Parity/RustHooksTest.php` | 5 |
+| `tests/Feature/Parity/RustHooksTest.php` | 6 |
 | `tests/Feature/Forecast/ForecastReviewTest.php` | 4 |
 | `tests/Feature/Achievements/AchievementCardTest.php` | 3 |
 | `tests/Feature/AdminTest.php` | 3 |
@@ -140,8 +140,8 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Feature/Forecast/ForecastEditingTest.php` | 3 |
 | `tests/Feature/Forecast/ForecastPageTest.php` | 3 |
 | `tests/Feature/IntegrationRequestTest.php` | 3 |
-| `tests/Feature/RealEstateTest.php` | 3 |
 | `tests/Feature/Widgets/WidgetRoutesTest.php` | 3 |
+| `tests/Browser/Parity/RustBrowserSessionTest.php` | 2 |
 | `tests/Feature/AdminIntegrationRequestTest.php` | 2 |
 | `tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php` | 2 |
 | `tests/Feature/ArchivedLabelsTest.php` | 2 |
@@ -150,13 +150,14 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Feature/Forecast/RecurringChargesInTransactionsTest.php` | 2 |
 | `tests/Feature/Onboarding/OnboardingImportLinkTest.php` | 2 |
 
-…and 33 more.
+…and 31 more.
 
 </details>
 
-<details><summary>Vacuous tests: 98</summary>
+<details><summary>Vacuous tests: 96</summary>
 
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()`
+- `tests/Browser/Parity/RustBrowserSessionTest.php::it logs the browser in as the user actingAs() names`
 - `tests/Browser/RenderWidgetTest.php::it answers with the error a widget throws while rendering`
 - `tests/Browser/RenderWidgetTest.php::it draws a chart widget with the user's data in its desktop cell and on a phone`
 - `tests/Browser/RenderWidgetTest.php::it draws a responsive widget clean on both, compact only on the phone`
@@ -167,7 +168,6 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Browser/RenderWidgetTest.php::it says when a chart draws no series`
 - `tests/Browser/RenderWidgetTest.php::it says when a chart has no height to draw in`
 - `tests/Browser/RenderWidgetTest.php::it says when a widget that fits the desktop is too wide for the phone`
-- `tests/Feature/AccountBalanceControllerTest.php::it returns 404 when deleting balance from wrong account`
 - `tests/Feature/Achievements/AchievementCardTest.php::it refuses a shape the medal card is not designed for`
 - `tests/Feature/Achievements/AchievementCardTest.php::it will not hand out a medal the reader has not earned`
 - `tests/Feature/Achievements/AchievementCardTest.php::it will not hand out somebody else's medal`
@@ -206,11 +206,11 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/Forecast/ForecastAccountsByTypeTest.php::with the Forecast flag off > it has no forecast page and its settings route is not reached`
 - `tests/Feature/Forecast/ForecastAllAccountsTest.php::with the Forecast flag off > it does not have the view`
 - `tests/Feature/Forecast/ForecastBalanceTrendTest.php::it leaves everything as it was with the Forecast flag off`
-- …and 48 more (see `parity/scorecard.json`).
+- …and 46 more (see `parity/scorecard.json`).
 
 </details>
 
-<details><summary>In-process tests without a Rust port (3,090)</summary>
+<details><summary>In-process tests without a Rust port (3,092)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -221,9 +221,9 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Mcp/McpDashboardToolsTest.php` | 52 |
 | `tests/Feature/OpenBanking/AuthorizationControllerTest.php` | 44 |
 | `tests/Feature/BudgetTransactionServiceTest.php` | 40 |
+| `tests/Feature/Parity/RemoteDriverTest.php` | 40 |
 | `tests/Feature/SubscriptionCancellationFlowTest.php` | 39 |
 | `tests/Feature/SubscriptionPauseTest.php` | 39 |
-| `tests/Feature/Parity/RemoteDriverTest.php` | 37 |
 | `tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php` | 36 |
 | `tests/Feature/CreditCardStatementTest.php` | 34 |
 | `tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php` | 33 |
@@ -237,7 +237,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Console/SendUpdateEmailCommandTest.php` | 22 |
 | `tests/Feature/Forecast/ForecastReviewTest.php` | 22 |
 
-…and 388 more.
+…and 387 more.
 
 </details>
 
