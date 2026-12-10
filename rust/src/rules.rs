@@ -144,6 +144,21 @@ impl RawInput {
         day
     }
 
+    /// `required|date`: a day, as [`parse_day`] reads one.
+    ///
+    /// Partial: PHP's `date` takes anything `strtotime` reads (`tomorrow`, `10 September 2026`…),
+    /// which is refused here, and `Carbon::parse()` keeps a time of day this reads as midnight.
+    pub fn date(&mut self, field: &str, value: Option<&Value>) -> Option<Date> {
+        let value = self.required(field, value)?;
+        let day = value.as_str().and_then(parse_day);
+        if day.is_none() {
+            self.errors
+                .add(field, format!("The {field} field must be a valid date."));
+        }
+
+        day
+    }
+
     /// `max:N` on a list.
     pub fn max_items(&mut self, field: &str, count: usize, max: usize) {
         if count > max {
