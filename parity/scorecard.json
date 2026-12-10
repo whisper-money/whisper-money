@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 13.7,
-        "passing": 814,
+        "percent": 15.5,
+        "passing": 921,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 65,
-                "percent": 21.7
+                "passing": 82,
+                "percent": 27.3
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 708,
-                "percent": 13.1
+                "passing": 798,
+                "percent": 14.7
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 19.4,
+        "percent": 20.3,
         "items": 1168,
-        "done": 215,
-        "partial": 23,
-        "missing": 930,
+        "done": 220,
+        "partial": 34,
+        "missing": 914,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -71,11 +71,11 @@
             },
             {
                 "kind": "event",
-                "percent": 0,
+                "percent": 100,
                 "items": 3,
-                "done": 0,
+                "done": 3,
                 "partial": 0,
-                "missing": 3
+                "missing": 0
             },
             {
                 "kind": "feature",
@@ -87,19 +87,19 @@
             },
             {
                 "kind": "form-request",
-                "percent": 18.9,
+                "percent": 19.5,
                 "items": 151,
                 "done": 26,
-                "partial": 5,
-                "missing": 120
+                "partial": 7,
+                "missing": 118
             },
             {
                 "kind": "inertia",
-                "percent": 33.1,
+                "percent": 34.7,
                 "items": 59,
-                "done": 19,
+                "done": 20,
                 "partial": 1,
-                "missing": 39
+                "missing": 38
             },
             {
                 "kind": "job",
@@ -111,11 +111,11 @@
             },
             {
                 "kind": "listener",
-                "percent": 16.7,
+                "percent": 29.2,
                 "items": 24,
                 "done": 4,
-                "partial": 0,
-                "missing": 20
+                "partial": 6,
+                "missing": 14
             },
             {
                 "kind": "mailable",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 21.1,
+                "percent": 21.8,
                 "items": 386,
-                "done": 75,
-                "partial": 13,
-                "missing": 298
+                "done": 76,
+                "partial": 16,
+                "missing": 294
             },
             {
                 "kind": "schedule",
@@ -217,11 +217,11 @@
             },
             {
                 "domain": "Events",
-                "percent": 0,
+                "percent": 100,
                 "items": 3,
-                "done": 0,
+                "done": 3,
                 "partial": 0,
-                "missing": 3
+                "missing": 0
             },
             {
                 "domain": "Features",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 10.6,
+                "percent": 12.8,
                 "items": 156,
-                "done": 15,
-                "partial": 3,
-                "missing": 138
+                "done": 17,
+                "partial": 6,
+                "missing": 133
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -337,11 +337,11 @@
             },
             {
                 "domain": "Http/Requests",
-                "percent": 21.4,
+                "percent": 23.8,
                 "items": 42,
                 "done": 8,
-                "partial": 2,
-                "missing": 32
+                "partial": 4,
+                "missing": 30
             },
             {
                 "domain": "Http/Requests/Ai",
@@ -425,11 +425,11 @@
             },
             {
                 "domain": "Listeners",
-                "percent": 5,
+                "percent": 20,
                 "items": 20,
                 "done": 1,
-                "partial": 0,
-                "missing": 19
+                "partial": 6,
+                "missing": 13
             },
             {
                 "domain": "Mail",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 814,
+        "tests": 921,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -832,7 +832,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2944,
+        "count": 2943,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1007,7 +1007,6 @@
             "tests/Feature/GenerateBudgetPeriodsCommandTest.php": 4,
             "tests/Feature/GenerateStripePromotionCodesCommandTest.php": 2,
             "tests/Feature/HeaderAddTransactionTest.php": 6,
-            "tests/Feature/IdorVulnerabilityTest.php": 1,
             "tests/Feature/IntegrationRequestTest.php": 6,
             "tests/Feature/IntegrationsPageTest.php": 11,
             "tests/Feature/Jobs/Drip/DripEmailJobsTest.php": 3,
