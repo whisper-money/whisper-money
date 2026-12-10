@@ -4094,9 +4094,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:Http::fake"
+            "needs-hook:Http::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "archiving_a_connected_account_keeps_the_connection_for_its_siblings"
     },
     {
         "id": "tests/Feature/AccountControllerTest.php::archiving an account records the day it happened, and unarchiving clears it",
@@ -13314,9 +13315,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_with_no_accounts_reads_nothing"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt does not read movements for an account seeded before the range",
@@ -13335,9 +13337,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_leaves_onboarding_estimates_out_of_the_walk_back"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt ignores deleted movements before the range",
@@ -13345,9 +13348,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_stays_silent_without_movements_to_walk_back"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt leaves the recorded day itself alone",
@@ -13355,9 +13359,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_never_walks_a_balance_forward"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt mixes seeded and walked-back accounts in one lookup",
@@ -13376,9 +13381,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_never_walks_a_balance_forward"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt prefers a balance already recorded before the day asked about",
@@ -13396,9 +13402,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_refuses_to_walk_back_past_the_range_start"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt repeats a later balance when the account only moved before the range",
@@ -13407,9 +13414,10 @@
         "class": "in-process",
         "reasons": [
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_repeats_a_later_balance_for_an_account_that_moved_before_the_range"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt reports a quiet stretch inside the history",
@@ -13427,9 +13435,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_carries_a_balance_from_before_the_range"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt returns latest balance on or before date within range",
@@ -13437,9 +13446,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_reads_the_latest_balance_on_or_before_the_day"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt returns zero when no balance exists",
@@ -13447,9 +13457,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_reads_zero_without_a_balance"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt stays silent before a balance it cannot walk back to",
@@ -13467,9 +13478,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_stays_silent_without_movements_to_walk_back"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt walks a later balance back through the movements since",
@@ -13477,9 +13489,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_walks_a_later_balance_back_through_the_movements"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt walks a shared account back through its scaled daily movements",
@@ -13487,9 +13500,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_walks_a_shared_account_back_through_its_scaled_days"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt walks back through movements inside the range only",
@@ -13528,9 +13542,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_seeds_the_invested_amount_with_the_latest_one_before_the_range"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt carry-forward seed uses latest non-null invested amount before range",
@@ -13538,9 +13553,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_seeds_the_invested_amount_with_the_latest_one_before_the_range"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt returns null when no invested data exists",
@@ -13558,9 +13574,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_scales_a_shared_accounts_invested_amount"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::hasHistoryOn covers the whole range for a seeded account and none of it for one with no balance",
@@ -13568,9 +13585,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_history_covers_the_range_for_an_account_known_before_it"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::hasHistoryOn covers the whole range for an account that moved before it",
@@ -13589,9 +13607,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_history_starts_at_the_first_movement_or_balance"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::hasHistoryOn starts at the first movement of an account connected inside the range",
@@ -13599,9 +13618,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_history_starts_at_the_first_movement_or_balance"
     },
     {
         "id": "tests/Feature/BankTransactionsSyncedDigestTest.php::it does not report the parts of a split as transactions the bank just sent",
@@ -46995,6 +47015,16 @@
     },
     {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it fails loudly when a hook does",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it forgets a cookie so the next request goes without it",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
         "class": "in-process",

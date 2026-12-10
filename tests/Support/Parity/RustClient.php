@@ -151,6 +151,18 @@ final class RustClient
     }
 
     /**
+     * Drops a cookie from the jar, so the next request goes without it.
+     */
+    public function forgetCookie(string $name): void
+    {
+        foreach ($this->cookies->toArray() as $cookie) {
+            if ($cookie['Name'] === $name) {
+                $this->cookies->clear($cookie['Domain'], $cookie['Path'], $name);
+            }
+        }
+    }
+
+    /**
      * Sends the request a Laravel HTTP test built (method, URI, headers, cookies, body and
      * uploads) to the Rust server.
      */

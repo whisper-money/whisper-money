@@ -138,6 +138,7 @@ trait RunsAgainstParityTarget
         );
 
         $this->rustTestState?->beforeRequest();
+        $this->forgetRustLoginAfterLogout();
 
         $response = RustResponse::toTestResponse(
             $this->rustClient->send($request),
@@ -166,6 +167,26 @@ trait RunsAgainstParityTarget
 
         // The test itself may still read auth()->user(), so log in in process too.
         return parent::be($user, $guard);
+    }
+
+    /**
+     * A test that logs out in process (`auth()->logout()`) after `actingAs()` sends its next
+     * requests as a guest: the session cookie Rust gave the login is dropped with it.
+     */
+    private function forgetRustLoginAfterLogout(): void
+    {
+        $name = (string) config('session.cookie');
+        $cookie = $this->rustClient?->cookies()->getCookieByName($name);
+
+        if ($cookie === null || $this->app['auth']->guard('web')->hasUser()) {
+            return;
+        }
+
+        $attributes = RustSession::attributes((string) $cookie->getValue(), $name, $this->app['encrypter']);
+
+        if (RustSession::userId($attributes) !== null) {
+            $this->rustClient->forgetCookie($name);
+        }
     }
 
     /**

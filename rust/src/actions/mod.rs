@@ -1,4 +1,5 @@
 pub mod accounts;
+pub mod archive_account;
 pub mod create_new_user;
 pub mod default_categories;
 pub mod password_broker;

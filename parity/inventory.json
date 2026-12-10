@@ -5382,8 +5382,8 @@
                     "archived"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/archive.rs:13"
         },
         {
             "id": "form-request:App\\Http\\Requests\\BulkReEvaluateRulesRequest",
@@ -6041,8 +6041,8 @@
                     "ids.*"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/order.rs:15"
         },
         {
             "id": "form-request:App\\Http\\Requests\\ReorderPlanningItemsRequest",
@@ -6680,8 +6680,8 @@
                     "hidden"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/visibility.rs:13"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateBudgetRequest",
@@ -6923,8 +6923,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:25"
         },
         {
             "id": "inertia:Accounts/Show",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:597"
+            "rust_ref": "rust/src/models/user.rs:638"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -12144,8 +12144,8 @@
             "signature": {
                 "class": "App\\Http\\Middleware\\BlockSharedAccountActions:demo"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/shared_accounts.rs:45"
         },
         {
             "id": "middleware:alias:block-shared",
@@ -12184,8 +12184,8 @@
             "signature": {
                 "class": "App\\Http\\Middleware\\DenyFraming"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/gates.rs:90"
         },
         {
             "id": "middleware:alias:guest",
@@ -12214,8 +12214,8 @@
             "signature": {
                 "class": "App\\Http\\Middleware\\EnsureOnboardingComplete"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/gates.rs:19"
         },
         {
             "id": "middleware:alias:open-banking",
@@ -12264,8 +12264,8 @@
             "signature": {
                 "class": "App\\Http\\Middleware\\EnsureUserIsSubscribed"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/gates.rs:50"
         },
         {
             "id": "middleware:alias:throttle",
@@ -13800,8 +13800,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:25"
         },
         {
             "id": "route:GET /accounts/{account}",
@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:18"
+            "rust_ref": "rust/src/routes/web.rs:30"
         },
         {
             "id": "route:GET /progress",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:20"
+            "rust_ref": "rust/src/routes/web.rs:32"
         },
         {
             "id": "route:GET /transactions",
@@ -17489,8 +17489,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/order.rs:24"
         },
         {
             "id": "route:PATCH /accounts/{account}/archived",
@@ -17513,8 +17513,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/accounts/archive.rs:28"
         },
         {
             "id": "route:PATCH /accounts/{account}/credit-card-detail",
@@ -17609,8 +17609,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/visibility.rs:26"
         },
         {
             "id": "route:PATCH /admin/integration-requests/{integrationRequest}",

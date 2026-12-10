@@ -1,3 +1,4 @@
+use laravel::http::MiddlewareGroup;
 use laravel::http::middleware::{Throttle, ValidateSignature};
 use laravel::prelude::*;
 
@@ -6,12 +7,23 @@ use crate::http::handlers::auth::{
     recovery_codes, registration, session, two_factor_authentication, two_factor_challenge, two_factor_qr_code,
     two_factor_secret_key,
 };
-use crate::http::handlers::{account_balances, pages, settings};
+use crate::http::handlers::{account_balances, accounts, pages, settings};
 use crate::http::middleware::{
-    authenticate, block_shared, hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories,
-    hide_deleted_labels, hide_deleted_savings_goals, redirect_if_authenticated, require_password, throttle_api,
-    throttle_login, throttle_password_confirmation, throttle_two_factor,
+    authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
+    hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
+    hide_deleted_savings_goals, redirect_if_authenticated, require_password, throttle_api, throttle_login,
+    throttle_password_confirmation, throttle_two_factor,
 };
+
+/// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
+/// 'subscribed']`: signed in, with a verified address, past the onboarding and the paywall.
+pub fn app() -> MiddlewareGroup {
+    MiddlewareGroup::new()
+        .with(authenticate)
+        .with(ensure_email_is_verified)
+        .with(ensure_onboarding_complete)
+        .with(ensure_user_is_subscribed)
+}
 
 pub fn routes(route: &mut Router) {
     // @parity route:GET /privacy
@@ -128,6 +140,15 @@ pub fn routes(route: &mut Router) {
             route.patch("/settings/labels/{label}", settings::labels::update);
             route.patch("/settings/labels/{label}/archived", settings::labels::update_archived);
             route.delete("/settings/labels/{label}", settings::labels::destroy);
+        });
+    });
+
+    route.middleware(app()).group(|route| {
+        route.get("/accounts", accounts::index);
+        route.patch("/accounts/reorder", accounts::order::update);
+        route.middleware(hide_deleted_accounts).group(|route| {
+            route.patch("/accounts/{account}/visibility", accounts::visibility::update);
+            route.patch("/accounts/{account}/archived", accounts::archive::update);
         });
     });
 

@@ -13,10 +13,11 @@
 //! Left to the tasks that port the models they need (TODO):
 //! - relations: `monthlySummaries`, `imports`, Sanctum's `tokens`;
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
-//!   `hasNothingToPayForYet`, `hasPaidFeaturesToGiveUp`, `canEscapeToFreePlan`, `paywallGate`,
-//!   `pausedSubscription`, `isOnFreePlan`, `cannotUseStripe`, `offeredPlans`, `canUseFeature`,
-//!   `paysLatamPrice`, the past-due and canceled subscription helpers, `taxRates`;
-//! - AI consent (D5): `hasActiveAiConsent`, `recordAiConsent`, `revokeAiConsent`,
+//!   `canEscapeToFreePlan`, `paywallGate`, `pausedSubscription` (only whether there is one is
+//!   ported, in the `subscribed` gate), `isOnFreePlan`, `cannotUseStripe`, `offeredPlans`,
+//!   `canUseFeature`, `paysLatamPrice`, the past-due and canceled subscription helpers, `taxRates`;
+//! - AI consent (D5): `hasActiveAiConsent` (read with the default consent version, inside
+//!   `has_paid_features_to_give_up`), `recordAiConsent`, `revokeAiConsent`,
 //!   `hasDismissedAiConsentPrompt`, `dismissAiConsentPrompt`;
 //! - imports (D1): `canUseFullImport`, `fullImportWindowEndsAt`, `canSeeFullImportSettings`
 //!   (`addsTransactionsByHand` is a query of A10's `shared_queries`);
@@ -495,6 +496,46 @@ impl User {
         }
 
         Ok(format!("{timestamp}_{}_{}", self.id, self.email))
+    }
+
+    /// Whether the user holds anything the paid plan gates: a bank connection, or an AI consent
+    /// given alongside a subscription (a consent recorded by a checkout that was then abandoned
+    /// ran nothing).
+    ///
+    /// # Errors
+    ///
+    /// Fails when the connections, consents or subscriptions can't be read.
+    pub async fn has_paid_features_to_give_up(&self) -> laravel::Result<bool> {
+        if self.banking_connections().exists().await? {
+            return Ok(true);
+        }
+
+        let has_active_ai_consent = self
+            .ai_consents()
+            .filter(AiConsent::active(AiConsent::SCOPE_FINANCE, AiConsent::DEFAULT_VERSION))
+            .exists()
+            .await?;
+
+        Ok(has_active_ai_consent && self.subscriptions().exists().await?)
+    }
+
+    /// Whether the paywall holds off for now: it asks only once there is data to pay for, and the
+    /// user has no transactions yet. Onboarding estimates don't count.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the transactions can't be read.
+    pub async fn has_nothing_to_pay_for_yet(&self) -> laravel::Result<bool> {
+        let subscriptions = Subscriptions::current().await?;
+        if !(subscriptions.second_offer && subscriptions.enabled) {
+            return Ok(false);
+        }
+
+        Ok(!self
+            .transactions()
+            .filter(Transaction::without_estimates())
+            .exists()
+            .await?)
     }
 
     /// Every space the user can open, the ones they own and the ones they were invited into, with

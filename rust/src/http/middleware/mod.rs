@@ -1,6 +1,7 @@
 mod appearance;
 mod auth;
 mod deleted_rows;
+mod gates;
 mod handle_inertia_requests;
 mod language;
 mod last_active;
@@ -16,7 +17,8 @@ pub use deleted_rows::{
     hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
     hide_deleted_savings_goals,
 };
+pub use gates::{deny_framing, ensure_onboarding_complete, ensure_user_is_subscribed};
 pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE};
 pub use language::{current_language, set_locale};
 pub use last_active::track_last_active_at;
-pub use shared_accounts::{block_shared, block_shared_account_hijacks};
+pub use shared_accounts::{block_demo, block_shared, block_shared_account_hijacks};
