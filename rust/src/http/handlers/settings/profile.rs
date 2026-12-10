@@ -62,6 +62,8 @@ pub struct Deletion {
     password: Password,
 }
 
+/// `mustVerifyEmail` and `requiresConfirmation` are constants in PHP too, as the app configures it:
+/// `User` implements `MustVerifyEmail`, and two-factor runs with its `confirm` option on.
 // @parity route:GET /settings/account
 // @parity inertia:settings/account
 pub async fn account(Authenticated(user): Authenticated<User>, session: Session) -> Page {

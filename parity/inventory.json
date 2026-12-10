@@ -7508,7 +7508,7 @@
                 "renders": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:67"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:69"
         },
         {
             "id": "inertia:settings/api",
@@ -7610,7 +7610,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:147"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:149"
         },
         {
             "id": "inertia:settings/full-import",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:602"
+            "rust_ref": "rust/src/models/user.rs:597"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -13573,7 +13573,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:109"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:111"
         },
         {
             "id": "route:DELETE /summaries/{summary}/share",
@@ -16371,7 +16371,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:67"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:69"
         },
         {
             "id": "route:GET /settings/accounts",
@@ -16645,7 +16645,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:147"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:149"
         },
         {
             "id": "route:GET /settings/import",
@@ -16793,7 +16793,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:81"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:83"
         },
         {
             "id": "route:GET /settings/two-factor",
@@ -18385,7 +18385,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:87"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:89"
         },
         {
             "id": "route:PATCH /settings/timezone",

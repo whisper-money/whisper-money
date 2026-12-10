@@ -58,7 +58,7 @@ impl ValidatesRequest for NotificationPreferences {
 
 /// The columns the submitted keys switch; the ones left out keep their value, or the database
 /// default on a new row.
-#[derive(Fill, Default)]
+#[derive(Fill)]
 #[fills(UserSetting)]
 struct NotificationColumns {
     notify_on_bank_transactions_synced: Sometimes<bool>,
@@ -224,4 +224,34 @@ pub async fn update_savings_goal(
     update!(savings_goal { ..form }).await?;
 
     Ok(back(&request))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every key the request may send switches exactly one column.
+    #[test]
+    fn every_preference_switches_one_column() {
+        for key in PREFERENCES {
+            let columns = NotificationColumns::from_preferences(&BTreeMap::from([(key.to_owned(), false)]));
+            let switched = [
+                columns.notify_on_bank_transactions_synced,
+                columns.notify_on_inactive_no_bank,
+                columns.notify_monthly_summary,
+                columns.notify_achievements,
+                columns.notify_marketing,
+                columns.budget_notify_on_new_transaction,
+                columns.budget_notify_on_close_to_limit,
+                columns.budget_notify_on_over_limit,
+                columns.savings_goal_notify_on_month_end_reminder,
+                columns.forecast_notify_email,
+            ]
+            .into_iter()
+            .filter(|column| !column.is_missing())
+            .count();
+
+            assert_eq!(switched, 1, "{key}");
+        }
+    }
 }

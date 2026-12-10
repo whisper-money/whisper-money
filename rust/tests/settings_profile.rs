@@ -7,6 +7,7 @@ use app::models::{Dashboard, Subscription, User, WidgetDefinition};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
+use serde_json::json;
 
 fn app_with_subscriptions() -> Application {
     app::testing::configure()
@@ -130,6 +131,69 @@ async fn guests_are_sent_to_register_from_a_settings_endpoint(app: Application) 
     for path in paths {
         app.patch(path).await.assert_redirect_to("http://localhost/register");
     }
+
+    Ok(())
+}
+
+/// `block-shared`: the accounts whose password is public can neither delete themselves, nor change
+/// the password or the login everybody shares.
+#[laravel::test]
+async fn the_shared_accounts_cannot_delete_themselves_or_change_their_login(app: Application) -> laravel::Result<()> {
+    for email in ["demo@whisper.money", "prensa@whisper.money"] {
+        let user = create!(User::factory() { email: email }).await?;
+
+        app.delete("/settings/profile")
+            .acting_as(&user)
+            .from("http://localhost/settings/delete-account")
+            .form([("password", "password")])
+            .await
+            .assert_redirect_back_with_errors(&["demo"]);
+        app.put("/settings/password")
+            .acting_as(&user)
+            .from("http://localhost/settings/password")
+            .form([
+                ("current_password", "password"),
+                ("password", "new-password"),
+                ("password_confirmation", "new-password"),
+            ])
+            .await
+            .assert_redirect_back_with_errors(&["demo"]);
+
+        assert!(!is_deleted(&user).await?, "{email}");
+    }
+
+    Ok(())
+}
+
+/// The `password-confirmation` limiter: six attempts a minute at changing the login with a
+/// password, then an error on `password` without checking it.
+#[laravel::test]
+async fn changing_the_email_address_is_throttled_after_six_attempts(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let attempt = || {
+        app.patch("/settings/profile")
+            .acting_as(&user)
+            .from("http://localhost/settings/account")
+            .form([
+                ("name", "Test User"),
+                ("email", "new@example.com"),
+                ("currency_code", "EUR"),
+                ("password", "wrong-password"),
+            ])
+    };
+
+    for _ in 0..6 {
+        attempt()
+            .await
+            .assert_session_has("errors.default.password", json!(["The password is incorrect."]));
+    }
+    // The wait differs from PHP's: a token bucket refills sooner than its fixed window resets.
+    let throttled = attempt().await;
+    let message = throttled
+        .session("errors")
+        .and_then(|errors| errors["default"]["password"][0].as_str())
+        .unwrap_or_default();
+    assert!(message.starts_with("Too many attempts. Try again in "), "{message}");
 
     Ok(())
 }

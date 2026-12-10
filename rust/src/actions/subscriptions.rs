@@ -14,6 +14,12 @@ use crate::models::{Subscription, User};
 /// Fails when the subscription can't be read or written.
 pub async fn cancel_now(user: &User, subscription: &mut Subscription) -> laravel::Result<bool> {
     if user.stripe_id.is_some() && !user.has_seeded_subscription().await? {
+        tracing::warn!(
+            user_id = %user.id,
+            subscription_id = subscription.id,
+            "Cancelling a subscription in Stripe isn't ported yet: left alone"
+        );
+
         return Ok(false);
     }
 

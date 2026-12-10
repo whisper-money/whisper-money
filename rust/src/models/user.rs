@@ -451,15 +451,10 @@ impl User {
     ///
     /// Fails when the subscription can't be read.
     pub async fn has_seeded_subscription(&self) -> laravel::Result<bool> {
-        let stripe_id = self
+        Ok(self
             .default_subscription()
             .await?
-            .map(|subscription| subscription.stripe_id)
-            .unwrap_or_default();
-
-        Ok(subscription::SEEDED_PREFIXES
-            .iter()
-            .any(|prefix| stripe_id.starts_with(prefix)))
+            .is_some_and(|subscription| subscription.is_seeded()))
     }
 
     /// Deletes the account, keeping the row: `markAsDeleted()`. The email gets a timestamp prefix

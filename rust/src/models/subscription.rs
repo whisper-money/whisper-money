@@ -100,6 +100,12 @@ impl Subscription {
     /// How long before the renewal that ends a pause Stripe collects again.
     pub const STRIPE_RESUME_AHEAD_MINUTES: i64 = 60;
 
+    /// Whether a seeder made the subscription up (demo, press, e2e): Stripe has never heard of it.
+    #[must_use]
+    pub fn is_seeded(&self) -> bool {
+        SEEDED_PREFIXES.iter().any(|prefix| self.stripe_id.starts_with(prefix))
+    }
+
     /// Records a cancellation that takes effect now, without telling Stripe: Cashier's
     /// `markAsCanceled()`.
     ///
