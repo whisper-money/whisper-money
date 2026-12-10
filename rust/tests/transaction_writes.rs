@@ -639,7 +639,9 @@ async fn deleting_soft_deletes_and_dispatches_the_event(app: Application) -> lar
         balances_of(&account).await?,
         [(date(2025, 11, 10), 6_500), (date(2025, 11, 11), 6_500)]
     );
-    events.assert_dispatched_where::<TransactionDeleted>(|event| event.transaction.id == transaction.id);
+    events.assert_dispatched_where::<TransactionDeleted>(|event| {
+        event.transaction.id == transaction.id && event.transaction.is_deleted()
+    });
     app.delete(format!("/transactions/{}", transaction.id))
         .acting_as(&user)
         .await

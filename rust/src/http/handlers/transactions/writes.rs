@@ -14,10 +14,6 @@ use crate::models::{Account, Category, Label, Transaction, TransactionPolicy, Us
 use crate::rules::{StorableDate, parse_day};
 use crate::services::manual_balance::{self, BalanceContribution};
 
-/// The columns whose edit moves what a transaction adds to its account's balance
-/// (`ManualBalanceAdjuster::BALANCE_AFFECTING_ATTRIBUTES`).
-const BALANCE_AFFECTING: [&str; 4] = ["amount", "transaction_date", "account_id", "currency_code"];
-
 /// `StoreTransactionRequest`.
 ///
 /// Partial: see [`StorableDate`] for the dates it refuses that PHP takes.
@@ -143,7 +139,7 @@ impl ValidatesRequest for UpdateTransaction {
                 .filter(Category::user_id.eq(user.id))
                 .message("The selected category does not exist.")],
         );
-        if !is_typed_in(&transaction) {
+        if !is_manually_editable(&transaction) {
             return Ok(rules);
         }
 
@@ -278,7 +274,7 @@ pub async fn update(
     {
         edit = edit.transaction_date(date);
     }
-    if is_typed_in(&original) {
+    if is_manually_editable(&original) {
         if let Sometimes::Present(account_id) = form.account_id {
             edit = edit.account_id(account_id);
         }
@@ -311,9 +307,13 @@ pub async fn update(
         .await?;
     }
 
-    if is_true(form.update_balance.as_ref()) && changed.iter().any(|column| BALANCE_AFFECTING.contains(column)) {
-        manual_balance::reverse_deleted(&BalanceContribution::from(&original)).await?;
-        manual_balance::apply_created(&BalanceContribution::from(&transaction)).await?;
+    let (before, after) = (
+        BalanceContribution::from(&original),
+        BalanceContribution::from(&transaction),
+    );
+    if is_true(form.update_balance.as_ref()) && before != after {
+        manual_balance::reverse_deleted(&before).await?;
+        manual_balance::apply_created(&after).await?;
     }
 
     Ok(Json(json!({
@@ -339,7 +339,7 @@ impl ValidatesRequest for DestroyTransaction {
 // @parity route:DELETE /transactions/{transaction}
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
-    transaction: Transaction,
+    mut transaction: Transaction,
     Valid(form): Valid<DestroyTransaction>,
 ) -> laravel::Result<Response> {
     user.authorize(TransactionPolicy::delete, &transaction).await?;
@@ -358,11 +358,13 @@ pub async fn destroy(
         manual_balance::reverse_deleted(&BalanceContribution::from(&transaction)).await?;
     }
 
+    let deleted_at = laravel::now().timestamp();
     Transaction::query()
         .filter(Transaction::id.eq(transaction.id))
         .update()
-        .deleted_at(laravel::now().timestamp())
+        .deleted_at(deleted_at)
         .await?;
+    transaction.deleted_at = Some(deleted_at);
     TransactionDeleted { transaction }.dispatch().await?;
 
     Ok(Json(json!({ "message": "Transaction deleted successfully" })).into_response())
@@ -370,7 +372,7 @@ pub async fn destroy(
 
 /// A row the user typed in and that isn't a part of a split: its amount, account and currency
 /// are theirs to change.
-fn is_typed_in(transaction: &Transaction) -> bool {
+fn is_manually_editable(transaction: &Transaction) -> bool {
     !transaction.is_split_part() && transaction.source == TransactionSource::ManuallyCreated
 }
 
@@ -383,6 +385,9 @@ async fn owned_labels(
     carried: &[Uuid],
     archived_allowed: bool,
 ) -> laravel::Result<Vec<Uuid>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
     let parsed: Vec<Option<Uuid>> = ids.iter().map(|id| id.parse().ok()).collect();
     let owned = Label::query()
         .filter(Label::user_id.eq(user.id) & Label::id.is_in(parsed.iter().flatten().copied().collect::<Vec<_>>()))
