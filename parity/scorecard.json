@@ -1,8 +1,8 @@
 {
     "behaviour": {
-        "percent": 1.9,
-        "passing": 110,
-        "php_passing": 5930,
+        "percent": 3.8,
+        "passing": 223,
+        "php_passing": 5933,
         "by_suite": [
             {
                 "suite": "Browser",
@@ -12,9 +12,9 @@
             },
             {
                 "suite": "Feature",
-                "php_passing": 5410,
-                "passing": 87,
-                "percent": 1.6
+                "php_passing": 5413,
+                "passing": 200,
+                "percent": 3.7
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 9.3,
+        "percent": 10.5,
         "items": 1168,
-        "done": 105,
-        "partial": 7,
-        "missing": 1056,
+        "done": 116,
+        "partial": 13,
+        "missing": 1039,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,11 +87,11 @@
             },
             {
                 "kind": "form-request",
-                "percent": 0,
+                "percent": 2.6,
                 "items": 151,
-                "done": 0,
-                "partial": 0,
-                "missing": 151
+                "done": 2,
+                "partial": 4,
+                "missing": 145
             },
             {
                 "kind": "inertia",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 4.5,
+                "percent": 7.1,
                 "items": 386,
-                "done": 16,
-                "partial": 3,
-                "missing": 367
+                "done": 25,
+                "partial": 5,
+                "missing": 356
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 0,
+                "percent": 3.2,
                 "items": 156,
-                "done": 0,
+                "done": 5,
                 "partial": 0,
-                "missing": 156
+                "missing": 151
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -305,11 +305,11 @@
             },
             {
                 "domain": "Http/Controllers/Settings",
-                "percent": 0,
+                "percent": 6.7,
                 "items": 60,
-                "done": 0,
-                "partial": 0,
-                "missing": 60
+                "done": 3,
+                "partial": 2,
+                "missing": 55
             },
             {
                 "domain": "Http/Controllers/Sync",
@@ -337,11 +337,11 @@
             },
             {
                 "domain": "Http/Requests",
-                "percent": 0,
+                "percent": 4.8,
                 "items": 42,
-                "done": 0,
-                "partial": 0,
-                "missing": 42
+                "done": 1,
+                "partial": 2,
+                "missing": 39
             },
             {
                 "domain": "Http/Requests/Ai",
@@ -385,11 +385,11 @@
             },
             {
                 "domain": "Http/Requests/Settings",
-                "percent": 0,
+                "percent": 8.3,
                 "items": 24,
-                "done": 0,
-                "partial": 0,
-                "missing": 24
+                "done": 1,
+                "partial": 2,
+                "missing": 21
             },
             {
                 "domain": "Http/Requests/Widgets",
@@ -609,11 +609,11 @@
             },
             {
                 "domain": "routes",
-                "percent": 9.1,
+                "percent": 11.4,
                 "items": 44,
-                "done": 4,
+                "done": 5,
                 "partial": 0,
-                "missing": 40
+                "missing": 39
             },
             {
                 "domain": "vendor/inertiajs/inertia-laravel",
@@ -682,18 +682,17 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 110,
+        "tests": 223,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 98,
+        "count": 96,
         "by_file": {
-            "tests/Browser/Parity/RustBrowserSessionTest.php": 1,
+            "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
-            "tests/Feature/AccountBalanceControllerTest.php": 1,
             "tests/Feature/Achievements/AchievementCardTest.php": 3,
             "tests/Feature/Admin/AdminUsersPageTest.php": 1,
             "tests/Feature/AdminIntegrationRequestTest.php": 2,
@@ -727,7 +726,6 @@
             "tests/Feature/Forecast/ForecastStartOverTest.php": 1,
             "tests/Feature/Forecast/RecurringChargeDetailTest.php": 2,
             "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php": 2,
-            "tests/Feature/IdorVulnerabilityTest.php": 1,
             "tests/Feature/IntegrationRequestTest.php": 3,
             "tests/Feature/Newsletters/AdminNewsletterPagesTest.php": 1,
             "tests/Feature/Onboarding/OnboardingImportLinkTest.php": 2,
@@ -735,9 +733,9 @@
             "tests/Feature/OpenAiAppsChallengeTest.php": 1,
             "tests/Feature/OpenBanking/ConnectionAccountTest.php": 1,
             "tests/Feature/OpenBanking/UnconfiguredOpenBankingTest.php": 1,
-            "tests/Feature/Parity/RustHooksTest.php": 5,
+            "tests/Feature/Parity/RustHooksTest.php": 6,
             "tests/Feature/ReEvaluateTransactionRulesTest.php": 2,
-            "tests/Feature/RealEstateTest.php": 3,
+            "tests/Feature/RealEstateTest.php": 1,
             "tests/Feature/RoadmapTest.php": 1,
             "tests/Feature/Settings/ApiTokenTest.php": 2,
             "tests/Feature/Settings/McpTokenTest.php": 1,
@@ -747,6 +745,7 @@
         },
         "tests": [
             "tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()",
+            "tests/Browser/Parity/RustBrowserSessionTest.php::it logs the browser in as the user actingAs() names",
             "tests/Browser/RenderWidgetTest.php::it answers with the error a widget throws while rendering",
             "tests/Browser/RenderWidgetTest.php::it draws a chart widget with the user's data in its desktop cell and on a phone",
             "tests/Browser/RenderWidgetTest.php::it draws a responsive widget clean on both, compact only on the phone",
@@ -757,7 +756,6 @@
             "tests/Browser/RenderWidgetTest.php::it says when a chart draws no series",
             "tests/Browser/RenderWidgetTest.php::it says when a chart has no height to draw in",
             "tests/Browser/RenderWidgetTest.php::it says when a widget that fits the desktop is too wide for the phone",
-            "tests/Feature/AccountBalanceControllerTest.php::it returns 404 when deleting balance from wrong account",
             "tests/Feature/Achievements/AchievementCardTest.php::it refuses a shape the medal card is not designed for",
             "tests/Feature/Achievements/AchievementCardTest.php::it will not hand out a medal the reader has not earned",
             "tests/Feature/Achievements/AchievementCardTest.php::it will not hand out somebody else's medal",
@@ -814,7 +812,6 @@
             "tests/Feature/Forecast/RecurringChargeDetailTest.php::it is behind the panel's flag",
             "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it hides marking charges seen from a user without the panel's flag",
             "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it hides moving a charge to a kind from a user without the panel's flag, Forecast or not",
-            "tests/Feature/IdorVulnerabilityTest.php::Account Balance IDOR Protection > it cannot delete balance using mismatched account and balance IDs",
             "tests/Feature/IntegrationRequestTest.php::a user cannot vote on a pending request they do not own",
             "tests/Feature/IntegrationRequestTest.php::a vote on a request later closed cannot be removed",
             "tests/Feature/IntegrationRequestTest.php::nobody can vote on a closed request, not even its owner",
@@ -826,14 +823,13 @@
             "tests/Feature/OpenBanking/ConnectionAccountTest.php::unlink rejects an account that does not belong to the connection",
             "tests/Feature/OpenBanking/UnconfiguredOpenBankingTest.php::the routes only EnableBanking can serve are gone",
             "tests/Feature/Parity/RustHooksTest.php::it answers Rust outbound HTTP with the test stubs",
+            "tests/Feature/Parity/RustHooksTest.php::it asserts the fakes on what Rust sent",
             "tests/Feature/Parity/RustHooksTest.php::it refuses stray outbound HTTP as the suite does in PHP",
             "tests/Feature/Parity/RustHooksTest.php::it starts the next test with the clock running",
             "tests/Feature/Parity/RustHooksTest.php::it starts the next test with the fakes off",
             "tests/Feature/Parity/RustHooksTest.php::it stops the Rust clock where the test travelled to",
             "tests/Feature/ReEvaluateTransactionRulesTest.php::status endpoint does not leak another user's job progress",
             "tests/Feature/ReEvaluateTransactionRulesTest.php::status endpoint returns 404 for unknown job",
-            "tests/Feature/RealEstateTest.php::it does not dispatch a job when purchase is within 12-month window",
-            "tests/Feature/RealEstateTest.php::it does not require bank_id for non-real-estate account types",
             "tests/Feature/RealEstateTest.php::it returns 404 when updating real estate detail for account without one",
             "tests/Feature/RoadmapTest.php::the roadmap page is gone",
             "tests/Feature/Settings/ApiTokenTest.php::it hides the API page from both shared accounts",
@@ -849,7 +845,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 3090,
+        "count": 3092,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1141,7 +1137,7 @@
             "tests/Feature/Parity/ParityClassifyCommandTest.php": 8,
             "tests/Feature/Parity/ParitySchemaCommandTest.php": 8,
             "tests/Feature/Parity/Progress/ParityProgressCommandTest.php": 9,
-            "tests/Feature/Parity/RemoteDriverTest.php": 37,
+            "tests/Feature/Parity/RemoteDriverTest.php": 40,
             "tests/Feature/Parity/RemoteHooksTest.php": 28,
             "tests/Feature/Parity/RustBrowserDriverTest.php": 15,
             "tests/Feature/Parity/Score/ParityScoreCommandTest.php": 26,
@@ -1179,7 +1175,6 @@
             "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php": 4,
             "tests/Feature/SesFeedbackTest.php": 7,
             "tests/Feature/SetLocaleTest.php": 1,
-            "tests/Feature/Settings/AccountTest.php": 1,
             "tests/Feature/Settings/ApiTokenTest.php": 2,
             "tests/Feature/Settings/BudgetNotificationPreferenceTest.php": 1,
             "tests/Feature/Settings/CategoryTest.php": 10,
