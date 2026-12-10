@@ -6195,8 +6195,8 @@
                     "type"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:24"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\StoreApiTokenRequest",
@@ -6241,8 +6241,8 @@
                     "name"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/banks.rs:26"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\StoreCategoryRequest",
@@ -6312,8 +6312,8 @@
                     "type"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:80"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\UpdateAutomationRuleRequest",
@@ -6477,8 +6477,8 @@
                     "invested_amount"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/account_balances.rs:22"
         },
         {
             "id": "form-request:App\\Http\\Requests\\StoreAccountBalancesBulkRequest",
@@ -6492,8 +6492,8 @@
                     "balances.*.invested_amount"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/account_balances.rs:76"
         },
         {
             "id": "form-request:App\\Http\\Requests\\StoreBudgetRequest",
@@ -6725,8 +6725,8 @@
                     "invested_amount"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/account_balances.rs:50"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateIntegrationRequestStatusRequest",
@@ -13005,8 +13005,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/account_balances.rs:226"
         },
         {
             "id": "route:DELETE /api/saved-filters/{savedFilter}",
@@ -13356,8 +13356,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:195"
         },
         {
             "id": "route:DELETE /settings/api/apps/{client}",
@@ -14054,8 +14054,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/account_balances.rs:103"
         },
         {
             "id": "route:GET /api/accounts/{account}/import-config",
@@ -16391,8 +16391,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:127"
         },
         {
             "id": "route:GET /settings/api",
@@ -16518,8 +16518,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/banks.rs:43"
         },
         {
             "id": "route:GET /settings/billing",
@@ -18130,8 +18130,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:163"
         },
         {
             "id": "route:PATCH /settings/automation-rules/{automationRule}",
@@ -18751,8 +18751,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/account_balances.rs:119"
         },
         {
             "id": "route:POST /api/accounts/{account}/balances/bulk",
@@ -18774,8 +18774,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/account_balances.rs:135"
         },
         {
             "id": "route:POST /api/converted-amounts",
@@ -20367,8 +20367,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:135"
         },
         {
             "id": "route:POST /settings/api/tokens",
@@ -20476,8 +20476,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/banks.rs:65"
         },
         {
             "id": "route:POST /settings/billing/cancel-unpaid",
@@ -21332,8 +21332,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/account_balances.rs:212"
         },
         {
             "id": "route:PUT /api/accounts/{account}/import-config",

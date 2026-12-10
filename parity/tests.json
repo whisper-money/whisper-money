@@ -47063,7 +47063,37 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it sends a JSON body as it is when its arrays hold no upload",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it sends a PATCH form url-encoded, with a null field sent empty",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it sends form fields url-encoded",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it sends the JSON fields of an upload along with it as multipart",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -51875,9 +51905,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_old_pages_redirect_leaves_account_creation_to_the_store_action"
     },
     {
         "id": "tests/Feature/Settings/AccountTest.php::it still updates a connected account when the currency is left alone",

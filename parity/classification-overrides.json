@@ -230,6 +230,11 @@
         "reason": "ported to cargo test",
         "rust_port": "locale::tests::a_signed_out_visitor_gets_the_region_their_browser_asks_for"
     },
+    "tests/Feature/Settings/AccountTest.php::it still sends account creation to the store action once routes are cached": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_old_pages_redirect_leaves_account_creation_to_the_store_action"
+    },
     "tests/Feature/Spaces/SpaceFoundationTest.php::it provisions a personal space when a user is created": {
         "class": "in-process",
         "reason": "ported to cargo test",

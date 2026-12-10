@@ -164,3 +164,22 @@ pub async fn throttle_login(mut request: Request, next: Next) -> laravel::Result
         .handle(request, next)
         .await
 }
+
+/// The `/api` routes' `throttle:300,1`: 300 requests a minute for each signed-in user, or each IP
+/// address for a guest.
+///
+/// Partial: PHP counts in a fixed one-minute window where `Throttle` refills a token bucket.
+// @parity middleware:alias:throttle partial
+#[middleware]
+pub async fn throttle_api(request: Request, next: Next) -> laravel::Result<Response> {
+    let key = match current_user(&request).await? {
+        Some(user) => user.id.to_string(),
+        None => request.ip().to_string(),
+    };
+
+    Throttle::per_minute(300)
+        .bucket("api")
+        .by(key)
+        .handle(request, next)
+        .await
+}

@@ -203,7 +203,7 @@ final class RustClient
         // The driver has no CSRF token: Laravel (PHP and Rust) accepts this header in its place.
         $headers['sec-fetch-site'] ??= ['same-origin'];
 
-        if ($request->files->count() > 0) {
+        if ($this->hasFiles($request->files->all())) {
             // Guzzle writes the multipart content type with its boundary.
             unset($headers['content-type']);
         }
@@ -242,22 +242,60 @@ final class RustClient
     {
         $content = $request->getContent();
 
-        if ($content !== '') {
-            return [RequestOptions::BODY => $content];
-        }
+        if ($this->hasFiles($request->files->all())) {
+            // `postJson()` with an upload puts the other fields in a JSON body, which PHP merges
+            // with the files; over the wire they travel together as multipart.
+            $fields = $content !== '' ? (array) json_decode($content, true) : $request->request->all();
 
-        if ($request->files->count() > 0) {
             return [RequestOptions::MULTIPART => [
-                ...$this->multipartFields($request->request->all()),
+                ...$this->multipartFields($fields),
                 ...$this->multipartFiles($request->files->all()),
             ]];
+        }
+
+        if ($content !== '') {
+            return [RequestOptions::BODY => $content];
         }
 
         if (in_array($request->getMethod(), ['GET', 'HEAD'], true) || $request->request->count() === 0) {
             return [];
         }
 
-        return [RequestOptions::BODY => http_build_query($request->request->all())];
+        // Guzzle adds the form content type Symfony leaves off a `PATCH`.
+        return [RequestOptions::FORM_PARAMS => $this->formFields($request->request->all())];
+    }
+
+    /**
+     * Whether an upload is among the files: Laravel's `extractFilesFromDataArray()` leaves an empty
+     * array for every array in the data, uploads or not.
+     *
+     * @param  array<array-key, mixed>  $files
+     */
+    private function hasFiles(array $files): bool
+    {
+        foreach ($files as $file) {
+            if (is_array($file) ? $this->hasFiles($file) : $file !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The fields with each `null` sent empty, which the server's `ConvertEmptyStringsToNull` turns
+     * back into the `null` PHP's in-process request keeps: a form body has no `null`, and
+     * `http_build_query()` drops the field instead.
+     *
+     * @param  array<array-key, mixed>  $fields
+     * @return array<array-key, mixed>
+     */
+    private function formFields(array $fields): array
+    {
+        return array_map(
+            fn (mixed $value): mixed => is_array($value) ? $this->formFields($value) : ($value ?? ''),
+            $fields,
+        );
     }
 
     /**
