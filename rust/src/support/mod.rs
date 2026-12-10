@@ -2,6 +2,7 @@
 //! has no equivalent.
 
 pub mod crypt;
+pub mod dates;
 pub mod email;
 pub mod timezone;
 mod timezone_countries;

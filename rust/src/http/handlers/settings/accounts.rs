@@ -7,21 +7,28 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::validation::{Rule, Rules, Sometimes, ValidRequest, ValidatesRequest, invalid};
 
-use crate::actions::accounts::{self, AccountChanges, NewAccount};
+use laravel::numeric::Decimal;
+use laravel::time::civil::Date;
+use laravel::validation::{Field, RuleError, ValidationRule};
+
+use crate::actions::account_details::{LoanDetailFields, RealEstateDetailFields};
+use crate::actions::accounts::{self, AccountChanges, DetailChanges, NewAccount};
 use crate::currencies;
 use crate::enums::AccountType;
 use crate::http::handlers::translate;
 use crate::http::redirects::{back, previous_path};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, AccountPolicy, Bank, Transaction, User};
+use crate::models::{Account, AccountPolicy, Bank, RealEstateDetail, Transaction, User};
+use crate::rules::NotBefore1900;
 
 /// Far above any real card, low enough to stay clear of the column's range.
 const MAX_CREDIT_LIMIT: i64 = 1_000_000_000_000_000;
 
-/// `StoreAccountRequest`.
+/// `StoreAccountRequest`. A real estate or loan account's own fields are validated apart, once
+/// these pass: [`RealEstateDetailFields`] and [`LoanSettingsFields`].
 ///
-/// Partial: the real estate and loan fields aren't validated, as the detail they fill isn't
-/// written yet (see [`accounts`]).
+/// Partial: so their errors come only after the account's own, where PHP reports all of them at
+/// once.
 // @parity form-request:App\Http\Requests\Settings\StoreAccountRequest partial
 #[laravel::input]
 pub struct StoreAccount {
@@ -69,10 +76,10 @@ impl ValidatesRequest for StoreAccount {
     }
 }
 
-/// `UpdateAccountRequest`. A connected account keeps the bank and currency of its connection.
+/// `UpdateAccountRequest`. A connected account keeps the bank and currency of its connection. A
+/// real estate or loan account's own fields are validated apart, as for [`StoreAccount`].
 ///
-/// Partial: the real estate and loan fields aren't validated, as the detail they fill isn't
-/// written yet (see [`accounts`]).
+/// Partial: as for [`StoreAccount`], their errors come only after the account's own.
 // @parity form-request:App\Http\Requests\Settings\UpdateAccountRequest partial
 #[laravel::input]
 pub struct UpdateAccount {
@@ -123,12 +130,18 @@ pub async fn index() -> Redirect {
 /// Creates the account and sends the user back to the page they were on, or answers a JSON
 /// request (the onboarding form) with the account.
 // @parity route:POST /settings/accounts partial
-// Partial: see `crate::actions::accounts` for what creating an account doesn't do yet.
+// Partial: the JSON answer leaves out PHP's `user` and `credit_card_detail` relations.
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<StoreAccount>,
 ) -> laravel::Result<Response> {
     let (form, request) = input.into_parts();
+    let (real_estate, loan) = match form.r#type {
+        AccountType::RealEstate => (Some(real_estate_fields(&request).await?), None),
+        AccountType::Loan => (None, Some(request.validate::<LoanSettingsFields>().await?)),
+        _ => (None, None),
+    };
+    let linked_real_estate_account_id = loan.as_ref().and_then(|loan| loan.linked_real_estate_account_id);
     let account = accounts::create(
         &user,
         NewAccount {
@@ -139,6 +152,9 @@ pub async fn store(
             balance: form.balance,
             invested_amount: form.invested_amount,
             credit_limit: form.credit_limit,
+            real_estate,
+            loan: loan.map(LoanSettingsFields::into_detail),
+            linked_real_estate_account_id,
         },
     )
     .await?;
@@ -151,7 +167,7 @@ pub async fn store(
 }
 
 // @parity route:PATCH /settings/accounts/{account} partial
-// Partial: see `crate::actions::accounts` for what editing an account doesn't do yet.
+// Partial: see `crate::actions::accounts::update` for what editing an account doesn't do yet.
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut account: Account,
@@ -164,6 +180,11 @@ pub async fn update(
         invalid!(bank_id => "The bank id field is required.");
     }
 
+    let details = match form.r#type {
+        AccountType::RealEstate => DetailChanges::RealEstate(real_estate_fields(&request).await?),
+        AccountType::Loan => DetailChanges::Loan(request.validate::<LoanSettingsFields>().await?.into_detail()),
+        _ => DetailChanges::None,
+    };
     let changes = AccountChanges {
         name: form.name,
         bank_id: form.bank_id,
@@ -176,7 +197,10 @@ pub async fn update(
         },
         ownership_applies_to_balance: form.ownership_applies_to_balance,
     };
-    accounts::update(&mut account, changes).await?;
+    let missing_loan_fields = accounts::update(&mut account, changes, details).await?;
+    if !missing_loan_fields.is_empty() {
+        return Ok(back(&request).with_errors(crate::http::handlers::required_errors(&missing_loan_fields)));
+    }
 
     Ok(back(&request))
 }
@@ -207,4 +231,127 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut account: Acco
     .await?;
 
     Ok(Redirect::to(laravel::url::to("/accounts")))
+}
+
+/// A real estate account's fields on a settings form, where the property type is required and a
+/// field sent empty is left alone.
+async fn real_estate_fields(request: &Request) -> laravel::Result<RealEstateDetailFields> {
+    let fields = request.validate::<RealEstateDetailFields>().await?;
+    if fields.property_type.is_missing() {
+        invalid!(property_type => "The property type field is required.");
+    }
+
+    Ok(fields.without_nulls())
+}
+
+/// A loan account's fields on a settings form (`loanDetailRules()`, and on a new loan
+/// `linkedRealEstateAccountRules()`): a new loan takes its terms all together or not at all, and
+/// may be the mortgage of one of the user's properties not paid by another loan yet.
+#[laravel::input]
+pub struct LoanSettingsFields {
+    #[validate(
+        min_value(0),
+        max_value(100),
+        invalid = "The annual interest rate field must be a number."
+    )]
+    annual_interest_rate: Option<Decimal>,
+    #[validate(
+        min_value(1),
+        max_value(600),
+        invalid = "The loan term months field must be an integer."
+    )]
+    loan_term_months: Option<i32>,
+    #[validate(NotBefore1900, invalid = "The loan start date field must be a valid date.")]
+    loan_start_date: Option<Date>,
+    #[validate(min_value(0), invalid = "The original amount field must be an integer.")]
+    original_amount: Option<i64>,
+    #[validate(invalid = "The selected linked real estate account id is invalid.")]
+    linked_real_estate_account_id: Option<Uuid>,
+}
+
+impl ValidatesRequest for LoanSettingsFields {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        request.authenticated().await
+    }
+
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        if request.method().as_str() != "POST" {
+            return Ok(rules);
+        }
+
+        let user: User = request.user().await?.or_abort(401)?;
+        let complete_set = |others: [&str; 2]| [Rule::required_with([others[0], others[1], "loan_start_date"])];
+
+        Ok(rules
+            .field(
+                "annual_interest_rate",
+                complete_set(["loan_term_months", "original_amount"]),
+            )
+            .field(
+                "loan_term_months",
+                complete_set(["annual_interest_rate", "original_amount"]),
+            )
+            .field(
+                "original_amount",
+                complete_set(["annual_interest_rate", "loan_term_months"]),
+            )
+            .field(
+                "linked_real_estate_account_id",
+                (
+                    Rule::exists(Account::id)
+                        .filter(Account::user_id.eq(user.id) & Account::r#type.eq(AccountType::RealEstate)),
+                    Rule::custom(LinkableProperty { user_id: user.id }),
+                ),
+            ))
+    }
+}
+
+impl LoanSettingsFields {
+    fn into_detail(self) -> LoanDetailFields {
+        fn sent<T>(value: Option<T>) -> Sometimes<T> {
+            value.map_or(Sometimes::Missing, Sometimes::Present)
+        }
+
+        LoanDetailFields {
+            annual_interest_rate: sent(self.annual_interest_rate),
+            loan_term_months: sent(self.loan_term_months),
+            start_date: sent(self.loan_start_date),
+            original_amount: sent(self.original_amount),
+        }
+    }
+}
+
+/// The property a new loan pays for needs a detail to hang the link off, and no other loan.
+struct LinkableProperty {
+    user_id: Uuid,
+}
+
+impl ValidationRule for LinkableProperty {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let Some(property_id) = field.value.and_then(|value| value.as_str()?.parse::<Uuid>().ok()) else {
+            return Ok(());
+        };
+
+        let is_users_property = Account::query()
+            .filter(
+                Account::id.eq(property_id)
+                    & Account::user_id.eq(self.user_id)
+                    & Account::r#type.eq(AccountType::RealEstate)
+                    & Account::not_deleted(),
+            )
+            .exists()
+            .await?;
+        let detail = RealEstateDetail::query()
+            .filter(RealEstateDetail::account_id.eq(property_id))
+            .first()
+            .await?;
+
+        match detail {
+            Some(detail) if is_users_property && detail.linked_loan_account_id.is_some() => {
+                Err(field.reject(translate("The selected property is already linked to a loan.")))
+            }
+            Some(_) if is_users_property => Ok(()),
+            _ => Err(field.reject(translate("The selected property cannot be linked."))),
+        }
+    }
 }

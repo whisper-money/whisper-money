@@ -21,6 +21,7 @@ use crate::events::{
     TwoFactorAuthenticationConfirmed, TwoFactorAuthenticationDisabled, TwoFactorAuthenticationEnabled,
     TwoFactorAuthenticationFailed, ValidTwoFactorAuthenticationCodeProvided, Verified,
 };
+use crate::jobs::{GenerateHistoricalLoanBalancesJob, GenerateHistoricalRealEstateBalancesJob};
 use crate::models::User;
 use crate::notifications::{ResetPassword, VerifyEmailNotification};
 use crate::parity::PortOf;
@@ -65,7 +66,12 @@ fn notifications(fake: &NotificationFake) -> Vec<Value> {
 }
 
 fn jobs(fake: &QueueFake) -> Vec<Value> {
-    [jobs_of::<ProbeJob>(fake)].concat()
+    [
+        jobs_of::<ProbeJob>(fake),
+        jobs_of::<GenerateHistoricalLoanBalancesJob>(fake),
+        jobs_of::<GenerateHistoricalRealEstateBalancesJob>(fake),
+    ]
+    .concat()
 }
 
 fn events(fake: &EventFake) -> Vec<Value> {

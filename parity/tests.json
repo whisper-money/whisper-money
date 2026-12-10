@@ -31425,9 +31425,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_job_writes_the_older_part_of_the_history"
     },
     {
         "id": "tests/Feature/LabelBudgetReassignmentTest.php::a rule labelling a single transaction moves it into the label budget",
@@ -32383,9 +32384,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_balance_follows_the_schedule_without_recorded_balances"
     },
     {
         "id": "tests/Feature/LoanTest.php::it calculates monthly payment from current balance when balance entries exist",
@@ -32404,9 +32406,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_months_left_count_from_the_start"
     },
     {
         "id": "tests/Feature/LoanTest.php::it can create a loan account at the top of the allowed interest rate range",
@@ -32611,9 +32614,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_projection_starts_from_the_last_recorded_balance"
     },
     {
         "id": "tests/Feature/LoanTest.php::it generates the recent balances inline and queues only the ones older than a year",
@@ -32663,9 +32667,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_balance_is_projected_from_the_last_one_recorded"
     },
     {
         "id": "tests/Feature/LoanTest.php::it refuses a new loan carrying only part of the detail it needs",
@@ -32694,9 +32699,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_balance_recorded_this_month_is_the_balance"
     },
     {
         "id": "tests/Feature/LoanTest.php::it returns original amount for balance before loan start",
@@ -32705,9 +32711,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_balance_follows_the_schedule_without_recorded_balances"
     },
     {
         "id": "tests/Feature/LoanTest.php::it returns projected data for loan accounts in balance evolution API",
@@ -32726,9 +32733,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_balance_follows_the_schedule_without_recorded_balances"
     },
     {
         "id": "tests/Feature/LoanTest.php::it returns zero remaining months when loan is past term",
@@ -32737,9 +32745,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_months_are_left_past_the_term"
     },
     {
         "id": "tests/Feature/LoanTest.php::it rolls back the account and its balance when writing the loan detail fails",
@@ -51294,9 +51303,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_start_today_writes_one_balance_and_a_future_one_none"
     },
     {
         "id": "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it does not create balances when start date is in the future",
@@ -51304,9 +51314,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_start_today_writes_one_balance_and_a_future_one_none"
     },
     {
         "id": "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it generates a long series across multiple upsert batches without gaps or duplicates",
@@ -51315,9 +51326,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_long_history_is_written_in_batches_without_gaps"
     },
     {
         "id": "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it generates linearly interpolated balances from start date to today",
@@ -51326,9 +51338,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_history_runs_from_the_start_through_every_first_of_the_month_to_today"
     },
     {
         "id": "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it generates only balances within a from/to range excluding today",
@@ -51337,9 +51350,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_range_writes_only_its_part_of_the_line"
     },
     {
         "id": "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it places intermediate balances on the 1st of each month",
@@ -51348,9 +51362,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_history_runs_from_the_start_through_every_first_of_the_month_to_today"
     },
     {
         "id": "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it updates an existing balance date instead of duplicating it",
@@ -51359,9 +51374,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_existing_balance_is_overwritten"
     },
     {
         "id": "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php::it combines two ranged calls to produce the same result as a full generation",
@@ -51370,9 +51386,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_range_writes_only_its_part_of_the_line"
     },
     {
         "id": "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php::it generates flat balances when purchase price equals current value",
@@ -51381,9 +51398,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_property_keeping_or_losing_value_draws_a_flat_or_falling_line"
     },
     {
         "id": "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php::it generates only balances within a from/to date range",
@@ -51392,9 +51410,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_range_writes_only_its_part_of_the_line"
     },
     {
         "id": "tests/Feature/Services/RealEstateBalanceGeneratorServiceTest.php::it handles depreciation (current value less than purchase price)",
@@ -51403,9 +51422,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_property_keeping_or_losing_value_draws_a_flat_or_falling_line"
     },
     {
         "id": "tests/Feature/SesFeedbackTest.php::it cancels a send to a suppressed address",
@@ -62033,9 +62053,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::loan_amortization::tests::a_thirty_year_mortgage_pays_about_898_a_month"
     },
     {
         "id": "tests/Unit/Services/LoanAmortizationServiceTest.php::it calculates monthly payment for a zero interest loan",
@@ -62043,9 +62064,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::loan_amortization::tests::a_zero_rate_loan_is_split_evenly"
     },
     {
         "id": "tests/Unit/Services/LoanAmortizationServiceTest.php::it calculates remaining balance after payments",
@@ -62053,9 +62075,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::loan_amortization::tests::a_year_of_payments_leaves_most_of_the_principal"
     },
     {
         "id": "tests/Unit/Services/LoanAmortizationServiceTest.php::it calculates remaining balance for zero interest loan",
@@ -62063,9 +62086,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::loan_amortization::tests::a_zero_rate_loan_goes_down_evenly"
     },
     {
         "id": "tests/Unit/Services/LoanAmortizationServiceTest.php::it limits projection to remaining months when fewer than requested",
@@ -62073,9 +62097,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::loan_amortization::tests::the_projection_stops_with_the_loan"
     },
     {
         "id": "tests/Unit/Services/LoanAmortizationServiceTest.php::it projects future balances from a known balance point",
@@ -62083,9 +62108,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::loan_amortization::tests::the_projection_goes_down_month_after_month"
     },
     {
         "id": "tests/Unit/Services/LoanAmortizationServiceTest.php::it returns full principal when no payments made",
@@ -62093,9 +62119,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::loan_amortization::tests::the_whole_principal_is_left_before_any_payment"
     },
     {
         "id": "tests/Unit/Services/LoanAmortizationServiceTest.php::it returns zero balance once every payment is made",
@@ -62103,9 +62130,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::loan_amortization::tests::nothing_is_left_once_every_payment_is_made"
     },
     {
         "id": "tests/Unit/Services/LoanAmortizationServiceTest.php::it returns zero payment for zero term",
@@ -62113,9 +62141,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::loan_amortization::tests::a_loan_without_a_term_has_no_payment"
     },
     {
         "id": "tests/Unit/Support/DatedSeriesTest.php::it agrees with a linear scan on a long series",

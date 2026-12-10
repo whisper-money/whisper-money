@@ -9,8 +9,9 @@ It implements little yet: `/up`, two Inertia pages (`/privacy`, `/terms`) with t
 app shares with every page (`HandleInertiaRequests`) and the `web` middleware around them, signing
 in, out and up ([Signing in](#signing-in)), creating, editing and deleting accounts and banks from
 settings, the session-authenticated balance API (`/api/accounts/{account}/balances…`), the
-accounts page behind the app's own middleware (`auth`, `verified`, `onboarded`, `subscribed`), and
-the test hooks below.
+accounts page behind the app's own middleware (`auth`, `verified`, `onboarded`, `subscribed`), the
+credit card, loan and property details of an account with the balance history they draw, and the
+test hooks below.
 What it implements is tracked with [parity markers](#parity-markers).
 
 ## How it fits in the repository
