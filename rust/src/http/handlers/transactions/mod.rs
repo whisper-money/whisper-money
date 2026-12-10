@@ -127,6 +127,14 @@ pub(crate) fn row_json(transaction: &Transaction) -> laravel::Result<Value> {
         );
     }
     without_account_detail(fields);
+    with_split_sibling_columns(fields, transaction);
+
+    Ok(row)
+}
+
+/// Narrows a split part's loaded siblings to the columns PHP selects of them
+/// (`SPLIT_SIBLING_COLUMNS`): all the table reads.
+pub(crate) fn with_split_sibling_columns(row: &mut serde_json::Map<String, Value>, transaction: &Transaction) {
     if let Some(siblings) = transaction.split_siblings.try_loaded() {
         let siblings: Vec<Value> = siblings
             .iter()
@@ -139,10 +147,8 @@ pub(crate) fn row_json(transaction: &Transaction) -> laravel::Result<Value> {
                 })
             })
             .collect();
-        fields.insert("split_siblings".to_owned(), Value::Array(siblings));
+        row.insert("split_siblings".to_owned(), Value::Array(siblings));
     }
-
-    Ok(row)
 }
 
 /// Drops the row's account's real estate detail: it is only loaded for the account's appended

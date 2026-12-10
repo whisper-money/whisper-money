@@ -1,14 +1,15 @@
 //! `App\Http\Controllers\AccountController`: the accounts page and what it changes in place (the
-//! order, the dashboard visibility and the archive).
-//!
-//! `show` (`GET /accounts/{account}`, the account's own page) isn't ported yet.
+//! order, the dashboard visibility and the archive), and each account's own page (`show`).
 
 pub mod archive;
 pub mod credit_card_detail;
 pub mod loan_detail;
 pub mod order;
 pub mod real_estate_detail;
+pub mod show;
 pub mod visibility;
+
+pub use show::show;
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;

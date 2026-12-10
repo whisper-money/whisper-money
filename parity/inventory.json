@@ -6924,7 +6924,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:27"
+            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:28"
         },
         {
             "id": "inertia:Accounts/Show",
@@ -6938,8 +6938,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/show.rs:30"
         },
         {
             "id": "inertia:achievements/index",
@@ -13801,7 +13801,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:27"
+            "rust_ref": "rust/src/http/handlers/accounts/mod.rs:28"
         },
         {
             "id": "route:GET /accounts/{account}",
@@ -13824,8 +13824,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/accounts/show.rs:30"
         },
         {
             "id": "route:GET /admin",
