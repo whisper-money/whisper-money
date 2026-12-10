@@ -2,11 +2,14 @@ use laravel::http::middleware::{Throttle, ValidateSignature};
 use laravel::prelude::*;
 
 use crate::http::handlers::auth::{
-    email_verification, new_password, password_confirmation, password_reset_link, registration, session,
+    confirmed_two_factor_authentication, email_verification, new_password, password_confirmation, password_reset_link,
+    recovery_codes, registration, session, two_factor_authentication, two_factor_challenge, two_factor_qr_code,
+    two_factor_secret_key,
 };
 use crate::http::handlers::{account_balances, pages, settings};
 use crate::http::middleware::{
-    authenticate, hide_deleted_accounts, redirect_if_authenticated, throttle_api, throttle_login,
+    authenticate, hide_deleted_accounts, redirect_if_authenticated, require_password, throttle_api, throttle_login,
+    throttle_two_factor,
 };
 
 pub fn routes(route: &mut Router) {
@@ -24,6 +27,10 @@ pub fn routes(route: &mut Router) {
         route.post("/forgot-password", password_reset_link::store);
         route.get("/reset-password/{token}", new_password::create);
         route.post("/reset-password", new_password::store);
+        route.get("/two-factor-challenge", two_factor_challenge::create);
+        route
+            .post("/two-factor-challenge", two_factor_challenge::store)
+            .middleware(throttle_two_factor);
     });
 
     route.middleware(authenticate).group(|route| {
@@ -50,6 +57,20 @@ pub fn routes(route: &mut Router) {
         });
         route.get("/settings/banks", settings::banks::index);
         route.post("/settings/banks", settings::banks::store);
+
+        route.middleware(require_password).group(|route| {
+            route.post("/user/two-factor-authentication", two_factor_authentication::store);
+            route.delete("/user/two-factor-authentication", two_factor_authentication::destroy);
+            route.post(
+                "/user/confirmed-two-factor-authentication",
+                confirmed_two_factor_authentication::store,
+            );
+            route.get("/user/two-factor-qr-code", two_factor_qr_code::show);
+            route.get("/user/two-factor-secret-key", two_factor_secret_key::show);
+            route.get("/user/two-factor-recovery-codes", recovery_codes::index);
+            route.post("/user/two-factor-recovery-codes", recovery_codes::store);
+            route.get("/settings/two-factor", settings::two_factor::show);
+        });
     });
 
     route

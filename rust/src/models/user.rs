@@ -210,6 +210,13 @@ impl User {
         self.onboarded_at.is_some()
     }
 
+    /// Whether two-factor is on: a secret, confirmed. Fortify's `hasEnabledTwoFactorAuthentication()`
+    /// with `confirm` on, as the PHP app configures it.
+    #[must_use]
+    pub const fn has_enabled_two_factor_authentication(&self) -> bool {
+        self.two_factor_secret.is_some() && self.two_factor_confirmed_at.is_some()
+    }
+
     #[must_use]
     pub const fn has_seen_paywall(&self) -> bool {
         self.paywall_seen_at.is_some()

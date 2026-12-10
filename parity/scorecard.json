@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 3.8,
-        "passing": 223,
+        "percent": 4.2,
+        "passing": 249,
         "php_passing": 5933,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5413,
-                "passing": 200,
-                "percent": 3.7
+                "passing": 226,
+                "percent": 4.2
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 10.5,
+        "percent": 11.6,
         "items": 1168,
-        "done": 116,
+        "done": 129,
         "partial": 13,
-        "missing": 1039,
+        "missing": 1026,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,19 +87,19 @@
             },
             {
                 "kind": "form-request",
-                "percent": 2.6,
+                "percent": 3.3,
                 "items": 151,
-                "done": 2,
+                "done": 3,
                 "partial": 4,
-                "missing": 145
+                "missing": 144
             },
             {
                 "kind": "inertia",
-                "percent": 13.6,
+                "percent": 16.9,
                 "items": 59,
-                "done": 8,
+                "done": 10,
                 "partial": 0,
-                "missing": 51
+                "missing": 49
             },
             {
                 "kind": "job",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 7.1,
+                "percent": 9.7,
                 "items": 386,
-                "done": 25,
+                "done": 35,
                 "partial": 5,
-                "missing": 356
+                "missing": 346
             },
             {
                 "kind": "schedule",
@@ -305,11 +305,11 @@
             },
             {
                 "domain": "Http/Controllers/Settings",
-                "percent": 6.7,
+                "percent": 10,
                 "items": 60,
-                "done": 3,
+                "done": 5,
                 "partial": 2,
-                "missing": 55
+                "missing": 53
             },
             {
                 "domain": "Http/Controllers/Sync",
@@ -385,11 +385,11 @@
             },
             {
                 "domain": "Http/Requests/Settings",
-                "percent": 8.3,
+                "percent": 12.5,
                 "items": 24,
-                "done": 1,
+                "done": 2,
                 "partial": 2,
-                "missing": 21
+                "missing": 20
             },
             {
                 "domain": "Http/Requests/Widgets",
@@ -497,11 +497,11 @@
             },
             {
                 "domain": "Providers",
-                "percent": 42.9,
+                "percent": 50,
                 "items": 14,
-                "done": 6,
+                "done": 7,
                 "partial": 0,
-                "missing": 8
+                "missing": 7
             },
             {
                 "domain": "Services",
@@ -633,11 +633,11 @@
             },
             {
                 "domain": "vendor/laravel/fortify",
-                "percent": 56.3,
+                "percent": 93.8,
                 "items": 24,
-                "done": 12,
+                "done": 21,
                 "partial": 3,
-                "missing": 9
+                "missing": 0
             },
             {
                 "domain": "vendor/laravel/framework",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 223,
+        "tests": 249,
         "regressions": [],
         "newly_passing": [],
         "waived": {},

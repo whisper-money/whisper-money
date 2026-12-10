@@ -3,11 +3,11 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **3.8 %** | 223 of 5,933 tests passing on PHP pass against Rust |
-| Inventory | **10.5 %** | 116 done and 13 partial of 1,168 items |
+| Behaviour parity | **4.2 %** | 249 of 5,933 tests passing on PHP pass against Rust |
+| Inventory | **11.6 %** | 129 done and 13 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 223 tests | 0 regressions, 0 waived |
+| Baseline | 249 tests | 0 regressions, 0 waived |
 | Vacuous | 96 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
@@ -15,7 +15,7 @@
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 3 | 1.0 % |
-| Feature | 5,413 | 200 | 3.7 % |
+| Feature | 5,413 | 226 | 4.2 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 196 | 20 | 10.2 % |
 
@@ -31,8 +31,8 @@
 | enum | 83 | 50 | 0 | 60.2 % |
 | event | 3 | 0 | 0 | 0.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
-| form-request | 151 | 2 | 4 | 2.6 % |
-| inertia | 59 | 8 | 0 | 13.6 % |
+| form-request | 151 | 3 | 4 | 3.3 % |
+| inertia | 59 | 10 | 0 | 16.9 % |
 | job | 45 | 0 | 0 | 0.0 % |
 | listener | 24 | 3 | 0 | 12.5 % |
 | mailable | 38 | 0 | 0 | 0.0 % |
@@ -41,7 +41,7 @@
 | notification | 6 | 0 | 1 | 8.3 % |
 | observer | 5 | 1 | 1 | 30.0 % |
 | policy | 21 | 20 | 0 | 95.2 % |
-| route | 386 | 25 | 5 | 7.1 % |
+| route | 386 | 35 | 5 | 9.7 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -65,7 +65,7 @@
 | Http/Controllers/Forecast | 12 | 0 | 0 | 0.0 % |
 | Http/Controllers/OAuth | 1 | 0 | 0 | 0.0 % |
 | Http/Controllers/OpenBanking | 27 | 0 | 0 | 0.0 % |
-| Http/Controllers/Settings | 60 | 3 | 2 | 6.7 % |
+| Http/Controllers/Settings | 60 | 5 | 2 | 10.0 % |
 | Http/Controllers/Sync | 1 | 0 | 0 | 0.0 % |
 | Http/Controllers/Widgets | 6 | 0 | 0 | 0.0 % |
 | Http/Middleware | 8 | 0 | 0 | 0.0 % |
@@ -75,7 +75,7 @@
 | Http/Requests/Dashboards | 7 | 0 | 0 | 0.0 % |
 | Http/Requests/Forecast | 13 | 0 | 0 | 0.0 % |
 | Http/Requests/OpenBanking | 13 | 0 | 0 | 0.0 % |
-| Http/Requests/Settings | 24 | 1 | 2 | 8.3 % |
+| Http/Requests/Settings | 24 | 2 | 2 | 12.5 % |
 | Http/Requests/Widgets | 5 | 0 | 0 | 0.0 % |
 | Http/Resources/V1 | 27 | 0 | 0 | 0.0 % |
 | Jobs | 26 | 0 | 0 | 0.0 % |
@@ -89,7 +89,7 @@
 | Models/Concerns | 2 | 1 | 1 | 75.0 % |
 | Notifications | 7 | 0 | 1 | 7.1 % |
 | Policies | 21 | 20 | 0 | 95.2 % |
-| Providers | 14 | 6 | 0 | 42.9 % |
+| Providers | 14 | 7 | 0 | 50.0 % |
 | Services | 8 | 0 | 0 | 0.0 % |
 | Services/Achievements | 5 | 0 | 0 | 0.0 % |
 | Services/Ai | 33 | 0 | 0 | 0.0 % |
@@ -106,7 +106,7 @@
 | routes | 44 | 5 | 0 | 11.4 % |
 | vendor/inertiajs/inertia-laravel | 1 | 0 | 0 | 0.0 % |
 | vendor/laravel/cashier | 2 | 0 | 0 | 0.0 % |
-| vendor/laravel/fortify | 24 | 12 | 3 | 56.3 % |
+| vendor/laravel/fortify | 24 | 21 | 3 | 93.8 % |
 | vendor/laravel/framework | 12 | 5 | 1 | 45.8 % |
 | vendor/laravel/mcp | 11 | 0 | 0 | 0.0 % |
 | vendor/laravel/passport | 5 | 0 | 0 | 0.0 % |

@@ -52,8 +52,8 @@ because the Rust app doesn't use the PHP app's session, cache and job tables yet
 login and register responses, and the `auth`, `guest` and `throttle:login` middleware
 (`src/http/middleware/auth.rs`). A user with confirmed two-factor authentication isn't signed
 in: `login.id` and `login.remember` go in the session and the login redirects to
-`/two-factor-challenge`, as Fortify does, for the two-factor routes to pick up. Password reset,
-email verification and password confirmation come next, and the two-factor challenge with A12.
+`/two-factor-challenge`, as Fortify does ([Two-factor authentication](#two-factor-authentication)).
+Password reset, email verification and password confirmation come next.
 Until the pages behind them are ported, signing in, up or out ends on the 404 fallback
 (`/dashboard`, `/onboarding`, `/`): don't cut over before they are.
 
@@ -73,6 +73,30 @@ What carries over from PHP and what doesn't, for the cutover:
 
 So every signed-in user signs in again once, at the cutover. Making the formats line up would
 mean patching the framework's session guard, which is not worth one sign-in.
+
+### Two-factor authentication
+
+Fortify's two-factor routes are ported as the PHP app configures them (`confirm` and
+`confirmPassword` on): the challenge that finishes a login (`/two-factor-challenge`, behind
+`guest` and `throttle:two-factor`, five attempts a minute per `login.id`), the `/user/two-factor-*`
+endpoints the settings page calls and the `settings/two-factor` page, all behind `auth` and
+`password.confirm`. The handlers are in `src/http/handlers/auth` and `src/http/handlers/settings`,
+the actions in `src/actions/two_factor.rs`, and the TOTP and QR code in `src/totp.rs`.
+
+Two-factor carries over in both directions, so nobody sets it up again at the cutover:
+
+- **The columns are Fortify's.** `two_factor_secret` holds the base32 secret and
+  `two_factor_recovery_codes` the JSON list of eight codes (`Str::random(10).'-'.Str::random(10)`),
+  each encrypted with PHP's `encrypt()`, which serializes the value first
+  (`support::crypt::{encrypt,decrypt}_serialized`). `two_factor_confirmed_at` marks it on.
+- **The codes are Google2FA's**: RFC 6238 with HMAC-SHA1, 6 digits, 30-second steps, accepted one
+  step either side, 16-character secrets. `tests/two_factor_challenge.rs` checks Rust's codes
+  against the ones PHP's Google2FA computes for a PHP-encrypted secret.
+- **A code is accepted once**, as Fortify's provider does it: the step it was accepted at is kept
+  in the cache for a minute under `fortify.2fa_codes.<md5 of the code>`. That cache is Rust's own,
+  so a code used on PHP just before the cutover could be used again on Rust within that minute.
+- **The QR code** encodes the same `otpauth://` URL as Fortify's; its SVG markup differs from
+  BaconQrCode's (one path, same size and colours).
 
 ## Parity markers
 

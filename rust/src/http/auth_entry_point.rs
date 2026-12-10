@@ -20,6 +20,11 @@ pub const HOME: &str = "/dashboard";
 /// `redirect()->guest()` does.
 pub const INTENDED: &str = "url.intended";
 
+/// The session keys a login waiting on its second factor keeps the user's ID and "remember me"
+/// under, for the two-factor challenge, as Fortify does.
+pub const LOGIN_ID: &str = "login.id";
+pub const LOGIN_REMEMBER: &str = "login.remember";
+
 /// The campaign parameters PostHog reads off the URL a page loads on. A parameter that isn't a
 /// single value is dropped.
 #[laravel::query]

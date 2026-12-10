@@ -55,3 +55,47 @@ pub struct PasswordReset {
 impl PortOf for PasswordReset {
     const PHP_CLASS: &'static str = "Illuminate\\Auth\\Events\\PasswordReset";
 }
+
+/// Declares the events of Fortify's two-factor authentication that carry only the user, each with
+/// the PHP class it ports.
+macro_rules! two_factor_events {
+    ($($(#[$doc:meta])* $name:ident => $php_class:literal;)+) => {$(
+        $(#[$doc])*
+        #[derive(Clone, Debug, Event, Serialize)]
+        pub struct $name {
+            pub user: User,
+        }
+
+        impl PortOf for $name {
+            const PHP_CLASS: &'static str = $php_class;
+        }
+    )+};
+}
+
+two_factor_events! {
+    /// A user with two-factor on gave the right password and was sent to the challenge.
+    TwoFactorAuthenticationChallenged => "Laravel\\Fortify\\Events\\TwoFactorAuthenticationChallenged";
+    /// A user turned two-factor on: a secret and recovery codes were stored, yet to be confirmed.
+    TwoFactorAuthenticationEnabled => "Laravel\\Fortify\\Events\\TwoFactorAuthenticationEnabled";
+    /// A user confirmed two-factor with a code from their authenticator app.
+    TwoFactorAuthenticationConfirmed => "Laravel\\Fortify\\Events\\TwoFactorAuthenticationConfirmed";
+    /// A user turned two-factor off.
+    TwoFactorAuthenticationDisabled => "Laravel\\Fortify\\Events\\TwoFactorAuthenticationDisabled";
+    /// A user's eight recovery codes were replaced by new ones.
+    RecoveryCodesGenerated => "Laravel\\Fortify\\Events\\RecoveryCodesGenerated";
+    /// The challenge took a code or a recovery code.
+    ValidTwoFactorAuthenticationCodeProvided => "Laravel\\Fortify\\Events\\ValidTwoFactorAuthenticationCodeProvided";
+    /// The challenge refused a code or a recovery code.
+    TwoFactorAuthenticationFailed => "Laravel\\Fortify\\Events\\TwoFactorAuthenticationFailed";
+}
+
+/// A recovery code was used up at the challenge and replaced by a new one.
+#[derive(Clone, Debug, Event, Serialize)]
+pub struct RecoveryCodeReplaced {
+    pub user: User,
+    pub code: String,
+}
+
+impl PortOf for RecoveryCodeReplaced {
+    const PHP_CLASS: &'static str = "Laravel\\Fortify\\Events\\RecoveryCodeReplaced";
+}
