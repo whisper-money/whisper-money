@@ -1,8 +1,10 @@
 use laravel::http::middleware::Throttle;
 use laravel::http::{Method, Next, middleware};
 use laravel::prelude::*;
+use laravel::session::Session;
 use serde_json::json;
 
+use crate::config::passwords::Passwords;
 use crate::http::auth_entry_point::{self, INTENDED};
 use crate::http::current_user;
 use crate::models::concerns::SoftDeletes;
@@ -22,17 +24,80 @@ pub async fn authenticate(request: Request, next: Next) -> laravel::Result<Respo
         return Ok((StatusCode::UNAUTHORIZED, Json(json!({ "message": "Unauthenticated." }))).into_response());
     }
 
-    let session = request.session()?;
+    let to = auth_entry_point::guest_redirect(&request).await?;
+
+    redirect_guest(&request, to)
+}
+
+/// Lets only users who verified their email address through, sending the others to the notice
+/// that asks them to: Laravel's `verified` middleware (`EnsureEmailIsVerified`). A request that
+/// expects JSON gets a `403`.
+// @parity middleware:alias:verified
+#[middleware]
+pub async fn ensure_email_is_verified(request: Request, next: Next) -> laravel::Result<Response> {
+    let is_verified = current_user(&request)
+        .await?
+        .is_some_and(|user| user.email_verified_at.is_some());
+
+    if is_verified {
+        return Ok(next.run(request).await);
+    }
+
+    if request.expects_json() {
+        return Ok((
+            StatusCode::FORBIDDEN,
+            Json(json!({ "message": "Your email address is not verified." })),
+        )
+            .into_response());
+    }
+
+    redirect_guest(&request, laravel::url::to("/email/verify"))
+}
+
+/// Sends a user who hasn't confirmed their password within `auth.password_timeout` seconds to
+/// confirm it, then back: Laravel's `password.confirm` middleware (`RequirePassword`). A request
+/// that expects JSON gets a `423`.
+// @parity middleware:alias:password.confirm
+#[middleware]
+pub async fn require_password(request: Request, next: Next) -> laravel::Result<Response> {
+    let timeout = Passwords::current().await?.confirmation_timeout;
+
+    if seconds_since_confirmed(request.session()?) <= timeout {
+        return Ok(next.run(request).await);
+    }
+
+    if request.expects_json() {
+        return Ok((
+            StatusCode::LOCKED,
+            Json(json!({ "message": "Password confirmation required." })),
+        )
+            .into_response());
+    }
+
+    redirect_guest(&request, laravel::url::to("/user/confirm-password"))
+}
+
+/// The session key holding when the user last confirmed their password, in Unix seconds.
+pub const CONFIRMED_AT: &str = "auth.password_confirmed_at";
+
+/// Seconds since the password was last confirmed: since the epoch when it never was.
+pub fn seconds_since_confirmed(session: &Session) -> i64 {
+    laravel::now().timestamp().as_second() - session.get::<i64>(CONFIRMED_AT).unwrap_or(0)
+}
+
+/// Redirects to `to`, remembering where to come back to: the page of a `GET`, else the page the
+/// request came from. Laravel's `redirect()->guest()`.
+fn redirect_guest(request: &Request, to: String) -> laravel::Result<Response> {
     let intended = if *request.method() == Method::GET {
         Some(request.full_url())
     } else {
-        previous_url(&request)
+        previous_url(request)
     };
     if let Some(intended) = intended {
-        session.put(INTENDED, intended);
+        request.session()?.put(INTENDED, intended);
     }
 
-    Ok(Redirect::to(auth_entry_point::guest_redirect(&request).await?).into_response())
+    Ok(Redirect::to(to).into_response())
 }
 
 /// Keeps signed-in users off the pages for guests, sending them to the dashboard: Laravel's

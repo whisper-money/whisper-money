@@ -7075,8 +7075,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/password_confirmation.rs:31"
         },
         {
             "id": "inertia:auth/forgot-password",
@@ -7089,8 +7089,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/password_reset_link.rs:24"
         },
         {
             "id": "inertia:auth/login",
@@ -7134,8 +7134,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/new_password.rs:43"
         },
         {
             "id": "inertia:auth/two-factor-challenge",
@@ -7160,8 +7160,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:30"
         },
         {
             "id": "inertia:budgets/index",
@@ -8848,7 +8848,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:11"
+            "rust_ref": "rust/src/listeners.rs:12"
         },
         {
             "id": "listener:closure:Illuminate\\Auth\\Events\\Registered@app/Providers/FortifyServiceProvider.php",
@@ -12115,7 +12115,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\Authenticate"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:15"
+            "rust_ref": "rust/src/http/middleware/auth.rs:17"
         },
         {
             "id": "middleware:alias:auth.basic",
@@ -12195,7 +12195,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:41"
+            "rust_ref": "rust/src/http/middleware/auth.rs:106"
         },
         {
             "id": "middleware:alias:inertia.encrypt",
@@ -12234,8 +12234,8 @@
             "signature": {
                 "class": "Illuminate\\Auth\\Middleware\\RequirePassword"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/auth.rs:61"
         },
         {
             "id": "middleware:alias:precognitive",
@@ -12275,7 +12275,7 @@
                 "class": "Illuminate\\Routing\\Middleware\\ThrottleRequests"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/middleware/auth.rs:82"
+            "rust_ref": "rust/src/http/middleware/auth.rs:147"
         },
         {
             "id": "middleware:alias:verified",
@@ -12284,8 +12284,8 @@
             "signature": {
                 "class": "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/auth.rs:36"
         },
         {
             "id": "middleware:group:api",
@@ -12418,8 +12418,8 @@
                 "constructor": [],
                 "contracts": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/notifications.rs:95"
         },
         {
             "id": "observer:App\\Models\\Account::updated",
@@ -15519,8 +15519,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:30"
         },
         {
             "id": "route:GET /email/verify/{id}/{hash}",
@@ -15542,8 +15542,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:66"
         },
         {
             "id": "route:GET /forecast",
@@ -15613,8 +15613,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/password_reset_link.rs:24"
         },
         {
             "id": "route:GET /index.es.md",
@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:8"
+            "rust_ref": "rust/src/routes/web.rs:12"
         },
         {
             "id": "route:GET /progress",
@@ -16285,8 +16285,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/new_password.rs:43"
         },
         {
             "id": "route:GET /robots.txt",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:10"
+            "rust_ref": "rust/src/routes/web.rs:14"
         },
         {
             "id": "route:GET /transactions",
@@ -17188,8 +17188,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/password_confirmation.rs:31"
         },
         {
             "id": "route:GET /user/confirmed-password-status",
@@ -17209,8 +17209,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/password_confirmation.rs:66"
         },
         {
             "id": "route:GET /user/two-factor-qr-code",
@@ -17297,8 +17297,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:89"
         },
         {
             "id": "route:GET /widgets/{widget}/data",
@@ -19350,8 +19350,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:45"
         },
         {
             "id": "route:POST /forecast/alerts/{alert}/snooze",
@@ -19571,8 +19571,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/password_reset_link.rs:34"
         },
         {
             "id": "route:POST /integration-requests",
@@ -20298,8 +20298,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/auth/new_password.rs:55"
         },
         {
             "id": "route:POST /savings-goals",
@@ -21169,8 +21169,8 @@
                 ],
                 "vendor": "laravel/fortify"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/auth/password_confirmation.rs:38"
         },
         {
             "id": "route:POST /user/confirmed-two-factor-authentication",

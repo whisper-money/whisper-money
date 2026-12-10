@@ -1,4 +1,9 @@
 {
+    "tests/Feature/Auth/VerificationNotificationTest.php::verification email links to the public signed route": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "verification_email_links_to_the_public_signed_route"
+    },
     "tests/Feature/AutomationRuleTest.php::a generated title is truncated to fit the column instead of failing the write": {
         "class": "in-process",
         "reason": "ported to cargo test",

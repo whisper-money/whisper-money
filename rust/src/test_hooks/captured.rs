@@ -8,6 +8,7 @@ use std::fmt::Debug;
 
 use laravel::event::EventFake;
 use laravel::mail::{Email, MailFake, Mailable};
+use laravel::model::{Created, Deleted, Updated};
 use laravel::notification::NotificationFake;
 use laravel::queue::{Job, QueueFake};
 use serde::Serialize;
@@ -15,6 +16,9 @@ use serde_json::{Value, json};
 
 use super::probe::{ProbeEvent, ProbeJob, ProbeMail, ProbeNotification};
 use super::state::{Fakes, Kind};
+use crate::events::{Login, PasswordReset, Registered, Verified};
+use crate::models::User;
+use crate::notifications::{ResetPassword, VerifyEmailNotification};
 use crate::parity::PortOf;
 
 /// What the fake of this kind recorded, or `None` when the test didn't turn it on: the records of
@@ -48,7 +52,12 @@ fn mail(fake: &MailFake) -> Vec<Value> {
 }
 
 fn notifications(fake: &NotificationFake) -> Vec<Value> {
-    [notifications_of::<ProbeNotification>(fake)].concat()
+    [
+        notifications_of::<ProbeNotification>(fake),
+        notifications_of::<ResetPassword>(fake),
+        notifications_of::<VerifyEmailNotification>(fake),
+    ]
+    .concat()
 }
 
 fn jobs(fake: &QueueFake) -> Vec<Value> {
@@ -56,7 +65,36 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
 }
 
 fn events(fake: &EventFake) -> Vec<Value> {
-    [events_of::<ProbeEvent>(fake)].concat()
+    [
+        events_of::<ProbeEvent>(fake),
+        events_of::<Login>(fake),
+        events_of::<Registered>(fake),
+        events_of::<Verified>(fake),
+        events_of::<PasswordReset>(fake),
+        model_events_of::<User>(fake, "App\\Models\\User"),
+    ]
+    .concat()
+}
+
+/// A model's `Created`, `Updated` and `Deleted`, under the names Eloquent dispatches them by
+/// (`eloquent.updated: App\Models\User`), which PHP's `Event::fake()` records too.
+fn model_events_of<M: Serialize + Send + Sync + 'static>(fake: &EventFake, php_class: &str) -> Vec<Value> {
+    let record = |event: &str, model: &M| json!({ "class": format!("eloquent.{event}: {php_class}"), "payload": payload(model) });
+
+    let created = fake
+        .dispatched::<Created<M>>()
+        .into_iter()
+        .map(|event| record("created", &event.model));
+    let updated = fake
+        .dispatched::<Updated<M>>()
+        .into_iter()
+        .map(|event| record("updated", &event.model));
+    let deleted = fake
+        .dispatched::<Deleted<M>>()
+        .into_iter()
+        .map(|event| record("deleted", &event.model));
+
+    created.chain(updated).chain(deleted).collect()
 }
 
 fn mail_of<M: Mailable + PortOf + Serialize>(fake: &MailFake) -> Vec<Value> {

@@ -32,3 +32,24 @@ pub fn configure() -> ApplicationBuilder {
         ])
         .refresh_database()
 }
+
+/// The test application with two pages behind the middleware no ported route uses yet: `verified`
+/// (`/_guarded/verified`) and `password.confirm` (`/_guarded/confirmed`), both after `auth`.
+pub fn with_guarded_pages() -> Application {
+    use crate::http::middleware::{authenticate, ensure_email_is_verified, require_password};
+
+    configure()
+        .with_routing(|routing, _| {
+            routing.web(|route| {
+                route.middleware(authenticate).group(|route| {
+                    route
+                        .get("/_guarded/verified", async || "verified")
+                        .middleware(ensure_email_is_verified);
+                    route
+                        .get("/_guarded/confirmed", async || "confirmed")
+                        .middleware(require_password);
+                });
+            });
+        })
+        .create()
+}

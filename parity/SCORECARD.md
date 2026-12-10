@@ -3,21 +3,21 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **1.1 %** | 63 of 5,926 tests passing on PHP pass against Rust |
-| Inventory | **5.1 %** | 58 done and 2 partial of 1,168 items |
+| Behaviour parity | **1.9 %** | 110 of 5,930 tests passing on PHP pass against Rust |
+| Inventory | **9.3 %** | 105 done and 7 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 63 tests | 0 regressions, 0 waived |
-| Vacuous | 89 tests | pass against Rust without reaching a Rust route: not counted |
+| Baseline | 110 tests | 0 regressions, 0 waived |
+| Vacuous | 98 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
-| Browser | 300 | 2 | 0.7 % |
-| Feature | 5,406 | 45 | 0.8 % |
+| Browser | 300 | 3 | 1.0 % |
+| Feature | 5,410 | 87 | 1.6 % |
 | Performance | 24 | 0 | 0.0 % |
-| Unit | 196 | 16 | 8.2 % |
+| Unit | 196 | 20 | 10.2 % |
 
 </details>
 
@@ -28,20 +28,20 @@
 | api-resource | 27 | 0 | 0 | 0.0 % |
 | command | 75 | 0 | 0 | 0.0 % |
 | config | 137 | 0 | 0 | 0.0 % |
-| enum | 83 | 37 | 0 | 44.6 % |
+| enum | 83 | 50 | 0 | 60.2 % |
 | event | 3 | 0 | 0 | 0.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
 | form-request | 151 | 0 | 0 | 0.0 % |
-| inertia | 59 | 2 | 0 | 3.4 % |
+| inertia | 59 | 8 | 0 | 13.6 % |
 | job | 45 | 0 | 0 | 0.0 % |
-| listener | 24 | 2 | 0 | 8.3 % |
+| listener | 24 | 3 | 0 | 12.5 % |
 | mailable | 38 | 0 | 0 | 0.0 % |
 | mcp | 53 | 0 | 0 | 0.0 % |
-| middleware | 24 | 0 | 1 | 2.1 % |
-| notification | 6 | 0 | 0 | 0.0 % |
+| middleware | 24 | 4 | 2 | 20.8 % |
+| notification | 6 | 0 | 1 | 8.3 % |
 | observer | 5 | 1 | 1 | 30.0 % |
-| policy | 21 | 10 | 0 | 47.6 % |
-| route | 386 | 3 | 0 | 0.8 % |
+| policy | 21 | 20 | 0 | 95.2 % |
+| route | 386 | 16 | 3 | 4.5 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -53,14 +53,14 @@
 | Actions/Fortify | 3 | 0 | 0 | 0.0 % |
 | Actions/Subscription | 2 | 0 | 0 | 0.0 % |
 | Console/Commands | 98 | 0 | 0 | 0.0 % |
-| Enums | 84 | 37 | 0 | 44.0 % |
+| Enums | 84 | 50 | 0 | 59.5 % |
 | Events | 3 | 0 | 0 | 0.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
 | Http/Controllers | 156 | 0 | 0 | 0.0 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
 | Http/Controllers/Api | 90 | 0 | 0 | 0.0 % |
-| Http/Controllers/Auth | 1 | 0 | 0 | 0.0 % |
+| Http/Controllers/Auth | 1 | 1 | 0 | 100.0 % |
 | Http/Controllers/Dashboards | 9 | 0 | 0 | 0.0 % |
 | Http/Controllers/Forecast | 12 | 0 | 0 | 0.0 % |
 | Http/Controllers/OAuth | 1 | 0 | 0 | 0.0 % |
@@ -80,16 +80,16 @@
 | Http/Resources/V1 | 27 | 0 | 0 | 0.0 % |
 | Jobs | 26 | 0 | 0 | 0.0 % |
 | Jobs/Drip | 20 | 0 | 0 | 0.0 % |
-| Listeners | 20 | 0 | 0 | 0.0 % |
+| Listeners | 20 | 1 | 0 | 5.0 % |
 | Mail | 20 | 0 | 0 | 0.0 % |
 | Mail/Drip | 22 | 0 | 0 | 0.0 % |
 | Mcp/Resources | 1 | 0 | 0 | 0.0 % |
 | Mcp/Tools | 52 | 0 | 0 | 0.0 % |
 | Models | 13 | 2 | 0 | 15.4 % |
 | Models/Concerns | 2 | 1 | 1 | 75.0 % |
-| Notifications | 7 | 0 | 0 | 0.0 % |
-| Policies | 21 | 10 | 0 | 47.6 % |
-| Providers | 14 | 0 | 0 | 0.0 % |
+| Notifications | 7 | 0 | 1 | 7.1 % |
+| Policies | 21 | 20 | 0 | 95.2 % |
+| Providers | 14 | 6 | 0 | 42.9 % |
 | Services | 8 | 0 | 0 | 0.0 % |
 | Services/Achievements | 5 | 0 | 0 | 0.0 % |
 | Services/Ai | 33 | 0 | 0 | 0.0 % |
@@ -106,8 +106,8 @@
 | routes | 44 | 4 | 0 | 9.1 % |
 | vendor/inertiajs/inertia-laravel | 1 | 0 | 0 | 0.0 % |
 | vendor/laravel/cashier | 2 | 0 | 0 | 0.0 % |
-| vendor/laravel/fortify | 24 | 0 | 0 | 0.0 % |
-| vendor/laravel/framework | 12 | 1 | 0 | 8.3 % |
+| vendor/laravel/fortify | 24 | 12 | 3 | 56.3 % |
+| vendor/laravel/framework | 12 | 5 | 1 | 45.8 % |
 | vendor/laravel/mcp | 11 | 0 | 0 | 0.0 % |
 | vendor/laravel/passport | 5 | 0 | 0 | 0.0 % |
 
@@ -123,7 +123,7 @@ See `parity/gaps.json` for the items.
 
 </details>
 
-<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (89)</summary>
+<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (98)</summary>
 
 Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don't count as passing nor join the baseline. The files with the most of them first.
 
@@ -133,28 +133,28 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Feature/Parity/RustHooksTest.php` | 5 |
 | `tests/Feature/Forecast/ForecastReviewTest.php` | 4 |
 | `tests/Feature/Achievements/AchievementCardTest.php` | 3 |
+| `tests/Feature/AdminTest.php` | 3 |
 | `tests/Feature/Api/V1/BalancesTest.php` | 3 |
 | `tests/Feature/Api/V1/TransactionsTest.php` | 3 |
 | `tests/Feature/CreditCardStatementTest.php` | 3 |
+| `tests/Feature/Forecast/ForecastEditingTest.php` | 3 |
+| `tests/Feature/Forecast/ForecastPageTest.php` | 3 |
+| `tests/Feature/IntegrationRequestTest.php` | 3 |
 | `tests/Feature/RealEstateTest.php` | 3 |
 | `tests/Feature/Widgets/WidgetRoutesTest.php` | 3 |
 | `tests/Feature/AdminIntegrationRequestTest.php` | 2 |
-| `tests/Feature/AdminTest.php` | 2 |
 | `tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php` | 2 |
 | `tests/Feature/ArchivedLabelsTest.php` | 2 |
-| `tests/Feature/Forecast/ForecastEditingTest.php` | 2 |
-| `tests/Feature/Forecast/ForecastPageTest.php` | 2 |
+| `tests/Feature/ComparisonPageTest.php` | 2 |
 | `tests/Feature/Forecast/RecurringChargeDetailTest.php` | 2 |
+| `tests/Feature/Forecast/RecurringChargesInTransactionsTest.php` | 2 |
 | `tests/Feature/Onboarding/OnboardingImportLinkTest.php` | 2 |
-| `tests/Feature/ReEvaluateTransactionRulesTest.php` | 2 |
-| `tests/Browser/Parity/RustBrowserSessionTest.php` | 1 |
-| `tests/Feature/AccountBalanceControllerTest.php` | 1 |
 
-…and 32 more.
+…and 33 more.
 
 </details>
 
-<details><summary>Vacuous tests: 89</summary>
+<details><summary>Vacuous tests: 98</summary>
 
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()`
 - `tests/Browser/RenderWidgetTest.php::it answers with the error a widget throws while rendering`
@@ -175,6 +175,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/AdminIntegrationRequestTest.php::a non-admin cannot change a request status`
 - `tests/Feature/AdminIntegrationRequestTest.php::a non-admin cannot open the integration requests page`
 - `tests/Feature/AdminTest.php::a signed-in user who is not the admin gets a 404, not a 403`
+- `tests/Feature/AdminTest.php::nobody is an admin while ADMIN_EMAIL is unset`
 - `tests/Feature/AdminTest.php::the commands page is a 404 for anyone but the admin`
 - `tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it does not leak another user's categorization progress`
 - `tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it returns 404 from the status endpoint for an unknown job`
@@ -191,9 +192,9 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/Api/V1/TransactionsTest.php::update > it answers 404 for a transaction of another user`
 - `tests/Feature/ArchivedLabelsTest.php::archiving a label > it keeps the label on the transactions that carry it`
 - `tests/Feature/ArchivedLabelsTest.php::archiving a label > it keeps the original date when an archived label is archived again`
-- `tests/Feature/Auth/AuthenticationTest.php::users can not authenticate with invalid password`
 - `tests/Feature/BudgetTest.php::budget show returns 404 when period does not belong to budget`
 - `tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other`
+- `tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language`
 - `tests/Feature/CreditCardStatementTest.php::it accepts a due date exactly 45 days after closing`
 - `tests/Feature/CreditCardStatementTest.php::it keeps the stored statement frequency when it is not sent`
 - `tests/Feature/CreditCardStatementTest.php::it only takes statement dates on a credit card`
@@ -205,12 +206,11 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/Forecast/ForecastAccountsByTypeTest.php::with the Forecast flag off > it has no forecast page and its settings route is not reached`
 - `tests/Feature/Forecast/ForecastAllAccountsTest.php::with the Forecast flag off > it does not have the view`
 - `tests/Feature/Forecast/ForecastBalanceTrendTest.php::it leaves everything as it was with the Forecast flag off`
-- `tests/Feature/Forecast/ForecastEditingTest.php::changing a line > it never reaches another user's line, or one in another space`
-- …and 39 more (see `parity/scorecard.json`).
+- …and 48 more (see `parity/scorecard.json`).
 
 </details>
 
-<details><summary>In-process tests without a Rust port (3,098)</summary>
+<details><summary>In-process tests without a Rust port (3,090)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -223,10 +223,10 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/BudgetTransactionServiceTest.php` | 40 |
 | `tests/Feature/SubscriptionCancellationFlowTest.php` | 39 |
 | `tests/Feature/SubscriptionPauseTest.php` | 39 |
+| `tests/Feature/Parity/RemoteDriverTest.php` | 37 |
 | `tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php` | 36 |
 | `tests/Feature/CreditCardStatementTest.php` | 34 |
 | `tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php` | 33 |
-| `tests/Feature/Parity/RemoteDriverTest.php` | 33 |
 | `tests/Feature/BalanceLookupTest.php` | 31 |
 | `tests/Feature/Console/BankHealthCommandTest.php` | 30 |
 | `tests/Feature/OpenBanking/TransactionSyncServiceTest.php` | 29 |
@@ -237,7 +237,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Console/SendUpdateEmailCommandTest.php` | 22 |
 | `tests/Feature/Forecast/ForecastReviewTest.php` | 22 |
 
-…and 390 more.
+…and 388 more.
 
 </details>
 

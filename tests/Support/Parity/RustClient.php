@@ -208,7 +208,31 @@ final class RustClient
             unset($headers['content-type']);
         }
 
+        // A signed URL's signature covers its host, which is the PHP app's: Rust checks it against
+        // the host the request names, so a link the test signed keeps it.
+        $keepsHost = $request->query->has('signature');
+
+        if ($keepsHost) {
+            $headers['host'] = [$request->getHttpHost()];
+        }
+
+        // Otherwise Rust answers on its own origin, where its `Redirect::back()` follows a Referer:
+        // one on the app (`from()`) moves to the server, as redirects come back the other way.
+        if (! $keepsHost && isset($headers['referer'])) {
+            $appOrigin = $request->getSchemeAndHttpHost();
+            $headers['referer'] = array_map(fn (?string $referer): ?string => $this->refererOnServer($referer, $appOrigin), $headers['referer']);
+        }
+
         return $headers;
+    }
+
+    private function refererOnServer(?string $referer, string $appOrigin): ?string
+    {
+        if ($referer === null || ($referer !== $appOrigin && ! str_starts_with($referer, $appOrigin.'/'))) {
+            return $referer;
+        }
+
+        return $this->baseUrl.substr($referer, strlen($appOrigin));
     }
 
     /**

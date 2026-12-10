@@ -12,6 +12,7 @@ pub mod http;
 pub mod listeners;
 pub mod locale;
 pub mod models;
+pub mod notifications;
 pub mod parity;
 pub mod pricing;
 pub mod routes;

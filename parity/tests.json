@@ -12412,9 +12412,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "verification_email_links_to_the_public_signed_route"
     },
     {
         "id": "tests/Feature/AuthenticatedLayoutSafeAreaTest.php::authenticated sidebar layout applies the safe area inset on the scrolling shell",
@@ -47012,6 +47013,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it keeps the host a signed URL was signed for",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it keeps the session cookie the server sets for the next requests",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
@@ -47023,6 +47034,16 @@
     },
     {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it logs in through the login-as hook and keeps its session",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it moves a Referer on the app to the server, so Rust goes back to it",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
         "class": "in-process",

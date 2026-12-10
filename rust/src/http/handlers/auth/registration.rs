@@ -30,8 +30,8 @@ pub async fn create(Query(link): Query<SignupLink>) -> laravel::Result<Page> {
 
 /// Creates the user, signs them in and sends them to onboarding.
 ///
-/// Partial: the listeners of `Registered` aren't ported yet (see [`Registered`]), so a new user
-/// gets no verification email, default categories or drip emails.
+/// Partial: two listeners of `Registered` aren't ported yet (see [`Registered`]), so a new user
+/// gets no default categories or drip emails. The verification email is sent.
 // @parity route:POST /register partial
 pub async fn store(auth: Auth<User>, request: Request) -> laravel::Result<Response> {
     ensure_registration_is_enabled().await?;

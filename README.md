@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓░░░░░░░░░░░░░░░░░` 13.9 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓░░░░░░░░░░░░░░░░░` 14.7 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `░░░░░░░░░░░░░░░░░░░░` 1.6 % | 97 of the 5,937 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓░░░░░░░░░░░░░░░░░░` 7.8 % | 89 done, 5 partial and 1,074 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Behaviour parity | `░░░░░░░░░░░░░░░░░░░░` 1.9 % | 110 of the 5,939 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Inventory | `▓▓░░░░░░░░░░░░░░░░░░` 9.3 % | 105 done, 7 partial and 1,056 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -48,16 +48,16 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | event | 3 | 0 | 0 | 3 | 0.0 % |
 | feature | 3 | 3 | 0 | 0 | 100.0 % |
 | form-request | 151 | 0 | 0 | 151 | 0.0 % |
-| inertia | 59 | 4 | 0 | 55 | 6.8 % |
+| inertia | 59 | 8 | 0 | 51 | 13.6 % |
 | job | 45 | 0 | 0 | 45 | 0.0 % |
 | listener | 24 | 3 | 0 | 21 | 12.5 % |
 | mailable | 38 | 0 | 0 | 38 | 0.0 % |
 | mcp | 53 | 0 | 0 | 53 | 0.0 % |
-| middleware | 24 | 2 | 2 | 20 | 12.5 % |
-| notification | 6 | 0 | 0 | 6 | 0.0 % |
+| middleware | 24 | 4 | 2 | 18 | 20.8 % |
+| notification | 6 | 0 | 1 | 5 | 8.3 % |
 | observer | 5 | 1 | 1 | 3 | 30.0 % |
 | policy | 21 | 20 | 0 | 1 | 95.2 % |
-| route | 386 | 6 | 2 | 378 | 1.8 % |
+| route | 386 | 16 | 3 | 367 | 4.5 % |
 | schedule | 28 | 0 | 0 | 28 | 0.0 % |
 
 </details>
