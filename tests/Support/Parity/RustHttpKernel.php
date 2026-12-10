@@ -32,12 +32,24 @@ final readonly class RustHttpKernel implements Kernel
     }
 
     /**
-     * Rust handled the request: PHP has no terminable middleware or callbacks of its own to run.
+     * Rust handled the request, so PHP's terminable middleware have nothing to finish: the test's
+     * `call()` already mirrored the session Rust answered with.
      */
     public function terminate($request, $response): void {}
 
     public function getApplication(): Application
     {
         return $this->kernel->getApplication();
+    }
+
+    /**
+     * The rest of the framework kernel (`pushMiddleware()`, `getMiddlewareGroups()`…), for code
+     * that configures it.
+     *
+     * @param  array<int, mixed>  $arguments
+     */
+    public function __call(string $method, array $arguments): mixed
+    {
+        return $this->kernel->{$method}(...$arguments);
     }
 }

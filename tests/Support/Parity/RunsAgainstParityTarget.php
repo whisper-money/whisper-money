@@ -72,11 +72,21 @@ trait RunsAgainstParityTarget
         $client = $this->rustClient = new RustClient($server->url);
         $client->startTest();
         $this->rustTestState = new RustTestState($client, $this->app);
-        $this->app->extend(HttpKernel::class, fn (HttpKernel $kernel): HttpKernel => new RustHttpKernel($kernel, $this->sendInProcessRequestToRust(...)));
+        $this->routeInProcessRequestsToRust();
 
         if (property_exists(static::class, '__filename')) {
             $this->beforeApplicationDestroyed(fn () => ExercisedTestsLog::default()->append($this->parityTestId(), $client->exercisedRoutes()->routes()));
         }
+    }
+
+    /**
+     * Sends what reaches the HTTP kernel to Rust too: Inertia's `reload()`, `reloadOnly()` and
+     * `loadDeferredProps()` make their request through their own `MakesHttpRequests`, not the
+     * test's `call()`, so they would otherwise ask PHP.
+     */
+    private function routeInProcessRequestsToRust(): void
+    {
+        $this->app->extend(HttpKernel::class, fn (HttpKernel $kernel): HttpKernel => new RustHttpKernel($kernel, $this->sendInProcessRequestToRust(...)));
     }
 
     /**
