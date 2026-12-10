@@ -2,6 +2,7 @@
 
 use App\Enums\AccountType;
 use App\Enums\ForecastFrequency;
+use App\Enums\TransactionSource;
 use App\Features\Forecast;
 use App\Models\Account;
 use App\Models\Category;
@@ -134,15 +135,38 @@ it('shows a kind the user gives a kept charge at once', function () {
                 ->where('recurringCharges.charges.2.kindSource', 'user')));
 });
 
-it('does not keep finding no charge, so a bank connected later shows them at once', function () {
+it('keeps finding no charge too, so a history without one is not worked out on every visit', function () {
     $newcomer = User::factory()->onboarded()->paywallSeen()->create(['currency_code' => 'EUR']);
 
     expect(recurringChargeNames($newcomer))->toBe([]);
 
     recurringChargesHistory($newcomer);
 
+    expect(recurringChargeNames($newcomer))->toBe([]);
+
+    $this->travelTo('2026-11-29 12:01:00');
+
     expect(recurringChargeNames($newcomer))->toBe(['Mapfre', 'Basic Fit', 'Netflix']);
 });
+
+it('forgets them when a file import posts a row, and keeps them for a row the user adds by hand', function (string $source, bool $forgets) {
+    recurringChargeNames($this->user);
+    bookSpotify($this->checking, $this->leisure);
+
+    $this->actingAs($this->user)->postJson(route('transactions.store'), [
+        'account_id' => $this->checking->id,
+        'description' => 'Coffee',
+        'transaction_date' => '2026-11-25',
+        'amount' => -350,
+        'currency_code' => 'EUR',
+        'source' => $source,
+    ])->assertCreated();
+
+    expect(in_array('Spotify', recurringChargeNames($this->user), true))->toBe($forgets);
+})->with([
+    'imported' => [TransactionSource::Imported->value, true],
+    'added by hand' => [TransactionSource::ManuallyCreated->value, false],
+]);
 
 it('leaves out of the panel the kept charges of an account deleted since', function () {
     $savings = Account::factory()->create(['user_id' => $this->user->id, 'name' => 'Joint', 'type' => AccountType::Checking, 'currency_code' => 'EUR']);

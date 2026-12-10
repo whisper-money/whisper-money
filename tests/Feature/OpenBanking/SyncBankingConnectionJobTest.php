@@ -3,6 +3,7 @@
 use App\Contracts\BankingProviderInterface;
 use App\Enums\BankingConnectionStatus;
 use App\Enums\BankingSyncLogStatus;
+use App\Enums\BankingSyncTrigger;
 use App\Enums\DripEmailType;
 use App\Enums\TransactionSource;
 use App\Exceptions\Banking\ExpiredBankingSessionException;
@@ -21,6 +22,7 @@ use App\Models\User;
 use App\Models\UserMailLog;
 use App\Services\Banking\BalanceSyncService;
 use App\Services\Banking\TransactionSyncService;
+use App\Services\Forecast\RecurringCharges;
 use Carbon\Carbon;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -118,6 +120,45 @@ test('subsequent syncs do not calculate historical balances', function () {
     $job = new SyncBankingConnectionJob($connection);
     runSync($job, $transactionSync, $balanceSync);
 });
+
+test('a sync that brings history in bulk forgets the recurring charges kept for the connection\'s space, a routine one does not', function (?string $lastSyncedAt, bool $fullSync, BankingSyncTrigger $trigger, bool $forgets) {
+    $user = User::factory()->onboarded()->create();
+    $connection = BankingConnection::factory()->create([
+        'user_id' => $user->id,
+        'last_synced_at' => $lastSyncedAt === null ? null : Carbon::parse($lastSyncedAt),
+    ]);
+    $account = Account::factory()->connected()->create([
+        'user_id' => $user->id,
+        'banking_connection_id' => $connection->id,
+        'external_account_id' => 'ext-123',
+    ]);
+    AccountBalance::factory()->create(['account_id' => $account->id, 'balance_date' => now()->subDay()->toDateString()]);
+
+    $transactionSync = Mockery::mock(TransactionSyncService::class);
+    $transactionSync->shouldReceive('sync')->once()->andReturn(0);
+    $balanceSync = Mockery::mock(BalanceSyncService::class);
+    $balanceSync->shouldReceive('sync')->once();
+    $balanceSync->shouldReceive('calculateHistoricalBalances');
+
+    $recurringCharges = $this->mock(RecurringCharges::class);
+
+    if ($forgets) {
+        $recurringCharges->shouldReceive('forget')->once()
+            ->withArgs(fn (User $forgotten, string $spaceId): bool => $forgotten->is($user) && $spaceId === $account->space_id);
+    } else {
+        $recurringCharges->shouldNotReceive('forget');
+    }
+
+    runSync(new SyncBankingConnectionJob($connection, $fullSync, $trigger), $transactionSync, $balanceSync);
+})->with([
+    'first sync' => [null, false, BankingSyncTrigger::Connect, true],
+    'full sync' => ['2026-01-01', true, BankingSyncTrigger::Command, true],
+    'reconnect' => ['2026-01-01', false, BankingSyncTrigger::Reconnect, true],
+    'account linked' => ['2026-01-01', false, BankingSyncTrigger::AccountLinked, true],
+    'account mapping' => ['2026-01-01', false, BankingSyncTrigger::AccountMapping, true],
+    'scheduled' => ['2026-01-01', false, BankingSyncTrigger::Scheduled, false],
+    'manual' => ['2026-01-01', false, BankingSyncTrigger::Manual, false],
+]);
 
 test('linked accounts sync from the transaction watermark and skip historical balances', function () {
     $user = User::factory()->onboarded()->create();
