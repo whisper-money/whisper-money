@@ -7,6 +7,7 @@
 
 use laravel::db;
 use laravel::model::update;
+use laravel::time::Timestamp;
 
 use crate::enums::BankingConnectionStatus;
 use crate::models::concerns::SoftDeletes;
@@ -19,7 +20,10 @@ use crate::models::{Account, BankingConnection};
 /// Fails when the database can't be written.
 pub async fn set_archived(account: &mut Account, archived: bool) -> laravel::Result<()> {
     let orphaned_connection = db::transaction(async |_| {
-        let archived_at = archived.then(|| laravel::now().timestamp());
+        // To the second, as Eloquent writes it: MySQL would round a fraction up into the next one.
+        let archived_at = archived
+            .then(|| Timestamp::from_second(laravel::now().timestamp().as_second()))
+            .transpose()?;
         update!(account { archived_at }).await?;
 
         if archived {

@@ -7,12 +7,12 @@ use crate::http::handlers::auth::{
     recovery_codes, registration, session, two_factor_authentication, two_factor_challenge, two_factor_qr_code,
     two_factor_secret_key,
 };
-use crate::http::handlers::{account_balances, accounts, pages, settings};
+use crate::http::handlers::{account_balances, accounts, converted_amounts, exchange_rate, pages, settings};
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
     hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
-    hide_deleted_savings_goals, redirect_if_authenticated, require_password, throttle_api, throttle_login,
-    throttle_password_confirmation, throttle_two_factor,
+    hide_deleted_savings_goals, redirect_if_authenticated, require_password, throttle_api, throttle_converted_amounts,
+    throttle_login, throttle_password_confirmation, throttle_two_factor,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -175,16 +175,22 @@ pub fn routes(route: &mut Router) {
         .prefix("/api")
         .middleware(authenticate)
         .middleware(throttle_api)
-        .middleware(hide_deleted_accounts)
         .group(|route| {
-            route.put("/accounts/{account}/balance/current", account_balances::update_current);
-            route.get("/accounts/{account}/balances", account_balances::index);
-            route.post("/accounts/{account}/balances", account_balances::store);
-            route.post("/accounts/{account}/balances/bulk", account_balances::store_many);
-            route.delete(
-                "/accounts/{account}/balances/{account_balance}",
-                account_balances::destroy,
-            );
+            route.get("/exchange-rate", exchange_rate::show);
+            route
+                .post("/converted-amounts", converted_amounts::store)
+                .middleware(throttle_converted_amounts);
+
+            route.middleware(hide_deleted_accounts).group(|route| {
+                route.put("/accounts/{account}/balance/current", account_balances::update_current);
+                route.get("/accounts/{account}/balances", account_balances::index);
+                route.post("/accounts/{account}/balances", account_balances::store);
+                route.post("/accounts/{account}/balances/bulk", account_balances::store_many);
+                route.delete(
+                    "/accounts/{account}/balances/{account_balance}",
+                    account_balances::destroy,
+                );
+            });
         });
 
     route.fallback(async || laravel::abort(404));

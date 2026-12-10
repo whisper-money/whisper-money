@@ -1,27 +1,31 @@
 //! `App\Services\ExchangeRateService`: converting an amount between currencies with the day's
-//! rates, memoized for as long as one instance lives (PHP's lives for the request; here one
-//! serves one metrics computation).
-//!
-//! Partial (TODO(B11)): only the rates already stored in `exchange_rates` are read. A day without
-//! them isn't fetched from the currency API (`CurrencyConversionService`), so its amounts stay
-//! unconverted (rescaled to the target), as PHP does when the API has nothing either.
+//! rates. They are read from `exchange_rates`, and a day the table doesn't hold is fetched from the
+//! currency API ([`CurrencyApi`]) and stored there. Everything read is memoized for as long as one
+//! instance lives (PHP's lives for the request; here one serves one request or computation).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
+use laravel::model::row;
 use laravel::time::civil::Date;
 use serde_json::Value;
 
-use crate::currencies;
 use crate::models::ExchangeRate;
+use crate::services::currency_api::{CurrencyApi, Rates, rate_of};
+use crate::support::money::{to_major, to_minor};
 
-/// The rates of each base currency and day read so far, `None` for a day the table doesn't have.
+type Key = (String, Date);
+
 #[derive(Default)]
 pub struct ExchangeRates {
-    rates: HashMap<(String, Date), Option<Value>>,
+    api: CurrencyApi,
+    rates: HashMap<Key, Rates>,
+    /// Days a preload found missing from the table, so they skip a second lookup there.
+    database_misses: HashSet<Key>,
 }
 
 impl ExchangeRates {
-    /// Reads the rates of every day in `dates` at once: `preloadRates`.
+    /// Reads the stored rates of every day in `dates` at once: `preloadRates()`. A day the table
+    /// doesn't hold is fetched from the API when it is first converted on.
     ///
     /// # Errors
     ///
@@ -44,15 +48,68 @@ impl ExchangeRates {
             .get()
             .await?;
         for date in missing {
-            let rates = stored.iter().find(|row| row.date == date).map(|row| row.rates.clone());
-            self.rates.insert((base.clone(), date), rates);
+            let key = (base.clone(), date);
+            match stored.iter().find(|row| row.date == date) {
+                Some(row) => {
+                    self.rates.insert(key, object(&row.rates));
+                }
+                None => {
+                    self.database_misses.insert(key);
+                }
+            }
         }
 
         Ok(())
     }
 
-    /// `amount` in `source`'s minor units, as `target`'s minor units on `date`. The rate applies to
-    /// major units, as the two currencies may keep a different number of decimals.
+    /// Every rate of `base_currency` on `date`, a future day reading today's: `getRates()`. A day
+    /// the table doesn't hold is fetched from the API, and stored when it has any rate.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the rates can't be read or stored.
+    pub async fn rates(&mut self, base_currency: &str, date: Date) -> laravel::Result<&Rates> {
+        let key = (base_currency.to_lowercase(), normalize(date));
+        if !self.rates.contains_key(&key) {
+            let rates = self.read(&key).await?;
+            self.rates.insert(key.clone(), rates);
+        }
+
+        Ok(&self.rates[&key])
+    }
+
+    async fn read(&mut self, key: &Key) -> laravel::Result<Rates> {
+        let (base, date) = key;
+        if !self.database_misses.contains(key) {
+            let stored = ExchangeRate::query()
+                .filter(ExchangeRate::base_currency.eq(base) & ExchangeRate::date.eq(*date))
+                .first()
+                .await?;
+            if let Some(stored) = stored {
+                return Ok(object(&stored.rates));
+            }
+        }
+
+        let rates = self.api.rates_for(base, &date.to_string()).await?.clone();
+        if !rates.is_empty() {
+            ExchangeRate::upsert(
+                row!([ExchangeRate {
+                    base_currency: base,
+                    date: *date,
+                    rates: Value::Object(rates.clone()),
+                }]),
+                (ExchangeRate::base_currency, ExchangeRate::date),
+                [ExchangeRate::rates],
+            )
+            .await?;
+        }
+
+        Ok(rates)
+    }
+
+    /// `amount` in `source`'s minor units, as `target`'s minor units on `date`: `convert()`. The
+    /// rate applies to major units, as the two currencies may keep a different number of
+    /// decimals. Without a rate the amount comes back unconverted, but rescaled to the target.
     ///
     /// # Errors
     ///
@@ -63,13 +120,7 @@ impl ExchangeRates {
             return Ok(amount);
         }
 
-        self.preload(&target, &[date]).await?;
-        let rate = self.rates[&(target.clone(), normalize(date))]
-            .as_ref()
-            .and_then(|rates| rates.get(&source))
-            .and_then(Value::as_f64)
-            .filter(|rate| *rate != 0.0);
-
+        let rate = rate_of(self.rates(&target, date).await?, &source).filter(|rate| *rate != 0.0);
         let major = to_major(amount, &source);
         let Some(rate) = rate else {
             tracing::warn!(%source, %target, %date, "Exchange rate not found, returning unconverted amount");
@@ -79,20 +130,50 @@ impl ExchangeRates {
 
         Ok(to_minor(major / rate, &target))
     }
+
+    /// The same conversion as [`convert`](Self::convert), but `None` when the day holds no rate
+    /// for the pair: `convertOrNull()`, for a figure shown or stored as a conversion.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the rates can't be read.
+    pub async fn convert_or_null(
+        &mut self,
+        source: &str,
+        target: &str,
+        amount: i64,
+        date: Date,
+    ) -> laravel::Result<Option<i64>> {
+        if source.eq_ignore_ascii_case(target) {
+            return Ok(Some(amount));
+        }
+
+        let rates = self.rates(target, date).await?;
+        if !rates.get(&source.to_lowercase()).is_some_and(is_filled) {
+            return Ok(None);
+        }
+
+        self.convert(source, target, amount, date).await.map(Some)
+    }
+}
+
+/// PHP's `! empty()` on a decoded JSON value.
+fn is_filled(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(value) => *value,
+        Value::Number(number) => number.as_f64() != Some(0.0),
+        Value::String(text) => !text.is_empty() && text != "0",
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(map) => !map.is_empty(),
+    }
+}
+
+fn object(rates: &Value) -> Rates {
+    rates.as_object().cloned().unwrap_or_default()
 }
 
 /// A day in the future reads today's rates.
 fn normalize(date: Date) -> Date {
     date.min(laravel::now().date())
-}
-
-#[allow(clippy::cast_precision_loss, reason = "minor units fit an f64")]
-fn to_major(amount: i64, currency: &str) -> f64 {
-    amount as f64 / 10_f64.powi(i32::from(currencies::decimals_of(currency)))
-}
-
-/// Rounded half away from zero, as PHP's `round` does.
-#[allow(clippy::cast_possible_truncation, reason = "minor units fit an i64")]
-fn to_minor(major: f64, currency: &str) -> i64 {
-    (major * 10_f64.powi(i32::from(currencies::decimals_of(currency)))).round() as i64
 }

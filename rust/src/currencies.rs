@@ -23,6 +23,7 @@ pub struct CurrencyOption {
     pub name: String,
 }
 
+// @parity config:currencies.options
 pub const CURRENCIES: &[Currency] = &[
     Currency {
         code: "USD",
@@ -279,6 +280,7 @@ pub const CURRENCIES: &[Currency] = &[
 ];
 
 /// The currency each two-letter region keeps its money in: `config/currencies.php`'s `by_region`.
+// @parity config:currencies.by_region
 const BY_REGION: &[(&str, &str)] = &[
     ("AD", "EUR"),
     ("AR", "ARS"),
@@ -487,6 +489,30 @@ mod tests {
 
         for (code, _) in EXPECTED_DECIMALS {
             assert!(offered.contains_key(*code), "{code} is no longer offered");
+        }
+    }
+
+    #[test]
+    fn an_unknown_currency_keeps_two_decimals() {
+        assert_eq!(decimals_of("XXX"), 2);
+        assert_eq!(decimals_of("kwd"), 3);
+    }
+
+    #[test]
+    fn a_timezone_resolves_to_the_currency_of_its_country() {
+        for (timezone, currency) in [
+            (Some("Asia/Kolkata"), Some("INR")),
+            (Some("Atlantic/Canary"), Some("EUR")),
+            (Some("Europe/Vaduz"), Some("CHF")),
+            (Some("America/Argentina/Buenos_Aires"), Some("ARS")),
+            (Some("UTC"), None),
+            (Some("Asia/Calcutta"), Some("INR")),
+            (Some("Asia/Dhaka"), None),
+            (Some("Not/AZone"), None),
+            (Some(""), None),
+            (None, None),
+        ] {
+            assert_eq!(for_timezone(timezone), currency, "{timezone:?}");
         }
     }
 

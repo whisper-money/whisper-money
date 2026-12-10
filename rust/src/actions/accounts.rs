@@ -10,8 +10,8 @@ use laravel::validation::Sometimes;
 
 use super::account_details::{self, CreditCardChanges, LoanDetailFields, RealEstateDetailFields};
 use crate::enums::AccountType;
-use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountBalance, User};
+use crate::services::account_user_currency;
 
 /// What a new account is made from, already validated.
 pub struct NewAccount {
@@ -107,7 +107,7 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
             _ => {}
         }
 
-        sync_currency_from_first_account(user, &account).await?;
+        account_user_currency::sync_from_first_account(user, &account).await?;
 
         Ok(account)
     })
@@ -143,25 +143,4 @@ pub async fn update(
         (AccountType::Loan, DetailChanges::Loan(fields)) => account_details::sync_loan_detail(account, fields).await,
         _ => Ok(Vec::new()),
     }
-}
-
-/// The user's first account sets the currency their totals are shown in:
-/// `AccountUserCurrencyService::syncFromFirstAccount()`.
-async fn sync_currency_from_first_account(user: &User, account: &Account) -> laravel::Result<()> {
-    let accounts = Account::query()
-        .filter(Account::user_id.eq(user.id) & Account::not_deleted())
-        .count()
-        .await?;
-    let currency_code = account.currency_code.to_uppercase();
-    if accounts != 1 || user.currency_code == currency_code {
-        return Ok(());
-    }
-
-    User::query()
-        .filter(User::id.eq(user.id))
-        .update()
-        .currency_code(currency_code)
-        .await?;
-
-    Ok(())
 }

@@ -2383,8 +2383,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/currencies.rs:284"
         },
         {
             "id": "config:currencies.options",
@@ -2393,8 +2393,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/currencies.rs:27"
         },
         {
             "id": "config:database.default",
@@ -4662,8 +4662,8 @@
                     "to"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/exchange_rate.rs:12"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\IndexEstimateTransactionsRequest",
@@ -14422,8 +14422,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/exchange_rate.rs:23"
         },
         {
             "id": "route:GET /api/full-imports/context",
@@ -18798,8 +18798,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/converted_amounts.rs:25"
         },
         {
             "id": "route:POST /api/full-imports",

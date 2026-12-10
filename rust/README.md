@@ -10,8 +10,8 @@ app shares with every page (`HandleInertiaRequests`) and the `web` middleware ar
 in, out and up ([Signing in](#signing-in)), creating, editing and deleting accounts and banks from
 settings, the session-authenticated balance API (`/api/accounts/{account}/balances…`), the
 accounts page behind the app's own middleware (`auth`, `verified`, `onboarded`, `subscribed`), the
-credit card, loan and property details of an account with the balance history they draw, and the
-test hooks below.
+credit card, loan and property details of an account with the balance history they draw, the
+currency conversions ([Exchange rates](#exchange-rates)), and the test hooks below.
 What it implements is tracked with [parity markers](#parity-markers).
 
 ## How it fits in the repository
@@ -99,6 +99,21 @@ Two-factor carries over in both directions, so nobody sets it up again at the cu
   so a code used on PHP just before the cutover could be used again on Rust within that minute.
 - **The QR code** encodes the same `otpauth://` URL as Fortify's; its SVG markup differs from
   BaconQrCode's (one path, same size and colours).
+
+## Exchange rates
+
+`src/services/exchange_rates.rs` converts money between currencies as `ExchangeRateService`
+does: a day's rates come from `exchange_rates`, and a day the table doesn't hold yet is fetched
+from the free currency API (`src/services/currency_api.rs`, `CurrencyConversionService`: jsDelivr,
+then the Cloudflare Pages mirror, walking back up to a week) and stored there, in the same
+`{"eur": 0.92, …}` shape. `GET /api/exchange-rate` and `POST /api/converted-amounts` serve the
+transaction modal and the transactions table. Amounts round as PHP 8.4's `round()` does, which
+differs from Rust's `f64::round` above 2^52; `tests/exchange_rates.rs` checks a few hundred random
+conversions against the ones PHP computes (`tests/fixtures/conversions-by-php.php` generates them).
+
+For the cutover: the rows of `exchange_rates` carry over, the API answers cached under
+`currency-rates:*` don't (each app has its own cache), so the first lookups of a day missing from
+the table fetch it again.
 
 ## Parity markers
 

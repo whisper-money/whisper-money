@@ -2,7 +2,8 @@
 
 use laravel::time::Timestamp;
 use laravel::time::civil::{Date, DateTime};
-use laravel::validation::{Field, Message, RuleError, ValidationRule};
+use laravel::validation::{Field, InvalidInput, Message, RuleError, ValidationRule};
+use serde_json::Value;
 
 const MIN_YEAR: i16 = 1900;
 const MAX_YEAR: i16 = 9999;
@@ -64,9 +65,183 @@ pub fn parse_day(value: &str) -> Option<Date> {
     day.parse().ok()
 }
 
+/// Laravel's rules applied by hand to a decoded value, for input whose types PHP is lenient about
+/// (an amount sent as `"12000"` is an integer to it). Each check adds Laravel's message for the
+/// first rule the value fails, and gives back the value when it passes them all.
+#[derive(Default)]
+pub struct RawInput {
+    errors: InvalidInput,
+}
+
+impl RawInput {
+    /// `required|string|size:3`.
+    pub fn currency_code<'a>(&mut self, field: &str, value: Option<&'a Value>) -> Option<&'a str> {
+        let value = self.required(field, value)?;
+        let code = value.as_str().map(str::trim);
+        if code.is_none() {
+            self.errors.add(field, format!("The {field} field must be a string."));
+        }
+        // Without `bail`, Laravel still sizes a value that isn't a string: by its digits, or by
+        // how many items a list holds.
+        let size = match value {
+            Value::String(_) => code.map_or(0, |code| code.chars().count()),
+            Value::Number(number) => number.to_string().chars().count(),
+            Value::Array(items) => items.len(),
+            Value::Object(entries) => entries.len(),
+            Value::Bool(true) => 1,
+            Value::Bool(false) | Value::Null => 0,
+        };
+        if size != 3 {
+            self.errors
+                .add(field, format!("The {field} field must be 3 characters."));
+            return None;
+        }
+
+        code
+    }
+
+    /// `required|integer`: what `filter_var(…, FILTER_VALIDATE_INT)` accepts.
+    pub fn integer(&mut self, field: &str, value: Option<&Value>) -> Option<i64> {
+        let value = self.required(field, value)?;
+        let integer = match value {
+            Value::Number(number) => number.as_i64().or_else(|| {
+                number
+                    .as_f64()
+                    .map(|float| float.to_string())
+                    .and_then(|text| php_int(&text))
+            }),
+            Value::String(text) => php_int(text),
+            Value::Bool(true) => Some(1),
+            _ => None,
+        };
+        if integer.is_none() {
+            self.errors.add(field, format!("The {field} field must be an integer."));
+        }
+
+        integer
+    }
+
+    /// `required|date_format:Y-m-d`: a real day, written exactly so.
+    pub fn day(&mut self, field: &str, value: Option<&Value>) -> Option<Date> {
+        let value = self.required(field, value)?;
+        let day = value.as_str().map(str::trim).and_then(|text| {
+            let shaped = text.len() == 10
+                && text.bytes().enumerate().all(|(index, byte)| {
+                    if matches!(index, 4 | 7) {
+                        byte == b'-'
+                    } else {
+                        byte.is_ascii_digit()
+                    }
+                });
+
+            shaped.then(|| text.parse().ok()).flatten()
+        });
+        if day.is_none() {
+            self.errors
+                .add(field, format!("The {field} field must match the format Y-m-d."));
+        }
+
+        day
+    }
+
+    /// `max:N` on a list.
+    pub fn max_items(&mut self, field: &str, count: usize, max: usize) {
+        if count > max {
+            self.errors
+                .add(field, format!("The {field} field must not have more than {max} items."));
+        }
+    }
+
+    /// `required`: not missing, `null`, blank or an empty list.
+    pub fn required<'a>(&mut self, field: &str, value: Option<&'a Value>) -> Option<&'a Value> {
+        let present = value.filter(|value| match value {
+            Value::Null => false,
+            Value::String(text) => !text.trim().is_empty(),
+            Value::Array(items) => !items.is_empty(),
+            Value::Object(entries) => !entries.is_empty(),
+            Value::Bool(_) | Value::Number(_) => true,
+        });
+        if present.is_none() {
+            self.errors.add(field, format!("The {field} field is required."));
+        }
+
+        present
+    }
+
+    /// Adds an error a check of the caller's found.
+    pub fn reject(&mut self, field: &str, message: &str) {
+        self.errors.add(field, message);
+    }
+
+    /// The values the checks gave back, once every check passed.
+    ///
+    /// # Errors
+    ///
+    /// Fails, as a `422`, when any check failed.
+    pub fn validated<T>(self, checked: Option<T>) -> Result<T, InvalidInput> {
+        match checked {
+            Some(checked) if self.errors.is_empty() => Ok(checked),
+            _ => Err(self.errors),
+        }
+    }
+}
+
+/// An integer as PHP's `FILTER_VALIDATE_INT` reads one: an optional sign, no leading zero, and
+/// within the platform's integer range.
+fn php_int(text: &str) -> Option<i64> {
+    let text = text.trim();
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let canonical = digits == "0" || (!digits.starts_with('0') && !digits.is_empty());
+    if !canonical || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+
+    text.strip_prefix('+').unwrap_or(text).parse().ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_integer_is_read_as_php_filters_one() {
+        assert_eq!(php_int("12000"), Some(12000));
+        assert_eq!(php_int(" -5 "), Some(-5));
+        assert_eq!(php_int("+7"), Some(7));
+        assert_eq!(php_int("0"), Some(0));
+        assert_eq!(php_int("012"), None);
+        assert_eq!(php_int("1.5"), None);
+        assert_eq!(php_int("ten"), None);
+        assert_eq!(php_int("99999999999999999999"), None);
+    }
+
+    #[test]
+    fn a_code_that_is_not_a_string_is_still_sized() {
+        let mut input = RawInput::default();
+
+        assert_eq!(input.currency_code("from", Some(&Value::from(12))), None);
+        assert_eq!(input.currency_code("to", Some(&Value::from(123))), None);
+        let errors = input.validated(Some(())).unwrap_err();
+
+        assert_eq!(
+            errors.errors()["from"],
+            [
+                "The from field must be a string.",
+                "The from field must be 3 characters."
+            ]
+        );
+        assert_eq!(errors.errors()["to"], ["The to field must be a string."]);
+    }
+
+    #[test]
+    fn a_day_must_be_written_as_y_m_d() {
+        let mut input = RawInput::default();
+
+        assert!(input.day("date", Some(&Value::from("2025-11-11"))).is_some());
+        assert!(input.day("date", Some(&Value::from("2025-1-11"))).is_none());
+        assert!(input.day("date", Some(&Value::from("11/11/2025"))).is_none());
+        assert!(input.day("date", Some(&Value::from("2025-02-30"))).is_none());
+    }
 
     #[test]
     fn a_day_is_read_from_a_date_or_a_date_time() {
