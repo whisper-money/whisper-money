@@ -22,9 +22,9 @@ use crate::services::loan_amortization::{self, LoanTerms};
 /// newest first, deferred so the page paints before it (an empty list for a type without one).
 ///
 /// Partial: the app shell's lists (`accounts`, `categories`, `banks`, `labels`,
-/// `automationRules`) are sent as plain page props on every visit. PHP shares them from
-/// `HandleInertiaRequests` as once props keyed by `UserCollectionVersions`' fingerprints (B8),
-/// so the client keeps them between visits.
+/// `automationRules`) are sent as lazy page props, worked out on every full visit. PHP shares them
+/// from `HandleInertiaRequests` as once props keyed by `UserCollectionVersions`' fingerprints
+/// (B8), so the client keeps them between visits.
 // @parity route:GET /accounts/{account} partial
 // @parity inertia:Accounts/Show
 pub async fn show(Authenticated(user): Authenticated<User>, mut account: Account) -> laravel::Result<Page> {
@@ -47,7 +47,6 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut account: Account
     }
     data.extend(CreditCardStatements::default().present_for(&account, &user).await?);
 
-    let lists = SharedLists::of(&user).await?;
     let transactions = if account.r#type.has_transaction_ledger() {
         inertia::defer(async move || ledger(&account).await)
     } else {
@@ -56,14 +55,15 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut account: Account
 
     Ok(inertia::render(
         "Accounts/Show",
+        // Shared props come first in PHP's page, then the controller's.
         props! {
+            accounts => inertia::lazy(async move || shared_accounts(user.id).await),
+            categories => inertia::lazy(async move || shared_categories(user.id).await),
+            banks => inertia::lazy(async move || shared_banks(user.id).await),
+            automationRules => inertia::lazy(async move || shared_automation_rules(user.id).await),
+            labels => inertia::lazy(async move || shared_labels(user.id).await),
             account => data,
             transactions => transactions,
-            accounts => lists.accounts,
-            categories => lists.categories,
-            banks => lists.banks,
-            automationRules => lists.automation_rules,
-            labels => lists.labels,
         },
     ))
 }
@@ -181,59 +181,60 @@ async fn ledger(account: &Account) -> laravel::Result<Vec<Value>> {
         .collect()
 }
 
-/// The lists `HandleInertiaRequests::userCollectionProps` shares with every page of the app shell.
-struct SharedLists {
-    accounts: Vec<Value>,
-    categories: Vec<Category>,
-    banks: Vec<Bank>,
-    automation_rules: Vec<AutomationRule>,
-    labels: Vec<Label>,
+// The lists `HandleInertiaRequests::userCollectionProps` shares with every page of the app shell.
+
+async fn shared_accounts(user_id: Uuid) -> laravel::Result<Vec<Value>> {
+    let accounts = Account::query()
+        .filter(Account::user_id.eq(user_id) & Account::not_deleted())
+        .with((Account::bank, Account::real_estate_detail))
+        .order_by(Account::name)
+        .get()
+        .await?;
+
+    accounts.iter().map(super::listed).collect()
 }
 
-impl SharedLists {
-    async fn of(user: &User) -> laravel::Result<Self> {
-        let accounts = Account::query()
-            .filter(Account::user_id.eq(user.id) & Account::not_deleted())
-            .with((Account::bank, Account::real_estate_detail))
-            .order_by(Account::name)
-            .get()
-            .await?;
-        let categories = Category::query()
-            .filter(Category::user_id.eq(user.id) & Category::not_deleted())
-            .order_by(Category::name)
-            .get()
-            .await?;
-        // `$user->banks()` is a plain has-many: the user's own banks, not the public ones.
-        let banks = Bank::query()
-            .filter(Bank::user_id.eq(user.id) & Bank::not_deleted())
-            .order_by(Bank::name)
-            .get()
-            .await?;
-        let automation_rules = AutomationRule::query()
-            .filter(AutomationRule::user_id.eq(user.id) & AutomationRule::not_deleted())
-            .with((AutomationRule::category, AutomationRule::labels))
-            .order_by(AutomationRule::priority)
-            .get()
-            .await?;
-        let labels = Label::query()
-            .filter(Label::user_id.eq(user.id) & Label::not_deleted())
-            .order_by(Label::name)
-            .get()
-            .await?;
-
-        Ok(Self {
-            accounts: accounts.iter().map(super::listed).collect::<laravel::Result<_>>()?,
-            categories,
-            banks,
-            automation_rules,
-            labels,
-        })
-    }
+async fn shared_categories(user_id: Uuid) -> laravel::Result<Vec<Category>> {
+    Category::query()
+        .filter(Category::user_id.eq(user_id) & Category::not_deleted())
+        .order_by(Category::name)
+        .get()
+        .await
 }
 
+/// `$user->banks()` is a has-many (`banks.user_id = ?`) before its `whereNull('user_id')` group,
+/// so it holds the user's own banks only, unlike the public-or-own `Bank::available_for`.
+async fn shared_banks(user_id: Uuid) -> laravel::Result<Vec<Bank>> {
+    Bank::query()
+        .filter(Bank::user_id.eq(user_id) & Bank::not_deleted())
+        .order_by(Bank::name)
+        .get()
+        .await
+}
+
+async fn shared_automation_rules(user_id: Uuid) -> laravel::Result<Vec<AutomationRule>> {
+    AutomationRule::query()
+        .filter(AutomationRule::user_id.eq(user_id) & AutomationRule::not_deleted())
+        .with((AutomationRule::category, AutomationRule::labels))
+        .order_by(AutomationRule::priority)
+        .get()
+        .await
+}
+
+async fn shared_labels(user_id: Uuid) -> laravel::Result<Vec<Label>> {
+    Label::query()
+        .filter(Label::user_id.eq(user_id) & Label::not_deleted())
+        .order_by(Label::name)
+        .get()
+        .await
+}
+
+/// A model's `toArray()`, to add fields to.
 fn to_object(model: &impl serde::Serialize) -> laravel::Result<Map<String, Value>> {
     match serde_json::to_value(model)? {
         Value::Object(fields) => Ok(fields),
-        _ => Ok(Map::new()),
+        other => Err(laravel::Error::msg(format!(
+            "a model serialized as {other}, not an object"
+        ))),
     }
 }
