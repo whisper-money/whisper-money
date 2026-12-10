@@ -17,9 +17,10 @@ use serde_json::{Value, json};
 use super::probe::{ProbeEvent, ProbeJob, ProbeMail, ProbeNotification};
 use super::state::{Fakes, Kind};
 use crate::events::{
-    Login, PasswordReset, RecoveryCodeReplaced, RecoveryCodesGenerated, Registered, TwoFactorAuthenticationChallenged,
-    TwoFactorAuthenticationConfirmed, TwoFactorAuthenticationDisabled, TwoFactorAuthenticationEnabled,
-    TwoFactorAuthenticationFailed, ValidTwoFactorAuthenticationCodeProvided, Verified,
+    Login, PasswordReset, RecoveryCodeReplaced, RecoveryCodesGenerated, Registered, TransactionCreated,
+    TransactionDeleted, TransactionUpdated, TwoFactorAuthenticationChallenged, TwoFactorAuthenticationConfirmed,
+    TwoFactorAuthenticationDisabled, TwoFactorAuthenticationEnabled, TwoFactorAuthenticationFailed,
+    ValidTwoFactorAuthenticationCodeProvided, Verified,
 };
 use crate::jobs::{GenerateHistoricalLoanBalancesJob, GenerateHistoricalRealEstateBalancesJob};
 use crate::models::User;
@@ -89,6 +90,9 @@ fn events(fake: &EventFake) -> Vec<Value> {
         events_of::<RecoveryCodeReplaced>(fake),
         events_of::<ValidTwoFactorAuthenticationCodeProvided>(fake),
         events_of::<TwoFactorAuthenticationFailed>(fake),
+        events_of::<TransactionCreated>(fake),
+        events_of::<TransactionUpdated>(fake),
+        events_of::<TransactionDeleted>(fake),
         model_events_of::<User>(fake, "App\\Models\\User"),
     ]
     .concat()

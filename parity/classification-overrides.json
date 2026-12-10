@@ -1119,5 +1119,10 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_keeps_every_period_an_integer_for_the_api_and_mcp_readers"
+    },
+    "tests/Feature/IdorVulnerabilityTest.php::Transaction IDOR Protection > it cannot update transaction from another user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "another_users_category_account_or_transaction_is_refused"
     }
 }

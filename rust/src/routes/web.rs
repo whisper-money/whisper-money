@@ -169,6 +169,19 @@ pub fn routes(route: &mut Router) {
         route.get("/transactions/categorize", transactions::categorize::index);
     });
 
+    // `['auth', 'verified']`, outside `app`'s onboarding gate: the onboarding imports and
+    // categorizes through them.
+    route
+        .middleware(authenticate)
+        .middleware(ensure_email_is_verified)
+        .group(|route| {
+            route.post("/transactions", transactions::store);
+            route.middleware(hide_deleted_transactions).group(|route| {
+                route.patch("/transactions/{transaction}", transactions::update);
+                route.delete("/transactions/{transaction}", transactions::destroy);
+            });
+        });
+
     route
         .get("/verify-email/{id}/{hash}", email_verification::verify_public)
         .middleware(ValidateSignature)

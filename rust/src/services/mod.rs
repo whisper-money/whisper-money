@@ -8,6 +8,7 @@ pub mod currency_api;
 pub mod exchange_rates;
 pub mod historical_balances;
 pub mod loan_amortization;
+pub mod manual_balance;
 pub mod net_worth;
 pub mod period;
 pub mod transaction_filters;
