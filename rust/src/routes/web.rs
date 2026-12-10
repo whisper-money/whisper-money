@@ -8,9 +8,9 @@ use crate::http::handlers::auth::{
 };
 use crate::http::handlers::{account_balances, pages, settings};
 use crate::http::middleware::{
-    authenticate, block_shared, hide_deleted_accounts, hide_deleted_categories, hide_deleted_labels,
-    redirect_if_authenticated, require_password, throttle_api, throttle_login, throttle_password_confirmation,
-    throttle_two_factor,
+    authenticate, block_shared, hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories,
+    hide_deleted_labels, hide_deleted_savings_goals, redirect_if_authenticated, require_password, throttle_api,
+    throttle_login, throttle_password_confirmation, throttle_two_factor,
 };
 
 pub fn routes(route: &mut Router) {
@@ -70,14 +70,18 @@ pub fn routes(route: &mut Router) {
             .middleware(block_shared);
         route.get("/settings/notifications", settings::notifications::index);
         route.patch("/settings/notifications", settings::notifications::update);
-        route.patch(
-            "/settings/notifications/budgets/{budget}",
-            settings::notifications::update_budget,
-        );
-        route.patch(
-            "/settings/notifications/savings-goals/{savings_goal}",
-            settings::notifications::update_savings_goal,
-        );
+        route
+            .patch(
+                "/settings/notifications/budgets/{budget}",
+                settings::notifications::update_budget,
+            )
+            .middleware(hide_deleted_budgets);
+        route
+            .patch(
+                "/settings/notifications/savings-goals/{savings_goal}",
+                settings::notifications::update_savings_goal,
+            )
+            .middleware(hide_deleted_savings_goals);
         route.patch("/settings/chart-color-scheme", settings::chart_color_scheme::update);
         route.patch(
             "/settings/net-worth-chart-loan-preference",

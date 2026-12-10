@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::routing::RouteModel;
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, Category, Label};
+use crate::models::{Account, Budget, Category, Label, SavingsGoal};
 
 /// A deleted account named by the route is a `404` before anything validates the request, as
 /// PHP's route model binding leaves soft-deleted rows out. The framework's binding finds them.
@@ -26,6 +26,22 @@ pub async fn hide_deleted_categories(request: Request, next: Next) -> laravel::R
 #[middleware]
 pub async fn hide_deleted_labels(request: Request, next: Next) -> laravel::Result<Response> {
     abort_if_deleted::<Label>(&request, "label").await?;
+
+    Ok(next.run(request).await)
+}
+
+/// As [`hide_deleted_accounts`], for a budget.
+#[middleware]
+pub async fn hide_deleted_budgets(request: Request, next: Next) -> laravel::Result<Response> {
+    abort_if_deleted::<Budget>(&request, "budget").await?;
+
+    Ok(next.run(request).await)
+}
+
+/// As [`hide_deleted_accounts`], for a savings goal.
+#[middleware]
+pub async fn hide_deleted_savings_goals(request: Request, next: Next) -> laravel::Result<Response> {
+    abort_if_deleted::<SavingsGoal>(&request, "savings_goal").await?;
 
     Ok(next.run(request).await)
 }

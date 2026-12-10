@@ -12,7 +12,10 @@ pub use auth::{
     CONFIRMED_AT, authenticate, ensure_email_is_verified, redirect_if_authenticated, require_password,
     seconds_since_confirmed, throttle_api, throttle_login, throttle_password_confirmation, throttle_two_factor,
 };
-pub use deleted_rows::{hide_deleted_accounts, hide_deleted_categories, hide_deleted_labels};
+pub use deleted_rows::{
+    hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
+    hide_deleted_savings_goals,
+};
 pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE};
 pub use language::{current_language, set_locale};
 pub use last_active::track_last_active_at;

@@ -196,12 +196,9 @@ pub async fn update(
 pub async fn update_budget(
     Authenticated(user): Authenticated<User>,
     mut budget: Budget,
-    request: Request,
+    input: ValidRequest<BudgetNotifications>,
 ) -> laravel::Result<Redirect> {
-    if budget.is_deleted() {
-        laravel::abort!(404);
-    }
-    let form: BudgetNotifications = request.validate().await?;
+    let (form, request) = input.into_parts();
     user.authorize(BudgetPolicy::update, &budget).await?;
 
     update!(budget { ..form }).await?;
@@ -213,12 +210,9 @@ pub async fn update_budget(
 pub async fn update_savings_goal(
     Authenticated(user): Authenticated<User>,
     mut savings_goal: SavingsGoal,
-    request: Request,
+    input: ValidRequest<SavingsGoalNotifications>,
 ) -> laravel::Result<Redirect> {
-    if savings_goal.is_deleted() {
-        laravel::abort!(404);
-    }
-    let form: SavingsGoalNotifications = request.validate().await?;
+    let (form, request) = input.into_parts();
     user.authorize(SavingsGoalPolicy::update, &savings_goal).await?;
 
     update!(savings_goal { ..form }).await?;

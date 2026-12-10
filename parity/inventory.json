@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:17"
+            "rust_ref": "rust/src/routes/web.rs:18"
         },
         {
             "id": "route:GET /progress",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:19"
+            "rust_ref": "rust/src/routes/web.rs:20"
         },
         {
             "id": "route:GET /transactions",
@@ -18362,7 +18362,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/notifications.rs:213"
+            "rust_ref": "rust/src/http/handlers/settings/notifications.rs:210"
         },
         {
             "id": "route:PATCH /settings/profile",
@@ -21497,7 +21497,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/password.rs:31"
+            "rust_ref": "rust/src/http/handlers/settings/password.rs:33"
         },
         {
             "id": "schedule:achievements:sweep",
