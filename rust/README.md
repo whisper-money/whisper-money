@@ -44,8 +44,9 @@ Open <http://127.0.0.1:8000/privacy>.
 
 The database settings are the PHP app's variables: `DB_HOST`, `DB_PORT`, `DB_DATABASE`,
 `DB_USERNAME` and `DB_PASSWORD`. `DATABASE_URL` (such as `mysql://root:secret@127.0.0.1/whisper_money`)
-replaces them when set. Sessions use the `cookie` driver, and the cache and queue run in memory,
-because the Rust app doesn't use the PHP app's session, cache and job tables yet.
+replaces them when set. `.env.example` keeps sessions in the `cookie` driver, the cache in memory
+and the queue `sync`; production runs the queue and cache on the PHP app's tables
+(`QUEUE_CONNECTION=database`, `CACHE_STORE=database`: [Queue and scheduler](#queue-and-scheduler)).
 
 ## Signing in
 
@@ -114,6 +115,114 @@ conversions against the ones PHP computes (`tests/fixtures/conversions-by-php.ph
 For the cutover: the rows of `exchange_rates` carry over, the API answers cached under
 `currency-rates:*` don't (each app has its own cache), so the first lookups of a day missing from
 the table fetch it again.
+
+## Queue and scheduler
+
+The queue and the cache run on the PHP app's tables, so production can switch from one backend to
+the other without a migration:
+
+- **The `database` queue connection** (`src/queue/php_database.rs`) keeps jobs in `jobs` as
+  `DatabaseQueue` does (`available_at`, `reserved_at`, `created_at` in Unix seconds, `attempts`), reads
+  `DB_QUEUE_CONNECTION`, `DB_QUEUE_TABLE`, `DB_QUEUE` and `DB_QUEUE_RETRY_AFTER` (900 seconds), and
+  records a job that failed for good in `failed_jobs` with PHP's columns: the payload's id as `uuid`,
+  `connection`, `queue`, `payload`, the error as `exception`. The framework's own `database` driver
+  and failed-jobs store expect other columns, so they're replaced (`src/config/queue.rs`). A
+  reservation lapses after `retry_after`, as in PHP; Rust's worker also renews it while the job runs,
+  so a long job is never handed to a second worker.
+- **The `database` cache store** (`src/support/php_cache.rs`) keeps values in `cache` and locks in
+  `cache_locks` with PHP's `int` expirations. Every lock the queue and scheduler take lives there:
+  overlap locks, unique-job locks, rate limits and `queue:restart` signals, shared by every process.
+  Values don't carry over between the backends (PHP `serialize()`s them, Rust writes JSON); locks do.
+- **Job middleware** (`src/queue/middleware.rs`), with PHP's lock keys: `RateLimited`
+  (`rate_limited_emails()` is the `emails` limiter, 10 a second, `releaseAfter(1)`),
+  `WithoutOverlapping` (`laravel-queue-overlap:<class>:<key>`, `release_after`, `expire_after`) and
+  `ShouldBeUnique` (`dispatch_unique` takes `laravel_unique_job:<class>:<uniqueId>` for `$uniqueFor`
+  and skips the dispatch when it's held; `ReleaseUniqueLock` frees it after a successful run and
+  `release_unique_lock` in the job's `failed` hook). The app's jobs use no other middleware.
+- **Tries.** PHP's workers pass `--tries` to jobs that don't declare `$tries`; Rust's worker has no
+  such option, so a ported job declares `#[job(tries = …)]` with `queue::worker_tries` of its queue
+  (`emails` 5, `cards` 1, the others 3). The default `timeout` (60 seconds) and backoff (none) are
+  PHP's worker defaults too. `tests/queue.rs` checks both against `docker/supervisor/supervisord.conf`.
+
+### Running the workers and the scheduler
+
+The binary runs the same workers as `docker/supervisor/supervisord.conf` (F2 wires them into the
+image), with `QUEUE_CONNECTION=database` and `CACHE_STORE=database`:
+
+```sh
+whisper-money queue:work database --queue=emails --sleep=1 --max-time=3600
+whisper-money queue:work database --queue=budgets,default --sleep=3 --max-time=3600   # two of them
+whisper-money queue:work database --queue=cards --sleep=5 --max-time=3600
+whisper-money queue:work database --queue=ai --sleep=1 --max-time=3600                # two of them
+whisper-money schedule:work
+```
+
+(`cargo run -- queue:work …` locally.) `queue:work` takes no `--tries` or `--timeout`: they're the
+job's own (above). On `SIGTERM` a worker finishes the jobs it's running, so the supervisor's stop
+timeout must outlast the longest job (`stopwaitsecs=3600` today). `schedule:work` starts a
+`schedule:run` every minute; the schedule is in `src/console.rs`.
+
+### Queue cutover
+
+A row PHP queued holds a PHP-serialized job, which the Rust worker can't run. It doesn't drop it:
+the worker moves it to `failed_jobs` with an `exception` starting with `Queued by the PHP app
+(<class>)` and reports it. So at the cutover:
+
+1. Stop PHP's scheduler and put the app in maintenance (or stop the web processes), so nothing
+   queues more PHP jobs.
+2. Let PHP's workers drain every queue: `php artisan queue:work database --queue=budgets,default,emails,cards,ai --stop-when-empty`,
+   until `SELECT COUNT(*) FROM jobs` is 0 (delayed jobs included: wait for them, or note them).
+3. Stop PHP's workers, start Rust's workers and scheduler.
+4. If any `failed_jobs` row says `Queued by the PHP app`, run it again by hand (the command or
+   action that queues it), or retry it with PHP's `queue:retry <uuid>` before PHP is removed.
+
+PHP's existing `failed_jobs` rows stay where they are. Rust's `queue:failed`, `queue:retry`,
+`queue:forget` and `queue:flush` read the framework's columns, not PHP's, so they don't list them:
+until those commands are ported, read the table with SQL. Job batches (`job_batches`) aren't used by
+the PHP app, and the framework's batch tables differ from PHP's, so there are none in Rust either.
+
+### The schedule
+
+`routes/console.php` has 28 entries. An entry is ported with the command it runs, in the task that
+ports the command, as `src/console.rs` shows: `in_timezone(schedule.command("…"), "0 4 * * *",
+MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework evaluates schedules in UTC
+only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
+guards as `when` filters. None of the commands is ported yet:
+
+| Entry (`routes/console.php`) | When (PHP) | Ports with |
+| --- | --- | --- |
+| `budgets:generate-periods` | hourly, without overlapping (60 min) | B9 / E6 |
+| `savings-goals:generate-periods` | hourly, without overlapping (60 min) | B10 / E6 |
+| `forecast:refresh` | hourly, without overlapping (60 min) | C7–C10 |
+| `demo:reset --press` | 04:00 Madrid | E9 |
+| `demo:reset --review` | 04:10 Madrid, when `app.review.password` is set | E9 |
+| `achievements:sweep` | 04:30 Madrid | C6 |
+| `banking:sync` | every six hours | D2–D4 |
+| `banks:check-logos` | weekly | D2–D4 |
+| `banking:cancel-free-enablebanking` | last day of the month, 18:00 | D2–D4 |
+| `real-estate:apply-revaluation` | 1st of the month, 00:00 | E6 |
+| `loans:generate-balances` | 1st of the month, 00:00 | E6 |
+| `email:paywall-follow-up` | 10:00 Madrid | E2 |
+| `email:ai-consent-follow-up` | 10:15 Madrid | E2 |
+| `email:inactive-no-bank` | 09:45 Madrid | E2 |
+| `email:inactive-banked` | 09:47 Madrid | E2 |
+| `email:connection-expiring` | 09:50 Madrid | E2 |
+| `email:subscription-resuming` | 09:55 Madrid | E2 |
+| `email:payment-failed-reminders` | 10:05 Madrid | E2 |
+| `email:user-emails-report` | 1st of the month, 09:05 Madrid | E2 |
+| `banking:health --email` | 09:30 Madrid | D2–D4 |
+| `stats:daily-report` | 09:00 Madrid | E9 |
+| `stats:ai-cohort-report` | 1st of the month, 09:00 Madrid | E9 |
+| `email:monthly-summary` | hourly | C5 |
+| `newsletters:send-scheduled` | every minute, without overlapping | E4 |
+| `model:prune` (`Import`) | 04:45 Madrid | D1 |
+| `model:prune` (`ApiRequest`) | 04:50 Madrid | D7 |
+| `email:update black-friday-2026` | 27 November 09:00 Madrid, 2026 only | none: already sent |
+| `email:update black-friday-last-day-2026` | 1 December 09:00 Madrid, 2026 only | none: already sent |
+
+PHP's `lastDayOfMonth('18:00')` writes the current month's last day into the expression each time
+`schedule:run` reads the schedule (`0 18 31 * *` in December); Rust's `last_day_of_month("18:00")`
+is due on the same days. `onOneServer` isn't used: one container runs the scheduler.
 
 ## Parity markers
 

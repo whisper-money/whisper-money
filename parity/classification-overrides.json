@@ -859,5 +859,15 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "currencies::tests::a_timezone_resolves_to_the_currency_of_its_country"
+    },
+    "tests/Feature/QueueConfigTest.php::a production worker reads the budget backfill queue": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_production_worker_reads_the_budget_backfill_queue"
+    },
+    "tests/Feature/QueueConfigTest.php::every queued job timeout stays below the database queue retry_after": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_queued_job_timeout_stays_below_the_database_queue_retry_after"
     }
 }
