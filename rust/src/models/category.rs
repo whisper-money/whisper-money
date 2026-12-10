@@ -78,25 +78,40 @@ impl Category {
 
     /// The live categories under this one, at any depth: `CategoryTree::descendantIds`.
     pub async fn descendant_ids(&self) -> laravel::Result<Vec<Uuid>> {
-        let mut descendants = Vec::new();
-        let mut frontier = vec![self.id];
+        let mut descendants = Self::expand(self.user_id, &[self.id]).await?;
+        descendants.retain(|id| *id != self.id);
+
+        Ok(descendants)
+    }
+
+    /// The given categories and every live one under them, at any depth: `CategoryTree::expand`,
+    /// which picking a category to filter by widens the selection to.
+    pub async fn expand(user_id: Uuid, ids: &[Uuid]) -> laravel::Result<Vec<Uuid>> {
+        let mut collected: Vec<Uuid> = Vec::new();
+        for id in ids {
+            if !collected.contains(id) {
+                collected.push(*id);
+            }
+        }
+        let mut frontier = collected.clone();
 
         for _ in 1..Self::MAX_DEPTH {
-            let children: Vec<Uuid> = self
-                .children_of(&frontier)
-                .await?
-                .into_iter()
-                .filter(|id| *id != self.id && !descendants.contains(id))
-                .collect();
-            if children.is_empty() {
+            if frontier.is_empty() {
                 break;
             }
+            let children: Vec<Uuid> = Self::query()
+                .filter(Self::user_id.eq(user_id) & Self::parent_id.is_in(frontier) & Self::not_deleted())
+                .pluck(Self::id)
+                .await?
+                .into_iter()
+                .filter(|id| !collected.contains(id))
+                .collect();
 
-            descendants.extend(&children);
+            collected.extend(&children);
             frontier = children;
         }
 
-        Ok(descendants)
+        Ok(collected)
     }
 
     /// How deep the category sits, a root being level 1. A deleted ancestor ends the walk, as it

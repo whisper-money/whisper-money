@@ -7,6 +7,7 @@ pub mod pages;
 pub mod settings;
 #[cfg(feature = "test-hooks")]
 pub mod test_hooks;
+pub mod transactions;
 
 use crate::http::middleware::current_language;
 use crate::locale::Translations;

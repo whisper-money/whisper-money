@@ -3336,7 +3336,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/budget.rs:20"
+            "rust_ref": "rust/src/enums/budget.rs:33"
         },
         {
             "id": "enum:App\\Enums\\BudgetPeriodType",
@@ -3353,7 +3353,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/budget.rs:30"
+            "rust_ref": "rust/src/enums/budget.rs:43"
         },
         {
             "id": "enum:App\\Enums\\CancellationOffer",
@@ -3451,8 +3451,8 @@
                     "Invested": "invested"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/budget.rs:21"
         },
         {
             "id": "enum:App\\Enums\\CategoryCashflowDirection",
@@ -4225,7 +4225,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/budget.rs:75"
+            "rust_ref": "rust/src/enums/budget.rs:88"
         },
         {
             "id": "enum:App\\Enums\\RuleOrigin",
@@ -4632,8 +4632,8 @@
                     "transactions.*.transaction_date"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/transactions/api.rs:191"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\ConvertedAmountsRequest",
@@ -4676,8 +4676,8 @@
                     "months.*"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/api.rs:98"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\ListAccountImportConfigsRequest",
@@ -5825,8 +5825,8 @@
                     "search"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/transaction_filters.rs:69"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ConnectBinanceRequest",
@@ -7826,8 +7826,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/categorize.rs:14"
         },
         {
             "id": "inertia:transactions/index",
@@ -7851,8 +7851,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:30"
         },
         {
             "id": "inertia:welcome",
@@ -12485,7 +12485,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/transaction.rs:141"
+            "rust_ref": "rust/src/models/transaction.rs:139"
         },
         {
             "id": "observer:App\\Models\\User::created",
@@ -12582,7 +12582,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/category.rs:215"
+            "rust_ref": "rust/src/models/category.rs:230"
         },
         {
             "id": "policy:App\\Policies\\DashboardPolicy",
@@ -12894,7 +12894,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/transaction.rs:336"
+            "rust_ref": "rust/src/models/transaction.rs:334"
         },
         {
             "id": "policy:App\\Policies\\WidgetDefinitionPolicy",
@@ -14583,8 +14583,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/api.rs:32"
         },
         {
             "id": "route:GET /api/transactions/analysis",
@@ -14629,8 +14629,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/api.rs:69"
         },
         {
             "id": "route:GET /api/transactions/estimates",
@@ -14652,8 +14652,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/api.rs:98"
         },
         {
             "id": "route:GET /api/transactions/summary",
@@ -14675,8 +14675,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/api.rs:79"
         },
         {
             "id": "route:GET /api/transactions/{transaction}",
@@ -14698,8 +14698,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/api.rs:55"
         },
         {
             "id": "route:GET /api/v1/accounts",
@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:30"
+            "rust_ref": "rust/src/routes/web.rs:32"
         },
         {
             "id": "route:GET /progress",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:32"
+            "rust_ref": "rust/src/routes/web.rs:34"
         },
         {
             "id": "route:GET /transactions",
@@ -17080,8 +17080,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:30"
         },
         {
             "id": "route:GET /transactions/categorize",
@@ -17104,8 +17104,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/categorize.rs:14"
         },
         {
             "id": "route:GET /transactions/re-evaluate-rules/status/{jobId}",
@@ -18985,8 +18985,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/api.rs:222"
         },
         {
             "id": "route:POST /api/v1/accounts",

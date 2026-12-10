@@ -402,8 +402,11 @@ pub fn decimals_of(code: &str) -> u8 {
     CURRENCIES
         .iter()
         .find(|currency| currency.code.eq_ignore_ascii_case(code))
-        .map_or(2, |currency| currency.decimals)
+        .map_or(DEFAULT_DECIMALS, |currency| currency.decimals)
 }
+
+/// The scale of a code the list doesn't know: the 2 every row stored before per-currency scales uses.
+pub const DEFAULT_DECIMALS: u8 = 2;
 
 /// Every currency's decimals, keyed by code.
 pub fn decimals() -> Map<String, Value> {

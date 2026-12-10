@@ -34,17 +34,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .await?;
 
     let archived_accounts = archived_accounts(&user).await?;
-    // The real estate detail is only loaded for `linked_loan_account_id`: PHP hides the relation.
-    let listed: Vec<Value> = accounts
-        .iter()
-        .map(|account| {
-            let mut listed = serde_json::to_value(account)?;
-            if let Some(fields) = listed.as_object_mut() {
-                fields.remove("real_estate_detail");
-            }
-            Ok(listed)
-        })
-        .collect::<laravel::Result<_>>()?;
+    let listed: Vec<Value> = accounts.iter().map(listed).collect::<laravel::Result<_>>()?;
     let currency = user.currency_code.clone();
     let today = user.local_today();
     let cards = accounts.clone();
@@ -62,6 +52,17 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             }),
         },
     ))
+}
+
+/// An account as PHP lists it. Load `real_estate_detail` with it: it is only there for the
+/// appended `linked_loan_account_id`, and PHP hides the relation itself.
+pub(crate) fn listed(account: &Account) -> laravel::Result<Value> {
+    let mut listed = serde_json::to_value(account)?;
+    if let Some(fields) = listed.as_object_mut() {
+        fields.remove("real_estate_detail");
+    }
+
+    Ok(listed)
 }
 
 /// The most recently archived first, with only what the list shows of them.
