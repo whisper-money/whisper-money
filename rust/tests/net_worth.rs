@@ -324,3 +324,29 @@ async fn a_loan_projection_dates_its_months_as_carbon_does_on_the_31st(app: Appl
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_daily_evolution_drops_an_account_on_the_day_it_was_archived(app: Application) -> laravel::Result<()> {
+    let _http = client::fake();
+    let user = usd_user().await?;
+    let archived_at: Timestamp = "2026-03-12T03:51:35Z".parse()?;
+    let account = create!(Account::factory() {
+        user_id: user.id,
+        r#type: AccountType::Checking,
+        currency_code: "USD",
+        archived_at,
+    })
+    .await?;
+    balance(&account, date(2026, 3, 1), 44_000).await?;
+
+    let response = app
+        .get("/api/dashboard/net-worth-daily-evolution?from=2026-03-11&to=2026-03-12")
+        .acting_as(&user)
+        .await;
+    let data = response.assert_ok().json()["data"].clone();
+
+    assert_eq!(data[0][account.id.to_string()], 44_000);
+    assert_eq!(data[1][account.id.to_string()], Value::Null);
+
+    Ok(())
+}

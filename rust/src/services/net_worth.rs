@@ -3,6 +3,7 @@
 //!
 //! Left for the public API (D7): `report()` and its `counted_account_ids`.
 
+use laravel::db::Condition;
 use laravel::time::civil::{Date, DateTime};
 use serde_json::{Value, json};
 
@@ -79,12 +80,12 @@ pub async fn contribution_of(
     })
 }
 
-/// The net worth at `at`: the contributions of the accounts that count then (`at`).
+/// The net worth at `at`: the contributions of the accounts that count then (`at()`).
 ///
 /// # Errors
 ///
 /// Fails when the exchange rates can't be read.
-pub async fn at(
+pub async fn total_at(
     accounts: &[Account],
     lookup: &BalanceLookup,
     at: DateTime,
@@ -110,7 +111,7 @@ pub async fn totals(user: &User, period: Period) -> laravel::Result<Value> {
     let previous = period.previous();
     let excluded = excluded_types_for(user).await?;
     let accounts = Account::query()
-        .filter(Account::user_id.eq(user.id) & Account::not_deleted())
+        .filter(accounts_of(user))
         .order_by(Account::id)
         .get()
         .await?;
@@ -120,8 +121,8 @@ pub async fn totals(user: &User, period: Period) -> laravel::Result<Value> {
     let currency = &user.currency_code;
 
     Ok(json!({
-        "current": at(&accounts, &lookup, period.to, currency, &excluded, &mut rates).await?,
-        "previous": at(&accounts, &lookup, previous.to, currency, &excluded, &mut rates).await?,
+        "current": total_at(&accounts, &lookup, period.to, currency, &excluded, &mut rates).await?,
+        "previous": total_at(&accounts, &lookup, previous.to, currency, &excluded, &mut rates).await?,
         "currency_code": currency,
     }))
 }
@@ -140,9 +141,9 @@ pub async fn evolution(
     daily: bool,
     unknown_as_null: bool,
 ) -> laravel::Result<Value> {
-    // `get()` without an order reads the rows in the `user_id` index's order, which is the id's.
+    // PHP's `get()` has no order: MySQL reads the rows in the `user_id` index's order, the id's.
     let accounts = Account::query()
-        .filter(Account::user_id.eq(user.id) & Account::not_deleted())
+        .filter(accounts_of(user))
         .with(Account::bank)
         .order_by(Account::id)
         .get()
@@ -154,6 +155,11 @@ pub async fn evolution(
     } else {
         account_metrics::net_worth_evolution(currency, &accounts, from, to, user.local_today(), unknown_as_null).await
     }
+}
+
+/// The user's accounts, archived ones included.
+fn accounts_of(user: &User) -> Condition {
+    Account::user_id.eq(user.id) & Account::not_deleted()
 }
 
 #[cfg(test)]

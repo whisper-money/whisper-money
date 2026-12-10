@@ -1,5 +1,6 @@
 pub mod account_metrics;
 pub mod account_user_currency;
+pub mod balance_evolution;
 pub mod balance_lookup;
 pub mod cashflow_block;
 pub mod credit_cards;

@@ -3,14 +3,14 @@
 //! period for the net worth chart.
 
 use laravel::str::Uuid;
-use laravel::time::civil::{Date, DateTime, Time};
+use laravel::time::civil::{Date, DateTime};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use crate::models::{Account, php_date};
 use crate::services::balance_lookup::BalanceLookup;
 use crate::services::exchange_rates::ExchangeRates;
-use crate::support::dates::{add_months_overflowing, days_between, end_of_day, month_ends, utc};
+use crate::support::dates::{add_months_overflowing, days_between, end_of_day, month_ends, utc, year_month};
 
 const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -115,7 +115,7 @@ pub async fn net_worth_evolution(
     for month_end in &month_ends {
         let at = end_of_day(*month_end);
         let mut point = Map::new();
-        point.insert("month".into(), json!(month_end.strftime("%Y-%m").to_string()));
+        point.insert("month".into(), json!(year_month(*month_end)));
         point.insert("timestamp".into(), json!(utc(at).as_second()));
 
         for account in accounts {
@@ -138,16 +138,10 @@ pub async fn net_worth_evolution(
     }
 
     let configs = keyed_by_id(accounts, |account| {
-        let mut config = json!({
-            "id": account.id,
-            "name": account.name,
-            "type": account.r#type.as_str(),
-            "currency_code": account.currency_code,
-            "bank": bank_of(account),
-            "banking_connection_id": account.banking_connection_id,
-            "hidden_on_dashboard": account.hidden_on_dashboard,
-            "archived_at": account.archived_at.map(php_date::format),
-        });
+        let mut config = chart_config(account);
+        config["banking_connection_id"] = json!(account.banking_connection_id);
+        config["hidden_on_dashboard"] = json!(account.hidden_on_dashboard);
+        config["archived_at"] = json!(account.archived_at.map(php_date::format));
         if let Some(loan_id) = account.linked_loan_account_id() {
             config["linked_loan_account_id"] = json!(loan_id);
         }
@@ -160,8 +154,9 @@ pub async fn net_worth_evolution(
     Ok(json!({ "data": points, "accounts": configs, "currency_code": user_currency }))
 }
 
-/// As [`net_worth_evolution`], a point a day from `start` to `end`, read at the day's midnight
-/// (`getNetWorthDailyEvolution`), without invested amounts.
+/// As [`net_worth_evolution`], a point a day from `start` to `end`, without invested amounts
+/// (`getNetWorthDailyEvolution`). Each day is read at its last instant: PHP's `endOfDay()` for the
+/// timestamp moves the date it then reads the archive against.
 ///
 /// # Errors
 ///
@@ -182,10 +177,10 @@ pub async fn net_worth_daily_evolution(
     for day in &days {
         let mut point = Map::new();
         point.insert("date".into(), json!(day.to_string()));
-        point.insert("timestamp".into(), json!(utc(end_of_day(*day)).as_second()));
+        let at = end_of_day(*day);
+        point.insert("timestamp".into(), json!(utc(at).as_second()));
 
         for account in accounts {
-            let at = day.to_datetime(Time::midnight());
             balance_entries(
                 &mut point,
                 &mut lookup,
@@ -200,15 +195,7 @@ pub async fn net_worth_daily_evolution(
         points.push(Value::Object(point));
     }
 
-    let configs = keyed_by_id(accounts, |account| {
-        json!({
-            "id": account.id,
-            "name": account.name,
-            "type": account.r#type.as_str(),
-            "currency_code": account.currency_code,
-            "bank": bank_of(account),
-        })
-    });
+    let configs = keyed_by_id(accounts, chart_config);
 
     Ok(json!({ "data": points, "accounts": configs, "currency_code": user_currency }))
 }
@@ -295,6 +282,18 @@ fn keyed_by_id(accounts: &[Account], entry: impl Fn(&Account) -> Value) -> Value
             .map(|account| (account.id.to_string(), entry(account)))
             .collect(),
     )
+}
+
+/// What the chart's legend shows of an account, with its bank as the evolution loads it
+/// (`bank:id,name,logo`).
+fn chart_config(account: &Account) -> Value {
+    json!({
+        "id": account.id,
+        "name": account.name,
+        "type": account.r#type.as_str(),
+        "currency_code": account.currency_code,
+        "bank": bank_of(account),
+    })
 }
 
 /// The account's bank as the evolution loads it, `bank:id,name,logo`.

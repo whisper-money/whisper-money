@@ -2,7 +2,7 @@
 //! period it is compared against.
 
 use laravel::time::ToSpan;
-use laravel::time::civil::{Date, DateTime};
+use laravel::time::civil::{Date, DateTime, Time};
 
 use crate::support::dates::{end_of_day, months_between};
 
@@ -20,8 +20,8 @@ impl Period {
     #[must_use]
     pub fn new(from: Date, to: Date) -> Self {
         Self {
-            from: from.to_datetime(laravel::time::civil::Time::midnight()),
-            to: to.to_datetime(laravel::time::civil::Time::midnight()),
+            from: from.to_datetime(Time::midnight()),
+            to: to.to_datetime(Time::midnight()),
         }
     }
 

@@ -43,6 +43,12 @@ pub fn utc(at: DateTime) -> Timestamp {
         .timestamp()
 }
 
+/// A month as `Y-m`, the key the charts and the loan schedule use.
+#[must_use]
+pub fn year_month(day: Date) -> String {
+    day.strftime("%Y-%m").to_string()
+}
+
 /// Every day from `start` to `end`, both included.
 #[must_use]
 pub fn days_between(start: Date, end: Date) -> Vec<Date> {
