@@ -1,6 +1,6 @@
 mod appearance;
 mod auth;
-mod deleted_accounts;
+mod deleted_rows;
 mod handle_inertia_requests;
 mod language;
 mod last_active;
@@ -12,7 +12,7 @@ pub use auth::{
     CONFIRMED_AT, authenticate, ensure_email_is_verified, redirect_if_authenticated, require_password,
     seconds_since_confirmed, throttle_api, throttle_login, throttle_two_factor,
 };
-pub use deleted_accounts::hide_deleted_accounts;
+pub use deleted_rows::{hide_deleted_accounts, hide_deleted_categories, hide_deleted_labels};
 pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE};
 pub use language::{current_language, set_locale};
 pub use last_active::track_last_active_at;

@@ -369,5 +369,45 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "widget_sizes_are_the_typescript_types"
+    },
+    "tests/Feature/Settings/CategoryTest.php::default categories are created when user registers": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "default_categories_are_created_when_user_registers"
+    },
+    "tests/Feature/Settings/CategoryTest.php::default categories nest children under their configured parent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "default_categories_nest_children_under_their_configured_parent"
+    },
+    "tests/Feature/Settings/CategoryTest.php::default child categories attach to an already existing parent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "default_child_categories_attach_to_an_already_existing_parent"
+    },
+    "tests/Feature/Settings/CategoryTest.php::default categories are not created twice for the same user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "default_categories_are_not_created_twice_for_the_same_user"
+    },
+    "tests/Feature/Settings/CategoryTest.php::category names are unique per user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "category_names_are_unique_per_user"
+    },
+    "tests/Feature/Settings/CategoryTest.php::factory categories never take a name the user already has": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "factory_categories_never_take_a_name_the_user_already_has"
+    },
+    "tests/Feature/Settings/CategoryTreeTest.php::the tree service expands a parent id to include all descendants": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_tree_service_expands_a_parent_id_to_include_all_descendants"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::name uniqueness > it translates the archived clash message": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_translates_the_archived_clash_message"
     }
 }

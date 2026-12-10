@@ -1,0 +1,854 @@
+{
+    "en": [
+        {
+            "name": "Food",
+            "icon": "Utensils",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Cafes, restaurants, bars",
+            "parent": "Food",
+            "icon": "Wine",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Groceries",
+            "parent": "Food",
+            "icon": "ShoppingBasket",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Tobacco and alcohol",
+            "parent": "Food",
+            "icon": "Cigarette",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Other groceries",
+            "parent": "Food",
+            "icon": "ShoppingBasket",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Food delivery",
+            "parent": "Food",
+            "icon": "Pizza",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Housing",
+            "icon": "House",
+            "color": "teal",
+            "type": "expense"
+        },
+        {
+            "name": "Rent and maintenance",
+            "parent": "Housing",
+            "icon": "Wrench",
+            "color": "teal",
+            "type": "expense"
+        },
+        {
+            "name": "Mortgage",
+            "parent": "Housing",
+            "icon": "Building2",
+            "color": "teal",
+            "type": "expense"
+        },
+        {
+            "name": "Utility services",
+            "icon": "Home",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Electricity",
+            "parent": "Utility services",
+            "icon": "Bolt",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Natural gas",
+            "parent": "Utility services",
+            "icon": "Flame",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Telephone, internet, TV, computer",
+            "parent": "Utility services",
+            "icon": "Wifi",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Water",
+            "parent": "Utility services",
+            "icon": "Droplets",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Other utility expenses",
+            "parent": "Utility services",
+            "icon": "Receipt",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Household goods",
+            "parent": "Utility services",
+            "icon": "Home",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Transportation",
+            "icon": "Bus",
+            "color": "amber",
+            "type": "expense"
+        },
+        {
+            "name": "Parking",
+            "parent": "Transportation",
+            "icon": "ParkingMeter",
+            "color": "amber",
+            "type": "expense"
+        },
+        {
+            "name": "Fuel",
+            "parent": "Transportation",
+            "icon": "Fuel",
+            "color": "amber",
+            "type": "expense"
+        },
+        {
+            "name": "Transportation expenses",
+            "parent": "Transportation",
+            "icon": "Ticket",
+            "color": "amber",
+            "type": "expense"
+        },
+        {
+            "name": "Vehicle purchase, maintenance",
+            "parent": "Transportation",
+            "icon": "Car",
+            "color": "amber",
+            "type": "expense"
+        },
+        {
+            "name": "Clothing and shoes",
+            "icon": "Shirt",
+            "color": "pink",
+            "type": "expense"
+        },
+        {
+            "name": "Leisure activities, traveling",
+            "icon": "Plane",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Gifts",
+            "parent": "Leisure activities, traveling",
+            "icon": "Gift",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Books, newspapers, magazines",
+            "parent": "Leisure activities, traveling",
+            "icon": "BookOpen",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Accommodation, travel expenses",
+            "parent": "Leisure activities, traveling",
+            "icon": "Hotel",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Sport and sports goods",
+            "parent": "Leisure activities, traveling",
+            "icon": "Dumbbell",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Theatre, music, cinema",
+            "parent": "Leisure activities, traveling",
+            "icon": "Clapperboard",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Hobbies and other leisure time activites",
+            "parent": "Leisure activities, traveling",
+            "icon": "Puzzle",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Education, health and beauty",
+            "icon": "GraduationCap",
+            "color": "rose",
+            "type": "expense"
+        },
+        {
+            "name": "Education and courses",
+            "parent": "Education, health and beauty",
+            "icon": "GraduationCap",
+            "color": "rose",
+            "type": "expense"
+        },
+        {
+            "name": "Beauty, cosmetics",
+            "parent": "Education, health and beauty",
+            "icon": "Sparkles",
+            "color": "rose",
+            "type": "expense"
+        },
+        {
+            "name": "Health and pharmaceuticals",
+            "parent": "Education, health and beauty",
+            "icon": "HeartPulse",
+            "color": "rose",
+            "type": "expense"
+        },
+        {
+            "name": "Online transactions",
+            "icon": "Globe",
+            "color": "fuchsia",
+            "type": "expense"
+        },
+        {
+            "name": "Online services",
+            "parent": "Online transactions",
+            "icon": "Server",
+            "color": "fuchsia",
+            "type": "expense"
+        },
+        {
+            "name": "Insurance",
+            "icon": "ShieldCheck",
+            "color": "yellow",
+            "type": "expense"
+        },
+        {
+            "name": "Investments",
+            "icon": "LineChart",
+            "color": "lime",
+            "type": "investment",
+            "cashflow_direction": "outflow"
+        },
+        {
+            "name": "Savings",
+            "icon": "PiggyBank",
+            "color": "lime",
+            "type": "savings",
+            "cashflow_direction": "outflow"
+        },
+        {
+            "name": "Other investments",
+            "parent": "Investments",
+            "icon": "TrendingUp",
+            "color": "lime",
+            "type": "investment",
+            "cashflow_direction": "outflow"
+        },
+        {
+            "name": "Financial services and commission",
+            "icon": "Landmark",
+            "color": "slate",
+            "type": "expense"
+        },
+        {
+            "name": "Fines",
+            "icon": "Gavel",
+            "color": "slate",
+            "type": "expense"
+        },
+        {
+            "name": "Credit card repayment",
+            "icon": "CreditCard",
+            "color": "slate",
+            "type": "expense"
+        },
+        {
+            "name": "Cash withdrawal",
+            "icon": "Banknote",
+            "color": "neutral",
+            "type": "expense"
+        },
+        {
+            "name": "Gambling",
+            "icon": "Dice5",
+            "color": "purple",
+            "type": "expense"
+        },
+        {
+            "name": "Lottery",
+            "parent": "Gambling",
+            "icon": "TicketPercent",
+            "color": "purple",
+            "type": "expense"
+        },
+        {
+            "name": "Taxes and government fees",
+            "icon": "FileText",
+            "color": "stone",
+            "type": "expense"
+        },
+        {
+            "name": "Invoices",
+            "icon": "FileInvoice",
+            "color": "stone",
+            "type": "expense"
+        },
+        {
+            "name": "Personal transfers",
+            "icon": "ArrowLeftRight",
+            "color": "cyan",
+            "type": "transfer"
+        },
+        {
+            "name": "Other personal transfers",
+            "parent": "Personal transfers",
+            "icon": "ArrowLeftRight",
+            "color": "cyan",
+            "type": "transfer"
+        },
+        {
+            "name": "Administrative violations",
+            "icon": "BadgeAlert",
+            "color": "stone",
+            "type": "expense"
+        },
+        {
+            "name": "Other transfers",
+            "icon": "Split",
+            "color": "stone",
+            "type": "transfer"
+        },
+        {
+            "name": "Other payments",
+            "icon": "Wallet",
+            "color": "stone",
+            "type": "expense"
+        },
+        {
+            "name": "Salary",
+            "icon": "Coins",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Regular income",
+            "icon": "Coins",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Work on demand",
+            "icon": "Briefcase",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Income from rent",
+            "icon": "Building",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Unemployment benefit",
+            "icon": "HandCoins",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Tax return",
+            "icon": "RotateCcw",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Return debit",
+            "icon": "Undo2",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Own account",
+            "icon": "ArrowRightLeft",
+            "color": "blue",
+            "type": "transfer"
+        },
+        {
+            "name": "From account of relatives",
+            "icon": "Users",
+            "color": "blue",
+            "type": "transfer",
+            "cashflow_direction": "inflow"
+        },
+        {
+            "name": "Returned payments",
+            "icon": "RotateCw",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Credit cards",
+            "icon": "CreditCard",
+            "color": "green",
+            "type": "expense"
+        },
+        {
+            "name": "Self-Employment Income",
+            "icon": "Briefcase",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Other incoming payments",
+            "icon": "DollarSign",
+            "color": "green",
+            "type": "income"
+        }
+    ],
+    "es": [
+        {
+            "name": "Alimentación",
+            "icon": "Utensils",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Cafeterías, restaurantes, bares",
+            "parent": "Alimentación",
+            "icon": "Wine",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Supermercado",
+            "parent": "Alimentación",
+            "icon": "ShoppingBasket",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Tabaco y alcohol",
+            "parent": "Alimentación",
+            "icon": "Cigarette",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Otras compras de alimentación",
+            "parent": "Alimentación",
+            "icon": "ShoppingBasket",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Comida a domicilio",
+            "parent": "Alimentación",
+            "icon": "Pizza",
+            "color": "red",
+            "type": "expense"
+        },
+        {
+            "name": "Vivienda",
+            "icon": "House",
+            "color": "teal",
+            "type": "expense"
+        },
+        {
+            "name": "Alquiler y mantenimiento",
+            "parent": "Vivienda",
+            "icon": "Wrench",
+            "color": "teal",
+            "type": "expense"
+        },
+        {
+            "name": "Hipoteca",
+            "parent": "Vivienda",
+            "icon": "Building2",
+            "color": "teal",
+            "type": "expense"
+        },
+        {
+            "name": "Servicios del hogar",
+            "icon": "Home",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Electricidad",
+            "parent": "Servicios del hogar",
+            "icon": "Bolt",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Gas natural",
+            "parent": "Servicios del hogar",
+            "icon": "Flame",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Teléfono, internet, TV, ordenador",
+            "parent": "Servicios del hogar",
+            "icon": "Wifi",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Agua",
+            "parent": "Servicios del hogar",
+            "icon": "Droplets",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Otros gastos del hogar",
+            "parent": "Servicios del hogar",
+            "icon": "Receipt",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Artículos del hogar",
+            "parent": "Servicios del hogar",
+            "icon": "Home",
+            "color": "orange",
+            "type": "expense"
+        },
+        {
+            "name": "Transporte",
+            "icon": "Bus",
+            "color": "amber",
+            "type": "expense"
+        },
+        {
+            "name": "Aparcamiento",
+            "parent": "Transporte",
+            "icon": "ParkingMeter",
+            "color": "amber",
+            "type": "expense"
+        },
+        {
+            "name": "Combustible",
+            "parent": "Transporte",
+            "icon": "Fuel",
+            "color": "amber",
+            "type": "expense"
+        },
+        {
+            "name": "Gastos de transporte",
+            "parent": "Transporte",
+            "icon": "Ticket",
+            "color": "amber",
+            "type": "expense"
+        },
+        {
+            "name": "Compra y mantenimiento de vehículo",
+            "parent": "Transporte",
+            "icon": "Car",
+            "color": "amber",
+            "type": "expense"
+        },
+        {
+            "name": "Ropa y calzado",
+            "icon": "Shirt",
+            "color": "pink",
+            "type": "expense"
+        },
+        {
+            "name": "Ocio y viajes",
+            "icon": "Plane",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Regalos",
+            "parent": "Ocio y viajes",
+            "icon": "Gift",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Libros, periódicos, revistas",
+            "parent": "Ocio y viajes",
+            "icon": "BookOpen",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Alojamiento y gastos de viaje",
+            "parent": "Ocio y viajes",
+            "icon": "Hotel",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Deporte y artículos deportivos",
+            "parent": "Ocio y viajes",
+            "icon": "Dumbbell",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Teatro, música, cine",
+            "parent": "Ocio y viajes",
+            "icon": "Clapperboard",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Hobbies y otras actividades de ocio",
+            "parent": "Ocio y viajes",
+            "icon": "Puzzle",
+            "color": "violet",
+            "type": "expense"
+        },
+        {
+            "name": "Educación, salud y belleza",
+            "icon": "GraduationCap",
+            "color": "rose",
+            "type": "expense"
+        },
+        {
+            "name": "Educación y cursos",
+            "parent": "Educación, salud y belleza",
+            "icon": "GraduationCap",
+            "color": "rose",
+            "type": "expense"
+        },
+        {
+            "name": "Belleza y cosmética",
+            "parent": "Educación, salud y belleza",
+            "icon": "Sparkles",
+            "color": "rose",
+            "type": "expense"
+        },
+        {
+            "name": "Salud y farmacia",
+            "parent": "Educación, salud y belleza",
+            "icon": "HeartPulse",
+            "color": "rose",
+            "type": "expense"
+        },
+        {
+            "name": "Transacciones en línea",
+            "icon": "Globe",
+            "color": "fuchsia",
+            "type": "expense"
+        },
+        {
+            "name": "Servicios en línea",
+            "parent": "Transacciones en línea",
+            "icon": "Server",
+            "color": "fuchsia",
+            "type": "expense"
+        },
+        {
+            "name": "Seguros",
+            "icon": "ShieldCheck",
+            "color": "yellow",
+            "type": "expense"
+        },
+        {
+            "name": "Inversiones",
+            "icon": "LineChart",
+            "color": "lime",
+            "type": "investment",
+            "cashflow_direction": "outflow"
+        },
+        {
+            "name": "Ahorros",
+            "icon": "PiggyBank",
+            "color": "lime",
+            "type": "savings",
+            "cashflow_direction": "outflow"
+        },
+        {
+            "name": "Otras inversiones",
+            "parent": "Inversiones",
+            "icon": "TrendingUp",
+            "color": "lime",
+            "type": "investment",
+            "cashflow_direction": "outflow"
+        },
+        {
+            "name": "Servicios financieros y comisiones",
+            "icon": "Landmark",
+            "color": "slate",
+            "type": "expense"
+        },
+        {
+            "name": "Multas",
+            "icon": "Gavel",
+            "color": "slate",
+            "type": "expense"
+        },
+        {
+            "name": "Pago de tarjeta de crédito",
+            "icon": "CreditCard",
+            "color": "slate",
+            "type": "expense"
+        },
+        {
+            "name": "Retiro de efectivo",
+            "icon": "Banknote",
+            "color": "neutral",
+            "type": "expense"
+        },
+        {
+            "name": "Apuestas",
+            "icon": "Dice5",
+            "color": "purple",
+            "type": "expense"
+        },
+        {
+            "name": "Lotería",
+            "parent": "Apuestas",
+            "icon": "TicketPercent",
+            "color": "purple",
+            "type": "expense"
+        },
+        {
+            "name": "Impuestos y tasas",
+            "icon": "FileText",
+            "color": "stone",
+            "type": "expense"
+        },
+        {
+            "name": "Facturas",
+            "icon": "FileInvoice",
+            "color": "stone",
+            "type": "expense"
+        },
+        {
+            "name": "Transferencias personales",
+            "icon": "ArrowLeftRight",
+            "color": "cyan",
+            "type": "transfer"
+        },
+        {
+            "name": "Otras transferencias personales",
+            "parent": "Transferencias personales",
+            "icon": "ArrowLeftRight",
+            "color": "cyan",
+            "type": "transfer"
+        },
+        {
+            "name": "Infracciones administrativas",
+            "icon": "BadgeAlert",
+            "color": "stone",
+            "type": "expense"
+        },
+        {
+            "name": "Otras transferencias",
+            "icon": "Split",
+            "color": "stone",
+            "type": "transfer"
+        },
+        {
+            "name": "Otros pagos",
+            "icon": "Wallet",
+            "color": "stone",
+            "type": "expense"
+        },
+        {
+            "name": "Salario",
+            "icon": "Coins",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Ingresos regulares",
+            "icon": "Coins",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Trabajo por encargo",
+            "icon": "Briefcase",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Ingresos por alquiler",
+            "icon": "Building",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Prestación por desempleo",
+            "icon": "HandCoins",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Devolución de impuestos",
+            "icon": "RotateCcw",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Devolución de débito",
+            "icon": "Undo2",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Cuenta propia",
+            "icon": "ArrowRightLeft",
+            "color": "blue",
+            "type": "transfer"
+        },
+        {
+            "name": "Desde cuenta de familiares",
+            "icon": "Users",
+            "color": "blue",
+            "type": "transfer",
+            "cashflow_direction": "inflow"
+        },
+        {
+            "name": "Pagos devueltos",
+            "icon": "RotateCw",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Tarjetas de crédito",
+            "icon": "CreditCard",
+            "color": "green",
+            "type": "expense"
+        },
+        {
+            "name": "Ingresos por trabajo autónomo",
+            "icon": "Briefcase",
+            "color": "green",
+            "type": "income"
+        },
+        {
+            "name": "Otros ingresos",
+            "icon": "DollarSign",
+            "color": "green",
+            "type": "income"
+        }
+    ]
+}

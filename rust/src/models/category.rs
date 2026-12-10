@@ -75,6 +75,140 @@ impl Category {
     pub const fn is_root(&self) -> bool {
         self.parent_id.is_none()
     }
+
+    /// The live categories under this one, at any depth: `CategoryTree::descendantIds`.
+    pub async fn descendant_ids(&self) -> laravel::Result<Vec<Uuid>> {
+        let mut descendants = Vec::new();
+        let mut frontier = vec![self.id];
+
+        for _ in 1..Self::MAX_DEPTH {
+            let children: Vec<Uuid> = self
+                .children_of(&frontier)
+                .await?
+                .into_iter()
+                .filter(|id| *id != self.id && !descendants.contains(id))
+                .collect();
+            if children.is_empty() {
+                break;
+            }
+
+            descendants.extend(&children);
+            frontier = children;
+        }
+
+        Ok(descendants)
+    }
+
+    /// How deep the category sits, a root being level 1. A deleted ancestor ends the walk, as it
+    /// does in `CategoryTree::depth`.
+    pub async fn depth(&self) -> laravel::Result<usize> {
+        let mut depth = 1;
+        let mut parent_id = self.parent_id;
+
+        while let Some(id) = parent_id
+            && depth <= Self::MAX_DEPTH
+        {
+            parent_id = Self::query()
+                .filter(Self::user_id.eq(self.user_id) & Self::id.eq(id) & Self::not_deleted())
+                .value(Self::parent_id)
+                .await?
+                .flatten();
+            depth += 1;
+        }
+
+        Ok(depth)
+    }
+
+    /// How many levels the category's subtree holds, itself included (a leaf is 1):
+    /// `CategoryTree::subtreeDepth`.
+    pub async fn subtree_depth(&self) -> laravel::Result<usize> {
+        let mut depth = 1;
+        let mut frontier = vec![self.id];
+
+        for _ in 1..Self::MAX_DEPTH {
+            let children = self.children_of(&frontier).await?;
+            if children.is_empty() {
+                break;
+            }
+
+            depth += 1;
+            frontier = children;
+        }
+
+        Ok(depth)
+    }
+
+    /// Whether nesting the category under `parent_id` would put it under itself or one of its own
+    /// descendants.
+    pub async fn would_create_cycle(&self, parent_id: Uuid) -> laravel::Result<bool> {
+        Ok(parent_id == self.id || self.descendant_ids().await?.contains(&parent_id))
+    }
+
+    /// Gives every descendant the category's type and cashflow direction, so a subtree stays on
+    /// one type: `CategoryTree::syncDescendantTypes`.
+    pub async fn sync_descendant_types(&self) -> laravel::Result<()> {
+        let descendants = self.descendant_ids().await?;
+        if descendants.is_empty() {
+            return Ok(());
+        }
+
+        Self::query()
+            .filter(Self::user_id.eq(self.user_id) & Self::id.is_in(descendants))
+            .update()
+            .r#type(self.r#type)
+            .cashflow_direction(self.cashflow_direction)
+            .await?;
+
+        Ok(())
+    }
+
+    /// Moves the category's children under `parent_id` (the root level when `None`), then deletes
+    /// the category on its own: `CategoryTree::detachChildrenAndDelete`.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a unique violation when a moved child's name is taken at its new level.
+    pub async fn detach_children_and_delete(&self, parent_id: Option<Uuid>) -> laravel::Result<()> {
+        Self::query()
+            .filter(Self::parent_id.eq(self.id) & Self::not_deleted())
+            .update()
+            .parent_id(parent_id)
+            .await?;
+
+        self.delete_subtree().await
+    }
+
+    /// Soft-deletes the category and its whole subtree, and uncategorizes the transactions that
+    /// were in any of them: `CategoryTree::deleteSubtree`.
+    pub async fn delete_subtree(&self) -> laravel::Result<()> {
+        let mut ids = vec![self.id];
+        ids.extend(self.descendant_ids().await?);
+
+        Transaction::query()
+            .filter(
+                Transaction::user_id.eq(self.user_id)
+                    & Transaction::category_id.is_in(ids.clone())
+                    & Transaction::not_deleted(),
+            )
+            .update()
+            .category_id(None::<Uuid>)
+            .await?;
+
+        Self::query()
+            .filter(Self::user_id.eq(self.user_id) & Self::id.is_in(ids) & Self::not_deleted())
+            .update()
+            .deleted_at(laravel::now().timestamp())
+            .await?;
+
+        Ok(())
+    }
+
+    async fn children_of(&self, parent_ids: &[Uuid]) -> laravel::Result<Vec<Uuid>> {
+        Self::query()
+            .filter(Self::user_id.eq(self.user_id) & Self::parent_id.is_in(parent_ids.to_vec()) & Self::not_deleted())
+            .pluck(Self::id)
+            .await
+    }
 }
 
 // @parity policy:App\Policies\CategoryPolicy

@@ -23,7 +23,7 @@ pub use api_credential::ApiCredential;
 pub use automation::{RuleOrigin, RuleSuggestionStatus, SuggestionRunStatus};
 pub use banking::{BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, CredentialField};
 pub use budget::{BudgetExpenseType, BudgetNotificationType, BudgetPeriodType, RolloverType};
-pub use category::{CategoryCashflowDirection, CategorySource, CategoryType};
+pub use category::{CategoryCashflowDirection, CategoryDeletionStrategy, CategorySource, CategoryType, PALETTE};
 pub use chart_color_scheme::ChartColorScheme;
 pub use drip_email_type::DripEmailType;
 pub use exit_survey::{CancellationOffer, CancellationOutcome, CancellationReason, FreePlanSurveyReason, PaywallGate};
