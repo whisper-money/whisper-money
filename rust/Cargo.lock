@@ -3834,6 +3834,7 @@ dependencies = [
  "sha1 0.11.0",
  "subtle",
  "tracing",
+ "twox-hash",
 ]
 
 [[package]]

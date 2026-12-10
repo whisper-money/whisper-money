@@ -6,6 +6,7 @@ use laravel::view::{Html, ViewData, view};
 use serde_json::{Value, json};
 
 use crate::config::accounts::Accounts;
+use crate::config::assets::Assets;
 use crate::config::services::Services;
 use crate::config::subscriptions::Subscriptions;
 use crate::http::current_user;
@@ -35,6 +36,10 @@ const FLASH_KEYS: &[&str] = &[
 ];
 
 impl inertia::Middleware for HandleInertiaRequests {
+    fn version(&self) -> Option<String> {
+        Some(asset_version())
+    }
+
     /// The root view lives in `rust/resources/views`: the PHP app keeps `resources/views` for Blade.
     fn root_view(&self, page: &RootPage<'_>) -> laravel::Result<Html> {
         let mut data = ViewData::new();
@@ -141,6 +146,28 @@ impl inertia::Middleware for HandleInertiaRequests {
 #[laravel::query]
 struct DemoQuery {
     demo: Option<String>,
+}
+
+/// The asset version as Inertia's PHP middleware works it out, so that a client the PHP app served
+/// keeps its page on Rust: an xxh128 hash of `app.asset_url` when set, otherwise of the Vite (or
+/// Mix) manifest, otherwise empty. Laravel for Rust's default hashes the manifest with FNV-1a.
+fn asset_version() -> String {
+    let config = laravel::config();
+    let asset_url = &config.section::<Assets>().url;
+    if !asset_url.is_empty() {
+        return xxh128(asset_url.as_bytes());
+    }
+
+    ["build/manifest.json", "mix-manifest.json"]
+        .into_iter()
+        .find_map(|manifest| std::fs::read(config.app.public_path(manifest)).ok())
+        .map(|contents| xxh128(&contents))
+        .unwrap_or_default()
+}
+
+/// PHP's `hash('xxh128', …)`: the canonical, big-endian hex digest.
+fn xxh128(bytes: &[u8]) -> String {
+    format!("{:032x}", twox_hash::XxHash3_128::oneshot(bytes))
 }
 
 /// The `version` of the root `package.json`, as `config('app.version')` reads it.
