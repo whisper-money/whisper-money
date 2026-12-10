@@ -5,6 +5,7 @@ use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 
+use crate::models::concerns::{self, SoftDeletes};
 use crate::models::{ForecastItem, php_date};
 
 /// A row of `forecast_item_versions`: a forecast line's amount from `effective_from` on.
@@ -23,6 +24,9 @@ pub struct ForecastItemVersion {
     #[belongs_to]
     pub forecast_item: BelongsTo<ForecastItem>,
 }
+
+// @parity policy:App\Policies\ForecastItemVersionPolicy
+concerns::handles_forecast_ownership!(ForecastItemVersionPolicy for ForecastItemVersion, owner: |row| ForecastItem::query().filter(ForecastItem::id.eq(row.forecast_item_id) & ForecastItem::not_deleted()).value(ForecastItem::user_id).await?);
 
 /// `Database\Factories\ForecastItemVersionFactory`.
 #[factory(ForecastItemVersion)]

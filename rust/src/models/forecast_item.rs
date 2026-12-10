@@ -129,6 +129,9 @@ impl ForecastItem {
     }
 }
 
+// @parity policy:App\Policies\ForecastItemPolicy
+concerns::handles_forecast_ownership!(ForecastItemPolicy for ForecastItem, owner: |row| Some(row.user_id));
+
 /// `Database\Factories\ForecastItemFactory`: a manual monthly line anchored in the last six months.
 /// Pass the owner with `.recycle(&user)` so the account is theirs too.
 #[factory(ForecastItem)]

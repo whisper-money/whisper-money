@@ -41,6 +41,9 @@ impl BelongsToSpace for ForecastSnapshot {
     const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
 }
 
+// @parity policy:App\Policies\ForecastSnapshotPolicy
+concerns::handles_forecast_ownership!(ForecastSnapshotPolicy for ForecastSnapshot, owner: |row| Some(row.user_id));
+
 /// `Database\Factories\ForecastSnapshotFactory`: this month, with an empty payload.
 #[factory(ForecastSnapshot)]
 pub struct ForecastSnapshotFactory;

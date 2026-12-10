@@ -6,7 +6,10 @@ use app::models::{
     ForecastExcludedTransaction, ForecastItem, ForecastItemOverride, ForecastItemVersion, ForecastMatch,
     ForecastRecurringDrop, ForecastRecurringView, ForecastReviewCompletion, ForecastSnapshot, User,
 };
-use laravel::model::create;
+use app::models::{
+    ForecastAccountSettingPolicy, ForecastExcludedTransactionPolicy, ForecastItemPolicy, ForecastItemVersionPolicy,
+};
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::civil::date;
 
@@ -328,6 +331,67 @@ async fn forecast_projecting_lines_leave_out_archived_and_detected_ones(_app: Ap
     .await?;
     assert!(several.takes_several_payments());
     assert!(!manual.takes_several_payments());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_forecast_row_is_seen_changed_and_deleted_by_its_owner_alone(_app: Application) -> laravel::Result<()> {
+    let item = ForecastItem::factory().create().await?;
+    let owner = User::find(item.user_id).await?.unwrap();
+    let stranger = User::factory().create().await?;
+
+    assert!(owner.can(ForecastItemPolicy::view, &item).await?);
+    assert!(owner.can(ForecastItemPolicy::update, &item).await?);
+    assert!(owner.can(ForecastItemPolicy::delete, &item).await?);
+    assert!(!stranger.can(ForecastItemPolicy::view, &item).await?);
+    assert!(!stranger.can(ForecastItemPolicy::update, &item).await?);
+    assert!(!stranger.can(ForecastItemPolicy::delete, &item).await?);
+
+    // `HandlesForecastOwnership` lets anyone list and create.
+    assert!(stranger.can(ForecastItemPolicy::view_any, ()).await?);
+    assert!(stranger.can(ForecastItemPolicy::create, ()).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_forecast_row_hanging_off_a_parent_belongs_to_the_parent_s_owner(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let stranger = User::factory().create().await?;
+
+    let item = create!(ForecastItem::factory() { user_id: user.id }).await?;
+    let version = create!(ForecastItemVersion::factory() { forecast_item_id: item.id }).await?;
+    assert!(user.can(ForecastItemVersionPolicy::update, &version).await?);
+    assert!(!stranger.can(ForecastItemVersionPolicy::update, &version).await?);
+
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let setting = create!(ForecastAccountSetting::factory() { account_id: account.id }).await?;
+    assert!(user.can(ForecastAccountSettingPolicy::view, &setting).await?);
+    assert!(!stranger.can(ForecastAccountSettingPolicy::view, &setting).await?);
+
+    let excluded = ForecastExcludedTransaction::factory().recycle(&user).create().await?;
+    assert!(user.can(ForecastExcludedTransactionPolicy::delete, &excluded).await?);
+    assert!(
+        !stranger
+            .can(ForecastExcludedTransactionPolicy::delete, &excluded)
+            .await?
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_forecast_row_whose_parent_is_trashed_has_no_owner(_app: Application) -> laravel::Result<()> {
+    let mut item = ForecastItem::factory().create().await?;
+    let owner = User::find(item.user_id).await?.unwrap();
+    let version = create!(ForecastItemVersion::factory() { forecast_item_id: item.id }).await?;
+
+    let now = laravel::now().timestamp();
+    update!(item { deleted_at: now }).await?;
+
+    assert!(!owner.can(ForecastItemVersionPolicy::view, &version).await?);
+    assert!(!owner.can(ForecastItemVersionPolicy::update, &version).await?);
 
     Ok(())
 }

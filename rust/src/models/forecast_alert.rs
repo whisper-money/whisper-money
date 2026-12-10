@@ -67,6 +67,9 @@ impl ForecastAlert {
     }
 }
 
+// @parity policy:App\Policies\ForecastAlertPolicy
+concerns::handles_forecast_ownership!(ForecastAlertPolicy for ForecastAlert, owner: |row| Some(row.user_id));
+
 /// `Database\Factories\ForecastAlertFactory`: a strong alert about next month. Pass the owner with
 /// `.recycle(&user)` so the account is theirs too.
 #[factory(ForecastAlert)]

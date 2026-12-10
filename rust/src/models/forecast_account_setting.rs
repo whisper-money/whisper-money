@@ -4,6 +4,7 @@ use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
+use crate::models::concerns::{self, SoftDeletes};
 use crate::models::{Account, php_date};
 
 /// A row of `forecast_account_settings`: how the forecast treats one account (included or not, the
@@ -25,6 +26,9 @@ pub struct ForecastAccountSetting {
     #[belongs_to]
     pub account: BelongsTo<Account>,
 }
+
+// @parity policy:App\Policies\ForecastAccountSettingPolicy
+concerns::handles_forecast_ownership!(ForecastAccountSettingPolicy for ForecastAccountSetting, owner: |row| Account::query().filter(Account::id.eq(row.account_id) & Account::not_deleted()).value(Account::user_id).await?);
 
 /// `Database\Factories\ForecastAccountSettingFactory`.
 #[factory(ForecastAccountSetting)]

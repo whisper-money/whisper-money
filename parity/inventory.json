@@ -12620,8 +12620,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/forecast_account_setting.rs:31"
         },
         {
             "id": "policy:App\\Policies\\ForecastAlertPolicy",
@@ -12639,8 +12639,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/forecast_alert.rs:71"
         },
         {
             "id": "policy:App\\Policies\\ForecastDismissalPolicy",
@@ -12658,8 +12658,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/forecast_dismissal.rs:42"
         },
         {
             "id": "policy:App\\Policies\\ForecastEstimateAdjustmentPolicy",
@@ -12677,8 +12677,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/forecast_estimate_adjustment.rs:54"
         },
         {
             "id": "policy:App\\Policies\\ForecastExcludedTransactionPolicy",
@@ -12696,8 +12696,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/forecast_excluded_transaction.rs:28"
         },
         {
             "id": "policy:App\\Policies\\ForecastItemOverridePolicy",
@@ -12715,8 +12715,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/forecast_item_override.rs:33"
         },
         {
             "id": "policy:App\\Policies\\ForecastItemPolicy",
@@ -12734,8 +12734,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/forecast_item.rs:133"
         },
         {
             "id": "policy:App\\Policies\\ForecastItemVersionPolicy",
@@ -12753,8 +12753,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/forecast_item_version.rs:29"
         },
         {
             "id": "policy:App\\Policies\\ForecastMatchPolicy",
@@ -12772,8 +12772,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/forecast_match.rs:37"
         },
         {
             "id": "policy:App\\Policies\\ForecastSnapshotPolicy",
@@ -12791,8 +12791,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/forecast_snapshot.rs:45"
         },
         {
             "id": "policy:App\\Policies\\ImportPolicy",

@@ -5,6 +5,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::enums::ForecastExclusionReason;
+use crate::models::concerns::{self, SoftDeletes};
 use crate::models::{Transaction, php_date};
 
 /// A row of `forecast_excluded_transactions`: a transaction left out of the estimated spend.
@@ -22,6 +23,9 @@ pub struct ForecastExcludedTransaction {
     #[belongs_to]
     pub transaction: BelongsTo<Transaction>,
 }
+
+// @parity policy:App\Policies\ForecastExcludedTransactionPolicy
+concerns::handles_forecast_ownership!(ForecastExcludedTransactionPolicy for ForecastExcludedTransaction, owner: |row| Transaction::query().filter(Transaction::id.eq(row.transaction_id) & Transaction::not_deleted()).value(Transaction::user_id).await?);
 
 /// `Database\Factories\ForecastExcludedTransactionFactory`.
 #[factory(ForecastExcludedTransaction)]

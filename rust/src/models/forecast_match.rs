@@ -6,6 +6,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 
 use crate::enums::ForecastMatchedBy;
+use crate::models::concerns::{self, SoftDeletes};
 use crate::models::{ForecastItem, Transaction, php_date};
 
 /// A row of `forecast_matches`: the transaction that fulfilled one occurrence of a forecast line,
@@ -31,6 +32,9 @@ pub struct ForecastMatch {
     #[belongs_to]
     pub transaction: BelongsTo<Transaction>,
 }
+
+// @parity policy:App\Policies\ForecastMatchPolicy
+concerns::handles_forecast_ownership!(ForecastMatchPolicy for ForecastMatch, owner: |row| ForecastItem::query().filter(ForecastItem::id.eq(row.forecast_item_id) & ForecastItem::not_deleted()).value(ForecastItem::user_id).await?);
 
 /// `Database\Factories\ForecastMatchFactory`: an automatic match in the last month. PHP books the
 /// transaction on the line's owner and account; here pass them with `.recycle(&user)` and
