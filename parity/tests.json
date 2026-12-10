@@ -52195,9 +52195,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_settings_row_created_without_the_budget_columns_leaves_the_per_transaction_default_off"
     },
     {
         "id": "tests/Feature/Settings/BudgetNotificationPreferenceTest.php::a user cannot update another user budget notifications",
@@ -52911,9 +52912,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_email_toggle_defaults_to_on_without_a_settings_row"
     },
     {
         "id": "tests/Feature/Settings/NotificationPreferenceTest.php::an email toggle is shared with the notifications page",
@@ -53014,9 +53016,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_wrong_password_leaves_the_unpaid_subscription_alone"
     },
     {
         "id": "tests/Feature/Settings/ProfileUpdateTest.php::an unpaid subscription without a Stripe customer is cancelled locally on deletion",
@@ -53051,9 +53054,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "deleting_the_account_cancels_a_subscription_whose_payment_failed"
     },
     {
         "id": "tests/Feature/Settings/ProfileUpdateTest.php::email verification status is unchanged when the email address is unchanged",
@@ -53110,9 +53114,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_account_is_kept_when_stripe_cannot_cancel_the_unpaid_subscription"
     },
     {
         "id": "tests/Feature/Settings/ProfileUpdateTest.php::the email address changes with the current password, which is not saved as a new one",
@@ -53182,9 +53187,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "guests_are_sent_to_register_from_a_settings_endpoint"
     },
     {
         "id": "tests/Feature/Settings/SettingsLandingTest.php::settings opens on the preferences, not on manage accounts",
