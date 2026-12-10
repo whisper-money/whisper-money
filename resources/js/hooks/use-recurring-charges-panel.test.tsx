@@ -96,6 +96,33 @@ function panel(): DOMStringMap {
 }
 
 describe('useRecurringChargesPanel', () => {
+    it('keeps the same mark function when the charges arrive and change no mark', () => {
+        const props = (
+            charges: ForecastRecurringCharge[] | undefined,
+        ): ForecastRecurringCharges | undefined =>
+            charges ? { charges, totals: [], unreviewedCount: 0 } : undefined;
+        const marks: unknown[] = [];
+
+        function Probe({
+            charges,
+        }: {
+            charges: ForecastRecurringCharges | undefined;
+        }) {
+            marks.push(useRecurringChargesPanel(charges).markOf);
+
+            return null;
+        }
+
+        const { rerender } = render(<Probe charges={props(undefined)} />);
+        rerender(<Probe charges={props([])} />);
+        rerender(<Probe charges={props([{ ...spotify }])} />);
+        rerender(<Probe charges={props([{ ...spotify }])} />);
+
+        expect(marks[1]).toBe(marks[0]);
+        expect(marks[2]).not.toBe(marks[1]);
+        expect(marks[3]).toBe(marks[2]);
+    });
+
     it('marks only the rows a charge was detected from', () => {
         renderMarks(['tx-1', 'tx-2', 'tx-other']);
 
