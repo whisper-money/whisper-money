@@ -3,7 +3,9 @@
 use laravel::event::{Event, listener};
 use laravel::model::update;
 
+use crate::actions::default_categories::create_default_categories;
 use crate::events::{Login, Registered};
+use crate::http::middleware::current_language;
 use crate::notifications::VerifyEmailNotification;
 
 /// Records when the user last signed in, without firing model events:
@@ -32,4 +34,14 @@ pub async fn send_email_verification_notification(event: Event<Registered>) -> l
     }
 
     VerifyEmailNotification::send_to(&event.user).await
+}
+
+/// Gives a new user the default categories of their language: the `FortifyServiceProvider`
+/// closure that runs `CreateDefaultCategories`.
+// @parity listener:closure:Illuminate\Auth\Events\Registered@app/Providers/FortifyServiceProvider.php
+#[listener]
+pub async fn seed_default_categories(event: Event<Registered>) -> laravel::Result<()> {
+    let mut user = event.user.clone();
+
+    create_default_categories(&mut user, &current_language()).await
 }

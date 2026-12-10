@@ -8,8 +8,8 @@ use crate::http::handlers::auth::{
 };
 use crate::http::handlers::{account_balances, pages, settings};
 use crate::http::middleware::{
-    authenticate, hide_deleted_accounts, redirect_if_authenticated, require_password, throttle_api, throttle_login,
-    throttle_two_factor,
+    authenticate, hide_deleted_accounts, hide_deleted_categories, hide_deleted_labels, redirect_if_authenticated,
+    require_password, throttle_api, throttle_login, throttle_two_factor,
 };
 
 pub fn routes(route: &mut Router) {
@@ -70,6 +70,21 @@ pub fn routes(route: &mut Router) {
             route.get("/user/two-factor-recovery-codes", recovery_codes::index);
             route.post("/user/two-factor-recovery-codes", recovery_codes::store);
             route.get("/settings/two-factor", settings::two_factor::show);
+        });
+
+        route.get("/settings/categories", settings::categories::index);
+        route.post("/settings/categories", settings::categories::store);
+        route.middleware(hide_deleted_categories).group(|route| {
+            route.patch("/settings/categories/{category}", settings::categories::update);
+            route.delete("/settings/categories/{category}", settings::categories::destroy);
+        });
+
+        route.get("/settings/labels", settings::labels::index);
+        route.post("/settings/labels", settings::labels::store);
+        route.middleware(hide_deleted_labels).group(|route| {
+            route.patch("/settings/labels/{label}", settings::labels::update);
+            route.patch("/settings/labels/{label}/archived", settings::labels::update_archived);
+            route.delete("/settings/labels/{label}", settings::labels::destroy);
         });
     });
 

@@ -11656,9 +11656,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_translates_the_archived_clash_message"
     },
     {
         "id": "tests/Feature/Auth/AuthenticationTest.php::deleted users can not authenticate",
@@ -52276,9 +52277,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "category_names_are_unique_per_user"
     },
     {
         "id": "tests/Feature/Settings/CategoryTest.php::category names must be unique for each user when creating",
@@ -52302,9 +52304,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "default_categories_are_created_when_user_registers"
     },
     {
         "id": "tests/Feature/Settings/CategoryTest.php::default categories are created without repeated category lookups",
@@ -52323,9 +52326,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "default_categories_are_not_created_twice_for_the_same_user"
     },
     {
         "id": "tests/Feature/Settings/CategoryTest.php::default categories nest children under their configured parent",
@@ -52333,9 +52337,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "default_categories_nest_children_under_their_configured_parent"
     },
     {
         "id": "tests/Feature/Settings/CategoryTest.php::default child categories attach to an already existing parent",
@@ -52343,9 +52348,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "default_child_categories_attach_to_an_already_existing_parent"
     },
     {
         "id": "tests/Feature/Settings/CategoryTest.php::different users can create categories with the same name",
@@ -52372,9 +52378,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "factory_categories_never_take_a_name_the_user_already_has"
     },
     {
         "id": "tests/Feature/Settings/CategoryTest.php::migration sets saving and investment categories to cashflow outflow",
@@ -52538,9 +52545,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_tree_service_expands_a_parent_id_to_include_all_descendants"
     },
     {
         "id": "tests/Feature/Settings/CategoryTreeTest.php::the tree service stops walking up at a trashed category",
@@ -60419,6 +60427,16 @@
     {
         "id": "tests/Unit/AccountNameFormatterTest.php::it names the account after the product rather than the holder",
         "file": "tests/Unit/AccountNameFormatterTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Actions/DefaultCategoriesRustDataTest.php::the Rust app's default categories are the PHP action's",
+        "file": "tests/Unit/Actions/DefaultCategoriesRustDataTest.php",
         "suite": "Unit",
         "class": "in-process",
         "reasons": [

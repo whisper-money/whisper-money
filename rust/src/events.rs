@@ -20,10 +20,10 @@ impl PortOf for Login {
 
 /// A user signed up: `Illuminate\Auth\Events\Registered`.
 ///
-/// TODO: two of the PHP app's listeners are not ported yet: the `FortifyServiceProvider` closure
-/// that runs `CreateDefaultCategories` (a 600-line action of its own) and
-/// `ScheduleDripEmailsListener` (with the drip email jobs). Laravel's
-/// `SendEmailVerificationNotification` is [`crate::listeners::send_email_verification_notification`].
+/// TODO: `ScheduleDripEmailsListener` isn't ported yet (with the drip email jobs). Laravel's
+/// `SendEmailVerificationNotification` is [`crate::listeners::send_email_verification_notification`],
+/// and the `FortifyServiceProvider` closure that runs `CreateDefaultCategories` is
+/// [`crate::listeners::seed_default_categories`].
 #[derive(Clone, Debug, Event, Serialize)]
 pub struct Registered {
     pub user: User,

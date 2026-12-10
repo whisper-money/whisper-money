@@ -2,4 +2,6 @@
 
 pub mod accounts;
 pub mod banks;
+pub mod categories;
+pub mod labels;
 pub mod two_factor;
