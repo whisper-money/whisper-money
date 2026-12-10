@@ -5,7 +5,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::Value;
 
-use super::Lists;
+use super::{Lists, without_account_detail};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Transaction, User};
 
@@ -27,8 +27,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .iter()
         .map(|transaction| {
             let mut row = serde_json::to_value(transaction)?;
-            if let Some(account) = row.get_mut("account").and_then(Value::as_object_mut) {
-                account.remove("real_estate_detail");
+            if let Some(fields) = row.as_object_mut() {
+                without_account_detail(fields);
             }
             Ok(row)
         })

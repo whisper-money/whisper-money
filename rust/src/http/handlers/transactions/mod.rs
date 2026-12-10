@@ -16,7 +16,7 @@ use crate::http::handlers::accounts;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AiConsent, AutomationRule, Bank, Category, Label, Transaction, User};
 use crate::services::transaction_filters::ListQuery;
-use crate::services::{transaction_totals, transaction_totals::summarize};
+use crate::services::transaction_totals::{self, summarize};
 
 /// A page of the list, newest first, with what each row shows (its account and bank, category,
 /// labels and the parts of its split), the day totals of the days it touches and, for a filtered
@@ -126,9 +126,7 @@ pub(crate) fn row_json(transaction: &Transaction) -> laravel::Result<Value> {
             rule.map_or(Value::Null, |rule| json!({ "id": rule.id, "origin": origin })),
         );
     }
-    if let Some(account) = fields.get_mut("account").and_then(Value::as_object_mut) {
-        account.remove("real_estate_detail");
-    }
+    without_account_detail(fields);
     if let Some(siblings) = transaction.split_siblings.try_loaded() {
         let siblings: Vec<Value> = siblings
             .iter()
@@ -145,6 +143,14 @@ pub(crate) fn row_json(transaction: &Transaction) -> laravel::Result<Value> {
     }
 
     Ok(row)
+}
+
+/// Drops the row's account's real estate detail: it is only loaded for the account's appended
+/// `linked_loan_account_id`, and PHP hides the relation itself (as [`accounts::listed`] does).
+pub(crate) fn without_account_detail(row: &mut serde_json::Map<String, Value>) {
+    if let Some(account) = row.get_mut("account").and_then(Value::as_object_mut) {
+        account.remove("real_estate_detail");
+    }
 }
 
 /// What both pages list for the pickers: the user's categories, accounts (with their bank), the

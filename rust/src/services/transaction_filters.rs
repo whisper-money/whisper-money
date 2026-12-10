@@ -188,22 +188,18 @@ impl TransactionFilters {
     /// Fails when the categories or the budgets a filter widens to can't be read.
     pub async fn condition(&self) -> laravel::Result<Condition> {
         let mut conditions = vec![
-            date_bound(self.date_from.as_deref(), ">="),
-            date_bound(self.date_to.as_deref(), "<="),
-            self.amount_min.map(|amount| amount_bound(amount, ">=")),
-            self.amount_max.map(|amount| amount_bound(amount, "<=")),
+            date_bound(self.date_from.as_deref(), End::From),
+            date_bound(self.date_to.as_deref(), End::To),
+            self.amount_min.map(|amount| amount_bound(amount, End::From)),
+            self.amount_max.map(|amount| amount_bound(amount, End::To)),
             (!self.account_ids.is_empty()).then(|| Transaction::account_id.is_in(self.account_ids.clone())),
             (!self.category_types.is_empty())
                 .then(|| Transaction::category.exists_where(Category::r#type.is_in(self.category_types.clone()))),
             self.category_source
                 .map(|source| Transaction::category_source.eq(source)),
-            self.creditor_name
-                .as_deref()
-                .map(|name| Transaction::creditor_name.like(pattern(name))),
-            self.debtor_name
-                .as_deref()
-                .map(|name| Transaction::debtor_name.like(pattern(name))),
-            self.search.as_deref().map(|term| {
+            filled(self.creditor_name.as_deref()).map(|name| Transaction::creditor_name.like(pattern(name))),
+            filled(self.debtor_name.as_deref()).map(|name| Transaction::debtor_name.like(pattern(name))),
+            filled(self.search.as_deref()).map(|term| {
                 let term = pattern(term);
                 Transaction::description.like(term.clone())
                     | Transaction::notes.like(term.clone())
@@ -252,6 +248,18 @@ impl TransactionFilters {
     }
 }
 
+/// Which end of a range a bound closes, both inclusive.
+#[derive(Clone, Copy)]
+enum End {
+    From,
+    To,
+}
+
+/// A text filter PHP's `empty()` doesn't skip: `""` and `"0"` filter nothing.
+fn filled(text: Option<&str>) -> Option<&str> {
+    text.filter(|text| !text.is_empty() && *text != "0")
+}
+
 /// The search text as a `LIKE` pattern. Like PHP, `%` and `_` in it stay wildcards.
 fn pattern(term: &str) -> String {
     format!("%{term}%")
@@ -259,23 +267,23 @@ fn pattern(term: &str) -> String {
 
 /// One end of the date range (`scopeTransactionDateWithin`): cut to its day when it reads as one,
 /// compared as written otherwise, where MySQL matches nothing against it.
-fn date_bound(bound: Option<&str>, operator: &str) -> Option<Condition> {
+fn date_bound(bound: Option<&str>, end: End) -> Option<Condition> {
     let bound = bound.filter(|bound| !bound.is_empty())?;
     let value: db::Value<'static> = match parse_day(bound) {
         Some(day) => day.into(),
         None => bound.to_owned().into(),
     };
 
-    Some(match operator {
-        ">=" => db::raw!("transactions.transaction_date >= {value}").into(),
-        _ => db::raw!("transactions.transaction_date <= {value}").into(),
+    Some(match end {
+        End::From => db::raw!("transactions.transaction_date >= {value}").into(),
+        End::To => db::raw!("transactions.transaction_date <= {value}").into(),
     })
 }
 
 /// An amount in major units against minor units stored at each currency's own scale: one
 /// comparison per scale, over the currencies sharing it, and the 2-decimal scale for a code the
 /// list doesn't know.
-fn amount_bound(major_units: f64, operator: &str) -> Condition {
+fn amount_bound(major_units: f64, end: End) -> Condition {
     let compare = |codes: Vec<&'static str>, known: bool, decimals: u8| {
         #[allow(clippy::cast_possible_truncation, reason = "minor units fit an i64")]
         let minor = (major_units * 10_f64.powi(i32::from(decimals))).round() as i64;
@@ -284,9 +292,9 @@ fn amount_bound(major_units: f64, operator: &str) -> Condition {
         } else {
             Transaction::currency_code.is_not_in(codes)
         };
-        let amount = match operator {
-            ">=" => Transaction::amount.ge(minor),
-            _ => Transaction::amount.le(minor),
+        let amount = match end {
+            End::From => Transaction::amount.ge(minor),
+            End::To => Transaction::amount.le(minor),
         };
         currency & amount
     };

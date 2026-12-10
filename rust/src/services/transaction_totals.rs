@@ -5,6 +5,8 @@
 //! Both come from SQL aggregates rather than the rows: each currency is summed over a day, then
 //! converted once at that day's rate, so the headers and the summary agree to the cent.
 
+use std::collections::HashMap;
+
 use laravel::db::{self, Condition, FromRow};
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
@@ -94,23 +96,21 @@ pub async fn for_every_day(matching: Condition, currency: &str) -> laravel::Resu
     rates.preload(currency, &foreign_days).await?;
 
     let mut days: Vec<(Date, DayTotal)> = Vec::new();
+    let mut positions: HashMap<Date, usize> = HashMap::new();
     for group in groups {
         let converted = rates
             .convert_or_null(&group.currency_code, currency, group.amount_sum, group.transaction_date)
             .await?;
-        let position = days
-            .iter()
-            .position(|(day, _)| *day == group.transaction_date)
-            .unwrap_or_else(|| {
-                days.push((
-                    group.transaction_date,
-                    DayTotal {
-                        count: 0,
-                        total: Some(0),
-                    },
-                ));
-                days.len() - 1
-            });
+        let position = *positions.entry(group.transaction_date).or_insert_with(|| {
+            days.push((
+                group.transaction_date,
+                DayTotal {
+                    count: 0,
+                    total: Some(0),
+                },
+            ));
+            days.len() - 1
+        });
         let day = &mut days[position].1;
         day.count += group.transactions_count;
         day.total = day.total.zip(converted).map(|(total, converted)| total + converted);

@@ -39,13 +39,15 @@ pub async fn index(
         .with(Transaction::labels);
     if let Some(account_id) = query.account_id.filter(|id| !id.is_empty() && id != "0") {
         rows = rows
+            // Compared as text, as PHP does: any value, even one that isn't a UUID, narrows the list.
             .filter(db::col("transactions.account_id").eq(account_id))
             .order_by(Transaction::transaction_date.desc())
             .order_by(Transaction::id.desc());
     }
 
-    #[allow(clippy::cast_sign_loss, reason = "clamped to 1..=100")]
-    Ok(Json(rows.simple_paginate(per_page as u64).await?))
+    Ok(Json(
+        rows.simple_paginate(u64::try_from(per_page).unwrap_or(100)).await?,
+    ))
 }
 
 /// One of the user's rows as the transactions table holds it, for an edit dialog opened by id.
@@ -57,7 +59,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transac
         .get()
         .await?;
     Transaction::load_split_siblings(&mut rows).await?;
-    let row = rows.first().map(row_json).transpose()?.unwrap_or(Value::Null);
+    let row = row_json(rows.first().or_abort(404)?)?;
 
     Ok(private(Json(json!({ "data": row })).into_response()))
 }
@@ -230,17 +232,16 @@ pub async fn check_duplicates(
         .iter()
         .filter_map(|row| parse_day(&row.transaction_date))
         .collect();
-    let (Some(from), Some(to)) = (days.iter().min(), days.iter().max()) else {
-        return Ok(Json(json!({ "duplicates": [] })));
+    let held: HashSet<String> = match (days.iter().min(), days.iter().max()) {
+        (Some(from), Some(to)) => held_rows(&account)
+            .filter(Transaction::transaction_date.between(*from, *to))
+            .get()
+            .await?
+            .iter()
+            .map(|row| duplicate_key(row.transaction_date, row.amount, &row.description))
+            .collect(),
+        _ => HashSet::new(),
     };
-
-    let held: HashSet<String> = held_rows(&account)
-        .filter(Transaction::transaction_date.between(*from, *to))
-        .get()
-        .await?
-        .iter()
-        .map(|row| duplicate_key(row.transaction_date, row.amount, &row.description))
-        .collect();
     let external_ids: Vec<String> = input
         .transactions
         .iter()

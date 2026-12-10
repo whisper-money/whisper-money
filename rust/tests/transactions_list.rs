@@ -223,9 +223,7 @@ async fn rows_around_june(user: &User) -> laravel::Result<Vec<laravel::str::Uuid
 // Ported from `TransactionFilterTest.php`: saved filters and queued re-evaluations carry whatever
 // was stored, so the scope can't rely on the request's validation.
 #[laravel::test]
-async fn date_range_keeps_the_whole_boundary_day_when_a_bound_carries_a_time(
-    _app: Application,
-) -> laravel::Result<()> {
+async fn date_range_keeps_the_whole_boundary_day_when_a_bound_carries_a_time(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let inside = rows_around_june(&user).await?;
 
@@ -280,6 +278,12 @@ async fn search_ignores_case_and_accents_across_texts(app: Application) -> larav
         .equals("transactions.data.0.id", noted.id.to_string())
         .equals("transactions.data.1.id", cafe.id.to_string())
         .equals("appliedFilters.search", "cafe");
+    // PHP's `empty('0')`: a search for "0" filters nothing.
+    app.get("/transactions?search=0")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("transactions.data", 3);
 
     Ok(())
 }
