@@ -31,28 +31,30 @@ struct SourceVersion {
 }
 
 impl CollectionVersions {
-    /// Every table a shared list is read from, scoped to the user, in one query. `updated_at` is
-    /// written as PDO hands it to PHP (the connection's UTC wall clock); accounts carry their bank,
-    /// which may be a shared one, and a property the loan it is linked to.
+    /// Every table a shared list is read from, scoped to the user, in one query. Accounts carry their
+    /// bank, which may be a shared one, and a property the loan it is linked to.
+    ///
+    /// `updated_at` is written as PDO hands it to PHP: PHP's connection keeps the server's default
+    /// time zone, while this one runs in UTC, so the latest write is read back in the server's zone.
     ///
     /// # Errors
     ///
     /// Fails when the query fails.
     pub async fn of(user_id: Uuid) -> laravel::Result<Self> {
         let rows: Vec<SourceVersion> = db::query!(
-            "SELECT 'accounts' AS source, COUNT(*) AS row_count, DATE_FORMAT(MAX(updated_at), '%Y-%m-%d %H:%i:%s') AS updated
+            "SELECT 'accounts' AS source, COUNT(*) AS row_count, DATE_FORMAT(CONVERT_TZ(MAX(updated_at), @@session.time_zone, @@global.time_zone), '%Y-%m-%d %H:%i:%s') AS updated
                FROM accounts WHERE user_id = {user_id}
-             UNION ALL SELECT 'account_banks', COUNT(*), DATE_FORMAT(MAX(updated_at), '%Y-%m-%d %H:%i:%s')
+             UNION ALL SELECT 'account_banks', COUNT(*), DATE_FORMAT(CONVERT_TZ(MAX(updated_at), @@session.time_zone, @@global.time_zone), '%Y-%m-%d %H:%i:%s')
                FROM banks WHERE id IN (SELECT bank_id FROM accounts WHERE user_id = {user_id})
-             UNION ALL SELECT 'real_estate_details', COUNT(*), DATE_FORMAT(MAX(updated_at), '%Y-%m-%d %H:%i:%s')
+             UNION ALL SELECT 'real_estate_details', COUNT(*), DATE_FORMAT(CONVERT_TZ(MAX(updated_at), @@session.time_zone, @@global.time_zone), '%Y-%m-%d %H:%i:%s')
                FROM real_estate_details WHERE account_id IN (SELECT id FROM accounts WHERE user_id = {user_id})
-             UNION ALL SELECT 'categories', COUNT(*), DATE_FORMAT(MAX(updated_at), '%Y-%m-%d %H:%i:%s')
+             UNION ALL SELECT 'categories', COUNT(*), DATE_FORMAT(CONVERT_TZ(MAX(updated_at), @@session.time_zone, @@global.time_zone), '%Y-%m-%d %H:%i:%s')
                FROM categories WHERE user_id = {user_id}
-             UNION ALL SELECT 'banks', COUNT(*), DATE_FORMAT(MAX(updated_at), '%Y-%m-%d %H:%i:%s')
+             UNION ALL SELECT 'banks', COUNT(*), DATE_FORMAT(CONVERT_TZ(MAX(updated_at), @@session.time_zone, @@global.time_zone), '%Y-%m-%d %H:%i:%s')
                FROM banks WHERE user_id = {user_id}
-             UNION ALL SELECT 'labels', COUNT(*), DATE_FORMAT(MAX(updated_at), '%Y-%m-%d %H:%i:%s')
+             UNION ALL SELECT 'labels', COUNT(*), DATE_FORMAT(CONVERT_TZ(MAX(updated_at), @@session.time_zone, @@global.time_zone), '%Y-%m-%d %H:%i:%s')
                FROM labels WHERE user_id = {user_id}
-             UNION ALL SELECT 'automation_rules', COUNT(*), DATE_FORMAT(MAX(updated_at), '%Y-%m-%d %H:%i:%s')
+             UNION ALL SELECT 'automation_rules', COUNT(*), DATE_FORMAT(CONVERT_TZ(MAX(updated_at), @@session.time_zone, @@global.time_zone), '%Y-%m-%d %H:%i:%s')
                FROM automation_rules WHERE user_id = {user_id}"
         )
         .select_as()

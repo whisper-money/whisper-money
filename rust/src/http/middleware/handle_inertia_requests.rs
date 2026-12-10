@@ -1,5 +1,6 @@
 use std::sync::OnceLock;
 
+use laravel::http::Method;
 use laravel::inertia::{self, Props, RootPage, props};
 use laravel::prelude::*;
 use laravel::view::{Html, ViewData, view};
@@ -16,6 +17,7 @@ use crate::http::middleware::shared_collections::SharedCollections;
 use crate::http::middleware::shared_queries;
 use crate::locale::{self, TranslationFile, Translations};
 use crate::models::{User, UserSetting};
+use crate::services::user_collection_versions::CollectionVersions;
 use crate::{currencies, features, parity, pricing};
 
 /// The cookie the sidebar's toggle writes (unencrypted, see `src/app.rs`).
@@ -93,7 +95,11 @@ impl inertia::Middleware for HandleInertiaRequests {
         let sidebar_open = request.cookie(SIDEBAR_COOKIE).is_none_or(|state| state == "true");
         let is_subscription_flow = request.path() == "/subscribe" || request.path().starts_with("/subscribe/");
         let translations = Translations::of(&language);
-        let collections = SharedCollections::of(user.as_ref(), !request.expects_json()).await?;
+        let collection_versions = match &user {
+            Some(user) if renders_page(request) => Some(CollectionVersions::of(user.id).await?),
+            _ => None,
+        };
+        let collections = SharedCollections::of(user.as_ref(), collection_versions.as_ref());
 
         Ok(props! {
             flash => flash,
@@ -142,6 +148,15 @@ impl inertia::Middleware for HandleInertiaRequests {
             formatLocales => locale::FORMAT_LOCALES,
         })
     }
+}
+
+/// Whether the request is a page visit, the only one whose lists the client keeps: PHP works the
+/// collection fingerprints out when a page is built, after the handler ran, but the shared props
+/// are built before it here. A JSON endpoint skips the query, and a write (whose redirect builds
+/// no page, or whose page would carry the fingerprint from before the write) sends the lists as
+/// plain props instead, always fresh.
+fn renders_page(request: &Request) -> bool {
+    matches!(*request.method(), Method::GET | Method::HEAD) && !request.expects_json()
 }
 
 #[laravel::query]

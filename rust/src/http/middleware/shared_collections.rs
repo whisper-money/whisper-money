@@ -29,23 +29,18 @@ pub struct SharedCollections {
 }
 
 impl SharedCollections {
-    /// The five versioned lists are once props the client keeps between visits, keyed by the user
-    /// and a fingerprint of the rows behind them: a write moves the fingerprint, so the next page
-    /// carries a key the client doesn't hold and the list comes down again, while a visit that
-    /// changed nothing skips the queries and the payload. The hour is a backstop for a write the
-    /// fingerprint can't see.
-    ///
-    /// PHP works the fingerprints out only when a page is built; the shared props are built before
-    /// the handler runs here, so `renders_page` (no JSON asked for) stands in for that, and the JSON
-    /// endpoints skip the query. Should one of them render a page anyway, the lists are plain lazy
-    /// props there, always sent.
+    /// With `versions`, the five versioned lists are once props the client keeps between visits,
+    /// keyed by the user and a fingerprint of the rows behind them: a write moves the fingerprint, so
+    /// the next page carries a key the client doesn't hold and the list comes down again, while a
+    /// visit that changed nothing skips the queries and the payload. The hour is a backstop for a
+    /// write the fingerprint can't see. Without them, the lists are plain lazy props, always sent.
     ///
     /// The banking connections stay plain lazy props: they are small, and which of them have expired
     /// moves with the clock rather than with a write.
-    pub async fn of(user: Option<&User>, renders_page: bool) -> laravel::Result<Self> {
+    pub fn of(user: Option<&User>, versions: Option<&CollectionVersions>) -> Self {
         let Some(user) = user else {
             let empty = || inertia::lazy(async || Vec::<Value>::new());
-            return Ok(Self {
+            return Self {
                 bank_connection_issues: empty(),
                 banking_connections: empty(),
                 accounts: empty(),
@@ -53,51 +48,47 @@ impl SharedCollections {
                 banks: empty(),
                 automation_rules: empty(),
                 labels: empty(),
-            });
+            };
         };
 
         let user_id = user.id;
-        let versions = match renders_page {
-            true => Some(CollectionVersions::of(user_id).await?),
-            false => None,
-        };
-        let versioned = |prop: &str, version: Option<&String>, list: Prop| match version {
-            Some(version) => list
-                .once_as(format!("{prop}:{user_id}:{version}"))
+        let versioned = |list: Prop, prop: &str, version: fn(&CollectionVersions) -> &str| match versions {
+            Some(versions) => list
+                .once_as(format!("{prop}:{user_id}:{}", version(versions)))
                 .until(SignedDuration::from_hours(1)),
             None => list,
         };
         let issues_user = user.clone();
 
-        Ok(Self {
+        Self {
             bank_connection_issues: inertia::lazy(async move || bank_connection_issues(&issues_user).await),
             banking_connections: inertia::lazy(async move || banking_connections(user_id).await),
             accounts: versioned(
+                inertia::lazy(async move || listed_accounts(user_id).await),
                 "accounts",
-                versions.as_ref().map(|versions| &versions.accounts),
-                inertia::lazy(async move || shared_accounts(user_id).await),
+                |versions| &versions.accounts,
             ),
             categories: versioned(
+                inertia::lazy(async move || listed_categories(user_id).await),
                 "categories",
-                versions.as_ref().map(|versions| &versions.categories),
-                inertia::lazy(async move || shared_categories(user_id).await),
+                |versions| &versions.categories,
             ),
             banks: versioned(
+                inertia::lazy(async move || listed_banks(user_id).await),
                 "banks",
-                versions.as_ref().map(|versions| &versions.banks),
-                inertia::lazy(async move || shared_banks(user_id).await),
+                |versions| &versions.banks,
             ),
             automation_rules: versioned(
+                inertia::lazy(async move || listed_automation_rules(user_id).await),
                 "automationRules",
-                versions.as_ref().map(|versions| &versions.automation_rules),
-                inertia::lazy(async move || shared_automation_rules(user_id).await),
+                |versions| &versions.automation_rules,
             ),
             labels: versioned(
+                inertia::lazy(async move || listed_labels(user_id).await),
                 "labels",
-                versions.as_ref().map(|versions| &versions.labels),
-                inertia::lazy(async move || shared_labels(user_id).await),
+                |versions| &versions.labels,
             ),
-        })
+        }
     }
 }
 
@@ -182,7 +173,7 @@ async fn bank_connection_issues(user: &User) -> laravel::Result<Vec<BankConnecti
 
 /// Every account, archived ones included, by name, with its bank; the property's detail is only
 /// loaded for the appended `linked_loan_account_id`, and hidden.
-async fn shared_accounts(user_id: Uuid) -> laravel::Result<Vec<Value>> {
+async fn listed_accounts(user_id: Uuid) -> laravel::Result<Vec<Value>> {
     let accounts = Account::query()
         .filter(Account::user_id.eq(user_id) & Account::not_deleted())
         .with((Account::bank, Account::real_estate_detail))
@@ -194,7 +185,7 @@ async fn shared_accounts(user_id: Uuid) -> laravel::Result<Vec<Value>> {
 }
 
 /// `$user->categories()->forDisplay()`.
-async fn shared_categories(user_id: Uuid) -> laravel::Result<Vec<Category>> {
+async fn listed_categories(user_id: Uuid) -> laravel::Result<Vec<Category>> {
     Category::query()
         .filter(Category::user_id.eq(user_id) & Category::not_deleted())
         .order_by(Category::name)
@@ -204,7 +195,7 @@ async fn shared_categories(user_id: Uuid) -> laravel::Result<Vec<Category>> {
 
 /// `$user->banks()` is a has-many (`banks.user_id = ?`) before its `whereNull('user_id')` group,
 /// so it holds the user's own banks only, unlike the public-or-own `Bank::available_for`.
-async fn shared_banks(user_id: Uuid) -> laravel::Result<Vec<Bank>> {
+async fn listed_banks(user_id: Uuid) -> laravel::Result<Vec<Bank>> {
     Bank::query()
         .filter(Bank::user_id.eq(user_id) & Bank::not_deleted())
         .order_by(Bank::name)
@@ -212,7 +203,7 @@ async fn shared_banks(user_id: Uuid) -> laravel::Result<Vec<Bank>> {
         .await
 }
 
-async fn shared_automation_rules(user_id: Uuid) -> laravel::Result<Vec<AutomationRule>> {
+async fn listed_automation_rules(user_id: Uuid) -> laravel::Result<Vec<AutomationRule>> {
     AutomationRule::query()
         .filter(AutomationRule::user_id.eq(user_id) & AutomationRule::not_deleted())
         .with((AutomationRule::category, AutomationRule::labels))
@@ -221,7 +212,7 @@ async fn shared_automation_rules(user_id: Uuid) -> laravel::Result<Vec<Automatio
         .await
 }
 
-async fn shared_labels(user_id: Uuid) -> laravel::Result<Vec<Label>> {
+async fn listed_labels(user_id: Uuid) -> laravel::Result<Vec<Label>> {
     Label::query()
         .filter(Label::user_id.eq(user_id) & Label::not_deleted())
         .order_by(Label::name)
