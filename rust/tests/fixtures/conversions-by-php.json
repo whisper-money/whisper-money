@@ -1,0 +1,2522 @@
+{
+    "rates": {
+        "eur": {
+            "eur": 6.4873725,
+            "usd": 3.23499925,
+            "jpy": 14591.604534902,
+            "kwd": 0.0,
+            "btc": 0.0643754573,
+            "cop": 0,
+            "clp": 0.000767,
+            "gbp": 0.001347,
+            "pkr": 0.0762,
+            "ars": 9.100641
+        },
+        "usd": {
+            "eur": 1580.83547614436,
+            "usd": 0.0,
+            "jpy": 296.970695085,
+            "kwd": 11131.392899,
+            "btc": 0.0187484,
+            "cop": 312.846130024778,
+            "clp": 0.00243,
+            "gbp": 142.843,
+            "pkr": 75215.62902777,
+            "ars": 0
+        },
+        "jpy": {
+            "eur": 0.11844339,
+            "usd": 0.6510147615,
+            "jpy": 3.0e-5,
+            "kwd": 0.004619873452,
+            "btc": 0,
+            "cop": 26.440928285528,
+            "clp": 2.238e-5,
+            "gbp": 68.220063,
+            "pkr": 3809.086413320959,
+            "ars": 64.58553
+        },
+        "kwd": {
+            "eur": 12.569,
+            "usd": 0.13,
+            "jpy": 2.9e-6,
+            "kwd": 0.0057,
+            "btc": 10879.20688484,
+            "cop": 0.0,
+            "clp": 46.188102023461,
+            "gbp": 1.0e-5,
+            "pkr": 9.348,
+            "ars": 0.0038768
+        },
+        "btc": {
+            "eur": 29571.98980200521,
+            "usd": 0.009301,
+            "jpy": 0.0,
+            "kwd": 1089.875634549496,
+            "cop": 0.010567,
+            "clp": 8.22211e-5,
+            "gbp": 6.402e-6,
+            "pkr": 0,
+            "ars": 1.0e-5
+        },
+        "cop": {
+            "eur": 3.22e-6,
+            "usd": 6437.7277755,
+            "jpy": 92356.231,
+            "kwd": 5.07e-5,
+            "btc": 0.002,
+            "cop": 0.0,
+            "clp": 28.6123584,
+            "gbp": 97860.04384,
+            "pkr": 28.72,
+            "ars": 0.001
+        },
+        "clp": {
+            "eur": 0.0043993,
+            "usd": 22216.842101,
+            "jpy": 1.901,
+            "kwd": 0.06684,
+            "btc": 18060.43,
+            "cop": 0,
+            "clp": 152.12588388,
+            "gbp": 0,
+            "pkr": 72.1535189602,
+            "ars": 5.2945203001
+        },
+        "gbp": {
+            "usd": 2.0e-5,
+            "jpy": 0,
+            "kwd": 0.022,
+            "btc": 1.056e-5,
+            "cop": 6.0e-6,
+            "clp": 4.87,
+            "gbp": 0.26481275629,
+            "pkr": 163.6630679971,
+            "ars": 2.129654453
+        },
+        "pkr": {
+            "eur": 27.4076145,
+            "jpy": 0,
+            "kwd": 0,
+            "btc": 20.888,
+            "cop": 0.00282,
+            "clp": 0.0,
+            "gbp": 3065.3559,
+            "pkr": 8.3901,
+            "ars": 146.45019621
+        },
+        "ars": {
+            "usd": 6.9212656,
+            "jpy": 3.0e-5,
+            "kwd": 6.0e-5,
+            "btc": 0.003299603497,
+            "cop": 303.988485,
+            "clp": 0,
+            "gbp": 0.0033276,
+            "pkr": 175.7467544054,
+            "ars": 2.044854788
+        }
+    },
+    "cases": [
+        {
+            "from": "USD",
+            "to": "CLP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "EUR",
+            "to": "EUR",
+            "amount": 70000000000,
+            "expected": 70000000000
+        },
+        {
+            "from": "BTC",
+            "to": "KWD",
+            "amount": -16705619,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "BTC",
+            "amount": 3500144975,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "BTC",
+            "amount": -288,
+            "expected": null
+        },
+        {
+            "from": "EUR",
+            "to": "BTC",
+            "amount": 561,
+            "expected": 18971
+        },
+        {
+            "from": "CLP",
+            "to": "CLP",
+            "amount": -92720829,
+            "expected": -92720829
+        },
+        {
+            "from": "BTC",
+            "to": "CLP",
+            "amount": 696,
+            "expected": 0
+        },
+        {
+            "from": "KWD",
+            "to": "ARS",
+            "amount": -3837034564,
+            "expected": -6395057606667
+        },
+        {
+            "from": "COP",
+            "to": "ARS",
+            "amount": 1153887668,
+            "expected": 379582690
+        },
+        {
+            "from": "BTC",
+            "to": "COP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "USD",
+            "to": "EUR",
+            "amount": -95841543,
+            "expected": -29626450
+        },
+        {
+            "from": "PKR",
+            "to": "BTC",
+            "amount": -6022324059,
+            "expected": null
+        },
+        {
+            "from": "CLP",
+            "to": "PKR",
+            "amount": 1000000000,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "COP",
+            "amount": 400,
+            "expected": 14
+        },
+        {
+            "from": "KWD",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "ARS",
+            "to": "ARS",
+            "amount": 5644410714,
+            "expected": 5644410714
+        },
+        {
+            "from": "PKR",
+            "to": "BTC",
+            "amount": 6000000,
+            "expected": null
+        },
+        {
+            "from": "USD",
+            "to": "ARS",
+            "amount": -716048519,
+            "expected": -103456298
+        },
+        {
+            "from": "EUR",
+            "to": "ARS",
+            "amount": -906,
+            "expected": null
+        },
+        {
+            "from": "BTC",
+            "to": "JPY",
+            "amount": 0,
+            "expected": null
+        },
+        {
+            "from": "KWD",
+            "to": "KWD",
+            "amount": -41349389,
+            "expected": -41349389
+        },
+        {
+            "from": "USD",
+            "to": "USD",
+            "amount": 40000000,
+            "expected": 40000000
+        },
+        {
+            "from": "JPY",
+            "to": "USD",
+            "amount": -205570592,
+            "expected": -69222518
+        },
+        {
+            "from": "PKR",
+            "to": "BTC",
+            "amount": 0,
+            "expected": null
+        },
+        {
+            "from": "COP",
+            "to": "PKR",
+            "amount": -26668523,
+            "expected": -9456923050
+        },
+        {
+            "from": "COP",
+            "to": "JPY",
+            "amount": 552505661,
+            "expected": 20895850
+        },
+        {
+            "from": "COP",
+            "to": "JPY",
+            "amount": 6089554607,
+            "expected": 230307898
+        },
+        {
+            "from": "ARS",
+            "to": "JPY",
+            "amount": 30,
+            "expected": 0
+        },
+        {
+            "from": "BTC",
+            "to": "PKR",
+            "amount": 6830758945,
+            "expected": 3
+        },
+        {
+            "from": "PKR",
+            "to": "JPY",
+            "amount": 400000000000,
+            "expected": 105012057
+        },
+        {
+            "from": "KWD",
+            "to": "CLP",
+            "amount": 914,
+            "expected": 14
+        },
+        {
+            "from": "USD",
+            "to": "BTC",
+            "amount": 500000,
+            "expected": 53757660466616
+        },
+        {
+            "from": "EUR",
+            "to": "USD",
+            "amount": 90000,
+            "expected": 57
+        },
+        {
+            "from": "BTC",
+            "to": "GBP",
+            "amount": -8323152996,
+            "expected": -788177367
+        },
+        {
+            "from": "USD",
+            "to": "USD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "COP",
+            "to": "JPY",
+            "amount": -6185387339,
+            "expected": -233932306
+        },
+        {
+            "from": "CLP",
+            "to": "PKR",
+            "amount": 700000000000,
+            "expected": null
+        },
+        {
+            "from": "KWD",
+            "to": "GBP",
+            "amount": 300000000000,
+            "expected": 1363636363636
+        },
+        {
+            "from": "USD",
+            "to": "PKR",
+            "amount": 433078541,
+            "expected": null
+        },
+        {
+            "from": "JPY",
+            "to": "GBP",
+            "amount": 3340394105,
+            "expected": null
+        },
+        {
+            "from": "EUR",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "COP",
+            "to": "USD",
+            "amount": 1909097,
+            "expected": 610235
+        },
+        {
+            "from": "BTC",
+            "to": "USD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "EUR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "JPY",
+            "amount": -808,
+            "expected": -808
+        },
+        {
+            "from": "CLP",
+            "to": "PKR",
+            "amount": -34943612,
+            "expected": null
+        },
+        {
+            "from": "ARS",
+            "to": "BTC",
+            "amount": 8000000,
+            "expected": 799999999999999872
+        },
+        {
+            "from": "COP",
+            "to": "JPY",
+            "amount": -11642420,
+            "expected": -440318
+        },
+        {
+            "from": "COP",
+            "to": "JPY",
+            "amount": 3000000,
+            "expected": 113460
+        },
+        {
+            "from": "EUR",
+            "to": "CLP",
+            "amount": 17599051,
+            "expected": 40004207
+        },
+        {
+            "from": "JPY",
+            "to": "USD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "PKR",
+            "to": "CLP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "COP",
+            "to": "KWD",
+            "amount": 20000000,
+            "expected": null
+        },
+        {
+            "from": "JPY",
+            "to": "CLP",
+            "amount": -7334447429,
+            "expected": -3858204855
+        },
+        {
+            "from": "USD",
+            "to": "USD",
+            "amount": -233,
+            "expected": -233
+        },
+        {
+            "from": "USD",
+            "to": "GBP",
+            "amount": 60,
+            "expected": 3000000
+        },
+        {
+            "from": "COP",
+            "to": "COP",
+            "amount": -4370841992,
+            "expected": -4370841992
+        },
+        {
+            "from": "USD",
+            "to": "USD",
+            "amount": 6945772941,
+            "expected": 6945772941
+        },
+        {
+            "from": "PKR",
+            "to": "KWD",
+            "amount": 2361306781,
+            "expected": 252600211917
+        },
+        {
+            "from": "CLP",
+            "to": "USD",
+            "amount": 4000000000000,
+            "expected": 164609053497942400
+        },
+        {
+            "from": "COP",
+            "to": "CLP",
+            "amount": -332027479,
+            "expected": null
+        },
+        {
+            "from": "CLP",
+            "to": "GBP",
+            "amount": -4517804200,
+            "expected": -92768053388
+        },
+        {
+            "from": "USD",
+            "to": "COP",
+            "amount": -3530515368,
+            "expected": -5484
+        },
+        {
+            "from": "USD",
+            "to": "BTC",
+            "amount": -5711305724,
+            "expected": -614052867863670528
+        },
+        {
+            "from": "COP",
+            "to": "GBP",
+            "amount": 118,
+            "expected": 1966666667
+        },
+        {
+            "from": "USD",
+            "to": "GBP",
+            "amount": -340,
+            "expected": -17000000
+        },
+        {
+            "from": "USD",
+            "to": "ARS",
+            "amount": 8,
+            "expected": 1
+        },
+        {
+            "from": "ARS",
+            "to": "GBP",
+            "amount": 55586665,
+            "expected": 26101260
+        },
+        {
+            "from": "ARS",
+            "to": "JPY",
+            "amount": -173,
+            "expected": 0
+        },
+        {
+            "from": "PKR",
+            "to": "KWD",
+            "amount": -3591960047,
+            "expected": -384249042255
+        },
+        {
+            "from": "JPY",
+            "to": "COP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "ARS",
+            "to": "KWD",
+            "amount": 10000,
+            "expected": 25794470
+        },
+        {
+            "from": "USD",
+            "to": "BTC",
+            "amount": -1756288482,
+            "expected": -188827919793570592
+        },
+        {
+            "from": "USD",
+            "to": "PKR",
+            "amount": 0,
+            "expected": null
+        },
+        {
+            "from": "ARS",
+            "to": "JPY",
+            "amount": 2792785816,
+            "expected": 432417
+        },
+        {
+            "from": "GBP",
+            "to": "EUR",
+            "amount": 86441386,
+            "expected": 64173263549
+        },
+        {
+            "from": "USD",
+            "to": "JPY",
+            "amount": -6161146614,
+            "expected": -94639123
+        },
+        {
+            "from": "USD",
+            "to": "EUR",
+            "amount": -7888713727,
+            "expected": -2438551949
+        },
+        {
+            "from": "CLP",
+            "to": "KWD",
+            "amount": 197,
+            "expected": 4265
+        },
+        {
+            "from": "PKR",
+            "to": "ARS",
+            "amount": 5965907877,
+            "expected": 3394604866
+        },
+        {
+            "from": "KWD",
+            "to": "CLP",
+            "amount": -81773144,
+            "expected": -1223416
+        },
+        {
+            "from": "CLP",
+            "to": "GBP",
+            "amount": 66321485,
+            "expected": 1361837474
+        },
+        {
+            "from": "COP",
+            "to": "EUR",
+            "amount": 8622784702,
+            "expected": null
+        },
+        {
+            "from": "KWD",
+            "to": "PKR",
+            "amount": 5775845238,
+            "expected": null
+        },
+        {
+            "from": "EUR",
+            "to": "CLP",
+            "amount": 1246491725,
+            "expected": 2833386505
+        },
+        {
+            "from": "ARS",
+            "to": "KWD",
+            "amount": -3287170472,
+            "expected": -8479081902600
+        },
+        {
+            "from": "COP",
+            "to": "GBP",
+            "amount": 99786432,
+            "expected": 1663107200000000
+        },
+        {
+            "from": "GBP",
+            "to": "USD",
+            "amount": 3508693849,
+            "expected": 24563289
+        },
+        {
+            "from": "USD",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "EUR",
+            "to": "BTC",
+            "amount": 1,
+            "expected": 34
+        },
+        {
+            "from": "USD",
+            "to": "KWD",
+            "amount": 700000000,
+            "expected": 53846153846
+        },
+        {
+            "from": "PKR",
+            "to": "USD",
+            "amount": 2038863156,
+            "expected": 2710691
+        },
+        {
+            "from": "USD",
+            "to": "CLP",
+            "amount": -3780516102,
+            "expected": -1702
+        },
+        {
+            "from": "GBP",
+            "to": "COP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "EUR",
+            "to": "EUR",
+            "amount": 6615736303,
+            "expected": 6615736303
+        },
+        {
+            "from": "GBP",
+            "to": "JPY",
+            "amount": -45250891,
+            "expected": -6633
+        },
+        {
+            "from": "KWD",
+            "to": "ARS",
+            "amount": 2000,
+            "expected": 3333333
+        },
+        {
+            "from": "BTC",
+            "to": "ARS",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "CLP",
+            "to": "PKR",
+            "amount": 3180380702,
+            "expected": null
+        },
+        {
+            "from": "BTC",
+            "to": "CLP",
+            "amount": 1503741730,
+            "expected": 0
+        },
+        {
+            "from": "BTC",
+            "to": "USD",
+            "amount": 8248696199,
+            "expected": 439968
+        },
+        {
+            "from": "EUR",
+            "to": "PKR",
+            "amount": 80,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "COP",
+            "amount": 80000000,
+            "expected": 866
+        },
+        {
+            "from": "USD",
+            "to": "COP",
+            "amount": 500000000,
+            "expected": 777
+        },
+        {
+            "from": "USD",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "ARS",
+            "to": "COP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "CLP",
+            "to": "CLP",
+            "amount": 100,
+            "expected": 100
+        },
+        {
+            "from": "COP",
+            "to": "ARS",
+            "amount": -6021205509,
+            "expected": -1980734734
+        },
+        {
+            "from": "EUR",
+            "to": "ARS",
+            "amount": 9680842010,
+            "expected": null
+        },
+        {
+            "from": "ARS",
+            "to": "JPY",
+            "amount": 676,
+            "expected": 0
+        },
+        {
+            "from": "COP",
+            "to": "COP",
+            "amount": 400000,
+            "expected": 400000
+        },
+        {
+            "from": "PKR",
+            "to": "KWD",
+            "amount": 30000000,
+            "expected": 3209242619
+        },
+        {
+            "from": "CLP",
+            "to": "EUR",
+            "amount": 600000000000,
+            "expected": 78226857887874832
+        },
+        {
+            "from": "BTC",
+            "to": "USD",
+            "amount": 3453531029,
+            "expected": 184204
+        },
+        {
+            "from": "KWD",
+            "to": "PKR",
+            "amount": 0,
+            "expected": null
+        },
+        {
+            "from": "COP",
+            "to": "KWD",
+            "amount": -159,
+            "expected": null
+        },
+        {
+            "from": "COP",
+            "to": "ARS",
+            "amount": -40901269,
+            "expected": -13454874
+        },
+        {
+            "from": "ARS",
+            "to": "ARS",
+            "amount": -154,
+            "expected": -154
+        },
+        {
+            "from": "GBP",
+            "to": "COP",
+            "amount": 700000000,
+            "expected": 72
+        },
+        {
+            "from": "KWD",
+            "to": "ARS",
+            "amount": -3222564148,
+            "expected": -5370940246667
+        },
+        {
+            "from": "GBP",
+            "to": "PKR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "ARS",
+            "to": "USD",
+            "amount": 0,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "ARS",
+            "amount": -316,
+            "expected": -180
+        },
+        {
+            "from": "PKR",
+            "to": "CLP",
+            "amount": 9063839528,
+            "expected": 125618815
+        },
+        {
+            "from": "ARS",
+            "to": "CLP",
+            "amount": 1658959409,
+            "expected": 3133352
+        },
+        {
+            "from": "ARS",
+            "to": "PKR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "ARS",
+            "to": "JPY",
+            "amount": 38609133,
+            "expected": 5978
+        },
+        {
+            "from": "PKR",
+            "to": "JPY",
+            "amount": 50000,
+            "expected": 13
+        },
+        {
+            "from": "KWD",
+            "to": "PKR",
+            "amount": -53629746,
+            "expected": null
+        },
+        {
+            "from": "JPY",
+            "to": "USD",
+            "amount": -7291557007,
+            "expected": -2455311964
+        },
+        {
+            "from": "BTC",
+            "to": "BTC",
+            "amount": -88236514,
+            "expected": -88236514
+        },
+        {
+            "from": "BTC",
+            "to": "EUR",
+            "amount": 31435504,
+            "expected": 488
+        },
+        {
+            "from": "JPY",
+            "to": "KWD",
+            "amount": -1509534534,
+            "expected": -520529149655172352
+        },
+        {
+            "from": "EUR",
+            "to": "ARS",
+            "amount": 50000000000,
+            "expected": null
+        },
+        {
+            "from": "USD",
+            "to": "JPY",
+            "amount": -8947839210,
+            "expected": -137444490
+        },
+        {
+            "from": "JPY",
+            "to": "CLP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "JPY",
+            "amount": -8545476569,
+            "expected": -8545476569
+        },
+        {
+            "from": "EUR",
+            "to": "BTC",
+            "amount": 2000,
+            "expected": 67632
+        },
+        {
+            "from": "CLP",
+            "to": "ARS",
+            "amount": 649,
+            "expected": null
+        },
+        {
+            "from": "BTC",
+            "to": "PKR",
+            "amount": 4000000000000,
+            "expected": 1915
+        },
+        {
+            "from": "COP",
+            "to": "ARS",
+            "amount": 78123837,
+            "expected": 25699604
+        },
+        {
+            "from": "ARS",
+            "to": "BTC",
+            "amount": 831,
+            "expected": 83100000000000
+        },
+        {
+            "from": "CLP",
+            "to": "USD",
+            "amount": 15669433,
+            "expected": 644832633745
+        },
+        {
+            "from": "JPY",
+            "to": "GBP",
+            "amount": -682,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "COP",
+            "amount": 4479464832,
+            "expected": 155970224
+        },
+        {
+            "from": "COP",
+            "to": "CLP",
+            "amount": 9000000,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "PKR",
+            "amount": 2000000,
+            "expected": 2000000
+        },
+        {
+            "from": "JPY",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "KWD",
+            "amount": -57404473,
+            "expected": -19794645862068964
+        },
+        {
+            "from": "COP",
+            "to": "EUR",
+            "amount": 0,
+            "expected": null
+        },
+        {
+            "from": "USD",
+            "to": "PKR",
+            "amount": 191670038,
+            "expected": null
+        },
+        {
+            "from": "USD",
+            "to": "COP",
+            "amount": 62993162,
+            "expected": 98
+        },
+        {
+            "from": "BTC",
+            "to": "GBP",
+            "amount": -9374221800,
+            "expected": -887710398
+        },
+        {
+            "from": "CLP",
+            "to": "USD",
+            "amount": -4021192610,
+            "expected": -165481177366255
+        },
+        {
+            "from": "USD",
+            "to": "COP",
+            "amount": -4546967184,
+            "expected": -7063
+        },
+        {
+            "from": "PKR",
+            "to": "USD",
+            "amount": 29892552,
+            "expected": 39742
+        },
+        {
+            "from": "ARS",
+            "to": "CLP",
+            "amount": 600000,
+            "expected": 1133
+        },
+        {
+            "from": "ARS",
+            "to": "USD",
+            "amount": 724817399,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "COP",
+            "amount": -2670935077,
+            "expected": -92999132
+        },
+        {
+            "from": "USD",
+            "to": "CLP",
+            "amount": 40000000,
+            "expected": 18
+        },
+        {
+            "from": "ARS",
+            "to": "KWD",
+            "amount": 10000000000,
+            "expected": 25794469665704
+        },
+        {
+            "from": "KWD",
+            "to": "ARS",
+            "amount": -984,
+            "expected": -1640000
+        },
+        {
+            "from": "USD",
+            "to": "JPY",
+            "amount": -330458751,
+            "expected": -5076056
+        },
+        {
+            "from": "GBP",
+            "to": "COP",
+            "amount": 900000000,
+            "expected": 92
+        },
+        {
+            "from": "USD",
+            "to": "COP",
+            "amount": -4163012633,
+            "expected": -6467
+        },
+        {
+            "from": "JPY",
+            "to": "KWD",
+            "amount": 9323175588,
+            "expected": 3214888133793102848
+        },
+        {
+            "from": "COP",
+            "to": "JPY",
+            "amount": 605,
+            "expected": 23
+        },
+        {
+            "from": "PKR",
+            "to": "BTC",
+            "amount": 0,
+            "expected": null
+        },
+        {
+            "from": "BTC",
+            "to": "USD",
+            "amount": -25825084,
+            "expected": -1377
+        },
+        {
+            "from": "PKR",
+            "to": "JPY",
+            "amount": 7480000464,
+            "expected": 1963726
+        },
+        {
+            "from": "JPY",
+            "to": "COP",
+            "amount": 2190566778,
+            "expected": 23719
+        },
+        {
+            "from": "ARS",
+            "to": "EUR",
+            "amount": -33801626,
+            "expected": -3714203
+        },
+        {
+            "from": "ARS",
+            "to": "PKR",
+            "amount": -7478452483,
+            "expected": -510648
+        },
+        {
+            "from": "ARS",
+            "to": "ARS",
+            "amount": -1007229468,
+            "expected": -1007229468
+        },
+        {
+            "from": "GBP",
+            "to": "EUR",
+            "amount": -649,
+            "expected": -481811
+        },
+        {
+            "from": "CLP",
+            "to": "GBP",
+            "amount": -31401638,
+            "expected": -644797495
+        },
+        {
+            "from": "GBP",
+            "to": "GBP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "GBP",
+            "to": "CLP",
+            "amount": -10431430,
+            "expected": null
+        },
+        {
+            "from": "COP",
+            "to": "USD",
+            "amount": -17730888,
+            "expected": -5667607
+        },
+        {
+            "from": "COP",
+            "to": "COP",
+            "amount": -970,
+            "expected": -970
+        },
+        {
+            "from": "GBP",
+            "to": "COP",
+            "amount": -1322973034,
+            "expected": -135
+        },
+        {
+            "from": "KWD",
+            "to": "GBP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "ARS",
+            "to": "BTC",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "KWD",
+            "to": "GBP",
+            "amount": 135,
+            "expected": 614
+        },
+        {
+            "from": "JPY",
+            "to": "PKR",
+            "amount": 668,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "PKR",
+            "amount": 8000,
+            "expected": 8000
+        },
+        {
+            "from": "PKR",
+            "to": "USD",
+            "amount": 92057135,
+            "expected": 122391
+        },
+        {
+            "from": "KWD",
+            "to": "COP",
+            "amount": -31,
+            "expected": -611
+        },
+        {
+            "from": "CLP",
+            "to": "JPY",
+            "amount": -5029639687,
+            "expected": -224738145084897
+        },
+        {
+            "from": "JPY",
+            "to": "BTC",
+            "amount": 4165811653,
+            "expected": null
+        },
+        {
+            "from": "EUR",
+            "to": "KWD",
+            "amount": 873,
+            "expected": 695
+        },
+        {
+            "from": "BTC",
+            "to": "PKR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "BTC",
+            "to": "KWD",
+            "amount": 4000000000,
+            "expected": 4
+        },
+        {
+            "from": "PKR",
+            "to": "USD",
+            "amount": 435,
+            "expected": 1
+        },
+        {
+            "from": "JPY",
+            "to": "USD",
+            "amount": 600000000,
+            "expected": 202040137
+        },
+        {
+            "from": "BTC",
+            "to": "GBP",
+            "amount": 258,
+            "expected": 24
+        },
+        {
+            "from": "ARS",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "BTC",
+            "to": "PKR",
+            "amount": 547346024,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "USD",
+            "amount": 12031374,
+            "expected": 4051367
+        },
+        {
+            "from": "KWD",
+            "to": "JPY",
+            "amount": -7837599709,
+            "expected": -1696496623
+        },
+        {
+            "from": "USD",
+            "to": "EUR",
+            "amount": 802,
+            "expected": 248
+        },
+        {
+            "from": "COP",
+            "to": "KWD",
+            "amount": 4320395911,
+            "expected": null
+        },
+        {
+            "from": "JPY",
+            "to": "KWD",
+            "amount": -842,
+            "expected": -290344827586
+        },
+        {
+            "from": "BTC",
+            "to": "GBP",
+            "amount": 463,
+            "expected": 44
+        },
+        {
+            "from": "CLP",
+            "to": "KWD",
+            "amount": -7298568194,
+            "expected": -158018361315
+        },
+        {
+            "from": "USD",
+            "to": "GBP",
+            "amount": 8,
+            "expected": 400000
+        },
+        {
+            "from": "KWD",
+            "to": "GBP",
+            "amount": -1949187819,
+            "expected": -8859944632
+        },
+        {
+            "from": "EUR",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "EUR",
+            "to": "USD",
+            "amount": 8336324828,
+            "expected": 5273366
+        },
+        {
+            "from": "ARS",
+            "to": "JPY",
+            "amount": 959,
+            "expected": 0
+        },
+        {
+            "from": "CLP",
+            "to": "KWD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "KWD",
+            "to": "PKR",
+            "amount": 300000,
+            "expected": null
+        },
+        {
+            "from": "EUR",
+            "to": "ARS",
+            "amount": 0,
+            "expected": null
+        },
+        {
+            "from": "CLP",
+            "to": "KWD",
+            "amount": -27529389,
+            "expected": -596027717
+        },
+        {
+            "from": "COP",
+            "to": "KWD",
+            "amount": 0,
+            "expected": null
+        },
+        {
+            "from": "ARS",
+            "to": "KWD",
+            "amount": -62020298,
+            "expected": -159978069542
+        },
+        {
+            "from": "JPY",
+            "to": "EUR",
+            "amount": 449284559,
+            "expected": 3079062
+        },
+        {
+            "from": "KWD",
+            "to": "KWD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "COP",
+            "to": "USD",
+            "amount": 5164371741,
+            "expected": 1650770537
+        },
+        {
+            "from": "BTC",
+            "to": "PKR",
+            "amount": 7000000,
+            "expected": 0
+        },
+        {
+            "from": "EUR",
+            "to": "EUR",
+            "amount": 700000000,
+            "expected": 700000000
+        },
+        {
+            "from": "EUR",
+            "to": "PKR",
+            "amount": -2975568838,
+            "expected": -1085672
+        },
+        {
+            "from": "KWD",
+            "to": "USD",
+            "amount": 5000000000,
+            "expected": 44918
+        },
+        {
+            "from": "ARS",
+            "to": "JPY",
+            "amount": -650157696,
+            "expected": -100666
+        },
+        {
+            "from": "BTC",
+            "to": "EUR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "GBP",
+            "to": "EUR",
+            "amount": 5795310564,
+            "expected": 4302383492205
+        },
+        {
+            "from": "BTC",
+            "to": "USD",
+            "amount": 5693128147,
+            "expected": 303659
+        },
+        {
+            "from": "PKR",
+            "to": "KWD",
+            "amount": -410,
+            "expected": -43860
+        },
+        {
+            "from": "CLP",
+            "to": "JPY",
+            "amount": 600000000,
+            "expected": 26809651474531
+        },
+        {
+            "from": "CLP",
+            "to": "KWD",
+            "amount": -8011769265,
+            "expected": -173459590544
+        },
+        {
+            "from": "EUR",
+            "to": "JPY",
+            "amount": 265,
+            "expected": 22
+        },
+        {
+            "from": "COP",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "KWD",
+            "to": "GBP",
+            "amount": 7000000000,
+            "expected": 31818181818
+        },
+        {
+            "from": "PKR",
+            "to": "COP",
+            "amount": 7749585700,
+            "expected": 269832371
+        },
+        {
+            "from": "COP",
+            "to": "ARS",
+            "amount": 49249552,
+            "expected": 16201124
+        },
+        {
+            "from": "CLP",
+            "to": "ARS",
+            "amount": 2213437346,
+            "expected": null
+        },
+        {
+            "from": "USD",
+            "to": "CLP",
+            "amount": 4868942331,
+            "expected": 2192
+        },
+        {
+            "from": "EUR",
+            "to": "USD",
+            "amount": -5066601491,
+            "expected": -3205015
+        },
+        {
+            "from": "ARS",
+            "to": "BTC",
+            "amount": -22799011,
+            "expected": -2279901099999999744
+        },
+        {
+            "from": "BTC",
+            "to": "JPY",
+            "amount": -818139452,
+            "expected": null
+        },
+        {
+            "from": "USD",
+            "to": "GBP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "ARS",
+            "amount": -722,
+            "expected": -2406666667
+        },
+        {
+            "from": "KWD",
+            "to": "EUR",
+            "amount": 5000,
+            "expected": null
+        },
+        {
+            "from": "KWD",
+            "to": "USD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "ARS",
+            "to": "JPY",
+            "amount": -385,
+            "expected": 0
+        },
+        {
+            "from": "PKR",
+            "to": "PKR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "COP",
+            "to": "COP",
+            "amount": -97479145,
+            "expected": -97479145
+        },
+        {
+            "from": "GBP",
+            "to": "EUR",
+            "amount": 7000000000000,
+            "expected": 5196733481811433
+        },
+        {
+            "from": "KWD",
+            "to": "USD",
+            "amount": 900000000,
+            "expected": 8085
+        },
+        {
+            "from": "ARS",
+            "to": "GBP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "USD",
+            "to": "JPY",
+            "amount": 5000000000,
+            "expected": 76803174
+        },
+        {
+            "from": "EUR",
+            "to": "ARS",
+            "amount": 1,
+            "expected": null
+        },
+        {
+            "from": "COP",
+            "to": "KWD",
+            "amount": 6000000000000,
+            "expected": null
+        },
+        {
+            "from": "USD",
+            "to": "GBP",
+            "amount": 8495961687,
+            "expected": 424798084350000
+        },
+        {
+            "from": "USD",
+            "to": "BTC",
+            "amount": -4753071141,
+            "expected": -511027969143102848
+        },
+        {
+            "from": "JPY",
+            "to": "COP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "EUR",
+            "to": "KWD",
+            "amount": 48584988,
+            "expected": 38654617
+        },
+        {
+            "from": "USD",
+            "to": "KWD",
+            "amount": 1820086847,
+            "expected": 140006680538
+        },
+        {
+            "from": "PKR",
+            "to": "EUR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "ARS",
+            "amount": 700000000,
+            "expected": 2333333333333333
+        },
+        {
+            "from": "COP",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "USD",
+            "to": "KWD",
+            "amount": 520,
+            "expected": 40000
+        },
+        {
+            "from": "BTC",
+            "to": "PKR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "USD",
+            "to": "COP",
+            "amount": -39839414,
+            "expected": -62
+        },
+        {
+            "from": "EUR",
+            "to": "GBP",
+            "amount": -6828164428,
+            "expected": null
+        },
+        {
+            "from": "COP",
+            "to": "USD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "GBP",
+            "to": "ARS",
+            "amount": -7105109093,
+            "expected": -2135205280983
+        },
+        {
+            "from": "BTC",
+            "to": "GBP",
+            "amount": 90000000,
+            "expected": 8522727
+        },
+        {
+            "from": "CLP",
+            "to": "EUR",
+            "amount": -7238552759,
+            "expected": -943748729986962
+        },
+        {
+            "from": "KWD",
+            "to": "PKR",
+            "amount": 8765798654,
+            "expected": null
+        },
+        {
+            "from": "ARS",
+            "to": "EUR",
+            "amount": 2298311112,
+            "expected": 252543872
+        },
+        {
+            "from": "PKR",
+            "to": "EUR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "BTC",
+            "amount": 800,
+            "expected": null
+        },
+        {
+            "from": "JPY",
+            "to": "BTC",
+            "amount": -4498927285,
+            "expected": null
+        },
+        {
+            "from": "USD",
+            "to": "EUR",
+            "amount": 266,
+            "expected": 82
+        },
+        {
+            "from": "BTC",
+            "to": "COP",
+            "amount": -4254653310,
+            "expected": -21273
+        },
+        {
+            "from": "COP",
+            "to": "GBP",
+            "amount": -2428628045,
+            "expected": -40477134083333328
+        },
+        {
+            "from": "GBP",
+            "to": "KWD",
+            "amount": 8723056541,
+            "expected": 8723056540999999
+        },
+        {
+            "from": "CLP",
+            "to": "CLP",
+            "amount": -7070497283,
+            "expected": -7070497283
+        },
+        {
+            "from": "CLP",
+            "to": "COP",
+            "amount": 8,
+            "expected": 0
+        },
+        {
+            "from": "COP",
+            "to": "COP",
+            "amount": 749,
+            "expected": 749
+        },
+        {
+            "from": "BTC",
+            "to": "COP",
+            "amount": 9116865500,
+            "expected": 45584
+        },
+        {
+            "from": "BTC",
+            "to": "ARS",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "ARS",
+            "to": "GBP",
+            "amount": -5908595492,
+            "expected": -2774438587
+        },
+        {
+            "from": "PKR",
+            "to": "EUR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "EUR",
+            "to": "COP",
+            "amount": 227,
+            "expected": 704969
+        },
+        {
+            "from": "USD",
+            "to": "PKR",
+            "amount": -9875575180,
+            "expected": null
+        },
+        {
+            "from": "BTC",
+            "to": "BTC",
+            "amount": 900000,
+            "expected": 900000
+        },
+        {
+            "from": "USD",
+            "to": "EUR",
+            "amount": -8959047479,
+            "expected": -2769412537
+        },
+        {
+            "from": "GBP",
+            "to": "PKR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "KWD",
+            "to": "PKR",
+            "amount": 300000000,
+            "expected": null
+        },
+        {
+            "from": "COP",
+            "to": "CLP",
+            "amount": 69031930,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "KWD",
+            "amount": 7152011501,
+            "expected": 765084670625
+        },
+        {
+            "from": "USD",
+            "to": "JPY",
+            "amount": -5490525634,
+            "expected": -84337959
+        },
+        {
+            "from": "EUR",
+            "to": "PKR",
+            "amount": 403,
+            "expected": 0
+        },
+        {
+            "from": "PKR",
+            "to": "PKR",
+            "amount": -89838253,
+            "expected": -89838253
+        },
+        {
+            "from": "USD",
+            "to": "PKR",
+            "amount": 20,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "JPY",
+            "amount": 7809711814,
+            "expected": 2050285
+        },
+        {
+            "from": "GBP",
+            "to": "BTC",
+            "amount": 3000000,
+            "expected": 468603561387066560
+        },
+        {
+            "from": "KWD",
+            "to": "JPY",
+            "amount": 649,
+            "expected": 140
+        },
+        {
+            "from": "GBP",
+            "to": "CLP",
+            "amount": 0,
+            "expected": null
+        },
+        {
+            "from": "BTC",
+            "to": "USD",
+            "amount": -23424268,
+            "expected": -1249
+        },
+        {
+            "from": "JPY",
+            "to": "EUR",
+            "amount": -76282883,
+            "expected": -522786
+        },
+        {
+            "from": "BTC",
+            "to": "EUR",
+            "amount": -3016690558,
+            "expected": -46861
+        },
+        {
+            "from": "JPY",
+            "to": "USD",
+            "amount": -91876092,
+            "expected": -30937764
+        },
+        {
+            "from": "EUR",
+            "to": "GBP",
+            "amount": 7946715574,
+            "expected": null
+        },
+        {
+            "from": "CLP",
+            "to": "ARS",
+            "amount": 432,
+            "expected": null
+        },
+        {
+            "from": "USD",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "PKR",
+            "to": "KWD",
+            "amount": 20000000,
+            "expected": 2139495079
+        },
+        {
+            "from": "BTC",
+            "to": "ARS",
+            "amount": 61205649,
+            "expected": 18549
+        },
+        {
+            "from": "JPY",
+            "to": "CLP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "USD",
+            "to": "EUR",
+            "amount": -7308821253,
+            "expected": -2259296120
+        },
+        {
+            "from": "CLP",
+            "to": "GBP",
+            "amount": 5342112425,
+            "expected": 109694300308
+        },
+        {
+            "from": "COP",
+            "to": "USD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "CLP",
+            "amount": 2,
+            "expected": 1
+        },
+        {
+            "from": "GBP",
+            "to": "CLP",
+            "amount": 90325242,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "CLP",
+            "amount": 40000,
+            "expected": 554
+        },
+        {
+            "from": "EUR",
+            "to": "ARS",
+            "amount": -1205596289,
+            "expected": null
+        },
+        {
+            "from": "JPY",
+            "to": "PKR",
+            "amount": -901,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "COP",
+            "amount": 200,
+            "expected": 7
+        },
+        {
+            "from": "PKR",
+            "to": "BTC",
+            "amount": 23710544,
+            "expected": null
+        },
+        {
+            "from": "JPY",
+            "to": "GBP",
+            "amount": 204,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "EUR",
+            "amount": 29905139,
+            "expected": 39245589239
+        },
+        {
+            "from": "PKR",
+            "to": "COP",
+            "amount": -1111189493,
+            "expected": -38690442
+        },
+        {
+            "from": "GBP",
+            "to": "PKR",
+            "amount": -94,
+            "expected": 0
+        },
+        {
+            "from": "COP",
+            "to": "KWD",
+            "amount": -5872252575,
+            "expected": null
+        },
+        {
+            "from": "EUR",
+            "to": "USD",
+            "amount": -9772751213,
+            "expected": -6182017
+        },
+        {
+            "from": "BTC",
+            "to": "KWD",
+            "amount": -5808167729,
+            "expected": -5
+        },
+        {
+            "from": "KWD",
+            "to": "BTC",
+            "amount": 2417963017,
+            "expected": 221856782586
+        },
+        {
+            "from": "BTC",
+            "to": "JPY",
+            "amount": -557,
+            "expected": null
+        },
+        {
+            "from": "ARS",
+            "to": "KWD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "KWD",
+            "to": "KWD",
+            "amount": 5,
+            "expected": 5
+        },
+        {
+            "from": "ARS",
+            "to": "PKR",
+            "amount": -8160477926,
+            "expected": -557219
+        },
+        {
+            "from": "ARS",
+            "to": "ARS",
+            "amount": 2680716006,
+            "expected": 2680716006
+        },
+        {
+            "from": "KWD",
+            "to": "JPY",
+            "amount": 688,
+            "expected": 149
+        },
+        {
+            "from": "CLP",
+            "to": "KWD",
+            "amount": -16603370,
+            "expected": -359472879
+        },
+        {
+            "from": "PKR",
+            "to": "USD",
+            "amount": 261,
+            "expected": 0
+        },
+        {
+            "from": "GBP",
+            "to": "KWD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "GBP",
+            "to": "KWD",
+            "amount": -57,
+            "expected": -57000000
+        },
+        {
+            "from": "GBP",
+            "to": "USD",
+            "amount": -33827286,
+            "expected": -236814
+        },
+        {
+            "from": "GBP",
+            "to": "BTC",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "COP",
+            "to": "JPY",
+            "amount": 1898088469,
+            "expected": 71786000
+        },
+        {
+            "from": "BTC",
+            "to": "KWD",
+            "amount": 5187655796,
+            "expected": 5
+        },
+        {
+            "from": "GBP",
+            "to": "USD",
+            "amount": -4096346653,
+            "expected": -28677266
+        },
+        {
+            "from": "PKR",
+            "to": "EUR",
+            "amount": 4000000000000,
+            "expected": 5249343832020997
+        },
+        {
+            "from": "PKR",
+            "to": "KWD",
+            "amount": -64935329,
+            "expected": -6946440843
+        },
+        {
+            "from": "JPY",
+            "to": "BTC",
+            "amount": -4549070683,
+            "expected": null
+        },
+        {
+            "from": "JPY",
+            "to": "EUR",
+            "amount": 9000,
+            "expected": 62
+        },
+        {
+            "from": "KWD",
+            "to": "COP",
+            "amount": 64430625,
+            "expected": 1270821006
+        },
+        {
+            "from": "USD",
+            "to": "JPY",
+            "amount": 83556914,
+            "expected": 1283487
+        },
+        {
+            "from": "GBP",
+            "to": "GBP",
+            "amount": -2577471932,
+            "expected": -2577471932
+        },
+        {
+            "from": "USD",
+            "to": "KWD",
+            "amount": 44266933,
+            "expected": 3405148692
+        },
+        {
+            "from": "GBP",
+            "to": "USD",
+            "amount": 10000000000,
+            "expected": 70006931
+        },
+        {
+            "from": "COP",
+            "to": "GBP",
+            "amount": 7394414751,
+            "expected": 123240245850000000
+        },
+        {
+            "from": "CLP",
+            "to": "CLP",
+            "amount": 3855790737,
+            "expected": 3855790737
+        },
+        {
+            "from": "JPY",
+            "to": "USD",
+            "amount": 35618265,
+            "expected": 11993865
+        },
+        {
+            "from": "JPY",
+            "to": "BTC",
+            "amount": -2429446056,
+            "expected": null
+        },
+        {
+            "from": "EUR",
+            "to": "BTC",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "USD",
+            "to": "COP",
+            "amount": -657,
+            "expected": 0
+        },
+        {
+            "from": "PKR",
+            "to": "EUR",
+            "amount": -72,
+            "expected": -94488
+        },
+        {
+            "from": "EUR",
+            "to": "JPY",
+            "amount": 6000,
+            "expected": 507
+        },
+        {
+            "from": "PKR",
+            "to": "ARS",
+            "amount": 40000000000,
+            "expected": 22760022019
+        },
+        {
+            "from": "KWD",
+            "to": "JPY",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "PKR",
+            "to": "COP",
+            "amount": -62799281,
+            "expected": -2186604
+        },
+        {
+            "from": "COP",
+            "to": "BTC",
+            "amount": 263,
+            "expected": 2488880476957
+        },
+        {
+            "from": "JPY",
+            "to": "CLP",
+            "amount": -3145192951,
+            "expected": -1654493925
+        },
+        {
+            "from": "PKR",
+            "to": "PKR",
+            "amount": 2492718762,
+            "expected": 2492718762
+        },
+        {
+            "from": "BTC",
+            "to": "PKR",
+            "amount": 2261588224,
+            "expected": 1
+        },
+        {
+            "from": "CLP",
+            "to": "JPY",
+            "amount": 1506537929,
+            "expected": 67316261349419
+        },
+        {
+            "from": "USD",
+            "to": "KWD",
+            "amount": 60000,
+            "expected": 4615385
+        },
+        {
+            "from": "KWD",
+            "to": "KWD",
+            "amount": 700,
+            "expected": 700
+        },
+        {
+            "from": "GBP",
+            "to": "GBP",
+            "amount": -3970066,
+            "expected": -3970066
+        },
+        {
+            "from": "PKR",
+            "to": "CLP",
+            "amount": -73571270,
+            "expected": -1019649
+        },
+        {
+            "from": "JPY",
+            "to": "USD",
+            "amount": 80,
+            "expected": 27
+        },
+        {
+            "from": "USD",
+            "to": "ARS",
+            "amount": 694,
+            "expected": 100
+        },
+        {
+            "from": "CLP",
+            "to": "GBP",
+            "amount": 6996518305,
+            "expected": 143665673614
+        },
+        {
+            "from": "BTC",
+            "to": "KWD",
+            "amount": 982,
+            "expected": 0
+        },
+        {
+            "from": "JPY",
+            "to": "KWD",
+            "amount": -79735227,
+            "expected": -27494905862068964
+        },
+        {
+            "from": "GBP",
+            "to": "COP",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "BTC",
+            "to": "COP",
+            "amount": -8777801031,
+            "expected": -43889
+        },
+        {
+            "from": "EUR",
+            "to": "COP",
+            "amount": 36817298,
+            "expected": 114339434783
+        },
+        {
+            "from": "PKR",
+            "to": "EUR",
+            "amount": 224,
+            "expected": 293963
+        },
+        {
+            "from": "JPY",
+            "to": "PKR",
+            "amount": 9498459853,
+            "expected": null
+        },
+        {
+            "from": "CLP",
+            "to": "EUR",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "ARS",
+            "to": "KWD",
+            "amount": 90000000000,
+            "expected": 232150226991333
+        },
+        {
+            "from": "COP",
+            "to": "PKR",
+            "amount": 5792923220,
+            "expected": 2054228092199
+        },
+        {
+            "from": "JPY",
+            "to": "ARS",
+            "amount": 566,
+            "expected": 1886666667
+        },
+        {
+            "from": "USD",
+            "to": "CLP",
+            "amount": 52999793,
+            "expected": 24
+        },
+        {
+            "from": "BTC",
+            "to": "COP",
+            "amount": -19231248,
+            "expected": -96
+        },
+        {
+            "from": "COP",
+            "to": "COP",
+            "amount": -225,
+            "expected": -225
+        },
+        {
+            "from": "GBP",
+            "to": "COP",
+            "amount": 40000000000,
+            "expected": 4087
+        },
+        {
+            "from": "COP",
+            "to": "EUR",
+            "amount": 99614455,
+            "expected": null
+        },
+        {
+            "from": "COP",
+            "to": "PKR",
+            "amount": 24215427,
+            "expected": 8587030851
+        },
+        {
+            "from": "PKR",
+            "to": "BTC",
+            "amount": 5000,
+            "expected": null
+        },
+        {
+            "from": "PKR",
+            "to": "PKR",
+            "amount": -9071665,
+            "expected": -9071665
+        },
+        {
+            "from": "EUR",
+            "to": "USD",
+            "amount": 0,
+            "expected": 0
+        },
+        {
+            "from": "GBP",
+            "to": "JPY",
+            "amount": -4650046981,
+            "expected": -681625
+        },
+        {
+            "from": "JPY",
+            "to": "CLP",
+            "amount": -98916477,
+            "expected": -52033917
+        },
+        {
+            "from": "COP",
+            "to": "JPY",
+            "amount": 4176007647,
+            "expected": 157937256
+        }
+    ]
+}

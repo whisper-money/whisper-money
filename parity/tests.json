@@ -4473,9 +4473,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "imported_currency_falls_back_to_the_app_default_when_the_bank_and_the_user_lack_one"
     },
     {
         "id": "tests/Feature/AccountUserCurrencyServiceTest.php::falls back to the user currency for XXX, empty or missing codes",
@@ -4484,9 +4485,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "imported_currency_falls_back_to_the_user_currency_for_xxx_empty_or_missing_codes"
     },
     {
         "id": "tests/Feature/AccountUserCurrencyServiceTest.php::keeps a valid reported currency",
@@ -4495,9 +4497,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "imported_currency_keeps_a_valid_reported_currency_uppercased"
     },
     {
         "id": "tests/Feature/AccountUserCurrencyServiceTest.php::uppercases the reported currency",
@@ -4506,9 +4509,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "imported_currency_keeps_a_valid_reported_currency_uppercased"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it badges the card of a reader on the paid plan",
@@ -21587,9 +21591,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "answers_a_date_before_the_first_release_without_any_request"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::caches a historical date every source 404s for as long as a real release",
@@ -21599,9 +21604,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "caches_a_historical_date_every_source_404s_for_as_long_as_a_real_release"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::caches an empty result briefly when it may not be permanent",
@@ -21611,9 +21617,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "caches_an_empty_result_briefly_when_it_may_not_be_permanent"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::caches rates across service instances so repeat lookups skip HTTP",
@@ -21622,9 +21629,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "caches_rates_across_service_instances_so_repeat_lookups_skip_http"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::caches rates so same currency and date makes only one HTTP request",
@@ -21633,9 +21641,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "caches_rates_so_same_currency_and_date_makes_only_one_http_request"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::converts using CDN rates",
@@ -21644,9 +21653,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "converts_using_cdn_rates"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::degrades to zero and stops walking dates when the source times out",
@@ -21655,9 +21665,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "degrades_to_zero_and_stops_walking_dates_when_the_source_times_out"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::degrades to zero when both primary and fallback fail",
@@ -21666,9 +21677,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "degrades_to_zero_when_both_primary_and_fallback_fail"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::different dates make separate requests",
@@ -21677,9 +21689,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "different_dates_make_separate_requests"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::drops lookback dates before the first release",
@@ -21688,9 +21701,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "drops_lookback_dates_before_the_first_release"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::falls back to previous historical date when requested release is missing",
@@ -21699,9 +21713,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "falls_back_to_previous_historical_date_when_requested_release_is_missing"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::memoizes rates in-request when the cache write deadlocks",
@@ -21722,9 +21737,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "returns_quantity_when_source_equals_target"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::returns the fetched rates when the cache write deadlocks (regression for PHP-LARAVEL-J)",
@@ -21745,9 +21761,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "returns_zero_when_source_currency_not_found"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::still looks up the first release day itself",
@@ -21756,9 +21773,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "still_looks_up_the_first_release_day_itself"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::the cache write guard does not swallow a broken cache read",
@@ -21779,9 +21797,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "uses_fallback_url_when_primary_fails"
     },
     {
         "id": "tests/Feature/CustomDashboardsFlagCleanupTest.php::the migration deletes the stored CustomDashboards assignments, guest scope included, and nothing else",
@@ -24537,9 +24556,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "convert_falls_back_to_the_target_scale_when_no_rate_is_found"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::convert fetches from API on cache miss and stores result",
@@ -24548,9 +24568,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "convert_fetches_from_api_on_cache_miss_and_stores_result"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::convert is case-insensitive for currency codes",
@@ -24558,9 +24579,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "convert_is_case_insensitive_for_currency_codes"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::convert memoizes exchange rates during service lifetime",
@@ -24570,9 +24592,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "convert_memoizes_exchange_rates_during_service_lifetime"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::convert rescales between currencies with different decimals",
@@ -24581,9 +24604,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "convert_rescales_between_currencies_with_different_decimals"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::convert returns same amount when source equals target",
@@ -24592,9 +24616,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "convert_returns_same_amount_when_source_equals_target"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::convert returns unconverted amount when rate is missing",
@@ -24602,9 +24627,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "convert_returns_unconverted_amount_when_rate_is_missing"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::convert uses cached exchange rates from database",
@@ -24613,9 +24639,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "convert_uses_cached_exchange_rates_from_database"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::convert uses database cache on second call for same currency and date",
@@ -24624,9 +24651,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "convert_uses_database_cache_on_second_call_for_same_currency_and_date"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::getRates caps future dates to today",
@@ -24635,9 +24663,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "get_rates_caps_future_dates_to_today"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::getRates fetches and stores when not cached",
@@ -24646,9 +24675,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "get_rates_fetches_and_stores_when_not_cached"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::getRates returns cached rates from database",
@@ -24657,9 +24687,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "get_rates_returns_cached_rates_from_database"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::getRates tolerates another request storing rates after preload miss",
@@ -24668,9 +24699,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "get_rates_tolerates_another_request_storing_rates_after_preload_miss"
     },
     {
         "id": "tests/Feature/ExchangeRateServiceTest.php::preloaded missing rates do not trigger per-date database lookups",
@@ -24680,9 +24712,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "preloaded_missing_rates_do_not_trigger_per_date_database_lookups"
     },
     {
         "id": "tests/Feature/Forecast/AnnualSuggesterTest.php::it does not suggest a yearly charge without a fingerprint",
@@ -61710,9 +61743,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "currencies::tests::an_unknown_currency_keeps_two_decimals"
     },
     {
         "id": "tests/Unit/Services/CurrencyDecimalsTest.php::it has no stale entry for a currency the app no longer offers",
@@ -61753,9 +61787,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "currencies::tests::a_timezone_resolves_to_the_currency_of_its_country"
     },
     {
         "id": "tests/Unit/Services/Forecast/EstimateTimingTest.php::it lands income on the median of the days most of each month's income came in",

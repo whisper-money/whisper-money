@@ -1,6 +1,8 @@
 pub mod account_balances;
 pub mod accounts;
 pub mod auth;
+pub mod converted_amounts;
+pub mod exchange_rate;
 pub mod pages;
 pub mod settings;
 #[cfg(feature = "test-hooks")]

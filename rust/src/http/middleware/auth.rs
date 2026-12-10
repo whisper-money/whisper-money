@@ -177,16 +177,37 @@ pub async fn throttle_login(mut request: Request, next: Next) -> laravel::Result
 // @parity middleware:alias:throttle partial
 #[middleware]
 pub async fn throttle_api(request: Request, next: Next) -> laravel::Result<Response> {
-    let key = match current_user(&request).await? {
-        Some(user) => user.id.to_string(),
-        None => request.ip().to_string(),
-    };
+    let key = request_signature(&request).await?;
 
     Throttle::per_minute(300)
         .bucket("api")
         .by(key)
         .handle(request, next)
         .await
+}
+
+/// `/api/converted-amounts`' own `throttle:30,1`, on top of the group's.
+///
+/// Partial: PHP keys both limits by the same signature, so its 30 count every `/api` request of
+/// the minute (and this route's twice); here the 30 count this route's alone.
+// @parity middleware:alias:throttle partial
+#[middleware]
+pub async fn throttle_converted_amounts(request: Request, next: Next) -> laravel::Result<Response> {
+    let key = request_signature(&request).await?;
+
+    Throttle::per_minute(30)
+        .bucket("converted-amounts")
+        .by(key)
+        .handle(request, next)
+        .await
+}
+
+/// Who a `throttle:N,1` counts for: the signed-in user, or a guest's IP address.
+async fn request_signature(request: &Request) -> laravel::Result<String> {
+    Ok(match current_user(request).await? {
+        Some(user) => user.id.to_string(),
+        None => request.ip().to_string(),
+    })
 }
 
 /// Fortify's `two-factor` limiter (`throttle:two-factor`): five challenge attempts a minute for each

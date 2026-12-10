@@ -684,5 +684,180 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_translates_the_archived_clash_message"
+    },
+    "tests/Feature/AccountUserCurrencyServiceTest.php::falls back to the app default when both the bank and the user lack a currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "imported_currency_falls_back_to_the_app_default_when_the_bank_and_the_user_lack_one"
+    },
+    "tests/Feature/AccountUserCurrencyServiceTest.php::falls back to the user currency for XXX, empty or missing codes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "imported_currency_falls_back_to_the_user_currency_for_xxx_empty_or_missing_codes"
+    },
+    "tests/Feature/AccountUserCurrencyServiceTest.php::keeps a valid reported currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "imported_currency_keeps_a_valid_reported_currency_uppercased"
+    },
+    "tests/Feature/AccountUserCurrencyServiceTest.php::uppercases the reported currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "imported_currency_keeps_a_valid_reported_currency_uppercased"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::answers a date before the first release without any request (regression for PHP-LARAVEL-80)": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "answers_a_date_before_the_first_release_without_any_request"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::caches a historical date every source 404s for as long as a real release": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "caches_a_historical_date_every_source_404s_for_as_long_as_a_real_release"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::caches an empty result briefly when it may not be permanent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "caches_an_empty_result_briefly_when_it_may_not_be_permanent"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::caches rates across service instances so repeat lookups skip HTTP": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "caches_rates_across_service_instances_so_repeat_lookups_skip_http"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::caches rates so same currency and date makes only one HTTP request": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "caches_rates_so_same_currency_and_date_makes_only_one_http_request"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::converts using CDN rates": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "converts_using_cdn_rates"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::degrades to zero and stops walking dates when the source times out": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "degrades_to_zero_and_stops_walking_dates_when_the_source_times_out"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::degrades to zero when both primary and fallback fail": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "degrades_to_zero_when_both_primary_and_fallback_fail"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::different dates make separate requests": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "different_dates_make_separate_requests"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::drops lookback dates before the first release": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "drops_lookback_dates_before_the_first_release"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::falls back to previous historical date when requested release is missing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "falls_back_to_previous_historical_date_when_requested_release_is_missing"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::returns quantity when source equals target": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "returns_quantity_when_source_equals_target"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::returns zero when source currency not found": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "returns_zero_when_source_currency_not_found"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::still looks up the first release day itself": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "still_looks_up_the_first_release_day_itself"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::uses fallback URL when primary fails": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "uses_fallback_url_when_primary_fails"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::convert falls back to the target scale when no rate is found": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "convert_falls_back_to_the_target_scale_when_no_rate_is_found"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::convert fetches from API on cache miss and stores result": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "convert_fetches_from_api_on_cache_miss_and_stores_result"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::convert is case-insensitive for currency codes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "convert_is_case_insensitive_for_currency_codes"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::convert memoizes exchange rates during service lifetime": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "convert_memoizes_exchange_rates_during_service_lifetime"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::convert rescales between currencies with different decimals": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "convert_rescales_between_currencies_with_different_decimals"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::convert returns same amount when source equals target": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "convert_returns_same_amount_when_source_equals_target"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::convert returns unconverted amount when rate is missing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "convert_returns_unconverted_amount_when_rate_is_missing"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::convert uses cached exchange rates from database": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "convert_uses_cached_exchange_rates_from_database"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::convert uses database cache on second call for same currency and date": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "convert_uses_database_cache_on_second_call_for_same_currency_and_date"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::getRates caps future dates to today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "get_rates_caps_future_dates_to_today"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::getRates fetches and stores when not cached": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "get_rates_fetches_and_stores_when_not_cached"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::getRates returns cached rates from database": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "get_rates_returns_cached_rates_from_database"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::getRates tolerates another request storing rates after preload miss": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "get_rates_tolerates_another_request_storing_rates_after_preload_miss"
+    },
+    "tests/Feature/ExchangeRateServiceTest.php::preloaded missing rates do not trigger per-date database lookups": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "preloaded_missing_rates_do_not_trigger_per_date_database_lookups"
+    },
+    "tests/Unit/Services/CurrencyDecimalsTest.php::it falls back to two decimals for a currency it does not know": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "currencies::tests::an_unknown_currency_keeps_two_decimals"
+    },
+    "tests/Unit/Services/CurrencyForTimezoneTest.php::a timezone resolves to the currency of its country": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "currencies::tests::a_timezone_resolves_to_the_currency_of_its_country"
     }
 }
