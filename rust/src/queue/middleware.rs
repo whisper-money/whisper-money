@@ -98,10 +98,14 @@ impl WithoutOverlapping {
         self
     }
 
-    /// How long the lock outlives a worker that died holding it.
+    /// How long the lock outlives a worker that died holding it. Zero is PHP's default, a day.
     #[must_use]
     pub const fn expire_after(mut self, lifetime: Duration) -> Self {
-        self.expire_after = lifetime;
+        self.expire_after = if lifetime.is_zero() {
+            DEFAULT_LOCK_LIFETIME
+        } else {
+            lifetime
+        };
         self
     }
 }
@@ -117,7 +121,10 @@ impl Middleware for WithoutOverlapping {
         }
 
         let result = next.run().await;
-        lock.release().await?;
+        // The run's own outcome wins: a lock that can't be freed expires after `expire_after`.
+        if let Err(error) = lock.release().await {
+            tracing::warn!(%error, lock = %self.lock, "a job's overlap lock couldn't be released");
+        }
 
         result
     }

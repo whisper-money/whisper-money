@@ -8,7 +8,7 @@
 //! same whichever backend wrote the row.
 //!
 //! A row PHP queued holds a PHP-serialized job the Rust worker can't run. The worker fails it with
-//! [`PHP_PAYLOAD`] in `failed_jobs.exception`, rather than dropping it: drain PHP's queue before the
+//! [`PHP_JOB_FAILURE`] in `failed_jobs.exception`, rather than dropping it: drain PHP's queue before the
 //! cutover ("Queue cutover" in `rust/README.md`).
 
 use std::time::Duration;
@@ -18,7 +18,7 @@ use laravel::queue::{Driver, Failed, QueueSizes, Reservation, ReservedJob};
 use serde_json::Value;
 
 /// The start of `failed_jobs.exception` for a job PHP queued, which the Rust worker can't run.
-pub const PHP_PAYLOAD: &str = "Queued by the PHP app";
+pub const PHP_JOB_FAILURE: &str = "Queued by the PHP app";
 
 /// Where a `database` connection keeps its jobs, as `config/queue.php` reads it.
 #[derive(Debug, Clone)]
@@ -176,7 +176,7 @@ impl ReservedRow {
             .unwrap_or_else(|| laravel::str::uuid().to_string());
         let exception = match php_job(payload.as_ref()) {
             Some(name) => format!(
-                "{PHP_PAYLOAD} ({name}): the Rust worker can't run PHP-serialized jobs. Drain PHP's queue \
+                "{PHP_JOB_FAILURE} ({name}): the Rust worker can't run PHP-serialized jobs. Drain PHP's queue \
                  before the cutover, or dispatch the job again from Rust.\n{error}"
             ),
             None => error.to_string(),
@@ -235,13 +235,17 @@ impl ReservedJob for ReservedRow {
     /// Records the failure in PHP's `failed_jobs` columns, which the framework's failed-jobs store
     /// (`job_id`, `error`) can't write.
     async fn fail(&self, error: &laravel::Error) -> laravel::Result<Failed> {
-        if self.delete().await? == Reservation::Lost {
-            return Ok(Failed::Lost);
-        }
+        // One transaction, so a job is never deleted without its failure being recorded.
+        db::transaction(async |_| {
+            if self.delete().await? == Reservation::Lost {
+                return Ok(Failed::Lost);
+            }
 
-        self.failed_jobs.insert(self.failed_row(error)).await?;
+            self.failed_jobs.insert(self.failed_row(error)).await?;
 
-        Ok(Failed::Kept)
+            Ok(Failed::Kept)
+        })
+        .await
     }
 }
 

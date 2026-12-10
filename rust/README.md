@@ -138,11 +138,16 @@ the other without a migration:
   `WithoutOverlapping` (`laravel-queue-overlap:<class>:<key>`, `release_after`, `expire_after`) and
   `ShouldBeUnique` (`dispatch_unique` takes `laravel_unique_job:<class>:<uniqueId>` for `$uniqueFor`
   and skips the dispatch when it's held; `ReleaseUniqueLock` frees it after a successful run and
-  `release_unique_lock` in the job's `failed` hook). The app's jobs use no other middleware.
+  `release_unique_lock` in the job's `failed` hook). The app's jobs use no other middleware. Keys
+  carry PHP's prefix (`CACHE_PREFIX`, or `Str::slug(APP_NAME)` and `-cache-`), so a lock one backend
+  holds blocks the other. As in PHP, a run cut short by its timeout leaves its overlap lock until
+  `expire_after`, so give `expire_after` a little more than the job's timeout (as
+  `RebuildCatchAllBudgetPeriods`' 600 seconds does); `ReleaseUniqueLock` must wrap any middleware
+  that may release the job (such as `RateLimited`), or it would free the lock of a job still queued.
 - **Tries.** PHP's workers pass `--tries` to jobs that don't declare `$tries`; Rust's worker has no
   such option, so a ported job declares `#[job(tries = …)]` with `queue::worker_tries` of its queue
-  (`emails` 5, `cards` 1, the others 3). The default `timeout` (60 seconds) and backoff (none) are
-  PHP's worker defaults too. `tests/queue.rs` checks both against `docker/supervisor/supervisord.conf`.
+  (`emails` 5, `cards` 1, the others 3): a job that declares none gets one attempt. The default
+  `timeout` (60 seconds) and backoff (none) are PHP's worker defaults too. `tests/queue.rs` checks both against `docker/supervisor/supervisord.conf`.
 
 ### Running the workers and the scheduler
 
@@ -164,21 +169,33 @@ timeout must outlast the longest job (`stopwaitsecs=3600` today). `schedule:work
 
 ### Queue cutover
 
-A row PHP queued holds a PHP-serialized job, which the Rust worker can't run. It doesn't drop it:
-the worker moves it to `failed_jobs` with an `exception` starting with `Queued by the PHP app
-(<class>)` and reports it. So at the cutover:
+A row PHP queued holds a PHP-serialized job, which the Rust worker can't run, and a row Rust queued
+holds JSON, which PHP's worker can't. The Rust worker doesn't drop a PHP row: it moves it to
+`failed_jobs` with an `exception` starting with `Queued by the PHP app (<class>)` and reports it.
+
+**Before the cutover**, the table under [The schedule](#the-schedule) must be empty: with an entry
+still unported, its work (periods, bank syncs, emails…) silently stops once PHP's scheduler does.
+Compare `whisper-money schedule:list` with `php artisan schedule:list`.
+
+At the cutover:
 
 1. Stop PHP's scheduler and put the app in maintenance (or stop the web processes), so nothing
-   queues more PHP jobs.
-2. Let PHP's workers drain every queue: `php artisan queue:work database --queue=budgets,default,emails,cards,ai --stop-when-empty`,
-   until `SELECT COUNT(*) FROM jobs` is 0 (delayed jobs included: wait for them, or note them).
-3. Stop PHP's workers, start Rust's workers and scheduler.
-4. If any `failed_jobs` row says `Queued by the PHP app`, run it again by hand (the command or
-   action that queues it), or retry it with PHP's `queue:retry <uuid>` before PHP is removed.
+   queues more PHP jobs. Leave PHP's queue workers running, with their production flags
+   (`docker/supervisor/supervisord.conf`), so jobs keep their `--tries`.
+2. Wait until `SELECT COUNT(*) FROM jobs` is 0. Delayed rows (backoffs, releases, the quiet-hours
+   delay of `SendDailyBankTransactionsSyncedEmailJob`) count: wait for them, or note what they are.
+3. Retry with PHP's `queue:retry <uuid>` any PHP `failed_jobs` row that should still run, while
+   PHP's workers are up (a retried PHP row that a Rust worker picks up fails again), and wait for
+   the table to drain again.
+4. Stop PHP's workers, start Rust's workers and scheduler.
+5. If a `failed_jobs` row says `Queued by the PHP app` (something queued after step 2), run its work
+   again from Rust (the command or action that queues it), never with `queue:retry`.
 
-PHP's existing `failed_jobs` rows stay where they are. Rust's `queue:failed`, `queue:retry`,
-`queue:forget` and `queue:flush` read the framework's columns, not PHP's, so they don't list them:
-until those commands are ported, read the table with SQL. Job batches (`job_batches`) aren't used by
+Rolling back is the same in reverse: drain Rust's queue before PHP's workers start, since PHP can't
+run Rust's rows. PHP's `failed_jobs` rows stay where they are. Rust's `queue:failed`, `queue:retry`,
+`queue:forget` and `queue:flush` read the framework's columns, not PHP's, so they list nothing, and a
+job that failed on Rust is retried by dispatching it again: porting those commands over PHP's
+columns is left to the cutover preparation (F4). Until then, read the table with SQL. Job batches (`job_batches`) aren't used by
 the PHP app, and the framework's batch tables differ from PHP's, so there are none in Rust either.
 
 ### The schedule

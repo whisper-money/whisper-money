@@ -66,3 +66,10 @@ fn steps_lists_ranges_and_weekdays_match_as_cron_reads_them() {
     // `newsletters:send-scheduled`: everyMinute().
     assert!(due("* * * * *", "UTC", "2026-03-09T13:37:00Z"));
 }
+
+#[test]
+#[should_panic(expected = "isn't a five-field numeric cron expression")]
+fn an_expression_the_reader_cant_parse_stops_the_app_instead_of_never_running() {
+    let mut schedule = laravel::schedule::Schedule::default();
+    app::console::in_timezone(schedule.command("demo:reset"), "0 8 * * MON-FRI", MADRID);
+}

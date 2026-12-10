@@ -23,10 +23,14 @@ fn schedule(schedule: &mut Schedule) {
 ///
 /// # Panics
 ///
-/// When `expression` doesn't have five fields or `timezone` isn't an IANA zone, at startup.
+/// When `expression` isn't five numeric cron fields (no names, `L`, `W` or `#`) or `timezone`
+/// isn't an IANA zone, at startup, so an entry can't silently never run.
 pub fn in_timezone<'a>(task: &'a mut Task, expression: &str, timezone: &str) -> &'a mut Task {
     let fields: Vec<String> = expression.split_whitespace().map(str::to_owned).collect();
-    assert!(fields.len() == 5, "`{expression}` isn't a five-field cron expression");
+    assert!(
+        fields.len() == 5 && fields.iter().all(|field| field_ranges(field, 0).is_some()),
+        "`{expression}` isn't a five-field numeric cron expression"
+    );
     let zone = TimeZone::get(timezone).unwrap_or_else(|error| panic!("`{timezone}`: {error}"));
 
     task.cron(format!("{} * * * *", fields[0])).when(move || {
@@ -56,22 +60,31 @@ pub fn local_time_matches(fields: &[String], time: DateTime) -> bool {
 /// Whether one cron field (`*`, `5`, `1-5`, `*/6`, `0,30`, `8-18/2`) allows `value`. `first` is the
 /// field's lowest value, where a `*/n` step starts.
 fn field_matches(field: &str, value: i64, first: i64) -> bool {
-    field.split(',').any(|part| {
-        let (range, step) = part
-            .split_once('/')
-            .map_or((part, 1), |(range, step)| (range, step.parse().unwrap_or(0)));
-        let (low, high) = match range {
-            "*" => (first, i64::MAX),
-            _ => match range.split_once('-') {
-                Some((low, high)) => (low.parse().unwrap_or(-1), high.parse().unwrap_or(-1)),
-                None if step > 1 => (range.parse().unwrap_or(-1), i64::MAX),
-                None => {
-                    let single = range.parse().unwrap_or(-1);
-                    (single, single)
-                }
-            },
-        };
-
-        step > 0 && value >= low && value <= high && (value - low) % step == 0
+    field_ranges(field, first).is_some_and(|ranges| {
+        ranges
+            .into_iter()
+            .any(|(low, high, step)| value >= low && value <= high && (value - low) % step == 0)
     })
+}
+
+/// A cron field as `(low, high, step)` ranges, or `None` for syntax this reader doesn't know
+/// (names such as `MON`, `L`, `W`, `#`, `?`).
+fn field_ranges(field: &str, first: i64) -> Option<Vec<(i64, i64, i64)>> {
+    field
+        .split(',')
+        .map(|part| {
+            let (range, step) = match part.split_once('/') {
+                Some((range, step)) => (range, step.parse::<i64>().ok().filter(|step| *step > 0)?),
+                None => (part, 1),
+            };
+            let (low, high) = match (range, range.split_once('-')) {
+                ("*", _) => (first, i64::MAX),
+                (_, Some((low, high))) => (low.parse().ok()?, high.parse().ok()?),
+                (single, None) if step > 1 => (single.parse().ok()?, i64::MAX),
+                (single, None) => (single.parse().ok()?, single.parse().ok()?),
+            };
+
+            Some((low, high, step))
+        })
+        .collect()
 }

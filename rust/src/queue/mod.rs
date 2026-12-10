@@ -21,10 +21,10 @@ pub const AI: &str = "ai";
 /// worker takes no such option, so a ported job without `$tries` declares
 /// `#[job(tries = …)]` with this value for the queue it runs on.
 #[must_use]
-pub const fn worker_tries(queue: &str) -> u32 {
-    match queue.as_bytes() {
-        b"emails" => 5,
-        b"cards" => 1,
+pub fn worker_tries(queue: &str) -> u32 {
+    match queue {
+        EMAILS => 5,
+        CARDS => 1,
         _ => 3,
     }
 }

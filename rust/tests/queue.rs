@@ -9,7 +9,7 @@ use app::parity::PortOf;
 use app::queue::middleware::{
     RateLimited, ReleaseUniqueLock, WithoutOverlapping, dispatch_unique, rate_limited_emails, unique_lock_key,
 };
-use app::queue::php_database::PHP_PAYLOAD;
+use app::queue::php_database::PHP_JOB_FAILURE;
 use app::queue::{self as queues};
 use laravel::cache;
 use laravel::db::{self, col, values};
@@ -232,7 +232,7 @@ async fn a_job_php_queued_fails_with_the_cutover_message_instead_of_vanishing(ap
     );
     assert_eq!(stored, payload);
     assert!(
-        exception.starts_with(&format!("{PHP_PAYLOAD} (App\\Jobs\\SyncBankingConnectionJob)")),
+        exception.starts_with(&format!("{PHP_JOB_FAILURE} (App\\Jobs\\SyncBankingConnectionJob)")),
         "{exception}"
     );
 
@@ -276,9 +276,14 @@ async fn a_unique_job_is_queued_once_until_it_has_run(app: Application) -> larav
         .table("cache_locks")
         .pluck("key")
         .await?;
+    let lock = unique_lock_key::<UniqueSync>(7);
+    let prefix = locks
+        .iter()
+        .find_map(|key| key.strip_suffix(&lock))
+        .unwrap_or_else(|| panic!("the lock lives in PHP's cache_locks table: {locks:?}"));
     assert!(
-        locks.iter().any(|key| key.ends_with(&unique_lock_key::<UniqueSync>(7))),
-        "the lock lives in PHP's cache_locks table: {locks:?}"
+        prefix.ends_with("-cache-"),
+        "PHP's prefix, `Str::slug(APP_NAME).'-cache-'`: {prefix}"
     );
 
     work(&app).await;
