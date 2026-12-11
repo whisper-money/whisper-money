@@ -10,6 +10,11 @@ import {
 } from '@/lib/broker-imports/broker-import';
 import { criptanToday } from '@/lib/broker-imports/criptan-import';
 import {
+    fundFileContinues,
+    fundInvested,
+    type MyInvestorFundImport,
+} from '@/lib/broker-imports/myinvestor-fund-import';
+import {
     myInvestorCashChoiceForNewNumber,
     myInvestorInvestedToday,
 } from '@/lib/broker-imports/myinvestor-import';
@@ -35,6 +40,7 @@ const LINK_ROLE: Record<BrokerFileKind, BrokerAccountRole> = {
     myinvestor_cash: 'cash',
     myinvestor_securities: 'portfolio',
     criptan: 'portfolio',
+    myinvestor_fund: 'portfolio',
 };
 
 function linkOptions(kind: BrokerFileKind, accounts: Account[]): Account[] {
@@ -51,6 +57,7 @@ function linkedAccountId(broker: BrokerImport): UUID | null {
             return chosenAccountId(broker.plan.cash);
         case 'myinvestor_securities':
         case 'criptan':
+        case 'myinvestor_fund':
             return chosenAccountId(broker.plan.portfolio);
         default:
             return unknownBroker(broker);
@@ -177,6 +184,45 @@ function withAccountNumberChoice(
 }
 
 /**
+ * A fund file with the account its fund went to last time. A fund can be
+ * in several accounts, one per holder: the file goes to the one whose lots
+ * it continues. When none of them, it is likely another holder's, so it
+ * goes to a new account and the one it could have gone to is kept for the
+ * step to offer. A file whose name carries no ISIN remembers nothing.
+ */
+function withRememberedFund(
+    broker: MyInvestorFundImport,
+    links: BrokerLink[],
+    accounts: Account[],
+): MyInvestorFundImport {
+    const isin = broker.file.isin;
+    const options = portfolioAccountOptions(accounts);
+    const sameFund = links.filter(
+        (link) =>
+            isin !== null &&
+            link.config.broker === broker.kind &&
+            link.config.isin === isin &&
+            options.some((account) => account.id === link.accountId),
+    );
+    const link = sameFund.find((candidate) =>
+        fundFileContinues(broker.file, candidate.config),
+    );
+
+    if (!link) {
+        return { ...broker, otherHolderLink: latest(sameFund) };
+    }
+
+    return {
+        ...broker,
+        memory: link,
+        plan: {
+            ...broker.plan,
+            portfolio: { kind: 'existing', accountId: link.accountId },
+        },
+    };
+}
+
+/**
  * The import with the accounts it went to last time, when there was one:
  * those take the place of the heuristic's picks, and a remembered portfolio
  * that is gone leaves the heuristic's in place.
@@ -187,6 +233,10 @@ export function withRememberedAccounts(
     accounts: Account[],
     selectedAccountId: UUID | null,
 ): BrokerImport {
+    if (found.kind === 'myinvestor_fund') {
+        return withRememberedFund(found, links, accounts);
+    }
+
     const broker = withAccountNumberChoice(
         found,
         links,
@@ -246,6 +296,9 @@ export function withRememberedAccounts(
                 memory: link,
                 plan: { ...broker.plan, portfolio: linked },
             };
+        case 'myinvestor_fund':
+            // Remembered by its ISIN, above.
+            return broker;
         default:
             return unknownBroker(broker);
     }
@@ -287,6 +340,11 @@ function portfolioToday(
                 invested: criptanToday(broker).investedMinor,
                 currentValue: broker.plan.currentValue,
             };
+        case 'myinvestor_fund':
+            return {
+                invested: fundInvested(broker.file),
+                currentValue: broker.plan.currentValue,
+            };
         default:
             return unknownBroker(broker);
     }
@@ -323,6 +381,9 @@ export function brokerLinkAfterImport(
                 ? { portfolioAccountId: accounts.portfolio?.id ?? null }
                 : {}),
             ...(accountNumber ? { accountNumber } : {}),
+            ...(broker.kind === 'myinvestor_fund'
+                ? { isin: broker.file.isin }
+                : {}),
             lastImportedAt: now.toISOString(),
             lastInvestedMinor:
                 portfolio?.invested ?? previous?.lastInvestedMinor ?? null,

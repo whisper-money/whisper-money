@@ -41,6 +41,7 @@ const BROKER_GUIDE_SECTIONS: Record<BrokerImport['kind'], string> = {
     myinvestor_cash: 'myinvestor',
     myinvestor_securities: 'myinvestor',
     criptan: 'criptan',
+    myinvestor_fund: 'myinvestor',
 };
 
 /** A link to the guide's section on this broker, in a new tab. */

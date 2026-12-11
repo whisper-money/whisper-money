@@ -32,7 +32,8 @@ const OFFSET = {
     amount: 5,
 } as const;
 
-const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
+/** An ISIN: country, nine alphanumerics and a check digit. */
+export const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 
 /** Inversis' order number, the column between the dates and the market. */
 const ORDER_NUMBER = /^\d{6,}$/;
