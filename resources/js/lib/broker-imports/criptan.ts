@@ -8,6 +8,7 @@ import { daysBetween } from '@/lib/broker-imports/series';
 import { type BrokerGrid } from '@/lib/broker-imports/types';
 import { normalizeText } from '@/lib/full-import-profiles';
 import { toMinorUnits } from '@/utils/currency';
+import { formatLocalDate } from '@/utils/date';
 
 /*
  * Criptan's movements export: one CSV row per movement of the account, each
@@ -31,7 +32,9 @@ const HEADER = [
  * What a movement does to the account, as seen from outside Criptan.
  * `internal` moves an asset between Criptan's own wallets (the savings
  * wallet, the Earn products), so it changes neither what is held nor what
- * was invested.
+ * was invested. `unknown` is a one-sided crypto movement of a type this
+ * importer does not know: it is left out rather than guessed at, and the
+ * step says how many there were.
  */
 export type CriptanRowKind =
     | 'fiat_in'
@@ -40,10 +43,11 @@ export type CriptanRowKind =
     | 'crypto_out'
     | 'trade'
     | 'reward'
-    | 'internal';
+    | 'internal'
+    | 'unknown';
 
 export interface CriptanRow {
-    /** `YYYY-MM-DD`, the UTC day of `created`. */
+    /** `YYYY-MM-DD`, the local day of `created`. */
     date: string;
     /** Criptan's own type code, as the file writes it. */
     type: string;
@@ -82,7 +86,10 @@ export interface CriptanDay {
 
 const FIAT_TYPE = /^fiat-/i;
 const REWARD_TYPE = /reward/i;
-const INTERNAL_TYPE = /^earn|savings-transfer|custody-to-savings/i;
+/** Moves between Criptan's wallets: into and out of Earn products and Savings. */
+const INTERNAL_TYPE = /^(earn|savings)|custody/i;
+/** Crypto sent to or received from a wallet outside Criptan. */
+const EXTERNAL_CRYPTO_TYPE = /^crypto-(receive|send)/i;
 
 /** Whether a row's normalised cells are Criptan's export header. */
 export function isCriptanHeader(names: string[]): boolean {
@@ -100,14 +107,11 @@ function numberCell(cell: unknown): number {
     return Number.isFinite(value) ? value : 0;
 }
 
+/** The local day of a timestamp ("2025-01-20T22:06:45.345Z"), as the user lived it. */
 function dayCell(cell: unknown): string | null {
-    if (cell instanceof Date) {
-        return cell.toISOString().slice(0, 10);
-    }
+    const date = cell instanceof Date ? cell : new Date(cellString(cell));
 
-    const text = cellString(cell);
-
-    return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : null;
+    return Number.isNaN(date.getTime()) ? null : formatLocalDate(date);
 }
 
 /** The fiat currency of the file: the one its fiat deposits or buys are in. */
@@ -136,6 +140,7 @@ export function criptanRowKind(
     destination: string | null,
     currency: string,
 ): CriptanRowKind {
+    // Before the wallet moves: Earn and Savings rewards are gains.
     if (REWARD_TYPE.test(type)) {
         return 'reward';
     }
@@ -148,11 +153,15 @@ export function criptanRowKind(
         return 'trade';
     }
 
-    if (destination) {
-        return destination === currency ? 'fiat_in' : 'crypto_in';
+    if ((destination ?? origin) === currency) {
+        return destination ? 'fiat_in' : 'fiat_out';
     }
 
-    return origin === currency ? 'fiat_out' : 'crypto_out';
+    if (!EXTERNAL_CRYPTO_TYPE.test(type)) {
+        return 'unknown';
+    }
+
+    return destination ? 'crypto_in' : 'crypto_out';
 }
 
 /**
@@ -215,7 +224,7 @@ function hasFiatFlows(file: CriptanFile): boolean {
 }
 
 /** An amount of an asset in minor units of the file's currency, at a price. */
-function valueOf(
+function minorValue(
     file: CriptanFile,
     asset: string,
     amount: number,
@@ -241,7 +250,7 @@ export function investedChange(
     switch (row.kind) {
         case 'fiat_in':
         case 'crypto_in':
-            return valueOf(
+            return minorValue(
                 file,
                 row.destination ?? '',
                 row.destinationAmount,
@@ -249,7 +258,7 @@ export function investedChange(
             );
         case 'fiat_out':
         case 'crypto_out':
-            return -valueOf(
+            return -minorValue(
                 file,
                 row.origin ?? '',
                 row.originAmount,
@@ -274,7 +283,7 @@ export function investedChange(
 
 /** Adds a row's movement to the holdings. Moves between Criptan's wallets add nothing. */
 function applyRow(holdings: Holdings, row: CriptanRow): void {
-    if (row.kind === 'internal') {
+    if (row.kind === 'internal' || row.kind === 'unknown') {
         return;
     }
 
@@ -343,6 +352,11 @@ export function cryptoAssetOf(
     return crypto ?? null;
 }
 
+/**
+ * What the holdings are worth. A holding below zero is left out: it only
+ * means the file starts after the movement that brought it in (a deposit, a
+ * transfer from outside), not that anything is owed.
+ */
 function holdingsValue(
     file: CriptanFile,
     holdings: Holdings,
@@ -351,7 +365,11 @@ function holdingsValue(
     let value = 0;
 
     for (const [asset, quantity] of holdings) {
-        value += valueOf(file, asset, quantity, prices.get(asset) ?? 0);
+        if (quantity <= 0) {
+            continue;
+        }
+
+        value += minorValue(file, asset, quantity, prices.get(asset) ?? 0);
     }
 
     return value;
@@ -409,4 +427,9 @@ export function criptanDays(
             valueMinor: holdingsValue(file, holdings, dayPrices),
         };
     });
+}
+
+/** How many movements are of a type this importer does not know, and were left out. */
+export function unknownMovements(file: CriptanFile): number {
+    return file.rows.filter((row) => row.kind === 'unknown').length;
 }

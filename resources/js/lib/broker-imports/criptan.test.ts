@@ -3,14 +3,14 @@ import {
     criptanDays,
     criptanHoldings,
     parseCriptan,
+    unknownMovements,
     type CriptanFile,
 } from '@/lib/broker-imports/criptan';
 import {
     criptanBalancePayload,
     criptanHoldingsToday,
-    criptanInvestedToday,
     criptanOperations,
-    criptanValueToday,
+    criptanToday,
     defaultCriptanPlan,
     fetchCriptanMarketPrices,
     type CriptanImport,
@@ -27,6 +27,17 @@ vi.mock('@/lib/posthog', () => ({ captureEvent: vi.fn() }));
 vi.mock('@sentry/react', () => ({ captureException: vi.fn() }));
 
 const TODAY = '2026-06-03';
+
+const HEADER = [
+    'id',
+    'type',
+    'origin',
+    'o_amount',
+    'destination',
+    'd_amount',
+    'created',
+    'market_price',
+];
 
 async function criptanFile(): Promise<CriptanFile> {
     return parseCriptan(await fixtureGrid('criptan.csv'));
@@ -88,6 +99,50 @@ describe('parseCriptan', () => {
             'crypto-send': 'crypto_out',
         });
     });
+
+    it('leaves a one-sided crypto movement of an unknown type out instead of guessing', () => {
+        const file = parseCriptan([
+            HEADER,
+            [
+                '1',
+                'crypto-receive',
+                '',
+                '',
+                'BTC',
+                '0.01',
+                '2025-01-10T10:00:00Z',
+                '90000',
+            ],
+            [
+                '2',
+                'staking-payout-v2',
+                '',
+                '',
+                'BTC',
+                '0.5',
+                '2025-01-11T10:00:00Z',
+                '90000',
+            ],
+            [
+                '3',
+                'savings-to-custody',
+                'BTC',
+                '0.01',
+                '',
+                '',
+                '2025-01-12T10:00:00Z',
+                '90000',
+            ],
+        ]);
+
+        expect(file.rows.map((row) => row.kind)).toEqual([
+            'crypto_in',
+            'unknown',
+            'internal',
+        ]);
+        expect(unknownMovements(file)).toBe(1);
+        expect(criptanHoldings(file)).toEqual(new Map([['BTC', 0.01]]));
+    });
 });
 
 describe('the Criptan ledger', () => {
@@ -104,9 +159,9 @@ describe('the Criptan ledger', () => {
         const broker = await criptanImport();
 
         // 900 received in BTC + 1,000 + 500 deposited − 190 sent out.
-        expect(criptanInvestedToday(broker)).toBe(221000);
+        expect(criptanToday(broker).investedMinor).toBe(221000);
         // 0.02343004 BTC at the file's last 60,000 + 200 EUR left in cash.
-        expect(criptanValueToday(broker)).toBe(140580 + 20000);
+        expect(criptanToday(broker).valueMinor).toBe(140580 + 20000);
     });
 
     it('counts buys at cost when the file shows no fiat coming in', async () => {
@@ -116,10 +171,12 @@ describe('the Criptan ledger', () => {
             rows: file.rows.filter((row) => row.kind !== 'fiat_in'),
         };
 
+        const today = criptanDays(withoutFiat, TODAY).at(-1);
+
         // 900 received + 1,000 and 300 of buys − 190 sent out.
-        expect(criptanDays(withoutFiat, TODAY).at(-1)?.investedMinor).toBe(
-            201000,
-        );
+        expect(today?.investedMinor).toBe(201000);
+        // The euros the buys spent are not owed: only the BTC is worth anything.
+        expect(today?.valueMinor).toBe(140580);
     });
 
     it('values each past day at the latest price the file gave by then', async () => {
@@ -142,7 +199,7 @@ describe('the Criptan ledger', () => {
     it("values today's holdings at the market price when there is one", async () => {
         const broker = await criptanImport({ marketPrices: { BTC: 70000 } });
 
-        expect(criptanValueToday(broker)).toBe(164010 + 20000);
+        expect(criptanToday(broker).valueMinor).toBe(164010 + 20000);
         expect(criptanHoldingsToday(broker)).toEqual([
             {
                 asset: 'BTC',

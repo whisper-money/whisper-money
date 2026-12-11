@@ -193,6 +193,29 @@ function parsedBrokerImport(
 }
 
 /**
+ * The import with what its broker needs from outside the file, for a broker
+ * that needs anything: Criptan's holdings are valued at today's prices.
+ */
+async function withMarketData(broker: BrokerImport): Promise<BrokerImport> {
+    switch (broker.kind) {
+        case 'criptan':
+            return {
+                ...broker,
+                marketPrices: await fetchCriptanMarketPrices(
+                    broker.file,
+                    broker.today,
+                ),
+            };
+        case 'trade_republic':
+        case 'myinvestor_cash':
+        case 'myinvestor_securities':
+            return broker;
+        default:
+            return unknownBroker(broker);
+    }
+}
+
+/**
  * Reads a file and, when it is an export of a broker the drawer imports,
  * what it holds and where each part goes by default: the accounts it went
  * to last time, else the ones the heuristic finds. Null for any other file,
@@ -218,18 +241,8 @@ export async function readBrokerImport(
         return null;
     }
 
-    const priced =
-        broker.kind === 'criptan'
-            ? {
-                  ...broker,
-                  marketPrices: await fetchCriptanMarketPrices(
-                      broker.file,
-                      today,
-                  ),
-              }
-            : broker;
     const remembered = withRememberedAccounts(
-        priced,
+        await withMarketData(broker),
         await loadLinks(),
         accounts,
         selectedAccountId,

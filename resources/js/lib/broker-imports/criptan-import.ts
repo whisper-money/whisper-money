@@ -9,6 +9,7 @@ import {
     criptanHoldings,
     cryptoAssetOf,
     lastFilePrices,
+    type CriptanDay,
     type CriptanFile,
     type CriptanRow,
     type Holdings,
@@ -56,17 +57,27 @@ export interface CriptanHolding {
     quantity: number;
     /** In major units of the file's currency. */
     price: number;
-    /** Today's market price, or the file's last one (and its day) when the app has none. */
-    priceSource: { kind: 'market' } | { kind: 'file'; date: string };
+    /**
+     * Today's market price, the file's last one (and its day) when the app
+     * has none, or none at all when the file never priced it either.
+     */
+    priceSource:
+        { kind: 'market' } | { kind: 'file'; date: string } | { kind: 'none' };
     /** In minor units of the file's currency. */
     valueMinor: number;
 }
+
+/** What the preview calls a movement: a trade by its side, wallet moves and unknown types never listed. */
+export type OperationKind =
+    | Exclude<CriptanRow['kind'], 'trade' | 'internal' | 'unknown'>
+    | 'buy'
+    | 'sell';
 
 /** A movement as the preview lists it, for reference. */
 export interface CriptanOperation {
     key: string;
     date: string;
-    kind: CriptanRow['kind'] | 'buy' | 'sell';
+    kind: OperationKind;
     /** The crypto asset it moved, or null for fiat. */
     asset: string | null;
     /** How much of `asset`; for rewards, all of the month's together. */
@@ -114,7 +125,7 @@ export function criptanHoldingsToday(broker: CriptanImport): CriptanHolding[] {
     const holdings: Holdings = criptanHoldings(file);
 
     return [...holdings]
-        .filter(([asset]) => asset !== file.currency)
+        .filter(([asset, quantity]) => asset !== file.currency && quantity > 0)
         .map(([asset, quantity]) => {
             const market = marketPrices[asset];
             const fromFile = filePrices.get(asset);
@@ -124,27 +135,33 @@ export function criptanHoldingsToday(broker: CriptanImport): CriptanHolding[] {
                 asset,
                 quantity,
                 price,
-                priceSource:
-                    market !== undefined
-                        ? { kind: 'market' as const }
-                        : { kind: 'file' as const, date: fromFile?.date ?? '' },
+                priceSource: priceSourceOf(market, fromFile),
                 valueMinor: toMinorUnits(quantity * price, file.currency),
             };
         });
 }
 
-function todayPoint(broker: CriptanImport) {
-    return criptanDays(broker.file, broker.today, broker.marketPrices).at(-1);
+function priceSourceOf(
+    market: number | undefined,
+    fromFile: { date: string } | undefined,
+): CriptanHolding['priceSource'] {
+    if (market !== undefined) {
+        return { kind: 'market' };
+    }
+
+    return fromFile ? { kind: 'file', date: fromFile.date } : { kind: 'none' };
 }
 
-/** What had been invested at the end of today, in minor units. */
-export function criptanInvestedToday(broker: CriptanImport): number {
-    return todayPoint(broker)?.investedMinor ?? 0;
-}
-
-/** What the holdings are worth today, fiat left at Criptan included, in minor units. */
-export function criptanValueToday(broker: CriptanImport): number {
-    return todayPoint(broker)?.valueMinor ?? 0;
+/**
+ * Where the portfolio stands today, in minor units: what had been invested,
+ * and what the holdings (fiat left at Criptan included) are worth.
+ */
+export function criptanToday(broker: CriptanImport): CriptanDay {
+    return (
+        criptanDays(broker.file, broker.today, broker.marketPrices).find(
+            (day) => day.date === broker.today,
+        ) ?? { date: broker.today, investedMinor: 0, valueMinor: 0 }
+    );
 }
 
 /**
@@ -185,7 +202,7 @@ function operationOf(
     const tradeKind = isIn ? 'buy' : 'sell';
 
     return {
-        kind: row.kind === 'trade' ? tradeKind : row.kind,
+        kind: row.kind === 'trade' ? tradeKind : (row.kind as OperationKind),
         asset: crypto,
         quantity,
         amountMinor: isIn ? value : -value,
@@ -202,7 +219,7 @@ export function criptanOperations(file: CriptanFile): CriptanOperation[] {
     const rewards = new Map<string, CriptanOperation>();
 
     for (const row of file.rows) {
-        if (row.kind === 'internal') {
+        if (row.kind === 'internal' || row.kind === 'unknown') {
             continue;
         }
 
@@ -237,6 +254,24 @@ export function criptanOperations(file: CriptanFile): CriptanOperation[] {
 /** How many units of an asset each price request converts, so cheap coins keep their cents. */
 const PRICE_UNITS = 1000;
 
+/** How long the upload waits for a price before going on with the file's. */
+const PRICE_TIMEOUT_MS = 5000;
+
+/** The exchange-rate endpoint takes ISO-style three-letter codes only (BTC, ETH…). */
+const PRICEABLE_ASSET = /^[A-Z]{3}$/;
+
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+    return Promise.race([
+        promise,
+        new Promise<T>((_, reject) =>
+            setTimeout(
+                () => reject(new Error('Price request timed out')),
+                PRICE_TIMEOUT_MS,
+            ),
+        ),
+    ]);
+}
+
 /**
  * Today's price of each held crypto asset in the file's currency, from the
  * app's own exchange rates. An asset it cannot price, or a request that
@@ -248,7 +283,7 @@ export async function fetchCriptanMarketPrices(
     fetcher: typeof fetchJson = fetchJson,
 ): Promise<Record<string, number>> {
     const assets = [...criptanHoldings(file).keys()].filter(
-        (asset) => asset !== file.currency && /^[A-Z]{3}$/.test(asset),
+        (asset) => asset !== file.currency && PRICEABLE_ASSET.test(asset),
     );
     const prices = await Promise.all(
         assets.map(async (asset) => {
@@ -260,8 +295,10 @@ export async function fetchCriptanMarketPrices(
             });
 
             try {
-                const { amount } = await fetcher<{ amount: number | null }>(
-                    `/api/exchange-rate?${params}`,
+                const { amount } = await withTimeout(
+                    fetcher<{ amount: number | null }>(
+                        `/api/exchange-rate?${params}`,
+                    ),
                 );
 
                 return amount !== null && amount > 0

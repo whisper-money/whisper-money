@@ -5,13 +5,13 @@ import {
     chosenAccountId,
     portfolioAccountOptions,
 } from '@/lib/broker-imports/broker-accounts';
+import { unknownMovements } from '@/lib/broker-imports/criptan';
 import {
     CRIPTAN_ACCOUNT_NAME,
     criptanHoldingsToday,
-    criptanInvestedToday,
     criptanOperations,
     criptanSummary,
-    criptanValueToday,
+    criptanToday,
     type CriptanHolding,
     type CriptanImport,
     type CriptanOperation,
@@ -26,6 +26,7 @@ import {
     AccountSelect,
     BrokerFileNoticeCard,
     BrokerStepFooter,
+    BrokerWarning,
     firstDay,
     InvestedAndValueFields,
     Panel,
@@ -46,6 +47,31 @@ function quantityLabel(quantity: number, asset: string, locale: string) {
     return `${amount} ${asset}`;
 }
 
+function priceLabel(
+    holding: CriptanHolding,
+    currencyCode: string,
+    locale: string,
+): string {
+    const { priceSource, asset } = holding;
+    const price = new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: currencyCode,
+    }).format(holding.price);
+
+    switch (priceSource.kind) {
+        case 'market':
+            return __(':price per :asset, today', { price, asset });
+        case 'file':
+            return __(":price per :asset, the file's last price (:date)", {
+                price,
+                asset,
+                date: formatDateMedium(priceSource.date, locale),
+            });
+        default:
+            return __('No price for :asset in the file', { asset });
+    }
+}
+
 function HoldingLine({
     holding,
     currencyCode,
@@ -54,7 +80,6 @@ function HoldingLine({
     currencyCode: string;
 }) {
     const locale = useLocale();
-    const { priceSource } = holding;
 
     return (
         <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -62,22 +87,7 @@ function HoldingLine({
                 {quantityLabel(holding.quantity, holding.asset, locale)}
             </span>
             <span className="text-xs text-muted-foreground">
-                {priceSource.kind === 'market'
-                    ? __(':price per :asset, today', {
-                          price: new Intl.NumberFormat(locale, {
-                              style: 'currency',
-                              currency: currencyCode,
-                          }).format(holding.price),
-                          asset: holding.asset,
-                      })
-                    : __(":price per :asset, the file's last price (:date)", {
-                          price: new Intl.NumberFormat(locale, {
-                              style: 'currency',
-                              currency: currencyCode,
-                          }).format(holding.price),
-                          asset: holding.asset,
-                          date: formatDateMedium(priceSource.date, locale),
-                      })}
+                {priceLabel(holding, currencyCode, locale)}
                 {' · '}
                 <AmountDisplay
                     amountInCents={holding.valueMinor}
@@ -107,6 +117,8 @@ export function ImportStepBrokerCriptan({
 }) {
     const { file, plan } = broker;
     const holdings = criptanHoldingsToday(broker);
+    const today = criptanToday(broker);
+    const unknown = unknownMovements(file);
     const portfolioOptions = portfolioAccountOptions(accounts);
     const portfolioAccount = portfolioOptions.find(
         (account) => account.id === chosenAccountId(plan.portfolio),
@@ -163,10 +175,8 @@ export function ImportStepBrokerCriptan({
                     </ul>
                 )}
                 <InvestedAndValueFields
-                    invested={criptanInvestedToday(broker)}
-                    currentValue={
-                        plan.currentValue ?? criptanValueToday(broker)
-                    }
+                    invested={today.investedMinor}
+                    currentValue={plan.currentValue ?? today.valueMinor}
                     currencyCode={file.currency}
                     hint={__(
                         'Worked out from your holdings at the price above. If it doesn’t match Criptan, type the total value Criptan shows.',
@@ -179,10 +189,23 @@ export function ImportStepBrokerCriptan({
                 <p className="flex items-start gap-2 text-xs text-muted-foreground">
                     <Info className="mt-px size-3.5 shrink-0" />
                     {__(
-                        'Invested is the money you put in minus what you took out. Rewards from Savings and Earn count as gains, and moving crypto between your Criptan wallets changes nothing.',
+                        'Invested is the money you put in minus what you took out. Rewards from Savings and Earn count as gains, and moving crypto between your Criptan wallets changes nothing. Past days are valued at the latest price in the file by then.',
                     )}
                 </p>
             </Panel>
+
+            {unknown > 0 && (
+                <BrokerWarning>
+                    {unknown === 1
+                        ? __(
+                              "1 movement is of a type we don't know yet, so it's left out. If what you hold doesn't match Criptan, tell us.",
+                          )
+                        : __(
+                              ":count movements are of a type we don't know yet, so they're left out. If what you hold doesn't match Criptan, tell us.",
+                              { count: unknown },
+                          )}
+                </BrokerWarning>
+            )}
 
             <BrokerStepFooter
                 kind={broker.kind}
@@ -214,17 +237,21 @@ export function CriptanFileNotice({ broker }: { broker: CriptanImport }) {
 
 /** The strip above the preview: where the portfolio will stand. */
 export function CriptanSummaryStrip({ broker }: { broker: CriptanImport }) {
+    const today = criptanToday(broker);
+
     return (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <PortfolioSummaryTiles
-                invested={criptanInvestedToday(broker)}
-                currentValue={
-                    broker.plan.currentValue ?? criptanValueToday(broker)
-                }
+                invested={today.investedMinor}
+                currentValue={broker.plan.currentValue ?? today.valueMinor}
                 currencyCode={broker.file.currency}
             />
         </div>
     );
+}
+
+function unknownOperation(kind: never): never {
+    throw new Error(`Unknown Criptan operation: ${String(kind)}`);
 }
 
 function operationLabel(operation: CriptanOperation, locale: string): string {
@@ -246,8 +273,10 @@ function operationLabel(operation: CriptanOperation, locale: string): string {
             return __('Received · :what', { what });
         case 'crypto_out':
             return __('Sent · :what', { what });
-        default:
+        case 'reward':
             return __('Rewards · :what', { what });
+        default:
+            return unknownOperation(operation.kind);
     }
 }
 

@@ -8,7 +8,7 @@ import {
     type BrokerAccountRole,
     type BrokerImport,
 } from '@/lib/broker-imports/broker-import';
-import { criptanInvestedToday } from '@/lib/broker-imports/criptan-import';
+import { criptanToday } from '@/lib/broker-imports/criptan-import';
 import {
     myInvestorCashChoiceForNewNumber,
     myInvestorInvestedToday,
@@ -284,7 +284,7 @@ function portfolioToday(
             };
         case 'criptan':
             return {
-                invested: criptanInvestedToday(broker),
+                invested: criptanToday(broker).investedMinor,
                 currentValue: broker.plan.currentValue,
             };
         default:
