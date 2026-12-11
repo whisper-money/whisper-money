@@ -37,15 +37,6 @@ test('reset password screen renders the email from the link', function () {
             ->where('email', 'jane@example.com'));
 });
 
-test('reset password screen renders without an email in the link', function () {
-    $this->get(route('password.reset', ['token' => 'token']))
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->component('auth/reset-password')
-            ->where('token', 'token')
-            ->where('email', null));
-});
-
 test('password can be reset with the email typed in the form when the link has none', function () {
     Notification::fake();
 

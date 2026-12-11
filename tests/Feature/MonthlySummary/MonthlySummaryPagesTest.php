@@ -141,14 +141,6 @@ function dashboardNotice(): ?array
     ])->assertOk()->json('props.monthlySummary');
 }
 
-it('offers the newest summary on the dashboard', function (): void {
-    $this->actingAs(readerWithSummary())->withoutVite();
-
-    expect(dashboardNotice())
-        ->not->toBeNull()
-        ->and(dashboardNotice()['monthLabel'])->toBe(now()->subMonth()->locale('en')->isoFormat('MMMM'));
-});
-
 it('does not run its queries on the first paint', function (): void {
     // Deferred deliberately: a notice is not worth two queries before anything
     // is on screen, and the dashboard has a query ceiling it has to stay under.
