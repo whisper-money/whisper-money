@@ -296,9 +296,6 @@ describe('useOnboardingState', () => {
                 ([name]) => name === 'onboarding_step_viewed',
             );
 
-        // `$set` labels the person with the flow they were shown: the old flow
-        // and this one share no step vocabulary, so every later onboarding
-        // event carries it and one funnel can compare the two.
         it('reports the step, its position and the signup plan', () => {
             renderHook(() =>
                 useOnboardingState({ signupPlan: 'paid', userId: 'user-1' }),
@@ -307,6 +304,9 @@ describe('useOnboardingState', () => {
             expect(captureEvent).toHaveBeenCalledWith(
                 'onboarding_step_viewed',
                 {
+                    // Labels the person with the flow they were shown: the old
+                    // flow and this one share no step vocabulary, so every later
+                    // onboarding event carries it and one funnel can compare both.
                     $set: { onboarding_flow: 'benefits-first' },
                     step: 'promise',
                     step_index: 1,
