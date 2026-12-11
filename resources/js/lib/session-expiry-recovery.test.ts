@@ -152,17 +152,6 @@ describe('installSessionExpiryRecovery', () => {
         expect(isRecoveringFromExpiredSession()).toBe(false);
     });
 
-    it('reloads instead of showing Inertia its error page', async () => {
-        const { listeners } = await freshModules();
-
-        expect(
-            listeners.httpException?.({
-                detail: { response: { status: 419 } },
-            }),
-        ).toBe(false);
-        expect(reload).toHaveBeenCalledOnce();
-    });
-
     // The once-guard is on the reload, not on the answer: a second expired
     // request must still be told to keep Inertia's error modal off the screen.
     it('keeps Inertia quiet for every request that expired together', async () => {

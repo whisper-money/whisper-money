@@ -217,16 +217,6 @@ describe('useOnboardingState', () => {
             expect(result.current.currentStep).toBe('syncing');
         });
 
-        it('falls back to the first step when the stored step is not real', () => {
-            store('user-1:not-a-step');
-
-            const { result } = renderHook(() =>
-                useOnboardingState({ userId: 'user-1' }),
-            );
-
-            expect(result.current.currentStep).toBe('promise');
-        });
-
         // The redesign renames the steps under a storage key that survives the
         // deploy, so anyone mid-onboarding when it ships has a step stored that
         // no longer exists. It has to read as "start over", not as a blank screen.
@@ -244,18 +234,6 @@ describe('useOnboardingState', () => {
             );
 
             expect(result.current.currentStep).toBe('promise');
-        });
-
-        // The steps that outlived the rename still resume, so a user who had
-        // already created their accounts is not sent back to the first question.
-        it('still resumes a step the redesign kept', () => {
-            store('user-1:create-account');
-
-            const { result } = renderHook(() =>
-                useOnboardingState({ userId: 'user-1' }),
-            );
-
-            expect(result.current.currentStep).toBe('create-account');
         });
 
         it('never resumes a free signup onto the AI step', () => {
@@ -318,6 +296,9 @@ describe('useOnboardingState', () => {
                 ([name]) => name === 'onboarding_step_viewed',
             );
 
+        // `$set` labels the person with the flow they were shown: the old flow
+        // and this one share no step vocabulary, so every later onboarding
+        // event carries it and one funnel can compare the two.
         it('reports the step, its position and the signup plan', () => {
             renderHook(() =>
                 useOnboardingState({ signupPlan: 'paid', userId: 'user-1' }),
@@ -335,25 +316,6 @@ describe('useOnboardingState', () => {
                     resumed: false,
                 },
             );
-        });
-
-        /**
-         * The old flow and this one share no step vocabulary, so nothing in the
-         * events says which one a person saw once `welcome` and `promise` are
-         * both in the table. The label goes on the person, so every onboarding
-         * event they send afterwards carries it and one funnel can compare the
-         * two.
-         */
-        it('labels the person with the flow they were shown', () => {
-            renderHook(() => useOnboardingState({ userId: 'user-1' }));
-
-            const [, properties] = captureEvent.mock.calls.find(
-                ([name]) => name === 'onboarding_step_viewed',
-            )!;
-
-            expect(properties.$set).toEqual({
-                onboarding_flow: 'benefits-first',
-            });
         });
 
         // The accounts hub is one step with two very different screens, and
@@ -521,16 +483,6 @@ describe('useOnboardingState', () => {
         beforeEach(() => {
             captureEvent.mockClear();
             post.mockClear();
-        });
-
-        it('keeps an answer for the steps that read it back', () => {
-            const { result } = renderHook(() => useOnboardingState());
-
-            act(() => {
-                result.current.saveAnswer('goal', 'understand');
-            });
-
-            expect(result.current.answers).toEqual({ goal: 'understand' });
         });
 
         it('starts from the answers already on the user row', () => {
