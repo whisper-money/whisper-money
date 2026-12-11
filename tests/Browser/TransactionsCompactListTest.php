@@ -175,8 +175,9 @@ it('loads the next page of rows with the button below them', function () {
 
     $page = visitTransactionListOnAPhone();
 
-    $page->assertSee(TransactionsPageFixture::PAGE_SIZE.' transactions loaded')
-        ->click('button:has-text("Load more")')
+    $page->assertSee(TransactionsPageFixture::PAGE_SIZE.' transactions loaded');
+
+    clickLoadMore($page)
         ->assertSee('60 transactions loaded')
         ->assertScript('(window.scrollTo(0, document.documentElement.scrollHeight), true)')
         ->assertSee('Older movement 52')
