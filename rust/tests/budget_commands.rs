@@ -180,6 +180,25 @@ async fn an_unknown_user_fails_without_writing(app: Application) -> laravel::Res
 }
 
 #[laravel::test]
+async fn a_deleted_user_is_an_unknown_user(app: Application) -> laravel::Result<()> {
+    let _http = client::fake();
+    let mut stale = setup(&app).await?;
+    update!(stale.user { deleted_at: Some(laravel::now()) }).await?;
+
+    app.command_args([
+        "budgets:resnapshot-foreign-currency",
+        "--force",
+        "--user",
+        &stale.user.id.to_string(),
+    ])
+    .await
+    .assert_failed();
+    assert_eq!(stored(&stale.usd, &stale.period).await?, Some(10_000));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_repair_sends_no_email_and_resets_the_limit_alert_flags_of_the_periods_whose_total_changed(
     app: Application,
 ) -> laravel::Result<()> {

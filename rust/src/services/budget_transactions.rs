@@ -24,8 +24,8 @@ use crate::models::{Account, Budget, BudgetPeriod, BudgetTransaction, Category, 
 use crate::services::budget_notifications;
 use crate::services::exchange_rates::ExchangeRates;
 
-/// How many transactions a backfill reads per batch.
-const CHUNK_SIZE: usize = 500;
+/// How many transactions a backfill, or snapshots a resnapshot, reads per batch.
+pub const CHUNK_SIZE: usize = 500;
 
 /// What a budget takes away from a catch-all period: its categories (not expanded to their
 /// children) and labels, dated before `until` when the budget was archived.
@@ -160,11 +160,12 @@ impl BudgetTransactions {
             return Ok(());
         }
 
+        let by_id: HashMap<Uuid, &Transaction> = transactions
+            .iter()
+            .map(|transaction| (transaction.id, transaction))
+            .collect();
         for assignment in &assignments {
-            let Some(transaction) = transactions
-                .iter()
-                .find(|transaction| transaction.id == assignment.transaction_id)
-            else {
+            let Some(transaction) = by_id.get(&assignment.transaction_id) else {
                 continue;
             };
             let created = created.get(&transaction.id).map(Vec::as_slice).unwrap_or_default();
@@ -344,51 +345,52 @@ impl BudgetTransactions {
     /// Fails when the snapshots or a day's rate can't be read, or a snapshot can't be written.
     pub async fn resnapshot(&mut self, snapshot_ids: &[Uuid]) -> laravel::Result<u64> {
         let mut changed = 0;
-        for (mut row, amount) in self.stale_snapshots(snapshot_ids).await? {
-            update!(row { amount }).await?;
-            changed += 1;
+        for chunk in snapshot_ids.chunks(CHUNK_SIZE) {
+            for (mut row, amount) in self.stale_snapshots(chunk).await? {
+                update!(row { amount }).await?;
+                changed += 1;
+            }
         }
 
         Ok(changed)
     }
 
     /// The given snapshots whose amount differs from what [`resnapshot`](Self::resnapshot) would
-    /// write, each with that amount, read in chunks and without writing anything:
-    /// `eachStaleSnapshot()`. Rows whose owner is gone are skipped; each comes with its
-    /// transaction and the transaction's owner loaded.
+    /// write, each with that amount, without writing anything: one chunk of
+    /// `eachStaleSnapshot()`, so callers walk their ids in [`CHUNK_SIZE`] chunks to keep memory
+    /// flat. Rows whose owner is gone are skipped; each comes with its transaction and the
+    /// transaction's owner loaded.
     ///
     /// # Errors
     ///
     /// Fails when the snapshots or a day's rate can't be read.
     pub async fn stale_snapshots(&mut self, snapshot_ids: &[Uuid]) -> laravel::Result<Vec<(BudgetTransaction, i64)>> {
+        let mut rows = BudgetTransaction::query()
+            .filter(BudgetTransaction::id.is_in(snapshot_ids.to_vec()))
+            .order_by(BudgetTransaction::id)
+            .with(BudgetTransaction::transaction.with((Transaction::account, Transaction::user)))
+            .get()
+            .await?;
+        rows.retain(|row| !row.transaction.user.is_deleted());
+
+        let mut by_currency: BTreeMap<String, Vec<Transaction>> = BTreeMap::new();
+        for row in &rows {
+            let transaction = &*row.transaction;
+            by_currency
+                .entry(transaction.user.currency_code.clone())
+                .or_default()
+                .push(transaction.clone());
+        }
+        for (currency, transactions) in &by_currency {
+            self.preload_rates(transactions, currency).await?;
+        }
+
         let mut stale = Vec::new();
-        for chunk in snapshot_ids.chunks(CHUNK_SIZE) {
-            let mut rows = BudgetTransaction::query()
-                .filter(BudgetTransaction::id.is_in(chunk.to_vec()))
-                .order_by(BudgetTransaction::id)
-                .with(BudgetTransaction::transaction.with((Transaction::account, Transaction::user)))
-                .get()
-                .await?;
-            rows.retain(|row| !row.transaction.user.is_deleted());
-
-            let mut by_currency: BTreeMap<String, Vec<Transaction>> = BTreeMap::new();
-            for row in &rows {
-                let transaction = &*row.transaction;
-                by_currency
-                    .entry(transaction.user.currency_code.clone())
-                    .or_default()
-                    .push(transaction.clone());
-            }
-            for (currency, transactions) in &by_currency {
-                self.preload_rates(transactions, currency).await?;
-            }
-
-            for row in rows {
-                let currency = row.transaction.user.currency_code.clone();
-                let amount = self.snapshot_amount(&row.transaction, &currency).await?;
-                if amount != row.amount {
-                    stale.push((row, amount));
-                }
+        for row in rows {
+            let currency = row.transaction.user.currency_code.clone();
+            let amount = self.snapshot_amount(&row.transaction, &currency).await?;
+            if amount != row.amount {
+                stale.push((row, amount));
             }
         }
 

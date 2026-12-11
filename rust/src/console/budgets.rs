@@ -1,14 +1,14 @@
 //! The budget commands of `app/Console/Commands`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use laravel::console::{Console, command};
 use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;
 
-use crate::currencies;
 use laravel::model::Relation;
 
+use crate::currencies;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Budget, BudgetPeriod, BudgetTransaction, Label, Transaction, User};
 use crate::services::budget_periods;
@@ -91,11 +91,12 @@ pub async fn reassign_labeled_budget_transactions(
     if dry_run {
         console.warn("DRY RUN — no changes will be saved.");
     }
-    let Some(user_id) = user_by_email(user.as_deref(), console).await? else {
-        return Ok(1);
+    let user_id = match Scope::by_email(user.as_deref(), console).await?.user_id() {
+        Ok(user_id) => user_id,
+        Err(code) => return Ok(code),
     };
 
-    let in_a_catch_all = |user_id: Option<Uuid>| {
+    let in_a_catch_all = || {
         let mut filter = Transaction::not_deleted()
             & Transaction::labels.exists_where(Label::not_deleted())
             & Transaction::budget_transactions.exists_where(BudgetTransaction::budget_period.exists_where(
@@ -106,7 +107,7 @@ pub async fn reassign_labeled_budget_transactions(
         }
         filter
     };
-    let checked = Transaction::query().filter(in_a_catch_all(user_id)).count().await?;
+    let checked = Transaction::query().filter(in_a_catch_all()).count().await?;
     if dry_run {
         console.info(format!(
             "{checked} labeled transaction(s) in a catch-all budget would be re-derived."
@@ -115,7 +116,7 @@ pub async fn reassign_labeled_budget_transactions(
     }
 
     let ids = Transaction::query()
-        .filter(in_a_catch_all(user_id))
+        .filter(in_a_catch_all())
         .order_by(Transaction::id)
         .pluck(Transaction::id)
         .await?;
@@ -129,7 +130,8 @@ pub async fn reassign_labeled_budget_transactions(
             .await?;
         service.assign_transactions(transactions, false).await?;
     }
-    let moved = checked - Transaction::query().filter(in_a_catch_all(user_id)).count().await?;
+    let left = Transaction::query().filter(in_a_catch_all()).count().await?;
+    let moved = i128::from(checked) - i128::from(left);
     console.info(format!(
         "{checked} labeled transaction(s) re-derived, {moved} moved out of a catch-all budget."
     ));
@@ -151,8 +153,9 @@ pub async fn rebuild_catch_all_budgets(
     dry_run: bool,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let Some(user_id) = user_by_email(user.as_deref(), console).await? else {
-        return Ok(1);
+    let user_id = match Scope::by_email(user.as_deref(), console).await?.user_id() {
+        Ok(user_id) => user_id,
+        Err(code) => return Ok(code),
     };
     let verb = if dry_run { "would be" } else { "were" };
     let of_user = |filter: laravel::db::Condition| match user_id {
@@ -220,15 +223,9 @@ pub async fn resnapshot_foreign_currency_budgets(
     force: bool,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let user_id = match user.as_deref().filter(|id| !id.is_empty()) {
-        Some(id) => match id.parse::<Uuid>().ok() {
-            Some(user_id) if User::query().filter(User::id.eq(user_id)).exists().await? => Some(user_id),
-            _ => {
-                console.error(format!("User with id '{id}' not found."));
-                return Ok(1);
-            }
-        },
-        None => None,
+    let user_id = match Scope::by_id(user.as_deref(), console).await?.user_id() {
+        Ok(user_id) => user_id,
+        Err(code) => return Ok(code),
     };
     if !force {
         console.warn("DRY RUN — no changes will be saved. Pass --force to write them.");
@@ -237,31 +234,22 @@ pub async fn resnapshot_foreign_currency_budgets(
     let mut service = BudgetTransactions::default();
     let ids = budget_transactions::foreign_currency_snapshot_ids(ForeignScope::User(user_id)).await?;
     let mut changes: Vec<(Uuid, Tally)> = Vec::new();
-    for (mut row, amount) in service.stale_snapshots(&ids).await? {
-        let owner = &row.transaction.user;
-        let index = match changes.iter().position(|(id, _)| *id == owner.id) {
-            Some(index) => index,
-            None => {
-                changes.push((
-                    owner.id,
-                    Tally {
-                        currency: owner.currency_code.clone(),
-                        ..Tally::default()
-                    },
-                ));
+    let mut tally_of: HashMap<Uuid, usize> = HashMap::new();
+    for chunk in ids.chunks(budget_transactions::CHUNK_SIZE) {
+        for (mut row, amount) in service.stale_snapshots(chunk).await? {
+            let owner = &row.transaction.user;
+            let index = *tally_of.entry(owner.id).or_insert_with(|| {
+                changes.push((owner.id, Tally::in_currency(&owner.currency_code)));
                 changes.len() - 1
+            });
+            changes[index].1.record(row.budget_period_id, amount - row.amount);
+            console.verbose(format!(
+                "Budget period {}, transaction {} ({}): {} → {amount} (minor units)",
+                row.budget_period_id, row.transaction_id, row.transaction.transaction_date, row.amount
+            ));
+            if force {
+                laravel::model::update!(row { amount }).await?;
             }
-        };
-        let tally = &mut changes[index].1;
-        tally.rows += 1;
-        *tally.periods.entry(row.budget_period_id).or_default() += amount - row.amount;
-        tally.delta += amount - row.amount;
-        console.verbose(format!(
-            "Budget period {}, transaction {} ({}): {} → {amount} (minor units)",
-            row.budget_period_id, row.transaction_id, row.transaction.transaction_date, row.amount
-        ));
-        if force {
-            laravel::model::update!(row { amount }).await?;
         }
     }
 
@@ -302,6 +290,21 @@ struct Tally {
     rows: usize,
     periods: BTreeMap<Uuid, i64>,
     delta: i64,
+}
+
+impl Tally {
+    fn in_currency(currency: &str) -> Self {
+        Self {
+            currency: currency.to_owned(),
+            ..Self::default()
+        }
+    }
+
+    fn record(&mut self, period_id: Uuid, delta: i64) {
+        self.rows += 1;
+        *self.periods.entry(period_id).or_default() += delta;
+        self.delta += delta;
+    }
 }
 
 fn report_resnapshot(changes: &[(Uuid, Tally)], force: bool, console: &mut Console) {
@@ -356,17 +359,58 @@ fn signed_amount(amount: i64, currency: &str) -> String {
     format!("{sign}{number} {}", currency.to_ascii_uppercase())
 }
 
-/// The id of the user `--user` names by email; `Some(None)` without one, `None` (after the
-/// error) for an unknown address.
-async fn user_by_email(email: Option<&str>, console: &mut Console) -> laravel::Result<Option<Option<Uuid>>> {
-    let Some(email) = email.filter(|email| !email.is_empty()) else {
-        return Ok(Some(None));
-    };
-    match User::query().filter(User::email.eq(email)).value(User::id).await? {
-        Some(user_id) => Ok(Some(Some(user_id))),
-        None => {
-            console.error(format!("User with email '{email}' not found."));
-            Ok(None)
+/// Whose rows a command with a `--user` option works on.
+enum Scope {
+    Everyone,
+    User(Uuid),
+    /// `--user` names no user; the error is already written.
+    Unknown,
+}
+
+impl Scope {
+    /// The user `--user` names by email.
+    async fn by_email(email: Option<&str>, console: &mut Console) -> laravel::Result<Self> {
+        let Some(email) = email.filter(|email| !email.is_empty()) else {
+            return Ok(Self::Everyone);
+        };
+        let user_id = User::query()
+            .filter(User::email.eq(email) & User::not_deleted())
+            .value(User::id)
+            .await?;
+
+        Ok(user_id.map_or_else(
+            || {
+                console.error(format!("User with email '{email}' not found."));
+                Self::Unknown
+            },
+            Self::User,
+        ))
+    }
+
+    /// The user `--user` names by id.
+    async fn by_id(id: Option<&str>, console: &mut Console) -> laravel::Result<Self> {
+        let Some(id) = id.filter(|id| !id.is_empty()) else {
+            return Ok(Self::Everyone);
+        };
+        if let Ok(user_id) = id.parse::<Uuid>()
+            && User::query()
+                .filter(User::id.eq(user_id) & User::not_deleted())
+                .exists()
+                .await?
+        {
+            return Ok(Self::User(user_id));
+        }
+        console.error(format!("User with id '{id}' not found."));
+
+        Ok(Self::Unknown)
+    }
+
+    /// The user's id, `None` for everyone; `Err` with the exit code for an unknown user.
+    fn user_id(self) -> Result<Option<Uuid>, u8> {
+        match self {
+            Self::Everyone => Ok(None),
+            Self::User(user_id) => Ok(Some(user_id)),
+            Self::Unknown => Err(1),
         }
     }
 }

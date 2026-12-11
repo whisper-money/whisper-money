@@ -4,7 +4,7 @@
 use app::enums::{BudgetNotificationType, CategoryType};
 use app::locale::Translations;
 use app::mail::BudgetNotificationEmail;
-use app::mail::views::{self, BudgetNotice};
+use app::mail::views::{self, BudgetNotice, NoticeLimit, NoticeTransaction};
 use app::models::{Account, Budget, BudgetPeriod, Category, Transaction, User};
 use app::services::budget_transactions::BudgetTransactions;
 use app::support::money;
@@ -143,20 +143,16 @@ async fn budget_mails_render_as_php_renders_them(app: Application) -> laravel::R
             budget_name: &input.budget_name,
             budget_url: &budget_url,
             settings_url: "https://app.test/settings/notifications",
-            transaction: input.transaction.as_ref().map(|transaction| {
-                (
-                    transaction.description.as_str(),
-                    money::format(transaction.amount.abs(), currency),
-                )
+            transaction: input.transaction.as_ref().map(|transaction| NoticeTransaction {
+                description: &transaction.description,
+                amount: money::format(transaction.amount.abs(), currency),
             }),
             period: (input.period_start, input.period_end),
             spent: money::format(input.spent, currency),
-            limit: (input.allocated > 0).then(|| {
-                (
-                    money::format(input.allocated, currency),
-                    money::format(remaining.abs(), currency),
-                    input.spent >= input.allocated,
-                )
+            limit: (input.allocated > 0).then(|| NoticeLimit {
+                allocated: money::format(input.allocated, currency),
+                remaining: money::format(remaining.abs(), currency),
+                is_over: input.spent >= input.allocated,
             }),
         };
         let mail = views::budget_notification(&lines, &case.locale, &notice);

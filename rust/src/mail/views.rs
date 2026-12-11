@@ -77,65 +77,87 @@ pub struct BudgetNotice<'a> {
     pub budget_name: &'a str,
     pub budget_url: &'a str,
     pub settings_url: &'a str,
-    /// The transaction's description and the owner's share of it.
-    pub transaction: Option<(&'a str, String)>,
+    pub transaction: Option<NoticeTransaction<'a>>,
     pub period: (Date, Date),
     pub spent: String,
-    /// The limit, what is left of it (or by how much it was passed) and whether it was.
-    pub limit: Option<(String, String, bool)>,
+    pub limit: Option<NoticeLimit>,
+}
+
+/// The transaction a new-transaction email is about.
+#[derive(Clone, Debug)]
+pub struct NoticeTransaction<'a> {
+    pub description: &'a str,
+    /// The owner's share of it.
+    pub amount: String,
+}
+
+/// A limited budget's limit, and what is left of it or by how much it was passed.
+#[derive(Clone, Debug)]
+pub struct NoticeLimit {
+    pub allocated: String,
+    pub remaining: String,
+    pub is_over: bool,
+}
+
+/// A row of a budget email's table. A `padded` label is written inside an `@if`, which pads it
+/// with a space each side.
+struct Row {
+    label: String,
+    value: String,
+    padded: bool,
+}
+
+impl Row {
+    fn new(label: String, value: String) -> Self {
+        Self {
+            label,
+            value,
+            padded: false,
+        }
+    }
 }
 
 /// `resources/views/mail/budget-notification.blade.php`, in `language`.
 #[must_use]
 pub fn budget_notification(lines: &Translations, language: &str, notice: &BudgetNotice<'_>) -> MarkdownMail {
-    let (title, greeting) = match notice.kind {
-        BudgetNotificationType::NewTransaction => (
-            "New transaction in \":budget\"",
-            "Hi :name, a new transaction was added to your budget:",
-        ),
-        BudgetNotificationType::CloseToLimit => (
-            "\":budget\" is close to its limit",
-            "Hi :name, this budget is getting close to its limit for the current period.",
-        ),
-        BudgetNotificationType::OverLimit => (
-            "\":budget\" is over its limit",
-            "Hi :name, this budget has gone over its limit for the current period.",
-        ),
+    let greeting = match notice.kind {
+        BudgetNotificationType::NewTransaction => "Hi :name, a new transaction was added to your budget:",
+        BudgetNotificationType::CloseToLimit => {
+            "Hi :name, this budget is getting close to its limit for the current period."
+        }
+        BudgetNotificationType::OverLimit => "Hi :name, this budget has gone over its limit for the current period.",
     };
     let mut mail = MarkdownMail::new()
-        .heading(&lines.get(title).replace(":budget", notice.budget_name))
+        .heading(&lines.get(notice.kind.title()).replace(":budget", notice.budget_name))
         .line(&lines.get(greeting).replace(":name", notice.user_name));
 
-    if let Some((description, amount)) = &notice.transaction {
-        let shown = if description.is_empty() {
+    if let Some(transaction) = &notice.transaction {
+        let shown = if transaction.description.is_empty() {
             lines.get("Transaction")
         } else {
-            (*description).to_owned()
+            transaction.description.to_owned()
         };
-        mail = table(
-            mail,
-            lines.get("Transaction"),
-            &[(false, shown, format!("**{amount}**"))],
-        );
+        let amount = format!("**{}**", transaction.amount);
+        mail = table(mail, lines.get("Transaction"), &[Row::new(shown, amount)]);
     }
 
     let (start, end) = notice.period;
+    let period = format!(
+        "{} – {}",
+        short_month_day(start, language),
+        short_month_day(end, language)
+    );
     let mut rows = vec![
-        (
-            false,
-            lines.get("Period"),
-            format!(
-                "{} – {}",
-                short_month_day(start, language),
-                short_month_day(end, language)
-            ),
-        ),
-        (false, lines.get("Spent"), notice.spent.clone()),
+        Row::new(lines.get("Period"), period),
+        Row::new(lines.get("Spent"), notice.spent.clone()),
     ];
-    if let Some((allocated, remaining, is_over)) = &notice.limit {
-        rows.push((false, lines.get("Limit"), allocated.clone()));
-        let label = lines.get(if *is_over { "Over by" } else { "Available" });
-        rows.push((true, label, format!("**{remaining}**")));
+    if let Some(limit) = &notice.limit {
+        rows.push(Row::new(lines.get("Limit"), limit.allocated.clone()));
+        rows.push(Row {
+            label: lines.get(if limit.is_over { "Over by" } else { "Available" }),
+            value: format!("**{}**", limit.remaining),
+            padded: true,
+        });
     }
     mail = table(mail, lines.get("Budget status"), &rows);
 
@@ -148,9 +170,8 @@ pub fn budget_notification(lines: &Translations, language: &str, notice: &Budget
         .subcopy_slot(&escape(&subcopy), &subcopy)
 }
 
-/// A two-column table with a titled first column and right-aligned values. A row marked `true`
-/// has its label written inside an `@if`, which pads it with a space each side.
-fn table(mail: MarkdownMail, title: String, rows: &[(bool, String, String)]) -> MarkdownMail {
+/// A two-column table with a titled first column and right-aligned values.
+fn table(mail: MarkdownMail, title: String, rows: &[Row]) -> MarkdownMail {
     let row = |label: &str, value: &str, padded: bool| {
         if padded {
             format!("|  {label}  | {value} |")
@@ -160,7 +181,7 @@ fn table(mail: MarkdownMail, title: String, rows: &[(bool, String, String)]) -> 
     };
     let mut markdown = vec![format!("| {} | |", escape(&title)), "| :--- | ---: |".to_owned()];
     let mut text = vec![format!("| {title} | |"), "| :--- | ---: |".to_owned()];
-    for (padded, label, value) in rows {
+    for Row { label, value, padded } in rows {
         markdown.push(row(&escape(label), &escape(value), *padded));
         text.push(row(label, value, *padded));
     }

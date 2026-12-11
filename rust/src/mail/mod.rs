@@ -14,7 +14,7 @@ use laravel::time::{Timestamp, ToSpan, ZonedDateTime};
 use serde::Serialize;
 
 use self::markdown::MarkdownMail;
-use self::views::BudgetNotice;
+use self::views::{BudgetNotice, NoticeLimit, NoticeTransaction};
 use crate::enums::BudgetNotificationType;
 use crate::http::handlers::email_unsubscribe;
 use crate::http::handlers::onboarding::import_link;
@@ -84,9 +84,10 @@ impl PortOf for OnboardingImportLinkEmail {
 /// or over the limit: `App\Mail\BudgetNotificationEmail`, sent by
 /// [`crate::services::budget_notifications`].
 ///
-/// PHP reads the period's spending when the queued mail is rendered; here it is read when the mail
-/// is queued, a moment after the assignment that triggered it, so the email describes the spending
-/// that raised it. Queued on `emails` with the framework's retries, as
+/// PHP's `SerializesModels` re-reads the user, budget, period and transaction, and the period's
+/// spending, when the queued mail is rendered; here they are all taken when the mail is queued, a
+/// moment after the assignment that triggered it, so the email describes the state that raised
+/// it (a rename or a refund landing in between doesn't show). Queued on `emails` with the framework's retries, as
 /// [`OnboardingImportLinkEmail`] is.
 // @parity mailable:App\Mail\BudgetNotificationEmail
 #[derive(Clone, Debug, Serialize)]
@@ -112,11 +113,6 @@ impl Mailable for BudgetNotificationEmail {
         let allocated = self.period.allocated_amount;
         let budget_url = laravel::url::to(&format!("/budgets/{}", self.budget.id));
         let settings_url = laravel::url::to("/settings/notifications");
-        let subject = match self.r#type {
-            BudgetNotificationType::NewTransaction => "New transaction in \":budget\"",
-            BudgetNotificationType::CloseToLimit => "\":budget\" is close to its limit",
-            BudgetNotificationType::OverLimit => "\":budget\" is over its limit",
-        };
         let notice = BudgetNotice {
             kind: self.r#type,
             user_name: &self.user.name,
@@ -125,19 +121,20 @@ impl Mailable for BudgetNotificationEmail {
             settings_url: &settings_url,
             transaction: self.transaction.as_ref().map(|transaction| {
                 let share = transaction.owner_share_of(transaction.amount);
-                (transaction.description.as_str(), money::format(share.abs(), currency))
+                NoticeTransaction {
+                    description: &transaction.description,
+                    amount: money::format(share.abs(), currency),
+                }
             }),
             period: (self.period.start_date, self.period.end_date),
             spent: money::format(self.spent, currency),
-            limit: (allocated > 0).then(|| {
-                (
-                    money::format(allocated, currency),
-                    money::format((allocated - self.spent).abs(), currency),
-                    self.spent >= allocated,
-                )
+            limit: (allocated > 0).then(|| NoticeLimit {
+                allocated: money::format(allocated, currency),
+                remaining: money::format((allocated - self.spent).abs(), currency),
+                is_over: self.spent >= allocated,
             }),
         };
-        let message = Message::new().subject(lines.get(subject).replace(":budget", &self.budget.name));
+        let message = Message::new().subject(lines.get(self.r#type.title()).replace(":budget", &self.budget.name));
 
         Ok(views::budget_notification(&lines, language, &notice).into_message(message, &lines))
     }
