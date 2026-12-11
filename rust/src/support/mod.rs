@@ -8,3 +8,4 @@ pub mod money;
 pub mod php_cache;
 pub mod timezone;
 mod timezone_countries;
+pub mod vite;

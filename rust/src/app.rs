@@ -3,6 +3,8 @@ use std::error::Error;
 use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::middleware::TokenMismatch;
+use laravel::view::minijinja::Value;
+use laravel::view::minijinja::value::Rest;
 use laravel::{Application, inertia, model};
 
 use crate::features::PennantStore;
@@ -14,6 +16,7 @@ use crate::mail::transport;
 use crate::models::User;
 use crate::queue::php_database::PhpDatabaseQueue;
 use crate::support::php_cache::{self, PhpDatabaseCache};
+use crate::support::vite;
 use crate::{config, queue, routes};
 
 /// The path of the framework's health check, which answers before routing and any middleware.
@@ -63,6 +66,14 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_views(|views, _| {
             views.namespace("rust", "rust/resources/views");
+            // Replaces the framework's `vite()` with PHP's `@vite` order, which preloads the
+            // entries before anything else (`support::vite`).
+            views.minijinja(|environment| {
+                environment.add_function("vite", |entries: Rest<String>| {
+                    let tags = laravel::view::vite(entries.iter());
+                    Value::from_safe_string(vite::with_php_preloads(tags.as_str()))
+                });
+            });
         })
         .with_errors(|errors, _| {
             // Laravel answers a CSRF failure with 419 (`TokenMismatchException`), which the frontend
