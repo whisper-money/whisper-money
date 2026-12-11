@@ -3,29 +3,19 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **23.0 %** | 1,365 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **25.9 %** | 284 done and 38 partial of 1,168 items |
+| Behaviour parity | **24.5 %** | 1,454 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **26.9 %** | 294 done and 40 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 1,370 tests | 5 regressions, 0 waived |
+| Baseline | 1,454 tests | 0 regressions, 0 waived |
 | Vacuous | 82 tests | pass against Rust without reaching a Rust route: not counted |
-
-### :x: Regressions (5)
-
-These baseline tests no longer pass against Rust. Fix them, or waive them with a reason in `parity/waivers.json`. A *vacuous* one passed, but none of its requests reached a Rust route (or the run recorded none for it).
-
-- `tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the PDF every bank offers first`
-- `tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the columns we guessed, for the user to disagree with`
-- `tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the file screen, and what it promises about the file`
-- `tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the movements before a single one is saved`
-- `tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the progress, and the results the file left behind`
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
-| Browser | 300 | 141 | 47.0 % |
-| Feature | 5,414 | 1,183 | 21.9 % |
+| Browser | 300 | 147 | 49.0 % |
+| Feature | 5,414 | 1,266 | 23.4 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 41 | 20.8 % |
 
@@ -41,8 +31,8 @@ These baseline tests no longer pass against Rust. Fix them, or waive them with a
 | enum | 83 | 56 | 0 | 67.5 % |
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
-| form-request | 151 | 40 | 7 | 28.8 % |
-| inertia | 59 | 22 | 2 | 39.0 % |
+| form-request | 151 | 42 | 9 | 30.8 % |
+| inertia | 59 | 23 | 2 | 40.7 % |
 | job | 45 | 4 | 1 | 10.0 % |
 | listener | 24 | 6 | 5 | 35.4 % |
 | mailable | 38 | 1 | 0 | 2.6 % |
@@ -51,7 +41,7 @@ These baseline tests no longer pass against Rust. Fix them, or waive them with a
 | notification | 6 | 1 | 0 | 16.7 % |
 | observer | 5 | 1 | 1 | 30.0 % |
 | policy | 21 | 20 | 0 | 95.2 % |
-| route | 386 | 112 | 20 | 31.6 % |
+| route | 386 | 119 | 20 | 33.4 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -66,7 +56,7 @@ These baseline tests no longer pass against Rust. Fix them, or waive them with a
 | Enums | 84 | 56 | 0 | 66.7 % |
 | Events | 3 | 3 | 0 | 100.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 40 | 9 | 28.5 % |
+| Http/Controllers | 156 | 48 | 9 | 33.7 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
 | Http/Controllers/Api | 90 | 15 | 7 | 20.6 % |
@@ -79,7 +69,7 @@ These baseline tests no longer pass against Rust. Fix them, or waive them with a
 | Http/Controllers/Sync | 1 | 1 | 0 | 100.0 % |
 | Http/Controllers/Widgets | 6 | 0 | 0 | 0.0 % |
 | Http/Middleware | 8 | 0 | 0 | 0.0 % |
-| Http/Requests | 42 | 16 | 4 | 42.9 % |
+| Http/Requests | 42 | 18 | 6 | 50.0 % |
 | Http/Requests/Ai | 2 | 0 | 0 | 0.0 % |
 | Http/Requests/Api | 45 | 5 | 1 | 12.2 % |
 | Http/Requests/Dashboards | 7 | 0 | 0 | 0.0 % |
@@ -220,7 +210,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,901)</summary>
+<details><summary>In-process tests without a Rust port (2,890)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 

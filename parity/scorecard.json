@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 23,
-        "passing": 1365,
+        "percent": 24.5,
+        "passing": 1454,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 141,
-                "percent": 47
+                "passing": 147,
+                "percent": 49
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1183,
-                "percent": 21.9
+                "passing": 1266,
+                "percent": 23.4
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 25.9,
+        "percent": 26.9,
         "items": 1168,
-        "done": 284,
-        "partial": 38,
-        "missing": 846,
+        "done": 294,
+        "partial": 40,
+        "missing": 834,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,19 +87,19 @@
             },
             {
                 "kind": "form-request",
-                "percent": 28.8,
+                "percent": 30.8,
                 "items": 151,
-                "done": 40,
-                "partial": 7,
-                "missing": 104
+                "done": 42,
+                "partial": 9,
+                "missing": 100
             },
             {
                 "kind": "inertia",
-                "percent": 39,
+                "percent": 40.7,
                 "items": 59,
-                "done": 22,
+                "done": 23,
                 "partial": 2,
-                "missing": 35
+                "missing": 34
             },
             {
                 "kind": "job",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 31.6,
+                "percent": 33.4,
                 "items": 386,
-                "done": 112,
+                "done": 119,
                 "partial": 20,
-                "missing": 254
+                "missing": 247
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 28.5,
+                "percent": 33.7,
                 "items": 156,
-                "done": 40,
+                "done": 48,
                 "partial": 9,
-                "missing": 107
+                "missing": 99
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -337,11 +337,11 @@
             },
             {
                 "domain": "Http/Requests",
-                "percent": 42.9,
+                "percent": 50,
                 "items": 42,
-                "done": 16,
-                "partial": 4,
-                "missing": 22
+                "done": 18,
+                "partial": 6,
+                "missing": 18
             },
             {
                 "domain": "Http/Requests/Ai",
@@ -682,14 +682,8 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1370,
-        "regressions": [
-            "tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the PDF every bank offers first",
-            "tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the columns we guessed, for the user to disagree with",
-            "tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the file screen, and what it promises about the file",
-            "tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the movements before a single one is saved",
-            "tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the progress, and the results the file left behind"
-        ],
+        "tests": 1454,
+        "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
@@ -828,7 +822,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2901,
+        "count": 2890,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1042,7 +1036,7 @@
             "tests/Feature/MonthlyBudgetStartDayTest.php": 4,
             "tests/Feature/MonthlySavingsGoalNotificationsTest.php": 13,
             "tests/Feature/MonthlySavingsGoalSurfacesTest.php": 7,
-            "tests/Feature/MonthlySavingsGoalTest.php": 14,
+            "tests/Feature/MonthlySavingsGoalTest.php": 12,
             "tests/Feature/MonthlySavingsGoalsFlagCleanupTest.php": 1,
             "tests/Feature/MonthlySummary/AnalysisWriterTest.php": 4,
             "tests/Feature/MonthlySummary/CardPickerTest.php": 6,
@@ -1132,8 +1126,8 @@
             "tests/Feature/ResumeSubscriptionTest.php": 6,
             "tests/Feature/Rules/StorableDateTest.php": 3,
             "tests/Feature/SanctumAbilityMiddlewareTest.php": 4,
-            "tests/Feature/SavingsGoalOwnerTimezoneTest.php": 10,
-            "tests/Feature/SavingsGoalTest.php": 7,
+            "tests/Feature/SavingsGoalOwnerTimezoneTest.php": 7,
+            "tests/Feature/SavingsGoalTest.php": 1,
             "tests/Feature/SendAiCohortReportCommandTest.php": 10,
             "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php": 7,
             "tests/Feature/SendDailyStatsReportCommandTest.php": 4,
