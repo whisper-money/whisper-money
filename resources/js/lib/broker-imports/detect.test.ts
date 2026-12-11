@@ -12,6 +12,7 @@ describe('detectBrokerFile', () => {
         ['myinvestor-cash-account.xlsx', 'myinvestor_cash'],
         ['myinvestor-salida.xls', 'myinvestor_securities'],
         ['myinvestor-salida.xlsx', 'myinvestor_securities'],
+        ['criptan.csv', 'criptan'],
     ])('recognises %s', async (name, kind) => {
         expect(detectBrokerFile(await fixtureGrid(name))).toBe(kind);
     });

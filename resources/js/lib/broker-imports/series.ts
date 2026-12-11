@@ -23,7 +23,7 @@ function dayOf(number: number): string {
 }
 
 /** Every day from `first` to `last`, both included, as `YYYY-MM-DD`. */
-function daysBetween(first: string, last: string): string[] {
+export function daysBetween(first: string, last: string): string[] {
     const days: string[] = [];
 
     const lastDay = dayNumber(last);

@@ -1,13 +1,13 @@
 # Importar desde un bróker
 
-Whisper Money reconoce las exportaciones de Trade Republic y MyInvestor. No hay columnas que mapear: el archivo se identifica solo, separa el efectivo de la cartera de valores y cada parte va a su propia cuenta, que se crea en la importación si todavía no la tienes.
+Whisper Money reconoce las exportaciones de Trade Republic, MyInvestor y Criptan. No hay columnas que mapear: el archivo se identifica solo, separa el efectivo de la cartera de valores y cada parte va a su propia cuenta, que se crea en la importación si todavía no la tienes.
 
 {{TOC}}
 
 ## Inicio rápido
 
-1. Descarga el archivo del bróker, como se explica en [Trade Republic](#trade-republic)
-   o [MyInvestor](#myinvestor).
+1. Descarga el archivo del bróker, como se explica en [Trade Republic](#trade-republic),
+   [MyInvestor](#myinvestor) o [Criptan](#criptan).
 2. En **Transacciones**, pulsa **Importar transacciones**.
 3. Elige la cuenta del bróker. Si todavía no la tienes, pulsa **Sube el archivo y
    la creamos**.
@@ -143,6 +143,37 @@ Qué se lee de cada operación:
   cuenta remunerada, llegan con su archivo.
 
 ![El paso del bróker con las operaciones de valores de MyInvestor: lo invertido, el valor actual por rellenar y el aviso de una aportación a un plan de pensiones sin ISIN](/docs/documentation/broker-import-myinvestor-securities.png)
+
+## Criptan
+
+La exportación de movimientos de Criptan es un CSV con una fila por cada
+movimiento de tu cuenta: sus primeras columnas son `id`, `type`, `origin`,
+`o_amount`, `destination` y `d_amount`. Súbelo tal cual; exporta todo el
+historial, porque lo que tienes se calcula a partir de todos los movimientos del
+archivo.
+
+| Archivo           | Cuenta                                 | Qué se guarda                                                         |
+| ----------------- | -------------------------------------- | --------------------------------------------------------------------- |
+| Movimientos (CSV) | “Criptan”, una cuenta de **Inversión** | Lo invertido y lo que valían tus criptos cada día. Sin transacciones. |
+
+Qué se lee de cada movimiento:
+
+- Los **ingresos y retiradas de euros** suman y restan a lo invertido.
+- Las **criptos recibidas o enviadas** desde o hacia otra cartera cuentan como
+  invertido o retirado, a su precio de ese día.
+- Las **compras y ventas** cambian euros por cripto dentro de Criptan: no
+  cambian lo invertido. Si el archivo no tiene ingresos de euros (empieza después
+  de ellos), las compras cuentan como invertido por lo que costaron.
+- Las **recompensas** (Savings, Earn, invitaciones) suman a lo que tienes y
+  cuentan como ganancia, no como invertido.
+- Los **movimientos entre tus carteras de Criptan** (a Savings o a un producto
+  Earn, y de vuelta) no cambian nada.
+
+Cada día pasado vale lo que tenías al último precio que da el archivo hasta ese
+día. El valor de hoy usa el precio de mercado de hoy cuando Whisper Money lo
+tiene para esa moneda y, si no, el último precio del archivo; el paso te dice
+cuál. Si no coincide con Criptan, escribe en **Valor actual** el valor total que
+muestra Criptan.
 
 ## El panel de importación, paso a paso
 

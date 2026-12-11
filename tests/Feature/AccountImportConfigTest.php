@@ -185,6 +185,13 @@ test('a MyInvestor current account link keeps the account number its file named'
     ])->assertOk()->assertJsonPath('data.accountNumber', '0000004492');
 });
 
+test('saves the link of every broker the drawer imports', function (string $broker) use ($brokerConfig) {
+    $this->putJson("/api/accounts/{$this->account->id}/import-config", [
+        'type' => 'broker',
+        'config' => [...$brokerConfig, 'broker' => $broker],
+    ])->assertOk()->assertJsonPath('data.broker', $broker);
+})->with(['trade_republic', 'myinvestor_cash', 'myinvestor_securities', 'criptan']);
+
 test('rejects an invalid broker link', function (array $config, string $invalidField) use ($brokerConfig) {
     $this->putJson("/api/accounts/{$this->account->id}/import-config", [
         'type' => 'broker',
