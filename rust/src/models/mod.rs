@@ -206,7 +206,7 @@ pub(crate) mod php_json {
     use serde::Serializer;
     use serde_json::Value;
 
-    fn as_php_array(value: &Value) -> Value {
+    pub fn as_php_array(value: &Value) -> Value {
         match value {
             Value::Object(object) if object.is_empty() => Value::Array(Vec::new()),
             Value::Object(object) => Value::Object(

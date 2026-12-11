@@ -9,8 +9,8 @@ use crate::http::handlers::auth::{
 };
 use crate::http::handlers::{
     account_balances, accounts, category_monthly_breakdown, converted_amounts, dashboard, email_unsubscribe,
-    exchange_rate, import_configs, import_data, onboarding, pages, saved_filters, savings_goals, settings,
-    transaction_sync, transactions, uncategorized_prompt,
+    exchange_rate, full_imports, import_configs, import_data, onboarding, pages, saved_filters, savings_goals,
+    settings, transaction_sync, transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
@@ -117,6 +117,12 @@ pub fn routes(route: &mut Router) {
         });
         route.get("/settings/banks", settings::banks::index);
         route.post("/settings/banks", settings::banks::store);
+        // Not behind onboarding, like the rest of Settings: the handler decides who sees it.
+        route.get("/settings/import", settings::full_import::index);
+        route.get("/settings/import/new", settings::full_import::create);
+        route
+            .delete("/settings/import/{import}", settings::full_import::destroy)
+            .middleware(block_shared);
 
         route.middleware(require_password).group(|route| {
             route.post("/user/two-factor-authentication", two_factor_authentication::store);
@@ -295,6 +301,15 @@ pub fn routes(route: &mut Router) {
                 .post("/import/column-suggestions", import_data::column_suggestions)
                 .middleware(throttle_import_column_suggestions);
             route.get("/import-configs", import_configs::index);
+
+            route.get("/full-imports/context", full_imports::context);
+            route.get("/full-imports/{import}", full_imports::show);
+            route.middleware(block_shared).group(|route| {
+                route.post("/full-imports/bank-matches", full_imports::bank_matches);
+                route.post("/full-imports", full_imports::store);
+                route.post("/full-imports/{import}/chunks", full_imports::store_chunk);
+                route.post("/full-imports/{import}/start", full_imports::start);
+            });
             route
                 .post("/converted-amounts", converted_amounts::store)
                 .middleware(throttle_converted_amounts);
