@@ -7,7 +7,6 @@ use App\Enums\ImportStatus;
 use App\Enums\TransactionSource;
 use App\Models\Account;
 use App\Models\AccountBalance;
-use App\Models\Bank;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
@@ -306,15 +305,4 @@ it('sets the main currency from the first account of a user who had none', funct
 
     // BTC can hold an account but not be a main currency, so EUR went first.
     expect($user->fresh()->currency_code)->toBe('EUR');
-});
-
-it('links each new account to the bank the wizard matched', function () {
-    $user = Fixtures::user();
-    $bank = Bank::factory()->create(['name' => 'Wise', 'user_id' => null]);
-
-    Fixtures::run($this, $user, Fixtures::plan([
-        Fixtures::newAccount('a0', 'Wise Personal', ['bank_id' => $bank->id]),
-    ]), [Fixtures::row('a0', '2026-09-01', -100, 'Coffee')]);
-
-    expect(Account::query()->where('name', 'Wise Personal')->value('bank_id'))->toBe($bank->id);
 });

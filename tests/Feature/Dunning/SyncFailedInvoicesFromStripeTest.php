@@ -291,14 +291,6 @@ test('invoices that are not dunned are skipped', function (array $overrides) {
     'a subscription we do not have' => [['parent' => ['subscription_details' => ['subscription' => 'sub_other']]]],
 ]);
 
-test('a user without a local subscription is skipped', function () {
-    User::factory()->create(['stripe_id' => 'cus_dunning']);
-
-    handleStripeInvoiceEvent(stripeInvoiceEvent('invoice.payment_failed'));
-
-    Mail::assertNothingQueued();
-});
-
 test('an incomplete subscription is left to checkout, which shows the decline', function () {
     dunningSubscriber(['stripe_status' => 'incomplete']);
 

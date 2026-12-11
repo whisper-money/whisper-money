@@ -71,6 +71,7 @@ test('the right reminder goes out on the right day', function (int $days, ?Dunni
     'day 3' => [3, DunningStep::Reminder],
     'day 5' => [5, DunningStep::Reminder],
     'day 7' => [7, DunningStep::SecondReminder],
+    'day 8, after a missed run' => [8, DunningStep::SecondReminder],
     'day 14' => [14, DunningStep::FinalNotice],
     'day 20' => [20, DunningStep::FinalNotice],
     'day 31' => [31, null],
@@ -107,15 +108,6 @@ test('days are counted on the calendar, not in hours since the failure', functio
     $this->artisan('email:payment-failed-reminders');
 
     Mail::assertQueued(PaymentFailedEmail::class, fn (PaymentFailedEmail $mail) => $mail->step === DunningStep::Reminder);
-});
-
-test('a missed run sends only the latest step due', function () {
-    failedInvoiceDaysAgo(8);
-
-    $this->artisan('email:payment-failed-reminders');
-
-    Mail::assertQueuedCount(1);
-    Mail::assertQueued(PaymentFailedEmail::class, fn (PaymentFailedEmail $mail) => $mail->step === DunningStep::SecondReminder);
 });
 
 test('nothing goes out once the invoice is paid or voided', function () {

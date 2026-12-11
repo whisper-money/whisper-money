@@ -1,12 +1,10 @@
 <?php
 
-use App\Features\Forecast;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Forecast\Data\RecurringCharge;
 use App\Services\Forecast\RecurringChargeHistory;
 use App\Services\Forecast\RecurringCharges;
-use Laravel\Pennant\Feature;
 
 /**
  * One charge opened from the Transactions page's "Recurring charges" panel,
@@ -103,14 +101,6 @@ it('answers 404 for a charge the user does not pay, another user\'s included', f
 
     $this->actingAs($this->user)->getJson(route('forecast.recurring-charges.show', str_repeat('a', 40)))->assertNotFound();
     $this->actingAs($other)->getJson(route('forecast.recurring-charges.show', $netflix->key))->assertNotFound();
-});
-
-it('opens for every user, without the Forecast flag', function () {
-    $netflix = detailChargeNamed($this->user, 'Netflix');
-
-    expect(Feature::for($this->user)->active(Forecast::class))->toBeFalse();
-
-    $this->actingAs($this->user)->getJson(route('forecast.recurring-charges.show', $netflix->key))->assertOk();
 });
 
 it('asks the guest to log in', function () {

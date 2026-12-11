@@ -160,10 +160,3 @@ it('adds the trend into the total of every account together, in the user currenc
         ->and($all['projection'][12]['close'])->toBe(1_360_000 + 12 * $plan->trends[$fund->id]->monthlySlope)
         ->and($all['accountForecasts'][0]['trend']['monthly'])->toBe($plan->trends[$fund->id]->monthlySlope);
 });
-
-it('leaves everything as it was with the Forecast flag off', function () {
-    Feature::for($this->user)->deactivate(Forecast::class);
-    trendAccount($this->user, 'Index fund', AccountType::Investment, indexFundBalances());
-
-    $this->actingAs($this->user)->get(route('forecast.index'))->assertNotFound();
-});

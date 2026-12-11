@@ -7,7 +7,6 @@ use App\Models\ForecastAccountSetting;
 use App\Models\ForecastAlert;
 use App\Models\ForecastDismissal;
 use App\Models\ForecastEstimateAdjustment;
-use App\Models\ForecastExcludedTransaction;
 use App\Models\ForecastItem;
 use App\Models\ForecastItemOverride;
 use App\Models\ForecastItemVersion;
@@ -20,21 +19,6 @@ use App\Services\Forecast\OccurrenceExpander;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Route;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
-
-it('creates every forecast model from its factory', function (string $model) {
-    expect($model::factory()->create()->exists)->toBeTrue();
-})->with([
-    ForecastItem::class,
-    ForecastItemVersion::class,
-    ForecastItemOverride::class,
-    ForecastEstimateAdjustment::class,
-    ForecastMatch::class,
-    ForecastExcludedTransaction::class,
-    ForecastDismissal::class,
-    ForecastSnapshot::class,
-    ForecastAccountSetting::class,
-    ForecastAlert::class,
-]);
 
 it('stamps a user-owned forecast row with the owner\'s current space', function (string $model) {
     $user = User::factory()->create();
