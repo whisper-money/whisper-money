@@ -4038,8 +4038,8 @@
                     "SpendingSplit": "spending_split"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/monthly_summary_card.rs:8"
         },
         {
             "id": "enum:App\\Enums\\MonthlyTargetType",
@@ -12873,7 +12873,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/savings_goal.rs:529"
+            "rust_ref": "rust/src/models/savings_goal.rs:542"
         },
         {
             "id": "policy:App\\Policies\\TransactionPolicy",
