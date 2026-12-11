@@ -40,25 +40,9 @@ pub async fn update(
     let mut errors = InvalidInput::new();
     let mut rows = Vec::with_capacity(form.items.len());
     for (index, item) in form.items.iter().enumerate() {
-        let id = item.id.parse::<Uuid>().ok();
-        let is_goal = item.r#type == "goal";
-        let owned = match id {
-            Some(id) if is_goal => {
-                SavingsGoal::query()
-                    .filter(SavingsGoal::id.eq(id) & SavingsGoal::user_id.eq(user.id) & SavingsGoal::not_deleted())
-                    .exists()
-                    .await?
-            }
-            Some(id) => {
-                Budget::query()
-                    .filter(Budget::id.eq(id) & Budget::user_id.eq(user.id) & Budget::not_deleted())
-                    .exists()
-                    .await?
-            }
-            None => false,
-        };
-        match id {
-            Some(id) if owned => rows.push((is_goal, id)),
+        let kind = PlanningKind::of(&item.r#type);
+        match item.id.parse::<Uuid>().ok() {
+            Some(id) if kind.owns(&user, id).await? => rows.push((kind, id)),
             _ => {
                 errors.add(format!("items.{index}.id"), "The selected id is invalid.");
             }
@@ -69,22 +53,58 @@ pub async fn update(
     }
 
     // One update per row, as PHP does: fine for the handful of budgets and goals a user has.
-    for (position, (is_goal, id)) in rows.into_iter().enumerate() {
-        let position = u32::try_from(position)?;
-        if is_goal {
-            SavingsGoal::query()
-                .filter(SavingsGoal::id.eq(id) & SavingsGoal::user_id.eq(user.id) & SavingsGoal::not_deleted())
-                .update()
-                .position(position)
-                .await?;
-        } else {
-            Budget::query()
-                .filter(Budget::id.eq(id) & Budget::user_id.eq(user.id) & Budget::not_deleted())
-                .update()
-                .position(position)
-                .await?;
-        }
+    for (position, (kind, id)) in rows.into_iter().enumerate() {
+        kind.place(&user, id, u32::try_from(position)?).await?;
     }
 
     Ok(back(&request))
+}
+
+/// The table a row of the list lives in.
+#[derive(Clone, Copy)]
+enum PlanningKind {
+    Budget,
+    Goal,
+}
+
+impl PlanningKind {
+    fn of(kind: &str) -> Self {
+        if kind == "goal" { Self::Goal } else { Self::Budget }
+    }
+
+    async fn owns(self, user: &User, id: Uuid) -> laravel::Result<bool> {
+        match self {
+            Self::Budget => Budget::query().filter(owned_budget(user, id)).exists().await,
+            Self::Goal => SavingsGoal::query().filter(owned_goal(user, id)).exists().await,
+        }
+    }
+
+    async fn place(self, user: &User, id: Uuid, position: u32) -> laravel::Result<()> {
+        match self {
+            Self::Budget => {
+                Budget::query()
+                    .filter(owned_budget(user, id))
+                    .update()
+                    .position(position)
+                    .await?;
+            }
+            Self::Goal => {
+                SavingsGoal::query()
+                    .filter(owned_goal(user, id))
+                    .update()
+                    .position(position)
+                    .await?;
+            }
+        }
+
+        Ok(())
+    }
+}
+
+fn owned_budget(user: &User, id: Uuid) -> laravel::db::Condition {
+    Budget::id.eq(id) & Budget::user_id.eq(user.id) & Budget::not_deleted()
+}
+
+fn owned_goal(user: &User, id: Uuid) -> laravel::db::Condition {
+    SavingsGoal::id.eq(id) & SavingsGoal::user_id.eq(user.id) & SavingsGoal::not_deleted()
 }

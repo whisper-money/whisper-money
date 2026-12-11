@@ -42,6 +42,28 @@ pub(crate) fn list_items(list: &serde_json::Value) -> Vec<&serde_json::Value> {
     }
 }
 
+/// PHP's `empty()` of an input value.
+pub(crate) fn php_empty(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::Null => true,
+        serde_json::Value::Bool(flag) => !flag,
+        serde_json::Value::Number(number) => number.as_f64() == Some(0.0),
+        serde_json::Value::String(text) => text.is_empty() || text == "0",
+        serde_json::Value::Array(items) => items.is_empty(),
+        serde_json::Value::Object(fields) => fields.is_empty(),
+    }
+}
+
+/// `$request->boolean()`: `FILTER_VALIDATE_BOOLEAN` of the value.
+pub(crate) fn php_boolean(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::Bool(flag) => *flag,
+        serde_json::Value::Number(number) => number.as_i64() == Some(1),
+        serde_json::Value::String(text) => matches!(text.to_ascii_lowercase().trim(), "1" | "true" | "on" | "yes"),
+        _ => false,
+    }
+}
+
 /// `__($key)` in the request's language.
 pub fn translate(key: &str) -> String {
     Translations::of(&current_language()).get(key)

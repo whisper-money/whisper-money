@@ -11,17 +11,13 @@ use laravel::validation::{InvalidInput, Rule, Rules, Sometimes, ValidatesRequest
 use serde_json::{Map, Value};
 
 use crate::enums::BudgetPeriodType;
-use crate::http::handlers::list_items;
 use crate::http::handlers::transactions::{Lists, owned_ids, with_split_sibling_columns, without_account_detail};
+use crate::http::handlers::{list_items, php_boolean, php_empty};
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, Budget, BudgetPeriod, BudgetPolicy, BudgetTransaction, SavingsGoal, Transaction, User};
 use crate::services::budget_periods;
 use crate::services::budgets::{self, BudgetChanges, NewBudget};
 use crate::services::savings_goals::{self, monthly};
-
-const PERIOD_TYPES: [&str; 5] = ["monthly", "weekly", "biweekly", "yearly", "quarterly"];
-const ROLLOVER_TYPES: [&str; 2] = ["carry_over", "reset"];
-const EXPENSE_TYPES: [&str; 2] = ["fixed", "variable"];
 
 /// `StoreBudgetRequest`'s rules. The enums are text so the start day's range, which depends on the
 /// period type, is still checked when the type is not a valid one (PHP falls back to monthly);
@@ -52,7 +48,7 @@ impl ValidatesRequest for StoreBudget {
     }
 
     async fn rules(&self, _request: &Request, rules: Rules) -> laravel::Result<Rules> {
-        let period_type = parse(&PERIOD_TYPES, &self.period_type).unwrap_or(BudgetPeriodType::Monthly);
+        let period_type = choice(&self.period_type).unwrap_or(BudgetPeriodType::Monthly);
 
         Ok(start_day_rules(rules, period_type))
     }
@@ -86,7 +82,7 @@ impl ValidatesRequest for UpdateBudget {
         let period_type = self
             .period_type
             .present()
-            .and_then(|period_type| parse(&PERIOD_TYPES, period_type))
+            .and_then(|period_type| choice(period_type))
             .unwrap_or(budget.period_type);
 
         Ok(start_day_rules(rules, period_type))
@@ -178,8 +174,15 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         Err(ValidationError::Invalid(errors)) => (None, errors),
         Err(ValidationError::Failed(error)) => return Err(error),
     };
-    let category_ids = owned(&mut errors, &user, "category_ids", input.get("category_ids")).await?;
-    let label_ids = owned(&mut errors, &user, "label_ids", input.get("label_ids")).await?;
+    let category_ids = owned(
+        &mut errors,
+        &user,
+        "categories",
+        "category_ids",
+        input.get("category_ids"),
+    )
+    .await?;
+    let label_ids = owned(&mut errors, &user, "labels", "label_ids", input.get("label_ids")).await?;
     let is_catch_all = input.get("is_catch_all").is_some_and(php_boolean);
     check_tracking(&mut errors, &user, is_catch_all, &input).await?;
     let Some(form) = form.filter(|_| errors.is_empty()) else {
@@ -190,13 +193,13 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         &user,
         NewBudget {
             name: form.name,
-            period_type: parse(&PERIOD_TYPES, &form.period_type).or_abort(422)?,
+            period_type: choice(&form.period_type).or_abort(422)?,
             period_start_day: form.period_start_day.and_then(|day| i32::try_from(day).ok()),
-            rollover_type: parse(&ROLLOVER_TYPES, &form.rollover_type).or_abort(422)?,
+            rollover_type: choice(&form.rollover_type).or_abort(422)?,
             expense_type: form
                 .expense_type
                 .present()
-                .and_then(|kind| parse(&EXPENSE_TYPES, kind))
+                .and_then(|kind| choice(kind))
                 .unwrap_or_default(),
             is_catch_all,
         },
@@ -223,7 +226,7 @@ pub async fn show(
 
     let viewed = period_to_view(&mut budget, query.period.as_deref()).await?;
     let today = budget.owner_today();
-    let viewed_rows = period_rows(&viewed, true).await?;
+    let viewed_json = period_json(&viewed, true).await?;
 
     let previous = BudgetPeriod::query()
         .filter(BudgetPeriod::budget_id.eq(budget.id) & BudgetPeriod::end_date.lt(viewed.start_date))
@@ -231,10 +234,7 @@ pub async fn show(
         .first()
         .await?;
     let previous = match previous {
-        Some(period) => {
-            let rows = period_rows(&period, false).await?;
-            with_rows(&period, rows)?
-        }
+        Some(period) => period_json(&period, false).await?,
         None => Value::Null,
     };
     let next = BudgetPeriod::query()
@@ -256,7 +256,7 @@ pub async fn show(
         "budgets/show",
         props! {
             budget => budget,
-            currentPeriod => with_rows(&viewed, viewed_rows)?,
+            currentPeriod => viewed_json,
             previousPeriod => previous,
             nextPeriod => next,
             categories => lists.categories,
@@ -279,16 +279,13 @@ pub async fn update(
 
     let changes = BudgetChanges {
         name: form.name.present().cloned(),
-        period_type: form.period_type.present().and_then(|kind| parse(&PERIOD_TYPES, kind)),
+        period_type: form.period_type.present().and_then(|kind| choice(kind)),
         period_start_day: form
             .period_start_day
             .present()
             .map(|day| day.and_then(|day| i32::try_from(day).ok())),
-        rollover_type: form
-            .rollover_type
-            .present()
-            .and_then(|kind| parse(&ROLLOVER_TYPES, kind)),
-        expense_type: form.expense_type.present().and_then(|kind| parse(&EXPENSE_TYPES, kind)),
+        rollover_type: form.rollover_type.present().and_then(|kind| choice(kind)),
+        expense_type: form.expense_type.present().and_then(|kind| choice(kind)),
     };
     budgets::update(&mut budget, changes, form.allocated_amount.present().copied()).await?;
 
@@ -353,32 +350,34 @@ async fn current_periods(budgets: &[Budget], user: &User) -> laravel::Result<Has
         .order_by(BudgetPeriod::start_date.desc())
         .get()
         .await?;
-    let mut rows = BudgetTransaction::query()
+    let mut rows: HashMap<Uuid, Vec<Value>> = HashMap::new();
+    for row in BudgetTransaction::query()
         .filter(BudgetTransaction::budget_period_id.is_in(periods.iter().map(|period| period.id).collect::<Vec<_>>()))
         .order_by(BudgetTransaction::id)
         .get()
         .await?
-        .into_iter()
-        .fold(HashMap::<Uuid, Vec<Value>>::new(), |mut rows, row| {
-            rows.entry(row.budget_period_id)
-                .or_default()
-                .push(serde_json::to_value(&row).unwrap_or_default());
-            rows
-        });
+    {
+        rows.entry(row.budget_period_id)
+            .or_default()
+            .push(serde_json::to_value(&row)?);
+    }
 
     let mut by_budget: HashMap<Uuid, Vec<Value>> = HashMap::new();
     for period in &periods {
-        let mut array = serde_json::to_value(period)?;
-        array["budget_transactions"] = Value::Array(rows.remove(&period.id).unwrap_or_default());
-        by_budget.entry(period.budget_id).or_default().push(array);
+        let rows = rows.remove(&period.id).unwrap_or_default();
+        by_budget
+            .entry(period.budget_id)
+            .or_default()
+            .push(with_rows(period, rows)?);
     }
 
     Ok(by_budget)
 }
 
-/// The period's rows, each with its transaction (`null` once deleted); with what a transaction
-/// row renders (its account and bank, category, labels and split siblings) when `detailed`.
-async fn period_rows(period: &BudgetPeriod, detailed: bool) -> laravel::Result<Vec<Value>> {
+/// The period with its rows, each with its transaction (`null` once deleted); with what a
+/// transaction row renders (its account and bank, category, labels and split siblings) when
+/// `detailed`.
+async fn period_json(period: &BudgetPeriod, detailed: bool) -> laravel::Result<Value> {
     let rows = BudgetTransaction::query()
         .filter(BudgetTransaction::budget_period_id.eq(period.id))
         .order_by(BudgetTransaction::id)
@@ -407,13 +406,16 @@ async fn period_rows(period: &BudgetPeriod, detailed: bool) -> laravel::Result<V
         by_id.insert(transaction.id, array);
     }
 
-    rows.iter()
+    let rows = rows
+        .iter()
         .map(|row| {
             let mut array = serde_json::to_value(row)?;
             array["transaction"] = by_id.get(&row.transaction_id).cloned().unwrap_or(Value::Null);
             Ok(array)
         })
-        .collect()
+        .collect::<laravel::Result<_>>()?;
+
+    with_rows(period, rows)
 }
 
 fn with_rows(period: &BudgetPeriod, rows: Vec<Value>) -> laravel::Result<Value> {
@@ -439,20 +441,22 @@ fn with_label(array: &mut Value, goal: &SavingsGoal) -> laravel::Result<()> {
 /// The ids a list field names, each a row of the user's in the field's table, deleted ones
 /// included (PHP's `exists` rule on `{field}.*`): any other is an error on `{field}.{index}`. A
 /// field that isn't a list is the rules' to refuse.
-async fn owned(errors: &mut InvalidInput, user: &User, field: &str, ids: Option<&Value>) -> laravel::Result<Vec<Uuid>> {
-    let ids = ids.map(list_items).unwrap_or_default();
-    let table = if field == "category_ids" {
-        "categories"
-    } else {
-        "labels"
-    };
+async fn owned(
+    errors: &mut InvalidInput,
+    user: &User,
+    table: &str,
+    field: &str,
+    ids: Option<&Value>,
+) -> laravel::Result<Vec<Uuid>> {
     let parsed: Vec<Option<Uuid>> = ids
-        .iter()
+        .map(list_items)
+        .unwrap_or_default()
+        .into_iter()
         .map(|id| id.as_str().and_then(|id| id.parse().ok()))
         .collect();
     let owned = owned_ids(table, user, &parsed.iter().flatten().copied().collect::<Vec<_>>()).await?;
 
-    let mut valid = Vec::with_capacity(ids.len());
+    let mut valid = Vec::with_capacity(parsed.len());
     for (index, id) in parsed.into_iter().enumerate() {
         match id.filter(|id| owned.contains(id)) {
             Some(id) => valid.push(id),
@@ -494,28 +498,6 @@ async fn check_tracking(
     Ok(())
 }
 
-/// PHP's `empty()` of an input value.
-fn php_empty(value: &Value) -> bool {
-    match value {
-        Value::Null => true,
-        Value::Bool(flag) => !flag,
-        Value::Number(number) => number.as_f64() == Some(0.0),
-        Value::String(text) => text.is_empty() || text == "0",
-        Value::Array(items) => items.is_empty(),
-        Value::Object(fields) => fields.is_empty(),
-    }
-}
-
-/// `$request->boolean()`: `FILTER_VALIDATE_BOOLEAN` of the value.
-fn php_boolean(value: &Value) -> bool {
-    match value {
-        Value::Bool(flag) => *flag,
-        Value::Number(number) => number.as_i64() == Some(1),
-        Value::String(text) => matches!(text.to_ascii_lowercase().trim(), "1" | "true" | "on" | "yes"),
-        _ => false,
-    }
-}
-
 /// `period_start_day`'s range for the period type (`startDayRules`).
 fn start_day_rules(rules: Rules, period_type: BudgetPeriodType) -> Rules {
     let range = period_type.start_day_range();
@@ -529,12 +511,9 @@ fn start_day_rules(rules: Rules, period_type: BudgetPeriodType) -> Rules {
     )
 }
 
-/// The enum case a valid form value names.
-fn parse<T: serde::de::DeserializeOwned>(choices: &[&str], value: &str) -> Option<T> {
-    choices
-        .contains(&value)
-        .then(|| serde_json::from_value(Value::String(value.to_owned())).ok())
-        .flatten()
+/// The enum case a form value names, as the enum's own serde names read it.
+fn choice<T: serde::de::DeserializeOwned>(value: &str) -> Option<T> {
+    serde_json::from_value(Value::String(value.to_owned())).ok()
 }
 
 /// The named route, never `back()`: behind a proxy the previous URL resolves to the app's internal

@@ -95,18 +95,14 @@ pub async fn create(
     })
     .await?;
 
-    AssignHistoricalTransactionsToBudget {
-        budget: budget.clone(),
-        period,
+    for period in [period, previous_period] {
+        AssignHistoricalTransactionsToBudget {
+            budget: budget.clone(),
+            period,
+        }
+        .dispatch()
+        .await?;
     }
-    .dispatch()
-    .await?;
-    AssignHistoricalTransactionsToBudget {
-        budget: budget.clone(),
-        period: previous_period,
-    }
-    .dispatch()
-    .await?;
     rebuild_catch_all_around(&budget).await?;
 
     Ok(budget)
