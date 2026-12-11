@@ -15,7 +15,7 @@ use crate::http::middleware::current_language;
 use crate::locale::Translations;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Transaction, User};
-use crate::services::cashflow_aggregate::{self, CashflowAggregate, counts_towards_totals};
+use crate::services::cashflow_aggregate::{self, CashflowAggregate};
 use crate::services::period::Period;
 
 /// How many categories [`compared_expense`] ranks.
@@ -121,7 +121,7 @@ pub async fn uncategorized_expense_count(user: &User, period: Period) -> laravel
                 & Transaction::not_deleted()
                 & Transaction::without_estimates()
                 & Transaction::transaction_date.between(period.from.date(), period.to.date())
-                & counts_towards_totals()
+                & Transaction::without_archived_account_activity()
                 & Transaction::category_id.is_null()
                 & Transaction::amount.lt(0),
         )
@@ -161,7 +161,7 @@ pub async fn expense_total(user: &User, period: Period) -> laravel::Result<i64> 
             Transaction::user_id.eq(user.id)
                 & Transaction::not_deleted()
                 & Transaction::transaction_date.between(period.from.date(), period.to.date())
-                & counts_towards_totals()
+                & Transaction::without_archived_account_activity()
                 & col("categories.type").eq(CategoryType::Expense)
                 & col("categories.deleted_at").is_null(),
         )

@@ -1,11 +1,11 @@
 //! The dashboard's spending figures over a range: the expense total and the top categories.
 
 use laravel::prelude::*;
-use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use super::Range;
 use crate::models::User;
+use crate::rules::laravel_uuid;
 use crate::services::category_spending;
 use crate::services::period::Period;
 
@@ -59,15 +59,4 @@ pub async fn categories(
     let spending = category_spending::compared_expense(&user, Period::new(from, to), parent_id.flatten()).await?;
 
     Ok(Json(spending.categories))
-}
-
-/// A UUID as Laravel's `uuid` rule reads one: 8-4-4-4-12 hex digits, nothing else.
-fn laravel_uuid(text: &str) -> Option<Uuid> {
-    let shaped = text.len() == 36
-        && text.bytes().enumerate().all(|(index, byte)| match index {
-            8 | 13 | 18 | 23 => byte == b'-',
-            _ => byte.is_ascii_hexdigit(),
-        });
-
-    shaped.then(|| Uuid::parse_str(text).ok()).flatten()
 }

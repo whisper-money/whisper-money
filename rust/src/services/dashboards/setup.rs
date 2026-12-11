@@ -11,9 +11,10 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde_json::{Map, Value, json};
 
+use super::catch_all_budget;
 use crate::enums::AccountType;
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Account, Budget, Transaction, User};
+use crate::models::{Account, Transaction, User};
 
 /// How long after onboarding the card is offered.
 const WINDOW_DAYS: i64 = 14;
@@ -32,9 +33,10 @@ pub async fn setup_checklist(user: &User) -> laravel::Result<Option<Value>> {
 
     let imported = imported(user).await?;
     let has_movements = imported.is_some();
-    let categorize = match has_movements {
-        true => Some(categorize(user).await?),
-        false => None,
+    let categorize = if has_movements {
+        Some(categorize(user).await?)
+    } else {
+        None
     };
     let steps: Vec<Value> = [
         imported,
@@ -59,7 +61,7 @@ pub async fn setup_checklist(user: &User) -> laravel::Result<Option<Value>> {
 ///
 /// Fails when the user can't be saved.
 pub async fn dismiss_setup_checklist(user: &mut User) -> laravel::Result<()> {
-    // Whole seconds, as PHP writes a timestamp column...
+    // Whole seconds, as PHP writes a timestamp column.
     let now = Timestamp::from_second(laravel::now().timestamp().as_second())?;
 
     update!(user {
@@ -80,9 +82,9 @@ pub async fn first_dashboard_state(user: &User) -> laravel::Result<Option<Value>
     }
 
     let estimates = latest_estimates(user).await?;
-    if !estimates.is_empty() {
+    if let Some(newest) = estimates.first() {
         let mut state = header(user, "estimates").await?;
-        state.insert("estimates".to_owned(), present_estimates(&estimates));
+        state.insert("estimates".to_owned(), present_estimates(newest, &estimates));
         return Ok(Some(Value::Object(state)));
     }
 
@@ -234,20 +236,6 @@ async fn balance(user: &User) -> laravel::Result<Option<Value>> {
     })))
 }
 
-/// The budget that absorbs everything not claimed by another one, the oldest when there are
-/// several (`OnboardingSummaryService::catchAll`).
-///
-/// # Errors
-///
-/// Fails when the budgets can't be read.
-pub async fn catch_all_budget(user: &User) -> laravel::Result<Option<Budget>> {
-    Budget::query()
-        .filter(Budget::user_id.eq(user.id) & Budget::active() & Budget::is_catch_all.eq(true))
-        .order_by(Budget::created_at)
-        .first()
-        .await
-}
-
 /// Accounts, none of them one spending happens in, and no movement at all.
 async fn is_balance_only(user: &User) -> laravel::Result<bool> {
     if movements(user).exists().await? {
@@ -273,18 +261,14 @@ async fn header(user: &User, state: &str) -> laravel::Result<Map<String, Value>>
         .map(|onboarded_at| onboarded_at.to_zoned_datetime(user.local_timezone()).date().to_string());
     let accounts_count = live_accounts(user).filter(Account::not_archived()).count().await?;
 
-    let Value::Object(header) = json!({
-        "state": state,
-        "today": user.local_today().to_string(),
-        "tracking_since": tracking_since,
-        "accounts_count": accounts_count,
-        "spending_guess": answer(user, "spending_guess"),
-        "currency_code": user.currency_code,
-    }) else {
-        unreachable!("a JSON object literal");
-    };
-
-    Ok(header)
+    Ok(Map::from_iter([
+        ("state".to_owned(), json!(state)),
+        ("today".to_owned(), json!(user.local_today().to_string())),
+        ("tracking_since".to_owned(), json!(tracking_since)),
+        ("accounts_count".to_owned(), json!(accounts_count)),
+        ("spending_guess".to_owned(), json!(answer(user, "spending_guess"))),
+        ("currency_code".to_owned(), json!(user.currency_code)),
+    ]))
 }
 
 /// The estimates of the newest month that holds any, in the account the newest of them is in.
@@ -314,7 +298,7 @@ async fn latest_estimates(user: &User) -> laravel::Result<Vec<Transaction>> {
 
 /// The month the estimates stand for and each row as the user typed it, largest first, named by
 /// its category or, once that is gone, the description it was stored with.
-fn present_estimates(estimates: &[Transaction]) -> Value {
+fn present_estimates(first: &Transaction, estimates: &[Transaction]) -> Value {
     let mut rows: Vec<(String, String, i64)> = Vec::new();
     for estimate in estimates {
         let key = estimate
@@ -333,7 +317,6 @@ fn present_estimates(estimates: &[Transaction]) -> Value {
     }
     rows.sort_by_key(|row| std::cmp::Reverse(row.2));
 
-    let first = &estimates[0];
     let account_id = first
         .account
         .try_loaded()

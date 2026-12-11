@@ -222,7 +222,8 @@ async fn grouped_rows(
     let (current_from, current_to) = (period.from.date(), period.to.date());
     let (previous_from, previous_to) = (previous.from.date(), previous.to.date());
     // A row is exact as a sum only when it is in the user's currency and its account is fully
-    // owned; compared as binary so MySQL's collation can't call two codes equal PHP wouldn't...
+    // owned; compared as binary so MySQL's collation can't call two codes equal that PHP's `!==` tells
+    // apart.
     let row_date = db::raw!(
         "case when coalesce(accounts.ownership_percentage, 100) < 100 \
          or cast(lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), '')) as binary) \
@@ -236,7 +237,7 @@ async fn grouped_rows(
 
     db::table("transactions")
         .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
-        .filter(window & Transaction::not_deleted() & counts_towards_totals())
+        .filter(window & Transaction::not_deleted() & Transaction::without_archived_account_activity())
         .select((
             db::raw!(
                 "case when transactions.transaction_date between {current_from} and {current_to} then 'current' \
@@ -265,13 +266,6 @@ async fn grouped_rows(
         .order_by(db::raw!("min(concat(transactions.transaction_date, transactions.id))"))
         .get::<Group>()
         .await
-}
-
-/// `scopeWithoutArchivedAccountActivity`, over the joined `accounts`: a row dated on or after the
-/// day its account was archived no longer counts.
-#[must_use]
-pub fn counts_towards_totals() -> Condition {
-    col("accounts.archived_at").is_null() | db::raw!("transactions.transaction_date < date(accounts.archived_at)")
 }
 
 async fn live_accounts(groups: &[Group]) -> laravel::Result<HashMap<Uuid, Account>> {

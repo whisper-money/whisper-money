@@ -34,12 +34,7 @@ pub async fn condition(block: CashflowBlock, user_id: Uuid, from: Date, to: Date
     let in_period = Transaction::user_id.eq(user_id) & Transaction::transaction_date.between(from, to);
     let rows = db::table("transactions")
         .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
-        .filter(
-            in_period.clone()
-                & Transaction::not_deleted()
-                & (col("accounts.archived_at").is_null()
-                    | db::raw!("transactions.transaction_date < date(accounts.archived_at)")),
-        )
+        .filter(in_period.clone() & Transaction::not_deleted() & Transaction::without_archived_account_activity())
         .select(["transactions.id"]);
 
     let rows = match block {

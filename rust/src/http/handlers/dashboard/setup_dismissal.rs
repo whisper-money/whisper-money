@@ -7,7 +7,7 @@ use crate::services::dashboards;
 
 // @parity route:POST /dashboard/setup/dismiss
 pub async fn store(Authenticated(mut user): Authenticated<User>) -> laravel::Result<StatusCode> {
-    dashboards::dismiss_setup_checklist(&mut user).await?;
+    dashboards::setup::dismiss_setup_checklist(&mut user).await?;
 
     Ok(StatusCode::NO_CONTENT)
 }

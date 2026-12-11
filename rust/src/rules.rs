@@ -201,6 +201,19 @@ impl RawInput {
     }
 }
 
+/// A UUID as Laravel's `uuid` rule and `Str::isUuid` read one: 8-4-4-4-12 hex digits, nothing
+/// else (no braces, no `urn:`, no bare 32 digits).
+#[must_use]
+pub fn laravel_uuid(text: &str) -> Option<laravel::str::Uuid> {
+    let shaped = text.len() == 36
+        && text.bytes().enumerate().all(|(index, byte)| match index {
+            8 | 13 | 18 | 23 => byte == b'-',
+            _ => byte.is_ascii_hexdigit(),
+        });
+
+    shaped.then(|| text.parse().ok()).flatten()
+}
+
 /// An integer as PHP's `FILTER_VALIDATE_INT` reads one: an optional sign, no leading zero, and
 /// within the platform's integer range.
 pub fn php_int(text: &str) -> Option<i64> {

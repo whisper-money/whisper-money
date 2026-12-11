@@ -10,7 +10,6 @@ use serde_json::{Value, json};
 use crate::enums::{CategoryType, LabelSource};
 use crate::models::Transaction;
 use crate::models::concerns::SoftDeletes;
-use crate::services::cashflow_aggregate::counts_towards_totals;
 use crate::services::period::Period;
 
 /// How many labels the card ranks.
@@ -88,7 +87,7 @@ async fn for_period(user_id: Uuid, period: Period) -> laravel::Result<Vec<LabelS
             Transaction::user_id.eq(user_id)
                 & Transaction::not_deleted()
                 & Transaction::transaction_date.between(period.from.date(), period.to.date())
-                & counts_towards_totals()
+                & Transaction::without_archived_account_activity()
                 & expense_side,
         )
         .select((
