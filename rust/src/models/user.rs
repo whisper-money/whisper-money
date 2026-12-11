@@ -44,8 +44,8 @@ use crate::models::subscription::SubscriptionCreate;
 use crate::models::{
     Account, Achievement, AiConsent, AutomationRule, Bank, BankingConnection, Budget, CancellationSurveyResponse,
     Category, Dashboard, FreePlanSurveyResponse, IntegrationRequest, IntegrationRequestVote, Label, SavingsGoal, Space,
-    SpaceMembership, Subscription, SuggestionRun, Transaction, UserMailLog, UserSetting, WidgetDefinition, php_date,
-    subscription,
+    SpaceMembership, Subscription, SuggestionRun, SuppressedEmailAddress, Transaction, UserMailLog, UserSetting,
+    WidgetDefinition, php_date, subscription,
 };
 
 /// The language a user who never chose one reads the app in: `User::preferredLocale()`.
@@ -343,13 +343,7 @@ impl User {
             return Ok(false);
         }
 
-        // TODO(E2): read through the `SuppressedEmailAddress` model once it is ported.
-        let suppressed = db::table("suppressed_email_addresses")
-            .filter(col("email").eq(self.email.trim().to_lowercase()))
-            .exists()
-            .await?;
-
-        Ok(!suppressed)
+        Ok(!SuppressedEmailAddress::is_suppressed(&self.email).await?)
     }
 
     /// Whether the plan is on right now: always with subscriptions off, otherwise a valid `default`
@@ -611,9 +605,9 @@ impl ReceivesMail for User {
     /// The address mail goes to, trimmed: `routeNotificationForMail`. `None` for a deleted user,
     /// or an address PHP's `FILTER_VALIDATE_EMAIL` refuses.
     ///
-    /// TODO(E2/E3): the PHP method also returns `null` for a suppressed address. That needs a query
-    /// this sync method can't run: until the mail tasks check it where mail is sent, every sender
-    /// must ask [`User::can_receive_emails`] first.
+    /// The PHP method also returns `null` for a suppressed address. That needs a query this sync
+    /// method can't run, so the default mailer drops such an address when it sends
+    /// (`mail::transport::Guarded`), as PHP's `DropSuppressedRecipients` does too.
     fn mail_address(&self) -> Option<Address> {
         if self.is_deleted() {
             return None;

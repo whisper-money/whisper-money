@@ -3,19 +3,29 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **22.9 %** | 1,358 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **25.0 %** | 272 done and 40 partial of 1,168 items |
+| Behaviour parity | **23.0 %** | 1,365 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **25.9 %** | 284 done and 38 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 1,358 tests | 0 regressions, 0 waived |
+| Baseline | 1,370 tests | 5 regressions, 0 waived |
 | Vacuous | 82 tests | pass against Rust without reaching a Rust route: not counted |
+
+### :x: Regressions (5)
+
+These baseline tests no longer pass against Rust. Fix them, or waive them with a reason in `parity/waivers.json`. A *vacuous* one passed, but none of its requests reached a Rust route (or the run recorded none for it).
+
+- `tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the PDF every bank offers first`
+- `tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the columns we guessed, for the user to disagree with`
+- `tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the file screen, and what it promises about the file`
+- `tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the movements before a single one is saved`
+- `tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the progress, and the results the file left behind`
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
-| Browser | 300 | 146 | 48.7 % |
-| Feature | 5,414 | 1,171 | 21.6 % |
+| Browser | 300 | 141 | 47.0 % |
+| Feature | 5,414 | 1,183 | 21.9 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 41 | 20.8 % |
 
@@ -26,22 +36,22 @@
 | Kind | Items | Done | Partial | % |
 | --- | --- | --- | --- | --- |
 | api-resource | 27 | 0 | 0 | 0.0 % |
-| command | 75 | 0 | 0 | 0.0 % |
-| config | 137 | 2 | 0 | 1.5 % |
-| enum | 83 | 55 | 0 | 66.3 % |
+| command | 75 | 1 | 0 | 1.3 % |
+| config | 137 | 5 | 0 | 3.6 % |
+| enum | 83 | 56 | 0 | 67.5 % |
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
 | form-request | 151 | 40 | 7 | 28.8 % |
 | inertia | 59 | 22 | 2 | 39.0 % |
 | job | 45 | 4 | 1 | 10.0 % |
-| listener | 24 | 5 | 5 | 31.3 % |
-| mailable | 38 | 0 | 1 | 1.3 % |
+| listener | 24 | 6 | 5 | 35.4 % |
+| mailable | 38 | 1 | 0 | 2.6 % |
 | mcp | 53 | 0 | 0 | 0.0 % |
 | middleware | 24 | 9 | 2 | 41.7 % |
-| notification | 6 | 0 | 1 | 8.3 % |
+| notification | 6 | 1 | 0 | 16.7 % |
 | observer | 5 | 1 | 1 | 30.0 % |
 | policy | 21 | 20 | 0 | 95.2 % |
-| route | 386 | 108 | 20 | 30.6 % |
+| route | 386 | 112 | 20 | 31.6 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -52,11 +62,11 @@
 | --- | --- | --- | --- | --- |
 | Actions/Fortify | 3 | 0 | 0 | 0.0 % |
 | Actions/Subscription | 2 | 0 | 0 | 0.0 % |
-| Console/Commands | 98 | 0 | 0 | 0.0 % |
-| Enums | 84 | 55 | 0 | 65.5 % |
+| Console/Commands | 98 | 1 | 0 | 1.0 % |
+| Enums | 84 | 56 | 0 | 66.7 % |
 | Events | 3 | 3 | 0 | 100.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 35 | 9 | 25.3 % |
+| Http/Controllers | 156 | 40 | 9 | 28.5 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
 | Http/Controllers/Api | 90 | 15 | 7 | 20.6 % |
@@ -80,14 +90,14 @@
 | Http/Resources/V1 | 27 | 0 | 0 | 0.0 % |
 | Jobs | 26 | 4 | 1 | 17.3 % |
 | Jobs/Drip | 20 | 0 | 0 | 0.0 % |
-| Listeners | 20 | 2 | 5 | 22.5 % |
-| Mail | 20 | 0 | 1 | 2.5 % |
+| Listeners | 20 | 3 | 5 | 27.5 % |
+| Mail | 20 | 3 | 0 | 15.0 % |
 | Mail/Drip | 22 | 0 | 0 | 0.0 % |
 | Mcp/Resources | 1 | 0 | 0 | 0.0 % |
 | Mcp/Tools | 52 | 0 | 0 | 0.0 % |
 | Models | 13 | 2 | 0 | 15.4 % |
 | Models/Concerns | 2 | 1 | 1 | 75.0 % |
-| Notifications | 7 | 0 | 1 | 7.1 % |
+| Notifications | 7 | 1 | 0 | 14.3 % |
 | Policies | 21 | 20 | 0 | 95.2 % |
 | Providers | 14 | 8 | 0 | 57.1 % |
 | Services | 8 | 2 | 0 | 25.0 % |
@@ -210,7 +220,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,907)</summary>
+<details><summary>In-process tests without a Rust port (2,901)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 

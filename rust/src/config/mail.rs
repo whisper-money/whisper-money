@@ -1,0 +1,69 @@
+use laravel::config::mail::{Mail, MailerConfig};
+use laravel::config::{self, Env};
+use laravel::mail::Address;
+
+use crate::mail::transport::{Guarded, Smtp};
+
+/// The mailer every send goes through ([`Guarded`]), which hands the message to the one
+/// `MAIL_MAILER` names. Its driver has the same name, as do the two below.
+pub const GUARDED: &str = "guarded";
+/// The mailers whose drivers the framework doesn't ship.
+pub const SMTP: &str = "smtp";
+pub const ARRAY: &str = "array";
+
+/// `config/mail.php`: its mailers by the same names (`ses`, `resend`, `smtp`, `log`, `array`,
+/// `failover` over `smtp` then `log`), `ses` by default, and its sender.
+///
+/// Partial: no `postmark`, `sendmail` or `roundrobin` mailer (none is used), and the drip and
+/// newsletter senders come with the mails that use them.
+#[config::section]
+fn mail(env: &Env) -> Mail {
+    let mut mail = Mail::from_env(env);
+
+    // @parity config:mail.from.address
+    let address = env
+        .get("MAIL_FROM_ADDRESS")
+        .unwrap_or_else(|| "no-reply@whisper.money".to_owned());
+    // @parity config:mail.from.name
+    let name = env.get("MAIL_FROM_NAME").unwrap_or_else(|| "Whisper Money".to_owned());
+    mail.from = Address::new(address).with_name(name);
+
+    // `MAIL_MAILER` as `config/mail.php` reads it, `ses` unless set. Naming the guarded mailer
+    // itself would make every send hand the message back to itself.
+    let delivery = env
+        .get::<String>("MAIL_MAILER")
+        .filter(|mailer| mailer != GUARDED)
+        .unwrap_or_else(|| "ses".to_owned());
+
+    mail.add_mailer(
+        SMTP,
+        MailerConfig::custom(SMTP).settings(Smtp {
+            scheme: env.get("MAIL_SCHEME"),
+            host: env.get("MAIL_HOST").unwrap_or_else(|| "127.0.0.1".to_owned()),
+            port: env.get("MAIL_PORT").unwrap_or(2525),
+            username: env.get("MAIL_USERNAME"),
+            password: env.get("MAIL_PASSWORD"),
+            local_domain: env.get("MAIL_EHLO_DOMAIN").or_else(|| app_host(env)),
+        }),
+    )
+    .add_mailer(ARRAY, MailerConfig::custom(ARRAY))
+    .add_mailer("failover", MailerConfig::failover([SMTP, "log"]))
+    .add_mailer(
+        GUARDED,
+        MailerConfig::custom(GUARDED).settings(Guarded { mailer: delivery }),
+    );
+    mail.default = GUARDED.to_owned();
+
+    mail
+}
+
+/// `parse_url(APP_URL, PHP_URL_HOST)`.
+fn app_host(env: &Env) -> Option<String> {
+    let url = env
+        .get::<String>("APP_URL")
+        .unwrap_or_else(|| "http://localhost".to_owned());
+    let rest = url.split_once("://").map_or(url.as_str(), |(_, rest)| rest);
+    let host = rest.split(['/', ':', '?', '#']).next()?;
+
+    (!host.is_empty()).then(|| host.to_owned())
+}

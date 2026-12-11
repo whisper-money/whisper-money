@@ -16,6 +16,7 @@ mod property_type;
 mod quick_expense;
 mod savings_goal;
 mod statement_frequency;
+mod suppression_reason;
 mod transaction_source;
 mod widget;
 
@@ -39,5 +40,6 @@ pub use property_type::PropertyType;
 pub use quick_expense::QuickExpense;
 pub use savings_goal::{MonthlyTargetType, SavingsGoalKind, SavingsGoalMonthStatus};
 pub use statement_frequency::StatementFrequency;
+pub use suppression_reason::SuppressionReason;
 pub use transaction_source::{AnalysisMode, LabelSource, TransactionSource};
 pub use widget::{SystemWidget, WidgetFrame, WidgetHeight, WidgetOrigin, WidgetWidth};

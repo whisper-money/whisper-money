@@ -15,9 +15,9 @@ pub fn back_or(request: &Request, fallback: &str) -> Redirect {
 }
 
 /// The page the request came from: Laravel's `url()->previous()`. The `Referer` wins, then the
-/// last page the session saw, then the app's root.
+/// last page the session saw, then the app's root, which `url('/')` writes without a trailing slash.
 pub fn previous_url(request: &Request) -> String {
-    sent_from(request).unwrap_or_else(|| laravel::url::to("/"))
+    sent_from(request).unwrap_or_else(|| laravel::url::to("/").trim_end_matches('/').to_owned())
 }
 
 fn sent_from(request: &Request) -> Option<String> {

@@ -10,6 +10,7 @@ use crate::http::middleware::{
     APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, block_shared_account_hijacks,
     handle_appearance, set_locale, track_last_active_at,
 };
+use crate::mail::transport;
 use crate::models::User;
 use crate::queue::php_database::PhpDatabaseQueue;
 use crate::support::php_cache::{self, PhpDatabaseCache};
@@ -47,6 +48,18 @@ pub fn configure() -> ApplicationBuilder {
                         settings: store.settings::<php_cache::Settings>()?.clone(),
                     })
                 });
+            // `config/mail.php`'s mailers the framework lacks, and the checks every send passes.
+            app.mail()
+                .extend(config::mail::SMTP, |_app, mailer| async move {
+                    Ok(mailer.settings::<transport::Smtp>()?.clone())
+                })
+                .extend(
+                    config::mail::ARRAY,
+                    |_app, _mailer| async move { Ok(transport::Discard) },
+                )
+                .extend(config::mail::GUARDED, |_app, mailer| async move {
+                    Ok(mailer.settings::<transport::Guarded>()?.clone())
+                });
         })
         .with_views(|views, _| {
             views.namespace("rust", "rust/resources/views");
@@ -61,7 +74,10 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_routing(|routing, _| {
             // @parity route:GET /up
-            routing.web(routes::web::routes).health(HEALTH_CHECK);
+            routing
+                .web(routes::web::routes)
+                .api(routes::api::routes)
+                .health(HEALTH_CHECK);
 
             #[cfg(feature = "test-hooks")]
             routing.web(routes::test_hooks::routes);

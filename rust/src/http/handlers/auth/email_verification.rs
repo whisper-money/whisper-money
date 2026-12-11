@@ -13,6 +13,7 @@ use crate::events::Verified;
 use crate::http::auth_entry_point::{HOME, redirect_to_intended_or};
 use crate::http::current_user;
 use crate::http::middleware::current_language;
+use crate::http::redirects::back;
 use crate::locale::Translations;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
@@ -57,7 +58,7 @@ pub async fn store(user: Authenticated<User>, request: Request) -> laravel::Resu
         return Ok((StatusCode::ACCEPTED, Json("")).into_response());
     }
 
-    Ok(Redirect::back().with("status", LINK_SENT).into_response())
+    Ok(back(&request).with("status", LINK_SENT).into_response())
 }
 
 /// Verifies the signed-in user's address with a link signed for them: Fortify's route, which the

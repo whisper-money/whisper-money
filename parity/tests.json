@@ -33389,9 +33389,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_one_click_post_needs_no_csrf_token"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it treats an update queued before the flag existed as a campaign",
@@ -51548,9 +51549,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_send_to_a_suppressed_address_is_cancelled"
     },
     {
         "id": "tests/Feature/SesFeedbackTest.php::it confirms a subscription by visiting the URL SNS sent",
@@ -51570,9 +51572,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_the_suppressed_recipients_are_dropped"
     },
     {
         "id": "tests/Feature/SesFeedbackTest.php::it ignores deliveries and anything else SNS sends",
@@ -51634,9 +51637,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_feedback_url_command_prints_a_link_the_webhook_accepts"
     },
     {
         "id": "tests/Feature/SesFeedbackTest.php::it reads the newer eventType field as well as notificationType",
@@ -51706,9 +51710,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_the_suppressed_recipients_are_dropped"
     },
     {
         "id": "tests/Feature/SesFeedbackTest.php::it stops a user with a suppressed address receiving emails",
@@ -51717,9 +51722,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_suppressed_address_stops_the_user_receiving_emails"
     },
     {
         "id": "tests/Feature/SesFeedbackTest.php::it stores the address lowercased so it matches whatever casing we hold",

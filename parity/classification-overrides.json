@@ -1324,5 +1324,35 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_re_evaluation_status_reads_the_progress"
+    },
+    "tests/Feature/SesFeedbackTest.php::it cancels a send to a suppressed address": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_send_to_a_suppressed_address_is_cancelled"
+    },
+    "tests/Feature/SesFeedbackTest.php::it still sends to an address that is not suppressed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_suppressed_recipients_are_dropped"
+    },
+    "tests/Feature/SesFeedbackTest.php::it drops only the suppressed recipient when a message has several": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_suppressed_recipients_are_dropped"
+    },
+    "tests/Feature/SesFeedbackTest.php::it prints a signed webhook URL that the endpoint accepts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_feedback_url_command_prints_a_link_the_webhook_accepts"
+    },
+    "tests/Feature/SesFeedbackTest.php::it stops a user with a suppressed address receiving emails": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_suppressed_address_stops_the_user_receiving_emails"
+    },
+    "tests/Feature/MarketingEmailOptOutTest.php::it takes a one-click POST without a CSRF token": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_one_click_post_needs_no_csrf_token"
     }
 }

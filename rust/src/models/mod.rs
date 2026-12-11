@@ -37,6 +37,7 @@ mod integration_request;
 mod label;
 mod loan_detail;
 mod mcp_tool_call;
+pub mod newsletter_recipient;
 mod real_estate_detail;
 mod rule_suggestion;
 mod saved_filter;
@@ -46,6 +47,7 @@ mod space;
 mod space_invitation;
 mod stuck_cohort_snapshot;
 pub mod subscription;
+mod suppressed_email_address;
 mod survey_response;
 mod transaction;
 mod user;
@@ -111,6 +113,7 @@ pub use space::{OWNER_ROLE, Space, SpaceFactory, SpaceMembership};
 pub use space_invitation::{SpaceInvitation, SpaceInvitationFactory};
 pub use stuck_cohort_snapshot::StuckCohortSnapshot;
 pub use subscription::{Subscription, SubscriptionItem};
+pub use suppressed_email_address::{SuppressedEmailAddress, SuppressedEmailAddressFactory};
 pub use survey_response::{
     CancellationSurveyResponse, CancellationSurveyResponseFactory, FreePlanSurveyResponse,
     FreePlanSurveyResponseFactory,

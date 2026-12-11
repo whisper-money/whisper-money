@@ -3,10 +3,12 @@ pub mod accounts;
 pub mod auth;
 pub mod converted_amounts;
 pub mod dashboard;
+pub mod email_unsubscribe;
 pub mod exchange_rate;
 pub mod onboarding;
 pub mod pages;
 pub mod saved_filters;
+pub mod ses_feedback;
 pub mod settings;
 #[cfg(feature = "test-hooks")]
 pub mod test_hooks;

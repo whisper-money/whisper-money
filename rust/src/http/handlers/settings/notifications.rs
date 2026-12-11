@@ -60,7 +60,7 @@ impl ValidatesRequest for NotificationPreferences {
 /// default on a new row.
 #[derive(Fill)]
 #[fills(UserSetting)]
-struct NotificationColumns {
+pub(crate) struct NotificationColumns {
     notify_on_bank_transactions_synced: Sometimes<bool>,
     notify_on_inactive_no_bank: Sometimes<bool>,
     notify_monthly_summary: Sometimes<bool>,
@@ -74,7 +74,7 @@ struct NotificationColumns {
 }
 
 impl NotificationColumns {
-    fn from_preferences(preferences: &BTreeMap<String, bool>) -> Self {
+    pub(crate) fn from_preferences(preferences: &BTreeMap<String, bool>) -> Self {
         let pick = |key: &str| match preferences.get(key) {
             Some(&enabled) => Sometimes::Present(enabled),
             None => Sometimes::Missing,
