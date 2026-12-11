@@ -12,7 +12,8 @@ use serde_json::Value;
 
 use super::catalog::{Definition, Figure, Rarity, TRACKS};
 use super::medal::{Metal, pictogram};
-use super::progress::{milestone, month_and_year};
+use super::progress::milestone;
+use crate::support::dates::month_and_year;
 use crate::enums::{CardFormat, CardTheme};
 use crate::locale::Translations;
 use crate::mail::markdown::escape as e;

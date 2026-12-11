@@ -160,6 +160,19 @@ impl Translations {
             .unwrap_or(key)
             .to_owned()
     }
+
+    /// `__($key, $replace)`: the line with each `:name` replaced, and `:Name` and `:NAME` by the
+    /// value capitalised and upper-cased, as Laravel's `makeReplacements()` does with `strtr`.
+    pub fn line_with(&self, key: &str, replace: &[(&str, &str)]) -> String {
+        let mut pairs: Vec<(String, String)> = Vec::with_capacity(replace.len() * 3);
+        for (name, value) in replace {
+            pairs.push((format!(":{}", ucfirst(name)), ucfirst(value)));
+            pairs.push((format!(":{}", name.to_uppercase()), value.to_uppercase()));
+            pairs.push((format!(":{name}"), (*value).to_owned()));
+        }
+
+        strtr(&self.get(key), &pairs)
+    }
 }
 
 /// A language's translation file and when it last changed.
@@ -208,9 +221,69 @@ impl TranslationFile {
     }
 }
 
+/// `Str::ucfirst()`.
+pub fn ucfirst(value: &str) -> String {
+    let mut characters = value.chars();
+    characters
+        .next()
+        .map_or_else(String::new, |first| first.to_uppercase().chain(characters).collect())
+}
+
+/// PHP's `strtr($subject, $pairs)`: the longest key wins at each position, later pairs win over
+/// earlier ones with the same key, and what was put in is never searched again.
+fn strtr(subject: &str, pairs: &[(String, String)]) -> String {
+    let mut by_key: Vec<(&str, &str)> = Vec::new();
+    for (key, value) in pairs {
+        if key.is_empty() {
+            continue;
+        }
+        match by_key.iter_mut().find(|(existing, _)| existing == key) {
+            Some(entry) => entry.1 = value,
+            None => by_key.push((key, value)),
+        }
+    }
+    by_key.sort_by_key(|(key, _)| std::cmp::Reverse(key.len()));
+
+    let mut out = String::with_capacity(subject.len());
+    let mut rest = subject;
+    'scan: while !rest.is_empty() {
+        for (key, value) in &by_key {
+            if let Some(after) = rest.strip_prefix(key) {
+                out.push_str(value);
+                rest = after;
+                continue 'scan;
+            }
+        }
+        let mut characters = rest.chars();
+        if let Some(character) = characters.next() {
+            out.push(character);
+        }
+        rest = characters.as_str();
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replacements_follow_laravels_make_replacements() {
+        let pairs = |items: &[(&str, &str)]| -> Vec<(String, String)> {
+            items
+                .iter()
+                .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+                .collect()
+        };
+
+        assert_eq!(
+            strtr(":count of :counter", &pairs(&[(":count", "3"), (":counter", "9")])),
+            "3 of 9"
+        );
+        assert_eq!(strtr(":a", &pairs(&[(":a", ":b"), (":b", "x")])), ":b");
+        assert_eq!(ucfirst("élan"), "Élan");
+    }
 
     #[test]
     fn the_failed_login_message_is_the_php_translation() {

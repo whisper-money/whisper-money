@@ -20,6 +20,7 @@ use crate::config::achievements::Achievements;
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
 use crate::models::{Achievement, User};
+use crate::support::dates;
 use crate::support::money::{php_json_float, php_round_to};
 
 const SHARES_CACHE_KEY: &str = "achievements:shares";
@@ -32,6 +33,15 @@ pub struct Report {
 }
 
 impl Report {
+    /// A summary already in hand, read as the report the standing counts from.
+    #[must_use]
+    pub fn of(period: &str, payload: &Value) -> Self {
+        Self {
+            period: period.to_owned(),
+            payload: payload.clone(),
+        }
+    }
+
     /// `figure('streak_months')`: the live saving streak the report froze.
     fn streak_months(&self) -> i64 {
         let figure = &self.payload["streak_months"];
@@ -198,62 +208,8 @@ async fn note(track: &str, lines: &Translations) -> laravel::Result<Option<Strin
     Ok(Some(
         lines
             .get("Counting from :month on, when achievements arrived.")
-            .replace(":month", &month_and_year(month, &current_language())),
+            .replace(":month", &dates::month_and_year(month, &current_language())),
     ))
-}
-
-/// Carbon's `isoFormat('MMMM YYYY')` in the app's languages.
-pub(super) fn month_and_year(day: Date, language: &str) -> String {
-    const EN: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
-    const ES: [&str; 12] = [
-        "enero",
-        "febrero",
-        "marzo",
-        "abril",
-        "mayo",
-        "junio",
-        "julio",
-        "agosto",
-        "septiembre",
-        "octubre",
-        "noviembre",
-        "diciembre",
-    ];
-    const FR: [&str; 12] = [
-        "janvier",
-        "février",
-        "mars",
-        "avril",
-        "mai",
-        "juin",
-        "juillet",
-        "août",
-        "septembre",
-        "octobre",
-        "novembre",
-        "décembre",
-    ];
-    let names = match language {
-        "es" => ES,
-        "fr" => FR,
-        _ => EN,
-    };
-    let index = usize::try_from(day.month() - 1).unwrap_or(0);
-
-    format!("{} {}", names[index], day.year())
 }
 
 /// The milestone a medal stands for: the rung of its ladder, the rate, the count; `None` for an
