@@ -275,9 +275,12 @@ pub fn routes(route: &mut Router) {
 
             route.get("/onboarding", onboarding::index);
             route.get("/onboarding/sync-status", onboarding::sync_status::show);
+            route.get("/onboarding/reveal", onboarding::reveal::show);
+            route.get("/onboarding/summary", onboarding::summary::show);
             route.post("/onboarding/answers", onboarding::answers::store);
             route.patch("/onboarding/currency", onboarding::currency::update);
             route.post("/onboarding/categorize", onboarding::categorization::store);
+            route.post("/onboarding/target", onboarding::target::store);
             route.post("/onboarding/quick-expenses", onboarding::quick_expenses::store);
             route.post("/onboarding/complete", onboarding::completion::store);
             route

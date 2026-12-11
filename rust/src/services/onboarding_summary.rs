@@ -1,7 +1,6 @@
-//! `App\Services\OnboardingSummaryService`: what the user has to show for the onboarding.
-//!
-//! Partial: only [`ledger`] is ported, for the syncing step; `for`, `spending` and `catchAll` (the
-//! summary and the target step) come with B12b.
+//! `App\Services\OnboardingSummaryService`: what the user has to show for the onboarding. The
+//! target step and the closing screen are both written from it, and neither may invent anything:
+//! the target is built on real spending, and the closing screen lists what exists.
 
 use laravel::db::{self, FromRow};
 use laravel::str::Uuid;
@@ -10,6 +9,65 @@ use serde_json::{Value, json};
 
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Transaction, User};
+use crate::services::dashboards::catch_all_budget;
+use crate::services::onboarding_reveal;
+
+/// What the closing screens report (`for`): the accounts, the ledger, the rules that filed part of
+/// it, the month the reveal was written about, and the target with the limit it became.
+///
+/// # Errors
+///
+/// Fails when the database or the exchange rates can't be read.
+pub async fn summary(user: &User) -> laravel::Result<Value> {
+    let accounts = user.accounts().get().await?;
+    let account_ids: Vec<Uuid> = accounts.iter().map(|account| account.id).collect();
+    let ledger = ledger(user, &account_ids).await?;
+    let spending = onboarding_reveal::spending(user).await?;
+    let target = target(user);
+    // Only the rules that filed at least one movement: one that never matched has filed nothing.
+    let rules: Option<i64> = db::table("transactions")
+        .filter(
+            Transaction::user_id.eq(user.id)
+                & Transaction::not_deleted()
+                & Transaction::categorized_by_rule_id.is_not_null(),
+        )
+        .value(db::raw!("count(distinct categorized_by_rule_id)"))
+        .await?;
+    let spending_limit = match target {
+        Some(_) => spending_limit(user).await?,
+        None => None,
+    };
+
+    Ok(json!({
+        "currency_code": user.currency_code,
+        "accounts": accounts.len(),
+        "connected_accounts": accounts.iter().filter(|account| account.banking_connection_id.is_some()).count(),
+        "transactions": ledger["transactions"],
+        "months": ledger["months"],
+        "rules": rules.unwrap_or(0),
+        "monthly_spending": spending.as_ref().map(|spending| spending["spent"].clone()),
+        // A month made only of the figures the user typed in, which the closing steps call theirs.
+        "spending_is_estimate": spending.as_ref().is_some_and(|spending| spending["is_estimate"] == true),
+        "target": target,
+        "spending_limit": spending_limit,
+    }))
+}
+
+/// What the catch-all allows in its period in progress, read off the budget so the closing screen
+/// reports the number the app will warn against.
+async fn spending_limit(user: &User) -> laravel::Result<Option<i64>> {
+    let Some(mut budget) = catch_all_budget(user).await? else {
+        return Ok(None);
+    };
+
+    Ok(budget.current_period().await?.map(|period| period.allocated_amount))
+}
+
+/// The monthly target the user chose, read back from the answers rather than the budget's limit,
+/// which moves with the ledger. Only an integer, as PHP's `is_int()`.
+fn target(user: &User) -> Option<i64> {
+    user.onboarding_answers.as_ref()?.get("target")?.as_i64()
+}
 
 /// How much of a set of accounts' history is in: `OnboardingSummaryService::ledger()`. Merchants
 /// are counted off `creditor_name`, the one column that names a counterparty, and the months are

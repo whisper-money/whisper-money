@@ -6595,8 +6595,8 @@
                     "warn"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/target.rs:21"
         },
         {
             "id": "form-request:App\\Http\\Requests\\StoreRealEstateDetailRequest",
@@ -7404,7 +7404,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/onboarding/mod.rs:56"
+            "rust_ref": "rust/src/http/handlers/onboarding/mod.rs:55"
         },
         {
             "id": "inertia:open-banking/connection-complete",
@@ -15971,7 +15971,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/onboarding/mod.rs:56"
+            "rust_ref": "rust/src/http/handlers/onboarding/mod.rs:55"
         },
         {
             "id": "route:GET /onboarding/import-link/{account}",
@@ -16016,8 +16016,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/reveal.rs:12"
         },
         {
             "id": "route:GET /onboarding/summary",
@@ -16039,8 +16039,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/summary.rs:12"
         },
         {
             "id": "route:GET /onboarding/sync-status",
@@ -19955,8 +19955,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/target.rs:35"
         },
         {
             "id": "route:POST /open-banking/authorize",

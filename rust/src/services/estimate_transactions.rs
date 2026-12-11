@@ -2,9 +2,6 @@
 //! monthly figure ("rent is about €900") rather than read from a file or a bank. They are ordinary
 //! transactions, told apart only by the "Estimate" label they carry, which is found by its source
 //! rather than its name so renaming it keeps it working.
-//!
-//! Partial: only [`record`] is ported; `monthsById` (the reveal and the import preview) comes with
-//! the reveal (B12b).
 
 use std::collections::HashMap;
 
@@ -20,6 +17,7 @@ use crate::http::handlers::translate;
 use crate::locale::Translations;
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Account, Category, Label, Transaction, User};
+use crate::support::dates::year_month;
 
 /// The label's name, as an English source string to translate.
 const LABEL: &str = "Estimate";
@@ -82,6 +80,29 @@ pub async fn record(
         Ok(created)
     })
     .await
+}
+
+/// The `Y-m` month of each of the user's estimates dated from `since` on, keyed by transaction id
+/// (`monthsById`): which months the user typed in, and which rows of them are estimates.
+///
+/// # Errors
+///
+/// Fails when the rows can't be read.
+pub async fn months_by_id(user: &User, since: Date) -> laravel::Result<HashMap<Uuid, String>> {
+    let estimates = Transaction::query()
+        .filter(
+            Transaction::estimates()
+                & Transaction::not_deleted()
+                & Transaction::user_id.eq(user.id)
+                & Transaction::transaction_date.ge(since),
+        )
+        .get()
+        .await?;
+
+    Ok(estimates
+        .into_iter()
+        .map(|estimate| (estimate.id, year_month(estimate.transaction_date)))
+        .collect())
 }
 
 /// `subMonthNoOverflow()` of the month's first day: always the 1st, so never an overflow.

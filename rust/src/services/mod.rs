@@ -26,6 +26,7 @@ pub mod loan_amortization;
 pub mod manual_balance;
 pub mod monthly_summary;
 pub mod net_worth;
+pub mod onboarding_reveal;
 pub mod onboarding_summary;
 pub mod period;
 pub mod savings_goals;

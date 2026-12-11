@@ -1185,6 +1185,11 @@
         "reason": "ported to cargo test",
         "rust_port": "a_visit_holding_the_current_keys_skips_every_collection"
     },
+    "tests/Feature/Onboarding/OnboardingGuestAccessTest.php::it answers a guest with 401 on an onboarding JSON endpoint": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_guest_is_answered_with_401_on_an_onboarding_json_endpoint"
+    },
     "tests/Feature/Onboarding/OnboardingGuestAccessTest.php::it sends a guest to register from an onboarding step": {
         "class": "in-process",
         "reason": "ported to cargo test",

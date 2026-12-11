@@ -50,7 +50,7 @@ pub async fn store(
 /// # Errors
 ///
 /// Fails when the user can't be saved.
-async fn remember(user: &mut User, answers: Map<String, Value>) -> laravel::Result<()> {
+pub(super) async fn remember(user: &mut User, answers: Map<String, Value>) -> laravel::Result<()> {
     let mut merged = stored_answers(user);
     merged.extend(answers);
 
