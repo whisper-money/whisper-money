@@ -6,6 +6,7 @@ pub mod cache;
 mod database;
 pub mod full_import;
 pub mod mail;
+pub mod monthly_summary;
 pub mod passwords;
 pub mod queue;
 pub mod registration;

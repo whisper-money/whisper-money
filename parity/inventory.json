@@ -2653,8 +2653,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/monthly_summary.rs:10"
         },
         {
             "id": "config:monthly_summary.send_hour",
@@ -3172,7 +3172,7 @@
                     "Epic": "epic"
                 }
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/services/achievements/catalog.rs:18"
         },
         {
@@ -3420,8 +3420,8 @@
                     "Wide": "wide"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/card.rs:5"
         },
         {
             "id": "enum:App\\Enums\\CardTheme",
@@ -3434,8 +3434,8 @@
                     "Dark": "dark"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/card.rs:45"
         },
         {
             "id": "enum:App\\Enums\\CashflowBlock",
@@ -6951,7 +6951,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/achievements.rs:12"
+            "rust_ref": "rust/src/http/handlers/achievements.rs:19"
         },
         {
             "id": "inertia:admin/commands",
@@ -16221,7 +16221,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/achievements.rs:12"
+            "rust_ref": "rust/src/http/handlers/achievements.rs:19"
         },
         {
             "id": "route:GET /progress/medal/{medal}/{format}/{theme}",
@@ -16243,8 +16243,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/achievements.rs:34"
         },
         {
             "id": "route:GET /register",

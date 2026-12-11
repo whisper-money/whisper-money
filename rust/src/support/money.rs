@@ -124,6 +124,28 @@ pub fn php_json_float(value: f64) -> serde_json::Value {
     serde_json::Value::from(value)
 }
 
+/// A float as PHP writes it into a string (`echo`, Blade's `{{ }}`): 14 significant digits with
+/// the trailing zeros dropped, so `125.0` reads `125` and `25 / 5.2` reads `4.8076923076923`.
+#[must_use]
+pub fn php_float_string(value: f64) -> String {
+    if value == 0.0 {
+        return "0".to_owned();
+    }
+    let scientific = format!("{value:.13e}");
+    let exponent: i32 = scientific
+        .split_once('e')
+        .and_then(|(_, exponent)| exponent.parse().ok())
+        .unwrap_or(0);
+    let decimals = usize::try_from(13 - exponent).unwrap_or(0);
+    let fixed = format!("{value:.decimals$}");
+
+    if fixed.contains('.') {
+        fixed.trim_end_matches('0').trim_end_matches('.').to_owned()
+    } else {
+        fixed
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{php_round, php_round_to};
