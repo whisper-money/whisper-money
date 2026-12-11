@@ -11,7 +11,9 @@ fn app_without_typesafe() -> Application {
 }
 
 fn app_with_typesafe() -> Application {
-    app::testing::configure().with_env("TYPESAFE_API_KEY", "test-key").create()
+    app::testing::configure()
+        .with_env("TYPESAFE_API_KEY", "test-key")
+        .create()
 }
 
 #[laravel::test(app = app_without_typesafe)]
