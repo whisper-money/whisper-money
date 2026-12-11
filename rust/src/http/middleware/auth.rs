@@ -202,6 +202,22 @@ pub async fn throttle_converted_amounts(request: Request, next: Next) -> laravel
         .await
 }
 
+/// `throttle:transaction-export`: ten CSV exports a minute per user, in a bucket of their own,
+/// apart from the API routes' counter.
+#[middleware]
+pub async fn throttle_transaction_export(request: Request, next: Next) -> laravel::Result<Response> {
+    let key = current_user(&request)
+        .await?
+        .map(|user| user.id.to_string())
+        .unwrap_or_default();
+
+    Throttle::per_minute(10)
+        .bucket("transaction-export")
+        .by(key)
+        .handle(request, next)
+        .await
+}
+
 /// Who a `throttle:N,1` counts for: the signed-in user, or a guest's IP address.
 async fn request_signature(request: &Request) -> laravel::Result<String> {
     Ok(match current_user(request).await? {

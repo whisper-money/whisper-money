@@ -8,7 +8,6 @@ use serde_json::{Value, json};
 
 use crate::enums::{CategorySource, TransactionSource};
 use crate::events::{TransactionCreated, TransactionDeleted, TransactionUpdated};
-use crate::http::handlers::translate;
 use crate::models::concerns::Archivable;
 use crate::models::{Account, Category, Label, Transaction, TransactionPolicy, User};
 use crate::rules::{StorableDate, parse_day};
@@ -385,6 +384,25 @@ async fn owned_labels(
     carried: &[Uuid],
     archived_allowed: bool,
 ) -> laravel::Result<Vec<Uuid>> {
+    let mut errors = InvalidInput::new();
+    let labels = check_labels(&mut errors, "label_ids", user, ids, carried, archived_allowed).await?;
+    if !errors.is_empty() {
+        return Err(errors.into());
+    }
+
+    Ok(labels)
+}
+
+/// [`owned_labels`], adding the errors under `{field}.{index}` to `errors` for the caller to report
+/// with its other fields.
+pub(super) async fn check_labels(
+    errors: &mut InvalidInput,
+    field: &str,
+    user: &User,
+    ids: &[String],
+    carried: &[Uuid],
+    archived_allowed: bool,
+) -> laravel::Result<Vec<Uuid>> {
     if ids.is_empty() {
         return Ok(Vec::new());
     }
@@ -394,10 +412,9 @@ async fn owned_labels(
         .get()
         .await?;
 
-    let mut errors = InvalidInput::new();
     let mut labels = Vec::with_capacity(ids.len());
     for (index, id) in parsed.into_iter().enumerate() {
-        let field = format!("label_ids.{index}");
+        let field = format!("{field}.{index}");
         let Some(label) = id.and_then(|id| owned.iter().find(|label| label.id == id)) else {
             errors.add(
                 field,
@@ -406,24 +423,17 @@ async fn owned_labels(
             continue;
         };
         if label.is_archived() && !archived_allowed && !carried.contains(&label.id) {
-            errors.add(
-                field,
-                translate("The label “:name” is archived, so it cannot be added. Unarchive it first to use it again.")
-                    .replace(":name", &label.name),
-            );
+            errors.add(field, label.archived_message());
             continue;
         }
         labels.push(label.id);
-    }
-    if !errors.is_empty() {
-        return Err(errors.into());
     }
 
     Ok(labels)
 }
 
 /// The row as PHP's `fresh()->load('labels')` serializes it.
-async fn with_labels(id: Uuid) -> laravel::Result<Value> {
+pub(super) async fn with_labels(id: Uuid) -> laravel::Result<Value> {
     let transaction = Transaction::query()
         .filter(Transaction::id.eq(id))
         .with(Transaction::labels)

@@ -1,8 +1,12 @@
 //! `App\Http\Controllers\TransactionController`: the transactions page and the page that sorts the
-//! uncategorized ones, and the single-row writes ([`writes`]). The bulk update isn't ported yet.
+//! uncategorized ones, the single-row writes ([`writes`]), the bulk edits ([`bulk`]), splits
+//! ([`split`]) and the CSV export ([`export`]).
 
 pub mod api;
+pub mod bulk;
 pub mod categorize;
+pub mod export;
+pub mod split;
 pub mod writes;
 
 pub use writes::{destroy, store, update};
@@ -201,4 +205,20 @@ impl Lists {
             labels,
         })
     }
+}
+
+/// Which of `ids` are rows of the user's in `table`, deleted ones included (the `exists` rule).
+pub(crate) async fn owned_ids(
+    table: &str,
+    user: &User,
+    ids: &[laravel::str::Uuid],
+) -> laravel::Result<Vec<laravel::str::Uuid>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    laravel::db::table(table)
+        .filter(laravel::db::col("user_id").eq(user.id) & laravel::db::col("id").is_in(ids.to_vec()))
+        .pluck::<laravel::str::Uuid>("id")
+        .await
 }

@@ -15,7 +15,8 @@ use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
     hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
     hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated, require_password, throttle_api,
-    throttle_converted_amounts, throttle_login, throttle_password_confirmation, throttle_two_factor,
+    throttle_converted_amounts, throttle_login, throttle_password_confirmation, throttle_transaction_export,
+    throttle_two_factor,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -169,6 +170,13 @@ pub fn routes(route: &mut Router) {
         });
         route.get("/transactions", transactions::index);
         route.get("/transactions/categorize", transactions::categorize::index);
+        route
+            .post("/transactions/export", transactions::export::store)
+            .middleware(throttle_transaction_export);
+        route.middleware(hide_deleted_transactions).group(|route| {
+            route.post("/transactions/{transaction}/split", transactions::split::store);
+            route.delete("/transactions/{transaction}/split", transactions::split::destroy);
+        });
     });
 
     // `['auth', 'verified']`, outside `app`'s onboarding gate: the onboarding imports and
@@ -178,6 +186,7 @@ pub fn routes(route: &mut Router) {
         .middleware(ensure_email_is_verified)
         .group(|route| {
             route.post("/transactions", transactions::store);
+            route.patch("/transactions/bulk", transactions::bulk::update);
             route.middleware(hide_deleted_transactions).group(|route| {
                 route.patch("/transactions/{transaction}", transactions::update);
                 route.delete("/transactions/{transaction}", transactions::destroy);
@@ -216,6 +225,7 @@ pub fn routes(route: &mut Router) {
             route.post("/transactions/check-duplicates", transactions::api::check_duplicates);
             route.get("/transactions/count", transactions::api::count);
             route.get("/transactions/summary", transactions::api::summary);
+            route.patch("/transactions/bulk", transactions::api::bulk_update);
             route
                 .get("/transactions/{transaction}", transactions::api::show)
                 .middleware(hide_deleted_transactions);

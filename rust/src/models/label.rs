@@ -5,6 +5,8 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::enums::LabelSource;
+use crate::http::middleware::current_language;
+use crate::locale::Translations;
 use crate::models::category::COLORS;
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
 use crate::models::{AutomationRule, Space, Transaction, User, php_date};
@@ -73,6 +75,15 @@ impl Label {
     #[must_use]
     pub fn user_managed() -> laravel::db::Condition {
         Self::source.is_in([LabelSource::User, LabelSource::Estimate])
+    }
+
+    /// Why this archived label can't be added (`ArchivedLabelGuard::message`), in the request's
+    /// language.
+    #[must_use]
+    pub fn archived_message(&self) -> String {
+        Translations::of(&current_language())
+            .get("The label “:name” is archived, so it cannot be added. Unarchive it first to use it again.")
+            .replace(":name", &self.name)
     }
 }
 

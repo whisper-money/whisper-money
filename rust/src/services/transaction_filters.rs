@@ -9,7 +9,7 @@ use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::validation::InvalidInput;
 use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::currencies::{self, CURRENCIES};
 use crate::enums::{CashflowBlock, CategorySource, CategoryType};
@@ -20,6 +20,7 @@ use crate::services::cashflow_block;
 
 /// The query string as the request hands it over, before any rule reads it.
 #[laravel::query]
+#[derive(serde::Serialize)]
 pub struct RawFilters {
     date_from: Option<Value>,
     date_to: Option<Value>,
@@ -75,21 +76,39 @@ impl ListQuery {
     /// Fails with the invalid fields, or when the query can't be read.
     pub async fn from_request(request: &Request, user_id: Uuid) -> laravel::Result<Self> {
         let raw: RawFilters = request.query().await?;
-        let mut errors = InvalidInput::new();
-        let mut check = Checker::new(&mut errors, Source::QueryString);
+        let Value::Object(input) = serde_json::to_value(raw)? else {
+            return Err(laravel::Error::msg("the query string reads as an object"));
+        };
 
-        let date_from = check.date("date_from", raw.date_from.as_ref());
-        let date_to = check.date("date_to", raw.date_to.as_ref());
-        let cashflow_block = check.choice("cashflow_block", raw.cashflow_block.as_ref());
-        check.dates_for_block(
-            "",
-            raw.cashflow_block.as_ref(),
-            raw.date_from.as_ref(),
-            raw.date_to.as_ref(),
-        );
-        let category_source = raw
-            .category_source
-            .as_ref()
+        Self::from_input(&input, user_id)
+    }
+
+    /// [`Self::from_request`] over input already read, such as the body of the CSV export.
+    ///
+    /// # Errors
+    ///
+    /// Fails with the invalid fields.
+    pub fn from_input(input: &Map<String, Value>, user_id: Uuid) -> laravel::Result<Self> {
+        let mut errors = InvalidInput::new();
+        let query = Self::check(&mut errors, input, user_id);
+        if !errors.is_empty() {
+            return Err(errors.into());
+        }
+
+        Ok(query)
+    }
+
+    /// [`Self::from_input`], adding the errors to `errors` for a caller that validates more fields.
+    /// A list may be a comma-separated string, as `prepareForValidation` reads it.
+    pub fn check(errors: &mut InvalidInput, input: &Map<String, Value>, user_id: Uuid) -> Self {
+        let mut check = Checker::new(errors, Source::QueryString);
+        let field = |name: &str| input.get(name);
+
+        let date_from = check.date("date_from", field("date_from"));
+        let date_to = check.date("date_to", field("date_to"));
+        let cashflow_block = check.choice("cashflow_block", field("cashflow_block"));
+        check.dates_for_block("", field("cashflow_block"), field("date_from"), field("date_to"));
+        let category_source = field("category_source")
             .and_then(|value| check.string("category_source", Some(value), None))
             .and_then(|value| check.choice::<CategorySource>("category_source", Some(&Value::String(value))));
 
@@ -97,30 +116,26 @@ impl ListQuery {
             user_id,
             date_from,
             date_to,
-            amount_min: check.number("amount_min", raw.amount_min.as_ref()),
-            amount_max: check.number("amount_max", raw.amount_max.as_ref()),
-            category_ids: check.list("category_ids", raw.category_ids.as_ref(), |check, field, item| {
+            amount_min: check.number("amount_min", field("amount_min")),
+            amount_max: check.number("amount_max", field("amount_max")),
+            category_ids: check.list("category_ids", field("category_ids"), |check, field, item| {
                 check.string(field, Some(item), None)
             }),
-            category_types: check.list("category_types", raw.category_types.as_ref(), |check, field, item| {
+            category_types: check.list("category_types", field("category_types"), |check, field, item| {
                 check.choice(field, Some(item))
             }),
-            account_ids: check.list("account_ids", raw.account_ids.as_ref(), Checker::uuid),
-            label_ids: check.list("label_ids", raw.label_ids.as_ref(), Checker::uuid),
-            creditor_name: check.string("creditor_name", raw.creditor_name.as_ref(), Some(255)),
-            debtor_name: check.string("debtor_name", raw.debtor_name.as_ref(), Some(255)),
+            account_ids: check.list("account_ids", field("account_ids"), Checker::uuid),
+            label_ids: check.list("label_ids", field("label_ids"), Checker::uuid),
+            creditor_name: check.string("creditor_name", field("creditor_name"), Some(255)),
+            debtor_name: check.string("debtor_name", field("debtor_name"), Some(255)),
             category_source,
-            search: check.string("search", raw.search.as_ref(), Some(200)),
+            search: check.string("search", field("search"), Some(200)),
             cashflow_block,
         };
-        check.string("cursor", raw.cursor.as_ref(), None);
-        let per_page = check.per_page(raw.per_page.as_ref());
+        check.string("cursor", field("cursor"), None);
+        let per_page = check.per_page(field("per_page"));
 
-        if !errors.is_empty() {
-            return Err(errors.into());
-        }
-
-        Ok(Self { filters, per_page })
+        Self { filters, per_page }
     }
 }
 
@@ -382,7 +397,7 @@ fn amount_bound(major_units: f64, end: End) -> Condition {
 
 /// Where the filters come from, which decides how a list may be written.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Source {
+pub(crate) enum Source {
     /// The list's query string, where `prepareForValidation` reads a comma-separated string as a
     /// list.
     QueryString,
@@ -392,7 +407,7 @@ enum Source {
 
 /// Laravel's rules over the raw input values, collecting the errors with PHP's default messages.
 /// Callers name each field in full (`filters.date_from` in a saved filter).
-struct Checker<'a> {
+pub(crate) struct Checker<'a> {
     errors: &'a mut InvalidInput,
     source: Source,
     /// Whether the field being checked is a list's item, which Laravel names as written.
@@ -400,7 +415,7 @@ struct Checker<'a> {
 }
 
 impl<'a> Checker<'a> {
-    fn new(errors: &'a mut InvalidInput, source: Source) -> Self {
+    pub fn new(errors: &'a mut InvalidInput, source: Source) -> Self {
         Self {
             errors,
             source,
@@ -408,14 +423,15 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn fail(&mut self, field: &str, message: String) {
+    pub fn fail(&mut self, field: &str, message: String) {
         self.errors.add(field.to_owned(), message);
     }
 
     /// The field as a message names it: underscores read as spaces, except in a list item's
-    /// name (`filters.label_ids.0`), which Laravel leaves as is.
-    fn label(&self, field: &str) -> String {
-        if self.in_item {
+    /// name (`filters.label_ids.0`, any field with a numeric segment), which Laravel leaves as is.
+    pub fn label(&self, field: &str) -> String {
+        let names_an_item = field.split('.').any(|segment| segment.parse::<usize>().is_ok());
+        if self.in_item || names_an_item {
             return field.to_owned();
         }
         field.replace('_', " ")
@@ -423,7 +439,7 @@ impl<'a> Checker<'a> {
 
     /// `required_with:cashflow_block` on both dates, the fields named under `prefix`: a block is
     /// cut out of a range.
-    fn dates_for_block(
+    pub fn dates_for_block(
         &mut self,
         prefix: &str,
         block: Option<&Value>,
@@ -443,12 +459,40 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn present(value: Option<&Value>) -> Option<&Value> {
+    /// `nullable|array` with no `.*` rule of its own: the items of a list (or of an object, as PHP
+    /// arrays are both), or `None` when it is missing, null or not a list.
+    pub fn array<'v>(&mut self, field: &str, value: Option<&'v Value>) -> Option<Vec<&'v Value>> {
+        match Self::present(value)? {
+            Value::Array(items) => Some(items.iter().collect()),
+            Value::Object(items) => Some(items.values().collect()),
+            _ => {
+                let label = self.label(field);
+                self.fail(field, format!("The {label} field must be an array."));
+                None
+            }
+        }
+    }
+
+    /// `required|string` on a list's item (named as written): whether it is a string.
+    pub fn required_string(&mut self, field: &str, value: &Value) -> bool {
+        if Self::present(Some(value)).is_none() || value.as_str() == Some("") {
+            self.fail(field, format!("The {field} field is required."));
+            return false;
+        }
+        if !value.is_string() {
+            self.fail(field, format!("The {field} field must be a string."));
+            return false;
+        }
+
+        true
+    }
+
+    pub fn present(value: Option<&Value>) -> Option<&Value> {
         value.filter(|value| !value.is_null())
     }
 
     /// `nullable|string|max:…`.
-    fn string(&mut self, field: &str, value: Option<&Value>, max: Option<usize>) -> Option<String> {
+    pub fn string(&mut self, field: &str, value: Option<&Value>, max: Option<usize>) -> Option<String> {
         let value = Self::present(value)?;
         let Some(text) = value.as_str() else {
             self.fail(field, format!("The {} field must be a string.", self.label(field)));
@@ -471,7 +515,7 @@ impl<'a> Checker<'a> {
     }
 
     /// `nullable|date_format:Y-m-d`: four-digit year, two-digit month and day, a real day.
-    fn date(&mut self, field: &str, value: Option<&Value>) -> Option<String> {
+    pub fn date(&mut self, field: &str, value: Option<&Value>) -> Option<String> {
         let value = Self::present(value)?;
         let text = value.as_str().unwrap_or_default();
         let well_formed = text.len() == 10
@@ -492,7 +536,7 @@ impl<'a> Checker<'a> {
     }
 
     /// `nullable|numeric`, as PHP's `is_numeric` reads a string.
-    fn number(&mut self, field: &str, value: Option<&Value>) -> Option<f64> {
+    pub fn number(&mut self, field: &str, value: Option<&Value>) -> Option<f64> {
         let value = Self::present(value)?;
         let number = match value {
             Value::Number(number) => number.as_f64(),
@@ -510,7 +554,7 @@ impl<'a> Checker<'a> {
     }
 
     /// An enum rule (`Rule::enum`, `in:…`): one of the backing values.
-    fn choice<T: DeserializeOwned>(&mut self, field: &str, value: Option<&Value>) -> Option<T> {
+    pub fn choice<T: DeserializeOwned>(&mut self, field: &str, value: Option<&Value>) -> Option<T> {
         let value = Self::present(value)?;
         let choice = value.as_str().and_then(|text| serde_json::from_value(json!(text)).ok());
         if choice.is_none() {
@@ -520,7 +564,7 @@ impl<'a> Checker<'a> {
         choice
     }
 
-    fn uuid(&mut self, field: &str, value: &Value) -> Option<Uuid> {
+    pub fn uuid(&mut self, field: &str, value: &Value) -> Option<Uuid> {
         let Some(text) = value.as_str() else {
             self.fail(field, format!("The {} field must be a string.", self.label(field)));
             return None;
@@ -541,7 +585,7 @@ impl<'a> Checker<'a> {
 
     /// `nullable|array` with a rule for each item. A comma-separated string is a list too
     /// (`prepareForValidation`), its blank parts dropped.
-    fn list<T>(
+    pub fn list<T>(
         &mut self,
         field: &str,
         value: Option<&Value>,
