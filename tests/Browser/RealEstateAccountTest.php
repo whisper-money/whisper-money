@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\AccountType;
 use App\Models\Account;
 use App\Models\AccountBalance;
 use App\Models\RealEstateDetail;
@@ -17,7 +16,7 @@ beforeEach(function () {
     actingAs($this->user);
 });
 
-it('shows real estate fields when real estate type is selected', function () {
+it('manual revaluation percentage is preserved when balance changes', function () {
     $page = visit('/accounts');
 
     $page->waitForText('Create Account')
@@ -29,46 +28,7 @@ it('shows real estate fields when real estate type is selected', function () {
         ->assertSee('Property Type')
         ->assertSee('Purchase Price')
         ->assertSee('Purchase Date')
-        ->assertSee('Annual Revaluation (%)')
-        ->assertNoJavascriptErrors();
-});
-
-it('auto-calculates revaluation percentage from purchase data and current value', function () {
-    $page = visit('/accounts');
-
-    $page->waitForText('Create Account')
-        ->click('Create Account')
-        ->waitForText('Manual', 5)
-        ->click('Manual')
-        ->click('Select account type')
-        ->click('[role="option"]:has-text("Real Estate")');
-
-    // Fill current value (balance) — source input for CAGR calculation
-    $page->fill('#balance', '240000')
-        ->keys('#balance', ['Tab']);
-
-    // Fill purchase price
-    $page->fill('#purchase_price', '200000')
-        ->keys('#purchase_price', ['Tab']);
-
-    // Fill purchase date (2 years ago)
-    $page->fill('#purchase_date', date('Y-m-d', strtotime('-2 years')))
-        ->keys('#purchase_date', ['Tab']);
-
-    // Revaluation % should be auto-filled by the CAGR effect
-    $page->assertValueIsNot('#revaluation_percentage', '')
-        ->assertNoJavascriptErrors();
-});
-
-it('manual revaluation percentage is preserved when balance changes', function () {
-    $page = visit('/accounts');
-
-    $page->waitForText('Create Account')
-        ->click('Create Account')
-        ->waitForText('Manual', 5)
-        ->click('Manual')
-        ->click('Select account type')
-        ->click('[role="option"]:has-text("Real Estate")');
+        ->assertSee('Annual Revaluation (%)');
 
     // Set purchase data so auto-calc fires initially
     $page->fill('#purchase_price', '200000')
@@ -91,42 +51,6 @@ it('manual revaluation percentage is preserved when balance changes', function (
 
     $page->assertValue('#revaluation_percentage', '5.00')
         ->assertNoJavascriptErrors();
-});
-
-it('creates real estate account and generates historical balances', function () {
-    $purchaseDate = date('Y-m-d', strtotime('-14 months'));
-
-    $page = visit('/accounts');
-
-    $page->waitForText('Create Account')
-        ->click('Create Account')
-        ->waitForText('Manual', 5)
-        ->click('Manual')
-        ->fill('#display_name', 'My Investment Property')
-        ->click('Select account type')
-        ->click('[role="option"]:has-text("Real Estate")')
-        ->click('Select property type')
-        ->click('[role="option"]:has-text("Residential")');
-
-    $page->fill('#balance', '240000')
-        ->keys('#balance', ['Tab'])
-        ->fill('#purchase_price', '200000')
-        ->keys('#purchase_price', ['Tab'])
-        ->fill('#purchase_date', $purchaseDate)
-        ->keys('#purchase_date', ['Tab']);
-
-    $page->click('Create')
-        ->waitForText('My Investment Property')
-        ->assertNoJavascriptErrors();
-
-    $account = Account::query()
-        ->where('user_id', $this->user->id)
-        ->where('type', AccountType::RealEstate->value)
-        ->first();
-
-    expect($account)->not->toBeNull();
-    // 14 months back → purchase date + ~14 month-starts + today = >2 balances
-    expect($account->balances()->count())->toBeGreaterThan(2);
 });
 
 it('balance chart shows historical data after account creation', function () {

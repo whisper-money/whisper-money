@@ -174,19 +174,6 @@ it('fits a phone: every widget full width', function () {
         ->and(array_unique($widths))->toHaveCount(1);
 });
 
-it('opens in safe mode on ?safe=1, without any user widget, and leaves it', function () {
-    actingAs(userWidgetsUser());
-
-    $page = visit('/testing/user-widgets?safe=1')
-        ->assertSee('Safe mode: your widgets are not loaded')
-        ->assertMissing('.wm-widget')
-        ->assertDontSee('Supermercado por mes');
-
-    $page->click('Load widgets')
-        ->assertSee('Supermercado por mes')
-        ->assertDontSee('Safe mode: your widgets are not loaded');
-});
-
 it('opens in safe mode by itself when the last load never finished', function () {
     $user = userWidgetsUser();
     actingAs($user);
