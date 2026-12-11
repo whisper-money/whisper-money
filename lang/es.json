@@ -4832,7 +4832,7 @@
     ":price per :asset, the file's last price (:date)": ":price por :asset, el último precio del archivo (:date)",
     "Crypto portfolio": "Cartera cripto",
     ":count movements": ":count movimientos",
-    "We keep what was invested and what your crypto was worth, day by day.": "Guardamos lo invertido y lo que valían tus criptos, día a día.",
+    "Your coins, Savings and Earn included.": "Tus monedas, con Savings y Earn incluidos.",
     "Worked out from your holdings at the price above. If it doesn’t match Criptan, type the total value Criptan shows.": "Calculado con lo que tienes al precio de arriba. Si no coincide con Criptan, escribe el valor total que muestra Criptan.",
     "Invested is the money you put in minus what you took out. Rewards from Savings and Earn count as gains, and moving crypto between your Criptan wallets changes nothing. Past days are valued at the latest price in the file by then.": "Lo invertido es el dinero que metiste menos el que sacaste. Las recompensas de Savings y Earn cuentan como ganancia, y mover cripto entre tus carteras de Criptan no cambia nada. Los días pasados se valoran al último precio del archivo hasta ese día.",
     "This is a Criptan movements export": "Es una exportación de movimientos de Criptan",

@@ -141,9 +141,7 @@ export function ImportStepBrokerCriptan({
             <Panel
                 title={__('Crypto portfolio')}
                 tag={__(':count movements', { count: file.rows.length })}
-                hint={__(
-                    'We keep what was invested and what your crypto was worth, day by day.',
-                )}
+                hint={__('Your coins, Savings and Earn included.')}
             >
                 {showPickers ? (
                     <AccountSelect
