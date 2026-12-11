@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Ai\AiRuleLearner;
 use App\Services\Ai\CategorizationOutcome;
+use App\Services\AutomationRuleService;
 use Illuminate\Support\Facades\DB;
 
 function merchantTransaction(User $user, string $creditor): Transaction
@@ -168,6 +169,18 @@ it('does not duplicate a merchant already on the rule', function () {
     $rule = app(AiRuleLearner::class)->learn(outcome(merchantTransaction($user, 'mercadona'), $category->id));
 
     expect($rule->refresh()->rules_json)->toBe(['==' => [['var' => 'creditor_name'], 'mercadona']]);
+});
+
+it('learns a rule that categorizes a future transaction from the same merchant', function () {
+    $user = User::factory()->create();
+    $category = aiExpenseCategory($user);
+
+    app(AiRuleLearner::class)->learn(outcome(merchantTransaction($user, 'Mercadona'), $category->id));
+
+    $future = merchantTransaction($user, 'Mercadona');
+    app(AutomationRuleService::class)->applyRules($future);
+
+    expect($future->refresh()->category_id)->toBe($category->id);
 });
 
 it('does not learn an ambiguous merchant', function () {
