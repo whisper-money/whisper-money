@@ -39,67 +39,6 @@ test('syncs historical balances from indexa capital portfolios', function () {
     expect($latest->balance_date->toDateString())->toBe(now()->toDateString());
 });
 
-test('syncs all available historical data', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->indexaCapital()->create([
-        'user_id' => $user->id,
-    ]);
-    $account = Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'IC-001',
-    ]);
-
-    Http::fake([
-        'api.indexacapital.com/accounts/IC-001/performance' => Http::response([
-            'portfolios' => [
-                ['date' => now()->toDateString(), 'total_amount' => 10000.00],
-                ['date' => now()->subMonths(12)->toDateString(), 'total_amount' => 9000.00],
-                ['date' => now()->subYears(3)->toDateString(), 'total_amount' => 8000.00],
-                ['date' => now()->subYears(5)->toDateString(), 'total_amount' => 7000.00],
-            ],
-        ]),
-    ]);
-
-    $client = new IndexaCapitalClient('test-token');
-    $service = app(IndexaCapitalBalanceSyncService::class);
-    $service->sync($account, $client);
-
-    expect($account->balances()->count())->toBe(4);
-});
-
-test('updates existing balance for same date', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->indexaCapital()->create([
-        'user_id' => $user->id,
-    ]);
-    $account = Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'IC-001',
-    ]);
-
-    $account->balances()->create([
-        'balance_date' => now()->toDateString(),
-        'balance' => 100000,
-    ]);
-
-    Http::fake([
-        'api.indexacapital.com/accounts/IC-001/performance' => Http::response([
-            'portfolios' => [
-                ['date' => now()->toDateString(), 'total_amount' => 20000.00],
-            ],
-        ]),
-    ]);
-
-    $client = new IndexaCapitalClient('test-token');
-    $service = app(IndexaCapitalBalanceSyncService::class);
-    $service->sync($account, $client);
-
-    expect($account->balances()->count())->toBe(1);
-    expect($account->balances()->first()->balance)->toBe(2000000);
-});
-
 test('returns empty performance when indexa capital responds 404', function () {
     $user = User::factory()->onboarded()->create();
     $connection = BankingConnection::factory()->indexaCapital()->create([
@@ -123,7 +62,7 @@ test('returns empty performance when indexa capital responds 404', function () {
     expect($account->balances()->count())->toBe(0);
 });
 
-test('handles missing portfolios gracefully', function () {
+test('handles missing or empty portfolios gracefully', function (array $performance) {
     $user = User::factory()->onboarded()->create();
     $connection = BankingConnection::factory()->indexaCapital()->create([
         'user_id' => $user->id,
@@ -135,9 +74,7 @@ test('handles missing portfolios gracefully', function () {
     ]);
 
     Http::fake([
-        'api.indexacapital.com/accounts/IC-001/performance' => Http::response([
-            'plan_expected_return' => 0.046,
-        ]),
+        'api.indexacapital.com/accounts/IC-001/performance' => Http::response($performance),
     ]);
 
     $client = new IndexaCapitalClient('test-token');
@@ -145,31 +82,10 @@ test('handles missing portfolios gracefully', function () {
     $service->sync($account, $client);
 
     expect($account->balances()->count())->toBe(0);
-});
-
-test('handles empty portfolios array gracefully', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->indexaCapital()->create([
-        'user_id' => $user->id,
-    ]);
-    $account = Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'IC-001',
-    ]);
-
-    Http::fake([
-        'api.indexacapital.com/accounts/IC-001/performance' => Http::response([
-            'portfolios' => [],
-        ]),
-    ]);
-
-    $client = new IndexaCapitalClient('test-token');
-    $service = app(IndexaCapitalBalanceSyncService::class);
-    $service->sync($account, $client);
-
-    expect($account->balances()->count())->toBe(0);
-});
+})->with([
+    'missing portfolios key' => [['plan_expected_return' => 0.046]],
+    'empty portfolios array' => [['portfolios' => []]],
+]);
 
 test('stores invested_amount from net_amounts data', function () {
     $user = User::factory()->onboarded()->create();

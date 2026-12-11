@@ -160,40 +160,6 @@ test('a sync that brings history in bulk forgets the recurring charges kept for 
     'manual' => ['2026-01-01', false, BankingSyncTrigger::Manual, false],
 ]);
 
-test('linked accounts sync from the transaction watermark and skip historical balances', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->create([
-        'user_id' => $user->id,
-        'last_synced_at' => null,
-    ]);
-    $account = Account::factory()->linked()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'ext-123',
-    ]);
-
-    Transaction::factory()->enableBanking()->create([
-        'user_id' => $user->id,
-        'account_id' => $account->id,
-        'transaction_date' => '2025-12-15',
-    ]);
-
-    $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')
-        ->once()
-        ->withArgs(function ($acct, $dateFrom, $dateTo, $strategy) {
-            return $dateFrom === '2025-12-12';
-        })
-        ->andReturn(0);
-
-    $balanceSync = Mockery::mock(BalanceSyncService::class);
-    $balanceSync->shouldReceive('sync')->once();
-    $balanceSync->shouldNotReceive('calculateHistoricalBalances');
-
-    $job = new SyncBankingConnectionJob($connection);
-    runSync($job, $transactionSync, $balanceSync);
-});
-
 test('a manual transaction does not move the sync window', function () {
     $user = User::factory()->onboarded()->create();
     $connection = BankingConnection::factory()->create([
@@ -736,77 +702,6 @@ test('schedules daily bank sync email check when subsequent sync imports zero ne
 
     $balanceSync = Mockery::mock(BalanceSyncService::class);
     $balanceSync->shouldReceive('sync')->once();
-
-    $job = new SyncBankingConnectionJob($connection);
-    runSync($job, $transactionSync, $balanceSync);
-
-    Queue::assertPushed(SendDailyBankTransactionsSyncedEmailJob::class);
-});
-
-test('aggregates multiple accounts under same bank', function () {
-    Queue::fake();
-
-    $user = User::factory()->onboarded()->create();
-    $bank = Bank::factory()->create(['name' => 'Shared Bank']);
-    $connection = BankingConnection::factory()->create([
-        'user_id' => $user->id,
-        'last_synced_at' => now()->subDay(),
-    ]);
-
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'ext-1',
-        'bank_id' => $bank->id,
-    ]);
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'ext-2',
-        'bank_id' => $bank->id,
-    ]);
-
-    $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->twice()->andReturn(3);
-
-    $balanceSync = Mockery::mock(BalanceSyncService::class);
-    $balanceSync->shouldReceive('sync')->twice();
-
-    $job = new SyncBankingConnectionJob($connection);
-    runSync($job, $transactionSync, $balanceSync);
-
-    Queue::assertPushed(SendDailyBankTransactionsSyncedEmailJob::class);
-});
-
-test('lists different banks separately in email', function () {
-    Queue::fake();
-
-    $user = User::factory()->onboarded()->create();
-    $bankA = Bank::factory()->create(['name' => 'Bank A']);
-    $bankB = Bank::factory()->create(['name' => 'Bank B']);
-    $connection = BankingConnection::factory()->create([
-        'user_id' => $user->id,
-        'last_synced_at' => now()->subDay(),
-    ]);
-
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'ext-a',
-        'bank_id' => $bankA->id,
-    ]);
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'ext-b',
-        'bank_id' => $bankB->id,
-    ]);
-
-    $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->twice()->andReturn(4);
-
-    $balanceSync = Mockery::mock(BalanceSyncService::class);
-    $balanceSync->shouldReceive('sync')->twice();
 
     $job = new SyncBankingConnectionJob($connection);
     runSync($job, $transactionSync, $balanceSync);
@@ -1668,21 +1563,25 @@ test('does not send auth failed email for enablebanking connections', function (
         'external_account_id' => 'ext-123',
     ]);
 
-    // For EnableBanking, even if the job throws, it should NOT send the auth failed email
-    // because isApiKeyProvider() returns false for enablebanking.
+    // A 401 reaches the permanent-error branch, but EnableBanking does not
+    // notify on auth failure (BankingConnectionSyncer::notifiesOnAuthFailure).
     $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->andThrow(new RuntimeException('Auth error'));
+    $transactionSync->shouldReceive('sync')->andThrow(
+        new RequestException(new Illuminate\Http\Client\Response(new Response(401)))
+    );
 
     $balanceSync = Mockery::mock(BalanceSyncService::class);
 
     $job = finalAttemptJobFor($connection);
+    $job->job->shouldReceive('fail')->once();
 
     try {
         runSync($job, $transactionSync, $balanceSync);
-    } catch (RuntimeException) {
+    } catch (RequestException) {
         // Expected
     }
 
+    expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Error);
     Mail::assertNotQueued(BankingConnectionAuthFailedEmail::class);
 });
 

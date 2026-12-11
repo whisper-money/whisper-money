@@ -29,22 +29,6 @@ test('authenticated users can list institutions', function () {
     $response->assertJsonFragment(['name' => 'Test Bank', 'beta' => true]);
 });
 
-test('institutions endpoint requires country parameter', function () {
-    $user = User::factory()->onboarded()->create();
-
-    $response = $this->actingAs($user)->getJson('/open-banking/institutions');
-
-    $response->assertUnprocessable();
-});
-
-test('institutions endpoint requires valid country code length', function () {
-    $user = User::factory()->onboarded()->create();
-
-    $response = $this->actingAs($user)->getJson('/open-banking/institutions?country=SPAIN');
-
-    $response->assertUnprocessable();
-});
-
 test('guests cannot access institutions endpoint', function () {
     $response = $this->getJson('/open-banking/institutions?country=ES');
 

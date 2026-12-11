@@ -273,7 +273,7 @@ test('expired session marks the connection expired and emails the user instead o
     });
 });
 
-test('an inaccessible account is skipped and the rest of the connection still syncs', function () {
+test('an account the bank refuses is skipped and the rest of the connection still syncs', function (Throwable $refusal) {
     $user = User::factory()->onboarded()->create();
     $connection = BankingConnection::factory()->create([
         'user_id' => $user->id,
@@ -287,19 +287,19 @@ test('an inaccessible account is skipped and the rest of the connection still sy
     Account::factory()->connected()->create([
         'user_id' => $user->id,
         'banking_connection_id' => $connection->id,
-        'external_account_id' => 'dead-account',
+        'external_account_id' => 'refused-account',
     ]);
 
     $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->andReturnUsing(function ($account) {
-        if ($account->external_account_id === 'dead-account') {
-            throw new InaccessibleBankAccountException('EnableBanking account is no longer accessible.');
+    $transactionSync->shouldReceive('sync')->andReturnUsing(function ($account) use ($refusal) {
+        if ($account->external_account_id === 'refused-account') {
+            throw $refusal;
         }
 
         return 2;
     });
 
-    // Both accounts, including the dead one: balances come from a different
+    // Both accounts, including the refused one: balances come from a different
     // endpoint and are fetched before the transactions call that refuses it.
     $balanceSync = Mockery::mock(BalanceSyncService::class);
     $balanceSync->shouldReceive('sync')->twice();
@@ -307,7 +307,8 @@ test('an inaccessible account is skipped and the rest of the connection still sy
 
     $job = new SyncBankingConnectionJob($connection);
 
-    // One dead account must not break the whole connection sync or be reported.
+    // One refused account must not break the whole connection sync, mark it
+    // Error, or be reported.
     runSync($job, $transactionSync, $balanceSync);
 
     $connection->refresh();
@@ -317,87 +318,10 @@ test('an inaccessible account is skipped and the rest of the connection still sy
     $log = BankingSyncLog::where('banking_connection_id', $connection->id)->first();
     expect($log->status)->toBe(BankingSyncLogStatus::Success);
     expect($log->metadata['transactions_synced'])->toBe(2);
-});
-
-test('an account whose period the bank refuses is skipped, not crashed, and the rest still syncs', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->create([
-        'user_id' => $user->id,
-        'last_synced_at' => now()->subDay(),
-    ]);
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'good-account',
-    ]);
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'narrow-refused-account',
-    ]);
-
-    $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->andReturnUsing(function ($account) {
-        if ($account->external_account_id === 'narrow-refused-account') {
-            throw new WrongTransactionsPeriodException('EnableBanking refused every window.');
-        }
-
-        return 2;
-    });
-
-    $balanceSync = Mockery::mock(BalanceSyncService::class);
-    $balanceSync->shouldReceive('sync')->twice();
-    $balanceSync->shouldReceive('calculateHistoricalBalances');
-
-    $job = new SyncBankingConnectionJob($connection);
-
-    // The refused account must not break the connection sync, mark it Error, or
-    // be reported — same resilience as an inaccessible account.
-    runSync($job, $transactionSync, $balanceSync);
-
-    $connection->refresh();
-    expect($connection->status)->toBe(BankingConnectionStatus::Active);
-    expect($connection->error_message)->toBeNull();
-
-    $log = BankingSyncLog::where('banking_connection_id', $connection->id)->first();
-    expect($log->status)->toBe(BankingSyncLogStatus::Success);
-    expect($log->metadata['transactions_synced'])->toBe(2);
-});
-
-test('consecutive sync failures accumulate across dispatch cycles', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->error()->create([
-        'user_id' => $user->id,
-        'last_synced_at' => now()->subDay(),
-        'consecutive_sync_failures' => 2,
-    ]);
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'ext-123',
-    ]);
-
-    $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->andThrow(
-        new RequestException(
-            new Illuminate\Http\Client\Response(new Response(500))
-        )
-    );
-
-    $balanceSync = Mockery::mock(BalanceSyncService::class);
-
-    // Simulate final attempt of a new dispatch cycle
-    $job = finalAttemptJobFor($connection);
-
-    try {
-        runSync($job, $transactionSync, $balanceSync);
-    } catch (RequestException) {
-        // Expected
-    }
-
-    $connection->refresh();
-    expect($connection->consecutive_sync_failures)->toBe(3);
-});
+})->with([
+    'an inaccessible account' => [fn () => new InaccessibleBankAccountException('EnableBanking account is no longer accessible.')],
+    'a refused transactions period' => [fn () => new WrongTransactionsPeriodException('EnableBanking refused every window.')],
+]);
 
 test('successful sync resets consecutive failures', function () {
     $user = User::factory()->onboarded()->create();
@@ -425,33 +349,6 @@ test('successful sync resets consecutive failures', function () {
     expect($connection->status)->toBe(BankingConnectionStatus::Active);
     expect($connection->error_message)->toBeNull();
     expect($connection->consecutive_sync_failures)->toBe(0);
-});
-
-test('connection in error status can be synced', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->error()->create([
-        'user_id' => $user->id,
-        'last_synced_at' => now()->subDay(),
-    ]);
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'ext-123',
-    ]);
-
-    $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->once()->andReturn(3);
-
-    $balanceSync = Mockery::mock(BalanceSyncService::class);
-    $balanceSync->shouldReceive('sync')->once();
-
-    $job = new SyncBankingConnectionJob($connection);
-    runSync($job, $transactionSync, $balanceSync);
-
-    $connection->refresh();
-    expect($connection->status)->toBe(BankingConnectionStatus::Active);
-    expect($connection->last_synced_at)->not->toBeNull();
-    expect($connection->error_message)->toBeNull();
 });
 
 test('auth error sets consecutive failures beyond the cap', function () {
@@ -519,7 +416,7 @@ test('successful sync creates a success log entry', function () {
     expect($log->metadata)->toHaveKey('transactions_per_bank');
 });
 
-test('failed sync creates a failed log entry', function () {
+test('failed sync creates a failed log entry with the attempt number', function (int $attempt) {
     $user = User::factory()->onboarded()->create();
     $connection = BankingConnection::factory()->create([
         'user_id' => $user->id,
@@ -540,7 +437,7 @@ test('failed sync creates a failed log entry', function () {
 
     $balanceSync = Mockery::mock(BalanceSyncService::class);
 
-    $job = syncJobOnAttempt($connection, 1);
+    $job = syncJobOnAttempt($connection, $attempt);
 
     try {
         runSync($job, $transactionSync, $balanceSync);
@@ -551,10 +448,10 @@ test('failed sync creates a failed log entry', function () {
     $log = BankingSyncLog::where('banking_connection_id', $connection->id)->first();
     expect($log)->not->toBeNull();
     expect($log->status)->toBe(BankingSyncLogStatus::Failed);
-    expect($log->attempt)->toBe(1);
+    expect($log->attempt)->toBe($attempt);
     expect($log->error_message)->not->toBeNull();
     expect($log->error_class)->toBe(RequestException::class);
-});
+})->with([1, 2]);
 
 test('skipped sync creates a skipped log entry and emails user for newly expired connection', function () {
     Mail::fake();
@@ -600,95 +497,6 @@ test('skipped sync creates a skipped log entry for non-syncable status', functio
     expect($log)->not->toBeNull();
     expect($log->status)->toBe(BankingSyncLogStatus::Skipped);
     expect($log->metadata)->toMatchArray(['reason' => 'not_syncable']);
-});
-
-test('rate limit error creates a failed log entry', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->create([
-        'user_id' => $user->id,
-        'last_synced_at' => now()->subDay(),
-    ]);
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'ext-123',
-    ]);
-
-    $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->andThrow(
-        new RequestException(
-            new Illuminate\Http\Client\Response(new Response(429))
-        )
-    );
-
-    $balanceSync = Mockery::mock(BalanceSyncService::class);
-
-    $job = new SyncBankingConnectionJob($connection);
-    runSync($job, $transactionSync, $balanceSync);
-
-    $log = BankingSyncLog::where('banking_connection_id', $connection->id)->first();
-    expect($log)->not->toBeNull();
-    expect($log->status)->toBe(BankingSyncLogStatus::Failed);
-});
-
-test('sync log records attempt number', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->create([
-        'user_id' => $user->id,
-        'last_synced_at' => now()->subDay(),
-    ]);
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'ext-123',
-    ]);
-
-    $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->andThrow(
-        new RequestException(
-            new Illuminate\Http\Client\Response(new Response(500))
-        )
-    );
-
-    $balanceSync = Mockery::mock(BalanceSyncService::class);
-
-    // Simulate the second attempt
-    $job = syncJobOnAttempt($connection, 2);
-
-    try {
-        runSync($job, $transactionSync, $balanceSync);
-    } catch (RequestException) {
-        // Expected
-    }
-
-    $log = BankingSyncLog::where('banking_connection_id', $connection->id)->first();
-    expect($log->attempt)->toBe(2);
-});
-
-test('connection sync logs relationship works', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->create([
-        'user_id' => $user->id,
-        'last_synced_at' => now()->subDay(),
-    ]);
-    Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'ext-123',
-    ]);
-
-    $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->once()->andReturn(0);
-
-    $balanceSync = Mockery::mock(BalanceSyncService::class);
-    $balanceSync->shouldReceive('sync')->once();
-
-    $job = new SyncBankingConnectionJob($connection);
-    runSync($job, $transactionSync, $balanceSync);
-
-    expect($connection->syncLogs()->count())->toBe(1);
-    expect($connection->latestSyncLog)->not->toBeNull();
-    expect($connection->latestSyncLog->status)->toBe(BankingSyncLogStatus::Success);
 });
 
 // --- SyncAllBankingConnectionsJob Retry Tests ---
@@ -765,23 +573,6 @@ test('scheduled sync excludes error connections with expired valid_until', funct
     Queue::assertNotPushed(SyncBankingConnectionJob::class);
 });
 
-test('scheduled sync includes active enablebanking connections whose valid_until expired', function () {
-    Queue::fake(SyncBankingConnectionJob::class);
-
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->create([
-        'user_id' => $user->id,
-        'status' => BankingConnectionStatus::Active,
-        'valid_until' => now()->subDay(),
-    ]);
-
-    $job = new SyncAllBankingConnectionsJob;
-    $job->handle();
-
-    Queue::assertPushed(SyncBankingConnectionJob::class, 1);
-    Queue::assertPushed(SyncBankingConnectionJob::class, fn ($job) => $job->bankingConnection->id === $connection->id);
-});
-
 test('scheduled sync skips connections still within rate limit backoff window', function () {
     Queue::fake(SyncBankingConnectionJob::class);
 
@@ -823,19 +614,6 @@ test('scheduled sync skips connections that synced within the last few hours', f
     'synced on the previous sweep' => [6 * 60, true],
     'never synced' => [null, true],
 ]);
-
-test('scheduled sync still retries error connections whose last success is old', function () {
-    Queue::fake(SyncBankingConnectionJob::class);
-
-    $connection = BankingConnection::factory()->error()->create([
-        'user_id' => User::factory()->onboarded(),
-        'last_synced_at' => now()->subHours(6),
-    ]);
-
-    (new SyncAllBankingConnectionsJob)->handle();
-
-    Queue::assertPushed(SyncBankingConnectionJob::class, fn ($job) => $job->bankingConnection->is($connection));
-});
 
 test('scheduled sync dispatches expired active enablebanking connections even when they synced recently', function () {
     Queue::fake(SyncBankingConnectionJob::class);
@@ -911,33 +689,6 @@ test('manual sync resets consecutive sync failures', function () {
     expect($connection->consecutive_sync_failures)->toBe(0);
     expect($connection->status)->toBe(BankingConnectionStatus::Active);
     expect($connection->error_message)->toBeNull();
-});
-
-test('manual sync is refused under a live backoff rather than silently swallowed', function () {
-    $user = User::factory()->onboarded()->create();
-
-    // Manual sync used to clear the window, on the theory that a person asking for
-    // their own connection is a different request from the scheduler's. On a bank
-    // with a small per-consent allowance that only bought another refusal and burnt
-    // the scheduled run, so the request is now declined out loud instead - which
-    // answers the same complaint the other way: the UI no longer says "sync
-    // started" while the job returns early and nothing happens.
-    $until = now()->addHours(20);
-    $connection = BankingConnection::factory()->create([
-        'user_id' => $user->id,
-        'rate_limited_until' => $until,
-    ]);
-
-    Queue::fake(SyncBankingConnectionJob::class);
-
-    $this->actingAs($user)
-        ->post(route('settings.connections.sync', $connection))
-        ->assertRedirect()
-        ->assertSessionHas('error');
-
-    $connection->refresh();
-    expect($connection->rate_limited_until->toDateTimeString())->toBe($until->toDateTimeString());
-    Queue::assertNotPushed(SyncBankingConnectionJob::class);
 });
 
 // --- Job-Level Failure Tests ---

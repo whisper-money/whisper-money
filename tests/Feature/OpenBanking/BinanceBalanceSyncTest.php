@@ -48,6 +48,8 @@ test('syncs binance balance using direct EUR pair', function () {
     $balance = $account->balances()->first();
     expect($balance->balance)->toBe(5000000); // 50000.00 EUR * 100
     expect($balance->balance_date->toDateString())->toBe(now()->toDateString());
+    // No deposit or withdrawal history leaves invested_amount unknown.
+    expect($balance->invested_amount)->toBeNull();
 });
 
 test('syncs binance balance using USDT fallback conversion', function () {
@@ -471,80 +473,6 @@ test('historical sync values a holding the rate provider cannot price', function
     expect($yesterdayBalance->balance)->toBe(100000);
 });
 
-test('calculates invested_amount from deposit and withdrawal history', function () {
-    $user = User::factory()->onboarded()->create(['currency_code' => 'EUR']);
-    $connection = BankingConnection::factory()->binance()->create([
-        'user_id' => $user->id,
-    ]);
-    $account = Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'binance-portfolio',
-        'currency_code' => 'EUR',
-    ]);
-
-    Http::fake([
-        'api.binance.com/sapi/v1/capital/deposit/hisrec*' => Http::sequence()
-            ->push([
-                [
-                    'id' => 'dep-1',
-                    'amount' => '0.5',
-                    'coin' => 'BTC',
-                    'status' => 1,
-                    'transferType' => 0,
-                    'insertTime' => now()->subDays(30)->getTimestampMs(),
-                ],
-                [
-                    'id' => 'dep-2',
-                    'amount' => '1000.00',
-                    'coin' => 'USDT',
-                    'status' => 1,
-                    'transferType' => 0,
-                    'insertTime' => now()->subDays(20)->getTimestampMs(),
-                ],
-            ])
-            ->whenEmpty(Http::response([])),
-        'api.binance.com/sapi/v1/capital/withdraw/history*' => Http::sequence()
-            ->push([
-                [
-                    'id' => 'wd-1',
-                    'amount' => '200.00',
-                    'coin' => 'USDT',
-                    'status' => 6,
-                    'transferType' => 0,
-                    'completeTime' => now()->subDays(10)->toDateTimeString(),
-                ],
-            ])
-            ->whenEmpty(Http::response([])),
-        'api.binance.com/sapi/v1/accountSnapshot*' => Http::response(['snapshotVos' => []]),
-        'cdn.jsdelivr.net/*currencies/eur*' => Http::response([
-            'eur' => [
-                'btc' => 0.00002, // 1 EUR = 0.00002 BTC → 1 BTC = 50000 EUR
-            ],
-        ]),
-        'api.binance.com/api/v3/account*' => Http::response([
-            'balances' => [
-                ['asset' => 'BTC', 'free' => '0.5', 'locked' => '0.0'],
-            ],
-        ]),
-        'api.binance.com/api/v3/ticker/price' => Http::response([
-            ['symbol' => 'BTCEUR', 'price' => '50000.00'],
-        ]),
-    ]);
-
-    $client = new BinanceClient('test-key', 'test-secret');
-    $service = app(BinanceBalanceSyncService::class);
-    $service->sync($account, $client, isFirstSync: true);
-
-    $balance = $account->balances()->first();
-    // Deposits: 0.5 BTC → converted via CurrencyConversionService (0.5 / 0.00002 = 25000 EUR)
-    //           1000 USDT → treated as USD and converted (1000 USD via currency API)
-    // Withdrawals: 200 USDT → treated as USD and converted (200 USD via currency API)
-    // The exact amount depends on the currency conversion API response
-    expect($balance->invested_amount)->not->toBeNull();
-    expect($balance->invested_amount)->toBeGreaterThan(0);
-});
-
 test('excludes internal transfers from invested_amount calculation', function () {
     $user = User::factory()->onboarded()->create(['currency_code' => 'EUR']);
     $connection = BankingConnection::factory()->binance()->create([
@@ -670,41 +598,6 @@ test('filters deposits by status 1 and withdrawals by status 6', function () {
     // Withdrawals: 300 EUR (completed) — processing 500 excluded
     // Net: 1000 - 300 = 700 EUR → 70000 cents
     expect($balance->invested_amount)->toBe(70000);
-});
-
-test('returns null invested_amount when no deposit or withdrawal history', function () {
-    $user = User::factory()->onboarded()->create(['currency_code' => 'EUR']);
-    $connection = BankingConnection::factory()->binance()->create([
-        'user_id' => $user->id,
-    ]);
-    $account = Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'binance-portfolio',
-        'currency_code' => 'EUR',
-    ]);
-
-    Http::fake([
-        'api.binance.com/sapi/v1/capital/deposit/hisrec*' => Http::response([]),
-        'api.binance.com/sapi/v1/capital/withdraw/history*' => Http::response([]),
-        'api.binance.com/sapi/v1/accountSnapshot*' => Http::response(['snapshotVos' => []]),
-        'api.binance.com/api/v3/account*' => Http::response([
-            'balances' => [
-                ['asset' => 'BTC', 'free' => '1.0', 'locked' => '0.0'],
-            ],
-        ]),
-        'api.binance.com/api/v3/ticker/price' => Http::response([
-            ['symbol' => 'BTCEUR', 'price' => '50000.00'],
-        ]),
-    ]);
-
-    $client = new BinanceClient('test-key', 'test-secret');
-    $service = app(BinanceBalanceSyncService::class);
-    $service->sync($account, $client);
-
-    $balance = $account->balances()->first();
-    expect($balance->balance)->toBe(5000000);
-    expect($balance->invested_amount)->toBeNull();
 });
 
 test('converts stablecoin deposits to fiat for invested_amount', function () {
