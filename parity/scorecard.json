@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 31.4,
-        "passing": 1866,
+        "percent": 31.9,
+        "passing": 1891,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1645,
-                "percent": 30.4
+                "passing": 1670,
+                "percent": 30.8
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 32.1,
+        "percent": 32.5,
         "items": 1168,
-        "done": 350,
-        "partial": 50,
-        "missing": 768,
+        "done": 356,
+        "partial": 48,
+        "missing": 764,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -47,11 +47,11 @@
             },
             {
                 "kind": "command",
-                "percent": 2.7,
+                "percent": 6.7,
                 "items": 75,
-                "done": 2,
+                "done": 5,
                 "partial": 0,
-                "missing": 73
+                "missing": 70
             },
             {
                 "kind": "config",
@@ -103,27 +103,27 @@
             },
             {
                 "kind": "job",
-                "percent": 17.8,
+                "percent": 18.9,
                 "items": 45,
-                "done": 7,
-                "partial": 2,
+                "done": 8,
+                "partial": 1,
                 "missing": 36
             },
             {
                 "kind": "listener",
-                "percent": 37.5,
+                "percent": 39.6,
                 "items": 24,
-                "done": 7,
-                "partial": 4,
+                "done": 8,
+                "partial": 3,
                 "missing": 13
             },
             {
                 "kind": "mailable",
-                "percent": 2.6,
+                "percent": 5.3,
                 "items": 38,
-                "done": 1,
+                "done": 2,
                 "partial": 0,
-                "missing": 37
+                "missing": 36
             },
             {
                 "kind": "mcp",
@@ -201,11 +201,11 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 3.1,
+                "percent": 6.1,
                 "items": 98,
-                "done": 3,
+                "done": 6,
                 "partial": 0,
-                "missing": 95
+                "missing": 92
             },
             {
                 "domain": "Enums",
@@ -409,10 +409,10 @@
             },
             {
                 "domain": "Jobs",
-                "percent": 30.8,
+                "percent": 32.7,
                 "items": 26,
-                "done": 7,
-                "partial": 2,
+                "done": 8,
+                "partial": 1,
                 "missing": 17
             },
             {
@@ -425,19 +425,19 @@
             },
             {
                 "domain": "Listeners",
-                "percent": 30,
+                "percent": 32.5,
                 "items": 20,
-                "done": 4,
-                "partial": 4,
+                "done": 5,
+                "partial": 3,
                 "missing": 12
             },
             {
                 "domain": "Mail",
-                "percent": 15,
+                "percent": 20,
                 "items": 20,
-                "done": 3,
+                "done": 4,
                 "partial": 0,
-                "missing": 17
+                "missing": 16
             },
             {
                 "domain": "Mail/Drip",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1866,
+        "tests": 1891,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -820,7 +820,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2790,
+        "count": 2765,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -888,7 +888,6 @@
             "tests/Feature/BlackFriday2026CampaignTest.php": 7,
             "tests/Feature/BrokerImportsFlagCleanupTest.php": 1,
             "tests/Feature/BudgetHistoricalAssignmentTest.php": 8,
-            "tests/Feature/BudgetNotificationTest.php": 12,
             "tests/Feature/BudgetOwnerTimezoneTest.php": 5,
             "tests/Feature/BudgetSnapshotCurrencyTest.php": 2,
             "tests/Feature/BudgetTransactionServiceTest.php": 18,
@@ -897,8 +896,7 @@
             "tests/Feature/CancelUnpaidSubscriptionTest.php": 8,
             "tests/Feature/Cards/CardBrowserTest.php": 6,
             "tests/Feature/CashflowAvailableFreeAndFullImportFlagCleanupTest.php": 1,
-            "tests/Feature/CatchAllBudgetRebuildTest.php": 5,
-            "tests/Feature/CatchAllBudgetTest.php": 1,
+            "tests/Feature/CatchAllBudgetRebuildTest.php": 3,
             "tests/Feature/Console/AgentDatabaseCommandTest.php": 3,
             "tests/Feature/Console/BackfillTransactionDescriptionsCommandTest.php": 10,
             "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php": 3,
@@ -1112,7 +1110,6 @@
             "tests/Feature/RescaleMoneyToCurrencyDecimalsTest.php": 9,
             "tests/Feature/ResendSyncCommandTest.php": 3,
             "tests/Feature/ReshapeTransactionsBudgetLookupIndexMigrationTest.php": 4,
-            "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php": 10,
             "tests/Feature/ResumeSubscriptionTest.php": 6,
             "tests/Feature/Rules/StorableDateTest.php": 3,
             "tests/Feature/SanctumAbilityMiddlewareTest.php": 4,
