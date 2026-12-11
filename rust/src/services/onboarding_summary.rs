@@ -8,8 +8,7 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Transaction, User};
-use crate::services::dashboards::catch_all_budget;
+use crate::models::{Budget, Transaction, User};
 use crate::services::onboarding_reveal;
 
 /// What the closing screens report (`for`): the accounts, the ledger, the rules that filed part of
@@ -53,10 +52,24 @@ pub async fn summary(user: &User) -> laravel::Result<Value> {
     }))
 }
 
+/// The budget that absorbs everything no other one claims, which a target becomes (`catchAll`):
+/// the oldest live one, so a second catch-all made by hand never swaps in.
+///
+/// # Errors
+///
+/// Fails when the budgets can't be read.
+pub async fn catch_all(user: &User) -> laravel::Result<Option<Budget>> {
+    Budget::query()
+        .filter(Budget::user_id.eq(user.id) & Budget::active() & Budget::is_catch_all.eq(true))
+        .order_by(Budget::created_at)
+        .first()
+        .await
+}
+
 /// What the catch-all allows in its period in progress, read off the budget so the closing screen
 /// reports the number the app will warn against.
 async fn spending_limit(user: &User) -> laravel::Result<Option<i64>> {
-    let Some(mut budget) = catch_all_budget(user).await? else {
+    let Some(mut budget) = catch_all(user).await? else {
         return Ok(None);
     };
 

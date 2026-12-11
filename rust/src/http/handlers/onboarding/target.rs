@@ -11,8 +11,7 @@ use crate::enums::{BudgetExpenseType, BudgetPeriodType, RolloverType};
 use crate::http::handlers::translate;
 use crate::models::User;
 use crate::services::budgets::{self, BudgetChanges, NewBudget};
-use crate::services::dashboards::catch_all_budget;
-use crate::services::onboarding_reveal;
+use crate::services::{onboarding_reveal, onboarding_summary};
 
 /// `StoreOnboardingTargetRequest`. The amount is in the minor units of the user's currency; the
 /// ceiling isn't the stepper's range, which derives from their spending, it only keeps a
@@ -47,7 +46,7 @@ pub async fn store(
     }
 
     let limit = spent - form.amount;
-    let mut budget = match catch_all_budget(&user).await? {
+    let mut budget = match onboarding_summary::catch_all(&user).await? {
         Some(mut existing) => {
             budgets::update(&mut existing, BudgetChanges::default(), Some(limit)).await?;
             existing

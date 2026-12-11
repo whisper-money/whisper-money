@@ -9,10 +9,10 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde_json::{Map, Value, json};
 
-use super::catch_all_budget;
 use crate::enums::AccountType;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, Transaction, User};
+use crate::services::onboarding_summary;
 
 /// How long after onboarding the card is offered.
 const WINDOW_DAYS: i64 = 14;
@@ -186,7 +186,7 @@ async fn imported(user: &User) -> laravel::Result<Option<Value>> {
 /// The monthly limit onboarding turns the target into: only offered to a user without movements
 /// once it exists.
 async fn spending_limit(user: &User, has_movements: bool) -> laravel::Result<Option<Value>> {
-    let mut budget = catch_all_budget(user).await?;
+    let mut budget = onboarding_summary::catch_all(user).await?;
     if budget.is_none() && !has_movements {
         return Ok(None);
     }

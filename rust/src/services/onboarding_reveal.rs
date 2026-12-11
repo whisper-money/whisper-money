@@ -53,27 +53,25 @@ pub async fn reveal(user: &User) -> laravel::Result<Value> {
 /// Fails when the database or the exchange rates can't be read.
 pub async fn spending(user: &User) -> laravel::Result<Option<Value>> {
     let since = window_start();
-    let outgoings = recent_outgoings(user, since).await?;
-    let mut by_month: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-    for (index, transaction) in outgoings.iter().enumerate() {
+    let mut by_month: BTreeMap<String, Vec<Transaction>> = BTreeMap::new();
+    for transaction in recent_outgoings(user, since).await? {
         by_month
             .entry(year_month(transaction.transaction_date))
             .or_default()
-            .push(index);
+            .push(transaction);
     }
 
     // A month the user typed their main expenses into is a whole month by construction, however
     // few rows it took to say so.
     let estimates = estimate_transactions::months_by_id(user, since).await?;
-    let candidates: Vec<&String> = by_month
+    let estimated_months: HashSet<&str> = estimates.values().map(String::as_str).collect();
+    let candidates: Vec<&str> = by_month
         .iter()
         .rev()
-        .filter(|(month, rows)| {
-            rows.len() >= MIN_TRANSACTIONS || estimates.values().any(|estimated| estimated == *month)
-        })
-        .map(|(month, _)| month)
+        .filter(|(month, rows)| rows.len() >= MIN_TRANSACTIONS || estimated_months.contains(month.as_str()))
+        .map(|(month, _)| month.as_str())
         .collect();
-    let Some(latest) = candidates.first() else {
+    let Some(&latest) = candidates.first() else {
         return Ok(None);
     };
 
@@ -82,15 +80,16 @@ pub async fn spending(user: &User) -> laravel::Result<Option<Value>> {
     // which estimates are dated by.
     let today = user.local_today();
     let running = year_month(today);
-    let month = (*candidates.iter().find(|month| ***month != running).unwrap_or(latest)).clone();
+    let month = candidates
+        .into_iter()
+        .find(|month| *month != running)
+        .unwrap_or(latest)
+        .to_owned();
 
     let currency = &user.currency_code;
-    let converted = converted_amounts(&outgoings, currency).await?;
-    let rows = &by_month[&month];
-    let month_rows: Vec<(&Transaction, i64)> = rows
-        .iter()
-        .map(|&index| (&outgoings[index], converted[index]))
-        .collect();
+    let transactions = &by_month[&month];
+    let converted = converted_amounts(transactions, currency).await?;
+    let month_rows: Vec<(&Transaction, i64)> = transactions.iter().zip(converted).collect();
     // A month mixing estimates with real movements is a real month with a few blanks filled in.
     let is_estimate = month_rows
         .iter()
@@ -108,7 +107,7 @@ pub async fn spending(user: &User) -> laravel::Result<Option<Value>> {
         "spent": -month_rows.iter().map(|(_, amount)| amount).sum::<i64>(),
         "merchants": top_merchants(&month_rows),
         "merchant_count": merchant_count(user).await?,
-        "recurring_count": recurring_merchants(&outgoings, &by_month, &month),
+        "recurring_count": recurring_merchants(&by_month, &month),
         "is_estimate": is_estimate,
     });
     if is_estimate {
@@ -204,7 +203,7 @@ async fn merchant_count(user: &User) -> laravel::Result<i64> {
 /// How many merchants charged the same amount in each of the three months ending with `month`.
 /// Grouped by merchant and exact amount under PHP's `merchant|amount` key, whose merchant is read
 /// back as the text before the first `|`.
-fn recurring_merchants(outgoings: &[Transaction], by_month: &BTreeMap<String, Vec<usize>>, month: &str) -> usize {
+fn recurring_merchants(by_month: &BTreeMap<String, Vec<Transaction>>, month: &str) -> usize {
     let first = Date::strptime("%Y-%m-%d", format!("{month}-01")).expect("a month key is a valid date");
     let mut months_by_charge: HashMap<String, HashSet<&str>> = HashMap::new();
     for back in 0..RECURRING_MONTHS {
@@ -212,8 +211,7 @@ fn recurring_merchants(outgoings: &[Transaction], by_month: &BTreeMap<String, Ve
         let Some((key, rows)) = by_month.get_key_value(&window_month) else {
             continue;
         };
-        for &index in rows {
-            let transaction = &outgoings[index];
+        for transaction in rows {
             months_by_charge
                 .entry(format!("{}|{}", merchant_of(transaction), transaction.amount))
                 .or_default()
