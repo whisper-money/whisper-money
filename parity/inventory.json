@@ -4701,8 +4701,8 @@
                     "names.*"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:31"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\MonthlySavingsTotalsRequest",
@@ -4730,8 +4730,8 @@
                     "rows.*.date"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/full_imports/chunks.rs:68"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\StoreFullImportRequest",
@@ -4774,8 +4774,8 @@
                     "source"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/full_imports/plan.rs:58"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\StoreSavedFilterRequest",
@@ -14445,8 +14445,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:22"
         },
         {
             "id": "route:GET /api/full-imports/{import}",
@@ -14468,8 +14468,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:123"
         },
         {
             "id": "route:GET /api/import-configs",
@@ -18822,8 +18822,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:71"
         },
         {
             "id": "route:POST /api/full-imports/bank-matches",
@@ -18846,8 +18846,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:31"
         },
         {
             "id": "route:POST /api/full-imports/{import}/chunks",
@@ -18870,8 +18870,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/full_imports/chunks.rs:30"
         },
         {
             "id": "route:POST /api/full-imports/{import}/start",

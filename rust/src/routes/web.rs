@@ -8,9 +8,9 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, converted_amounts, dashboard, email_unsubscribe, exchange_rate, import_configs,
-    import_data, onboarding, pages, saved_filters, savings_goals, settings, transaction_sync, transactions,
-    uncategorized_prompt,
+    account_balances, accounts, converted_amounts, dashboard, email_unsubscribe, exchange_rate, full_imports,
+    import_configs, import_data, onboarding, pages, saved_filters, savings_goals, settings, transaction_sync,
+    transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
@@ -295,6 +295,14 @@ pub fn routes(route: &mut Router) {
                 .post("/import/column-suggestions", import_data::column_suggestions)
                 .middleware(throttle_import_column_suggestions);
             route.get("/import-configs", import_configs::index);
+
+            route.get("/full-imports/context", full_imports::context);
+            route.get("/full-imports/{import}", full_imports::show);
+            route.middleware(block_shared).group(|route| {
+                route.post("/full-imports/bank-matches", full_imports::bank_matches);
+                route.post("/full-imports", full_imports::store);
+                route.post("/full-imports/{import}/chunks", full_imports::store_chunk);
+            });
             route
                 .post("/converted-amounts", converted_amounts::store)
                 .middleware(throttle_converted_amounts);

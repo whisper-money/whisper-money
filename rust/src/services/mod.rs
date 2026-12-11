@@ -14,6 +14,7 @@ pub mod dashboards;
 pub mod estimate_transactions;
 pub mod exchange_rates;
 pub mod historical_balances;
+pub mod imports;
 pub mod label_spending;
 pub mod loan_amortization;
 pub mod manual_balance;

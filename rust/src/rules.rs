@@ -148,6 +148,26 @@ impl RawInput {
         day
     }
 
+    /// `App\Rules\StorableDate` on a value already known to be present: a day in a year a MySQL
+    /// `DATE` stores and a person can mean.
+    pub fn storable_date(&mut self, field: &str, value: &Value) -> Option<Date> {
+        let Some(day) = value.as_str().and_then(parse_day) else {
+            self.errors
+                .add(field, format!("The {} field must be a valid date.", attribute(field)));
+            return None;
+        };
+        if !(MIN_YEAR..=MAX_YEAR).contains(&day.year()) {
+            let message = crate::http::handlers::translate("The :attribute must be a date between :min and :max.")
+                .replace(":attribute", &attribute(field))
+                .replace(":min", &MIN_YEAR.to_string())
+                .replace(":max", &MAX_YEAR.to_string());
+            self.errors.add(field, message);
+            return None;
+        }
+
+        Some(day)
+    }
+
     /// `required|date`: a day, as [`parse_day`] reads one.
     ///
     /// Partial: PHP's `date` takes anything `strtotime` reads (`tomorrow`, `10 September 2026`…),
@@ -268,6 +288,24 @@ impl RawInput {
     }
 }
 
+/// A decoded body as the `web` group's `TrimStrings` and `ConvertEmptyStringsToNull` leave it, all
+/// the way down: strings trimmed, blank ones `null`.
+#[must_use]
+pub fn trimmed_input(value: Value) -> Value {
+    match value {
+        Value::String(text) if text.trim().is_empty() => Value::Null,
+        Value::String(text) => Value::String(text.trim().to_owned()),
+        Value::Array(items) => Value::Array(items.into_iter().map(trimmed_input).collect()),
+        Value::Object(entries) => Value::Object(
+            entries
+                .into_iter()
+                .map(|(key, value)| (key, trimmed_input(value)))
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
 /// A field's name as Laravel's messages write it (`getDisplayableAttribute`): snake case, with
 /// spaces for underscores. `config.columnMapping` is "config.column mapping".
 #[must_use]
@@ -316,6 +354,16 @@ pub fn php_int(text: &str) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn trimmed_input_trims_and_nulls_blank_strings_at_any_depth() {
+        let body = serde_json::json!({ "name": " Wise ", "rows": [{ "notes": "  ", "amount": 1 }] });
+
+        assert_eq!(
+            trimmed_input(body),
+            serde_json::json!({ "name": "Wise", "rows": [{ "notes": null, "amount": 1 }] })
+        );
+    }
 
     #[test]
     fn an_integer_is_read_as_php_filters_one() {

@@ -19,7 +19,7 @@ use crate::models::{Space, User};
 /// Partial: `Prunable` (drafts abandoned for a day, `model:prune`), the `deleting` hook that
 /// unlinks its rows, `scopeUndoable`, `isRunning`, `logContext`, `failureReason` and the
 /// `accounts`, `categories`, `transactions`, `banks` and `balances` relations aren't ported yet
-/// (D1b); nothing in Rust deletes an import yet.
+/// (D1b). The only import Rust deletes yet is an abandoned draft, which wrote no rows to unlink.
 #[model(hooks)]
 pub struct Import {
     pub id: Uuid,
