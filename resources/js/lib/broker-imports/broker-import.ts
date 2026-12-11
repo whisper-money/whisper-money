@@ -15,6 +15,11 @@ import {
 import { runCriptanImport } from '@/lib/broker-imports/criptan-run';
 import { detectBrokerFile } from '@/lib/broker-imports/detect';
 import { parseMyInvestorCash } from '@/lib/broker-imports/myinvestor-cash';
+import { parseMyInvestorFund } from '@/lib/broker-imports/myinvestor-fund';
+import {
+    defaultMyInvestorFundPlan,
+    type MyInvestorFundImport,
+} from '@/lib/broker-imports/myinvestor-fund-import';
 import {
     defaultMyInvestorCashPlan,
     defaultMyInvestorSecuritiesPlan,
@@ -25,6 +30,7 @@ import {
 } from '@/lib/broker-imports/myinvestor-import';
 import {
     runMyInvestorCashImport,
+    runMyInvestorFundImport,
     runMyInvestorSecuritiesImport,
 } from '@/lib/broker-imports/myinvestor-run';
 import { parseMyInvestorSecurities } from '@/lib/broker-imports/myinvestor-securities';
@@ -69,7 +75,8 @@ export type BrokerImport =
     | TradeRepublicImport
     | MyInvestorCashImport
     | MyInvestorSecuritiesImport
-    | CriptanImport;
+    | CriptanImport
+    | MyInvestorFundImport;
 
 export type { BrokerAccountRole };
 
@@ -110,6 +117,7 @@ export function unknownBroker(broker: never): never {
  */
 function brokerImportFrom(
     grid: BrokerGrid,
+    fileName: string,
     accounts: Account[],
     selectedAccountId: UUID | null,
     today: string,
@@ -124,6 +132,7 @@ function brokerImportFrom(
         return parsedBrokerImport(
             kind,
             grid,
+            fileName,
             accounts,
             selectedAccountId,
             today,
@@ -139,6 +148,7 @@ function brokerImportFrom(
 function parsedBrokerImport(
     kind: BrokerFileKind,
     grid: BrokerGrid,
+    fileName: string,
     accounts: Account[],
     selectedAccountId: UUID | null,
     today: string,
@@ -187,6 +197,17 @@ function parsedBrokerImport(
                 plan: defaultCriptanPlan(accounts),
                 marketPrices: {},
             };
+        case 'myinvestor_fund': {
+            // The fund's ISIN is only in the file's name.
+            const parsed = parseMyInvestorFund(grid, fileName);
+
+            return {
+                kind: 'myinvestor_fund',
+                file: parsed,
+                today,
+                plan: defaultMyInvestorFundPlan(parsed),
+            };
+        }
         default:
             return unknownBroker(kind);
     }
@@ -209,6 +230,7 @@ async function withMarketData(broker: BrokerImport): Promise<BrokerImport> {
         case 'trade_republic':
         case 'myinvestor_cash':
         case 'myinvestor_securities':
+        case 'myinvestor_fund':
             return broker;
         default:
             return unknownBroker(broker);
@@ -232,6 +254,7 @@ export async function readBrokerImport(
 ): Promise<BrokerImport | null> {
     const broker = brokerImportFrom(
         await readBrokerGrid(file),
+        file.name,
         accounts,
         selectedAccountId,
         today,
@@ -265,6 +288,7 @@ export function brokerCashAccountId(broker: BrokerImport): UUID | null {
             return chosenAccountId(broker.plan.cash);
         case 'myinvestor_securities':
         case 'criptan':
+        case 'myinvestor_fund':
             return null;
         default:
             return unknownBroker(broker);
@@ -302,6 +326,7 @@ export function brokerImportsPortfolioOnly(
     switch (broker.kind) {
         case 'myinvestor_securities':
         case 'criptan':
+        case 'myinvestor_fund':
             return true;
         case 'trade_republic':
             return brokerCashSynced(broker, accounts);
@@ -330,6 +355,7 @@ export function withBrokerCashAccount(
             };
         case 'myinvestor_securities':
         case 'criptan':
+        case 'myinvestor_fund':
             return broker;
         default:
             return unknownBroker(broker);
@@ -345,6 +371,7 @@ const ACCOUNT_ROLES: Record<
     myinvestor_cash: ['cash'],
     myinvestor_securities: ['portfolio'],
     criptan: ['portfolio'],
+    myinvestor_fund: ['portfolio'],
 };
 
 /** The import with an account it just made standing in for "create". */
@@ -376,6 +403,7 @@ export function brokerCurrency(broker: BrokerImport): string {
         case 'myinvestor_securities':
             return myInvestorCurrency(broker.file);
         case 'criptan':
+        case 'myinvestor_fund':
             return broker.file.currency;
         default:
             return unknownBroker(broker);
@@ -399,6 +427,7 @@ export function brokerPreviewRows(broker: BrokerImport): ParsedTransaction[] {
             );
         case 'myinvestor_securities':
         case 'criptan':
+        case 'myinvestor_fund':
             return [];
         default:
             return unknownBroker(broker);
@@ -414,6 +443,7 @@ function portfolioPlan(broker: BrokerImport): BrokerRunSummary['portfolio'] {
                 : 'imported';
         case 'myinvestor_securities':
         case 'criptan':
+        case 'myinvestor_fund':
             return 'imported';
         case 'myinvestor_cash':
             return 'n/a';
@@ -482,6 +512,8 @@ function dispatchBrokerImport(
             return runMyInvestorSecuritiesImport(broker, options);
         case 'criptan':
             return runCriptanImport(broker, options);
+        case 'myinvestor_fund':
+            return runMyInvestorFundImport(broker, options);
         default:
             return unknownBroker(broker);
     }

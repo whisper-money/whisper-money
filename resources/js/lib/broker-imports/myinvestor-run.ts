@@ -11,6 +11,11 @@ import {
     type BrokerRunResult,
 } from '@/lib/broker-imports/broker-import';
 import {
+    myInvestorFundAccountName,
+    myInvestorFundPayload,
+    type MyInvestorFundImport,
+} from '@/lib/broker-imports/myinvestor-fund-import';
+import {
     isMyInvestorBank,
     MYINVESTOR_PORTFOLIO_NAME,
     myInvestorCashBalancePayload,
@@ -121,6 +126,45 @@ export async function runMyInvestorSecuritiesImport(
                 plan.currentValue,
                 today,
             ),
+        },
+    ]);
+
+    return {
+        outcome: noTransactions(),
+        balancesFailed: !balances.allWritten,
+        balancesSent: balances.sent,
+        accounts: { portfolio: account },
+    };
+}
+
+/**
+ * Brings a MyInvestor fund's gains file in. It holds no cash, so it makes
+ * no transactions: only the fund's account (made when chosen, named after
+ * the fund) and its balance for every day, worth what had been invested
+ * and, today, what the lots are worth.
+ */
+export async function runMyInvestorFundImport(
+    broker: MyInvestorFundImport,
+    options: BrokerRunOptions,
+): Promise<BrokerRunResult> {
+    const { file, plan } = broker;
+    const account = await resolveBrokerAccount(
+        plan.portfolio,
+        options.accounts,
+        {
+            name: myInvestorFundAccountName(plan.fund),
+            type: 'investment',
+            currencyCode: file.currency,
+            bank: brokerBank(options.banks, options.accounts, isMyInvestorBank),
+        },
+        (created) => options.onAccountCreated?.('portfolio', created),
+    );
+
+    const balances = await writeBalanceSeries('myinvestor_fund', [
+        {
+            role: 'portfolio',
+            account,
+            balances: myInvestorFundPayload(broker),
         },
     ]);
 

@@ -5,7 +5,11 @@ export type BrokerAccountRole = 'cash' | 'portfolio';
 
 /** Which broker export a file is, once recognised. */
 export type BrokerFileKind =
-    'trade_republic' | 'myinvestor_cash' | 'myinvestor_securities' | 'criptan';
+    | 'trade_republic'
+    | 'myinvestor_cash'
+    | 'myinvestor_securities'
+    | 'criptan'
+    | 'myinvestor_fund';
 
 /**
  * Every row of a file's first sheet, header and title rows included, cell by
@@ -88,6 +92,8 @@ export interface BrokerLinkConfig {
     portfolioAccountId?: UUID | null;
     /** MyInvestor current account only: the 10-digit account number the file named. */
     accountNumber?: string | null;
+    /** MyInvestor fund only: the fund's ISIN, from the file name. */
+    isin?: string | null;
     /** When the import ran, as an ISO timestamp. */
     lastImportedAt: string;
     /** The portfolio value the user typed, in minor units, and the day it was for. */

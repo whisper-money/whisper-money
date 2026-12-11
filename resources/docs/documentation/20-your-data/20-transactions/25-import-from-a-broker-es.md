@@ -69,10 +69,11 @@ MyInvestor da un archivo por producto: uno con los movimientos de la cuenta
 remunerada y otro con las operaciones de la cartera de valores y fondos. Cada uno
 se importa por separado y va a su propia cuenta.
 
-| Archivo                             | Cuenta                                          | Qué se guarda                                                            |
-| ----------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
-| Movimientos de la cuenta remunerada | «MyInvestor», de tipo **Ahorros**               | Una transacción por movimiento y el saldo de cada día.                   |
-| Operaciones de valores y fondos     | «MyInvestor · Portfolio», de tipo **Inversión** | El importe invertido de cada día y el valor de hoy. Ninguna transacción. |
+| Archivo                              | Cuenta                                          | Qué se guarda                                                            |
+| ------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| Movimientos de la cuenta remunerada  | «MyInvestor», de tipo **Ahorros**               | Una transacción por movimiento y el saldo de cada día.                   |
+| Operaciones de valores y fondos      | «MyInvestor · Portfolio», de tipo **Inversión** | El importe invertido de cada día y el valor de hoy. Ninguna transacción. |
+| Plusvalías y minusvalías de un fondo | «MyInvestor · ISIN», de tipo **Inversión**      | El importe invertido de cada día y el valor de hoy. Ninguna transacción. |
 
 El listado de **Órdenes** de MyInvestor no es ninguno de los dos y no se puede
 importar: para la cartera hace falta el archivo de operaciones de valores,
@@ -104,6 +105,28 @@ el de hoy es el último del archivo. Cuando no la trae, el saldo de hoy se calcu
 sumando los movimientos y puedes corregirlo.
 
 ![El paso del bróker con un Excel de la cuenta remunerada de MyInvestor: la cuenta que se va a crear y el saldo de hoy sacado del archivo](/docs/documentation/broker-import-myinvestor-cash.png)
+
+### Plusvalías y minusvalías de un fondo
+
+La descarga de **Plusvalías y minusvalías** de un fondo es un CSV separado por
+punto y coma llamado `Plusvalías y minusvalías fondo <ISIN>.csv`, con las
+columnas **Fecha fiscal**, **Inversión**, **Valor de mercado** y **Resultado
+fiscal**: una fila por cada compra que sigues teniendo. Súbelo tal cual, sin
+cambiarle el nombre: el ISIN del fondo solo aparece en el nombre del archivo. Si
+el nombre no lo lleva, el paso te pide el nombre o el ISIN del fondo.
+
+Cada fondo va a su propia cuenta de inversión, con su ISIN como nombre (puedes
+cambiarlo cuando quieras). Cada compra suma a lo invertido el día en que se hizo,
+y hoy el fondo vale lo que valen sus compras en el archivo. Descarga un archivo
+más reciente e impórtalo otra vez para actualizar el valor de hoy: va a la misma
+cuenta, y los días anteriores a la última importación conservan los saldos que
+tenían.
+
+Un fondo de dos titulares se descarga como dos archivos con el mismo ISIN. El
+segundo no continúa las compras de la primera cuenta, así que va a una cuenta
+nueva; el paso te lo avisa, y puedes elegir la primera cuenta si es el mismo
+fondo. Un archivo de un fondo del que has vendido participaciones desde la última
+importación se trata igual: elige su cuenta para actualizarla.
 
 ### Operaciones de valores y fondos
 

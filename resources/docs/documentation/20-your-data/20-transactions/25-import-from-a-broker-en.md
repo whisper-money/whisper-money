@@ -74,6 +74,7 @@ portfolio. Each is imported on its own and goes to its own account.
 | ------------------------------- | --------------------------------------------------- | -------------------------------------------------------------- |
 | Current-account movements       | “MyInvestor”, a **Savings** account                 | One transaction per movement, and each day's balance.          |
 | Securities and funds operations | “MyInvestor · Portfolio”, an **Investment** account | What was invested each day and today's value. No transactions. |
+| One fund's gains and losses     | “MyInvestor · ISIN”, an **Investment** account      | What was invested each day and today's value. No transactions. |
 
 MyInvestor's **Órdenes** (orders) list is neither of them and can't be
 imported: the portfolio needs the securities operations file, `salida.xls` (see
@@ -105,6 +106,27 @@ today's is the file's last one. When it doesn't, today's balance is worked out b
 adding up the movements, and you can correct it.
 
 ![The broker step with a MyInvestor current-account Excel: the account to be created and today's balance taken from the file](/docs/documentation/broker-import-myinvestor-cash.png)
+
+### One fund's gains and losses
+
+A fund's **Plusvalías y minusvalías** export is a semicolon-separated CSV named
+`Plusvalías y minusvalías fondo <ISIN>.csv`, with the **Fecha fiscal**,
+**Inversión**, **Valor de mercado** and **Resultado fiscal** columns: one row per
+purchase you still hold. Upload it as it comes, without renaming it: the fund's
+ISIN is only in the file name. If the name doesn't carry it, the step asks you
+for the fund's name or ISIN.
+
+Each fund goes to its own investment account, named after its ISIN (rename it
+whenever you like). Each purchase adds to what was invested on its day, and today
+the fund is worth what its purchases are worth in the file. Download a newer file
+and import it again to update today's value: it goes to the same account, and the
+days before the last import keep the balances they had.
+
+A fund held by two people downloads as two files with the same ISIN. The second
+one doesn't continue the first account's purchases, so it goes to a new account;
+the step tells you, and you can still pick the first account if it is the same
+fund. A file of a fund you have sold units of since the last import is told the
+same way: pick its account to update it.
 
 ### Securities and funds operations
 
