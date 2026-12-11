@@ -29,6 +29,17 @@ test('authenticated users can list institutions', function () {
     $response->assertJsonFragment(['name' => 'Test Bank', 'beta' => true]);
 });
 
+test('institutions endpoint rejects a missing or malformed country', function (string $query) {
+    $user = User::factory()->onboarded()->create();
+
+    $response = $this->actingAs($user)->getJson("/open-banking/institutions{$query}");
+
+    $response->assertUnprocessable();
+})->with([
+    'missing country' => [''],
+    'country longer than two letters' => ['?country=SPAIN'],
+]);
+
 test('guests cannot access institutions endpoint', function () {
     $response = $this->getJson('/open-banking/institutions?country=ES');
 
