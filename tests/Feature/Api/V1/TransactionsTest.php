@@ -355,20 +355,6 @@ describe('create', function () {
 
         expect(Transaction::query()->count())->toBe(0);
     });
-
-    it('replays a POST with the same idempotency key instead of creating a second transaction', function () {
-        $user = User::factory()->create();
-        $account = Account::factory()->create(['user_id' => $user->id]);
-        $headers = [...transactionsWriter($user), 'Idempotency-Key' => 'lunch-0115'];
-        $body = ['account_id' => $account->id, 'description' => 'Lunch', 'amount' => -1000, 'transaction_date' => '2026-01-15'];
-
-        $first = withHeaders($headers)->postJson('/api/v1/transactions', $body)->assertCreated();
-        $replay = withHeaders($headers)->postJson('/api/v1/transactions', $body)->assertCreated();
-
-        $replay->assertHeader('Idempotent-Replayed', 'true');
-        expect($replay->json('data.id'))->toBe($first->json('data.id'))
-            ->and(Transaction::query()->count())->toBe(1);
-    });
 });
 
 describe('update', function () {

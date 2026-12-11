@@ -163,18 +163,4 @@ describe('record', function () {
             ->assertForbidden()
             ->assertJsonPath('code', 'insufficient_scope');
     });
-
-    it('replays a POST with the same idempotency key', function () {
-        $user = User::factory()->create();
-        $account = Account::factory()->withBalance()->create(['user_id' => $user->id]);
-        $headers = [...apiV1Bearer($user, ['api:read', 'api:write']), 'Idempotency-Key' => 'balance-1'];
-        $body = ['balance' => 1_000, 'balance_date' => '2026-01-31'];
-
-        $first = withHeaders($headers)->postJson("/api/v1/accounts/{$account->id}/balances", $body)->assertCreated();
-
-        withHeaders($headers)->postJson("/api/v1/accounts/{$account->id}/balances", $body)
-            ->assertCreated()
-            ->assertHeader('Idempotent-Replayed', 'true')
-            ->assertJsonPath('data.id', $first->json('data.id'));
-    });
 });

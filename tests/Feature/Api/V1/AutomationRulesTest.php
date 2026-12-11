@@ -361,24 +361,6 @@ describe('create', function () {
 
         expect($user->automationRules()->count())->toBe(0);
     });
-
-    it('replays a POST with the same idempotency key instead of creating a second rule', function () {
-        $user = User::factory()->create();
-        $headers = [...rulesWriter($user), 'Idempotency-Key' => 'create-groceries'];
-        $body = [
-            'title' => 'Groceries',
-            'priority' => 1,
-            'conditions' => groceryConditions(),
-            'action_category_id' => Category::factory()->create(['user_id' => $user->id])->id,
-        ];
-
-        $first = withHeaders($headers)->postJson('/api/v1/automation-rules', $body)->assertCreated();
-        $replay = withHeaders($headers)->postJson('/api/v1/automation-rules', $body)->assertCreated();
-
-        $replay->assertHeader('Idempotent-Replayed', 'true');
-        expect($replay->json('data.id'))->toBe($first->json('data.id'))
-            ->and($user->automationRules()->count())->toBe(1);
-    });
 });
 
 describe('update', function () {

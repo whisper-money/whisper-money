@@ -225,7 +225,7 @@ it('refuses a missing or reversed range on every analytics endpoint', function (
         ->getJson("/api/v1/analytics/{$endpoint}{$query}")
         ->assertUnprocessable()
         ->assertJsonValidationErrors($field);
-})->with(['cashflow', 'net-worth', 'spending-by-category'])->with([
+})->with(['cashflow', 'net-worth', 'spending-by-category', 'spending-by-label'])->with([
     'no from' => ['?to=2026-10-31', 'from'],
     'no to' => ['?from=2026-10-01', 'to'],
     'not a date' => ['?from=yesterday-ish&to=2026-10-31', 'from'],
