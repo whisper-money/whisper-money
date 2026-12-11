@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 24.5,
-        "passing": 1454,
+        "percent": 26.4,
+        "passing": 1564,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 147,
-                "percent": 49
+                "passing": 148,
+                "percent": 49.3
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1266,
-                "percent": 23.4
+                "passing": 1375,
+                "percent": 25.4
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 26.9,
+        "percent": 27.4,
         "items": 1168,
-        "done": 294,
-        "partial": 40,
-        "missing": 834,
+        "done": 300,
+        "partial": 39,
+        "missing": 829,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -47,11 +47,11 @@
             },
             {
                 "kind": "command",
-                "percent": 1.3,
+                "percent": 2.7,
                 "items": 75,
-                "done": 1,
+                "done": 2,
                 "partial": 0,
-                "missing": 74
+                "missing": 73
             },
             {
                 "kind": "config",
@@ -103,18 +103,18 @@
             },
             {
                 "kind": "job",
-                "percent": 10,
+                "percent": 14.4,
                 "items": 45,
-                "done": 4,
+                "done": 6,
                 "partial": 1,
-                "missing": 40
+                "missing": 38
             },
             {
                 "kind": "listener",
-                "percent": 35.4,
+                "percent": 37.5,
                 "items": 24,
-                "done": 6,
-                "partial": 5,
+                "done": 7,
+                "partial": 4,
                 "missing": 13
             },
             {
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 33.4,
+                "percent": 33.9,
                 "items": 386,
-                "done": 119,
+                "done": 121,
                 "partial": 20,
-                "missing": 247
+                "missing": 245
             },
             {
                 "kind": "schedule",
@@ -201,11 +201,11 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 1,
+                "percent": 2,
                 "items": 98,
-                "done": 1,
+                "done": 2,
                 "partial": 0,
-                "missing": 97
+                "missing": 96
             },
             {
                 "domain": "Enums",
@@ -257,11 +257,11 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 20.6,
+                "percent": 22.8,
                 "items": 90,
-                "done": 15,
+                "done": 17,
                 "partial": 7,
-                "missing": 68
+                "missing": 66
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -409,11 +409,11 @@
             },
             {
                 "domain": "Jobs",
-                "percent": 17.3,
+                "percent": 25,
                 "items": 26,
-                "done": 4,
+                "done": 6,
                 "partial": 1,
-                "missing": 21
+                "missing": 19
             },
             {
                 "domain": "Jobs/Drip",
@@ -425,10 +425,10 @@
             },
             {
                 "domain": "Listeners",
-                "percent": 27.5,
+                "percent": 30,
                 "items": 20,
-                "done": 3,
-                "partial": 5,
+                "done": 4,
+                "partial": 4,
                 "missing": 12
             },
             {
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1454,
+        "tests": 1564,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -822,7 +822,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2890,
+        "count": 2830,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -892,9 +892,8 @@
             "tests/Feature/BudgetHistoricalAssignmentTest.php": 9,
             "tests/Feature/BudgetNotificationTest.php": 12,
             "tests/Feature/BudgetOwnerTimezoneTest.php": 5,
-            "tests/Feature/BudgetPeriodServiceTest.php": 14,
-            "tests/Feature/BudgetSnapshotCurrencyTest.php": 7,
-            "tests/Feature/BudgetTransactionServiceTest.php": 40,
+            "tests/Feature/BudgetSnapshotCurrencyTest.php": 2,
+            "tests/Feature/BudgetTransactionServiceTest.php": 18,
             "tests/Feature/CalculateBalancesOnImportFlagCleanupTest.php": 1,
             "tests/Feature/CancelFreeEnableBankingConnectionsCommandTest.php": 4,
             "tests/Feature/CancelUnpaidSubscriptionTest.php": 8,
@@ -902,7 +901,7 @@
             "tests/Feature/CashflowAggregateQueryTest.php": 8,
             "tests/Feature/CashflowAvailableFreeAndFullImportFlagCleanupTest.php": 1,
             "tests/Feature/CatchAllBudgetRebuildTest.php": 8,
-            "tests/Feature/CatchAllBudgetTest.php": 13,
+            "tests/Feature/CatchAllBudgetTest.php": 1,
             "tests/Feature/Console/AgentDatabaseCommandTest.php": 3,
             "tests/Feature/Console/BackfillTransactionDescriptionsCommandTest.php": 10,
             "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php": 3,
@@ -991,7 +990,6 @@
             "tests/Feature/FullImport/FullImportRunTest.php": 16,
             "tests/Feature/FullImport/FullImportUndoTest.php": 1,
             "tests/Feature/FullImport/FullImportValidationTest.php": 3,
-            "tests/Feature/GenerateBudgetPeriodsCommandTest.php": 4,
             "tests/Feature/GenerateStripePromotionCodesCommandTest.php": 2,
             "tests/Feature/HeaderAddTransactionTest.php": 6,
             "tests/Feature/IntegrationRequestTest.php": 6,
@@ -1004,7 +1002,6 @@
             "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php": 17,
             "tests/Feature/Jobs/Drip/SendWelcomeEmailJobTest.php": 1,
             "tests/Feature/LabelBudgetReassignmentTest.php": 9,
-            "tests/Feature/Listeners/AssignTransactionToBudgetTest.php": 1,
             "tests/Feature/Listeners/ScheduleDripEmailsListenerTest.php": 4,
             "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php": 20,
             "tests/Feature/Listeners/SendSubscriptionCancelledEmailTest.php": 8,
@@ -1141,7 +1138,7 @@
             "tests/Feature/Settings/CategoryTest.php": 4,
             "tests/Feature/Settings/CategoryTreeTest.php": 2,
             "tests/Feature/Settings/McpTokenTest.php": 1,
-            "tests/Feature/SharedAccountOwnershipTest.php": 6,
+            "tests/Feature/SharedAccountOwnershipTest.php": 4,
             "tests/Feature/SharedAccountRestrictionsTest.php": 5,
             "tests/Feature/SharedAccountsExcludedFromMetricsTest.php": 4,
             "tests/Feature/Spaces/SpaceFoundationTest.php": 4,
