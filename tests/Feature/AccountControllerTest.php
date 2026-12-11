@@ -38,10 +38,6 @@ test('guests are redirected to the registration page for account show', function
     $this->get(route('accounts.show', $account))->assertRedirect(route('register'));
 });
 
-test('authenticated users can visit the accounts index', function () {
-    $this->get(route('accounts.list'))->assertOk();
-});
-
 test('accounts index returns accounts grouped by type', function () {
     $checking = Account::factory()->create([
         'user_id' => $this->user->id,

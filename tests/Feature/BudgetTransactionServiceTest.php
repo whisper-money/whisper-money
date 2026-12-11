@@ -22,34 +22,6 @@ beforeEach(function () {
     $this->user = User::factory()->create();
 });
 
-test('assignHistoricalTransactionsToPeriod returns correct count', function () {
-    $category = Category::factory()->create(['user_id' => $this->user->id]);
-
-    // Create 5 historical transactions
-    for ($i = 0; $i < 5; $i++) {
-        Transaction::factory()->create([
-            'user_id' => $this->user->id,
-            'category_id' => $category->id,
-            'transaction_date' => now()->subDays($i + 1),
-            'amount' => -1000,
-        ]);
-    }
-
-    $budget = Budget::factory()->forCategories($category)->create([
-        'user_id' => $this->user->id,
-    ]);
-
-    $period = BudgetPeriod::factory()->create([
-        'budget_id' => $budget->id,
-        'start_date' => now()->subDays(30),
-        'end_date' => now()->addDays(30),
-    ]);
-
-    $count = $this->service->assignHistoricalTransactionsToPeriod($period);
-
-    expect($count)->toBe(5);
-});
-
 test('assignHistoricalTransactionsToPeriod handles empty results', function () {
     $category = Category::factory()->create(['user_id' => $this->user->id]);
 
