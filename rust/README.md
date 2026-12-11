@@ -210,11 +210,11 @@ the PHP app, and the framework's batch tables differ from PHP's, so there are no
 ports the command, as `src/console.rs` shows: `in_timezone(schedule.command("…"), "0 4 * * *",
 MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework evaluates schedules in UTC
 only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
-guards as `when` filters. None of the commands is ported yet:
+guards as `when` filters. `budgets:generate-periods` (hourly, without overlapping for 60 minutes) is
+ported; the others aren't yet:
 
 | Entry (`routes/console.php`) | When (PHP) | Ports with |
 | --- | --- | --- |
-| `budgets:generate-periods` | hourly, without overlapping (60 min) | B9 / E6 |
 | `savings-goals:generate-periods` | hourly, without overlapping (60 min) | B10 / E6 |
 | `forecast:refresh` | hourly, without overlapping (60 min) | C7–C10 |
 | `demo:reset --press` | 04:00 Madrid | E9 |

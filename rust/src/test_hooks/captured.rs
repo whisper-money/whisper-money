@@ -23,8 +23,9 @@ use crate::events::{
     ValidTwoFactorAuthenticationCodeProvided, Verified,
 };
 use crate::jobs::{
-    ApplySingleAutomationRuleJob, GenerateHistoricalLoanBalancesJob, GenerateHistoricalRealEstateBalancesJob,
-    ReEvaluateTransactionRulesJob, ReassignTransactionsToBudgets,
+    ApplySingleAutomationRuleJob, AssignHistoricalTransactionsToBudget, GenerateHistoricalLoanBalancesJob,
+    GenerateHistoricalRealEstateBalancesJob, ReEvaluateTransactionRulesJob, ReassignTransactionsToBudgets,
+    RebuildCatchAllBudgetPeriods,
 };
 use crate::mail::OnboardingImportLinkEmail;
 use crate::models::User;
@@ -78,6 +79,8 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<ReassignTransactionsToBudgets>(fake),
         jobs_of::<ApplySingleAutomationRuleJob>(fake),
         jobs_of::<ReEvaluateTransactionRulesJob>(fake),
+        jobs_of::<AssignHistoricalTransactionsToBudget>(fake),
+        jobs_of::<RebuildCatchAllBudgetPeriods>(fake),
     ]
     .concat()
 }

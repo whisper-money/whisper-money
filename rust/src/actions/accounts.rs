@@ -12,6 +12,7 @@ use super::account_details::{self, CreditCardChanges, LoanDetailFields, RealEsta
 use crate::enums::AccountType;
 use crate::models::{Account, AccountBalance, User};
 use crate::services::account_user_currency;
+use crate::services::budget_transactions::BudgetTransactions;
 
 /// What a new account is made from, already validated.
 pub struct NewAccount {
@@ -121,9 +122,8 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
 /// then written nowhere. The form a settings edit sends a credit card carries nothing of its
 /// detail.
 ///
-/// Partial: a new ownership share doesn't re-weigh the budget snapshots that already counted the
-/// account (`Account::booted()`, `BudgetTransactionService::reweighAccountSnapshots`), which
-/// comes with the budgets (B9).
+/// A new ownership share re-weighs the budget snapshots that already counted the account, as the
+/// PHP model's `updated` hook does (`Account::booted()`).
 ///
 /// # Errors
 ///
@@ -133,7 +133,11 @@ pub async fn update(
     changes: AccountChanges,
     details: DetailChanges,
 ) -> laravel::Result<Vec<&'static str>> {
+    let share_before = account.ownership_percentage;
     account.update().fill(changes).await?;
+    if account.ownership_percentage != share_before {
+        BudgetTransactions::default().reweigh_account_snapshots(account).await?;
+    }
 
     match (account.r#type, details) {
         (AccountType::RealEstate, DetailChanges::RealEstate(fields)) => {

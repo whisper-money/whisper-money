@@ -1,8 +1,6 @@
-//! The `accounts` table: `App\Models\Account`.
-//!
-//! Left to the tasks that port what it needs (TODO):
-//! - the `updated` hook that reweighs the budgets' snapshots of the account when its ownership
-//!   share changes (`BudgetTransactionService::reweighAccountSnapshots`, B9).
+//! The `accounts` table: `App\Models\Account`. Its `updated` hook, which re-weighs the budget
+//! snapshots when the ownership share changes, runs in [`crate::actions::accounts::update`], the
+//! only write of that column.
 
 use laravel::model::{BelongsTo, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;

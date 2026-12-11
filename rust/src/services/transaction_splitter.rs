@@ -236,7 +236,7 @@ async fn restore(mut transaction: Transaction) -> laravel::Result<()> {
     transaction.updated_at = Some(now);
     TransactionUpdated {
         transaction,
-        changed: vec!["deleted_at", "updated_at"],
+        changed: vec!["deleted_at".to_owned(), "updated_at".to_owned()],
     }
     .dispatch()
     .await
