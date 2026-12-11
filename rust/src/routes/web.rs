@@ -8,7 +8,7 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, category_monthly_breakdown, converted_amounts, dashboard, email_unsubscribe,
+    account_balances, accounts, cashflow, category_monthly_breakdown, converted_amounts, dashboard, email_unsubscribe,
     exchange_rate, onboarding, pages, saved_filters, savings_goals, settings, transaction_sync, transactions,
     uncategorized_prompt,
 };
@@ -175,6 +175,7 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(app()).group(|route| {
         route.get("/dashboard", dashboard::show);
+        route.get("/cashflow", cashflow::show);
         route
             .post("/dashboard/setup/dismiss", dashboard::setup_dismissal::store)
             .middleware(block_shared);
@@ -326,6 +327,13 @@ pub fn routes(route: &mut Router) {
                     category_monthly_breakdown::show,
                 )
                 .middleware(hide_deleted_categories);
+
+            route.get("/cashflow/summary", cashflow::analytics::summary);
+            route.get("/cashflow/sankey", cashflow::analytics::sankey);
+            route.get("/cashflow/trend", cashflow::analytics::trend);
+            route.get("/cashflow/breakdown", cashflow::analytics::breakdown);
+            route.get("/cashflow/category", cashflow::analytics::category);
+            route.get("/cashflow/monthly-savings", cashflow::analytics::monthly_savings);
 
             route.get("/dashboard/net-worth", dashboard::net_worth::show);
             route.get("/dashboard/monthly-spending", dashboard::spending::monthly);

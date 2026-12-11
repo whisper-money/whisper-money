@@ -1,6 +1,7 @@
 pub mod account_balances;
 pub mod accounts;
 pub mod auth;
+pub mod cashflow;
 pub mod category_monthly_breakdown;
 pub mod converted_amounts;
 pub mod dashboard;

@@ -23,6 +23,11 @@ pub struct Range {
 }
 
 impl Range {
+    #[must_use]
+    pub fn new(from: Option<String>, to: Option<String>) -> Self {
+        Self { from, to }
+    }
+
     /// `PeriodComparator::rules()`: both `required|date`.
     ///
     /// # Errors

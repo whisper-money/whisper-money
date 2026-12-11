@@ -65,6 +65,28 @@ pub fn parse_day(value: &str) -> Option<Date> {
     day.parse().ok()
 }
 
+/// A `Y-m-d` written exactly so that reads back the same: `2026-02-31` is no day.
+pub fn strict_day(text: &str) -> Option<Date> {
+    let shaped = text.len() == 10
+        && text.bytes().enumerate().all(|(index, byte)| {
+            if matches!(index, 4 | 7) {
+                byte == b'-'
+            } else {
+                byte.is_ascii_digit()
+            }
+        });
+
+    shaped.then(|| text.parse().ok()).flatten()
+}
+
+/// `$request->boolean()`: PHP's `FILTER_VALIDATE_BOOLEAN`, which says yes to `1`, `true`, `on`
+/// and `yes` in any case.
+pub fn php_boolean(value: &str) -> bool {
+    ["1", "true", "on", "yes"]
+        .iter()
+        .any(|truthy| value.eq_ignore_ascii_case(truthy))
+}
+
 /// Laravel's rules applied by hand to a decoded value, for input whose types PHP is lenient about
 /// (an amount sent as `"12000"` is an integer to it). Each check adds Laravel's message for the
 /// first rule the value fails, and gives back the value when it passes them all.
@@ -124,18 +146,7 @@ impl RawInput {
     /// `required|date_format:Y-m-d`: a real day, written exactly so.
     pub fn day(&mut self, field: &str, value: Option<&Value>) -> Option<Date> {
         let value = self.required(field, value)?;
-        let day = value.as_str().map(str::trim).and_then(|text| {
-            let shaped = text.len() == 10
-                && text.bytes().enumerate().all(|(index, byte)| {
-                    if matches!(index, 4 | 7) {
-                        byte == b'-'
-                    } else {
-                        byte.is_ascii_digit()
-                    }
-                });
-
-            shaped.then(|| text.parse().ok()).flatten()
-        });
+        let day = value.as_str().map(str::trim).and_then(strict_day);
         if day.is_none() {
             self.errors
                 .add(field, format!("The {field} field must match the format Y-m-d."));

@@ -4615,8 +4615,8 @@
                     "category_id"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs:160"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\CheckDuplicateTransactionsRequest",
@@ -4713,8 +4713,8 @@
                     "month"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs:192"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\StoreFullImportChunkRequest",
@@ -7217,8 +7217,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/cashflow/mod.rs:36"
         },
         {
             "id": "inertia:comparison",
@@ -14100,8 +14100,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs:113"
         },
         {
             "id": "route:GET /api/cashflow/category",
@@ -14123,8 +14123,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs:160"
         },
         {
             "id": "route:GET /api/cashflow/monthly-savings",
@@ -14146,8 +14146,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs:192"
         },
         {
             "id": "route:GET /api/cashflow/sankey",
@@ -14169,8 +14169,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs:71"
         },
         {
             "id": "route:GET /api/cashflow/summary",
@@ -14192,8 +14192,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs:61"
         },
         {
             "id": "route:GET /api/cashflow/trend",
@@ -14215,8 +14215,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs:87"
         },
         {
             "id": "route:GET /api/categories/{category}/monthly-breakdown",
@@ -15270,8 +15270,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/cashflow/mod.rs:36"
         },
         {
             "id": "route:GET /comparativa/{slug}",
