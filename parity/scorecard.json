@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 17.1,
-        "passing": 1012,
+        "percent": 18.4,
+        "passing": 1090,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 92,
-                "percent": 30.7
+                "passing": 113,
+                "percent": 37.7
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 879,
-                "percent": 16.2
+                "passing": 936,
+                "percent": 17.3
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 22,
+        "percent": 23.2,
         "items": 1168,
-        "done": 239,
-        "partial": 35,
-        "missing": 894,
+        "done": 253,
+        "partial": 37,
+        "missing": 878,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -63,11 +63,11 @@
             },
             {
                 "kind": "enum",
-                "percent": 65.1,
+                "percent": 66.3,
                 "items": 83,
-                "done": 54,
+                "done": 55,
                 "partial": 0,
-                "missing": 29
+                "missing": 28
             },
             {
                 "kind": "event",
@@ -87,19 +87,19 @@
             },
             {
                 "kind": "form-request",
-                "percent": 23.5,
+                "percent": 26.2,
                 "items": 151,
-                "done": 32,
+                "done": 36,
                 "partial": 7,
-                "missing": 112
+                "missing": 108
             },
             {
                 "kind": "inertia",
-                "percent": 34.7,
+                "percent": 36.4,
                 "items": 59,
-                "done": 20,
+                "done": 21,
                 "partial": 1,
-                "missing": 38
+                "missing": 37
             },
             {
                 "kind": "job",
@@ -119,11 +119,11 @@
             },
             {
                 "kind": "mailable",
-                "percent": 0,
+                "percent": 1.3,
                 "items": 38,
                 "done": 0,
-                "partial": 0,
-                "missing": 38
+                "partial": 1,
+                "missing": 37
             },
             {
                 "kind": "mcp",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 25.1,
+                "percent": 27.3,
                 "items": 386,
-                "done": 89,
-                "partial": 16,
-                "missing": 281
+                "done": 97,
+                "partial": 17,
+                "missing": 272
             },
             {
                 "kind": "schedule",
@@ -209,11 +209,11 @@
             },
             {
                 "domain": "Enums",
-                "percent": 64.3,
+                "percent": 65.5,
                 "items": 84,
-                "done": 54,
+                "done": 55,
                 "partial": 0,
-                "missing": 30
+                "missing": 29
             },
             {
                 "domain": "Events",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 16,
+                "percent": 22.1,
                 "items": 156,
-                "done": 22,
-                "partial": 6,
-                "missing": 128
+                "done": 31,
+                "partial": 7,
+                "missing": 118
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -337,11 +337,11 @@
             },
             {
                 "domain": "Http/Requests",
-                "percent": 31,
+                "percent": 40.5,
                 "items": 42,
-                "done": 11,
+                "done": 15,
                 "partial": 4,
-                "missing": 27
+                "missing": 23
             },
             {
                 "domain": "Http/Requests/Ai",
@@ -433,11 +433,11 @@
             },
             {
                 "domain": "Mail",
-                "percent": 0,
+                "percent": 2.5,
                 "items": 20,
                 "done": 0,
-                "partial": 0,
-                "missing": 20
+                "partial": 1,
+                "missing": 19
             },
             {
                 "domain": "Mail/Drip",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1012,
+        "tests": 1090,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 88,
+        "count": 85,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -724,8 +724,6 @@
             "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php": 2,
             "tests/Feature/IntegrationRequestTest.php": 3,
             "tests/Feature/Newsletters/AdminNewsletterPagesTest.php": 1,
-            "tests/Feature/Onboarding/OnboardingImportLinkTest.php": 2,
-            "tests/Feature/Onboarding/OnboardingQuickExpensesTest.php": 1,
             "tests/Feature/OpenAiAppsChallengeTest.php": 1,
             "tests/Feature/OpenBanking/ConnectionAccountTest.php": 1,
             "tests/Feature/OpenBanking/UnconfiguredOpenBankingTest.php": 1,
@@ -804,9 +802,6 @@
             "tests/Feature/IntegrationRequestTest.php::a vote on a request later closed cannot be removed",
             "tests/Feature/IntegrationRequestTest.php::nobody can vote on a closed request, not even its owner",
             "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a non-admin gets a 404 on every newsletter route",
-            "tests/Feature/Onboarding/OnboardingImportLinkTest.php::it does not open another user’s account from a forwarded link",
-            "tests/Feature/Onboarding/OnboardingImportLinkTest.php::it refuses an account that belongs to someone else",
-            "tests/Feature/Onboarding/OnboardingQuickExpensesTest.php::it refuses an account that is not the user’s",
             "tests/Feature/OpenAiAppsChallengeTest.php::it 404s when no verification token is configured",
             "tests/Feature/OpenBanking/ConnectionAccountTest.php::unlink rejects an account that does not belong to the connection",
             "tests/Feature/OpenBanking/UnconfiguredOpenBankingTest.php::the routes only EnableBanking can serve are gone",
@@ -832,7 +827,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2942,
+        "count": 2940,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1072,8 +1067,7 @@
             "tests/Feature/Notifications/NotificationCenterTest.php": 12,
             "tests/Feature/OAuth/ApiOAuthTest.php": 3,
             "tests/Feature/Onboarding/OnboardingGateCopyTest.php": 2,
-            "tests/Feature/Onboarding/OnboardingGuestAccessTest.php": 2,
-            "tests/Feature/Onboarding/OnboardingImportLinkTest.php": 1,
+            "tests/Feature/Onboarding/OnboardingGuestAccessTest.php": 1,
             "tests/Feature/OpenBanking/AuthorizationControllerTest.php": 44,
             "tests/Feature/OpenBanking/BalanceSyncResumePointTest.php": 5,
             "tests/Feature/OpenBanking/BalanceSyncServiceTest.php": 13,
