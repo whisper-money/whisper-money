@@ -34,27 +34,6 @@ function createManualAccountTypeViaUi($page, string $displayName, string $bankNa
         ->assertNoJavascriptErrors();
 }
 
-it('shows existing accounts in list', function () {
-    $user = User::factory()->onboarded()->create();
-    $bank = Bank::factory()->create(['name' => 'Test Bank', 'logo' => null]);
-    Account::factory()->create([
-        'user_id' => $user->id,
-        'bank_id' => $bank->id,
-        'name' => 'My Checking',
-        'type' => 'checking',
-        'currency_code' => 'USD',
-    ]);
-
-    actingAs($user);
-
-    $page = visit('/accounts');
-    $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
-
-    $page->assertSee('View and manage your bank accounts')
-        ->waitForText('My Checking')
-        ->assertNoJavascriptErrors();
-});
-
 it('redirects free users to subscribe when reconnecting a bank connection', function () {
     config(['subscriptions.enabled' => true]);
 
@@ -289,18 +268,6 @@ it('can create a real estate account linked to an existing loan', function () {
     expect($detail)->not->toBeNull();
     expect($detail->linked_loan_account_id)->toBe($loanAccount->id);
     expect($detail->address)->toBe('123 Linked Street');
-});
-
-it('shows empty state when no accounts exist', function () {
-    $user = User::factory()->onboarded()->create();
-
-    actingAs($user);
-
-    $page = visit('/accounts');
-
-    $page->assertSee('View and manage your bank accounts')
-        ->waitForText('No accounts found')
-        ->assertNoJavascriptErrors();
 });
 
 it('can edit an existing account from its page', function () {

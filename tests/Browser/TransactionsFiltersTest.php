@@ -9,8 +9,8 @@ use function Pest\Laravel\actingAs;
  * The transactions list beyond CRUD: the filters toolbar and its chips, the
  * saved views built on top of them, the page's header actions, paging, the
  * order of the rows, the summary of a filtered set and the analysis drawer.
- * Creating, editing, deleting and searching a transaction live in
- * TransactionsTest.
+ * Creating a transaction lives in AmountInputTest; editing and deleting one
+ * in TransactionsTest.
  *
  * Every popover here is a layer of its own that covers the toolbar under it,
  * so the tests close one (by clicking the page's title) and wait for it to be

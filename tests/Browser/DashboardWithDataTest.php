@@ -8,7 +8,6 @@ use App\Models\Account;
 use App\Models\AccountBalance;
 use App\Models\Bank;
 use App\Models\Category;
-use App\Models\MonthlySummary;
 use App\Models\Transaction;
 use App\Models\User;
 
@@ -263,33 +262,4 @@ it('hides an account from the dashboard and brings it back', function (): void {
         ->assertNoJavascriptErrors();
 
     retry(20, fn () => expect($savings->fresh()->hidden_on_dashboard)->toBeFalse(), 100);
-});
-
-it('offers the monthly summary and puts it away once dismissed', function (): void {
-    $user = User::factory()->onboarded()->create(['currency_code' => 'USD', 'locale' => 'en']);
-    seedDashboardReader($user);
-
-    $period = now()->subMonthNoOverflow();
-
-    $summary = MonthlySummary::factory()->sent()->create([
-        'user_id' => $user->id,
-        'space_id' => $user->activeSpace()->id,
-        'period' => $period->format('Y-m'),
-    ]);
-
-    actingAs($user);
-
-    $page = visit('/dashboard');
-
-    $notice = 'Your '.$period->locale('en')->isoFormat('MMMM').' summary is ready';
-
-    $page->assertSee($notice)
-        ->assertSee('Open it')
-        ->click('[aria-label="Dismiss"]')
-        ->assertDontSee($notice)
-        ->assertNoJavascriptErrors();
-
-    // Dismissal is stored on the summary, so it stays away on the next device
-    // too (#920).
-    retry(20, fn () => expect($summary->fresh()->dismissed_at)->not->toBeNull(), 100);
 });

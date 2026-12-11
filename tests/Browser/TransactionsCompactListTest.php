@@ -149,21 +149,13 @@ it('ticks a whole day from its band once rows are being picked', function () {
         ->assertNoJavascriptErrors();
 });
 
-it('opens the edit dialog on a tap while no row is picked', function () {
-    $page = visitTransactionListOnAPhone();
-
-    $page->assertSee('Weekly groceries market')
-        ->click('[data-testid="transaction-list-row"]:has-text("Weekly groceries market")')
-        ->assertSee('Edit Transaction')
-        ->assertMissing('[data-test="mobile-bulk-actions-bar"]')
-        ->assertNoJavascriptErrors();
-});
-
 it('duplicates a row and automates its categorization from the edit dialog on a phone', function () {
     $page = visitTransactionListOnAPhone();
 
+    // With no row picked, a tap opens the edit dialog instead of the bulk bar.
     $page->click('[data-testid="transaction-list-row"]:has-text("Weekly groceries market")')
         ->assertSee('Edit Transaction')
+        ->assertMissing('[data-test="mobile-bulk-actions-bar"]')
         ->click('[data-testid="transaction-more-actions"]')
         ->click('[role="menuitem"]:has-text("Duplicate")')
         ->assertSee('Add Transaction')

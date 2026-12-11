@@ -29,7 +29,8 @@ it('syncs user currency from first onboarding account after signup', function ()
 
     $user = User::where('email', 'currency-signup@example.com')->firstOrFail();
 
-    expect($user->currency_code)->toBe('USD');
+    expect($user->name)->toBe('Currency Signup User')
+        ->and($user->currency_code)->toBe('USD');
 
     $user->forceFill(['email_verified_at' => now()])->save();
 

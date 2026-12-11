@@ -115,6 +115,7 @@ it('can create a new transfer category with a cashflow analytics direction', fun
         ->click('Select a type')
         ->click('//div[@role="option"][contains(., "Transfer")]')
         ->assertSee('Cashflow and charts')
+        ->assertSee('Transfer categories are excluded from income, expenses, and top spending categories')
         ->assertSee('Choose whether to show them in the cashflow chart')
         ->click('Do not show in cashflow chart')
         ->click('//div[@role="option"][contains(., "Show in cashflow chart as outflow")]')
@@ -194,24 +195,6 @@ it('can edit an existing category via context menu', function () {
         'id' => $category->id,
         'name' => 'Updated Category',
     ]);
-});
-
-it('shows transfer type description when transfer type is selected in create dialog', function () {
-    $user = User::factory()->onboarded()->create();
-
-    actingAs($user);
-
-    $page = visit('/settings/categories');
-
-    $page->assertSee('Categories, labels & rules')
-        ->click('Create Category')
-        ->assertSee('Add a new category to organize your transactions')
-        ->assertSee('Select a type')
-        ->click('//button[contains(., "Select a type")]')
-        ->click('//div[@role="option"][contains(., "Transfer")]')
-        ->assertSee('Transfer categories are excluded from income, expenses, and top spending categories')
-        ->assertSee('Choose whether to show them in the cashflow chart')
-        ->assertNoJavascriptErrors();
 });
 
 it('shows transfer type description when transfer type is selected in edit dialog', function () {

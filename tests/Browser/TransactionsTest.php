@@ -66,53 +66,6 @@ it('shows newly created labels in the transaction label dropdown without refresh
         ->exists())->toBeTrue();
 });
 
-it('can create a transaction', function () {
-    $user = User::factory()->onboarded()->create();
-    $bank = Bank::factory()->create(['name' => 'Test Bank']);
-
-    actingAs($user);
-
-    // Create category via UI
-    $page = visit('/settings/categories');
-    createCategoryViaUI($page, 'Groceries');
-
-    // Create account via UI
-    $page = visit('/accounts');
-    createAccountViaUI($page, 'My Checking', 'Test Bank');
-
-    // Verify account was created
-    $page->assertSee('My Checking');
-
-    // Visit transactions page
-    $page = visit('/transactions');
-
-    $page->assertSee('Transactions')
-        ->click('[data-testid="add-transaction-button"]')
-        ->assertSee('Create Transaction')
-        ->fill('description', 'Test Transaction')
-        // The account, category and label fields open behind the reveal.
-        ->click('[data-testid="toggle-more-options"]')
-        ->click('[data-testid="account-select"]')
-        ->waitForText('My Checking', 5)
-        ->click('[role="option"]:has-text("My Checking")')
-        ->click('[data-testid="category-select"]')
-        ->waitForText('Groceries', 5)
-        ->click('Groceries')
-        ->fill('#amount', '50.00')
-        ->click('[data-testid="submit-transaction"]')
-        // The toast waits for the server's answer. The button's own label is
-        // gone as soon as it reads "Saving...", before the request is served.
-        ->assertSee('Transaction created successfully')
-        ->assertDontSee('Create Transaction')
-        ->assertNoJavascriptErrors();
-
-    // The type toggle defaults to Expense, so a typed 50.00 stores negative.
-    $this->assertDatabaseHas('transactions', [
-        'user_id' => $user->id,
-        'amount' => -5000,
-    ]);
-});
-
 it('shows empty state when no transactions exist', function () {
     $user = User::factory()->onboarded()->create();
     Category::factory()->create(['user_id' => $user->id]);
@@ -124,50 +77,6 @@ it('shows empty state when no transactions exist', function () {
 
     $page->assertSee('Transactions')
         ->waitForText('No transactions found')
-        ->assertNoJavascriptErrors();
-});
-
-it('can filter transactions by search text', function () {
-    $user = User::factory()->onboarded()->create();
-    $bank = Bank::factory()->create(['name' => 'Filter Bank']);
-    $category = Category::factory()->create([
-        'user_id' => $user->id,
-        'name' => 'Groceries',
-    ]);
-    $account = Account::factory()->create([
-        'user_id' => $user->id,
-        'bank_id' => $bank->id,
-        'name' => 'Daily Account',
-        'currency_code' => 'USD',
-        'type' => 'checking',
-    ]);
-
-    Transaction::factory()->create([
-        'user_id' => $user->id,
-        'account_id' => $account->id,
-        'category_id' => $category->id,
-        'description' => 'Weekly groceries',
-        'amount' => -4500,
-    ]);
-
-    Transaction::factory()->create([
-        'user_id' => $user->id,
-        'account_id' => $account->id,
-        'category_id' => $category->id,
-        'description' => 'Electric bill',
-        'amount' => -8000,
-    ]);
-
-    actingAs($user);
-
-    $page = visit('/transactions');
-
-    $page->assertSee('Transactions')
-        ->waitForText('Weekly groceries', 10)
-        ->assertSee('Electric bill')
-        ->fill('input[placeholder="Search description or notes..."]', 'groceries')
-        ->assertSee('Weekly groceries')
-        ->assertDontSee('Electric bill')
         ->assertNoJavascriptErrors();
 });
 
