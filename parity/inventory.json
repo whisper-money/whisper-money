@@ -538,8 +538,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/console/achievements.rs:19"
         },
         {
             "id": "command:agent:db",
@@ -1743,8 +1743,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/achievements/catalog.rs:254"
         },
         {
             "id": "config:achievements.ladders",
@@ -1753,8 +1753,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/achievements/catalog.rs:259"
         },
         {
             "id": "config:achievements.rarity_floor",
@@ -1763,8 +1763,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/achievements.rs:21"
         },
         {
             "id": "config:achievements.rates_from",
@@ -1773,8 +1773,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/achievements.rs:17"
         },
         {
             "id": "config:achievements.streaks_from",
@@ -1783,8 +1783,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/achievements.rs:12"
         },
         {
             "id": "config:ai_categorization.enabled",
@@ -3156,8 +3156,8 @@
                     "None": "none"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/achievements/catalog.rs:42"
         },
         {
             "id": "enum:App\\Enums\\AchievementRarity",
@@ -3172,8 +3172,8 @@
                     "Epic": "epic"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/services/achievements/catalog.rs:18"
         },
         {
             "id": "enum:App\\Enums\\AnalysisMode",
@@ -6950,8 +6950,8 @@
                 "dynamic": true,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/achievements.rs:12"
         },
         {
             "id": "inertia:admin/commands",
@@ -12351,8 +12351,8 @@
                 ],
                 "contracts": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/notifications.rs:171"
         },
         {
             "id": "notification:App\\Notifications\\AchievementsWelcome",
@@ -12364,8 +12364,8 @@
                 ],
                 "contracts": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/notifications.rs:203"
         },
         {
             "id": "notification:App\\Notifications\\ForecastAlertRaised",
@@ -12419,7 +12419,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:84"
+            "rust_ref": "rust/src/notifications.rs:90"
         },
         {
             "id": "observer:App\\Models\\Account::updated",
@@ -16220,8 +16220,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/achievements.rs:12"
         },
         {
             "id": "route:GET /progress/medal/{medal}/{format}/{theme}",
@@ -21510,8 +21510,8 @@
                 "without_overlapping": false,
                 "on_one_server": false
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console.rs:27"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",

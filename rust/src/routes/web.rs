@@ -8,8 +8,8 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, budgets, cashflow, category_monthly_breakdown, converted_amounts, dashboard,
-    email_unsubscribe, exchange_rate, full_imports, import_configs, import_data, onboarding, pages, planning,
+    account_balances, accounts, achievements, budgets, cashflow, category_monthly_breakdown, converted_amounts,
+    dashboard, email_unsubscribe, exchange_rate, full_imports, import_configs, import_data, onboarding, pages, planning,
     saved_filters, savings_goals, settings, transaction_sync, transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
@@ -269,6 +269,7 @@ pub fn routes(route: &mut Router) {
         .middleware(ensure_email_is_verified)
         .middleware(ensure_onboarding_complete)
         .group(|route| {
+            route.get("/progress", achievements::index);
             route.post("/progress/uncategorized/snooze", uncategorized_prompt::store);
 
             route.get("/onboarding", onboarding::index);

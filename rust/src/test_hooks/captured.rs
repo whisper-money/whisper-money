@@ -32,7 +32,9 @@ use crate::listeners::{
 };
 use crate::mail::OnboardingImportLinkEmail;
 use crate::models::User;
-use crate::notifications::{ResetPassword, VerifyEmailNotification};
+use crate::notifications::{
+    AchievementUnlocked, AchievementsWelcome, Database, ResetPassword, VerifyEmailNotification,
+};
 use crate::parity::PortOf;
 
 /// What the fake of this kind recorded, or `None` when the test didn't turn it on: the records of
@@ -70,6 +72,8 @@ fn notifications(fake: &NotificationFake) -> Vec<Value> {
         notifications_of::<ProbeNotification>(fake),
         notifications_of::<ResetPassword>(fake),
         notifications_of::<VerifyEmailNotification>(fake),
+        notifications_of::<AchievementUnlocked>(fake),
+        notifications_of::<AchievementsWelcome>(fake),
     ]
     .concat()
 }
@@ -168,10 +172,21 @@ fn notifications_of<N: PortOf + Serialize + Send + Sync + 'static>(fake: &Notifi
     fake.sent::<N>()
         .into_iter()
         .map(|sent| {
+            // A bell row reaches the user it was written for; the fake knows them by address.
+            let row = sent.message::<Database>();
+            let to = sent.mail().map_or_else(
+                || row.map(|row| vec![row.notifiable_email.as_str()]).unwrap_or_default(),
+                |email| addresses(email.to()),
+            );
+            let channels: Vec<&str> = [sent.mail().map(|_| "mail"), row.map(|_| "database")]
+                .into_iter()
+                .flatten()
+                .collect();
+
             json!({
                 "class": N::PHP_CLASS,
-                "to": sent.mail().map(|email| addresses(email.to())).unwrap_or_default(),
-                "channels": sent.mail().map(|_| vec!["mail"]).unwrap_or_default(),
+                "to": to,
+                "channels": channels,
                 "queued": sent.queued(),
                 "payload": payload(sent.notification()),
             })

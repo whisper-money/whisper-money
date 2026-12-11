@@ -17,6 +17,7 @@ use crate::http::middleware::shared_collections::SharedCollections;
 use crate::http::middleware::shared_queries;
 use crate::locale::{self, TranslationFile, Translations};
 use crate::models::{User, UserSetting};
+use crate::services::achievements::{catalog, challenges};
 use crate::services::user_collection_versions::CollectionVersions;
 use crate::{currencies, features, parity, pricing};
 
@@ -25,9 +26,6 @@ pub const SIDEBAR_COOKIE: &str = "sidebar_state";
 
 /// The props shared with every page, read on every request: `App\Http\Middleware\HandleInertiaRequests`.
 pub struct HandleInertiaRequests;
-
-/// How many medals the catalog holds (`App\Services\Achievements\Catalog`), until it is ported.
-const ACHIEVEMENTS_IN_CATALOG: usize = 59;
 
 /// The session keys a redirect flashes for the next page.
 const FLASH_KEYS: &[&str] = &[
@@ -62,7 +60,7 @@ impl inertia::Middleware for HandleInertiaRequests {
     }
 
     /// A guest gets every prop as PHP shares it. For a logged-in user, the props that read the
-    /// subscription (Cashier), the full-import windows, notifications, challenges, the second offer, the
+    /// subscription (Cashier), the full-import windows, notifications, the second offer, the
     /// trial banner and the AI import gate still answer as for a user without any of those, until
     /// their domains are ported.
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
@@ -129,8 +127,11 @@ impl inertia::Middleware for HandleInertiaRequests {
             achievements => user
                 .as_ref()
                 .filter(|_| !is_subscription_flow)
-                .map(|user| json!({ "unlocked": user.achievements_count, "total": ACHIEVEMENTS_IN_CATALOG })),
-            challenges => Value::Null,
+                .map(|user| json!({ "unlocked": user.achievements_count, "total": catalog::ALL.len() })),
+            challenges => match &user {
+                Some(user) if user.onboarded_at.is_some() && !is_subscription_flow => challenges::for_user(user).await?,
+                _ => Value::Null,
+            },
             bankConnectionIssues => collections.bank_connection_issues,
             bankingConnections => collections.banking_connections,
             accounts => collections.accounts,

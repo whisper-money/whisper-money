@@ -16,6 +16,9 @@ pub trait PortOf {
 
 /// The PHP config keys the Rust code reads with [`config`]: the only ones `/_test/config` applies.
 pub const CONFIG_KEYS: &[&str] = &[
+    "achievements.rarity_floor",
+    "achievements.rates_from",
+    "achievements.streaks_from",
     "ai_categorization.upsell_sample_rate",
     "ai_import_mapping.enabled",
     "ai_import_mapping.free_users_enabled",

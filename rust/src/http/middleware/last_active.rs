@@ -5,6 +5,7 @@ use laravel::time::{SignedDuration, Timestamp, civil, tz};
 
 use crate::http::current_user;
 use crate::models::{User, UserActiveDay};
+use crate::services::achievements::awarder;
 
 /// How long a write holds: within the same day, the next one waits this many seconds.
 const THROTTLE_SECONDS: i64 = 300;
@@ -44,8 +45,8 @@ impl Span {
 /// Records when the user was last active and carries their visit streaks forward, before the
 /// handler so the page is drawn with the day the user is on: `App\Http\Middleware\TrackLastActiveAt`.
 ///
-/// A run that reaches a new length doesn't award its visit medal on the spot yet
-/// (`Awarder::awardVisitRuns`), which waits for the achievements port.
+/// A run that reaches a new length awards its visit medal on the spot, so the page is drawn with it
+/// (`Awarder::awardVisitRuns`).
 #[middleware]
 pub async fn track_last_active_at(mut request: Request, next: Next) -> laravel::Result<Response> {
     if let Some(mut user) = current_user(&request).await? {
@@ -70,6 +71,7 @@ async fn track(user: &mut User) -> laravel::Result<()> {
         return Ok(());
     }
 
+    let runs_before = (user.longest_visit_streak, user.longest_visit_week_streak);
     let visit_streak = streak(user.visit_streak, last_active_at, now, Span::Day, &timezone);
     let visit_week_streak = streak(user.visit_week_streak, last_active_at, now, Span::Week, &timezone);
 
@@ -87,7 +89,23 @@ async fn track(user: &mut User) -> laravel::Result<()> {
         UserActiveDay::record(user).await?;
     }
 
+    if (user.longest_visit_streak, user.longest_visit_week_streak) != runs_before {
+        award(user).await;
+    }
+
     Ok(())
+}
+
+/// The visit medal a run just reached, settled now rather than overnight. A user still onboarding
+/// is left to the sweep, and a failure never costs the page: the sweep finds the medal tonight.
+async fn award(user: &mut User) {
+    if user.onboarded_at.is_none() {
+        return;
+    }
+
+    if let Err(error) = awarder::award_visit_runs(user).await {
+        tracing::error!(user = %user.id, %error, "awarding visit medals failed");
+    }
 }
 
 /// One more when the span before this one counted, one when the run is broken or never started.

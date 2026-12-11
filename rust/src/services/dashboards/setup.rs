@@ -1,8 +1,6 @@
 //! `App\Services\Dashboards\SetupChecklist` and `FirstDashboardState`: what the system dashboard
 //! opens with in the first days after onboarding, the "Finish setting up" card, or the state that
 //! replaces the spending cards while there is no real movement yet.
-//!
-//! Left for the achievements (C6): `SetupChecklist::takesOverUncategorizedPrompt`.
 
 use laravel::db::{self, FromRow};
 use laravel::model::{ModelList, Relation, update};
@@ -53,6 +51,22 @@ pub async fn setup_checklist(user: &User) -> laravel::Result<Option<Value>> {
     }
 
     Ok(Some(json!({ "steps": steps })))
+}
+
+/// Whether the card is on screen asking for the same work as the "N uncategorized transactions"
+/// prompt, which then stays quiet: open, on the system dashboard Overview opens, and with movements
+/// left without a category (`SetupChecklist::takesOverUncategorizedPrompt`).
+///
+/// # Errors
+///
+/// Fails when the user's plan or movements can't be read.
+pub async fn takes_over_uncategorized_prompt(user: &User) -> laravel::Result<bool> {
+    Ok(is_setup_open_for(user)
+        && super::widgets::default_dashboard_id(user).await?.is_none()
+        && movements(user)
+            .filter(Transaction::without_estimates() & Transaction::category_id.is_null())
+            .exists()
+            .await?)
 }
 
 /// Hides the card for good, on every device (`SetupChecklist::dismiss`).
