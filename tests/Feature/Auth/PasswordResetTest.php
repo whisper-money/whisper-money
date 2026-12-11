@@ -46,7 +46,11 @@ test('password can be reset with the email typed in the form when the link has n
 
     Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
         $this->get(route('password.reset', ['token' => $notification->token]))
-            ->assertInertia(fn ($page) => $page->where('email', null));
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('auth/reset-password')
+                ->where('token', $notification->token)
+                ->where('email', null));
 
         $this->post(route('password.update'), [
             'token' => $notification->token,
