@@ -213,7 +213,7 @@ export interface MyInvestorCashFile {
 const SPANISH_IBAN = /^es\d{22}$/;
 
 /** The account number a "Cuenta" cell's value holds: the bare 10 digits, or an IBAN's last 10. */
-function accountNumberOf(cell: unknown): string | null {
+function accountNumberInCell(cell: unknown): string | null {
     const text = cellString(cell).replace(/\s+/g, '').toLowerCase();
 
     if (ACCOUNT_TEMPLATE_NUMBER.test(text)) {
@@ -224,7 +224,7 @@ function accountNumberOf(cell: unknown): string | null {
 }
 
 /**
- * The account number in the title rows: the first non-empty cell after the
+ * The account number in the title rows: in the first non-empty cell after
  * one labelled "Cuenta", whether it holds the bare number or the IBAN.
  */
 export function myInvestorAccountNumber(titleRows: BrokerGrid): string | null {
@@ -232,12 +232,18 @@ export function myInvestorAccountNumber(titleRows: BrokerGrid): string | null {
         const label = row.findIndex(
             (cell) => normalizeText(cell) === ACCOUNT_TEMPLATE_ACCOUNT_LABEL,
         );
+
+        if (label === -1) {
+            continue;
+        }
+
         const value = row
             .slice(label + 1)
             .find((cell) => cellString(cell) !== '');
+        const accountNumber = accountNumberInCell(value);
 
-        if (label !== -1 && value !== undefined) {
-            return accountNumberOf(value);
+        if (accountNumber !== null) {
+            return accountNumber;
         }
     }
 

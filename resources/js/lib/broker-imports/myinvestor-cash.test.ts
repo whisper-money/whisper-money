@@ -116,15 +116,22 @@ describe('parseMyInvestorCash', () => {
         expect(await read('myinvestor-cash.csv')).toBeNull();
     });
 
-    it('reads no account number from a title row whose "Cuenta" holds something else', () => {
-        const { accountNumber } = parseMyInvestorCash([
-            ['Resumen de movimientos'],
-            ['Cuenta', 'Cuenta remunerada'],
-            ['Fecha', 'Concepto', 'Importe'],
-            ['01/10/2026', 'Bizum recibido', '10,00'],
-        ]);
+    it('reads the account number past a "Cuenta" row that holds something else', () => {
+        const grid = (...titleRows: unknown[][]) =>
+            parseMyInvestorCash([
+                ['Resumen de movimientos'],
+                ...titleRows,
+                ['Fecha', 'Concepto', 'Importe'],
+                ['01/10/2026', 'Bizum recibido', '10,00'],
+            ]).accountNumber;
 
-        expect(accountNumber).toBeNull();
+        expect(grid(['Cuenta', 'Cuenta remunerada'])).toBeNull();
+        expect(
+            grid(
+                ['Cuenta', 'Cuenta remunerada'],
+                ['Cuenta', 'ES00 1544 7889 0000 0000 4492'],
+            ),
+        ).toBe('0000004492');
     });
 
     it('gives identical rows of one file their own ids, the same on every read', async () => {

@@ -314,6 +314,29 @@ describe('readBrokerImport of a MyInvestor current account', () => {
         });
     });
 
+    it('makes a new account for a number never seen when several accounts could be it', async () => {
+        // Imports from before numbers were kept: either could be this file's.
+        const broker = await readCash(
+            'myinvestor-cash-account-2.xlsx',
+            [firstCash, secondCash],
+            [cashLink(firstCash, null), cashLink(secondCash, null)],
+        );
+
+        expect(cashChoice(broker)).toEqual({ kind: 'create' });
+        expect(broker?.memory).toBeUndefined();
+    });
+
+    it('does not fall back on the latest link for a number never seen', async () => {
+        const broker = await readCash(
+            'myinvestor-cash-account-2.xlsx',
+            [firstCash, secondCash],
+            [cashLink(secondCash, null)],
+        );
+
+        expect(cashChoice(broker)).toEqual({ kind: 'create' });
+        expect(broker?.memory).toBeUndefined();
+    });
+
     it('takes over the link of an import from before numbers were kept', async () => {
         const broker = await readCash(
             'myinvestor-cash-account-2.xlsx',
@@ -351,6 +374,23 @@ describe('readBrokerImport of a MyInvestor current account', () => {
         );
 
         expect(broker?.memory?.accountId).toBe(secondCash.id);
+    });
+
+    it('keeps the account number remembered when a file without one goes to the account', async () => {
+        const broker = await readCash(
+            'myinvestor-cash.csv',
+            [secondCash],
+            [cashLink(secondCash, '0000004492')],
+        );
+        const link =
+            broker &&
+            brokerLinkAfterImport(
+                broker,
+                { cash: secondCash },
+                new Date('2026-03-02T09:30:00.000Z'),
+            );
+
+        expect(link?.config.accountNumber).toBe('0000004492');
     });
 
     it('remembers the account number on the account the file went to', async () => {

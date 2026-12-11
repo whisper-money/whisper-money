@@ -9,7 +9,7 @@ import {
     type BrokerImport,
 } from '@/lib/broker-imports/broker-import';
 import {
-    myInvestorCashChoice,
+    myInvestorCashChoiceForNewNumber,
     myInvestorInvestedToday,
 } from '@/lib/broker-imports/myinvestor-import';
 import { investedToday } from '@/lib/broker-imports/trade-republic-import';
@@ -110,56 +110,64 @@ export function rememberedLink(
         );
     }
 
+    if (accountNumber === null) {
+        return (
+            usable.find((link) => link.accountId === heuristicAccountId) ??
+            latest(usable)
+        );
+    }
+
+    // A file of a known number never falls back on another account's link.
     return (
-        usable.find(
-            (link) =>
-                accountNumber !== null &&
-                link.config.accountNumber === accountNumber,
-        ) ??
+        usable.find((link) => link.config.accountNumber === accountNumber) ??
         usable.find((link) => link.accountId === heuristicAccountId) ??
-        latest(usable)
+        null
     );
 }
 
 /** The account number of the file, for a broker whose files name one. */
-function accountNumberOf(broker: BrokerImport): string | null {
+function brokerAccountNumber(broker: BrokerImport): string | null {
     return broker.kind === 'myinvestor_cash' ? broker.file.accountNumber : null;
 }
 
 /**
- * The import with its current account kept off the accounts another
- * account number's file went to: the heuristic would otherwise send every
- * MyInvestor file to the same account, and with none left it makes a new
- * one. Any other import is left as it is.
+ * A MyInvestor current-account import with its account picked by the
+ * file's account number rather than by the heuristic, which would send
+ * every MyInvestor file to the same account. Any other import, or a file
+ * that names no number, is left as it is.
  */
-function withoutOtherAccountNumbers(
+function withAccountNumberChoice(
     broker: BrokerImport,
     links: BrokerLink[],
     accounts: Account[],
     selectedAccountId: UUID | null,
 ): BrokerImport {
-    const accountNumber = accountNumberOf(broker);
-
-    if (broker.kind !== 'myinvestor_cash' || accountNumber === null) {
+    if (broker.kind !== 'myinvestor_cash' || !broker.file.accountNumber) {
         return broker;
     }
 
-    const takenAccountIds = links
-        .filter(
-            (link) =>
-                link.config.broker === broker.kind &&
-                isOtherAccountNumber(link, accountNumber),
-        )
-        .map((link) => link.accountId);
+    const { accountNumber } = broker.file;
+    const cashLinks = links.filter(
+        (link) => link.config.broker === broker.kind,
+    );
+    const accountIdsOf = (test: (link: BrokerLink) => boolean) =>
+        cashLinks.filter(test).map((link) => link.accountId);
 
     return {
         ...broker,
         plan: {
             ...broker.plan,
-            cash: myInvestorCashChoice(
+            cash: myInvestorCashChoiceForNewNumber(
                 accounts,
                 selectedAccountId,
-                takenAccountIds,
+                {
+                    taken: accountIdsOf((link) =>
+                        isOtherAccountNumber(link, accountNumber),
+                    ),
+                    unnumbered: accountIdsOf(
+                        (link) => !link.config.accountNumber,
+                    ),
+                },
             ),
         },
     };
@@ -176,7 +184,7 @@ export function withRememberedAccounts(
     accounts: Account[],
     selectedAccountId: UUID | null,
 ): BrokerImport {
-    const broker = withoutOtherAccountNumbers(
+    const broker = withAccountNumberChoice(
         found,
         links,
         accounts,
@@ -188,7 +196,7 @@ export function withRememberedAccounts(
         accounts,
         selectedAccountId,
         linkedAccountId(broker),
-        accountNumberOf(broker),
+        brokerAccountNumber(broker),
     );
 
     if (!link) {
@@ -288,6 +296,9 @@ export function brokerLinkAfterImport(
     const previous =
         broker.memory?.accountId === account.id ? broker.memory.config : null;
     const portfolio = portfolioToday(broker);
+    // A file that names no number keeps the one an earlier file named.
+    const accountNumber =
+        brokerAccountNumber(broker) ?? previous?.accountNumber ?? null;
     const typedValue = portfolio?.currentValue ?? null;
 
     return {
@@ -297,9 +308,7 @@ export function brokerLinkAfterImport(
             ...(broker.kind === 'trade_republic'
                 ? { portfolioAccountId: accounts.portfolio?.id ?? null }
                 : {}),
-            ...(accountNumberOf(broker) !== null
-                ? { accountNumber: accountNumberOf(broker) }
-                : {}),
+            ...(accountNumber ? { accountNumber } : {}),
             lastImportedAt: now.toISOString(),
             lastInvestedMinor:
                 portfolio?.invested ?? previous?.lastInvestedMinor ?? null,

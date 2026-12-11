@@ -171,37 +171,24 @@ export function fileBalanceToday(file: MyInvestorCashFile): number | null {
 }
 
 /**
- * Where the current account goes: the account picked on the first step,
- * else one the user already keeps at MyInvestor (a savings one first) that
- * no other account number's file went to, else a new one.
+ * Where the current account goes before the user changes anything: the
+ * account picked on the first step, else one the user already keeps at
+ * MyInvestor (a savings one first), else a new one.
  */
-export function myInvestorCashChoice(
-    accounts: Account[],
-    selectedAccountId: UUID | null,
-    takenAccountIds: UUID[] = [],
-): AccountChoice {
-    const options = cashAccountOptions(accounts);
-    const atMyInvestor = options.filter(
-        (account) =>
-            isMyInvestorAccount(account) &&
-            !takenAccountIds.includes(account.id),
-    );
-
-    return choiceOf(
-        options.find((account) => account.id === selectedAccountId) ??
-            atMyInvestor.find((account) => account.type === 'savings') ??
-            atMyInvestor[0],
-    );
-}
-
-/** Where the current account goes before the user changes anything, and today's balance. */
 export function defaultMyInvestorCashPlan(
     file: MyInvestorCashFile,
     accounts: Account[],
     selectedAccountId: UUID | null,
 ): MyInvestorCashPlan {
+    const options = cashAccountOptions(accounts);
+    const atMyInvestor = options.filter(isMyInvestorAccount);
+    const cashAccount =
+        options.find((account) => account.id === selectedAccountId) ??
+        atMyInvestor.find((account) => account.type === 'savings') ??
+        atMyInvestor[0];
+
     return {
-        cash: myInvestorCashChoice(accounts, selectedAccountId),
+        cash: choiceOf(cashAccount),
         balanceToday:
             fileBalanceToday(file) ?? computedCashBalance(file.movements),
     };
@@ -221,6 +208,41 @@ export function defaultMyInvestorSecuritiesPlan(
         ),
         currentValue: null,
     };
+}
+
+/** The accounts earlier current-account imports went to, by the account number they kept. */
+export interface MyInvestorNumberedAccounts {
+    /** Accounts a file of another account number went to. */
+    taken: UUID[];
+    /** Accounts an import went to before account numbers were kept. */
+    unnumbered: UUID[];
+}
+
+/**
+ * Where a file goes whose account number no import is remembered for: the
+ * account picked on the first step, else the only account it can be (at
+ * MyInvestor, or imported into before numbers were kept, and not another
+ * number's), else a new one. With several to choose from, a guess could
+ * pour one account's movements into another's, so the user picks.
+ */
+export function myInvestorCashChoiceForNewNumber(
+    accounts: Account[],
+    selectedAccountId: UUID | null,
+    { taken, unnumbered }: MyInvestorNumberedAccounts,
+): AccountChoice {
+    const options = cashAccountOptions(accounts);
+    const selected = options.find(
+        (account) => account.id === selectedAccountId,
+    );
+    const candidates = options.filter(
+        (account) =>
+            !taken.includes(account.id) &&
+            (isMyInvestorAccount(account) || unnumbered.includes(account.id)),
+    );
+
+    return choiceOf(
+        selected ?? (candidates.length === 1 ? candidates[0] : undefined),
+    );
 }
 
 /**
