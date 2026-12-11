@@ -6,7 +6,6 @@
 use std::collections::HashSet;
 
 use laravel::db::{self, col};
-use laravel::model::Relation;
 use laravel::pagination::SimplePaginator;
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -18,6 +17,7 @@ use super::{row_json, with_row_relations};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Transaction, TransactionPolicy, User};
 use crate::rules::{StorableDate, parse_day};
+use crate::services::transaction_duplicates::{self, held_rows};
 use crate::services::transaction_filters::ListQuery;
 use crate::services::transaction_totals::summarize;
 
@@ -231,12 +231,12 @@ pub async fn check_duplicates(
         .filter_map(|row| parse_day(&row.transaction_date))
         .collect();
     let held: HashSet<String> = match (days.iter().min(), days.iter().max()) {
-        (Some(from), Some(to)) => held_rows(&account)
+        (Some(from), Some(to)) => held_rows(account.id, None)
             .filter(Transaction::transaction_date.between(*from, *to))
             .get()
             .await?
             .iter()
-            .map(|row| duplicate_key(row.transaction_date, row.amount, &row.description))
+            .map(|row| transaction_duplicates::key(row.transaction_date, row.amount, &row.description))
             .collect(),
         _ => HashSet::new(),
     };
@@ -248,7 +248,7 @@ pub async fn check_duplicates(
     let held_external_ids: HashSet<String> = if external_ids.is_empty() {
         HashSet::new()
     } else {
-        held_rows(&account)
+        held_rows(account.id, None)
             .filter(Transaction::external_transaction_id.is_in(external_ids))
             .pluck(Transaction::external_transaction_id)
             .await?
@@ -265,31 +265,11 @@ pub async fn check_duplicates(
                 .as_ref()
                 .is_some_and(|id| held_external_ids.contains(id))
                 || parse_day(&row.transaction_date)
-                    .is_some_and(|day| held.contains(&duplicate_key(day, row.amount, &row.description)))
+                    .is_some_and(|day| held.contains(&transaction_duplicates::key(day, row.amount, &row.description)))
         })
         .collect();
 
     Ok(Json(json!({ "duplicates": duplicates })))
-}
-
-/// The rows that count as already on the account: live ones, and a split original, deleted but its
-/// money still there, spread over live parts.
-fn held_rows(account: &Account) -> db::Builder<Transaction> {
-    Transaction::query().filter(
-        Transaction::account_id.eq(account.id) & (Transaction::deleted_at.is_null() | Transaction::splits.exists()),
-    )
-}
-
-/// A row's day, amount and description, lower-cased with every whitespace run (non-breaking
-/// spaces included, as JavaScript's `\s` reads them) collapsed to one space.
-fn duplicate_key(day: Date, amount: i64, description: &str) -> String {
-    let lowered = description.to_lowercase();
-    let words: Vec<&str> = lowered
-        .split(|char: char| (char.is_whitespace() && char != '\u{85}') || char == '\u{feff}')
-        .filter(|word| !word.is_empty())
-        .collect();
-
-    format!("{day}|{amount}|{}", words.join(" "))
 }
 
 /// One of the user's live accounts, a not-found otherwise (`$user->accounts()->findOrFail()`).

@@ -4604,7 +4604,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/api.rs:336"
+            "rust_ref": "rust/src/http/handlers/transactions/api.rs:316"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\CashflowCategoryComparisonRequest",
@@ -4702,7 +4702,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:31"
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:32"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\MonthlySavingsTotalsRequest",
@@ -7888,7 +7888,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:123"
+            "rust_ref": "rust/src/jobs.rs:126"
         },
         {
             "id": "job:App\\Jobs\\AssignHistoricalTransactionsToBudget",
@@ -7904,7 +7904,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:373"
+            "rust_ref": "rust/src/jobs.rs:376"
         },
         {
             "id": "job:App\\Jobs\\CategorizeImportedTransactionsJob",
@@ -8326,7 +8326,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:28"
+            "rust_ref": "rust/src/jobs.rs:31"
         },
         {
             "id": "job:App\\Jobs\\GenerateHistoricalRealEstateBalancesJob",
@@ -8346,7 +8346,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:58"
+            "rust_ref": "rust/src/jobs.rs:61"
         },
         {
             "id": "job:App\\Jobs\\GenerateRuleSuggestionsJob",
@@ -8390,8 +8390,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs.rs:501"
         },
         {
             "id": "job:App\\Jobs\\ReEvaluateTransactionRulesJob",
@@ -8409,7 +8409,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:239"
+            "rust_ref": "rust/src/jobs.rs:242"
         },
         {
             "id": "job:App\\Jobs\\ReassignTransactionsToBudgets",
@@ -8425,7 +8425,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:91"
+            "rust_ref": "rust/src/jobs.rs:94"
         },
         {
             "id": "job:App\\Jobs\\RebuildCatchAllBudgetPeriods",
@@ -8442,7 +8442,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:415"
+            "rust_ref": "rust/src/jobs.rs:418"
         },
         {
             "id": "job:App\\Jobs\\RecalculateHistoricalBalancesJob",
@@ -14446,7 +14446,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:22"
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:23"
         },
         {
             "id": "route:GET /api/full-imports/{import}",
@@ -14469,7 +14469,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:123"
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:167"
         },
         {
             "id": "route:GET /api/import-configs",
@@ -17725,7 +17725,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/api.rs:351"
+            "rust_ref": "rust/src/http/handlers/transactions/api.rs:331"
         },
         {
             "id": "route:PATCH /api/v1/accounts/{account}",
@@ -18823,7 +18823,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:71"
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:72"
         },
         {
             "id": "route:POST /api/full-imports/bank-matches",
@@ -18847,7 +18847,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:31"
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:32"
         },
         {
             "id": "route:POST /api/full-imports/{import}/chunks",
@@ -18894,8 +18894,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/full_imports/mod.rs:127"
         },
         {
             "id": "route:POST /api/import/column-suggestions",

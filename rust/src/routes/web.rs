@@ -302,6 +302,7 @@ pub fn routes(route: &mut Router) {
                 route.post("/full-imports/bank-matches", full_imports::bank_matches);
                 route.post("/full-imports", full_imports::store);
                 route.post("/full-imports/{import}/chunks", full_imports::store_chunk);
+                route.post("/full-imports/{import}/start", full_imports::start);
             });
             route
                 .post("/converted-amounts", converted_amounts::store)
