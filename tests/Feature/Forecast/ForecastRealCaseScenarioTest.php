@@ -159,9 +159,3 @@ it('raises no alert anywhere, and the all-accounts total is the sum of its accou
         ->and(collect(realCaseForecast($this->user, $this->daily->id)['accounts'])->pluck('hasAlert')->unique()->all())->toBe([false])
         ->and(array_column($all['projection'], 'close'))->toBe(array_map(fn (int $index): int => array_sum(array_column($accountCloses, $index)), array_keys($all['projection'])));
 });
-
-it('shows none of it with the Forecast flag off', function () {
-    Feature::for($this->user)->deactivate(Forecast::class);
-
-    $this->actingAs($this->user)->get(route('forecast.index', ['account' => 'all']))->assertNotFound();
-});

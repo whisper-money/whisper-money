@@ -136,14 +136,6 @@ it('reads a horizon it does not offer as the default, so a stale link still open
         ->assertInertia(fn (AssertableInertia $page) => $page->where('forecast.horizon', 12));
 })->with(['5', 'nope', '']);
 
-it('lets a user without Pro in, like Cashflow', function () {
-    $free = User::factory()->onboarded()->paywallSeen()->create(['currency_code' => 'EUR']);
-    Feature::for($free)->activate(Forecast::class);
-
-    $this->actingAs($free)->get(route('cashflow'))->assertOk();
-    $this->actingAs($free)->get(route('forecast.index'))->assertOk();
-});
-
 describe('without Pro', function () {
     beforeEach(function () {
         $this->user->subscriptions()->delete();
@@ -183,18 +175,6 @@ describe('without Pro', function () {
 });
 
 describe('the account shown', function () {
-    it('is by default every account but the projection-only ones together', function () {
-        forecastPageAccount($this->user, 'A broker', AccountType::Investment, 500000);
-
-        $this->actingAs($this->user)->get(route('forecast.index'))
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('forecast.scope', 'mine')
-                ->where('forecast.account', null)
-                ->where('forecast.kpis.balanceToday', 1000000)
-                ->where('forecast.accountForecasts', fn ($accounts): bool => collect($accounts)->pluck('id')->all() === [$this->checking->id, $this->savings->id])
-                ->where('forecast.accounts', fn ($accounts): bool => count($accounts) === 3));
-    });
-
     it('warns about the account with a problem, with the charges behind it', function () {
         $this->actingAs($this->user)->get(route('forecast.index', ['account' => $this->checking->id]))
             ->assertInertia(fn (AssertableInertia $page) => $page

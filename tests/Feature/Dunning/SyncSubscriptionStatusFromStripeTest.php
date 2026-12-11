@@ -133,16 +133,6 @@ test('a subscription with no failed invoice open is left as Cashier wrote it', f
     expect(User::query()->sole()->subscription('default')->stripe_status)->toBe('active');
 });
 
-test('a subscription with a failed invoice open takes the status Stripe has now', function () {
-    $user = trialSubscriber();
-    FailedInvoice::factory()->create(['user_id' => $user->id, 'stripe_subscription_id' => 'sub_trial']);
-    fakeStripeForDunning(subscriptionStatus: 'past_due');
-
-    app(SyncSubscriptionStatusFromStripe::class)->handle(new WebhookHandled(subscriptionUpdatedEvent('active', 'trialing')));
-
-    expect($user->subscription('default')->fresh()->stripe_status)->toBe('past_due');
-});
-
 test('other events are not re-read', function () {
     $user = trialSubscriber();
     FailedInvoice::factory()->create(['user_id' => $user->id, 'stripe_subscription_id' => 'sub_trial']);

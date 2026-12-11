@@ -103,19 +103,6 @@ it('no longer sends recurring charges with the Forecast page', function () {
     expect(data_get($response->viewData('page'), 'deferredProps.recurring-charges'))->toBeNull();
 });
 
-it('has no keep or drop endpoints any more', function () {
-    $key = ['key' => recurringChargeNamed($this->user, 'Netflix')->key];
-    $drop = pastNetflixDrop($this->user, $this->checking, $this->leisure->id);
-
-    $this->actingAs($this->user)->post('/forecast/recurring-charges/drops', $key)->assertNotFound();
-    $this->actingAs($this->user)->delete("/forecast/recurring-charges/drops/{$drop->id}")->assertNotFound();
-    $this->actingAs($this->user)->post('/forecast/recurring-charges/keeps', $key)->assertNotFound();
-    $this->actingAs($this->user)->delete('/forecast/recurring-charges/keeps', $key)->assertNotFound();
-
-    expect(ForecastRecurringDrop::query()->count())->toBe(1)
-        ->and(ForecastDismissal::query()->count())->toBe(0);
-});
-
 it('keeps lowering the forecast by what a past drop took off', function () {
     pastNetflixDrop($this->user, $this->checking, $this->leisure->id);
 

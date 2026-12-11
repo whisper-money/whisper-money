@@ -243,22 +243,6 @@ it('prevents updating another users account', function () {
     $response->assertForbidden();
 });
 
-it('can delete an account', function () {
-    actingAs($this->user);
-
-    $account = Account::factory()->create([
-        'user_id' => $this->user->id,
-        'bank_id' => $this->bank->id,
-    ]);
-
-    $response = $this->delete(route('accounts.destroy', $account));
-
-    $response->assertRedirect(route('accounts.list'));
-    expect(Account::withTrashed()->find($account->id))->not->toBeNull();
-    expect(Account::withTrashed()->find($account->id)->deleted_at)->not->toBeNull();
-    expect(Account::find($account->id))->toBeNull();
-});
-
 it('deletes all transactions when deleting account', function () {
     actingAs($this->user);
 

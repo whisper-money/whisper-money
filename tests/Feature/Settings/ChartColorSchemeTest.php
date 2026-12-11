@@ -4,20 +4,6 @@ use App\Enums\ChartColorScheme;
 use App\Models\User;
 use App\Models\UserSetting;
 
-test('chart color scheme can be updated', function () {
-    $user = User::factory()->create();
-
-    $response = $this
-        ->actingAs($user)
-        ->patch(route('chart-color-scheme.update'), [
-            'chart_color_scheme' => 'blue',
-        ]);
-
-    $response->assertSessionHasNoErrors()->assertRedirect();
-
-    expect($user->fresh()->setting->chart_color_scheme)->toBe(ChartColorScheme::Blue);
-});
-
 test('chart color scheme rejects invalid values', function () {
     $user = User::factory()->create();
 
@@ -38,7 +24,9 @@ test('chart color scheme creates setting when none exists', function () {
     $this->actingAs($user)
         ->patch(route('chart-color-scheme.update'), [
             'chart_color_scheme' => 'pink',
-        ]);
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
 
     expect(UserSetting::where('user_id', $user->id)->exists())->toBeTrue();
     expect($user->fresh()->setting->chart_color_scheme)->toBe(ChartColorScheme::Pink);

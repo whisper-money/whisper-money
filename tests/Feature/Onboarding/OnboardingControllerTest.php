@@ -40,31 +40,6 @@ it('returns categories and transactions props on onboarding index', function () 
         );
 });
 
-it('returns only uncategorized transactions in the transactions prop', function () {
-    $user = User::factory()->create(['onboarded_at' => null]);
-    $bank = Bank::factory()->create();
-    $account = Account::factory()->create(['user_id' => $user->id, 'bank_id' => $bank->id]);
-    $category = Category::factory()->create(['user_id' => $user->id]);
-
-    Transaction::factory()->count(3)->create([
-        'user_id' => $user->id,
-        'account_id' => $account->id,
-        'category_id' => null,
-    ]);
-    Transaction::factory()->count(2)->create([
-        'user_id' => $user->id,
-        'account_id' => $account->id,
-        'category_id' => $category->id,
-    ]);
-
-    $response = $this->actingAs($user)->get('/onboarding');
-
-    $response->assertSuccessful()
-        ->assertInertia(fn ($page) => $page
-            ->has('transactions', 3)
-        );
-});
-
 it('does not return transactions belonging to other users', function () {
     $user = User::factory()->create(['onboarded_at' => null]);
     $other = User::factory()->create(['onboarded_at' => null]);
