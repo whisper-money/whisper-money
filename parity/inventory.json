@@ -1516,7 +1516,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/ses_feedback.rs:123"
+            "rust_ref": "rust/src/http/handlers/ses_feedback.rs:121"
         },
         {
             "id": "command:spaces:backfill",
@@ -2554,7 +2554,7 @@
                 "files": 5
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:29"
+            "rust_ref": "rust/src/config/mail.rs:24"
         },
         {
             "id": "config:mail.from.name",
@@ -2564,7 +2564,7 @@
                 "files": 5
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:33"
+            "rust_ref": "rust/src/config/mail.rs:28"
         },
         {
             "id": "config:mail.newsletter_default_sender",
@@ -8667,7 +8667,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/transport.rs:32"
+            "rust_ref": "rust/src/mail/transport.rs:40"
         },
         {
             "id": "listener:App\\Listeners\\LogCacheFailover@handle",
@@ -9479,7 +9479,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:33"
+            "rust_ref": "rust/src/mail/mod.rs:32"
         },
         {
             "id": "mailable:App\\Mail\\UpdateEmail",
@@ -12339,7 +12339,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/app.rs:100"
+            "rust_ref": "rust/src/app.rs:99"
         },
         {
             "id": "notification:App\\Notifications\\AchievementUnlocked",
@@ -17168,7 +17168,7 @@
                 "vendor": "laravel/framework"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/app.rs:78"
+            "rust_ref": "rust/src/app.rs:77"
         },
         {
             "id": "route:GET /user/confirm-password",
@@ -17368,7 +17368,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/email_unsubscribe.rs:59"
+            "rust_ref": "rust/src/http/handlers/email_unsubscribe.rs:61"
         },
         {
             "id": "route:GET|POST /unsubscribe/marketing/{user}",
@@ -17390,7 +17390,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/email_unsubscribe.rs:66"
+            "rust_ref": "rust/src/http/handlers/email_unsubscribe.rs:70"
         },
         {
             "id": "route:GET|POST /unsubscribe/monthly-summary/{user}",
@@ -18963,7 +18963,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/ses_feedback.rs:19"
+            "rust_ref": "rust/src/http/handlers/ses_feedback.rs:20"
         },
         {
             "id": "route:POST /api/transactions/check-duplicates",

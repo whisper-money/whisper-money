@@ -65,7 +65,8 @@ impl MarkdownMail {
 
     /// One paragraph of several lines, each but the last ending in `<br>`, like a signature.
     #[must_use]
-    pub fn lines(self, lines: &[&str]) -> Self {
+    pub fn lines(self, lines: &[impl AsRef<str>]) -> Self {
+        let lines: Vec<&str> = lines.iter().map(AsRef::as_ref).collect();
         let escaped: Vec<String> = lines.iter().map(|line| escape(line)).collect();
         self.block(&escaped.join("<br>\n"), &lines.join("\n"))
     }
@@ -84,13 +85,13 @@ impl MarkdownMail {
 
     /// `<x-mail::subcopy>` in the body, its content given as markdown and as text.
     #[must_use]
-    pub fn subcopy_block(self, markdown: &str, text: &str) -> Self {
+    pub fn subcopy_in_body(self, markdown: &str, text: &str) -> Self {
         self.block(&subcopy(markdown), text)
     }
 
     /// `<x-slot:subcopy>`: the subcopy the layout puts under the body.
     #[must_use]
-    pub fn subcopy(mut self, markdown: &str, text: &str) -> Self {
+    pub fn subcopy_slot(mut self, markdown: &str, text: &str) -> Self {
         self.subcopy = Some((markdown.to_owned(), text.to_owned()));
         self
     }

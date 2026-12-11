@@ -10,10 +10,11 @@ use laravel::http::client;
 use laravel::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::Value;
+use url::Url;
 
 use crate::config::services::Services;
 use crate::enums::SuppressionReason;
-use crate::mail::suppression::{self, SuppressedEmailAddress};
+use crate::models::{SuppressedEmailAddress, newsletter_recipient};
 
 // @parity route:POST /api/ses/feedback
 pub async fn store(request: Request) -> laravel::Result<Response> {
@@ -46,17 +47,37 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
 }
 
 /// Visiting the URL SNS sends is what activates the subscription. The host is checked first: the
-/// URL comes from the request body, and fetching whatever it points at would be an SSRF hole.
+/// URL comes from the request body, and fetching whatever it points at would be an SSRF hole. It is
+/// parsed once, by the parser the HTTP client uses, and that same URL is what gets fetched.
 async fn confirm_subscription(subscribe_url: &str) -> laravel::Result<()> {
-    let (scheme, host) = scheme_and_host(subscribe_url);
-    if scheme != "https" || !is_sns_host(host) {
+    let Some(url) = sns_url(subscribe_url) else {
+        let url = Url::parse(subscribe_url).ok();
+        let host = url.as_ref().and_then(Url::host_str).unwrap_or_default();
         tracing::warn!(host, "Refused to confirm an SNS subscription from an unexpected URL");
         return Ok(());
-    }
+    };
 
-    client::get(subscribe_url).timeout(10.seconds()).await?;
+    client::get(url.as_str()).timeout(10.seconds()).await?;
 
     Ok(())
+}
+
+/// `subscribe_url` when it is `https` on an SNS host (`/^sns\.[a-z0-9-]+\.amazonaws\.com$/`),
+/// without credentials or a port that could point it elsewhere.
+fn sns_url(subscribe_url: &str) -> Option<Url> {
+    let url = Url::parse(subscribe_url).ok()?;
+    let region = url.host_str()?.strip_prefix("sns.")?.strip_suffix(".amazonaws.com")?;
+    let is_region = !region.is_empty()
+        && region
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-');
+
+    (url.scheme() == "https"
+        && is_region
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none())
+    .then_some(url)
 }
 
 /// Only permanent bounces and complaints suppress, and a permanent bounce on a newsletter copy is
@@ -78,7 +99,7 @@ async fn suppress_recipients(message: &Value) -> laravel::Result<()> {
         Some("Bounce") if message["bounce"]["bounceType"] == "Permanent" => {
             suppress_all(&message["bounce"]["bouncedRecipients"], SuppressionReason::Bounce).await?;
             match message["mail"]["messageId"].as_str() {
-                Some(id) if !id.is_empty() => suppression::record_newsletter_bounce(id).await,
+                Some(id) if !id.is_empty() => newsletter_recipient::record_bounce(id).await,
                 _ => Ok(()),
             }
         }
@@ -93,29 +114,6 @@ async fn suppress_all(recipients: &Value, reason: SuppressionReason) -> laravel:
     }
 
     Ok(())
-}
-
-/// `parse_url()`'s scheme and host.
-fn scheme_and_host(url: &str) -> (&str, &str) {
-    let Some((scheme, rest)) = url.split_once("://") else {
-        return ("", "");
-    };
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    let host = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
-
-    (scheme, host.split(':').next().unwrap_or_default())
-}
-
-/// `/^sns\.[a-z0-9-]+\.amazonaws\.com$/`.
-fn is_sns_host(host: &str) -> bool {
-    host.strip_prefix("sns.")
-        .and_then(|rest| rest.strip_suffix(".amazonaws.com"))
-        .is_some_and(|region| {
-            !region.is_empty()
-                && region
-                    .bytes()
-                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
-        })
 }
 
 /// Print the signed URL to subscribe to the SES bounce and complaint SNS topic.

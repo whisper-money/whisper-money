@@ -23,6 +23,7 @@ imagesize = "0.15.0"
 laravel-rust = { version = "0.3", features = ["database-mysql", "ses"] }
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots"] }
 md-5 = "0.11"
+url = "2"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 qrcode = { version = "0.15", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }

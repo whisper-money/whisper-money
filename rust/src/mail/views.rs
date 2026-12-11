@@ -1,6 +1,7 @@
 //! The markdown mail views, one function per Blade view of the PHP app, in the reader's language.
 //! The mailables and notifications fill them; `rust/tests/mail.rs` renders them against PHP's.
 
+use super::inline_css;
 use super::markdown::{ButtonColor, MarkdownMail, escape};
 use crate::locale::Translations;
 
@@ -17,7 +18,7 @@ pub fn onboarding_import_link(lines: &Translations, user_name: &str, url: &str, 
                 .get("The link works for :days days and only for you: you may be asked to log in first.")
                 .replace(":days", &days.to_string()),
         )
-        .lines(&[&lines.get("Best,"), &lines.get("Álvaro & Víctor"), &lines.get("Founders of Whisper Money")])
+        .lines(&founders_signature(lines))
 }
 
 /// `resources/views/mail/verify-email.blade.php`.
@@ -34,12 +35,8 @@ pub fn verify_email(lines: &Translations, user_name: &str, url: &str) -> Markdow
         .line(&lines.get("Once verified, you'll be able to start tracking your finances with full privacy."))
         .button(&lines.get("Verify Email Address"), url, ButtonColor::Primary)
         .line(&lines.get("If you didn't create a Whisper Money account, you can safely ignore this email."))
-        .lines(&[
-            &lines.get("Best,"),
-            &lines.get("Álvaro & Víctor"),
-            &lines.get("Founders of Whisper Money"),
-        ])
-        .subcopy_block(&markdown, &text)
+        .lines(&founders_signature(lines))
+        .subcopy_in_body(&markdown, &text)
 }
 
 /// Laravel's `notifications::email` view as `Illuminate\Auth\Notifications\ResetPassword` fills it.
@@ -65,7 +62,7 @@ pub fn reset_password(lines: &Translations, url: &str, expiry_minutes: i64) -> M
         )
         .line(&lines.get("If you did not request a password reset, no further action is required."))
         .lines(&[&lines.get("Regards,"), &laravel::config().app.name])
-        .subcopy(&markdown, &text)
+        .subcopy_slot(&markdown, &text)
 }
 
 /// The fine print under a button: the sentence, as the view writes it, then the link spelled out,
@@ -77,16 +74,16 @@ fn trouble_clicking(sentence: &str, url: &str) -> (String, String) {
         escape(&shown),
         escape(url)
     );
-    let text = format!("{} [{shown}]({url})", unescape(sentence));
+    let text = format!("{} [{shown}]({url})", inline_css::decode(sentence));
 
     (markdown, text)
 }
 
-/// `html_entity_decode()` of what [`escape`] wrote, which the text part reads back.
-fn unescape(html: &str) -> String {
-    html.replace("&quot;", "\"")
-        .replace("&#039;", "'")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&amp;", "&")
+/// `Best,` and who it is from, under every mail the founders sign.
+fn founders_signature(lines: &Translations) -> [String; 3] {
+    [
+        lines.get("Best,"),
+        lines.get("Álvaro & Víctor"),
+        lines.get("Founders of Whisper Money"),
+    ]
 }

@@ -1,11 +1,10 @@
 //! The mailables the PHP app sends (`app/Mail`), each with the PHP class it ports, and what every
 //! mail shares: the markdown layout ([`markdown`]), the transports and the checks made before a
-//! send ([`transport`], [`suppression`]) and the unsubscribe half of a marketing mail
+//! send ([`transport`]) and the unsubscribe half of a marketing mail
 //! ([`MarketingUnsubscribe`]).
 
 pub mod inline_css;
 pub mod markdown;
-pub mod suppression;
 pub mod transport;
 pub mod views;
 
@@ -126,7 +125,7 @@ impl MarketingUnsubscribe {
             markdown::escape(&label)
         );
 
-        body.subcopy(&link, &label)
+        body.subcopy_slot(&link, &label)
     }
 }
 

@@ -50,16 +50,15 @@ pub fn configure() -> ApplicationBuilder {
                 });
             // `config/mail.php`'s mailers the framework lacks, and the checks every send passes.
             app.mail()
-                .extend(config::mail::SMTP_DRIVER, |_app, mailer| async move {
+                .extend(config::mail::SMTP, |_app, mailer| async move {
                     Ok(mailer.settings::<transport::Smtp>()?.clone())
                 })
-                .extend(config::mail::DISCARD_DRIVER, |_app, _mailer| async move {
-                    Ok(transport::Discard)
-                })
-                .extend(config::mail::GUARDED_DRIVER, |_app, mailer| async move {
-                    Ok(transport::Guarded {
-                        mailer: mailer.settings::<config::mail::DeliveryMailer>()?.0.clone(),
-                    })
+                .extend(
+                    config::mail::ARRAY,
+                    |_app, _mailer| async move { Ok(transport::Discard) },
+                )
+                .extend(config::mail::GUARDED, |_app, mailer| async move {
+                    Ok(mailer.settings::<transport::Guarded>()?.clone())
                 });
         })
         .with_views(|views, _| {

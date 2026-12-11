@@ -564,7 +564,7 @@ fn parse_tag(text: &str) -> (String, Vec<(String, Option<String>)>, usize) {
 }
 
 /// The text with its character references read: the named ones mail markup uses, and numeric ones.
-fn decode(text: &str) -> String {
+pub(crate) fn decode(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find('&') {

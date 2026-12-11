@@ -1,10 +1,9 @@
 //! The addresses SES told us to stop mailing, from the bounce and complaint feedback SNS posts to
-//! `POST /api/ses/feedback`, and the newsletter copies that feedback names.
+//! `POST /api/ses/feedback`.
 //!
 //! Keyed by the address rather than by the user: bounces also arrive for addresses that were never
 //! users, and a reader who fixes a typo in their email starts receiving again on their own.
 
-use laravel::db::{self, col};
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
@@ -77,36 +76,4 @@ impl SuppressedEmailAddress {
 /// Stored lowercased, so a bounce for `Foo@Example.com` also silences the `foo@example.com` we hold.
 fn normalize(email: &str) -> String {
     email.trim().to_lowercase()
-}
-
-/// `NewsletterRecipient::recordBounce()`: SES reported a permanent bounce for this message. Any
-/// email that isn't a newsletter copy matches no row.
-///
-/// # Errors
-///
-/// Fails when the database does.
-pub async fn record_newsletter_bounce(ses_message_id: &str) -> laravel::Result<()> {
-    let now = laravel::now().timestamp();
-    db::table("newsletter_recipients")
-        .filter(col("ses_message_id").eq(ses_message_id) & col("bounced_at").is_null())
-        .update(db::Values::new().set("bounced_at", now).set("updated_at", now))
-        .await?;
-
-    Ok(())
-}
-
-/// `NewsletterRecipient::recordUnsubscribe()`: the reader switched product news off from this
-/// copy's link. The row must be theirs, and only the first unsubscribe counts.
-///
-/// # Errors
-///
-/// Fails when the database does.
-pub async fn record_newsletter_unsubscribe(recipient: &str, user: Uuid) -> laravel::Result<()> {
-    let now = laravel::now().timestamp();
-    db::table("newsletter_recipients")
-        .filter(col("id").eq(recipient) & col("user_id").eq(user) & col("unsubscribed_at").is_null())
-        .update(db::Values::new().set("unsubscribed_at", now).set("updated_at", now))
-        .await?;
-
-    Ok(())
 }

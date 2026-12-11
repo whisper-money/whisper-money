@@ -1,6 +1,8 @@
 //! The transports `config/mail.php` names that the framework doesn't ship (`smtp`, `array`), and
 //! the mailer every send goes through first ([`Guarded`]).
 
+use std::time::{Duration, Instant};
+
 use laravel::mail::{self, Address, Email, Message, SentMessage, Transport};
 use laravel::rate_limit::{self, Limit};
 use laravel::task;
@@ -9,7 +11,7 @@ use lettre::transport::smtp::client::{Tls, TlsParameters};
 use lettre::transport::smtp::extension::ClientId;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
 
-use super::suppression::SuppressedEmailAddress;
+use crate::models::SuppressedEmailAddress;
 
 /// The mailer the app sends through: it checks each message as PHP's `MessageSending` listeners
 /// do, then hands it to the mailer `MAIL_MAILER` names.
@@ -19,7 +21,9 @@ use super::suppression::SuppressedEmailAddress;
 ///   `User::canReceiveEmails()`, such as a verification email to an address typo'd at sign-up.
 /// - `RateLimited('emails')`: SES allows 10 sends a second. PHP releases a job over the limit back
 ///   to the queue for a second; here the send waits for the next slot, which keeps the same pace
-///   without spending a try.
+///   without spending a try. The wait is capped ([`MAX_WAIT_FOR_A_SLOT`]): a send made during a
+///   request (a verification or password reset email) is never held longer than that, and PHP,
+///   which limits only queued mail, never holds one at all.
 #[derive(Debug, Clone)]
 pub struct Guarded {
     pub mailer: String,
@@ -27,6 +31,10 @@ pub struct Guarded {
 
 /// The `emails` limiter of `AppServiceProvider`.
 const EMAILS_PER_SECOND: u32 = 10;
+
+/// How long a send waits for the limiter before going out anyway. A slot frees every second, so
+/// only a limiter both backends saturate at once ever reaches it.
+const MAX_WAIT_FOR_A_SLOT: Duration = Duration::from_secs(3);
 
 // @parity listener:App\Listeners\DropSuppressedRecipients@handle
 impl Transport for Guarded {
@@ -41,17 +49,28 @@ impl Transport for Guarded {
             return Ok(SentMessage::default());
         }
 
-        while rate_limit::attempt("emails", Limit::per_second(EMAILS_PER_SECOND))
-            .await?
-            .is_err()
-        {
-            task::sleep(100.milliseconds()).await;
-        }
+        wait_for_a_slot().await?;
 
         mail::mailer(&self.mailer).send(resend_to(email, kept)).await?;
 
         Ok(SentMessage::default())
     }
+}
+
+async fn wait_for_a_slot() -> laravel::Result<()> {
+    let started = Instant::now();
+    while rate_limit::attempt("emails", Limit::per_second(EMAILS_PER_SECOND))
+        .await?
+        .is_err()
+    {
+        if started.elapsed() >= MAX_WAIT_FOR_A_SLOT {
+            tracing::warn!("The emails limiter stayed full; sending anyway");
+            break;
+        }
+        task::sleep(100.milliseconds()).await;
+    }
+
+    Ok(())
 }
 
 /// The rendered email again, to the recipients that are left.

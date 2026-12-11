@@ -44,8 +44,8 @@ use crate::models::subscription::SubscriptionCreate;
 use crate::models::{
     Account, Achievement, AiConsent, AutomationRule, Bank, BankingConnection, Budget, CancellationSurveyResponse,
     Category, Dashboard, FreePlanSurveyResponse, IntegrationRequest, IntegrationRequestVote, Label, SavingsGoal, Space,
-    SpaceMembership, Subscription, SuggestionRun, Transaction, UserMailLog, UserSetting, WidgetDefinition, php_date,
-    subscription,
+    SpaceMembership, Subscription, SuggestionRun, SuppressedEmailAddress, Transaction, UserMailLog, UserSetting,
+    WidgetDefinition, php_date, subscription,
 };
 
 /// The language a user who never chose one reads the app in: `User::preferredLocale()`.
@@ -343,7 +343,7 @@ impl User {
             return Ok(false);
         }
 
-        Ok(!crate::mail::suppression::SuppressedEmailAddress::is_suppressed(&self.email).await?)
+        Ok(!SuppressedEmailAddress::is_suppressed(&self.email).await?)
     }
 
     /// Whether the plan is on right now: always with subscriptions off, otherwise a valid `default`

@@ -15,7 +15,7 @@ use crate::http::handlers::settings;
 use crate::http::handlers::settings::notifications::NotificationColumns;
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
-use crate::mail::suppression;
+use crate::models::newsletter_recipient;
 use crate::models::{User, UserSetting};
 
 /// A preference a link may switch off: its key in [`NotificationColumns`] and what to say once it
@@ -52,33 +52,42 @@ pub struct NewsletterCopy {
 
 // @parity route:GET|POST /unsubscribe/monthly-summary/{user}
 pub async fn monthly_summary(user: User, request: Request) -> laravel::Result<Response> {
-    unsubscribe(&request, &user, &MONTHLY_SUMMARY).await
+    switch_off(&user, &MONTHLY_SUMMARY).await?;
+
+    answer(&request, &MONTHLY_SUMMARY)
 }
 
 // @parity route:GET|POST /unsubscribe/achievements/{user}
 pub async fn achievements(user: User, request: Request) -> laravel::Result<Response> {
-    unsubscribe(&request, &user, &ACHIEVEMENTS).await
+    switch_off(&user, &ACHIEVEMENTS).await?;
+
+    answer(&request, &ACHIEVEMENTS)
 }
 
 /// A newsletter's link also names the copy it came in, so the unsubscribe is put down to that
 /// newsletter. Any other marketing link records nothing more.
 // @parity route:GET|POST /unsubscribe/marketing/{user}
 pub async fn marketing(user: User, Query(copy): Query<NewsletterCopy>, request: Request) -> laravel::Result<Response> {
+    switch_off(&user, &MARKETING).await?;
     if let Some(recipient) = copy.recipient.filter(|recipient| !recipient.is_empty()) {
-        suppression::record_newsletter_unsubscribe(&recipient, user.id).await?;
+        newsletter_recipient::record_unsubscribe(&recipient, user.id).await?;
     }
 
-    unsubscribe(&request, &user, &MARKETING).await
+    answer(&request, &MARKETING)
 }
 
-async fn unsubscribe(request: &Request, user: &User, preference: &Preference) -> laravel::Result<Response> {
+async fn switch_off(user: &User, preference: &Preference) -> laravel::Result<()> {
     UserSetting::update_or_create(
         UserSetting::user_id.eq(user.id),
         NotificationColumns::from_preferences(&BTreeMap::from([(preference.key.to_owned(), false)])),
     )
     .await?;
 
-    // One-click clients want an empty 200, not a page.
+    Ok(())
+}
+
+/// The page that says what was switched off, or, to a one-click client, an empty 200.
+fn answer(request: &Request, preference: &Preference) -> laravel::Result<Response> {
     if request.method() == Method::POST {
         return Ok(String::new().into_response());
     }

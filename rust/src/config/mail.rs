@@ -2,19 +2,14 @@ use laravel::config::mail::{Mail, MailerConfig};
 use laravel::config::{self, Env};
 use laravel::mail::Address;
 
-use crate::mail::transport::Smtp;
+use crate::mail::transport::{Guarded, Smtp};
 
-/// The mailer every send goes through ([`crate::mail::transport::Guarded`]), which hands the
-/// message to the one `MAIL_MAILER` names.
+/// The mailer every send goes through ([`Guarded`]), which hands the message to the one
+/// `MAIL_MAILER` names. Its driver has the same name, as do the two below.
 pub const GUARDED: &str = "guarded";
-/// The drivers the framework doesn't ship.
-pub const SMTP_DRIVER: &str = "smtp";
-pub const DISCARD_DRIVER: &str = "array";
-pub const GUARDED_DRIVER: &str = "guarded";
-
-/// `MAIL_MAILER` as `config/mail.php` reads it, `ses` unless set.
-#[derive(Debug, Clone)]
-pub struct DeliveryMailer(pub String);
+/// The mailers whose drivers the framework doesn't ship.
+pub const SMTP: &str = "smtp";
+pub const ARRAY: &str = "array";
 
 /// `config/mail.php`: its mailers by the same names (`ses`, `resend`, `smtp`, `log`, `array`,
 /// `failover` over `smtp` then `log`), `ses` by default, and its sender.
@@ -33,9 +28,16 @@ fn mail(env: &Env) -> Mail {
     let name = env.get("MAIL_FROM_NAME").unwrap_or_else(|| "Whisper Money".to_owned());
     mail.from = Address::new(address).with_name(name);
 
+    // `MAIL_MAILER` as `config/mail.php` reads it, `ses` unless set. Naming the guarded mailer
+    // itself would make every send hand the message back to itself.
+    let delivery = env
+        .get::<String>("MAIL_MAILER")
+        .filter(|mailer| mailer != GUARDED)
+        .unwrap_or_else(|| "ses".to_owned());
+
     mail.add_mailer(
-        "smtp",
-        MailerConfig::custom(SMTP_DRIVER).settings(Smtp {
+        SMTP,
+        MailerConfig::custom(SMTP).settings(Smtp {
             scheme: env.get("MAIL_SCHEME"),
             host: env.get("MAIL_HOST").unwrap_or_else(|| "127.0.0.1".to_owned()),
             port: env.get("MAIL_PORT").unwrap_or(2525),
@@ -44,13 +46,11 @@ fn mail(env: &Env) -> Mail {
             local_domain: env.get("MAIL_EHLO_DOMAIN").or_else(|| app_host(env)),
         }),
     )
-    .add_mailer("array", MailerConfig::custom(DISCARD_DRIVER))
-    .add_mailer("failover", MailerConfig::failover(["smtp", "log"]))
+    .add_mailer(ARRAY, MailerConfig::custom(ARRAY))
+    .add_mailer("failover", MailerConfig::failover([SMTP, "log"]))
     .add_mailer(
         GUARDED,
-        MailerConfig::custom(GUARDED_DRIVER).settings(DeliveryMailer(
-            env.get("MAIL_MAILER").unwrap_or_else(|| "ses".to_owned()),
-        )),
+        MailerConfig::custom(GUARDED).settings(Guarded { mailer: delivery }),
     );
     mail.default = GUARDED.to_owned();
 

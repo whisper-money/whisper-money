@@ -3,10 +3,10 @@
 use app::enums::SuppressionReason;
 use app::http::handlers::email_unsubscribe;
 use app::locale::Translations;
-use app::mail::suppression::SuppressedEmailAddress;
 use app::mail::transport::Guarded;
 use app::mail::{MarketingUnsubscribe, local_trial_end, views};
-use app::models::User;
+use app::models::{SuppressedEmailAddress, User, UserSetting};
+use laravel::http::client;
 use laravel::mail::{self, Message, Transport};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -256,6 +256,76 @@ async fn a_one_click_post_needs_no_csrf_token(app: Application) -> laravel::Resu
             .await
             .assert_ok();
     }
+
+    Ok(())
+}
+
+/// `MarketingEmailOptOutTest`'s "turns product news off from the signed link without a login" and
+/// "refuses an unsigned unsubscribe link", in Rust: the page names what was switched off, only that
+/// switches off, and a tampered link or an unknown user changes nothing.
+#[laravel::test]
+async fn the_signed_link_switches_off_only_its_own_category(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let url = laravel::url::signed_route(email_unsubscribe::monthly_summary, [("user", user.id.to_string())])?;
+
+    app.get(path_of(&url).replace("signature=", "signature=0"))
+        .await
+        .assert_status(403);
+    app.get(path_of(&laravel::url::signed_route(
+        email_unsubscribe::marketing,
+        [("user", "0193a5b8-0000-7000-8000-00000000dead".to_owned())],
+    )?))
+    .await
+    .assert_status(404);
+    assert!(
+        UserSetting::query()
+            .filter(UserSetting::user_id.eq(user.id))
+            .first()
+            .await?
+            .is_none()
+    );
+
+    app.get(path_of(&url))
+        .await
+        .assert_ok()
+        .assert_see("Monthly summary turned off");
+
+    let setting = UserSetting::query()
+        .filter(UserSetting::user_id.eq(user.id))
+        .first()
+        .await?
+        .expect("a setting row");
+    assert!(!setting.notify_monthly_summary);
+    assert!(setting.notify_marketing);
+
+    Ok(())
+}
+
+/// `SesFeedbackTest`'s "refuses to fetch a confirmation URL that is not an AWS host", over URLs
+/// that read as an SNS host to a naive parser but not to the HTTP client's.
+#[laravel::test(app = app_with_an_ses_topic)]
+async fn a_confirmation_url_that_only_looks_like_sns_is_not_fetched(app: Application) -> laravel::Result<()> {
+    let http = client::fake();
+    let url = laravel::url::signed_route(app::http::handlers::ses_feedback::store, ())?;
+
+    for subscribe_url in [
+        "https://evil.example.com\\@sns.us-east-1.amazonaws.com/",
+        "https://user@sns.us-east-1.amazonaws.com/",
+        "https://sns.us-east-1.amazonaws.com:8443/",
+    ] {
+        let confirmation = serde_json::json!({
+            "Type": "SubscriptionConfirmation",
+            "TopicArn": SES_TOPIC,
+            "SubscribeURL": subscribe_url,
+        });
+        app.post(path_of(&url))
+            .header("Content-Type", "text/plain")
+            .body(confirmation.to_string())
+            .await
+            .assert_ok();
+    }
+
+    http.assert_nothing_sent();
 
     Ok(())
 }
