@@ -38,6 +38,7 @@ mod integration_request;
 mod label;
 mod loan_detail;
 mod mcp_tool_call;
+mod monthly_summary;
 pub mod newsletter_recipient;
 mod real_estate_detail;
 mod rule_suggestion;
@@ -106,6 +107,7 @@ pub use integration_request::{
 pub use label::{Label, LabelFactory, LabelPolicy};
 pub use loan_detail::{LoanDetail, LoanDetailFactory};
 pub use mcp_tool_call::{McpToolCall, McpToolCallFactory};
+pub use monthly_summary::{MonthlySummary, MonthlySummaryFactory, figure};
 pub use real_estate_detail::{RealEstateDetail, RealEstateDetailFactory, RealEstateDetailPolicy};
 pub use rule_suggestion::{RuleSuggestion, RuleSuggestionFactory, SuggestionRun, SuggestionRunFactory};
 pub use saved_filter::{SavedFilter, SavedFilterFactory};

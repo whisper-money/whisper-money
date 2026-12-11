@@ -37460,9 +37460,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_picker_leaves_out_alternatives_without_figures"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardPickerTest.php::it lists the rest as alternatives, without the one already picked",
@@ -37470,9 +37471,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_picker_lists_the_rest_as_alternatives"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardPickerTest.php::it offers no card at all when nothing moved",
@@ -37480,9 +37482,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_picker_offers_no_card_when_nothing_moved"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardPickerTest.php::it only offers cards a first month can actually draw",
@@ -37490,9 +37493,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_picker_offers_a_first_month_only_cards_it_can_draw"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardPickerTest.php::it picks the first card whose rule holds",
@@ -37500,9 +37504,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_picker_takes_the_first_card_whose_rule_holds"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardPickerTest.php::it will not celebrate a year measured from nearly nothing",
@@ -37510,9 +37515,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_picker_will_not_celebrate_a_year_from_nearly_nothing"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardRenderTest.php::it draws a second set for a second language rather than reusing the first",
@@ -38405,9 +38411,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_carries_account_names_but_no_descriptions"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it converts investment balances into the reader currency before adding them up",
@@ -38416,9 +38423,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_converts_investments_into_the_readers_currency"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it counts a streak that runs past the twelve months the payload carries",
@@ -38427,9 +38435,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_counts_a_streak_past_the_twelve_months_it_carries"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it counts budgets rather than budget periods",
@@ -38438,9 +38447,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_counts_budgets_rather_than_their_periods"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it counts the streak of months that closed in the black",
@@ -38449,9 +38459,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_counts_the_streak_of_months_in_the_black"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it drops an archived account from net worth, as the dashboard chart does",
@@ -38460,9 +38471,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_drops_an_archived_account_from_net_worth"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it hands the model amounts a person can read, not minor units",
@@ -38482,9 +38494,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_judges_only_periods_that_closed_inside_the_month"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it knows a first month has nothing to compare against",
@@ -38493,9 +38506,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_first_month_has_nothing_to_compare_against"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it leaves an archived account out of the names the analysis may use",
@@ -38504,9 +38518,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_names_only_accounts_still_open_when_the_month_closed"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it leaves an emptied account out of the investment figures",
@@ -38515,9 +38530,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_leaves_an_emptied_account_out_of_investments"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it leaves loans out of net worth when the user has turned them off",
@@ -38526,9 +38542,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_leaves_loans_out_of_net_worth_unless_opted_in"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it measures the top categories against everything spent, not just what was categorised",
@@ -38537,9 +38554,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_measures_categories_against_everything_spent"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it names the three biggest categories and what they take of the month",
@@ -38548,9 +38566,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_names_the_three_biggest_categories"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it picks the biggest drop in money rather than in percent",
@@ -38559,9 +38578,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_picks_the_biggest_drop_in_money"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it reports income, spending and the savings rate for the closed month",
@@ -38570,9 +38590,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_reports_income_spending_and_the_savings_rate"
     },
     {
         "id": "tests/Feature/NetWorthCalculatorDefaultsTest.php::a user who opted both in keeps loans and real estate in net worth",

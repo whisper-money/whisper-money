@@ -320,6 +320,47 @@ pub async fn totals_for_month(user: &User, day: Date) -> laravel::Result<Option<
         .map_err(Into::into)
 }
 
+/// Every monthly goal that ran in the month holding `day`, each judged against that month's own
+/// target, as the monthly summary freezes them (`SummaryBuilder::monthlyGoalsSection`). `None` when
+/// no goal was judged that month.
+///
+/// # Errors
+///
+/// Fails when the goals or their stats can't be read.
+pub async fn summary_section(user: &User, day: Date) -> laravel::Result<Option<Value>> {
+    let goals = present(listed_monthly_goals(user, false).await?).await?;
+    let Some(Totals { month, .. }) = totals(&goals, day, 1) else {
+        return Ok(None);
+    };
+    if month.total == 0 {
+        return Ok(None);
+    }
+
+    let goals: Vec<Value> = month
+        .goals
+        .iter()
+        .flatten()
+        .map(|goal| {
+            json!({
+                "name": goal.name,
+                "saved": goal.saved,
+                "target": goal.target,
+                "difference": goal.difference,
+                "met": goal.status == SavingsGoalMonthStatus::Met,
+                "streak": goal.streak,
+            })
+        })
+        .collect();
+
+    Ok(Some(json!({
+        "total": month.total,
+        "met": month.met,
+        "saved": month.saved,
+        "target": month.target,
+        "goals": goals,
+    })))
+}
+
 /// A goal's month as the cashflow card lists it, with the streak the goal had reached by then.
 #[derive(Serialize)]
 struct GoalMonth {
