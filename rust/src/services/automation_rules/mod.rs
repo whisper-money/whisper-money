@@ -1,6 +1,7 @@
 //! `App\Services\AutomationRuleService`: which of a user's rules matches a transaction, and what
 //! applying a rule writes on it (the category, the note, the labels).
 
+pub mod applier;
 pub mod json_logic;
 
 use std::collections::HashMap;

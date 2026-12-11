@@ -1269,5 +1269,60 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "evaluates_the_shared_parity_fixtures_the_same_way_the_client_engine_does"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::apply endpoint runs synchronously when matches are below threshold": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "applying_a_few_matches_runs_inline_with_one_silent_reassignment"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::apply job applies the rule and records done progress": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_apply_job_applies_the_rule_and_records_done_progress"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::apply job marks cache as failed and preserves counts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_failed_apply_job_keeps_the_counts_it_reached"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::apply re-checks only_uncategorized at apply time and skips newly categorized transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "applying_re_checks_only_uncategorized_and_skips_newly_categorized_rows"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::cannot poll apply job status belonging to another user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_apply_job_status_is_only_read_by_its_owner"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::bulk endpoint sets initial pending status in cache": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "bulk_re_evaluation_starts_with_a_pending_progress"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::job applies rules to transactions and tracks progress": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_re_evaluation_job_applies_rules_and_tracks_progress"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::job applies rules to transactions matching filters": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_re_evaluation_job_applies_rules_to_the_filtered_transactions"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::job marks cache as failed and preserves counts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_failed_job_keeps_the_counts_it_reached"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::job only processes provided transaction_ids": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_re_evaluation_job_only_processes_the_ticked_transactions"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::status endpoint returns progress from cache": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_re_evaluation_status_reads_the_progress"
     }
 }

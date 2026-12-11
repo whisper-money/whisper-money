@@ -16,8 +16,8 @@ pub use auth::{
     throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
 };
 pub use deleted_rows::{
-    hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
-    hide_deleted_savings_goals, hide_deleted_transactions,
+    hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_budgets, hide_deleted_categories,
+    hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions,
 };
 pub use gates::{deny_framing, ensure_onboarding_complete, ensure_user_is_subscribed};
 pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE};

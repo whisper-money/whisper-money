@@ -13,10 +13,10 @@ use crate::http::handlers::{
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
-    hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
-    hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated, require_password, throttle_api,
-    throttle_converted_amounts, throttle_login, throttle_onboarding_import_link, throttle_password_confirmation,
-    throttle_transaction_export, throttle_two_factor,
+    hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_budgets, hide_deleted_categories,
+    hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated,
+    require_password, throttle_api, throttle_converted_amounts, throttle_login, throttle_onboarding_import_link,
+    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -145,6 +145,31 @@ pub fn routes(route: &mut Router) {
             route.patch("/settings/labels/{label}/archived", settings::labels::update_archived);
             route.delete("/settings/labels/{label}", settings::labels::destroy);
         });
+
+        route.get("/settings/automation-rules", settings::automation_rules::index);
+        route.post("/settings/automation-rules", settings::automation_rules::store);
+        route.get(
+            "/settings/automation-rules/apply/status/{job_id}",
+            settings::automation_rule_application::status,
+        );
+        route.middleware(hide_deleted_automation_rules).group(|route| {
+            route.patch(
+                "/settings/automation-rules/{automation_rule}",
+                settings::automation_rules::update,
+            );
+            route.delete(
+                "/settings/automation-rules/{automation_rule}",
+                settings::automation_rules::destroy,
+            );
+            route.get(
+                "/settings/automation-rules/{automation_rule}/matches",
+                settings::automation_rule_application::matches,
+            );
+            route.post(
+                "/settings/automation-rules/{automation_rule}/apply",
+                settings::automation_rule_application::apply,
+            );
+        });
     });
 
     route.middleware(app()).group(|route| {
@@ -178,7 +203,16 @@ pub fn routes(route: &mut Router) {
         route
             .post("/transactions/export", transactions::export::store)
             .middleware(throttle_transaction_export);
+        route.post("/transactions/re-evaluate-rules", transactions::re_evaluate_rules::bulk);
+        route.get(
+            "/transactions/re-evaluate-rules/status/{job_id}",
+            transactions::re_evaluate_rules::status,
+        );
         route.middleware(hide_deleted_transactions).group(|route| {
+            route.post(
+                "/transactions/{transaction}/re-evaluate-rules",
+                transactions::re_evaluate_rules::single,
+            );
             route.post("/transactions/{transaction}/split", transactions::split::store);
             route.delete("/transactions/{transaction}/split", transactions::split::destroy);
         });

@@ -2,6 +2,8 @@
 
 pub mod accounts;
 pub mod appearance;
+pub mod automation_rule_application;
+pub mod automation_rules;
 pub mod banks;
 pub mod categories;
 pub mod chart_color_scheme;

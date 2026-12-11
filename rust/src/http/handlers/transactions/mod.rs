@@ -6,6 +6,7 @@ pub mod api;
 pub mod bulk;
 pub mod categorize;
 pub mod export;
+pub mod re_evaluate_rules;
 pub mod split;
 pub mod writes;
 

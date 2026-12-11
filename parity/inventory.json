@@ -5412,8 +5412,8 @@
                     "transaction_ids.*"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/re_evaluate_rules.rs:51"
         },
         {
             "id": "form-request:App\\Http\\Requests\\BulkUpdateTransactionsRequest",
@@ -5826,7 +5826,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/transaction_filters.rs:70"
+            "rust_ref": "rust/src/services/transaction_filters.rs:116"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ConnectBinanceRequest",
@@ -6126,8 +6126,8 @@
                     "only_uncategorized"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rule_application.rs:105"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\ArchiveLabelRequest",
@@ -6228,8 +6228,8 @@
                     "title"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rules.rs:32"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\StoreBankRequest",
@@ -6330,8 +6330,8 @@
                     "title"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rules.rs:32"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\UpdateBudgetNotificationPreferencesRequest",
@@ -7549,8 +7549,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rules.rs:239"
         },
         {
             "id": "inertia:settings/billing",
@@ -7852,7 +7852,7 @@
                 "renders": 1
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:36"
+            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:37"
         },
         {
             "id": "inertia:welcome",
@@ -7887,8 +7887,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs.rs:108"
         },
         {
             "id": "job:App\\Jobs\\AssignHistoricalTransactionsToBudget",
@@ -8326,7 +8326,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:14"
+            "rust_ref": "rust/src/jobs.rs:24"
         },
         {
             "id": "job:App\\Jobs\\GenerateHistoricalRealEstateBalancesJob",
@@ -8346,7 +8346,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:44"
+            "rust_ref": "rust/src/jobs.rs:54"
         },
         {
             "id": "job:App\\Jobs\\GenerateRuleSuggestionsJob",
@@ -8408,8 +8408,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs.rs:224"
         },
         {
             "id": "job:App\\Jobs\\ReassignTransactionsToBudgets",
@@ -8425,7 +8425,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:77"
+            "rust_ref": "rust/src/jobs.rs:87"
         },
         {
             "id": "job:App\\Jobs\\RebuildCatchAllBudgetPeriods",
@@ -13421,8 +13421,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rules.rs:298"
         },
         {
             "id": "route:DELETE /settings/categories/{category}",
@@ -16455,8 +16455,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rules.rs:239"
         },
         {
             "id": "route:GET /settings/automation-rules/apply/status/{jobId}",
@@ -16476,8 +16476,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rule_application.rs:200"
         },
         {
             "id": "route:GET /settings/automation-rules/{automationRule}/matches",
@@ -16497,8 +16497,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rule_application.rs:31"
         },
         {
             "id": "route:GET /settings/banks",
@@ -17081,7 +17081,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:36"
+            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:37"
         },
         {
             "id": "route:GET /transactions/categorize",
@@ -17128,8 +17128,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/re_evaluate_rules.rs:130"
         },
         {
             "id": "route:GET /two-factor-challenge",
@@ -18151,8 +18151,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rules.rs:267"
         },
         {
             "id": "route:PATCH /settings/categories/{category}",
@@ -20434,8 +20434,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rules.rs:244"
         },
         {
             "id": "route:POST /settings/automation-rules/{automationRule}/apply",
@@ -20455,8 +20455,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/automation_rule_application.rs:158"
         },
         {
             "id": "route:POST /settings/banks",
@@ -21055,8 +21055,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/re_evaluate_rules.rs:101"
         },
         {
             "id": "route:POST /transactions/{transaction}/re-evaluate-rules",
@@ -21079,8 +21079,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/re_evaluate_rules.rs:17"
         },
         {
             "id": "route:POST /transactions/{transaction}/split",

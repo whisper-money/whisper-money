@@ -12491,12 +12491,13 @@
         "id": "tests/Feature/AutomationRuleApplicationTest.php::apply endpoint runs synchronously when matches are below threshold",
         "file": "tests/Feature/AutomationRuleApplicationTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:Event::fake",
-            "needs-hook:Queue::fake"
+            "needs-hook:Queue::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "applying_a_few_matches_runs_inline_with_one_silent_reassignment"
     },
     {
         "id": "tests/Feature/AutomationRuleApplicationTest.php::apply endpoint skips the transactions excluded in the preview",
@@ -12516,9 +12517,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Event::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_apply_job_applies_the_rule_and_records_done_progress"
     },
     {
         "id": "tests/Feature/AutomationRuleApplicationTest.php::apply job marks cache as failed and preserves counts",
@@ -12527,9 +12529,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Event::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_failed_apply_job_keeps_the_counts_it_reached"
     },
     {
         "id": "tests/Feature/AutomationRuleApplicationTest.php::apply re-checks only_uncategorized at apply time and skips newly categorized transactions",
@@ -12538,9 +12541,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Event::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "applying_re_checks_only_uncategorized_and_skips_newly_categorized_rows"
     },
     {
         "id": "tests/Feature/AutomationRuleApplicationTest.php::applying after changing the rule category reports all matches as applied",
@@ -12576,11 +12580,12 @@
         "id": "tests/Feature/AutomationRuleApplicationTest.php::cannot poll apply job status belonging to another user",
         "file": "tests/Feature/AutomationRuleApplicationTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:Event::fake"
+            "needs-hook:Event::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_apply_job_status_is_only_read_by_its_owner"
     },
     {
         "id": "tests/Feature/AutomationRuleApplicationTest.php::label-only rule applies when only_uncategorized is true",
@@ -49051,11 +49056,12 @@
         "id": "tests/Feature/ReEvaluateTransactionRulesTest.php::bulk endpoint sets initial pending status in cache",
         "file": "tests/Feature/ReEvaluateTransactionRulesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:Queue::fake"
+            "needs-hook:Queue::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bulk_re_evaluation_starts_with_a_pending_progress"
     },
     {
         "id": "tests/Feature/ReEvaluateTransactionRulesTest.php::job applies rules to transactions and tracks progress",
@@ -49063,9 +49069,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_re_evaluation_job_applies_rules_and_tracks_progress"
     },
     {
         "id": "tests/Feature/ReEvaluateTransactionRulesTest.php::job applies rules to transactions matching filters",
@@ -49073,9 +49080,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_re_evaluation_job_applies_rules_to_the_filtered_transactions"
     },
     {
         "id": "tests/Feature/ReEvaluateTransactionRulesTest.php::job marks cache as failed and preserves counts",
@@ -49083,9 +49091,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_failed_job_keeps_the_counts_it_reached"
     },
     {
         "id": "tests/Feature/ReEvaluateTransactionRulesTest.php::job only processes provided transaction_ids",
@@ -49093,9 +49102,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_re_evaluation_job_only_processes_the_ticked_transactions"
     },
     {
         "id": "tests/Feature/ReEvaluateTransactionRulesTest.php::job queries automation rules once regardless of transaction count",
@@ -49168,9 +49178,11 @@
         "id": "tests/Feature/ReEvaluateTransactionRulesTest.php::status endpoint returns progress from cache",
         "file": "tests/Feature/ReEvaluateTransactionRulesTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
-        "rust_port": null
+        "class": "in-process",
+        "reasons": [
+            "override: ported to cargo test"
+        ],
+        "rust_port": "the_re_evaluation_status_reads_the_progress"
     },
     {
         "id": "tests/Feature/RealEstateDetailPolicyTest.php::another user may not view, update or delete the property details",
