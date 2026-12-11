@@ -122,11 +122,12 @@ más reciente e impórtalo otra vez para actualizar el valor de hoy: va a la mis
 cuenta, y los días anteriores a la última importación conservan los saldos que
 tenían.
 
-Un fondo de dos titulares se descarga como dos archivos con el mismo ISIN. El
-segundo no continúa las compras de la primera cuenta, así que va a una cuenta
-nueva; el paso te lo avisa, y puedes elegir la primera cuenta si es el mismo
-fondo. Un archivo de un fondo del que has vendido participaciones desde la última
-importación se trata igual: elige su cuenta para actualizarla.
+Un fondo de dos titulares se descarga como dos archivos con el mismo ISIN, y el
+segundo no continúa las compras de la primera cuenta. Tampoco lo hace un archivo
+de un fondo del que has vendido participaciones desde la última importación. En
+los dos casos el paso te pregunta dónde va: **Se vendieron participaciones**
+actualiza la cuenta en la que estaba el fondo y **Es de otro titular** crea una
+nueva. No se mezcla nada sin preguntar.
 
 ### Operaciones de valores y fondos
 

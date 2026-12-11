@@ -6,6 +6,7 @@ import {
     parseMyInvestorFund,
 } from '@/lib/broker-imports/myinvestor-fund';
 import {
+    myInvestorFundAwaitsHolder,
     myInvestorFundPayload,
     type MyInvestorFundImport,
 } from '@/lib/broker-imports/myinvestor-fund-import';
@@ -123,6 +124,7 @@ describe('MyInvestor fund gains export', () => {
             portfolio: { kind: 'create' },
             fund: ISIN,
             currentValue: 198_897,
+            otherHolderAnswered: false,
         });
         expect(payload[0]).toEqual({
             balance_date: '2024-08-01',
@@ -182,7 +184,7 @@ describe('MyInvestor fund gains export', () => {
         expect(broker.memory?.accountId).toBe(holderB.id);
     });
 
-    it("sends another holder's file to a new account, naming the one it could be", async () => {
+    it("asks where a file goes that doesn't continue the fund's account", async () => {
         const broker = await readFund(
             [fundLink(holderA.id)],
             [holderA],
@@ -192,6 +194,7 @@ describe('MyInvestor fund gains export', () => {
         expect(broker.plan.portfolio).toEqual({ kind: 'create' });
         expect(broker.memory).toBeUndefined();
         expect(broker.otherHolderLink?.accountId).toBe(holderA.id);
+        expect(myInvestorFundAwaitsHolder(broker)).toBe(true);
         // Picked anyway, every day is written again from the file.
         expect(
             myInvestorFundPayload({
@@ -226,21 +229,40 @@ describe('MyInvestor fund gains export', () => {
         });
     });
 
-    it('remembers an ISIN typed for a file whose name has none, but not a name', async () => {
+    it('remembers no ISIN for a file whose name has none', async () => {
         const broker = await readFund(
             [],
             [],
             fundFile('myinvestor-fund.csv', 'export.csv'),
         );
-        const linkFor = (fund: string) =>
+
+        expect(
             brokerLinkAfterImport(
-                { ...broker, plan: { ...broker.plan, fund } },
+                {
+                    ...broker,
+                    plan: { ...broker.plan, fund: 'IE0000000101' },
+                },
                 { portfolio: holderA },
                 new Date(),
-            )?.config.isin;
+            )?.config.isin,
+        ).toBeNull();
+    });
 
-        expect(linkFor(' ie0000000101 ')).toBe('IE0000000101');
-        expect(linkFor('My index fund')).toBeNull();
+    it('fails a file with a lot whose amounts cannot be read', () => {
+        expect(() =>
+            parseMyInvestorFund(
+                [
+                    [
+                        'Fecha fiscal',
+                        'Inversión',
+                        'Valor de mercado',
+                        'Resultado fiscal',
+                    ],
+                    ['01/08/2024', '60', 'n/d', ''],
+                ],
+                FILE_NAME,
+            ),
+        ).toThrow();
     });
 });
 

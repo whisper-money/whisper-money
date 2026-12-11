@@ -122,11 +122,11 @@ the fund is worth what its purchases are worth in the file. Download a newer fil
 and import it again to update today's value: it goes to the same account, and the
 days before the last import keep the balances they had.
 
-A fund held by two people downloads as two files with the same ISIN. The second
-one doesn't continue the first account's purchases, so it goes to a new account;
-the step tells you, and you can still pick the first account if it is the same
-fund. A file of a fund you have sold units of since the last import is told the
-same way: pick its account to update it.
+A fund held by two people downloads as two files with the same ISIN, and the
+second one doesn't continue the first account's purchases. A file of a fund you
+have sold units of since the last import doesn't either. In both cases the step
+asks you where it goes: **Units were sold** updates the account the fund went to,
+**Another holder's** creates a new one. Nothing is merged without asking.
 
 ### Securities and funds operations
 

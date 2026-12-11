@@ -152,7 +152,7 @@ export async function runMyInvestorFundImport(
         plan.portfolio,
         options.accounts,
         {
-            name: myInvestorFundAccountName(plan.fund),
+            name: myInvestorFundAccountName(plan),
             type: 'investment',
             currencyCode: file.currency,
             bank: brokerBank(options.banks, options.accounts, isMyInvestorBank),

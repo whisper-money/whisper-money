@@ -4,10 +4,7 @@ import {
     investedBalancePayload,
     type AccountChoice,
 } from '@/lib/broker-imports/broker-accounts';
-import {
-    isIsin,
-    type MyInvestorFundFile,
-} from '@/lib/broker-imports/myinvestor-fund';
+import { type MyInvestorFundFile } from '@/lib/broker-imports/myinvestor-fund';
 import { MYINVESTOR_CASH_NAME } from '@/lib/broker-imports/myinvestor-import';
 import {
     type BrokerLink,
@@ -15,6 +12,7 @@ import {
     type Trade,
 } from '@/lib/broker-imports/types';
 import { type BulkBalance } from '@/lib/transaction-import';
+import { __ } from '@/utils/i18n';
 
 /*
  * A MyInvestor fund's "Plusvalías y minusvalías" export: one investment
@@ -27,8 +25,17 @@ export interface MyInvestorFundPlan {
     portfolio: AccountChoice;
     /** The fund's ISIN, from the file name, or the name the user typed when it has none. */
     fund: string;
-    /** What the fund is worth today, in minor units: the file's, unless the user changed it. */
-    currentValue: number | null;
+    /**
+     * What the fund is worth today, in minor units: the file's, unless the
+     * user changed it. Never empty, so each import remembers the day it
+     * valued the fund on, which the next one checks its lots against.
+     */
+    currentValue: number;
+    /**
+     * Whether the user said where a file goes that does not continue the
+     * account its fund went to before: that account, or a new one.
+     */
+    otherHolderAnswered: boolean;
 }
 
 /** A fund file as the drawer holds it between steps. */
@@ -47,9 +54,30 @@ export interface MyInvestorFundImport {
     otherHolderLink?: BrokerLink | null;
 }
 
+/** The fund as the plan names it, or a placeholder while the user has typed nothing. */
+export function myInvestorFundLabel(plan: MyInvestorFundPlan): string {
+    return plan.fund.trim() || __('Fund');
+}
+
+/**
+ * Whether the file names a fund that went into an account it does not
+ * continue, and the user has not yet said whether it goes there or to a new
+ * one: neither is a safe guess.
+ */
+export function myInvestorFundAwaitsHolder(
+    broker: MyInvestorFundImport,
+): boolean {
+    return Boolean(broker.otherHolderLink) && !broker.plan.otherHolderAnswered;
+}
+
+/** Whether a new account would have no fund to be named after. */
+export function myInvestorFundNameMissing(plan: MyInvestorFundPlan): boolean {
+    return plan.portfolio.kind === 'create' && plan.fund.trim() === '';
+}
+
 /** "MyInvestor · ES0165185010": the name a fund's new account gets. */
-export function myInvestorFundAccountName(fund: string): string {
-    return `${MYINVESTOR_CASH_NAME} · ${fund.trim()}`;
+export function myInvestorFundAccountName(plan: MyInvestorFundPlan): string {
+    return `${MYINVESTOR_CASH_NAME} · ${myInvestorFundLabel(plan)}`;
 }
 
 /** The lots as buys, for the invested series and the preview. */
@@ -113,16 +141,8 @@ export function defaultMyInvestorFundPlan(
         portfolio: choiceOf(undefined),
         fund: file.isin ?? '',
         currentValue: fundMarketValue(file),
+        otherHolderAnswered: false,
     };
-}
-
-/** The ISIN the plan names, to remember the fund by: null for a typed name. */
-export function myInvestorFundIsin(
-    broker: MyInvestorFundImport,
-): string | null {
-    const fund = broker.plan.fund.trim().toUpperCase();
-
-    return broker.file.isin ?? (isIsin(fund) ? fund : null);
 }
 
 /**

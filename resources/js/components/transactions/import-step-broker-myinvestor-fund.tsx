@@ -1,13 +1,19 @@
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     chosenAccountId,
     portfolioAccountOptions,
+    type AccountChoice,
 } from '@/lib/broker-imports/broker-accounts';
 import {
     fundInvested,
     fundLotTrades,
+    fundMarketValue,
     myInvestorFundAccountName,
+    myInvestorFundAwaitsHolder,
+    myInvestorFundLabel,
+    myInvestorFundNameMissing,
     myInvestorFundPayload,
     type MyInvestorFundImport,
     type MyInvestorFundPlan,
@@ -31,16 +37,52 @@ import {
 } from './import-step-broker-parts';
 import { PortfolioOperationsPreview } from './import-step-broker-portfolio-preview';
 
-/** The fund's name while the user has not typed one, for the new account's label. */
-function fundLabel(plan: MyInvestorFundPlan): string {
-    return plan.fund.trim() || __('Fund');
-}
-
-/** Whether the file names no fund and none was typed: a new account would have no name. */
-function missingFundName(broker: MyInvestorFundImport): boolean {
+/**
+ * Asks where a file goes that doesn't continue the account its fund went to
+ * before: a second holder's file belongs in its own account, one after a
+ * redemption in the same. Neither is guessed.
+ */
+function OtherHolderQuestion({
+    account,
+    onAnswer,
+}: {
+    account: Account;
+    onAnswer: (choice: AccountChoice) => void;
+}) {
     return (
-        broker.plan.portfolio.kind === 'create' &&
-        broker.plan.fund.trim() === ''
+        <BrokerWarning>
+            <span className="flex flex-col gap-3">
+                <span>
+                    {__(
+                        "This fund already went into “:account”, but this file doesn't continue it: it's either another holder's file, or units were sold since. Where does it go?",
+                        { account: account.name },
+                    )}
+                </span>
+                <span className="flex flex-wrap gap-2">
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                            onAnswer({
+                                kind: 'existing',
+                                accountId: account.id,
+                            })
+                        }
+                    >
+                        {__('Units were sold: update “:account”', {
+                            account: account.name,
+                        })}
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onAnswer({ kind: 'create' })}
+                    >
+                        {__("Another holder's: new account")}
+                    </Button>
+                </span>
+            </span>
+        </BrokerWarning>
     );
 }
 
@@ -95,7 +137,11 @@ export function ImportStepBrokerMyInvestorFund({
                         ? __('Fund :isin', { isin: file.isin })
                         : __('Investment fund')
                 }
-                tag={__(':count purchases', { count: file.lots.length })}
+                tag={
+                    file.lots.length === 1
+                        ? __('1 purchase')
+                        : __(':count purchases', { count: file.lots.length })
+                }
                 hint={__(
                     'Each purchase adds to what was invested on its day. Today the fund is worth what its purchases are worth in the file.',
                 )}
@@ -129,13 +175,17 @@ export function ImportStepBrokerMyInvestorFund({
                         value={plan.portfolio}
                         accounts={portfolioOptions}
                         createLabel={__('Create “:name” · :type', {
-                            name: myInvestorFundAccountName(fundLabel(plan)),
+                            name: myInvestorFundAccountName(plan),
                             type: formatAccountType('investment'),
                         })}
                         replacesFrom={replacesFrom}
                         parse={accountChoiceFrom}
                         onChange={(portfolio) =>
-                            onPlanChange({ ...plan, portfolio })
+                            onPlanChange({
+                                ...plan,
+                                portfolio,
+                                otherHolderAnswered: true,
+                            })
                         }
                     />
                 ) : (
@@ -150,16 +200,32 @@ export function ImportStepBrokerMyInvestorFund({
                     )}
                     remembered={remembered}
                     onCurrentValueChange={(currentValue) =>
-                        onPlanChange({ ...plan, currentValue })
+                        // Emptied, the fund is worth what the file says again.
+                        onPlanChange({
+                            ...plan,
+                            currentValue: currentValue ?? fundMarketValue(file),
+                        })
                     }
                 />
             </Panel>
 
-            {otherHolderAccount && plan.portfolio.kind === 'create' && (
+            {otherHolderAccount && myInvestorFundAwaitsHolder(broker) && (
+                <OtherHolderQuestion
+                    account={otherHolderAccount}
+                    onAnswer={(portfolio) =>
+                        onPlanChange({
+                            ...plan,
+                            portfolio,
+                            otherHolderAnswered: true,
+                        })
+                    }
+                />
+            )}
+
+            {file.lots.length === 0 && (
                 <BrokerWarning>
                     {__(
-                        "This fund already went into “:account”, but this file doesn't continue it: it may be another holder's, or units were sold since. It goes to a new account; pick that one above if it's the same.",
-                        { account: otherHolderAccount.name },
+                        "This file has no purchases left, so there is nothing to import. If you sold the whole fund, set its account's balance to 0.",
                     )}
                 </BrokerWarning>
             )}
@@ -168,7 +234,11 @@ export function ImportStepBrokerMyInvestorFund({
                 kind={broker.kind}
                 onBack={onBack}
                 onNext={onNext}
-                nextDisabled={file.lots.length === 0 || missingFundName(broker)}
+                nextDisabled={
+                    file.lots.length === 0 ||
+                    myInvestorFundNameMissing(plan) ||
+                    myInvestorFundAwaitsHolder(broker)
+                }
             />
         </div>
     );
@@ -193,10 +263,15 @@ export function MyInvestorFundFileNotice({
                     : __('MyInvestor fund gains and losses')
             }
         >
-            {__(
-                ":count purchases, :range. No column mapping needed: you'll choose the account next.",
-                { count: broker.file.lots.length, range },
-            )}
+            {broker.file.lots.length === 1
+                ? __(
+                      "1 purchase, :range. No column mapping needed: you'll choose the account next.",
+                      { range },
+                  )
+                : __(
+                      ":count purchases, :range. No column mapping needed: you'll choose the account next.",
+                      { count: broker.file.lots.length, range },
+                  )}
         </BrokerFileNoticeCard>
     );
 }
@@ -230,7 +305,10 @@ export function MyInvestorFundPreview({
 }) {
     return (
         <PortfolioOperationsPreview
-            orders={fundLotTrades(broker.file, fundLabel(broker.plan))}
+            orders={fundLotTrades(
+                broker.file,
+                myInvestorFundLabel(broker.plan),
+            )}
             summary={<MyInvestorFundSummaryStrip broker={broker} />}
             footnote={__(
                 'For reference only: this file brings no transactions. Importing it writes what the fund was worth each day.',

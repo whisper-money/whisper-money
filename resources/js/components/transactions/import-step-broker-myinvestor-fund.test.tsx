@@ -91,8 +91,8 @@ describe('ImportStepBrokerMyInvestorFund', () => {
         );
     });
 
-    it("warns when the fund went to an account this file doesn't continue", async () => {
-        renderStep(
+    it("asks where a file goes that doesn't continue the fund's account", async () => {
+        const onPlanChange = renderStep(
             await fundImport('Plusvalías fondo ES0000000009.csv', {
                 otherHolderLink: {
                     accountId: holderA.id,
@@ -110,5 +110,23 @@ describe('ImportStepBrokerMyInvestorFund', () => {
                 /This fund already went into “Index fund \(mine\)”/,
             ),
         ).toBeTruthy();
+        expect(
+            screen
+                .getByRole('button', { name: 'Preview' })
+                .hasAttribute('disabled'),
+        ).toBe(true);
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: "Another holder's: new account",
+            }),
+        );
+
+        expect(onPlanChange).toHaveBeenCalledWith(
+            expect.objectContaining({
+                portfolio: { kind: 'create' },
+                otherHolderAnswered: true,
+            }),
+        );
     });
 });

@@ -5,6 +5,7 @@ import {
     parseDay,
     parseSpanishNumber,
 } from '@/lib/broker-imports/grid';
+import { ISIN } from '@/lib/broker-imports/myinvestor-securities';
 import { type BrokerGrid } from '@/lib/broker-imports/types';
 import { toMinorUnits } from '@/utils/currency';
 
@@ -23,10 +24,10 @@ const FUND_HEADER = {
     result: 'resultado fiscal',
 } as const;
 
-/** An ISIN: country, nine alphanumerics and a check digit. */
-const ISIN_PATTERN = '[A-Z]{2}[A-Z0-9]{9}\\d';
-const ISIN_IN_TEXT = new RegExp(`(?:^|[^A-Z0-9])(${ISIN_PATTERN})(?![A-Z0-9])`);
-const ISIN_ONLY = new RegExp(`^${ISIN_PATTERN}$`);
+/** An ISIN anywhere in a text, not part of a longer run of letters and digits. */
+const ISIN_IN_TEXT = new RegExp(
+    `(?:^|[^A-Z0-9])(${ISIN.source.slice(1, -1)})(?![A-Z0-9])`,
+);
 
 /** One purchase lot still held, in minor units. */
 export interface FundLot {
@@ -55,14 +56,10 @@ export function isinFromFileName(fileName: string): string | null {
     return ISIN_IN_TEXT.exec(fileName.toUpperCase())?.[1] ?? null;
 }
 
-/** Whether a text is an ISIN, as typed by the user. */
-export function isIsin(text: string): boolean {
-    return ISIN_ONLY.test(text);
-}
-
 /**
- * Reads the lots of a fund export. Rows without a date or an amount (a
- * blank last line, a totals row) are left out.
+ * Reads the lots of a fund export. Rows without a date (a blank last line,
+ * a totals row) are left out; a dated row whose amounts can't be read fails
+ * the file rather than leave the lot out.
  */
 export function parseMyInvestorFund(
     grid: BrokerGrid,
@@ -84,8 +81,13 @@ export function parseMyInvestorFund(
             cell(row, FUND_HEADER.marketValue),
         );
 
-        if (date === null || invested === null || marketValue === null) {
+        if (date === null) {
             return [];
+        }
+
+        // A lot whose amounts can't be read would leave the fund short.
+        if (invested === null || marketValue === null) {
+            throw new Error('MyInvestor fund lot without amounts');
         }
 
         return [

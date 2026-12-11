@@ -12,7 +12,6 @@ import { criptanToday } from '@/lib/broker-imports/criptan-import';
 import {
     fundFileContinues,
     fundInvested,
-    myInvestorFundIsin,
     type MyInvestorFundImport,
 } from '@/lib/broker-imports/myinvestor-fund-import';
 import {
@@ -383,7 +382,7 @@ export function brokerLinkAfterImport(
                 : {}),
             ...(accountNumber ? { accountNumber } : {}),
             ...(broker.kind === 'myinvestor_fund'
-                ? { isin: myInvestorFundIsin(broker) }
+                ? { isin: broker.file.isin }
                 : {}),
             lastImportedAt: now.toISOString(),
             lastInvestedMinor:
