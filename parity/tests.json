@@ -12709,9 +12709,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "applies_automation_rules_through_the_transaction_created_listener"
     },
     {
         "id": "tests/Feature/AutomationRuleEvaluationTest.php::assigns both category and labels",
@@ -12719,9 +12720,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "assigns_the_category_the_labels_and_the_provenance"
     },
     {
         "id": "tests/Feature/AutomationRuleEvaluationTest.php::assigns labels when rule matches",
@@ -12729,9 +12731,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "assigns_labels_when_a_labels_only_rule_matches"
     },
     {
         "id": "tests/Feature/AutomationRuleEvaluationTest.php::assigns the rule category when the rule matches the transaction",
@@ -12739,9 +12742,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "assigns_the_rule_category_when_the_rule_matches_the_transaction"
     },
     {
         "id": "tests/Feature/AutomationRuleEvaluationTest.php::does not apply rules from other users",
@@ -12749,9 +12753,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "does_not_apply_rules_from_other_users"
     },
     {
         "id": "tests/Feature/AutomationRuleEvaluationTest.php::does not fire TransactionUpdated when applying category",
@@ -12760,9 +12765,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Event::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "does_not_fire_transaction_updated_when_applying_a_category"
     },
     {
         "id": "tests/Feature/AutomationRuleEvaluationTest.php::leaves a category the user set at creation time alone",
@@ -12770,9 +12776,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "leaves_a_category_the_user_set_at_creation_time_alone"
     },
     {
         "id": "tests/Feature/AutomationRuleEvaluationTest.php::leaves the transaction uncategorized when the rule does not match it",
@@ -12780,9 +12787,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "leaves_the_transaction_uncategorized_when_the_rule_does_not_match_it"
     },
     {
         "id": "tests/Feature/AutomationRuleEvaluationTest.php::matches an exception rule that excludes a second token",
@@ -12790,9 +12798,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "matches_an_exception_rule_that_excludes_a_second_token"
     },
     {
         "id": "tests/Feature/AutomationRuleEvaluationTest.php::uses first-match-wins with priority ordering",
@@ -12800,9 +12809,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "uses_first_match_wins_with_priority_ordering"
     },
     {
         "id": "tests/Feature/AutomationRuleTest.php::a generated title is truncated to fit the column instead of failing the write",
@@ -49989,9 +49999,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluates_the_shared_parity_fixtures_the_same_way_the_client_engine_does"
     },
     {
         "id": "tests/Feature/Rules/StorableDateTest.php::it accepts dates a DATE column stores",

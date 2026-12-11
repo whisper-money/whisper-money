@@ -199,7 +199,14 @@ pub async fn store(
 
     let mut written = with_labels(transaction.id).await?;
     let data = written.as_object_mut().or_abort(500)?;
-    data.retain(|key, _| form.sent(key));
+    // PHP answers with the model the rules listener changed: the category and notes a rule wrote.
+    let ruled = |key: &str| match key {
+        "category_id" | "category_source" => data.get("category_id") != Some(&json!(transaction.category_id)),
+        "notes" => data.get("notes") != Some(&json!(transaction.notes)),
+        _ => false,
+    };
+    let ruled: Vec<String> = data.keys().filter(|key| ruled(key)).cloned().collect();
+    data.retain(|key, _| form.sent(key) || ruled.contains(key));
 
     Ok((StatusCode::CREATED, Json(json!({ "data": written }))).into_response())
 }

@@ -8617,7 +8617,7 @@
                     "App\\Events\\TransactionCreated"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/listeners.rs:106"
         },
         {
@@ -8631,7 +8631,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:55"
+            "rust_ref": "rust/src/listeners.rs:57"
         },
         {
             "id": "listener:App\\Listeners\\CategorizeTransactionWithAi@handle",
@@ -8643,7 +8643,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:118"
+            "rust_ref": "rust/src/listeners.rs:127"
         },
         {
             "id": "listener:App\\Listeners\\DropOverlongRecipientNames@handle",
@@ -8704,7 +8704,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:81"
+            "rust_ref": "rust/src/listeners.rs:83"
         },
         {
             "id": "listener:App\\Listeners\\PersistCheckoutAttributionFromStripe@handle",
@@ -8824,7 +8824,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:70"
+            "rust_ref": "rust/src/listeners.rs:72"
         },
         {
             "id": "listener:App\\Listeners\\UnmatchTransactionFromForecast@handle",
@@ -8836,7 +8836,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:96"
+            "rust_ref": "rust/src/listeners.rs:98"
         },
         {
             "id": "listener:App\\Listeners\\UpdateLastLoggedInAt@handle",
@@ -8848,7 +8848,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:14"
+            "rust_ref": "rust/src/listeners.rs:16"
         },
         {
             "id": "listener:closure:Illuminate\\Auth\\Events\\Registered@app/Providers/FortifyServiceProvider.php",
@@ -8860,7 +8860,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:42"
+            "rust_ref": "rust/src/listeners.rs:44"
         },
         {
             "id": "listener:closure:eloquent.created: App\\Models\\User@app/Models/User.php",
@@ -13619,7 +13619,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:339"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:346"
         },
         {
             "id": "route:DELETE /transactions/{transaction}/split",
@@ -18450,7 +18450,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:229"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:236"
         },
         {
             "id": "route:PATCH /widgets/{widget}/state",

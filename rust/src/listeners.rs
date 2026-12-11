@@ -4,9 +4,11 @@ use laravel::event::{Event, listener};
 use laravel::model::update;
 
 use crate::actions::default_categories::create_default_categories;
+use crate::enums::CategorySource;
 use crate::events::{Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated};
 use crate::http::middleware::current_language;
 use crate::notifications::VerifyEmailNotification;
+use crate::services::automation_rules::AutomationRuleService;
 
 /// Records when the user last signed in, without firing model events:
 /// `App\Listeners\UpdateLastLoggedInAt`.
@@ -98,13 +100,20 @@ pub async fn unmatch_transaction_from_forecast(_event: Event<TransactionDeleted>
     Ok(())
 }
 
-/// Runs the user's automation rules on a new transaction a person didn't categorize on the way in:
-/// `App\Listeners\ApplyAutomationRules`.
-///
-/// TODO(B7): a no-op until `AutomationRuleService::applyRules` is ported.
-// @parity listener:App\Listeners\ApplyAutomationRules@handle partial
+/// Runs the user's automation rules on a new transaction, unless a person categorized it on the
+/// way in (`manual`): the split dialog, a hand-made row. `App\Listeners\ApplyAutomationRules`.
+// @parity listener:App\Listeners\ApplyAutomationRules@handle
 #[listener]
-pub async fn apply_automation_rules(_event: Event<TransactionCreated>) -> laravel::Result<()> {
+pub async fn apply_automation_rules(event: Event<TransactionCreated>) -> laravel::Result<()> {
+    if event.transaction.category_source == Some(CategorySource::Manual) {
+        return Ok(());
+    }
+
+    let mut transaction = event.transaction.clone();
+    AutomationRuleService::default()
+        .apply_rules(&mut transaction, true)
+        .await?;
+
     Ok(())
 }
 
