@@ -13,6 +13,7 @@ pub mod http;
 pub mod jobs;
 pub mod listeners;
 pub mod locale;
+pub mod mail;
 pub mod models;
 pub mod notifications;
 pub mod parity;

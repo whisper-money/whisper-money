@@ -40150,9 +40150,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_guest_is_sent_to_register_from_an_onboarding_step"
     },
     {
         "id": "tests/Feature/Onboarding/OnboardingImportLinkTest.php::it does not open another user’s account from a forwarded link",
@@ -40184,9 +40185,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_import_link_email_holds_a_signed_link_to_the_account_and_nothing_about_the_user"
     },
     {
         "id": "tests/Feature/Onboarding/OnboardingImportLinkTest.php::it queues the import link to the user’s own email, on the emails queue",

@@ -1129,5 +1129,15 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_visit_holding_the_current_keys_skips_every_collection"
+    },
+    "tests/Feature/Onboarding/OnboardingGuestAccessTest.php::it sends a guest to register from an onboarding step": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_guest_is_sent_to_register_from_an_onboarding_step"
+    },
+    "tests/Feature/Onboarding/OnboardingImportLinkTest.php::it puts a signed link to that account in the email, and nothing about the user in it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_import_link_email_holds_a_signed_link_to_the_account_and_nothing_about_the_user"
     }
 }

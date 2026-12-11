@@ -25,6 +25,7 @@ use crate::events::{
 use crate::jobs::{
     GenerateHistoricalLoanBalancesJob, GenerateHistoricalRealEstateBalancesJob, ReassignTransactionsToBudgets,
 };
+use crate::mail::OnboardingImportLinkEmail;
 use crate::models::User;
 use crate::notifications::{ResetPassword, VerifyEmailNotification};
 use crate::parity::PortOf;
@@ -56,7 +57,7 @@ fn recorded(fake: &impl Debug) -> usize {
 }
 
 fn mail(fake: &MailFake) -> Vec<Value> {
-    [mail_of::<ProbeMail>(fake)].concat()
+    [mail_of::<ProbeMail>(fake), mail_of::<OnboardingImportLinkEmail>(fake)].concat()
 }
 
 fn notifications(fake: &NotificationFake) -> Vec<Value> {

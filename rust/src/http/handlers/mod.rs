@@ -4,6 +4,7 @@ pub mod auth;
 pub mod converted_amounts;
 pub mod dashboard;
 pub mod exchange_rate;
+pub mod onboarding;
 pub mod pages;
 pub mod saved_filters;
 pub mod settings;

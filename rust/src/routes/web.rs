@@ -8,15 +8,15 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, converted_amounts, dashboard, exchange_rate, pages, saved_filters, settings,
-    transaction_sync, transactions, uncategorized_prompt,
+    account_balances, accounts, converted_amounts, dashboard, exchange_rate, onboarding, pages, saved_filters,
+    settings, transaction_sync, transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
     hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
     hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated, require_password, throttle_api,
-    throttle_converted_amounts, throttle_login, throttle_password_confirmation, throttle_transaction_export,
-    throttle_two_factor,
+    throttle_converted_amounts, throttle_login, throttle_onboarding_import_link, throttle_password_confirmation,
+    throttle_transaction_export, throttle_two_factor,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -200,6 +200,29 @@ pub fn routes(route: &mut Router) {
         .middleware(ensure_onboarding_complete)
         .group(|route| {
             route.post("/progress/uncategorized/snooze", uncategorized_prompt::store);
+
+            route.get("/onboarding", onboarding::index);
+            route.get("/onboarding/sync-status", onboarding::sync_status::show);
+            route.post("/onboarding/answers", onboarding::answers::store);
+            route.patch("/onboarding/currency", onboarding::currency::update);
+            route.post("/onboarding/categorize", onboarding::categorization::store);
+            route.post("/onboarding/quick-expenses", onboarding::quick_expenses::store);
+            route.post("/onboarding/complete", onboarding::completion::store);
+            route
+                .post("/onboarding/import-link", onboarding::import_link::store)
+                .middleware(throttle_onboarding_import_link);
+        });
+
+    // Where the emailed import link lands, outside the onboarding gate: it decides itself whether
+    // that is the onboarding or the app's importer. Signed, so only a link we sent opens it.
+    route
+        .middleware(authenticate)
+        .middleware(ensure_email_is_verified)
+        .middleware(hide_deleted_accounts)
+        .group(|route| {
+            route
+                .get("/onboarding/import-link/{account}", onboarding::import_link::show)
+                .middleware(ValidateSignature);
         });
 
     route

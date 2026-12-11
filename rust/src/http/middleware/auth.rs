@@ -206,16 +206,34 @@ pub async fn throttle_converted_amounts(request: Request, next: Next) -> laravel
 /// apart from the API routes' counter.
 #[middleware]
 pub async fn throttle_transaction_export(request: Request, next: Next) -> laravel::Result<Response> {
-    let key = current_user(&request)
-        .await?
-        .map(|user| user.id.to_string())
-        .unwrap_or_default();
+    let key = user_key(&request).await?;
 
     Throttle::per_minute(10)
         .bucket("transaction-export")
         .by(key)
         .handle(request, next)
         .await
+}
+
+/// The `onboarding-import-link` limiter: three emailed import links an hour for each user.
+#[middleware]
+pub async fn throttle_onboarding_import_link(request: Request, next: Next) -> laravel::Result<Response> {
+    let key = user_key(&request).await?;
+
+    Throttle::per_hour(3)
+        .bucket("onboarding-import-link")
+        .by(key)
+        .handle(request, next)
+        .await
+}
+
+/// Who a named limiter keyed `by($request->user()?->getAuthIdentifier())` counts for: the signed-in
+/// user, or one shared bucket (PHP's empty key) without one.
+async fn user_key(request: &Request) -> laravel::Result<String> {
+    Ok(current_user(request)
+        .await?
+        .map(|user| user.id.to_string())
+        .unwrap_or_default())
 }
 
 /// Who a `throttle:N,1` counts for: the signed-in user, or a guest's IP address.

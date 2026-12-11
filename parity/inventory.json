@@ -4182,8 +4182,8 @@
                     "Insurance": "insurance"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/quick_expense.rs:7"
         },
         {
             "id": "enum:App\\Enums\\RecurringChargeKind",
@@ -6112,8 +6112,8 @@
                     "account_id"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/import_link.rs:18"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\ApplyAutomationRuleRequest",
@@ -6567,8 +6567,8 @@
                     "today"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/answers.rs:13"
         },
         {
             "id": "form-request:App\\Http\\Requests\\StoreOnboardingQuickExpensesRequest",
@@ -6582,8 +6582,8 @@
                     "expenses.*.kind"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/quick_expenses.rs:18"
         },
         {
             "id": "form-request:App\\Http\\Requests\\StoreOnboardingTargetRequest",
@@ -6765,8 +6765,8 @@
                     "currency_code"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/currency.rs:14"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateRealEstateDetailRequest",
@@ -7403,8 +7403,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/mod.rs:56"
         },
         {
             "id": "inertia:open-banking/connection-complete",
@@ -9478,8 +9478,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/mail.rs:22"
         },
         {
             "id": "mailable:App\\Mail\\UpdateEmail",
@@ -15970,8 +15970,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/mod.rs:56"
         },
         {
             "id": "route:GET /onboarding/import-link/{account}",
@@ -15993,8 +15993,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/import_link.rs:46"
         },
         {
             "id": "route:GET /onboarding/reveal",
@@ -16062,8 +16062,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/sync_status.rs:16"
         },
         {
             "id": "route:GET /open-banking/callback",
@@ -18061,8 +18061,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/currency.rs:37"
         },
         {
             "id": "route:PATCH /planning/reorder",
@@ -19839,8 +19839,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/answers.rs:29"
         },
         {
             "id": "route:POST /onboarding/categorize",
@@ -19862,8 +19862,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/onboarding/categorization.rs:16"
         },
         {
             "id": "route:POST /onboarding/complete",
@@ -19885,8 +19885,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/completion.rs:12"
         },
         {
             "id": "route:POST /onboarding/import-link",
@@ -19909,8 +19909,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/import_link.rs:27"
         },
         {
             "id": "route:POST /onboarding/quick-expenses",
@@ -19932,8 +19932,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/quick_expenses.rs:71"
         },
         {
             "id": "route:POST /onboarding/target",

@@ -35,7 +35,7 @@ const FLASH_KEYS: &[&str] = &[
     "error",
     "saved_automation_rule_id",
     "saved_automation_rule_token",
-    "import_link_account_id",
+    crate::http::handlers::onboarding::import_link::FLASH_KEY,
 ];
 
 impl inertia::Middleware for HandleInertiaRequests {
