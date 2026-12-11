@@ -197,6 +197,19 @@ impl SavingsGoal {
             .filter(col("label_transaction.label_id").is_in(label_ids) & Transaction::not_deleted())
     }
 
+    /// What the transactions tagged with `label_id` contributed over `from..=to`, by transaction
+    /// date; `None` when none were tagged.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the rows can't be read.
+    pub async fn contributed_between(label_id: Uuid, from: Date, to: Date) -> laravel::Result<Option<i64>> {
+        Self::tagged_contributions(vec![label_id])
+            .filter(col("transactions.transaction_date").between(from, to))
+            .value(db::raw!(CONTRIBUTION_SUM_SQL))
+            .await
+    }
+
     /// What each label's transactions contributed per day since `since`, one row per label and
     /// day: monthly goals fold these into months.
     ///

@@ -2194,5 +2194,110 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "verbose_output_lists_every_row_that_changes"
+    },
+    "tests/Feature/MonthlySummary/CardPickerTest.php::it leaves out alternatives with no data behind them": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_picker_leaves_out_alternatives_without_figures"
+    },
+    "tests/Feature/MonthlySummary/CardPickerTest.php::it lists the rest as alternatives, without the one already picked": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_picker_lists_the_rest_as_alternatives"
+    },
+    "tests/Feature/MonthlySummary/CardPickerTest.php::it offers no card at all when nothing moved": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_picker_offers_no_card_when_nothing_moved"
+    },
+    "tests/Feature/MonthlySummary/CardPickerTest.php::it only offers cards a first month can actually draw": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_picker_offers_a_first_month_only_cards_it_can_draw"
+    },
+    "tests/Feature/MonthlySummary/CardPickerTest.php::it picks the first card whose rule holds": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_picker_takes_the_first_card_whose_rule_holds"
+    },
+    "tests/Feature/MonthlySummary/CardPickerTest.php::it will not celebrate a year measured from nearly nothing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_picker_will_not_celebrate_a_year_from_nearly_nothing"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it carries bank and account names for the analysis but no transaction descriptions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_carries_account_names_but_no_descriptions"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it converts investment balances into the reader currency before adding them up": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_converts_investments_into_the_readers_currency"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it counts a streak that runs past the twelve months the payload carries": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_counts_a_streak_past_the_twelve_months_it_carries"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it counts budgets rather than budget periods": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_counts_budgets_rather_than_their_periods"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it counts the streak of months that closed in the black": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_counts_the_streak_of_months_in_the_black"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it drops an archived account from net worth, as the dashboard chart does": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_drops_an_archived_account_from_net_worth"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it judges only the budget periods that closed inside the month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_judges_only_periods_that_closed_inside_the_month"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it knows a first month has nothing to compare against": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_first_month_has_nothing_to_compare_against"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it leaves an archived account out of the names the analysis may use": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_names_only_accounts_still_open_when_the_month_closed"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it leaves an emptied account out of the investment figures": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_leaves_an_emptied_account_out_of_investments"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it leaves loans out of net worth when the user has turned them off": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_leaves_loans_out_of_net_worth_unless_opted_in"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it measures the top categories against everything spent, not just what was categorised": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_measures_categories_against_everything_spent"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it names the three biggest categories and what they take of the month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_names_the_three_biggest_categories"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it picks the biggest drop in money rather than in percent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_picks_the_biggest_drop_in_money"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it reports income, spending and the savings rate for the closed month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_reports_income_spending_and_the_savings_rate"
     }
 }

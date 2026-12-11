@@ -13,6 +13,7 @@ mod forecast;
 mod import;
 mod import_config_type;
 mod integration_request_status;
+mod monthly_summary_card;
 mod property_type;
 mod quick_expense;
 mod savings_goal;
@@ -41,6 +42,7 @@ pub use import::{
 };
 pub use import_config_type::{BrokerImportKind, ImportConfigType};
 pub use integration_request_status::IntegrationRequestStatus;
+pub use monthly_summary_card::MonthlySummaryCard;
 pub use property_type::PropertyType;
 pub use quick_expense::QuickExpense;
 pub use savings_goal::{MonthlyTargetType, SavingsGoalKind, SavingsGoalMonthStatus};
