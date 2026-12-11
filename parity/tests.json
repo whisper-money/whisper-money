@@ -15818,9 +15818,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "foreign_rows_convert_on_their_own_date_and_from_their_own_currency"
     },
     {
         "id": "tests/Feature/CashflowAggregateQueryTest.php::a partly owned account rounds its share per row, not per total",
@@ -15829,9 +15830,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_partly_owned_account_rounds_its_share_per_row_on_every_surface"
     },
     {
         "id": "tests/Feature/CashflowAggregateQueryTest.php::a row booked in another currency than its account is converted from its own currency",
@@ -15840,9 +15842,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "foreign_rows_convert_on_their_own_date_and_from_their_own_currency"
     },
     {
         "id": "tests/Feature/CashflowAggregateQueryTest.php::a row on a deleted account counts at face value in its own currency",
@@ -15851,9 +15854,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "deleted_accounts_count_at_face_value_and_deleted_categories_and_split_originals_not_at_all"
     },
     {
         "id": "tests/Feature/CashflowAggregateQueryTest.php::a row on a deleted category counts on neither side",
@@ -15862,9 +15866,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "deleted_accounts_count_at_face_value_and_deleted_categories_and_split_originals_not_at_all"
     },
     {
         "id": "tests/Feature/CashflowAggregateQueryTest.php::a split counts its parts and not the original it replaced",
@@ -15873,9 +15878,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "deleted_accounts_count_at_face_value_and_deleted_categories_and_split_originals_not_at_all"
     },
     {
         "id": "tests/Feature/CashflowAggregateQueryTest.php::set-aside rows count once, from the account the money left",
@@ -15904,9 +15910,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_monthly_summary_puts_each_row_in_its_own_month"
     },
     {
         "id": "tests/Feature/CashflowAggregateQueryTest.php::transfers stay out of the trend and the summary",
@@ -15915,9 +15922,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfers_stay_out_of_every_surface"
     },
     {
         "id": "tests/Feature/CashflowAggregateQueryTest.php::uncategorized rows land on the side of their own sign, and a zero on neither",

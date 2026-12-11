@@ -1854,5 +1854,45 @@
     "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs a failed undo and keeps its reason away from the client": {
         "class": "in-process",
         "reason": "runs UndoImportJob::failed() in PHP and reads PHP's log events"
+    },
+    "tests/Feature/CashflowAggregateQueryTest.php::a foreign-currency row is converted on its own date, one row at a time": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "foreign_rows_convert_on_their_own_date_and_from_their_own_currency"
+    },
+    "tests/Feature/CashflowAggregateQueryTest.php::a partly owned account rounds its share per row, not per total": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_partly_owned_account_rounds_its_share_per_row_on_every_surface"
+    },
+    "tests/Feature/CashflowAggregateQueryTest.php::a row booked in another currency than its account is converted from its own currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "foreign_rows_convert_on_their_own_date_and_from_their_own_currency"
+    },
+    "tests/Feature/CashflowAggregateQueryTest.php::a row on a deleted account counts at face value in its own currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "deleted_accounts_count_at_face_value_and_deleted_categories_and_split_originals_not_at_all"
+    },
+    "tests/Feature/CashflowAggregateQueryTest.php::a row on a deleted category counts on neither side": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "deleted_accounts_count_at_face_value_and_deleted_categories_and_split_originals_not_at_all"
+    },
+    "tests/Feature/CashflowAggregateQueryTest.php::a split counts its parts and not the original it replaced": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "deleted_accounts_count_at_face_value_and_deleted_categories_and_split_originals_not_at_all"
+    },
+    "tests/Feature/CashflowAggregateQueryTest.php::the monthly summary puts each row in its own month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_monthly_summary_puts_each_row_in_its_own_month"
+    },
+    "tests/Feature/CashflowAggregateQueryTest.php::transfers stay out of the trend and the summary": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "transfers_stay_out_of_every_surface"
     }
 }

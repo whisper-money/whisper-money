@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 26.4,
-        "passing": 1564,
+        "percent": 29.9,
+        "passing": 1776,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 148,
-                "percent": 49.3
+                "passing": 162,
+                "percent": 54
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1375,
-                "percent": 25.4
+                "passing": 1573,
+                "percent": 29.1
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 27.4,
+        "percent": 31.1,
         "items": 1168,
-        "done": 300,
-        "partial": 39,
-        "missing": 829,
+        "done": 338,
+        "partial": 50,
+        "missing": 780,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -55,19 +55,19 @@
             },
             {
                 "kind": "config",
-                "percent": 3.6,
+                "percent": 6.6,
                 "items": 137,
-                "done": 5,
+                "done": 9,
                 "partial": 0,
-                "missing": 132
+                "missing": 128
             },
             {
                 "kind": "enum",
-                "percent": 67.5,
+                "percent": 78.3,
                 "items": 83,
-                "done": 56,
+                "done": 65,
                 "partial": 0,
-                "missing": 27
+                "missing": 18
             },
             {
                 "kind": "event",
@@ -87,27 +87,27 @@
             },
             {
                 "kind": "form-request",
-                "percent": 30.8,
+                "percent": 35.4,
                 "items": 151,
-                "done": 42,
-                "partial": 9,
-                "missing": 100
+                "done": 48,
+                "partial": 11,
+                "missing": 92
             },
             {
                 "kind": "inertia",
-                "percent": 40.7,
+                "percent": 44.9,
                 "items": 59,
-                "done": 23,
-                "partial": 2,
-                "missing": 34
+                "done": 25,
+                "partial": 3,
+                "missing": 31
             },
             {
                 "kind": "job",
-                "percent": 14.4,
+                "percent": 17.8,
                 "items": 45,
-                "done": 6,
-                "partial": 1,
-                "missing": 38
+                "done": 7,
+                "partial": 2,
+                "missing": 36
             },
             {
                 "kind": "listener",
@@ -151,27 +151,27 @@
             },
             {
                 "kind": "observer",
-                "percent": 30,
+                "percent": 50,
                 "items": 5,
-                "done": 1,
+                "done": 2,
                 "partial": 1,
-                "missing": 3
+                "missing": 2
             },
             {
                 "kind": "policy",
-                "percent": 95.2,
+                "percent": 100,
                 "items": 21,
-                "done": 20,
+                "done": 21,
                 "partial": 0,
-                "missing": 1
+                "missing": 0
             },
             {
                 "kind": "route",
-                "percent": 33.9,
+                "percent": 38.5,
                 "items": 386,
-                "done": 121,
-                "partial": 20,
-                "missing": 245
+                "done": 135,
+                "partial": 27,
+                "missing": 224
             },
             {
                 "kind": "schedule",
@@ -201,19 +201,19 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 2,
+                "percent": 3.1,
                 "items": 98,
-                "done": 2,
+                "done": 3,
                 "partial": 0,
-                "missing": 96
+                "missing": 95
             },
             {
                 "domain": "Enums",
-                "percent": 66.7,
+                "percent": 77.4,
                 "items": 84,
-                "done": 56,
+                "done": 65,
                 "partial": 0,
-                "missing": 28
+                "missing": 19
             },
             {
                 "domain": "Events",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 33.7,
+                "percent": 34.3,
                 "items": 156,
                 "done": 48,
-                "partial": 9,
-                "missing": 99
+                "partial": 11,
+                "missing": 97
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -257,11 +257,11 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 22.8,
+                "percent": 38.3,
                 "items": 90,
-                "done": 17,
-                "partial": 7,
-                "missing": 66
+                "done": 28,
+                "partial": 13,
+                "missing": 49
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -305,11 +305,11 @@
             },
             {
                 "domain": "Http/Controllers/Settings",
-                "percent": 69.2,
+                "percent": 77.5,
                 "items": 60,
-                "done": 40,
+                "done": 45,
                 "partial": 3,
-                "missing": 17
+                "missing": 12
             },
             {
                 "domain": "Http/Controllers/Sync",
@@ -353,11 +353,11 @@
             },
             {
                 "domain": "Http/Requests/Api",
-                "percent": 12.2,
+                "percent": 27.8,
                 "items": 45,
-                "done": 5,
-                "partial": 1,
-                "missing": 39
+                "done": 11,
+                "partial": 3,
+                "missing": 31
             },
             {
                 "domain": "Http/Requests/Dashboards",
@@ -409,11 +409,11 @@
             },
             {
                 "domain": "Jobs",
-                "percent": 25,
+                "percent": 30.8,
                 "items": 26,
-                "done": 6,
-                "partial": 1,
-                "missing": 19
+                "done": 7,
+                "partial": 2,
+                "missing": 17
             },
             {
                 "domain": "Jobs/Drip",
@@ -465,11 +465,11 @@
             },
             {
                 "domain": "Models",
-                "percent": 15.4,
+                "percent": 30.8,
                 "items": 13,
-                "done": 2,
+                "done": 4,
                 "partial": 0,
-                "missing": 11
+                "missing": 9
             },
             {
                 "domain": "Models/Concerns",
@@ -489,11 +489,11 @@
             },
             {
                 "domain": "Policies",
-                "percent": 95.2,
+                "percent": 100,
                 "items": 21,
-                "done": 20,
+                "done": 21,
                 "partial": 0,
-                "missing": 1
+                "missing": 0
             },
             {
                 "domain": "Providers",
@@ -521,11 +521,11 @@
             },
             {
                 "domain": "Services/Ai",
-                "percent": 0,
+                "percent": 6.1,
                 "items": 33,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 33
+                "missing": 31
             },
             {
                 "domain": "Services/Banking",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1564,
+        "tests": 1776,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -822,7 +822,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2830,
+        "count": 2794,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -898,7 +898,6 @@
             "tests/Feature/CancelFreeEnableBankingConnectionsCommandTest.php": 4,
             "tests/Feature/CancelUnpaidSubscriptionTest.php": 8,
             "tests/Feature/Cards/CardBrowserTest.php": 6,
-            "tests/Feature/CashflowAggregateQueryTest.php": 8,
             "tests/Feature/CashflowAvailableFreeAndFullImportFlagCleanupTest.php": 1,
             "tests/Feature/CatchAllBudgetRebuildTest.php": 8,
             "tests/Feature/CatchAllBudgetTest.php": 1,
@@ -982,12 +981,8 @@
             "tests/Feature/Forecast/TransferPairerTest.php": 6,
             "tests/Feature/ForecastParityTest.php": 3,
             "tests/Feature/FullImport/FullImportAiTest.php": 6,
-            "tests/Feature/FullImport/FullImportBanksTest.php": 6,
-            "tests/Feature/FullImport/FullImportEligibilityTest.php": 3,
-            "tests/Feature/FullImport/FullImportJobTest.php": 7,
-            "tests/Feature/FullImport/FullImportKillSwitchTest.php": 1,
-            "tests/Feature/FullImport/FullImportObservabilityTest.php": 8,
-            "tests/Feature/FullImport/FullImportRunTest.php": 16,
+            "tests/Feature/FullImport/FullImportObservabilityTest.php": 9,
+            "tests/Feature/FullImport/FullImportRunTest.php": 4,
             "tests/Feature/FullImport/FullImportUndoTest.php": 1,
             "tests/Feature/FullImport/FullImportValidationTest.php": 3,
             "tests/Feature/GenerateStripePromotionCodesCommandTest.php": 2,
