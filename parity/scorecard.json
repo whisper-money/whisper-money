@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 21.5,
-        "passing": 1278,
+        "percent": 22.9,
+        "passing": 1358,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 130,
-                "percent": 43.3
+                "passing": 146,
+                "percent": 48.7
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1107,
-                "percent": 20.4
+                "passing": 1171,
+                "percent": 21.6
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 23.5,
+        "percent": 25,
         "items": 1168,
-        "done": 255,
+        "done": 272,
         "partial": 40,
-        "missing": 873,
+        "missing": 856,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,27 +87,27 @@
             },
             {
                 "kind": "form-request",
-                "percent": 26.2,
+                "percent": 28.8,
                 "items": 151,
-                "done": 36,
+                "done": 40,
                 "partial": 7,
-                "missing": 108
+                "missing": 104
             },
             {
                 "kind": "inertia",
-                "percent": 37.3,
+                "percent": 39,
                 "items": 59,
-                "done": 21,
+                "done": 22,
                 "partial": 2,
-                "missing": 36
+                "missing": 35
             },
             {
                 "kind": "job",
-                "percent": 5.6,
+                "percent": 10,
                 "items": 45,
-                "done": 2,
+                "done": 4,
                 "partial": 1,
-                "missing": 42
+                "missing": 40
             },
             {
                 "kind": "listener",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 28,
+                "percent": 30.6,
                 "items": 386,
-                "done": 98,
+                "done": 108,
                 "partial": 20,
-                "missing": 268
+                "missing": 258
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 23.4,
+                "percent": 25.3,
                 "items": 156,
-                "done": 32,
+                "done": 35,
                 "partial": 9,
-                "missing": 115
+                "missing": 112
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -305,11 +305,11 @@
             },
             {
                 "domain": "Http/Controllers/Settings",
-                "percent": 55.8,
+                "percent": 69.2,
                 "items": 60,
-                "done": 32,
+                "done": 40,
                 "partial": 3,
-                "missing": 25
+                "missing": 17
             },
             {
                 "domain": "Http/Controllers/Sync",
@@ -337,11 +337,11 @@
             },
             {
                 "domain": "Http/Requests",
-                "percent": 40.5,
+                "percent": 42.9,
                 "items": 42,
-                "done": 15,
+                "done": 16,
                 "partial": 4,
-                "missing": 23
+                "missing": 22
             },
             {
                 "domain": "Http/Requests/Ai",
@@ -385,11 +385,11 @@
             },
             {
                 "domain": "Http/Requests/Settings",
-                "percent": 70.8,
+                "percent": 83.3,
                 "items": 24,
-                "done": 16,
+                "done": 19,
                 "partial": 2,
-                "missing": 6
+                "missing": 3
             },
             {
                 "domain": "Http/Requests/Widgets",
@@ -409,11 +409,11 @@
             },
             {
                 "domain": "Jobs",
-                "percent": 9.6,
+                "percent": 17.3,
                 "items": 26,
-                "done": 2,
+                "done": 4,
                 "partial": 1,
-                "missing": 23
+                "missing": 21
             },
             {
                 "domain": "Jobs/Drip",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1278,
+        "tests": 1358,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 84,
+        "count": 82,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -727,7 +727,6 @@
             "tests/Feature/OpenBanking/ConnectionAccountTest.php": 1,
             "tests/Feature/OpenBanking/UnconfiguredOpenBankingTest.php": 1,
             "tests/Feature/Parity/RustHooksTest.php": 6,
-            "tests/Feature/ReEvaluateTransactionRulesTest.php": 2,
             "tests/Feature/RoadmapTest.php": 1,
             "tests/Feature/Settings/ApiTokenTest.php": 2,
             "tests/Feature/Settings/McpTokenTest.php": 1,
@@ -809,8 +808,6 @@
             "tests/Feature/Parity/RustHooksTest.php::it starts the next test with the clock running",
             "tests/Feature/Parity/RustHooksTest.php::it starts the next test with the fakes off",
             "tests/Feature/Parity/RustHooksTest.php::it stops the Rust clock where the test travelled to",
-            "tests/Feature/ReEvaluateTransactionRulesTest.php::status endpoint does not leak another user's job progress",
-            "tests/Feature/ReEvaluateTransactionRulesTest.php::status endpoint returns 404 for unknown job",
             "tests/Feature/RoadmapTest.php::the roadmap page is gone",
             "tests/Feature/Settings/ApiTokenTest.php::it hides the API page from both shared accounts",
             "tests/Feature/Settings/ApiTokenTest.php::it rotates a token that never expires into one that never expires",
@@ -825,7 +822,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2914,
+        "count": 2907,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -883,7 +880,7 @@
             "tests/Feature/ApplyRealEstateRevaluationTest.php": 6,
             "tests/Feature/ArchivedLabelsTest.php": 12,
             "tests/Feature/AuthenticatedLayoutSafeAreaTest.php": 1,
-            "tests/Feature/AutomationRuleApplicationTest.php": 5,
+            "tests/Feature/AutomationRuleApplicationTest.php": 2,
             "tests/Feature/BackfillAccountIbansCommandTest.php": 10,
             "tests/Feature/BackfillLatamPriceArmCommandTest.php": 14,
             "tests/Feature/BackfillXxxAccountCurrenciesTest.php": 1,
@@ -1118,7 +1115,7 @@
             "tests/Feature/PrefixedApiTokensTest.php": 4,
             "tests/Feature/PriceIncreaseEmailsTest.php": 1,
             "tests/Feature/PwaTest.php": 7,
-            "tests/Feature/ReEvaluateTransactionRulesTest.php": 5,
+            "tests/Feature/ReEvaluateTransactionRulesTest.php": 1,
             "tests/Feature/RealEstateDetailPolicyTest.php": 1,
             "tests/Feature/RealignMonthlyBudgetsStoredWithDayZeroMigrationTest.php": 4,
             "tests/Feature/RerunBackfillXxxAccountCurrenciesMigrationTest.php": 1,
