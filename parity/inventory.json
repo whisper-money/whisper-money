@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:36"
+            "rust_ref": "rust/src/routes/web.rs:35"
         },
         {
             "id": "route:GET /progress",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:38"
+            "rust_ref": "rust/src/routes/web.rs:37"
         },
         {
             "id": "route:GET /transactions",
