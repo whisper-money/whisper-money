@@ -10,6 +10,7 @@ mod chart_color_scheme;
 mod drip_email_type;
 mod exit_survey;
 mod forecast;
+mod import;
 mod import_config_type;
 mod integration_request_status;
 mod property_type;
@@ -34,7 +35,11 @@ pub use forecast::{
     ForecastFrequency, ForecastItemKind, ForecastItemSource, ForecastMatchedBy, ForecastSpikeAnswer,
     ForecastSuggestionKind, RecurringChargeKind, RecurringChargeKindSource,
 };
-pub use import_config_type::ImportConfigType;
+pub use import::{
+    ImportAccountAction, ImportAiStatus, ImportCategoryAction, ImportChunkKind, ImportMode, ImportSource, ImportStage,
+    ImportStatus,
+};
+pub use import_config_type::{BrokerImportKind, ImportConfigType};
 pub use integration_request_status::IntegrationRequestStatus;
 pub use property_type::PropertyType;
 pub use quick_expense::QuickExpense;

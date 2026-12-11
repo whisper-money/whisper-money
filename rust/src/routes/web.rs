@@ -9,15 +9,15 @@ use crate::http::handlers::auth::{
 };
 use crate::http::handlers::{
     account_balances, accounts, category_monthly_breakdown, converted_amounts, dashboard, email_unsubscribe,
-    exchange_rate, onboarding, pages, saved_filters, savings_goals, settings, transaction_sync, transactions,
-    uncategorized_prompt,
+    exchange_rate, full_imports, import_configs, import_data, onboarding, pages, saved_filters, savings_goals,
+    settings, transaction_sync, transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
     hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_budgets, hide_deleted_categories,
     hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated,
-    require_password, throttle_api, throttle_converted_amounts, throttle_login, throttle_onboarding_import_link,
-    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
+    require_password, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions, throttle_login,
+    throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -117,6 +117,12 @@ pub fn routes(route: &mut Router) {
         });
         route.get("/settings/banks", settings::banks::index);
         route.post("/settings/banks", settings::banks::store);
+        // Not behind onboarding, like the rest of Settings: the handler decides who sees it.
+        route.get("/settings/import", settings::full_import::index);
+        route.get("/settings/import/new", settings::full_import::create);
+        route
+            .delete("/settings/import/{import}", settings::full_import::destroy)
+            .middleware(block_shared);
 
         route.middleware(require_password).group(|route| {
             route.post("/user/two-factor-authentication", two_factor_authentication::store);
@@ -290,6 +296,20 @@ pub fn routes(route: &mut Router) {
         .middleware(throttle_api)
         .group(|route| {
             route.get("/exchange-rate", exchange_rate::show);
+            route.get("/import/data", import_data::index);
+            route
+                .post("/import/column-suggestions", import_data::column_suggestions)
+                .middleware(throttle_import_column_suggestions);
+            route.get("/import-configs", import_configs::index);
+
+            route.get("/full-imports/context", full_imports::context);
+            route.get("/full-imports/{import}", full_imports::show);
+            route.middleware(block_shared).group(|route| {
+                route.post("/full-imports/bank-matches", full_imports::bank_matches);
+                route.post("/full-imports", full_imports::store);
+                route.post("/full-imports/{import}/chunks", full_imports::store_chunk);
+                route.post("/full-imports/{import}/start", full_imports::start);
+            });
             route
                 .post("/converted-amounts", converted_amounts::store)
                 .middleware(throttle_converted_amounts);
@@ -342,6 +362,8 @@ pub fn routes(route: &mut Router) {
                     "/dashboard/account/{account}/daily-balance-evolution",
                     dashboard::balance_evolution::daily,
                 );
+                route.get("/accounts/{account}/import-config", import_configs::show);
+                route.put("/accounts/{account}/import-config", import_configs::update);
                 route.put("/accounts/{account}/balance/current", account_balances::update_current);
                 route.get("/accounts/{account}/balances", account_balances::index);
                 route.post("/accounts/{account}/balances", account_balances::store);

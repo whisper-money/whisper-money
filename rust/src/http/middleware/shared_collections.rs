@@ -185,7 +185,7 @@ async fn listed_accounts(user_id: Uuid) -> laravel::Result<Vec<Value>> {
 }
 
 /// `$user->categories()->forDisplay()`.
-async fn listed_categories(user_id: Uuid) -> laravel::Result<Vec<Category>> {
+pub(crate) async fn listed_categories(user_id: Uuid) -> laravel::Result<Vec<Category>> {
     Category::query()
         .filter(Category::user_id.eq(user_id) & Category::not_deleted())
         .order_by(Category::name)
@@ -195,7 +195,7 @@ async fn listed_categories(user_id: Uuid) -> laravel::Result<Vec<Category>> {
 
 /// `$user->banks()` is a has-many (`banks.user_id = ?`) before its `whereNull('user_id')` group,
 /// so it holds the user's own banks only, unlike the public-or-own `Bank::available_for`.
-async fn listed_banks(user_id: Uuid) -> laravel::Result<Vec<Bank>> {
+pub(crate) async fn listed_banks(user_id: Uuid) -> laravel::Result<Vec<Bank>> {
     Bank::query()
         .filter(Bank::user_id.eq(user_id) & Bank::not_deleted())
         .order_by(Bank::name)
@@ -203,7 +203,7 @@ async fn listed_banks(user_id: Uuid) -> laravel::Result<Vec<Bank>> {
         .await
 }
 
-async fn listed_automation_rules(user_id: Uuid) -> laravel::Result<Vec<AutomationRule>> {
+pub(crate) async fn listed_automation_rules(user_id: Uuid) -> laravel::Result<Vec<AutomationRule>> {
     AutomationRule::query()
         .filter(AutomationRule::user_id.eq(user_id) & AutomationRule::not_deleted())
         .with((AutomationRule::category, AutomationRule::labels))
@@ -212,7 +212,7 @@ async fn listed_automation_rules(user_id: Uuid) -> laravel::Result<Vec<Automatio
         .await
 }
 
-async fn listed_labels(user_id: Uuid) -> laravel::Result<Vec<Label>> {
+pub(crate) async fn listed_labels(user_id: Uuid) -> laravel::Result<Vec<Label>> {
     Label::query()
         .filter(Label::user_id.eq(user_id) & Label::not_deleted())
         .order_by(Label::name)

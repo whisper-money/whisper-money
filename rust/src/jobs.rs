@@ -4,22 +4,25 @@ use std::time::Duration;
 
 use laravel::model::{Relation, update};
 use laravel::prelude::*;
-use laravel::queue::{IntoMiddleware, Queueable, job};
+use laravel::queue::{Attempt, IntoMiddleware, Queueable, job};
 use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;
 use laravel::time::civil::Date;
 use laravel::validation::InvalidInput;
 use laravel::{cache, db};
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
+use crate::enums::ImportStatus;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, AutomationRule, Budget, BudgetPeriod, Transaction, User};
+use crate::models::{Account, AutomationRule, Budget, BudgetPeriod, Import, Transaction, User};
 use crate::parity::PortOf;
 use crate::queue::middleware::WithoutOverlapping;
 use crate::services::automation_rules::applier::{self, apply_rule_actions_to_transactions};
 use crate::services::automation_rules::{AutomationRuleService, EagerLoads};
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::historical_balances::{self, BalanceLine};
+use crate::services::imports::{self, undoer};
 use crate::services::transaction_filters::{Checker, Source, re_evaluation_filters};
 
 /// The part of a loan's balance history older than the last twelve months, which the request
@@ -489,4 +492,160 @@ async fn clear_processing_flag(period_id: laravel::str::Uuid) -> laravel::Result
 /// `Carbon::parse()` of a date, or of a date-time whose day is all that matters here.
 fn parse_day(value: &str) -> Option<Date> {
     value.get(..10)?.parse().ok()
+}
+
+/// Writes a staged full import: `App\Jobs\ProcessFullImportJob`. A large file takes several runs:
+/// each writes movements for a few minutes and dispatches the next, which carries on from the
+/// chunks still staged.
+// @parity job:App\Jobs\ProcessFullImportJob
+#[derive(Queueable, Serialize)]
+pub struct ProcessFullImportJob {
+    pub import: Import,
+}
+
+#[job(tries = 3, backoff = [10.seconds(), 60.seconds()], timeout = 600.seconds())]
+impl ProcessFullImportJob {
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        let mut import = self.import;
+
+        // Processing without resolved accounts means an earlier attempt died while creating
+        // them: running the preparation again would create them twice.
+        if import.status == ImportStatus::Processing && import.plan_at("resolved").is_none() {
+            attempt.fail(laravel::Error::msg(imports::HALF_PREPARED));
+            return Ok(());
+        }
+
+        let finished = match imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN).await {
+            Ok(finished) => finished,
+            // Before the accounts and categories are resolved, a retry could only end in the
+            // fail-fast above and bury the real cause: the job fails now, with the error itself.
+            Err(error) if !is_resolved(import.id).await? => {
+                attempt.fail(error);
+                return Ok(());
+            }
+            Err(error) => return Err(error),
+        };
+
+        if !finished {
+            let import = import.fresh().await?.unwrap_or(import);
+            let transactions = import.stats.as_ref().map(|stats| stats["transactions"].clone());
+            let count = |name: &str| transactions.as_ref().map_or(json!(0), |totals| totals[name].clone());
+            tracing::warn!(
+                import_id = %import.id,
+                user_id = %import.user_id,
+                attempt = attempt.number(),
+                processed = %count("processed"),
+                total = %count("total"),
+                "Full import resumed"
+            );
+            Self { import }.dispatch().await?;
+        }
+
+        Ok(())
+    }
+
+    /// Whatever the import wrote before failing stays linked to it, which is what lets Settings
+    /// undo it.
+    async fn failed(self, error: &laravel::Error) -> laravel::Result<()> {
+        let Some(mut import) = self.import.fresh().await? else {
+            return Ok(());
+        };
+        if import.status == ImportStatus::Completed {
+            return Ok(());
+        }
+
+        let reason = failure_reason(error);
+        let stage = import
+            .stats
+            .as_ref()
+            .map(|stats| stats["stage"].clone())
+            .unwrap_or_default();
+        tracing::error!(import_id = %import.id, user_id = %import.user_id, %stage, %reason, "Full import failed");
+        imports::finish(&mut import, ImportStatus::Failed, Some(reason)).await
+    }
+}
+
+impl PortOf for ProcessFullImportJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\ProcessFullImportJob";
+}
+
+/// Undoes an import Settings claimed for it, taking its rows back out of the user's data.
+///
+/// Partial: `ShouldBeUnique` has no Rust counterpart. The claim does its work: only the request
+/// that moved the import to `undoing` queues the job, and a run that finds it no longer there
+/// stops.
+// @parity job:App\Jobs\UndoImportJob partial
+#[derive(Queueable, Serialize)]
+pub struct UndoImportJob {
+    pub import: Import,
+}
+
+#[job(tries = 3, backoff = [10.seconds(), 60.seconds()], timeout = 600.seconds())]
+impl UndoImportJob {
+    async fn handle(self, _attempt: &Attempt) -> laravel::Result<()> {
+        let mut import = self.import;
+        if import.status != ImportStatus::Undoing || import.undone_at.is_some() {
+            return Ok(());
+        }
+
+        undoer::undo(&mut import).await
+    }
+
+    /// The import goes back to how it was, so it can be undone again; why the undo broke off
+    /// stays with it for whoever investigates, and the client only learns that it did.
+    async fn failed(self, error: &laravel::Error) -> laravel::Result<()> {
+        let Some(mut import) = self.import.fresh().await? else {
+            return Ok(());
+        };
+        if import.status != ImportStatus::Undoing {
+            return Ok(());
+        }
+
+        tracing::error!(import_id = %import.id, user_id = %import.user_id, %error, "Full import undo failed");
+        undoer::give_back(&mut import, failure_reason(error)).await
+    }
+}
+
+impl PortOf for UndoImportJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\UndoImportJob";
+}
+
+async fn is_resolved(import_id: Uuid) -> laravel::Result<bool> {
+    let plan: Option<Option<Value>> = Import::query()
+        .filter(Import::id.eq(import_id))
+        .value(Import::plan)
+        .await?;
+
+    Ok(plan.flatten().is_some_and(|plan| plan.get("resolved").is_some()))
+}
+
+/// `ImportFailure::describe`: enough to find the cause, nothing from the user's data. A failed
+/// query's message spells out its SQL and can quote a bound value, so of one only its SQLSTATE and
+/// driver code are kept.
+///
+/// Partial: a Rust error has no PHP class and its message may quote the row or plan value it
+/// choked on, where PHP's rarely does. Only the importer's own messages are kept, as the
+/// `RuntimeException` they are in PHP; anything else gets a fixed one.
+pub fn failure_reason(error: &laravel::Error) -> String {
+    let database = error
+        .chain()
+        .find_map(|cause| cause.downcast_ref::<laravel::db::DatabaseError>());
+    if let Some(database) = database {
+        let server = database.as_server_error();
+        let code = server.and_then(|server| server.code.clone()).unwrap_or_default();
+        let errno = server
+            .and_then(|server| server.mysql_errno)
+            .map_or_else(String::new, |errno| format!(" ({errno})"));
+
+        return format!("Illuminate\\Database\\QueryException: SQLSTATE[{code}]{errno}");
+    }
+
+    let message = error.to_string();
+    let message = if imports::FAILURE_MESSAGES.contains(&message.as_str()) {
+        message.as_str()
+    } else {
+        "The import hit an unexpected error."
+    };
+
+    format!("RuntimeException: {message}")
 }
