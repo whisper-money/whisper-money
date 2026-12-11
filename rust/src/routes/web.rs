@@ -8,8 +8,9 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, converted_amounts, dashboard, email_unsubscribe, exchange_rate, onboarding, pages,
-    saved_filters, savings_goals, settings, transaction_sync, transactions, uncategorized_prompt,
+    account_balances, accounts, category_monthly_breakdown, converted_amounts, dashboard, email_unsubscribe,
+    exchange_rate, onboarding, pages, saved_filters, savings_goals, settings, transaction_sync, transactions,
+    uncategorized_prompt,
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
@@ -298,6 +299,7 @@ pub fn routes(route: &mut Router) {
             route.get("/transactions", transactions::api::index);
             route.get("/transactions/estimates", transactions::api::estimates);
             route.post("/transactions/check-duplicates", transactions::api::check_duplicates);
+            route.get("/transactions/analysis", transactions::analysis::summary);
             route.get("/transactions/count", transactions::api::count);
             route.get("/transactions/summary", transactions::api::summary);
             route.patch("/transactions/bulk", transactions::api::bulk_update);
@@ -317,6 +319,13 @@ pub fn routes(route: &mut Router) {
                 saved_filters::update_analysis_mode,
             );
             route.delete("/saved-filters/{saved_filter}", saved_filters::destroy);
+
+            route
+                .get(
+                    "/categories/{category}/monthly-breakdown",
+                    category_monthly_breakdown::show,
+                )
+                .middleware(hide_deleted_categories);
 
             route.get("/dashboard/net-worth", dashboard::net_worth::show);
             route.get("/dashboard/monthly-spending", dashboard::spending::monthly);

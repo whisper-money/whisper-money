@@ -2,6 +2,7 @@
 //! uncategorized ones, the single-row writes ([`writes`]), the bulk edits ([`bulk`]), splits
 //! ([`split`]) and the CSV export ([`export`]).
 
+pub mod analysis;
 pub mod api;
 pub mod bulk;
 pub mod categorize;
