@@ -13,6 +13,7 @@ mod forecast;
 mod import_config_type;
 mod integration_request_status;
 mod property_type;
+mod quick_expense;
 mod savings_goal;
 mod statement_frequency;
 mod transaction_source;
@@ -35,6 +36,7 @@ pub use forecast::{
 pub use import_config_type::ImportConfigType;
 pub use integration_request_status::IntegrationRequestStatus;
 pub use property_type::PropertyType;
+pub use quick_expense::QuickExpense;
 pub use savings_goal::{MonthlyTargetType, SavingsGoalKind, SavingsGoalMonthStatus};
 pub use statement_frequency::StatementFrequency;
 pub use transaction_source::{AnalysisMode, LabelSource, TransactionSource};

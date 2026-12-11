@@ -12,8 +12,8 @@ mod shared_queries;
 pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, handle_appearance};
 pub use auth::{
     CONFIRMED_AT, authenticate, ensure_email_is_verified, redirect_if_authenticated, require_password,
-    seconds_since_confirmed, throttle_api, throttle_converted_amounts, throttle_login, throttle_password_confirmation,
-    throttle_transaction_export, throttle_two_factor,
+    seconds_since_confirmed, throttle_api, throttle_converted_amounts, throttle_login, throttle_onboarding_import_link,
+    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
 };
 pub use deleted_rows::{
     hide_deleted_accounts, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
