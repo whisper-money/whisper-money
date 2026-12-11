@@ -259,7 +259,7 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
         Log::warning('EnableBanking consent stopped serving data, expiring it', [
             ...$connection->logContext(),
             'silent_runs' => self::SILENT_RUNS_BEFORE_EXPIRING,
-            'silent_since' => $previousRuns->last()?->created_at?->toIso8601String(),
+            'silent_since' => $previousRuns->last()?->created_at->toIso8601String(),
         ]);
 
         throw new ExpiredBankingSessionException(
@@ -524,9 +524,7 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
         }
 
         try {
-            $status = $this->provider->getSession($connection->session_id)['status'] ?? null;
-
-            return is_string($status) ? $status : null;
+            return $this->provider->getSession($connection->session_id)['status'];
         } catch (\Throwable) {
             return null;
         }
