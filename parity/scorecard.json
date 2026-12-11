@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 22.9,
-        "passing": 1358,
+        "percent": 23,
+        "passing": 1365,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 146,
-                "percent": 48.7
+                "passing": 141,
+                "percent": 47
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1171,
-                "percent": 21.6
+                "passing": 1183,
+                "percent": 21.9
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 25,
+        "percent": 25.9,
         "items": 1168,
-        "done": 272,
-        "partial": 40,
-        "missing": 856,
+        "done": 284,
+        "partial": 38,
+        "missing": 846,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -47,27 +47,27 @@
             },
             {
                 "kind": "command",
-                "percent": 0,
+                "percent": 1.3,
                 "items": 75,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 75
+                "missing": 74
             },
             {
                 "kind": "config",
-                "percent": 1.5,
+                "percent": 3.6,
                 "items": 137,
-                "done": 2,
+                "done": 5,
                 "partial": 0,
-                "missing": 135
+                "missing": 132
             },
             {
                 "kind": "enum",
-                "percent": 66.3,
+                "percent": 67.5,
                 "items": 83,
-                "done": 55,
+                "done": 56,
                 "partial": 0,
-                "missing": 28
+                "missing": 27
             },
             {
                 "kind": "event",
@@ -111,18 +111,18 @@
             },
             {
                 "kind": "listener",
-                "percent": 31.3,
+                "percent": 35.4,
                 "items": 24,
-                "done": 5,
+                "done": 6,
                 "partial": 5,
-                "missing": 14
+                "missing": 13
             },
             {
                 "kind": "mailable",
-                "percent": 1.3,
+                "percent": 2.6,
                 "items": 38,
-                "done": 0,
-                "partial": 1,
+                "done": 1,
+                "partial": 0,
                 "missing": 37
             },
             {
@@ -143,10 +143,10 @@
             },
             {
                 "kind": "notification",
-                "percent": 8.3,
+                "percent": 16.7,
                 "items": 6,
-                "done": 0,
-                "partial": 1,
+                "done": 1,
+                "partial": 0,
                 "missing": 5
             },
             {
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 30.6,
+                "percent": 31.6,
                 "items": 386,
-                "done": 108,
+                "done": 112,
                 "partial": 20,
-                "missing": 258
+                "missing": 254
             },
             {
                 "kind": "schedule",
@@ -201,19 +201,19 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 0,
+                "percent": 1,
                 "items": 98,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 98
+                "missing": 97
             },
             {
                 "domain": "Enums",
-                "percent": 65.5,
+                "percent": 66.7,
                 "items": 84,
-                "done": 55,
+                "done": 56,
                 "partial": 0,
-                "missing": 29
+                "missing": 28
             },
             {
                 "domain": "Events",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 25.3,
+                "percent": 28.5,
                 "items": 156,
-                "done": 35,
+                "done": 40,
                 "partial": 9,
-                "missing": 112
+                "missing": 107
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -425,19 +425,19 @@
             },
             {
                 "domain": "Listeners",
-                "percent": 22.5,
+                "percent": 27.5,
                 "items": 20,
-                "done": 2,
+                "done": 3,
                 "partial": 5,
-                "missing": 13
+                "missing": 12
             },
             {
                 "domain": "Mail",
-                "percent": 2.5,
+                "percent": 15,
                 "items": 20,
-                "done": 0,
-                "partial": 1,
-                "missing": 19
+                "done": 3,
+                "partial": 0,
+                "missing": 17
             },
             {
                 "domain": "Mail/Drip",
@@ -481,10 +481,10 @@
             },
             {
                 "domain": "Notifications",
-                "percent": 7.1,
+                "percent": 14.3,
                 "items": 7,
-                "done": 0,
-                "partial": 1,
+                "done": 1,
+                "partial": 0,
                 "missing": 6
             },
             {
@@ -682,8 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1358,
-        "regressions": [],
+        "tests": 1370,
+        "regressions": [
+            "tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the PDF every bank offers first",
+            "tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the columns we guessed, for the user to disagree with",
+            "tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the file screen, and what it promises about the file",
+            "tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the movements before a single one is saved",
+            "tests/Browser/OnboardingFileImportScreenshotsTest.php::it captures the progress, and the results the file left behind"
+        ],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
@@ -822,7 +828,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2907,
+        "count": 2901,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1019,7 +1025,7 @@
             "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php": 4,
             "tests/Feature/MailSenderTest.php": 4,
             "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php": 6,
-            "tests/Feature/MarketingEmailOptOutTest.php": 13,
+            "tests/Feature/MarketingEmailOptOutTest.php": 12,
             "tests/Feature/Mcp/ClaudeCodePluginTest.php": 3,
             "tests/Feature/Mcp/McpAggregateTransactionsTest.php": 5,
             "tests/Feature/Mcp/McpDashboardFiguresTest.php": 2,
@@ -1135,7 +1141,7 @@
             "tests/Feature/SendSubscriptionFunnelReportCommandTest.php": 11,
             "tests/Feature/SentryUserMiddlewareTest.php": 2,
             "tests/Feature/Services/Demo/DemoTransactionsProviderTest.php": 1,
-            "tests/Feature/SesFeedbackTest.php": 7,
+            "tests/Feature/SesFeedbackTest.php": 2,
             "tests/Feature/SetLocaleTest.php": 1,
             "tests/Feature/Settings/ApiTokenTest.php": 2,
             "tests/Feature/Settings/CategoryTest.php": 4,
