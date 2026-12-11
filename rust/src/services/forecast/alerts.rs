@@ -4,17 +4,18 @@
 //! reported is the lowest one; `level` is `ok` with no problem at all, or no threshold.
 
 use laravel::time::civil::Date;
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 
 use crate::enums::{AccountType, ForecastAlertLevel};
 use crate::services::forecast::accounts::is_liquid;
 use crate::services::forecast::projector::ProjectedMonth;
 
-/// What `evaluate()` returns. `level` is `strong`, `soft` or `ok`.
+/// What `evaluate()` returns. `level` is the worst problem, serialized `ok` when there is none.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlertSummary {
-    pub level: &'static str,
+    #[serde(serialize_with = "serialize_level")]
+    pub level: Option<ForecastAlertLevel>,
     pub month: Option<String>,
     pub min: Option<i64>,
     pub min_date: Option<Date>,
@@ -35,7 +36,7 @@ pub fn evaluate(months: &[ProjectedMonth], threshold: Option<i64>) -> AlertSumma
     };
     let strong = months
         .iter()
-        .filter(|month| month.min < threshold)
+        .filter(|month| is_strong(month, threshold))
         .reduce(|lowest, month| if month.min < lowest.min { month } else { lowest });
     let soft_months = months
         .iter()
@@ -48,9 +49,9 @@ pub fn evaluate(months: &[ProjectedMonth], threshold: Option<i64>) -> AlertSumma
 
 fn summary(strong: Option<&ProjectedMonth>, soft_months: Vec<String>) -> AlertSummary {
     let level = match (strong, soft_months.is_empty()) {
-        (Some(_), _) => "strong",
-        (None, false) => "soft",
-        (None, true) => "ok",
+        (Some(_), _) => Some(ForecastAlertLevel::Strong),
+        (None, false) => Some(ForecastAlertLevel::Soft),
+        (None, true) => None,
     };
 
     AlertSummary {
@@ -66,7 +67,7 @@ fn summary(strong: Option<&ProjectedMonth>, soft_months: Vec<String>) -> AlertSu
 #[must_use]
 pub fn level_of(month: &ProjectedMonth, threshold: Option<i64>) -> Option<ForecastAlertLevel> {
     let threshold = threshold?;
-    if month.min < threshold {
+    if is_strong(month, threshold) {
         Some(ForecastAlertLevel::Strong)
     } else {
         (month.pessimistic_min < threshold).then_some(ForecastAlertLevel::Soft)
@@ -77,6 +78,17 @@ pub fn level_of(month: &ProjectedMonth, threshold: Option<i64>) -> Option<Foreca
 #[must_use]
 pub fn strong_count(months: &[ProjectedMonth], threshold: Option<i64>) -> usize {
     threshold.map_or(0, |threshold| {
-        months.iter().filter(|month| month.min < threshold).count()
+        months.iter().filter(|month| is_strong(month, threshold)).count()
     })
+}
+
+const fn is_strong(month: &ProjectedMonth, threshold: i64) -> bool {
+    month.min < threshold
+}
+
+fn serialize_level<S: Serializer>(level: &Option<ForecastAlertLevel>, serializer: S) -> Result<S::Ok, S::Error> {
+    match level {
+        Some(level) => level.serialize(serializer),
+        None => serializer.serialize_str("ok"),
+    }
 }
