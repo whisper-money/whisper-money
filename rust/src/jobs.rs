@@ -1,20 +1,24 @@
 //! Queued jobs.
 
-use laravel::prelude::*;
-use laravel::queue::{Queueable, job};
-use laravel::time::civil::Date;
-use serde::{Deserialize, Serialize};
+use std::time::Duration;
 
+use laravel::model::{Relation, update};
+use laravel::prelude::*;
+use laravel::queue::{IntoMiddleware, Queueable, job};
 use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;
+use laravel::time::civil::Date;
 use laravel::validation::InvalidInput;
 use laravel::{cache, db};
+use serde::{Deserialize, Serialize};
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, AutomationRule, Transaction, User};
+use crate::models::{Account, AutomationRule, Budget, BudgetPeriod, Transaction, User};
 use crate::parity::PortOf;
+use crate::queue::middleware::WithoutOverlapping;
 use crate::services::automation_rules::applier::{self, apply_rule_actions_to_transactions};
 use crate::services::automation_rules::{AutomationRuleService, EagerLoads};
+use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::historical_balances::{self, BalanceLine};
 use crate::services::transaction_filters::{Checker, Source, re_evaluation_filters};
 
@@ -79,10 +83,10 @@ impl PortOf for GenerateHistoricalRealEstateBalancesJob {
 }
 
 /// Re-derives which budgets track transactions whose category or labels changed without a model
-/// event (a mass update, a label sync): `App\Jobs\ReassignTransactionsToBudgets`.
+/// event (a mass update, a label sync): `App\Jobs\ReassignTransactionsToBudgets`. Assigned in
+/// chunks of 200, each one batch.
 ///
-/// Partial: queued where PHP queues it, but a no-op until `BudgetTransactionService` is ported.
-/// TODO(B9): assign the rows in chunks of 200 with `assignTransactions($rows, notify)`.
+/// Partial: `notify` is carried, but the budget emails aren't ported yet (B9b).
 // @parity job:App\Jobs\ReassignTransactionsToBudgets partial
 #[derive(Queueable, Serialize)]
 pub struct ReassignTransactionsToBudgets {
@@ -93,6 +97,17 @@ pub struct ReassignTransactionsToBudgets {
 #[job(tries = 3, backoff = 10.seconds())]
 impl ReassignTransactionsToBudgets {
     async fn handle(self) -> laravel::Result<()> {
+        let mut service = BudgetTransactions::default();
+        let mut chunks = Transaction::query()
+            .filter(Transaction::id.is_in(self.transaction_ids) & Transaction::not_deleted())
+            .order_by(Transaction::id)
+            .with((Transaction::labels, Transaction::account))
+            .chunk(200);
+
+        while let Some(transactions) = chunks.try_next().await? {
+            service.assign_transactions(transactions).await?;
+        }
+
         Ok(())
     }
 }
@@ -349,4 +364,129 @@ async fn refreshed_outcome(transaction: &Transaction) -> laravel::Result<(Option
     let labels = sorted_label_ids(&fresh);
 
     Ok((fresh.category_id, labels, fresh.notes))
+}
+
+/// Backfills a budget period with the transactions already dated in it, then clears its
+/// `processing_historical` flag, which keeps the budget page spinning:
+/// `App\Jobs\AssignHistoricalTransactionsToBudget`.
+// @parity job:App\Jobs\AssignHistoricalTransactionsToBudget
+#[derive(Queueable, Serialize)]
+pub struct AssignHistoricalTransactionsToBudget {
+    pub budget: Budget,
+    pub period: BudgetPeriod,
+}
+
+#[job(queue = "budgets", tries = 3, backoff = 10.seconds())]
+impl AssignHistoricalTransactionsToBudget {
+    async fn handle(self) -> laravel::Result<()> {
+        // Re-read as PHP's `SerializesModels` does: the period may have moved since the dispatch.
+        let period = BudgetPeriod::query()
+            .filter(BudgetPeriod::id.eq(self.period.id))
+            .first_or_fail()
+            .await?;
+        let count = BudgetTransactions::default()
+            .assign_historical_transactions_to_period(&period)
+            .await?;
+        clear_processing_flag(self.period.id).await?;
+        tracing::info!(
+            budget_id = %self.budget.id,
+            budget_period_id = %self.period.id,
+            user_id = %self.budget.user_id,
+            "Assigned {count} historical transactions to budget period"
+        );
+
+        Ok(())
+    }
+
+    /// Out of tries, the flag is cleared anyway: left set, the page would spin forever.
+    async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
+        clear_processing_flag(self.period.id).await
+    }
+}
+
+impl PortOf for AssignHistoricalTransactionsToBudget {
+    const PHP_CLASS: &'static str = "App\\Jobs\\AssignHistoricalTransactionsToBudget";
+}
+
+/// Re-derives a user's running catch-all periods over `from..=to` after what the other budgets
+/// claim there changed (a budget created, deleted or archived), one rebuild per user at a time:
+/// `App\Jobs\RebuildCatchAllBudgetPeriods`. Dates are `Y-m-d`, as PHP passes them.
+// @parity job:App\Jobs\RebuildCatchAllBudgetPeriods
+#[derive(Queueable, Serialize)]
+pub struct RebuildCatchAllBudgetPeriods {
+    pub user_id: String,
+    pub from: String,
+    pub to: String,
+}
+
+// Waiting behind another rebuild releases the job, which spends a try: it is retried for a while
+// instead, and fails after three genuine errors (PHP's `retryUntil` and `$maxExceptions`).
+#[job(queue = "budgets", retry_for = 15.minutes(), max_errors = 3, backoff = 10.seconds())]
+impl RebuildCatchAllBudgetPeriods {
+    fn middleware(&self) -> impl IntoMiddleware {
+        WithoutOverlapping::new::<Self>(&self.user_id)
+            .release_after(Duration::from_secs(10))
+            .expire_after(Duration::from_secs(600))
+    }
+
+    async fn handle(self) -> laravel::Result<()> {
+        let (Some(from), Some(to)) = (parse_day(&self.from), parse_day(&self.to)) else {
+            return Err(laravel::Error::msg(format!(
+                "Unreadable rebuild range {}..{}",
+                self.from, self.to
+            )));
+        };
+        let user_id =
+            laravel::str::Uuid::parse_str(&self.user_id).map_err(|error| laravel::Error::msg(error.to_string()))?;
+        let periods = BudgetPeriod::query()
+            .filter(
+                BudgetPeriod::overlapping(from, to)
+                    & BudgetPeriod::budget.exists_where(
+                        Budget::user_id.eq(user_id)
+                            & Budget::is_catch_all.eq(true)
+                            & Budget::archived_at.is_null()
+                            & Budget::not_deleted(),
+                    ),
+            )
+            .get()
+            .await?;
+
+        let mut service = BudgetTransactions::default();
+        for period in periods {
+            // The flag is taken only when the period's own backfill doesn't hold it, so only
+            // whoever set it clears it.
+            let holds_flag = update!(BudgetPeriod::query()
+            .filter(BudgetPeriod::id.eq(period.id) & BudgetPeriod::processing_historical.eq(false))
+            {
+                processing_historical: true,
+            })
+            .await?
+                == 1;
+            let rebuilt = service.rebuild_catch_all_period(&period).await;
+            if holds_flag {
+                clear_processing_flag(period.id).await?;
+            }
+            rebuilt?;
+        }
+
+        Ok(())
+    }
+}
+
+impl PortOf for RebuildCatchAllBudgetPeriods {
+    const PHP_CLASS: &'static str = "App\\Jobs\\RebuildCatchAllBudgetPeriods";
+}
+
+async fn clear_processing_flag(period_id: laravel::str::Uuid) -> laravel::Result<()> {
+    update!(BudgetPeriod::query().filter(BudgetPeriod::id.eq(period_id)) {
+        processing_historical: false,
+    })
+    .await?;
+
+    Ok(())
+}
+
+/// `Carbon::parse()` of a date, or of a date-time whose day is all that matters here.
+fn parse_day(value: &str) -> Option<Date> {
+    value.get(..10)?.parse().ok()
 }

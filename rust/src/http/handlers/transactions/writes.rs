@@ -307,7 +307,7 @@ pub async fn update(
     if !changed.is_empty() {
         TransactionUpdated {
             transaction: transaction.clone(),
-            changed: changed.clone(),
+            changed: changed.iter().map(|column| (*column).to_owned()).collect(),
         }
         .dispatch()
         .await?;

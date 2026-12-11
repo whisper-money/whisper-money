@@ -7,8 +7,11 @@ use crate::actions::default_categories::create_default_categories;
 use crate::enums::CategorySource;
 use crate::events::{Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated};
 use crate::http::middleware::current_language;
+use crate::models::Transaction;
+use crate::models::concerns::SoftDeletes;
 use crate::notifications::VerifyEmailNotification;
 use crate::services::automation_rules::AutomationRuleService;
+use crate::services::budget_transactions::BudgetTransactions;
 
 /// Records when the user last signed in, without firing model events:
 /// `App\Listeners\UpdateLastLoggedInAt`.
@@ -48,29 +51,59 @@ pub async fn seed_default_categories(event: Event<Registered>) -> laravel::Resul
     create_default_categories(&mut user, &current_language()).await
 }
 
-/// Assigns a created or edited transaction to the budgets that track it:
-/// `App\Listeners\AssignTransactionToBudget`.
+/// Assigns a created or edited transaction to the budgets that track it, on the queue:
+/// `App\Listeners\AssignTransactionToBudget`. An import's creation is skipped: the import assigns
+/// its rows in one batch per chunk.
 ///
-/// TODO(B9): a no-op until `BudgetTransactionService` is ported; then a queued listener that
-/// skips an import's creation (`import_id`), which assigns its rows in one batch.
+/// Partial: the budget emails an assignment sends aren't ported yet (B9b).
 // @parity listener:App\Listeners\AssignTransactionToBudget@handle partial
-#[listener]
-pub async fn assign_transaction_to_budget(_event: Event<TransactionCreated>) -> laravel::Result<()> {
-    Ok(())
+pub struct AssignTransactionToBudget;
+
+#[listener(queued)]
+impl AssignTransactionToBudget {
+    fn should_queue(event: &TransactionCreated) -> bool {
+        event.transaction.import_id.is_none()
+    }
+
+    async fn handle(event: Event<TransactionCreated>) -> laravel::Result<()> {
+        assign_to_budgets(event.transaction.clone()).await
+    }
 }
 
-/// [`assign_transaction_to_budget`] for an edit. TODO(B9), as there.
-#[listener]
-pub async fn reassign_updated_transaction_to_budget(_event: Event<TransactionUpdated>) -> laravel::Result<()> {
-    Ok(())
+/// [`AssignTransactionToBudget`] for an edit, which is assigned whatever created the row.
+#[listener(queued)]
+pub async fn reassign_updated_transaction_to_budget(event: Event<TransactionUpdated>) -> laravel::Result<()> {
+    assign_to_budgets(event.transaction.clone()).await
 }
 
-/// Takes a deleted transaction out of its budgets: `App\Listeners\UnassignTransactionFromBudget`.
-///
-/// TODO(B9): a no-op until `BudgetTransactionService` is ported.
-// @parity listener:App\Listeners\UnassignTransactionFromBudget@handle partial
-#[listener]
-pub async fn unassign_transaction_from_budget(_event: Event<TransactionDeleted>) -> laravel::Result<()> {
+/// The row is read afresh, as PHP's `SerializesModels` restores it (trashed rows included): an
+/// older event handled last must not write the snapshots of a category or date since changed.
+async fn assign_to_budgets(transaction: Transaction) -> laravel::Result<()> {
+    let Some(transaction) = Transaction::query()
+        .filter(Transaction::id.eq(transaction.id))
+        .with(Transaction::labels)
+        .first()
+        .await?
+    else {
+        return Ok(());
+    };
+
+    BudgetTransactions::default().assign_transaction(transaction).await
+}
+
+/// Takes a deleted transaction out of its budgets, on the queue:
+/// `App\Listeners\UnassignTransactionFromBudget`.
+// @parity listener:App\Listeners\UnassignTransactionFromBudget@handle
+#[listener(queued)]
+pub async fn unassign_transaction_from_budget(event: Event<TransactionDeleted>) -> laravel::Result<()> {
+    let mut transaction = event.transaction.clone();
+    transaction.load_missing(Transaction::user).await?;
+    if transaction.user.is_deleted() {
+        return Ok(());
+    }
+
+    BudgetTransactions::unassign_transaction(&transaction).await?;
+
     Ok(())
 }
 

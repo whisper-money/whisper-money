@@ -3,6 +3,8 @@ pub mod account_user_currency;
 pub mod automation_rules;
 pub mod balance_evolution;
 pub mod balance_lookup;
+pub mod budget_periods;
+pub mod budget_transactions;
 pub mod cashflow_aggregate;
 pub mod cashflow_block;
 pub mod category_spending;

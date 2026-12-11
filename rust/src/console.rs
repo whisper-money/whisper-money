@@ -2,7 +2,10 @@
 //! runs. A PHP entry is ported once the command it runs is: "Queue and scheduler" in
 //! `rust/README.md` lists the entries still to port and the task that ports each.
 
+pub mod budgets;
+
 use laravel::schedule::{self, Schedule, Task};
+use laravel::time::ToSpan;
 use laravel::time::civil::DateTime;
 use laravel::time::tz::TimeZone;
 
@@ -13,6 +16,11 @@ pub const MADRID: &str = "Europe/Madrid";
 fn schedule(schedule: &mut Schedule) {
     // Overlap locks need a store every `schedule:run` shares: PHP's `cache_locks` table.
     schedule.use_cache("database");
+
+    schedule
+        .command("budgets:generate-periods")
+        .hourly()
+        .without_overlapping_for(60.minutes());
 }
 
 /// Runs `task` when `expression`, a five-field cron expression, matches the time in `timezone`, as

@@ -1,6 +1,7 @@
 //! The events the PHP app's code listens for, ported with the PHP class each one stands for.
 
 use laravel::event::Event;
+use laravel::queue::Queueable;
 use serde::Serialize;
 
 use crate::models::{Transaction, User};
@@ -103,7 +104,7 @@ impl PortOf for RecoveryCodeReplaced {
 /// A transaction was created: `App\Events\TransactionCreated`, which the PHP model dispatches on
 /// `created`. Rust has no model hook after a write, so whoever creates one dispatches it.
 // @parity event:App\Events\TransactionCreated
-#[derive(Clone, Debug, Event, Serialize)]
+#[derive(Clone, Debug, Event, Queueable, Serialize)]
 pub struct TransactionCreated {
     pub transaction: Transaction,
 }
@@ -115,17 +116,19 @@ impl PortOf for TransactionCreated {
 /// A transaction was saved with changes: `App\Events\TransactionUpdated`, dispatched by whoever
 /// updates one. `changed` names the columns the save wrote (PHP's `wasChanged()`).
 // @parity event:App\Events\TransactionUpdated
-#[derive(Clone, Debug, Event, Serialize)]
+#[derive(Clone, Debug, Event, Queueable, Serialize)]
 pub struct TransactionUpdated {
     pub transaction: Transaction,
-    #[serde(skip)]
-    pub changed: Vec<&'static str>,
+    /// The columns the save wrote. Owned strings so the event can travel through the queue to the
+    /// budget listeners.
+    #[serde(default)]
+    pub changed: Vec<String>,
 }
 
 impl TransactionUpdated {
     #[must_use]
     pub fn was_changed(&self, columns: &[&str]) -> bool {
-        self.changed.iter().any(|column| columns.contains(column))
+        self.changed.iter().any(|column| columns.contains(&column.as_str()))
     }
 }
 
@@ -136,7 +139,7 @@ impl PortOf for TransactionUpdated {
 /// A transaction was (soft) deleted: `App\Events\TransactionDeleted`, dispatched by whoever
 /// deletes one.
 // @parity event:App\Events\TransactionDeleted
-#[derive(Clone, Debug, Event, Serialize)]
+#[derive(Clone, Debug, Event, Queueable, Serialize)]
 pub struct TransactionDeleted {
     pub transaction: Transaction,
 }
