@@ -128,9 +128,12 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .as_ref()
                 .filter(|_| !is_subscription_flow)
                 .map(|user| json!({ "unlocked": user.achievements_count, "total": catalog::ALL.len() })),
-            challenges => match &user {
-                Some(user) if user.onboarded_at.is_some() && !is_subscription_flow => challenges::for_user(user).await?,
-                _ => Value::Null,
+            challenges => {
+                let challenger = user.clone().filter(|user| user.onboarded_at.is_some() && !is_subscription_flow);
+                inertia::lazy(async move || match challenger {
+                    Some(user) => challenges::for_user(&user).await,
+                    None => Ok(Value::Null),
+                })
             },
             bankConnectionIssues => collections.bank_connection_issues,
             bankingConnections => collections.banking_connections,

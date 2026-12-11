@@ -15,7 +15,7 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use super::catalog::{self, Definition, Figure, TRACKS};
-use super::history;
+use super::history::{self, Counts};
 use crate::config::achievements::Achievements;
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
@@ -365,13 +365,13 @@ async fn count_shares() -> laravel::Result<HashMap<String, f64>> {
 ///
 /// Fails when the transactions can't be read.
 pub async fn standing(user: &User, report: Option<&Report>) -> laravel::Result<HashMap<&'static str, i64>> {
-    let months = closed_months(user).await?;
+    let months = ClosedMonths::of(user).await?;
 
     Ok(HashMap::from([
         ("visits", i64::from(user.longest_visit_streak)),
         ("visit_weeks", i64::from(user.longest_visit_week_streak)),
-        ("transactions", months.values().map(|(total, _)| total).sum()),
-        ("categorized", categorized_run(&months)),
+        ("transactions", months.counts.values().map(|counts| counts.total).sum()),
+        ("categorized", months.categorized_run()),
         ("streaks", report.map_or(0, Report::streak_months)),
     ]))
 }
@@ -383,31 +383,39 @@ pub async fn standing(user: &User, report: Option<&Report>) -> laravel::Result<H
 ///
 /// Fails when the transactions can't be read.
 pub async fn categorized_standing(user: &User) -> laravel::Result<i64> {
-    Ok(categorized_run(&closed_months(user).await?))
+    Ok(ClosedMonths::of(user).await?.categorized_run())
 }
 
 /// What the reader recorded in each closed month and how much was left uncategorized, keyed by
 /// `Y-m`. The month in progress is left out: the sweep only awards closed months.
-async fn closed_months(user: &User) -> laravel::Result<HashMap<String, (i64, i64)>> {
-    let this_month = laravel::now().date().first_of_month();
-
-    Ok(history::monthly_counts(user, None, this_month)
-        .await?
-        .into_iter()
-        .map(|row| (row.period, (row.total, row.uncategorized)))
-        .collect())
+struct ClosedMonths {
+    this_month: Date,
+    counts: HashMap<String, Counts>,
 }
 
-/// Closed months in a row, ending with the last one, with everything categorized.
-fn categorized_run(months: &HashMap<String, (i64, i64)>) -> i64 {
-    let mut month = laravel::now().date().first_of_month();
-    let mut run = 0;
+impl ClosedMonths {
+    async fn of(user: &User) -> laravel::Result<Self> {
+        let this_month = laravel::now().date().first_of_month();
+        let counts = history::monthly_counts(user, None, this_month)
+            .await?
+            .into_iter()
+            .map(|row| (row.period.clone(), row))
+            .collect();
 
-    loop {
-        month = month.saturating_sub(1.month());
-        match months.get(&history::key_of(month)) {
-            Some((total, uncategorized)) if *total > 0 && *uncategorized == 0 => run += 1,
-            _ => return run,
+        Ok(Self { this_month, counts })
+    }
+
+    /// Closed months in a row, ending with the last one, with everything categorized.
+    fn categorized_run(&self) -> i64 {
+        let mut month = self.this_month;
+        let mut run = 0;
+
+        loop {
+            month = month.saturating_sub(1.month());
+            match self.counts.get(&history::key_of(month)) {
+                Some(counts) if counts.total > 0 && counts.uncategorized == 0 => run += 1,
+                _ => return run,
+            }
         }
     }
 }

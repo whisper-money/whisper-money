@@ -211,18 +211,6 @@ pub fn threshold(key: &str) -> i64 {
     find(key).and_then(|definition| definition.threshold).unwrap_or(0)
 }
 
-/// The rungs of one track, in order (`tiers()`).
-#[must_use]
-pub fn tiers(track: &str) -> Vec<u8> {
-    let mut tiers: Vec<u8> = ALL
-        .iter()
-        .filter(|definition| definition.track == track)
-        .map(|definition| definition.tier)
-        .collect();
-    tiers.sort_unstable();
-    tiers
-}
-
 /// The medals of one track, in catalog order.
 pub fn of_track(track: &str) -> impl Iterator<Item = &'static Definition> + use<'_> {
     ALL.iter().filter(move |definition| definition.track == track)

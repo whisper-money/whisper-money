@@ -123,9 +123,6 @@ pub async fn build(user: &User) -> laravel::Result<History> {
         let at = end_of(month);
         let total = net_worth::total_at(&accounts, &lookup, at, &currency, &excluded, &mut rates).await?;
         net_worth_series.insert(month.clone(), total);
-    }
-    for month in &keys {
-        let at = end_of(month);
         let total = net_worth::total_at(&liquid_accounts, &lookup, at, &currency, &[], &mut rates).await?;
         liquid.insert(month.clone(), total);
     }

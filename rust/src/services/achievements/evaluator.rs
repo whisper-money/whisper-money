@@ -161,12 +161,11 @@ fn transactions(history: &History) -> Unlocks {
         put(&mut unlocks, "transactions.1".to_owned(), Unlock::event(&month));
     }
 
-    for tier in catalog::tiers("transactions").into_iter().skip(1) {
-        let key = format!("transactions.{tier}");
+    for (key, threshold) in rungs("transactions").skip(1) {
         #[allow(clippy::cast_precision_loss, reason = "a catalog threshold")]
-        if let Some((month, value)) = first_crossing(&running, catalog::threshold(&key) as f64) {
+        if let Some((month, value)) = first_crossing(&running, threshold as f64) {
             #[allow(clippy::cast_possible_truncation, reason = "a count")]
-            put(&mut unlocks, key, Unlock::count(&month, value as i64));
+            put(&mut unlocks, key.to_owned(), Unlock::count(&month, value as i64));
         }
     }
 
@@ -188,16 +187,14 @@ fn categorized(history: &History) -> Unlocks {
 /// run reaches its threshold.
 fn run_track(track: &str, months: impl Iterator<Item = (String, bool)>) -> Unlocks {
     let mut unlocks = Vec::new();
-    let tiers = catalog::tiers(track);
     let mut run = 0;
 
     for (month, kept) in months {
         run = if kept { run + 1 } else { 0 };
 
-        for tier in &tiers {
-            let key = format!("{track}.{tier}");
-            if !has(&unlocks, &key) && run >= catalog::threshold(&key) {
-                put(&mut unlocks, key, Unlock::count(&month, run));
+        for (key, threshold) in rungs(track) {
+            if !has(&unlocks, key) && run >= threshold {
+                put(&mut unlocks, key.to_owned(), Unlock::count(&month, run));
             }
         }
     }
@@ -293,14 +290,12 @@ fn running_years(series: &[(String, i64)]) -> Vec<(String, i64)> {
 fn savings_rate(history: &History) -> Unlocks {
     let rates = history.series(|month| month.savings_rate);
 
-    catalog::tiers("savings_rate")
-        .into_iter()
-        .filter_map(|tier| {
-            let key = format!("savings_rate.{tier}");
+    rungs("savings_rate")
+        .filter_map(|(key, threshold)| {
             #[allow(clippy::cast_precision_loss, reason = "a catalog threshold")]
-            let (month, value) = first_crossing(&rates, catalog::threshold(&key) as f64)?;
+            let (month, value) = first_crossing(&rates, threshold as f64)?;
 
-            Some((key, Unlock::rate(&month, value)))
+            Some((key.to_owned(), Unlock::rate(&month, value)))
         })
         .collect()
 }
@@ -312,10 +307,13 @@ fn safety(history: &History) -> Unlocks {
         put(&mut unlocks, "safety.1".to_owned(), Unlock::event(month));
     }
 
-    for tier in catalog::tiers("safety").into_iter().skip(1) {
-        let key = format!("safety.{tier}");
-        if let Some((month, value)) = first_month_covering(history, catalog::threshold(&key)) {
-            put(&mut unlocks, key, Unlock::money(&month, value, &history.currency));
+    for (key, threshold) in rungs("safety").skip(1) {
+        if let Some((month, value)) = first_month_covering(history, threshold) {
+            put(
+                &mut unlocks,
+                key.to_owned(),
+                Unlock::money(&month, value, &history.currency),
+            );
         }
     }
 
@@ -369,12 +367,15 @@ fn visit_run(track: &str, best: i64, on: Option<Date>) -> Unlocks {
     };
     let on = on.to_string();
 
-    catalog::tiers(track)
-        .into_iter()
-        .map(|tier| format!("{track}.{tier}"))
-        .filter(|key| best >= catalog::threshold(key))
-        .map(|key| (key, Unlock::run(&on, best)))
+    rungs(track)
+        .filter(|(_, threshold)| best >= *threshold)
+        .map(|(key, _)| (key.to_owned(), Unlock::run(&on, best)))
         .collect()
+}
+
+/// The rungs of `track` in order, each key with its threshold.
+fn rungs(track: &str) -> impl Iterator<Item = (&'static str, i64)> + use<'_> {
+    catalog::of_track(track).map(|definition| (definition.key, definition.threshold.unwrap_or(0)))
 }
 
 /// A month that saved more than the six before it averaged, and a year that moved net worth by a
