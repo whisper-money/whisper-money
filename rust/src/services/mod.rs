@@ -6,6 +6,7 @@ pub mod balance_lookup;
 pub mod budget_periods;
 pub mod budget_transactions;
 pub mod cashflow_aggregate;
+pub mod cashflow_analytics;
 pub mod cashflow_block;
 pub mod cashflow_budget_reserve;
 pub mod category_spending;
