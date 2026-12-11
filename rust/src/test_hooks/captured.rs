@@ -6,7 +6,7 @@
 
 use std::fmt::Debug;
 
-use laravel::event::EventFake;
+use laravel::event::{EventFake, Queued, QueuedListener};
 use laravel::mail::{Email, MailFake, Mailable};
 use laravel::model::{Created, Deleted, Updated};
 use laravel::notification::NotificationFake;
@@ -26,6 +26,9 @@ use crate::jobs::{
     ApplySingleAutomationRuleJob, AssignHistoricalTransactionsToBudget, GenerateHistoricalLoanBalancesJob,
     GenerateHistoricalRealEstateBalancesJob, ReEvaluateTransactionRulesJob, ReassignTransactionsToBudgets,
     RebuildCatchAllBudgetPeriods,
+};
+use crate::listeners::{
+    AssignTransactionToBudget, reassign_updated_transaction_to_budget, unassign_transaction_from_budget,
 };
 use crate::mail::OnboardingImportLinkEmail;
 use crate::models::User;
@@ -81,6 +84,9 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<ReEvaluateTransactionRulesJob>(fake),
         jobs_of::<AssignHistoricalTransactionsToBudget>(fake),
         jobs_of::<RebuildCatchAllBudgetPeriods>(fake),
+        listener_jobs_of::<AssignTransactionToBudget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
+        listener_jobs_of::<reassign_updated_transaction_to_budget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
+        listener_jobs_of::<unassign_transaction_from_budget>(fake, "App\\Listeners\\UnassignTransactionFromBudget"),
     ]
     .concat()
 }
@@ -180,6 +186,26 @@ fn jobs_of<J: Job + PortOf + Serialize>(fake: &QueueFake) -> Vec<Value> {
                 "connection": pushed.connection(),
                 "queue": pushed.queue(),
                 "payload": payload(pushed.job()),
+            })
+        })
+        .collect()
+}
+
+/// A queued listener's job, under the class PHP's `Queue::fake()` records it by:
+/// `CallQueuedListener`, naming the listener in its payload's `class`.
+fn listener_jobs_of<L>(fake: &QueueFake, php_listener: &str) -> Vec<Value>
+where
+    L: QueuedListener,
+    L::Event: Serialize,
+{
+    fake.pushed::<Queued<L>>()
+        .into_iter()
+        .map(|pushed| {
+            json!({
+                "class": "Illuminate\\Events\\CallQueuedListener",
+                "connection": pushed.connection(),
+                "queue": pushed.queue(),
+                "payload": { "class": php_listener, "method": "handle", "data": [payload(&**pushed.job())] },
             })
         })
         .collect()
