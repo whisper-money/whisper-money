@@ -73,7 +73,10 @@ describe('<UserWidget>', () => {
         }));
     });
 
-    afterEach(() => vi.unstubAllGlobals());
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
 
     it('draws the widget with its data, size and currency', async () => {
         const onSettled = vi.fn();
@@ -257,6 +260,8 @@ describe('useUserWidgetsGate', () => {
 
     afterEach(() => {
         vi.useRealTimers();
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
         localStorage.clear();
     });
 
@@ -375,7 +380,6 @@ describe('useUserWidgetsGate', () => {
         expect(onError).toHaveBeenCalledWith(
             expect.objectContaining({ phase: 'render', message: 'boom' }),
         );
-        vi.unstubAllGlobals();
     });
 
     it.each([
@@ -421,7 +425,6 @@ describe('useUserWidgetsGate', () => {
             ];
             expect(key).toBe('rent');
             expect(update(1200)).toBe(1300);
-            vi.unstubAllGlobals();
         },
     );
 
@@ -445,9 +448,13 @@ describe('useUserWidgetsGate', () => {
         );
 
         expect(await screen.findByText('1200')).toBeInTheDocument();
+        // The widget draws before its passive effect runs: wait for the effect.
+        await waitFor(() =>
+            expect(warn).toHaveBeenCalledWith(
+                expect.stringContaining('only saves inside a user action'),
+            ),
+        );
         expect(write).not.toHaveBeenCalled();
-        expect(warn).toHaveBeenCalled();
-        vi.unstubAllGlobals();
     });
 
     it.each([
@@ -478,7 +485,6 @@ describe('useUserWidgetsGate', () => {
             (await screen.findByRole('button', { name: 'Open' })).click();
 
             expect(router.visit).toHaveBeenCalledTimes(visits);
-            vi.unstubAllGlobals();
         },
     );
 
@@ -520,7 +526,6 @@ describe('useUserWidgetsGate', () => {
                 expect(key).toBe('on');
                 expect(update(true)).toBe(false);
             }
-            vi.unstubAllGlobals();
         },
     );
 
@@ -548,7 +553,6 @@ describe('useUserWidgetsGate', () => {
             await screen.findByRole('button', { name: 'Months: 12' }),
         ).toBeInTheDocument();
         expect(load).toHaveBeenCalledWith('year', { from: '2025-12-01' });
-        vi.unstubAllGlobals();
     });
 
     it.each([
@@ -585,7 +589,6 @@ describe('useUserWidgetsGate', () => {
                     accountId: '0198f0a1-7c3e-7a10-9b2c-1d2e3f4a5b6c',
                 });
             }
-            vi.unstubAllGlobals();
         },
     );
 
@@ -621,7 +624,6 @@ describe('useUserWidgetsGate', () => {
         act(() => screen.getByRole('button', { name: 'Open budget' }).click());
 
         expect(router.visit).toHaveBeenCalledTimes(1);
-        vi.unstubAllGlobals();
     });
 
     it('does not count leaving the page as a hang', () => {
