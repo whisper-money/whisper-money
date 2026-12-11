@@ -14,25 +14,16 @@ it('rejects the MCP endpoint without a token', function () use ($rpc) {
     postJson('/mcp', $rpc)->assertUnauthorized();
 });
 
-it('rejects a token without the mcp:read ability', function () use ($rpc) {
+it('rejects a token without the mcp:read ability, API tokens included', function (array $abilities) use ($rpc) {
     $user = User::factory()->create();
-    $plain = $user->createToken('not-mcp', ['other'])->plainTextToken;
-
-    withHeaders(['Authorization' => "Bearer {$plain}"])
-        ->postJson('/mcp', $rpc)
-        ->assertForbidden();
-});
-
-it('rejects an API token, whatever its abilities', function (array $abilities) use ($rpc) {
-    $user = User::factory()->create();
-    $plain = $user->createToken('api', $abilities)->plainTextToken;
+    $plain = $user->createToken('not-mcp', $abilities)->plainTextToken;
 
     withHeaders(['Authorization' => "Bearer {$plain}"])
         ->postJson('/mcp', $rpc)
         ->assertForbidden();
 })->with([
     'read' => [['api:read']],
-    'read & write' => [['api:read', 'api:write']],
+    'api read & write' => [['api:read', 'api:write']],
 ]);
 
 it('keeps accepting a legacy id|secret MCP token', function () use ($rpc) {

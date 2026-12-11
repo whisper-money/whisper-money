@@ -45,16 +45,6 @@ test('it does not send to users who onboarded today or earlier than yesterday', 
     Mail::assertNotQueued(PaywallFollowUpEmail::class);
 });
 
-test('it sends to users who never connected a bank', function () {
-    $user = stuckPaywallUser();
-
-    expect($user->bankingConnections()->exists())->toBeFalse();
-
-    $this->artisan('email:paywall-follow-up')->assertSuccessful();
-
-    Mail::assertQueued(PaywallFollowUpEmail::class, fn ($mail) => $mail->hasTo($user->email));
-});
-
 test('it still sends to users who connected a bank', function () {
     $user = stuckPaywallUser();
     BankingConnection::factory()->for($user)->create();

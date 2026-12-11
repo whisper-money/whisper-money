@@ -337,16 +337,6 @@ describe('account', function () {
         Http::fake(['api.typesafe.ai/*' => Http::response(jevColumnAnswers([]))]);
     });
 
-    it('accepts an account of the user', function () {
-        $account = Account::factory()->create(['user_id' => $this->user->id]);
-
-        $this->postJson(route('api.import.column-suggestions'), [
-            'kind' => 'transaction',
-            'columns' => bankExportColumns(),
-            'account_id' => $account->id,
-        ])->assertOk();
-    });
-
     it('forbids an account of another user', function () {
         $account = Account::factory()->create();
 

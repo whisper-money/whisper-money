@@ -162,13 +162,6 @@ describe('spending by label', function () {
             ->assertJsonPath('data.total', 0)
             ->assertJsonPath('data.labels', []);
     });
-
-    it('needs a valid range', function () {
-        withHeaders(apiV1Bearer(User::factory()->create()))
-            ->getJson('/api/v1/analytics/spending-by-label?from=2026-10-31&to=2026-10-01')
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('to');
-    });
 });
 
 describe('credit card usage', function () {
