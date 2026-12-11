@@ -99,7 +99,7 @@ async fn period_ids_of(transaction: &Transaction) -> laravel::Result<Vec<Uuid>> 
 
 async fn assign(transaction: &Transaction) -> laravel::Result<()> {
     BudgetTransactions::default()
-        .assign_transaction(transaction.clone())
+        .assign_transaction(transaction.clone(), true)
         .await
 }
 

@@ -87,10 +87,8 @@ impl PortOf for GenerateHistoricalRealEstateBalancesJob {
 
 /// Re-derives which budgets track transactions whose category or labels changed without a model
 /// event (a mass update, a label sync): `App\Jobs\ReassignTransactionsToBudgets`. Assigned in
-/// chunks of 200, each one batch.
-///
-/// Partial: `notify` is carried, but the budget emails aren't ported yet (B9b).
-// @parity job:App\Jobs\ReassignTransactionsToBudgets partial
+/// chunks of 200, each one batch, with the budget emails when `notify`.
+// @parity job:App\Jobs\ReassignTransactionsToBudgets
 #[derive(Queueable, Serialize)]
 pub struct ReassignTransactionsToBudgets {
     pub transaction_ids: Vec<laravel::str::Uuid>,
@@ -108,7 +106,7 @@ impl ReassignTransactionsToBudgets {
             .chunk(200);
 
         while let Some(transactions) = chunks.try_next().await? {
-            service.assign_transactions(transactions).await?;
+            service.assign_transactions(transactions, self.notify).await?;
         }
 
         Ok(())

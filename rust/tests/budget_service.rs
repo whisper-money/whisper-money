@@ -7,7 +7,7 @@ use app::jobs::RebuildCatchAllBudgetPeriods;
 use app::models::{Account, Budget, BudgetPeriod, BudgetTransaction, Category, Label, Transaction, User};
 use app::services::budget_transactions::BudgetTransactions;
 use app::services::budgets::{self, NewBudget};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -90,7 +90,7 @@ async fn expense(
         .with((Transaction::labels, Transaction::account))
         .first_or_fail()
         .await?;
-    BudgetTransactions::default().assign_transaction(fresh).await?;
+    BudgetTransactions::default().assign_transaction(fresh, true).await?;
 
     Ok(transaction)
 }
@@ -250,6 +250,84 @@ async fn archiving_a_budget_hands_the_catch_all_what_is_dated_from_the_archive_d
     let mut both = vec![before.id, after.id];
     both.sort_unstable();
     assert_eq!(released, both);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_rebuild_command_heals_a_double_counted_catch_all_leaving_it_alone_on_a_dry_run(
+    app: Application,
+) -> laravel::Result<()> {
+    let mail = laravel::mail::fake();
+    let owner = an_owner(&app, "2026-10-15T12:00:00Z").await?;
+    let catch_all = yearly_catch_all(&owner).await?;
+    let claimed = expense(&owner, &owner.category, date(2026, 10, 5), -1_000, None).await?;
+    let archived_category =
+        create!(Category::factory() { user_id: owner.user.id, r#type: CategoryType::Expense }).await?;
+    let mut archived = create_budget(&owner, BudgetPeriodType::Monthly, &[archived_category.id], &[], false).await?;
+    let after_archive = expense(&owner, &archived_category, date(2026, 10, 20), -1_000, None).await?;
+    // Archived the old way, still holding what is dated from its archive day on.
+    update!(archived {
+        archived_at: Some(laravel::now())
+    })
+    .await?;
+
+    // The state the bug left behind: a budget created without releasing the catch-all's copy,
+    // and an expense the catch-all never picked up.
+    let budget = create_budget(&owner, BudgetPeriodType::Monthly, &[owner.category.id], &[], false).await?;
+    create!(BudgetTransaction {
+        budget_period_id: catch_all.id,
+        transaction_id: claimed.id,
+        amount: 1_000_i64
+    })
+    .await?;
+    let other = create!(Category::factory() { user_id: owner.user.id, r#type: CategoryType::Expense }).await?;
+    let missed = expense(&owner, &other, date(2026, 10, 6), -1_000, None).await?;
+    BudgetTransaction::query()
+        .filter(BudgetTransaction::transaction_id.eq(missed.id))
+        .delete()
+        .await?;
+    let sorted = |mut ids: Vec<Uuid>| {
+        ids.sort_unstable();
+        ids
+    };
+    assert_eq!(
+        sorted(period_transaction_ids(&catch_all).await?),
+        sorted(vec![claimed.id, after_archive.id])
+    );
+
+    app.command("budgets:rebuild-catch-all --dry-run")
+        .await
+        .assert_successful()
+        .assert_error_output_contains(
+            "1 transaction(s) dated from an archive day on would be dropped from archived budgets",
+        )
+        .assert_error_output_contains("1 transaction(s) would be released, 1 would be absorbed");
+    assert_eq!(
+        sorted(period_transaction_ids(&catch_all).await?),
+        sorted(vec![claimed.id, after_archive.id])
+    );
+    assert_eq!(budget_transaction_ids(&archived).await?, vec![after_archive.id]);
+
+    app.command_args(["budgets:rebuild-catch-all", "--user", owner.user.email.as_str()])
+        .await
+        .assert_successful();
+    assert_eq!(
+        sorted(period_transaction_ids(&catch_all).await?),
+        sorted(vec![missed.id, after_archive.id])
+    );
+    assert_eq!(budget_transaction_ids(&budget).await?, vec![claimed.id]);
+    assert!(budget_transaction_ids(&archived).await?.is_empty());
+    mail.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_rebuild_command_refuses_an_unknown_user(app: Application) -> laravel::Result<()> {
+    app.command("budgets:rebuild-catch-all --user nobody@example.com")
+        .await
+        .assert_failed();
 
     Ok(())
 }

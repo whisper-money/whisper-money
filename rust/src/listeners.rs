@@ -51,12 +51,10 @@ pub async fn seed_default_categories(event: Event<Registered>) -> laravel::Resul
     create_default_categories(&mut user, &current_language()).await
 }
 
-/// Assigns a created or edited transaction to the budgets that track it, on the queue:
-/// `App\Listeners\AssignTransactionToBudget`. An import's creation is skipped: the import assigns
-/// its rows in one batch per chunk.
-///
-/// Partial: the budget emails an assignment sends aren't ported yet (B9b).
-// @parity listener:App\Listeners\AssignTransactionToBudget@handle partial
+/// Assigns a created or edited transaction to the budgets that track it, on the queue, with the
+/// budget emails that raises: `App\Listeners\AssignTransactionToBudget`. An import's creation is
+/// skipped: the import assigns its rows in one batch per chunk.
+// @parity listener:App\Listeners\AssignTransactionToBudget@handle
 pub struct AssignTransactionToBudget;
 
 #[listener(queued)]
@@ -88,7 +86,9 @@ async fn assign_to_budgets(transaction: Transaction) -> laravel::Result<()> {
         return Ok(());
     };
 
-    BudgetTransactions::default().assign_transaction(transaction).await
+    BudgetTransactions::default()
+        .assign_transaction(transaction, true)
+        .await
 }
 
 /// Takes a deleted transaction out of its budgets, on the queue:

@@ -2069,5 +2069,130 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "sweep_records_nothing_when_a_foreign_balance_cannot_be_converted"
+    },
+    "tests/Feature/BudgetNotificationTest.php::sends a new transaction email when the budget opts in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sends_a_new_transaction_email_when_the_budget_opts_in"
+    },
+    "tests/Feature/BudgetNotificationTest.php::does not send a new transaction email when the budget opts out": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_send_a_new_transaction_email_when_the_budget_opts_out"
+    },
+    "tests/Feature/BudgetNotificationTest.php::sends an over limit email once the limit is exceeded": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sends_an_over_limit_email_once_the_limit_is_exceeded"
+    },
+    "tests/Feature/BudgetNotificationTest.php::sends a close to limit email at 90 percent of the limit": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sends_a_close_to_limit_email_at_90_percent_of_the_limit"
+    },
+    "tests/Feature/BudgetNotificationTest.php::renders every budget notification email variant": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "renders_every_budget_notification_email_variant"
+    },
+    "tests/Feature/BudgetNotificationTest.php::a single limit-crossing transaction sends only the over-limit email": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_single_limit_crossing_transaction_sends_only_the_over_limit_email"
+    },
+    "tests/Feature/BudgetNotificationTest.php::does not resend the over limit email on later transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_resend_the_over_limit_email_on_later_transactions"
+    },
+    "tests/Feature/BudgetNotificationTest.php::re-notifies over limit after spending drops below the threshold and crosses again": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "re_notifies_over_limit_after_spending_drops_below_the_threshold_and_crosses_again"
+    },
+    "tests/Feature/BudgetNotificationTest.php::does not send close or over emails when the budget has no limit": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_send_close_or_over_emails_when_the_budget_has_no_limit"
+    },
+    "tests/Feature/BudgetNotificationTest.php::historical backfill assignment sends no emails": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "historical_backfill_assignment_sends_no_emails"
+    },
+    "tests/Feature/BudgetNotificationTest.php::notifies over limit when the preference is enabled while already over": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "notifies_over_limit_when_the_preference_is_enabled_while_already_over"
+    },
+    "tests/Feature/BudgetNotificationTest.php::emails about the period in progress on the user's today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "emails_about_the_period_in_progress_on_the_users_today"
+    },
+    "tests/Feature/CatchAllBudgetRebuildTest.php::the rebuild command heals a double-counted catch-all, leaving it alone on a dry run": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_rebuild_command_heals_a_double_counted_catch_all_leaving_it_alone_on_a_dry_run"
+    },
+    "tests/Feature/CatchAllBudgetRebuildTest.php::the rebuild command refuses an unknown user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_rebuild_command_refuses_an_unknown_user"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::the reassign command moves a labeled transaction out of the catch-all budget": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_reassign_command_moves_a_labeled_transaction_out_of_the_catch_all_budget"
+    },
+    "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php::a dry run reports what would change and writes nothing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_dry_run_reports_what_would_change_and_writes_nothing"
+    },
+    "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php::--force converts the foreign-currency row and leaves the same-currency one alone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "force_converts_the_foreign_currency_row_and_leaves_the_same_currency_one_alone"
+    },
+    "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php::a second run finds nothing left to change": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_second_run_finds_nothing_left_to_change"
+    },
+    "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php::--user only repairs that user's rows": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "user_only_repairs_that_users_rows"
+    },
+    "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php::an unknown --user fails without writing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_unknown_user_fails_without_writing"
+    },
+    "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php::the repair sends no email and resets the limit alert flags of the periods whose total changed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_repair_sends_no_email_and_resets_the_limit_alert_flags_of_the_periods_whose_total_changed"
+    },
+    "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php::a dry run reports the periods whose flags would be reset and keeps them": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_dry_run_reports_the_periods_whose_flags_would_be_reset_and_keeps_them"
+    },
+    "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php::a period whose rows change but whose total does not keeps its flags": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_period_whose_rows_change_but_whose_total_does_not_keeps_its_flags"
+    },
+    "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php::the reported delta uses the user currency decimals": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_reported_delta_uses_the_user_currency_decimals"
+    },
+    "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php::verbose output lists every row that changes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "verbose_output_lists_every_row_that_changes"
     }
 }

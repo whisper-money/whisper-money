@@ -872,7 +872,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/budgets.rs:18"
+            "rust_ref": "rust/src/console/budgets.rs:27"
         },
         {
             "id": "command:budgets:reassign-labeled",
@@ -887,8 +887,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/budgets.rs:81"
         },
         {
             "id": "command:budgets:rebuild-catch-all",
@@ -903,8 +903,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/budgets.rs:144"
         },
         {
             "id": "command:budgets:resnapshot-foreign-currency",
@@ -919,8 +919,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/budgets.rs:213"
         },
         {
             "id": "command:categories:reset",
@@ -7888,7 +7888,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:126"
+            "rust_ref": "rust/src/jobs.rs:124"
         },
         {
             "id": "job:App\\Jobs\\AssignHistoricalTransactionsToBudget",
@@ -7904,7 +7904,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:376"
+            "rust_ref": "rust/src/jobs.rs:374"
         },
         {
             "id": "job:App\\Jobs\\CategorizeImportedTransactionsJob",
@@ -8391,7 +8391,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:501"
+            "rust_ref": "rust/src/jobs.rs:499"
         },
         {
             "id": "job:App\\Jobs\\ReEvaluateTransactionRulesJob",
@@ -8409,7 +8409,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:242"
+            "rust_ref": "rust/src/jobs.rs:240"
         },
         {
             "id": "job:App\\Jobs\\ReassignTransactionsToBudgets",
@@ -8424,8 +8424,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:94"
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs.rs:92"
         },
         {
             "id": "job:App\\Jobs\\RebuildCatchAllBudgetPeriods",
@@ -8442,7 +8442,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:418"
+            "rust_ref": "rust/src/jobs.rs:416"
         },
         {
             "id": "job:App\\Jobs\\RecalculateHistoricalBalancesJob",
@@ -8590,7 +8590,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:578"
+            "rust_ref": "rust/src/jobs.rs:576"
         },
         {
             "id": "job:App\\Jobs\\WarmMonthlySummaryCardsJob",
@@ -8630,8 +8630,8 @@
                     "App\\Events\\TransactionUpdated"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:60"
+            "rust_status": "done",
+            "rust_ref": "rust/src/listeners.rs:58"
         },
         {
             "id": "listener:App\\Listeners\\CategorizeTransactionWithAi@handle",
@@ -9039,8 +9039,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/mod.rs:92"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\AchievementsEmail",
@@ -9479,7 +9479,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:32"
+            "rust_ref": "rust/src/mail/mod.rs:35"
         },
         {
             "id": "mailable:App\\Mail\\UpdateEmail",

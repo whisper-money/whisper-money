@@ -1,9 +1,13 @@
 //! The markdown mail views, one function per Blade view of the PHP app, in the reader's language.
 //! The mailables and notifications fill them; `rust/tests/mail.rs` renders them against PHP's.
 
+use laravel::time::civil::Date;
+
 use super::inline_css;
 use super::markdown::{ButtonColor, MarkdownMail, escape};
+use crate::enums::BudgetNotificationType;
 use crate::locale::Translations;
+use crate::support::dates::short_month_day;
 
 /// `resources/views/mail/onboarding-import-link.blade.php`.
 #[must_use]
@@ -63,6 +67,105 @@ pub fn reset_password(lines: &Translations, url: &str, expiry_minutes: i64) -> M
         .line(&lines.get("If you did not request a password reset, no further action is required."))
         .lines(&[&lines.get("Regards,"), &laravel::config().app.name])
         .subcopy_slot(&markdown, &text)
+}
+
+/// What `mail.budget-notification` shows: the figures already formatted with `Money::format()`.
+#[derive(Clone, Debug)]
+pub struct BudgetNotice<'a> {
+    pub kind: BudgetNotificationType,
+    pub user_name: &'a str,
+    pub budget_name: &'a str,
+    pub budget_url: &'a str,
+    pub settings_url: &'a str,
+    /// The transaction's description and the owner's share of it.
+    pub transaction: Option<(&'a str, String)>,
+    pub period: (Date, Date),
+    pub spent: String,
+    /// The limit, what is left of it (or by how much it was passed) and whether it was.
+    pub limit: Option<(String, String, bool)>,
+}
+
+/// `resources/views/mail/budget-notification.blade.php`, in `language`.
+#[must_use]
+pub fn budget_notification(lines: &Translations, language: &str, notice: &BudgetNotice<'_>) -> MarkdownMail {
+    let (title, greeting) = match notice.kind {
+        BudgetNotificationType::NewTransaction => (
+            "New transaction in \":budget\"",
+            "Hi :name, a new transaction was added to your budget:",
+        ),
+        BudgetNotificationType::CloseToLimit => (
+            "\":budget\" is close to its limit",
+            "Hi :name, this budget is getting close to its limit for the current period.",
+        ),
+        BudgetNotificationType::OverLimit => (
+            "\":budget\" is over its limit",
+            "Hi :name, this budget has gone over its limit for the current period.",
+        ),
+    };
+    let mut mail = MarkdownMail::new()
+        .heading(&lines.get(title).replace(":budget", notice.budget_name))
+        .line(&lines.get(greeting).replace(":name", notice.user_name));
+
+    if let Some((description, amount)) = &notice.transaction {
+        let shown = if description.is_empty() {
+            lines.get("Transaction")
+        } else {
+            (*description).to_owned()
+        };
+        mail = table(
+            mail,
+            lines.get("Transaction"),
+            &[(false, shown, format!("**{amount}**"))],
+        );
+    }
+
+    let (start, end) = notice.period;
+    let mut rows = vec![
+        (
+            false,
+            lines.get("Period"),
+            format!(
+                "{} – {}",
+                short_month_day(start, language),
+                short_month_day(end, language)
+            ),
+        ),
+        (false, lines.get("Spent"), notice.spent.clone()),
+    ];
+    if let Some((allocated, remaining, is_over)) = &notice.limit {
+        rows.push((false, lines.get("Limit"), allocated.clone()));
+        let label = lines.get(if *is_over { "Over by" } else { "Available" });
+        rows.push((true, label, format!("**{remaining}**")));
+    }
+    mail = table(mail, lines.get("Budget status"), &rows);
+
+    let subcopy = lines
+        .get("Don't want these emails? Manage notifications in [notification settings](:url).")
+        .replace(":url", notice.settings_url);
+
+    mail.button(&lines.get("View Budget"), notice.budget_url, ButtonColor::Primary)
+        .lines(&founders_signature(lines))
+        .subcopy_slot(&escape(&subcopy), &subcopy)
+}
+
+/// A two-column table with a titled first column and right-aligned values. A row marked `true`
+/// has its label written inside an `@if`, which pads it with a space each side.
+fn table(mail: MarkdownMail, title: String, rows: &[(bool, String, String)]) -> MarkdownMail {
+    let row = |label: &str, value: &str, padded: bool| {
+        if padded {
+            format!("|  {label}  | {value} |")
+        } else {
+            format!("| {label} | {value} |")
+        }
+    };
+    let mut markdown = vec![format!("| {} | |", escape(&title)), "| :--- | ---: |".to_owned()];
+    let mut text = vec![format!("| {title} | |"), "| :--- | ---: |".to_owned()];
+    for (padded, label, value) in rows {
+        markdown.push(row(&escape(label), &escape(value), *padded));
+        text.push(row(label, value, *padded));
+    }
+
+    mail.table(&markdown, &text)
 }
 
 /// The fine print under a button: the sentence, as the view writes it, then the link spelled out,

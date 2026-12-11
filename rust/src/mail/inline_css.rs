@@ -9,6 +9,12 @@
 
 /// Tags written without a closing tag.
 const VOID: &[&str] = &["area", "base", "br", "col", "hr", "img", "input", "link", "meta", "wbr"];
+/// The elements libxml's HTML writer treats as inline, which it never breaks lines around.
+const INLINE: &[&str] = &[
+    "a", "abbr", "acronym", "applet", "b", "basefont", "bdo", "big", "br", "button", "cite", "code", "dfn", "em",
+    "font", "i", "iframe", "img", "input", "kbd", "label", "map", "object", "q", "s", "samp", "select", "small",
+    "span", "strike", "strong", "sub", "sup", "textarea", "tt", "u", "var",
+];
 /// Tags whose content is written as it is.
 const RAW_TEXT: &[&str] = &["script", "style", "title"];
 /// The pseudo-classes PHP's specificity counts with the classes.
@@ -504,8 +510,21 @@ impl Document {
                 if VOID.contains(&name.as_str()) {
                     return;
                 }
+                // `htmlNodeDumpFormatOutput()`: a block element with several children breaks the
+                // line after its start tag when the first is an element, and before its end tag
+                // when the last is (`p`, `pre` and `param` never do).
+                let breaks = children.len() > 1 && !INLINE.contains(&name.as_str()) && !name.starts_with('p');
+                let is_element = |child: Option<&usize>| {
+                    child.is_some_and(|&child| matches!(self.nodes[child], Node::Element { .. }))
+                };
+                if breaks && is_element(children.first()) {
+                    out.push('\n');
+                }
                 for &child in children {
                     self.write(child, out);
+                }
+                if breaks && is_element(children.last()) {
+                    out.push('\n');
                 }
                 out.push_str("</");
                 out.push_str(name);

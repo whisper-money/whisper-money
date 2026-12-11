@@ -30,7 +30,7 @@ use crate::jobs::{
 use crate::listeners::{
     AssignTransactionToBudget, reassign_updated_transaction_to_budget, unassign_transaction_from_budget,
 };
-use crate::mail::OnboardingImportLinkEmail;
+use crate::mail::{BudgetNotificationEmail, OnboardingImportLinkEmail};
 use crate::models::User;
 use crate::notifications::{
     AchievementUnlocked, AchievementsWelcome, Database, ResetPassword, VerifyEmailNotification,
@@ -64,7 +64,12 @@ fn recorded(fake: &impl Debug) -> usize {
 }
 
 fn mail(fake: &MailFake) -> Vec<Value> {
-    [mail_of::<ProbeMail>(fake), mail_of::<OnboardingImportLinkEmail>(fake)].concat()
+    [
+        mail_of::<ProbeMail>(fake),
+        mail_of::<OnboardingImportLinkEmail>(fake),
+        mail_of::<BudgetNotificationEmail>(fake),
+    ]
+    .concat()
 }
 
 fn notifications(fake: &NotificationFake) -> Vec<Value> {
