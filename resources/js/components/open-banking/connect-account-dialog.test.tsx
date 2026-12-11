@@ -155,6 +155,14 @@ describe('ConnectAccountDialog', () => {
         ).not.toBeInTheDocument();
     });
 
+    it('shows Interactive Brokers as a connectable provider', async () => {
+        await reachBankStep([]);
+
+        expect(
+            screen.getByRole('button', { name: /Interactive Brokers/ }),
+        ).toBeInTheDocument();
+    });
+
     it('locks the banks but not the direct integrations on a plan without the bank aggregator', async () => {
         pageProps.auth.bankAggregatorLocked = true;
 
