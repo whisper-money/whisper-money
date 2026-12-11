@@ -275,8 +275,9 @@ it('loads the next page of movements on demand', function () {
     $page = visit('/transactions');
 
     $page->assertSee('Weekly groceries market')
-        ->assertSee(TransactionsPageFixture::PAGE_SIZE.' transactions loaded')
-        ->click('button:has-text("Load more")')
+        ->assertSee(TransactionsPageFixture::PAGE_SIZE.' transactions loaded');
+
+    clickLoadMore($page)
         ->assertSee('60 transactions loaded')
         ->assertSee('Older movement 52')
         ->assertNoJavascriptErrors();

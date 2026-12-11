@@ -965,3 +965,27 @@ function recurringChargesHistory(User $user): array
 
     return [$checking, $leisure];
 }
+
+/**
+ * Press the transactions list's "Load more" button where it sits, without
+ * scrolling to it.
+ *
+ * The button also loads the next page by itself once scrolled near (an
+ * IntersectionObserver). Playwright's click scrolls the button into view
+ * first, so the observer could win the race: the button turned into
+ * "Loading", then went away with the last page, and the click waited on it
+ * until it timed out. A DOM click leaves the page where it is, so only the
+ * button loads the page.
+ */
+function clickLoadMore(mixed $page): mixed
+{
+    return $page->assertScript(<<<'JS'
+        function () {
+            const button = [...document.querySelectorAll('button')]
+                .find((element) => element.textContent.trim() === 'Load more');
+            button?.click();
+
+            return Boolean(button);
+        }
+        JS);
+}
