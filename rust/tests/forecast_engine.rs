@@ -446,6 +446,20 @@ fn forecast_projector_grows_an_account_by_a_twelfth_of_its_rate_each_whole_month
 }
 
 #[test]
+fn forecast_projector_truncates_the_growth_of_a_negative_balance_toward_zero() {
+    let overdrawn = ProjectionAccount {
+        annual_rate_bps: Some(50),
+        ..account("overdrawn", -100)
+    };
+    let months = projection(vec![overdrawn], Vec::new(), Vec::new(), "2027-04-01", 1)
+        .accounts
+        .remove(0)
+        .months;
+
+    assert_eq!(months[0].growth, 0);
+}
+
+#[test]
 fn forecast_projector_carries_the_wanted_minimum_balance_through() {
     let current = ProjectionAccount {
         minimum_balance: Some(20000),
@@ -539,7 +553,7 @@ fn forecast_alerts_read_the_lowest_month_below_zero_as_a_strong_problem() {
     assert_eq!(
         alerts::evaluate(&months, Some(0)),
         AlertSummary {
-            level: "strong",
+            level: Some(ForecastAlertLevel::Strong),
             month: Some("2027-02".to_owned()),
             min: Some(-1500),
             min_date: Some(date(2027, 2, 27)),
@@ -552,7 +566,10 @@ fn forecast_alerts_read_the_lowest_month_below_zero_as_a_strong_problem() {
 fn forecast_alerts_read_a_month_below_the_wanted_minimum_as_strong() {
     let months = [alert_month("2026-12", 20000, 15000, "-15")];
 
-    assert_eq!(alerts::evaluate(&months, Some(30000)).level, "strong");
+    assert_eq!(
+        alerts::evaluate(&months, Some(30000)).level,
+        Some(ForecastAlertLevel::Strong)
+    );
 }
 
 #[test]
@@ -564,7 +581,7 @@ fn forecast_alerts_read_a_month_only_the_worst_case_breaks_as_soft() {
 
     let summary = alerts::evaluate(&months, Some(0));
 
-    assert_eq!(summary.level, "soft");
+    assert_eq!(summary.level, Some(ForecastAlertLevel::Soft));
     assert_eq!(summary.month, None);
     assert_eq!(summary.soft_months, ["2026-12"]);
 }
@@ -573,7 +590,7 @@ fn forecast_alerts_read_a_month_only_the_worst_case_breaks_as_soft() {
 fn forecast_alerts_read_months_that_hold_up_as_fine() {
     assert_eq!(
         alerts::evaluate(&[alert_month("2026-12", 5000, 100, "-15")], Some(0)).level,
-        "ok"
+        None
     );
 }
 
@@ -593,7 +610,7 @@ fn forecast_alerts_count_the_months_with_a_strong_problem() {
 fn forecast_alerts_never_warn_without_a_threshold() {
     let months = [alert_month("2026-12", -90000, -95000, "-15")];
 
-    assert_eq!(alerts::evaluate(&months, None).level, "ok");
+    assert_eq!(alerts::evaluate(&months, None).level, None);
     assert_eq!(alerts::strong_count(&months, None), 0);
 }
 

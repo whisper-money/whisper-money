@@ -8,7 +8,9 @@
 //! transfer moves money between two accounts, leaving the total untouched. An account with a yearly
 //! rate grows by a twelfth of it on the close of every whole month; one with a balance trend grows
 //! by the trend's slope instead, and its band widens by the trend's. All in integer minor units,
-//! as the page's client engine (`resources/js/lib/forecast/project.ts`) does.
+//! as the page's client engine (`resources/js/lib/forecast/project.ts`) does. Exact while amounts
+//! times a profile's total weight (or times a rate in basis points) stay below 2^53, PHP's limit
+//! too: past `PHP_INT_MAX` PHP turns the product into a float, where Rust would overflow.
 
 use std::collections::HashMap;
 
@@ -489,6 +491,7 @@ fn total(months: &[CalendarMonth], per_account: &[Vec<MonthAccumulator>]) -> Vec
             let mut total = MonthAccumulator::new(&month.key);
             let mut balances: Vec<(Date, i64)> = Vec::new();
 
+            // Every account covers the same days of the month, so their balances add up by position.
             for accumulators in per_account {
                 let accumulator = &accumulators[index];
                 total.absorb_flows(accumulator);
