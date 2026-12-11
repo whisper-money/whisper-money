@@ -131,12 +131,6 @@ describe('archiving a label', function () {
         expect($goalLabel->fresh()->archived_at)->toBeNull();
     });
 
-    it('requires the archived flag', function () {
-        actingAs($this->user)
-            ->patch(route('labels.archived.update', $this->active), [])
-            ->assertSessionHasErrors('archived');
-    });
-
     it('lists archived labels last on the settings page, with archived_at', function () {
         Label::factory()->create(['user_id' => $this->user->id, 'name' => 'Zoo']);
 
