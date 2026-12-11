@@ -18,6 +18,7 @@ use App\Models\BankingSyncLog;
 use App\Services\Banking\BalanceSyncService;
 use App\Services\Banking\TransactionSyncService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,12 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
      * before the user notices the gap themselves.
      */
     private const int SILENT_RUNS_BEFORE_EXPIRING = 8;
+
+    /**
+     * How far back the runs of that streak may lie: the two days it spans,
+     * with room for a run or two the schedule skipped.
+     */
+    private const int SILENT_STREAK_WINDOW_DAYS = 3;
 
     public function __construct(
         private TransactionSyncService $transactionSync,
@@ -166,7 +173,7 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
             throw $transactionFailure;
         }
 
-        $servedNothing = $this->servedNothing($accountsAttempted, $balanceFailed, $balanceRateLimitFailure, array_sum($transactionsPerBank));
+        $servedNothing = $this->servedNothing($connection, $balanceFailed, $balanceRateLimitFailure, array_sum($transactionsPerBank));
 
         if ($servedNothing) {
             $this->expireWhenConsentStoppedServing($connection);
@@ -184,16 +191,22 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
     }
 
     /**
-     * Whether the run got nothing out of the bank: every account's balance call
-     * failed and not one transaction came back.
+     * Whether the run got nothing out of the bank: every linked account's
+     * balance call failed and not one transaction came back.
+     *
+     * Only linked accounts are counted, because an unlinked one is never asked
+     * for its balances and would otherwise pass for one the bank served. One
+     * this run unlinked has already counted as a failure, hence the >=.
      *
      * A rate limit refuses the balance calls for a reason that is not the
      * consent's, so a run that hit one proves nothing either way.
      */
-    private function servedNothing(int $accountsAttempted, int $balanceFailed, ?RequestException $balanceRateLimitFailure, int $transactionsSynced): bool
+    private function servedNothing(BankingConnection $connection, int $balanceFailed, ?RequestException $balanceRateLimitFailure, int $transactionsSynced): bool
     {
-        return $accountsAttempted > 0
-            && $balanceFailed === $accountsAttempted
+        $linkedAccounts = $connection->accounts->whereNotNull('external_account_id')->count();
+
+        return $balanceFailed > 0
+            && $balanceFailed >= $linkedAccounts
             && $balanceRateLimitFailure === null
             && $transactionsSynced === 0;
     }
@@ -212,12 +225,22 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
      * whatever the user does with the sync button; this run counts whatever
      * started it. A failed run breaks the streak, and so does a run logged
      * before `served_nothing` was recorded.
+     *
+     * So do a (re)connect and the expiry itself: the runs before either belong
+     * to a consent the user has since replaced, and counting them would expire
+     * a fresh one on its first quiet run. Runs older than the window are left
+     * out for the same reason, should the schedule ever pause for days.
      */
     private function expireWhenConsentStoppedServing(BankingConnection $connection): void
     {
         $previousRuns = $connection->syncLogs()
-            ->where('status', '!=', BankingSyncLogStatus::Skipped)
-            ->where('metadata->trigger', BankingSyncTrigger::Scheduled->value)
+            ->where('created_at', '>=', now()->subDays(self::SILENT_STREAK_WINDOW_DAYS))
+            ->where(fn (Builder $runs) => $runs
+                ->where(fn (Builder $scheduled) => $scheduled
+                    ->where('status', '!=', BankingSyncLogStatus::Skipped)
+                    ->where('metadata->trigger', BankingSyncTrigger::Scheduled->value))
+                ->orWhereIn('metadata->trigger', [BankingSyncTrigger::Connect->value, BankingSyncTrigger::Reconnect->value])
+                ->orWhere('metadata->reason', 'expired'))
             ->latest('created_at')
             ->limit(self::SILENT_RUNS_BEFORE_EXPIRING - 1)
             ->get();
@@ -225,6 +248,7 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
         $silentStreak = $previousRuns->count() === self::SILENT_RUNS_BEFORE_EXPIRING - 1
             && $previousRuns->every(
                 fn (BankingSyncLog $log): bool => $log->status === BankingSyncLogStatus::Success
+                    && ($log->metadata['trigger'] ?? null) === BankingSyncTrigger::Scheduled->value
                     && ($log->metadata['served_nothing'] ?? false) === true
             );
 
@@ -423,13 +447,13 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
         } catch (\Throwable $e) {
             // An expired consent needs the user to reconnect, so it still has to
             // reach the job - unless only this account's uid is stale.
-            $expiredSession = $this->asExpiredSession($e);
-
-            if ($expiredSession !== null) {
-                $this->unlinkAccountOutsideSession($connection, $account, $expiredSession);
+            if ($e instanceof ExpiredBankingSessionException) {
+                $this->unlinkAccountOutsideSession($connection, $account, $e);
 
                 return false;
             }
+
+            $this->expireWhenSessionRefused($connection, $e);
 
             // A rate limit used to be rethrown so the job would apply the provider
             // backoff, which threw away a run whose transactions were already
@@ -458,29 +482,33 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
     }
 
     /**
-     * The balance failure as the consent problem it is, or null when it is not one.
+     * Expire the connection when a balance call was refused with an auth error
+     * and the session confirms the consent is gone.
      *
      * The provider already turns 401 EXPIRED_SESSION and CLOSED_SESSION into an
      * ExpiredBankingSessionException, and 403 PsuActionRequired into a transient
-     * failure. Any other 401 or 403 is still the bank refusing the consent, and
-     * swallowing it here, as every balance failure was, left the connection
-     * Active while it served nothing. The transactions call never gets the
-     * chance to say so: the bank answers it with an empty list.
+     * failure. Any other 401 or 403 used to be swallowed with every other
+     * balance failure, which leaves a consent the bank no longer honours Active
+     * for good: its transactions call answers with an empty list rather than an
+     * error. A 403 can also be about one account alone, though, so the session
+     * decides: only one Enable Banking no longer reports AUTHORIZED is expired.
+     * Anything else stays a warning, and the silent-run streak catches it if it
+     * persists.
      */
-    private function asExpiredSession(\Throwable $e): ?ExpiredBankingSessionException
+    private function expireWhenSessionRefused(BankingConnection $connection, \Throwable $e): void
     {
-        if ($e instanceof ExpiredBankingSessionException) {
-            return $e;
+        if (! $e instanceof RequestException || ! in_array($e->response->status(), [401, 403], true)) {
+            return;
         }
 
-        if ($e instanceof RequestException && in_array($e->response->status(), [401, 403], true)) {
-            return new ExpiredBankingSessionException(
-                "EnableBanking refused the account balances with {$e->response->status()}.",
-                previous: $e,
-            );
+        if ($this->authorizedSessionAccounts($connection) !== null) {
+            return;
         }
 
-        return null;
+        throw new ExpiredBankingSessionException(
+            "EnableBanking refused the account balances with {$e->response->status()} and the session is no longer authorized.",
+            previous: $e,
+        );
     }
 
     /**
@@ -514,8 +542,23 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
      */
     private function sessionServesWithout(BankingConnection $connection, Account $account): bool
     {
+        $uids = $this->authorizedSessionAccounts($connection);
+
+        return $uids !== null
+            && $uids !== []
+            && ! in_array($account->external_account_id, $uids, true);
+    }
+
+    /**
+     * The account uids the connection's session serves, or null when it has no
+     * session, the session is not AUTHORIZED, or it cannot be read.
+     *
+     * @return array<int, mixed>|null
+     */
+    private function authorizedSessionAccounts(BankingConnection $connection): ?array
+    {
         if (! $connection->session_id) {
-            return false;
+            return null;
         }
 
         // The shape is the provider's promise, not the bank's: a response that
@@ -524,16 +567,17 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
         try {
             $session = $this->provider->getSession($connection->session_id);
 
-            $uids = collect($session['accounts'])
+            if ($session['status'] !== 'AUTHORIZED') {
+                return null;
+            }
+
+            return collect($session['accounts'])
                 ->map(fn (mixed $sessionAccount): mixed => is_array($sessionAccount) ? ($sessionAccount['uid'] ?? null) : $sessionAccount)
                 ->filter()
+                ->values()
                 ->all();
-
-            return $session['status'] === 'AUTHORIZED'
-                && $uids !== []
-                && ! in_array($account->external_account_id, $uids, true);
         } catch (\Throwable) {
-            return false;
+            return null;
         }
     }
 
