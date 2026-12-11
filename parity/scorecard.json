@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 21.3,
-        "passing": 1266,
+        "percent": 21.5,
+        "passing": 1278,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1095,
-                "percent": 20.2
+                "passing": 1107,
+                "percent": 20.4
             },
             {
                 "suite": "Performance",
@@ -33,8 +33,8 @@
     "inventory": {
         "percent": 23.5,
         "items": 1168,
-        "done": 254,
-        "partial": 41,
+        "done": 255,
+        "partial": 40,
         "missing": 873,
         "by_kind": [
             {
@@ -111,10 +111,10 @@
             },
             {
                 "kind": "listener",
-                "percent": 29.2,
+                "percent": 31.3,
                 "items": 24,
-                "done": 4,
-                "partial": 6,
+                "done": 5,
+                "partial": 5,
                 "missing": 14
             },
             {
@@ -425,10 +425,10 @@
             },
             {
                 "domain": "Listeners",
-                "percent": 20,
+                "percent": 22.5,
                 "items": 20,
-                "done": 1,
-                "partial": 6,
+                "done": 2,
+                "partial": 5,
                 "missing": 13
             },
             {
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1266,
+        "tests": 1278,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -825,7 +825,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2925,
+        "count": 2914,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -884,7 +884,6 @@
             "tests/Feature/ArchivedLabelsTest.php": 12,
             "tests/Feature/AuthenticatedLayoutSafeAreaTest.php": 1,
             "tests/Feature/AutomationRuleApplicationTest.php": 5,
-            "tests/Feature/AutomationRuleEvaluationTest.php": 10,
             "tests/Feature/BackfillAccountIbansCommandTest.php": 10,
             "tests/Feature/BackfillLatamPriceArmCommandTest.php": 14,
             "tests/Feature/BackfillXxxAccountCurrenciesTest.php": 1,
@@ -1128,7 +1127,6 @@
             "tests/Feature/ReshapeTransactionsBudgetLookupIndexMigrationTest.php": 4,
             "tests/Feature/ResnapshotForeignCurrencyBudgetsTest.php": 10,
             "tests/Feature/ResumeSubscriptionTest.php": 6,
-            "tests/Feature/RuleEngineParityTest.php": 1,
             "tests/Feature/Rules/StorableDateTest.php": 3,
             "tests/Feature/SanctumAbilityMiddlewareTest.php": 4,
             "tests/Feature/SavingsGoalOwnerTimezoneTest.php": 10,

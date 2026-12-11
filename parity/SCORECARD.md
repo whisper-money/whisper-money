@@ -3,11 +3,11 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **21.3 %** | 1,266 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **23.5 %** | 254 done and 41 partial of 1,168 items |
+| Behaviour parity | **21.5 %** | 1,278 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **23.5 %** | 255 done and 40 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 1,266 tests | 0 regressions, 0 waived |
+| Baseline | 1,278 tests | 0 regressions, 0 waived |
 | Vacuous | 84 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
@@ -15,7 +15,7 @@
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 130 | 43.3 % |
-| Feature | 5,414 | 1,095 | 20.2 % |
+| Feature | 5,414 | 1,107 | 20.4 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 41 | 20.8 % |
 
@@ -34,7 +34,7 @@
 | form-request | 151 | 36 | 7 | 26.2 % |
 | inertia | 59 | 21 | 2 | 37.3 % |
 | job | 45 | 2 | 1 | 5.6 % |
-| listener | 24 | 4 | 6 | 29.2 % |
+| listener | 24 | 5 | 5 | 31.3 % |
 | mailable | 38 | 0 | 1 | 1.3 % |
 | mcp | 53 | 0 | 0 | 0.0 % |
 | middleware | 24 | 9 | 2 | 41.7 % |
@@ -80,7 +80,7 @@
 | Http/Resources/V1 | 27 | 0 | 0 | 0.0 % |
 | Jobs | 26 | 2 | 1 | 9.6 % |
 | Jobs/Drip | 20 | 0 | 0 | 0.0 % |
-| Listeners | 20 | 1 | 6 | 20.0 % |
+| Listeners | 20 | 2 | 5 | 22.5 % |
 | Mail | 20 | 0 | 1 | 2.5 % |
 | Mail/Drip | 22 | 0 | 0 | 0.0 % |
 | Mcp/Resources | 1 | 0 | 0 | 0.0 % |
@@ -210,7 +210,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,925)</summary>
+<details><summary>In-process tests without a Rust port (2,914)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -237,7 +237,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php` | 21 |
 | `tests/Feature/Listeners/SendTrialEndingEmailTest.php` | 21 |
 
-…and 365 more.
+…and 363 more.
 
 </details>
 
