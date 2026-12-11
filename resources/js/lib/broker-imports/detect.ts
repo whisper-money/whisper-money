@@ -1,3 +1,4 @@
+import { isCriptanHeader } from '@/lib/broker-imports/criptan';
 import { findHeaderRow } from '@/lib/broker-imports/grid';
 import { findMyInvestorCashHeader } from '@/lib/broker-imports/myinvestor-cash';
 import { isSecuritiesOrderRow } from '@/lib/broker-imports/myinvestor-securities';
@@ -9,7 +10,7 @@ import {
 
 /**
  * Which broker export a file is, from its grid, or null for any other file.
- * Trade Republic is told by its header; the MyInvestor securities export by
+ * Trade Republic and Criptan are told by their header; the MyInvestor securities export by
  * rows anchored on an ISIN next to an order type, since its header is
  * misaligned; the current-account export by a header found below its title
  * rows.
@@ -17,6 +18,10 @@ import {
 export function detectBrokerFile(grid: BrokerGrid): BrokerFileKind | null {
     if (findHeaderRow(grid, isTradeRepublicHeader) !== -1) {
         return 'trade_republic';
+    }
+
+    if (findHeaderRow(grid, isCriptanHeader) !== -1) {
+        return 'criptan';
     }
 
     if (grid.some(isSecuritiesOrderRow)) {

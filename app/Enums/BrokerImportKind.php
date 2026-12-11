@@ -11,4 +11,5 @@ enum BrokerImportKind: string
     case TradeRepublic = 'trade_republic';
     case MyInvestorCash = 'myinvestor_cash';
     case MyInvestorSecurities = 'myinvestor_securities';
+    case Criptan = 'criptan';
 }

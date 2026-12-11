@@ -6,6 +6,12 @@ import { brokerMemoryInUse } from '@/lib/broker-imports/broker-memory';
 import { type Account } from '@/types/account';
 import { __ } from '@/utils/i18n';
 import {
+    CriptanFileNotice,
+    CriptanPreview,
+    CriptanSummaryStrip,
+    ImportStepBrokerCriptan,
+} from './import-step-broker-criptan';
+import {
     ImportStepBrokerMyInvestorCash,
     ImportStepBrokerMyInvestorSecurities,
     MyInvestorCashFileNotice,
@@ -66,6 +72,14 @@ export function ImportStepBroker({
                     {...props}
                 />
             );
+        case 'criptan':
+            return (
+                <ImportStepBrokerCriptan
+                    broker={broker}
+                    onPlanChange={(plan) => onBrokerChange({ ...broker, plan })}
+                    {...props}
+                />
+            );
         default:
             return unknownBroker(broker);
     }
@@ -80,6 +94,8 @@ export function BrokerFileNotice({ broker }: { broker: BrokerImport }) {
             return <MyInvestorCashFileNotice broker={broker} />;
         case 'myinvestor_securities':
             return <MyInvestorSecuritiesFileNotice broker={broker} />;
+        case 'criptan':
+            return <CriptanFileNotice broker={broker} />;
         default:
             return unknownBroker(broker);
     }
@@ -94,6 +110,8 @@ export function BrokerImportSummary({ broker }: { broker: BrokerImport }) {
             return <MyInvestorCashSummaryStrip broker={broker} />;
         case 'myinvestor_securities':
             return <MyInvestorSecuritiesSummaryStrip broker={broker} />;
+        case 'criptan':
+            return <CriptanSummaryStrip broker={broker} />;
         default:
             return unknownBroker(broker);
     }
@@ -120,6 +138,8 @@ export function BrokerPortfolioPreview({
             return <TradeRepublicPortfolioPreview broker={broker} {...props} />;
         case 'myinvestor_securities':
             return <MyInvestorSecuritiesPreview broker={broker} {...props} />;
+        case 'criptan':
+            return <CriptanPreview broker={broker} {...props} />;
         case 'myinvestor_cash':
             return null;
         default:
@@ -168,6 +188,13 @@ function firstImportStepInfo(broker: BrokerImport): {
                 title: __('MyInvestor portfolio'),
                 description: __(
                     'We keep what was invested day by day in an investment account',
+                ),
+            };
+        case 'criptan':
+            return {
+                title: __('Criptan portfolio'),
+                description: __(
+                    'We keep what was invested and what your crypto was worth, day by day, in an investment account',
                 ),
             };
         default:

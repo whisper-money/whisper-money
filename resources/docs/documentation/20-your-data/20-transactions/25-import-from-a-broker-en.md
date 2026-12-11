@@ -1,13 +1,14 @@
 # Import from a broker
 
-Whisper Money recognises Trade Republic and MyInvestor exports. There are no columns to map: the file identifies itself, the cash is kept apart from the securities portfolio, and each part goes to its own account, created during the import if you don't have it yet.
+Whisper Money recognises Trade Republic, MyInvestor and Criptan exports. There are no columns to map: the file identifies itself, the cash is kept apart from the securities portfolio, and each part goes to its own account, created during the import if you don't have it yet.
 
 {{TOC}}
 
 ## Quick start
 
 1. Download the file from your broker, as explained under
-   [Trade Republic](#trade-republic) or [MyInvestor](#myinvestor).
+   [Trade Republic](#trade-republic), [MyInvestor](#myinvestor) or
+   [Criptan](#criptan).
 2. In **Transactions**, click **Import transactions**.
 3. Pick the broker's account. If you don't have it yet, click **Upload the file
    and we'll create it**.
@@ -143,6 +144,35 @@ What is read from each operation:
   current account, they come in with its file.
 
 ![The broker step with MyInvestor's securities operations: what was invested, the current value still to fill in, and a warning about a pension-plan contribution with no ISIN](/docs/documentation/broker-import-myinvestor-securities.png)
+
+## Criptan
+
+Criptan's movements export is a CSV with one row per movement of your account:
+its first columns are `id`, `type`, `origin`, `o_amount`, `destination` and
+`d_amount`. Upload it as it comes; export the whole history, since what you hold
+is worked out from every movement in the file.
+
+| File            | Account                              | What is kept                                                                |
+| --------------- | ------------------------------------ | --------------------------------------------------------------------------- |
+| Movements (CSV) | “Criptan”, an **Investment** account | What was invested and what your crypto was worth each day. No transactions. |
+
+What is read from each movement:
+
+- **Euro deposits and withdrawals** add to and take off what was invested.
+- **Crypto received or sent** from or to another wallet counts as invested in
+  or taken out, at its price that day.
+- **Buys and sells** swap euros for crypto inside Criptan: they don't change
+  what was invested. If the file has no euro deposits (it starts after them),
+  the buys count as invested at what they cost instead.
+- **Rewards** (Savings, Earn, referrals) add to what you hold and count as a
+  gain, not as invested.
+- **Moves between your Criptan wallets** (into Savings or an Earn product, and
+  back) change nothing.
+
+Each past day is worth what you held at the latest price the file gives by then.
+Today's value uses today's market price when Whisper Money has one for the coin,
+and otherwise the file's last price; the step says which. If it doesn't match
+Criptan, type the total value Criptan shows in **Current value**.
 
 ## The import drawer, step by step
 

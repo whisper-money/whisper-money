@@ -40,6 +40,7 @@ const BROKER_GUIDE_SECTIONS: Record<BrokerImport['kind'], string> = {
     trade_republic: 'trade-republic',
     myinvestor_cash: 'myinvestor',
     myinvestor_securities: 'myinvestor',
+    criptan: 'criptan',
 };
 
 /** A link to the guide's section on this broker, in a new tab. */
