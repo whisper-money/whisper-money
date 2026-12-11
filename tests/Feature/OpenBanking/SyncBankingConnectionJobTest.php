@@ -6,11 +6,14 @@ use App\Enums\BankingSyncLogStatus;
 use App\Enums\BankingSyncTrigger;
 use App\Enums\DripEmailType;
 use App\Enums\TransactionSource;
+use App\Exceptions\Banking\BankingRequestException;
 use App\Exceptions\Banking\ExpiredBankingSessionException;
+use App\Exceptions\Banking\TransientBankingProviderException;
 use App\Jobs\SendDailyBankTransactionsSyncedEmailJob;
 use App\Jobs\SyncBankingConnectionJob;
 use App\Jobs\SyncBinanceHistoricalBalancesJob;
 use App\Mail\BankingConnectionAuthFailedEmail;
+use App\Mail\BankingConnectionExpiredEmail;
 use App\Mail\BankTransactionsSyncedEmail;
 use App\Models\Account;
 use App\Models\AccountBalance;
@@ -480,6 +483,233 @@ test('an expired session during the balance call is not swallowed', function () 
 
     expect($connection->status)->toBe(BankingConnectionStatus::Expired);
 });
+
+/**
+ * One run whose balance call the bank refuses with `$status`, while the
+ * provider reports `$session` for the connection's consent.
+ *
+ * @param  array<string, mixed>|Throwable  $session
+ */
+function syncWithRefusedBalances(int $status, array|Throwable $session): BankingConnection
+{
+    Mail::fake();
+
+    $connection = enableBankingConnectionWithAccounts(1);
+
+    $balanceSync = Mockery::mock(BalanceSyncService::class);
+    $balanceSync->shouldReceive('sync')->once()->andThrow(
+        new BankingRequestException(new Illuminate\Http\Client\Response(new Response($status)), 'balances')
+    );
+    $balanceSync->shouldReceive('calculateHistoricalBalances')->andReturnNull();
+
+    $transactionSync = Mockery::mock(TransactionSyncService::class);
+    $transactionSync->shouldReceive('sync')->andReturn(2);
+
+    $provider = Mockery::mock(BankingProviderInterface::class);
+    $lookup = $provider->shouldReceive('getSession')->with($connection->session_id);
+    $session instanceof Throwable ? $lookup->andThrow($session) : $lookup->andReturn($session);
+    app()->instance(BankingProviderInterface::class, $provider);
+
+    runSync(new SyncBankingConnectionJob($connection), $transactionSync, $balanceSync);
+
+    return $connection->refresh();
+}
+
+test('a balance call refused with an auth error expires a consent the session no longer authorizes', function (int $status) {
+    $connection = syncWithRefusedBalances($status, ['status' => 'CLOSED', 'accounts' => ['ext-1']]);
+
+    expect($connection->status)->toBe(BankingConnectionStatus::Expired)
+        ->and($connection->broken_at)->not->toBeNull();
+
+    Mail::assertQueued(BankingConnectionExpiredEmail::class);
+})->with([
+    'unauthorized' => [401],
+    'forbidden' => [403],
+]);
+
+test('a balance call refused with an auth error stays a warning while the session is not known to be gone', function (int $status, array|Throwable $session) {
+    $connection = syncWithRefusedBalances($status, $session);
+
+    expect($connection->status)->toBe(BankingConnectionStatus::Active)
+        ->and($connection->last_synced_at->isToday())->toBeTrue();
+
+    Mail::assertNotQueued(BankingConnectionExpiredEmail::class);
+})->with([
+    'unauthorized' => [401],
+    'forbidden' => [403],
+])->with([
+    'the session is still authorized' => [['status' => 'AUTHORIZED', 'accounts' => ['ext-1']]],
+    'the session cannot be read' => [new RuntimeException('EnableBanking did not respond.')],
+]);
+
+/**
+ * Sync logs for runs that got nothing out of the bank, the way a consent Trade
+ * Republic stopped honouring logged them: every one a success.
+ */
+function seedSilentRuns(BankingConnection $connection, int $count, BankingSyncTrigger $trigger = BankingSyncTrigger::Scheduled): void
+{
+    for ($i = $count; $i >= 1; $i--) {
+        BankingSyncLog::create([
+            'banking_connection_id' => $connection->id,
+            'status' => BankingSyncLogStatus::Success,
+            'attempt' => 1,
+            'metadata' => [
+                'trigger' => $trigger->value,
+                'transactions_synced' => 0,
+                'balance_failed' => 1,
+                'served_nothing' => true,
+            ],
+            'created_at' => now()->subHours(6 * $i),
+        ]);
+    }
+}
+
+/**
+ * One run on a single-account connection whose balance call either fails with
+ * the opaque connector error a dead Trade Republic consent answers with, or
+ * works, and whose transactions call returns nothing.
+ */
+function runQuietSync(BankingConnection $connection, bool $balancesWork): void
+{
+    $balanceSync = Mockery::mock(BalanceSyncService::class);
+    $balanceSync->shouldReceive('calculateHistoricalBalances')->andReturnNull();
+    $balanceSync->shouldReceive('sync')->andReturnUsing(function (Account $account) use ($balancesWork): void {
+        // Like the real service: an unlinked account is never asked for its balances.
+        if ($balancesWork || $account->external_account_id === null) {
+            return;
+        }
+
+        throw new TransientBankingProviderException(
+            'EnableBanking bank connector failed while fetching account balances.',
+            provider: 'enablebanking',
+            statusCode: 400,
+            providerCode: 'ASPSP_ERROR',
+            operation: 'balances',
+        );
+    });
+
+    $transactionSync = Mockery::mock(TransactionSyncService::class);
+    $transactionSync->shouldReceive('sync')->andReturn(0);
+
+    runSync(new SyncBankingConnectionJob($connection), $transactionSync, $balanceSync);
+}
+
+test('a consent that served nothing for two days of scheduled runs is expired', function () {
+    Mail::fake();
+
+    $connection = enableBankingConnectionWithAccounts(1);
+    seedSilentRuns($connection, 7);
+
+    runQuietSync($connection, balancesWork: false);
+
+    $connection->refresh();
+
+    expect($connection->status)->toBe(BankingConnectionStatus::Expired)
+        ->and($connection->broken_at)->not->toBeNull()
+        ->and(BankingConnection::query()->awaitingReconnectReminder()->whereKey($connection->id)->exists())->toBeTrue();
+
+    Mail::assertQueued(BankingConnectionExpiredEmail::class);
+});
+
+test('an unlinked account does not hide a consent that serves nothing', function () {
+    Mail::fake();
+
+    $connection = enableBankingConnectionWithAccounts(2);
+    $connection->accounts()->where('external_account_id', 'ext-2')->update(['external_account_id' => null]);
+    seedSilentRuns($connection, 7);
+
+    runQuietSync($connection, balancesWork: false);
+
+    expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Expired);
+});
+
+test('a run that served nothing is recorded as such and kept while the streak is short', function () {
+    Mail::fake();
+
+    $connection = enableBankingConnectionWithAccounts(1);
+    seedSilentRuns($connection, 6);
+
+    runQuietSync($connection, balancesWork: false);
+
+    $log = BankingSyncLog::query()->latest('created_at')->first();
+
+    expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Active)
+        ->and($log->status)->toBe(BankingSyncLogStatus::Success)
+        ->and($log->metadata['served_nothing'])->toBeTrue();
+
+    Mail::assertNotQueued(BankingConnectionExpiredEmail::class);
+});
+
+test('a quiet account whose balances still work is not expired', function () {
+    Mail::fake();
+
+    $connection = enableBankingConnectionWithAccounts(1);
+    seedSilentRuns($connection, 7);
+
+    runQuietSync($connection, balancesWork: true);
+
+    $log = BankingSyncLog::query()->latest('created_at')->first();
+
+    expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Active)
+        ->and($log->metadata['served_nothing'])->toBeFalse();
+
+    Mail::assertNotQueued(BankingConnectionExpiredEmail::class);
+});
+
+test('only an unbroken streak of scheduled runs expires the consent', function (Closure $seed) {
+    Mail::fake();
+
+    $connection = enableBankingConnectionWithAccounts(1);
+    $seed($connection);
+
+    runQuietSync($connection, balancesWork: false);
+
+    expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Active);
+
+    Mail::assertNotQueued(BankingConnectionExpiredEmail::class);
+})->with([
+    'manual runs do not count' => [fn (BankingConnection $connection) => seedSilentRuns($connection, 7, BankingSyncTrigger::Manual)],
+    'a run that got data breaks the streak' => [function (BankingConnection $connection): void {
+        seedSilentRuns($connection, 7);
+        BankingSyncLog::query()->where('banking_connection_id', $connection->id)->oldest('created_at')->first()
+            ->update(['metadata' => ['trigger' => 'scheduled', 'transactions_synced' => 3, 'served_nothing' => false]]);
+    }],
+    'a failed run breaks the streak' => [function (BankingConnection $connection): void {
+        seedSilentRuns($connection, 7);
+        BankingSyncLog::query()->where('banking_connection_id', $connection->id)->latest('created_at')->first()
+            ->update(['status' => BankingSyncLogStatus::Failed]);
+    }],
+    'a reconnect since breaks the streak' => [function (BankingConnection $connection): void {
+        seedSilentRuns($connection, 7);
+        BankingSyncLog::create([
+            'banking_connection_id' => $connection->id,
+            'status' => BankingSyncLogStatus::Success,
+            'attempt' => 1,
+            'metadata' => ['trigger' => BankingSyncTrigger::Reconnect->value, 'transactions_synced' => 0],
+            'created_at' => now()->subHour(),
+        ]);
+    }],
+    'the expiry itself breaks the streak' => [function (BankingConnection $connection): void {
+        seedSilentRuns($connection, 7);
+        BankingSyncLog::create([
+            'banking_connection_id' => $connection->id,
+            'status' => BankingSyncLogStatus::Skipped,
+            'attempt' => 1,
+            'metadata' => ['trigger' => BankingSyncTrigger::Scheduled->value, 'reason' => 'expired'],
+            'created_at' => now()->subHour(),
+        ]);
+    }],
+    'runs older than the window do not count' => [function (BankingConnection $connection): void {
+        seedSilentRuns($connection, 7);
+        BankingSyncLog::query()->where('banking_connection_id', $connection->id)->oldest('created_at')->first()
+            ->update(['created_at' => now()->subDays(4)]);
+    }],
+    'runs logged before the flag existed do not count' => [function (BankingConnection $connection): void {
+        seedSilentRuns($connection, 7);
+        BankingSyncLog::query()->where('banking_connection_id', $connection->id)->get()
+            ->each(fn (BankingSyncLog $log) => $log->update(['metadata' => ['trigger' => 'scheduled', 'transactions_synced' => 0, 'balance_failed' => 1]]));
+    }],
+]);
 
 test('an account without bank transactions still pulls a year with the longest strategy', function () {
     Carbon::setTestNow('2026-05-02 12:00:00');

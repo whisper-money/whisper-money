@@ -3,6 +3,8 @@
 namespace App\Services\Banking\Sync;
 
 use App\Contracts\BankingProviderInterface;
+use App\Enums\BankingSyncLogStatus;
+use App\Enums\BankingSyncTrigger;
 use App\Enums\TransactionSource;
 use App\Exceptions\Banking\CarriesBankingOperation;
 use App\Exceptions\Banking\ExpiredBankingSessionException;
@@ -12,9 +14,11 @@ use App\Exceptions\Banking\WrongTransactionsPeriodException;
 use App\Jobs\SendDailyBankTransactionsSyncedEmailJob;
 use App\Models\Account;
 use App\Models\BankingConnection;
+use App\Models\BankingSyncLog;
 use App\Services\Banking\BalanceSyncService;
 use App\Services\Banking\TransactionSyncService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +40,27 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
      * that follows would skip the history in between for good.
      */
     private const int SHORT_WINDOW_DAYS = 90;
+
+    /**
+     * How many runs in a row may get nothing out of the bank (every balance
+     * call refused, not one transaction) before the consent counts as dead.
+     *
+     * Eight is two days at the four scheduled runs a day. In December 2026, 25
+     * Trade Republic consents stopped serving data after a two-day outage while
+     * still answering the transactions call with an empty list, and they went
+     * on reporting success for a week. A day of refused balances does happen to
+     * a working consent, and a quiet account has nothing to import over a
+     * weekend, so expiring after a single day would send users to reconnect
+     * for nothing. Two days is short enough that a dead consent is caught
+     * before the user notices the gap themselves.
+     */
+    private const int SILENT_RUNS_BEFORE_EXPIRING = 8;
+
+    /**
+     * How far back the runs of that streak may lie: the two days it spans,
+     * with room for a run or two the schedule skipped.
+     */
+    private const int SILENT_STREAK_WINDOW_DAYS = 3;
 
     public function __construct(
         private TransactionSyncService $transactionSync,
@@ -148,6 +173,12 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
             throw $transactionFailure;
         }
 
+        $servedNothing = $this->servedNothing($connection, $balanceFailed, $balanceRateLimitFailure, array_sum($transactionsPerBank));
+
+        if ($servedNothing) {
+            $this->expireWhenConsentStoppedServing($connection);
+        }
+
         $this->notifyRunCompleted($connection, $isFirstSync);
 
         return [
@@ -155,7 +186,85 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
             'transactions_per_bank' => $transactionsPerBank,
             'balance_failed' => $balanceFailed,
             'balance_rate_limit' => $this->rateLimitFacts($balanceRateLimitFailure),
+            'served_nothing' => $servedNothing,
         ];
+    }
+
+    /**
+     * Whether the run got nothing out of the bank: every linked account's
+     * balance call failed and not one transaction came back.
+     *
+     * Only linked accounts are counted, because an unlinked one is never asked
+     * for its balances and would otherwise pass for one the bank served. One
+     * this run unlinked has already counted as a failure, hence the >=.
+     *
+     * A rate limit refuses the balance calls for a reason that is not the
+     * consent's, so a run that hit one proves nothing either way.
+     */
+    private function servedNothing(BankingConnection $connection, int $balanceFailed, ?RequestException $balanceRateLimitFailure, int $transactionsSynced): bool
+    {
+        $linkedAccounts = $connection->accounts->whereNotNull('external_account_id')->count();
+
+        return $balanceFailed > 0
+            && $balanceFailed >= $linkedAccounts
+            && $balanceRateLimitFailure === null
+            && $transactionsSynced === 0;
+    }
+
+    /**
+     * Expire a consent the bank has quietly stopped honouring, once this run is
+     * the last of SILENT_RUNS_BEFORE_EXPIRING that got nothing out of it.
+     *
+     * Such a consent never says so: the balances call fails with an opaque
+     * connector error and the transactions call returns an empty list, so the
+     * run succeeds and the user is never asked to reconnect. A working consent
+     * on a quiet account still serves its balances, which is what tells the
+     * two apart.
+     *
+     * Only scheduled runs are counted, so the streak stays two days long
+     * whatever the user does with the sync button; this run counts whatever
+     * started it. A failed run breaks the streak, and so does a run logged
+     * before `served_nothing` was recorded.
+     *
+     * So do a (re)connect and the expiry itself: the runs before either belong
+     * to a consent the user has since replaced, and counting them would expire
+     * a fresh one on its first quiet run. Runs older than the window are left
+     * out for the same reason, should the schedule ever pause for days.
+     */
+    private function expireWhenConsentStoppedServing(BankingConnection $connection): void
+    {
+        $previousRuns = $connection->syncLogs()
+            ->where('created_at', '>=', now()->subDays(self::SILENT_STREAK_WINDOW_DAYS))
+            ->where(fn (Builder $runs) => $runs
+                ->where(fn (Builder $scheduled) => $scheduled
+                    ->where('status', '!=', BankingSyncLogStatus::Skipped)
+                    ->where('metadata->trigger', BankingSyncTrigger::Scheduled->value))
+                ->orWhereIn('metadata->trigger', [BankingSyncTrigger::Connect->value, BankingSyncTrigger::Reconnect->value])
+                ->orWhere('metadata->reason', 'expired'))
+            ->latest('created_at')
+            ->limit(self::SILENT_RUNS_BEFORE_EXPIRING - 1)
+            ->get();
+
+        $silentStreak = $previousRuns->count() === self::SILENT_RUNS_BEFORE_EXPIRING - 1
+            && $previousRuns->every(
+                fn (BankingSyncLog $log): bool => $log->status === BankingSyncLogStatus::Success
+                    && ($log->metadata['trigger'] ?? null) === BankingSyncTrigger::Scheduled->value
+                    && ($log->metadata['served_nothing'] ?? false) === true
+            );
+
+        if (! $silentStreak) {
+            return;
+        }
+
+        Log::warning('EnableBanking consent stopped serving data, expiring it', [
+            ...$connection->logContext(),
+            'silent_runs' => self::SILENT_RUNS_BEFORE_EXPIRING,
+            'silent_since' => $previousRuns->last()?->created_at->toIso8601String(),
+        ]);
+
+        throw new ExpiredBankingSessionException(
+            'EnableBanking served no balances and no transactions for '.self::SILENT_RUNS_BEFORE_EXPIRING.' runs in a row.',
+        );
     }
 
     /**
@@ -344,6 +453,8 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
                 return false;
             }
 
+            $this->expireWhenSessionRefused($connection, $e);
+
             // A rate limit used to be rethrown so the job would apply the provider
             // backoff, which threw away a run whose transactions were already
             // persisted - and with them last_synced_at. The backoff is the part
@@ -367,6 +478,55 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
             ]);
 
             return false;
+        }
+    }
+
+    /**
+     * Expire the connection when a balance call was refused with an auth error
+     * and the session confirms the consent is gone.
+     *
+     * The provider already turns 401 EXPIRED_SESSION and CLOSED_SESSION into an
+     * ExpiredBankingSessionException, and 403 PsuActionRequired into a transient
+     * failure. Any other 401 or 403 used to be swallowed with every other
+     * balance failure, which leaves a consent the bank no longer honours Active
+     * for good: its transactions call answers with an empty list rather than an
+     * error. A 403 can also be about one account alone, though, so the session
+     * decides, and only a session read back as no longer AUTHORIZED expires the
+     * connection. One that is still authorized, or could not be read, leaves the
+     * refusal a warning; the silent-run streak catches it if it persists.
+     */
+    private function expireWhenSessionRefused(BankingConnection $connection, \Throwable $e): void
+    {
+        if (! $e instanceof RequestException || ! in_array($e->response->status(), [401, 403], true)) {
+            return;
+        }
+
+        $status = $this->sessionStatus($connection);
+
+        if ($status === null || $status === 'AUTHORIZED') {
+            return;
+        }
+
+        throw new ExpiredBankingSessionException(
+            "EnableBanking refused the account balances with {$e->response->status()} and the session is {$status}.",
+            previous: $e,
+        );
+    }
+
+    /**
+     * The status Enable Banking reports for the connection's session, or null
+     * when there is no session or it could not be read.
+     */
+    private function sessionStatus(BankingConnection $connection): ?string
+    {
+        if (! $connection->session_id) {
+            return null;
+        }
+
+        try {
+            return $this->provider->getSession($connection->session_id)['status'];
+        } catch (\Throwable) {
+            return null;
         }
     }
 
