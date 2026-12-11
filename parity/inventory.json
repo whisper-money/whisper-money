@@ -1744,7 +1744,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/achievements/catalog.rs:254"
+            "rust_ref": "rust/src/services/achievements/catalog.rs:242"
         },
         {
             "id": "config:achievements.ladders",
@@ -1754,7 +1754,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/achievements/catalog.rs:259"
+            "rust_ref": "rust/src/services/achievements/catalog.rs:247"
         },
         {
             "id": "config:achievements.rarity_floor",
