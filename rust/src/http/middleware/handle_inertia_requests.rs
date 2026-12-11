@@ -93,6 +93,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .as_ref()
                 .is_some_and(|user| user.is_restricted_demo_account(&accounts));
         let sidebar_open = request.cookie(SIDEBAR_COOKIE).is_none_or(|state| state == "true");
+        let is_settings_page = request.path() == "/settings" || request.path().starts_with("/settings/");
         let is_subscription_flow = request.path() == "/subscribe" || request.path().starts_with("/subscribe/");
         let translations = Translations::of(&language);
         let collection_versions = match &user {
@@ -123,7 +124,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             includeLoansInNetWorthChart => chart_settings.as_ref().is_some_and(|settings| settings.include_loans_in_net_worth_chart),
             includeRealEstateInNetWorthChart => chart_settings.as_ref().is_some_and(|settings| settings.include_real_estate_in_net_worth_chart),
             sidebarOpen => sidebar_open,
-            features => features(user.as_ref()).await?,
+            features => features(user.as_ref(), &accounts, is_settings_page).await?,
             notifications => Value::Null,
             achievements => user
                 .as_ref()
@@ -243,23 +244,31 @@ fn pricing(user: Option<&User>, subscriptions: &Subscriptions) -> Value {
 }
 
 /// The feature flags: the user's Pennant flags, as stored or resolved (and stored) on this first
-/// read. A guest reads every flag as off without a lookup. TODO(D1): `fullImport` and
-/// `fullImportSettings` read the full-import window and the user's imports, still answered as off.
-async fn features(user: Option<&User>) -> laravel::Result<Value> {
-    let (forecast, recurring_in_transactions) = match user {
-        Some(user) => (
-            user.features().active(features::forecast).await?,
-            user.features()
-                .active(features::recurring_charges_in_transactions)
-                .await?,
-        ),
-        None => (false, false),
+/// read. A guest reads every flag as off without a lookup. `fullImportSettings` costs a query
+/// once the import window is closed, so only Settings pages pay for it, and every page behind the
+/// Forecast flag, whose user menu lists the Settings pages.
+async fn features(user: Option<&User>, accounts: &Accounts, is_settings_page: bool) -> laravel::Result<Value> {
+    let Some(user) = user else {
+        return Ok(json!({
+            "cashflow": true,
+            "fullImport": false,
+            "fullImportSettings": false,
+            "forecast": false,
+            "recurringInTransactions": false,
+        }));
     };
+
+    let forecast = user.features().active(features::forecast).await?;
+    let recurring_in_transactions = user
+        .features()
+        .active(features::recurring_charges_in_transactions)
+        .await?;
+    let full_import_settings = (is_settings_page || forecast) && user.can_see_full_import_settings(accounts).await?;
 
     Ok(json!({
         "cashflow": true,
-        "fullImport": false,
-        "fullImportSettings": false,
+        "fullImport": user.can_use_full_import(accounts).await?,
+        "fullImportSettings": full_import_settings,
         "forecast": forecast,
         "recurringInTransactions": recurring_in_transactions,
     }))

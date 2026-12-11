@@ -29491,9 +29491,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "full_import_is_open_while_onboarding_and_for_the_first_15_days_after_it"
     },
     {
         "id": "tests/Feature/FullImport/FullImportEligibilityTest.php::it keeps the Settings page, and undo, past the window while an import can be undone",
@@ -29656,9 +29657,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "full_import_switch_closes_it_during_onboarding_too"
     },
     {
         "id": "tests/Feature/FullImport/FullImportKillSwitchTest.php::it closes the import to an in-window user when the switch is off, with the same answers as for anyone not eligible",

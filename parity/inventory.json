@@ -1943,8 +1943,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_import_mapping.rs:11"
         },
         {
             "id": "config:ai_import_mapping.free_users_enabled",
@@ -1953,8 +1953,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_import_mapping.rs:15"
         },
         {
             "id": "config:ai_import_mapping.min_confidence",
@@ -2503,8 +2503,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/full_import.rs:10"
         },
         {
             "id": "config:mail.drip_emails_enabled",
@@ -2793,8 +2793,8 @@
             "signature": {
                 "files": 3
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_import_mapping.rs:19"
         },
         {
             "id": "config:services.typesafe.key",
@@ -3306,8 +3306,8 @@
                     "MyInvestorSecurities": "myinvestor_securities"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/import_config_type.rs:35"
         },
         {
             "id": "enum:App\\Enums\\BudgetExpenseType",
@@ -3811,8 +3811,8 @@
                     "Skip": "skip"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/import.rs:110"
         },
         {
             "id": "enum:App\\Enums\\ImportAiStatus",
@@ -3830,8 +3830,8 @@
                     "Failed": "failed"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/import.rs:130"
         },
         {
             "id": "enum:App\\Enums\\ImportCategoryAction",
@@ -3844,8 +3844,8 @@
                     "Create": "create"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/import.rs:121"
         },
         {
             "id": "enum:App\\Enums\\ImportChunkKind",
@@ -3858,8 +3858,8 @@
                     "Balances": "balances"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/import.rs:89"
         },
         {
             "id": "enum:App\\Enums\\ImportConfigType",
@@ -3887,8 +3887,8 @@
                     "Wipe": "wipe"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/import.rs:40"
         },
         {
             "id": "enum:App\\Enums\\ImportSource",
@@ -3902,8 +3902,8 @@
                     "Generic": "generic"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/import.rs:6"
         },
         {
             "id": "enum:App\\Enums\\ImportStage",
@@ -3923,8 +3923,8 @@
                     "Done": "done"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/import.rs:73"
         },
         {
             "id": "enum:App\\Enums\\ImportStatus",
@@ -3941,8 +3941,8 @@
                     "Undoing": "undoing"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/import.rs:50"
         },
         {
             "id": "enum:App\\Enums\\IntegrationRequestStatus",
@@ -4688,8 +4688,8 @@
                     "type"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/import_configs.rs:21"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\MatchFullImportBanksRequest",
@@ -4820,8 +4820,8 @@
                     "kind"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/import_data.rs:41"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\UpdateAccountImportConfigRequest",
@@ -4836,8 +4836,8 @@
                     "type"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/import_configs.rs:113"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\UpdateSavedFilterRequest",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:632"
+            "rust_ref": "rust/src/models/user.rs:663"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -12812,8 +12812,8 @@
                     "viewAny"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/import.rs:221"
         },
         {
             "id": "policy:App\\Policies\\LabelPolicy",
@@ -14077,8 +14077,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/import_configs.rs:44"
         },
         {
             "id": "route:GET /api/cashflow/breakdown",
@@ -14491,8 +14491,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/import_configs.rs:21"
         },
         {
             "id": "route:GET /api/import/data",
@@ -14514,8 +14514,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/import_data.rs:16"
         },
         {
             "id": "route:GET /api/saved-filters",
@@ -18918,8 +18918,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/import_data.rs:41"
         },
         {
             "id": "route:POST /api/saved-filters",
@@ -21355,8 +21355,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/import_configs.rs:64"
         },
         {
             "id": "route:PUT /api/v1/transactions/{transaction}/labels",

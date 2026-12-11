@@ -1709,5 +1709,15 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_new_account_share_reweighs_foreign_and_same_currency_snapshots_and_rearms_alerts"
+    },
+    "tests/Feature/FullImport/FullImportEligibilityTest.php::it is open while onboarding and for the first 15 days after it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "full_import_is_open_while_onboarding_and_for_the_first_15_days_after_it"
+    },
+    "tests/Feature/FullImport/FullImportKillSwitchTest.php::it closes it during onboarding too": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "full_import_switch_closes_it_during_onboarding_too"
     }
 }

@@ -6,6 +6,8 @@ pub mod converted_amounts;
 pub mod dashboard;
 pub mod email_unsubscribe;
 pub mod exchange_rate;
+pub mod import_configs;
+pub mod import_data;
 pub mod onboarding;
 pub mod pages;
 pub mod saved_filters;

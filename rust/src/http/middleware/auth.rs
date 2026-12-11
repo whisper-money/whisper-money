@@ -202,6 +202,19 @@ pub async fn throttle_converted_amounts(request: Request, next: Next) -> laravel
         .await
 }
 
+/// `throttle:import-column-suggestions`: twenty AI column suggestions a minute per user, in a
+/// bucket of their own.
+#[middleware]
+pub async fn throttle_import_column_suggestions(request: Request, next: Next) -> laravel::Result<Response> {
+    let key = user_key(&request).await?;
+
+    Throttle::per_minute(20)
+        .bucket("import-column-suggestions")
+        .by(key)
+        .handle(request, next)
+        .await
+}
+
 /// `throttle:transaction-export`: ten CSV exports a minute per user, in a bucket of their own,
 /// apart from the API routes' counter.
 #[middleware]
