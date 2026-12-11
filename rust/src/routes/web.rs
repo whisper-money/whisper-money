@@ -8,8 +8,9 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, cashflow, category_monthly_breakdown, converted_amounts, dashboard, email_unsubscribe,
-    exchange_rate, full_imports, import_configs, import_data, onboarding, pages, saved_filters, savings_goals,
+    account_balances, accounts, budgets, cashflow, category_monthly_breakdown, converted_amounts, dashboard,
+    email_unsubscribe, exchange_rate, full_imports, import_configs, import_data, onboarding, pages, planning,
+    saved_filters, savings_goals,
     settings, transaction_sync, transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
@@ -185,6 +186,16 @@ pub fn routes(route: &mut Router) {
         route
             .post("/dashboard/setup/dismiss", dashboard::setup_dismissal::store)
             .middleware(block_shared);
+
+        route.get("/budgets", budgets::index);
+        route.post("/budgets", budgets::store);
+        route.middleware(hide_deleted_budgets).group(|route| {
+            route.get("/budgets/{budget}", budgets::show);
+            route.patch("/budgets/{budget}", budgets::update);
+            route.delete("/budgets/{budget}", budgets::destroy);
+            route.post("/budgets/{budget}/archive", budgets::archive);
+        });
+        route.patch("/planning/reorder", planning::update);
 
         route.post("/savings-goals", savings_goals::store);
         route.middleware(hide_deleted_savings_goals).group(|route| {

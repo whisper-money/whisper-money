@@ -1,6 +1,7 @@
 pub mod account_balances;
 pub mod accounts;
 pub mod auth;
+pub mod budgets;
 pub mod cashflow;
 pub mod category_monthly_breakdown;
 pub mod converted_amounts;
@@ -12,6 +13,7 @@ pub mod import_configs;
 pub mod import_data;
 pub mod onboarding;
 pub mod pages;
+pub mod planning;
 pub mod saved_filters;
 pub mod savings_goals;
 pub mod ses_feedback;
@@ -28,6 +30,16 @@ use crate::locale::Translations;
 /// A response the browser keeps no copy of (`Cache-Control: no-store, private`).
 pub fn private(response: laravel::http::Response) -> laravel::http::Response {
     response.with_header("Cache-Control", "no-store, private")
+}
+
+/// A list as JSON sends it, or as a form's `field[0]=…` fields read back: an object keyed by
+/// position.
+pub(crate) fn list_items(list: &serde_json::Value) -> Vec<&serde_json::Value> {
+    match list {
+        serde_json::Value::Array(items) => items.iter().collect(),
+        serde_json::Value::Object(entries) => entries.values().collect(),
+        _ => Vec::new(),
+    }
 }
 
 /// `__($key)` in the request's language.

@@ -1894,5 +1894,25 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "transfers_stay_out_of_every_surface"
+    },
+    "tests/Feature/CatchAllBudgetRebuildTest.php::creating a budget takes its expenses out of the catch-all": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "creating_a_budget_takes_its_expenses_out_of_the_catch_all"
+    },
+    "tests/Feature/CatchAllBudgetRebuildTest.php::creating a catch-all budget does not queue a catch-all rebuild": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "creating_a_catch_all_budget_does_not_queue_a_catch_all_rebuild"
+    },
+    "tests/Feature/CatchAllBudgetRebuildTest.php::budgets of different periods tracking the same categories each count the expense": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budgets_of_different_periods_tracking_the_same_categories_each_count_the_expense"
+    },
+    "tests/Feature/BudgetHistoricalAssignmentTest.php::a biweekly budget counts a spend in its previous period once, not twice": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_biweekly_budget_counts_a_spend_in_its_previous_period_once"
     }
 }
