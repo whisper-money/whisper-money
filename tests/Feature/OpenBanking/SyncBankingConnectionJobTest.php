@@ -488,9 +488,9 @@ test('an expired session during the balance call is not swallowed', function () 
  * One run whose balance call the bank refuses with `$status`, while the
  * provider reports `$session` for the connection's consent.
  *
- * @param  array<string, mixed>  $session
+ * @param  array<string, mixed>|Throwable  $session
  */
-function syncWithRefusedBalances(int $status, array $session): BankingConnection
+function syncWithRefusedBalances(int $status, array|Throwable $session): BankingConnection
 {
     Mail::fake();
 
@@ -506,7 +506,8 @@ function syncWithRefusedBalances(int $status, array $session): BankingConnection
     $transactionSync->shouldReceive('sync')->andReturn(2);
 
     $provider = Mockery::mock(BankingProviderInterface::class);
-    $provider->shouldReceive('getSession')->with($connection->session_id)->andReturn($session);
+    $lookup = $provider->shouldReceive('getSession')->with($connection->session_id);
+    $session instanceof Throwable ? $lookup->andThrow($session) : $lookup->andReturn($session);
     app()->instance(BankingProviderInterface::class, $provider);
 
     runSync(new SyncBankingConnectionJob($connection), $transactionSync, $balanceSync);
@@ -526,8 +527,8 @@ test('a balance call refused with an auth error expires a consent the session no
     'forbidden' => [403],
 ]);
 
-test('a balance call refused with an auth error on an authorized session stays a warning', function (int $status) {
-    $connection = syncWithRefusedBalances($status, ['status' => 'AUTHORIZED', 'accounts' => ['ext-1']]);
+test('a balance call refused with an auth error stays a warning while the session is not known to be gone', function (int $status, array|Throwable $session) {
+    $connection = syncWithRefusedBalances($status, $session);
 
     expect($connection->status)->toBe(BankingConnectionStatus::Active)
         ->and($connection->last_synced_at->isToday())->toBeTrue();
@@ -536,6 +537,9 @@ test('a balance call refused with an auth error on an authorized session stays a
 })->with([
     'unauthorized' => [401],
     'forbidden' => [403],
+])->with([
+    'the session is still authorized' => [['status' => 'AUTHORIZED', 'accounts' => ['ext-1']]],
+    'the session cannot be read' => [new RuntimeException('EnableBanking did not respond.')],
 ]);
 
 /**

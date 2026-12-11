@@ -491,9 +491,9 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
      * balance failure, which leaves a consent the bank no longer honours Active
      * for good: its transactions call answers with an empty list rather than an
      * error. A 403 can also be about one account alone, though, so the session
-     * decides: only one Enable Banking no longer reports AUTHORIZED is expired.
-     * Anything else stays a warning, and the silent-run streak catches it if it
-     * persists.
+     * decides, and only a session read back as no longer AUTHORIZED expires the
+     * connection. One that is still authorized, or could not be read, leaves the
+     * refusal a warning; the silent-run streak catches it if it persists.
      */
     private function expireWhenSessionRefused(BankingConnection $connection, \Throwable $e): void
     {
@@ -501,14 +501,35 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
             return;
         }
 
-        if ($this->authorizedSessionAccounts($connection) !== null) {
+        $status = $this->sessionStatus($connection);
+
+        if ($status === null || $status === 'AUTHORIZED') {
             return;
         }
 
         throw new ExpiredBankingSessionException(
-            "EnableBanking refused the account balances with {$e->response->status()} and the session is no longer authorized.",
+            "EnableBanking refused the account balances with {$e->response->status()} and the session is {$status}.",
             previous: $e,
         );
+    }
+
+    /**
+     * The status Enable Banking reports for the connection's session, or null
+     * when there is no session or it could not be read.
+     */
+    private function sessionStatus(BankingConnection $connection): ?string
+    {
+        if (! $connection->session_id) {
+            return null;
+        }
+
+        try {
+            $status = $this->provider->getSession($connection->session_id)['status'] ?? null;
+
+            return is_string($status) ? $status : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -542,23 +563,8 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
      */
     private function sessionServesWithout(BankingConnection $connection, Account $account): bool
     {
-        $uids = $this->authorizedSessionAccounts($connection);
-
-        return $uids !== null
-            && $uids !== []
-            && ! in_array($account->external_account_id, $uids, true);
-    }
-
-    /**
-     * The account uids the connection's session serves, or null when it has no
-     * session, the session is not AUTHORIZED, or it cannot be read.
-     *
-     * @return array<int, mixed>|null
-     */
-    private function authorizedSessionAccounts(BankingConnection $connection): ?array
-    {
         if (! $connection->session_id) {
-            return null;
+            return false;
         }
 
         // The shape is the provider's promise, not the bank's: a response that
@@ -567,17 +573,16 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
         try {
             $session = $this->provider->getSession($connection->session_id);
 
-            if ($session['status'] !== 'AUTHORIZED') {
-                return null;
-            }
-
-            return collect($session['accounts'])
+            $uids = collect($session['accounts'])
                 ->map(fn (mixed $sessionAccount): mixed => is_array($sessionAccount) ? ($sessionAccount['uid'] ?? null) : $sessionAccount)
                 ->filter()
-                ->values()
                 ->all();
+
+            return $session['status'] === 'AUTHORIZED'
+                && $uids !== []
+                && ! in_array($account->external_account_id, $uids, true);
         } catch (\Throwable) {
-            return null;
+            return false;
         }
     }
 
