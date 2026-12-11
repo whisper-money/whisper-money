@@ -1,4 +1,5 @@
 pub mod accounts;
+pub mod achievements;
 pub mod ai_import_mapping;
 pub mod assets;
 pub mod cache;

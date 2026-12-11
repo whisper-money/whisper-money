@@ -2,6 +2,7 @@
 //! runs. A PHP entry is ported once the command it runs is: "Queue and scheduler" in
 //! `rust/README.md` lists the entries still to port and the task that ports each.
 
+pub mod achievements;
 pub mod budgets;
 
 use laravel::schedule::{self, Schedule, Task};
@@ -21,6 +22,9 @@ fn schedule(schedule: &mut Schedule) {
         .command("budgets:generate-periods")
         .hourly()
         .without_overlapping_for(60.minutes());
+
+    // @parity schedule:achievements:sweep
+    in_timezone(schedule.command("achievements:sweep"), "30 4 * * *", MADRID);
 }
 
 /// Runs `task` when `expression`, a five-field cron expression, matches the time in `timezone`, as

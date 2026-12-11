@@ -1914,5 +1914,160 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_biweekly_budget_counts_a_spend_in_its_previous_period_once"
+    },
+    "tests/Feature/Achievements/AchievementCatalogTest.php::it gives every medal a track the screen knows how to draw": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_medal_sits_on_a_track_the_screen_draws"
+    },
+    "tests/Feature/Achievements/AchievementCatalogTest.php::it has a rung for every money medal in every currency it ships": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_money_medal_has_a_rung_in_every_currency_shipped"
+    },
+    "tests/Feature/Achievements/AchievementCatalogTest.php::it holds fifty-nine medals, each with a key of its own": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_catalog_holds_fifty_nine_medals_each_with_a_key_of_its_own"
+    },
+    "tests/Feature/Achievements/AchievementCatalogTest.php::it keeps the ladders ascending, so a lower rung is never harder than a higher one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_ladders_ascend"
+    },
+    "tests/Feature/Achievements/AchievementCatalogTest.php::it measures a currency it has no ladder for in the fallback one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_currency_without_a_ladder_is_measured_in_the_fallback"
+    },
+    "tests/Feature/Achievements/AchievementCatalogTest.php::it numbers the medals of a track from one, in order": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_medals_of_a_track_are_numbered_from_one_in_order"
+    },
+    "tests/Feature/Achievements/AchievementCatalogTest.php::it scales a ladder to the currency the money is stored in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_ladder_is_scaled_to_the_minor_units_of_its_currency"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it adds transactions up across months and dates the count where it landed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_adds_transactions_up_and_dates_the_count_where_it_landed"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it breaks a streak on a month in the red": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_breaks_a_streak_on_a_month_in_the_red"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it counts a streak only from the month achievements arrived": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_counts_a_streak_only_from_the_month_achievements_arrived"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it counts a yearly ladder per calendar year rather than forever": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_counts_a_yearly_ladder_per_calendar_year"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it counts months fully categorized in a row, and starts again when one is not": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_counts_fully_categorized_months_in_a_row"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it dates a milestone to the month it was really crossed, not to today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_dates_a_milestone_to_the_month_it_was_crossed"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it finds nothing in a history with no months": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_finds_nothing_in_a_history_with_no_months"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it freezes the figure that earned the medal, not the threshold": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_freezes_the_figure_that_earned_the_medal"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it leaves the visit streaks alone until the first run is long enough": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_leaves_the_visit_streaks_alone_until_the_run_is_long_enough"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it reads a year of net worth growth as a percentage": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_reads_a_year_of_net_worth_growth_as_a_percentage"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it reads an emergency fund against the six months of spending before it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_reads_an_emergency_fund_against_six_months_of_spending"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it unlocks the visit streaks the longest run has passed, dated to the last visit": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_unlocks_the_visit_streaks_the_longest_run_passed_dated_to_the_last_visit"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it unlocks the weekly visit streaks off their own run": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_unlocks_the_weekly_visit_streaks_off_their_own_run"
+    },
+    "tests/Feature/Achievements/AchievementEvaluatorTest.php::it will not award a medal on half a window of history": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluator_awards_nothing_on_half_a_window_of_history"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it announces a backfill once instead of medal by medal": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_announces_a_backfill_once_instead_of_medal_by_medal"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it dates a medal to the month it happened, not to the day it was noticed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_dates_a_medal_to_the_month_it_happened"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it finds nothing for a reader with no transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_finds_nothing_for_a_reader_with_no_transactions"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it keeps a medal after the money that earned it is gone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_keeps_a_medal_after_the_money_that_earned_it_is_gone"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it keeps the account menu count in step, even on a sweep that awards nothing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_keeps_the_account_menu_count_in_step"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it measures a reader in a currency it has no ladder for against the fallback": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_measures_a_currency_without_a_ladder_against_the_fallback"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it reads a foreign-currency reader from the first month a rate can exist": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_reads_a_foreign_currency_reader_from_the_first_month_a_rate_can_exist"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it records a medal once, however many times the sweep runs": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_records_a_medal_once_however_often_it_runs"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it records a year of growth off a near-zero start instead of failing the whole sweep": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_records_a_year_of_growth_off_a_near_zero_start"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it records nothing when a foreign balance cannot be converted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_records_nothing_when_a_foreign_balance_cannot_be_converted"
     }
 }

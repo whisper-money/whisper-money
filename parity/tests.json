@@ -4701,9 +4701,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_medal_sits_on_a_track_the_screen_draws"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCatalogTest.php::it has a rung for every money medal in every currency it ships",
@@ -4711,9 +4712,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_money_medal_has_a_rung_in_every_currency_shipped"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCatalogTest.php::it holds fifty-nine medals, each with a key of its own",
@@ -4721,9 +4723,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_catalog_holds_fifty_nine_medals_each_with_a_key_of_its_own"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCatalogTest.php::it keeps the ladders ascending, so a lower rung is never harder than a higher one",
@@ -4731,9 +4734,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_ladders_ascend"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCatalogTest.php::it measures a currency it has no ladder for in the fallback one",
@@ -4741,9 +4745,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_currency_without_a_ladder_is_measured_in_the_fallback"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCatalogTest.php::it numbers the medals of a track from one, in order",
@@ -4751,9 +4756,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_medals_of_a_track_are_numbered_from_one_in_order"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCatalogTest.php::it scales a ladder to the currency the money is stored in",
@@ -4761,9 +4767,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_ladder_is_scaled_to_the_minor_units_of_its_currency"
     },
     {
         "id": "tests/Feature/Achievements/AchievementChallengesTest.php::it asks again once the setup card is hidden",
@@ -5031,9 +5038,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_adds_transactions_up_and_dates_the_count_where_it_landed"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it breaks a streak on a month in the red",
@@ -5043,9 +5051,10 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_breaks_a_streak_on_a_month_in_the_red"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it counts a streak only from the month achievements arrived",
@@ -5055,9 +5064,10 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_counts_a_streak_only_from_the_month_achievements_arrived"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it counts a yearly ladder per calendar year rather than forever",
@@ -5066,9 +5076,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_counts_a_yearly_ladder_per_calendar_year"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it counts months fully categorized in a row, and starts again when one is not",
@@ -5077,9 +5088,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_counts_fully_categorized_months_in_a_row"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it dates a milestone to the month it was really crossed, not to today",
@@ -5088,9 +5100,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_dates_a_milestone_to_the_month_it_was_crossed"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it finds nothing in a history with no months",
@@ -5099,9 +5112,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_finds_nothing_in_a_history_with_no_months"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it freezes the figure that earned the medal, not the threshold",
@@ -5110,9 +5124,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_freezes_the_figure_that_earned_the_medal"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it leaves the visit streaks alone until the first run is long enough",
@@ -5121,9 +5136,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_leaves_the_visit_streaks_alone_until_the_run_is_long_enough"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it reads a year of net worth growth as a percentage",
@@ -5132,9 +5148,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_reads_a_year_of_net_worth_growth_as_a_percentage"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it reads an emergency fund against the six months of spending before it",
@@ -5143,9 +5160,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_reads_an_emergency_fund_against_six_months_of_spending"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it unlocks the visit streaks the longest run has passed, dated to the last visit",
@@ -5154,9 +5172,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_unlocks_the_visit_streaks_the_longest_run_passed_dated_to_the_last_visit"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it unlocks the weekly visit streaks off their own run",
@@ -5165,9 +5184,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_unlocks_the_weekly_visit_streaks_off_their_own_run"
     },
     {
         "id": "tests/Feature/Achievements/AchievementEvaluatorTest.php::it will not award a medal on half a window of history",
@@ -5176,9 +5196,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "evaluator_awards_nothing_on_half_a_window_of_history"
     },
     {
         "id": "tests/Feature/Achievements/AchievementRaceTest.php::it leaves the medal to the request that got there first",
@@ -5433,9 +5454,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Notification::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_announces_a_backfill_once_instead_of_medal_by_medal"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it dates a medal to the month it happened, not to the day it was noticed",
@@ -5443,9 +5465,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_dates_a_medal_to_the_month_it_happened"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it finds nothing for a reader with no transactions",
@@ -5453,9 +5476,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_finds_nothing_for_a_reader_with_no_transactions"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it gives every later medal a row of its own, and the day one email",
@@ -5475,9 +5499,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_keeps_a_medal_after_the_money_that_earned_it_is_gone"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it keeps the account menu count in step, even on a sweep that awards nothing",
@@ -5485,9 +5510,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_keeps_the_account_menu_count_in_step"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it measures a reader in a currency it has no ladder for against the fallback",
@@ -5496,9 +5522,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_measures_a_currency_without_a_ladder_against_the_fallback"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it reads a foreign-currency reader from the first month a rate can exist",
@@ -5508,9 +5535,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_reads_a_foreign_currency_reader_from_the_first_month_a_rate_can_exist"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it reads the rates afresh for every reader instead of hoarding them for the run",
@@ -5530,9 +5558,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_records_a_medal_once_however_often_it_runs"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it records a year of growth off a near-zero start instead of failing the whole sweep",
@@ -5540,9 +5569,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_records_a_year_of_growth_off_a_near_zero_start"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it records nothing when a foreign balance cannot be converted",
@@ -5552,9 +5582,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_records_nothing_when_a_foreign_balance_cannot_be_converted"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it sends no email to a reader who asked for none",

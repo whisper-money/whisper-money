@@ -1,5 +1,6 @@
 pub mod account_balances;
 pub mod accounts;
+pub mod achievements;
 pub mod auth;
 pub mod budgets;
 pub mod cashflow;

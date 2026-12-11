@@ -1,19 +1,25 @@
 //! The notifications the PHP app sends, each with the PHP class it ports, their mail in Laravel's
 //! markdown layout ([`crate::mail::markdown`]).
 
+use laravel::db;
 use laravel::mail::Message;
 use laravel::notification;
+use laravel::notification::Receives;
+use laravel::numeric::Decimal;
 use laravel::prelude::*;
-use laravel::time::ToSpan;
-use serde::Serialize;
+use laravel::str::Uuid;
+use laravel::time::{Timestamp, ToSpan};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 
 use crate::config::passwords::Passwords;
 use crate::http::handlers::auth::{email_verification, new_password};
 use crate::locale::Translations;
 use crate::mail::views;
-use crate::models::User;
+use crate::models::{Achievement, User};
 use crate::parity::PortOf;
+use crate::support::money::php_json_float;
 
 /// The link to the form that resets a forgotten password: Laravel's
 /// `Illuminate\Auth\Notifications\ResetPassword`, which the PHP app sends as it is.
@@ -98,4 +104,110 @@ impl PortOf for VerifyEmailNotification {
 /// The `{hash}` of a verification link: `sha1($user->getEmailForVerification())`, in hex.
 pub fn email_hash(email: &str) -> String {
     hex::encode(Sha1::digest(email.as_bytes()))
+}
+
+/// Laravel's `database` channel: a row of `notifications` for the bell, its `data` the
+/// notification's `toDatabase()`.
+#[derive(Clone, Copy)]
+pub struct Database;
+
+/// A row of the bell: the PHP class it ports, and what `toDatabase()` returns. The address isn't
+/// stored: it is how the PHP suite's notification fake recognizes the notifiable when it runs
+/// against this app, which only knows a notifiable by its address.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DatabaseMessage {
+    pub r#type: String,
+    pub data: Value,
+    pub notifiable_email: String,
+}
+
+impl DatabaseMessage {
+    fn of<N: PortOf>(user: &User, data: Value) -> Self {
+        Self {
+            r#type: N::PHP_CLASS.to_owned(),
+            data,
+            notifiable_email: user.email.clone(),
+        }
+    }
+}
+
+#[notification::channel(name = "database")]
+impl Database {
+    async fn send(notifiable_id: Uuid, message: DatabaseMessage) -> laravel::Result<()> {
+        // Whole seconds, as PHP writes a timestamp column.
+        let now = Timestamp::from_second(laravel::now().timestamp().as_second())?;
+
+        db::table("notifications")
+            .insert(db::values! {
+                id: laravel::str::uuid().to_string(),
+                type: message.r#type,
+                notifiable_type: "App\\Models\\User",
+                notifiable_id: notifiable_id.to_string(),
+                data: serde_json::to_string(&message.data)?,
+                read_at: None::<Timestamp>,
+                created_at: now,
+                updated_at: now,
+            })
+            .await?;
+
+        Ok(())
+    }
+}
+
+impl Receives<Database> for User {
+    fn route(&self) -> Option<Uuid> {
+        Some(self.id)
+    }
+}
+
+/// One medal, one row in the bell: the medal's id and the figure that earned it
+/// (`App\Notifications\AchievementUnlocked`).
+#[derive(Clone, Debug, Serialize)]
+pub struct AchievementUnlocked {
+    pub achievement: Achievement,
+}
+
+// @parity notification:App\Notifications\AchievementUnlocked
+#[notification]
+impl AchievementUnlocked {
+    #[via(Database)]
+    fn database(&self, user: &User) -> DatabaseMessage {
+        let achievement = &self.achievement;
+
+        DatabaseMessage::of::<Self>(
+            user,
+            json!({
+                "achievement_id": achievement.id,
+                "key": achievement.key,
+                "achieved_on": achievement.achieved_on.to_string(),
+                "value": achievement.value,
+                "percent": achievement.percent.as_ref().and_then(Decimal::to_f64).map(php_json_float),
+                "currency_code": achievement.currency_code,
+            }),
+        )
+    }
+}
+
+impl PortOf for AchievementUnlocked {
+    const PHP_CLASS: &'static str = "App\\Notifications\\AchievementUnlocked";
+}
+
+/// The one row a reader gets when the first sweep backfills their medals, saying how many
+/// (`App\Notifications\AchievementsWelcome`).
+#[derive(Clone, Debug, Serialize)]
+pub struct AchievementsWelcome {
+    pub count: usize,
+}
+
+// @parity notification:App\Notifications\AchievementsWelcome
+#[notification]
+impl AchievementsWelcome {
+    #[via(Database)]
+    fn database(&self, user: &User) -> DatabaseMessage {
+        DatabaseMessage::of::<Self>(user, json!({ "count": self.count }))
+    }
+}
+
+impl PortOf for AchievementsWelcome {
+    const PHP_CLASS: &'static str = "App\\Notifications\\AchievementsWelcome";
 }
