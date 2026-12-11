@@ -7265,8 +7265,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/dashboard/show.rs:30"
         },
         {
             "id": "inertia:design-system",
@@ -12894,7 +12894,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/transaction.rs:367"
+            "rust_ref": "rust/src/models/transaction.rs:375"
         },
         {
             "id": "policy:App\\Policies\\WidgetDefinitionPolicy",
@@ -14307,8 +14307,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/dashboard/spending.rs:25"
         },
         {
             "id": "route:GET /api/dashboard/net-worth",
@@ -14399,8 +14399,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/dashboard/spending.rs:43"
         },
         {
             "id": "route:GET /api/exchange-rate",
@@ -15374,8 +15374,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/dashboard/show.rs:30"
         },
         {
             "id": "route:GET /dashboards/{dashboard}/widgets/data",
@@ -19278,8 +19278,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/setup_dismissal.rs:9"
         },
         {
             "id": "route:POST /dashboards",

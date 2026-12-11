@@ -16618,9 +16618,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_avoids_division_by_zero_and_reports_a_negative_net"
     },
     {
         "id": "tests/Feature/CashflowSummaryServiceTest.php::it counts a foreign-currency account in the user currency",
@@ -16629,9 +16630,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_counts_foreign_and_uncategorized_rows_in_the_users_currency"
     },
     {
         "id": "tests/Feature/CashflowSummaryServiceTest.php::it counts an uncategorized outflow as an expense",
@@ -16639,9 +16641,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_counts_foreign_and_uncategorized_rows_in_the_users_currency"
     },
     {
         "id": "tests/Feature/CashflowSummaryServiceTest.php::it derives net and savings rate from income and expense",
@@ -16649,9 +16652,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_derives_net_and_savings_rate_from_income_and_expense"
     },
     {
         "id": "tests/Feature/CashflowSummaryServiceTest.php::it never reports keeping more than everything that came in",
@@ -16659,9 +16663,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_caps_the_savings_rate_at_everything_that_came_in"
     },
     {
         "id": "tests/Feature/CashflowSummaryServiceTest.php::it returns a negative net when expense exceeds income",
@@ -16669,9 +16674,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_avoids_division_by_zero_and_reports_a_negative_net"
     },
     {
         "id": "tests/Feature/CashflowSummaryServiceTest.php::it rounds the savings rate to one decimal place",
@@ -16679,9 +16685,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_rounds_the_savings_rate_and_keeps_overspending_negative"
     },
     {
         "id": "tests/Feature/CashflowSummaryServiceTest.php::it still reports overspending as the negative rate it is",
@@ -16689,9 +16696,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_rounds_the_savings_rate_and_keeps_overspending_negative"
     },
     {
         "id": "tests/Feature/CatchAllBudgetRebuildTest.php::a label budget claims an expense over the whole catch-all period it overlaps, not only on its own dates",
@@ -17110,9 +17118,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_adds_the_categories_and_the_uncategorized_spending_up_to_the_cashflow_expense"
     },
     {
         "id": "tests/Feature/CategorySpendingServiceTest.php::it compares each category with the month before",
@@ -17122,9 +17131,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_compares_each_category_with_the_month_before"
     },
     {
         "id": "tests/Feature/CategorySpendingServiceTest.php::it counts the uncategorized outflows of the period by the cashflow rules",
@@ -17134,9 +17144,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_counts_the_uncategorized_outflows_of_the_period_by_the_cashflow_rules"
     },
     {
         "id": "tests/Feature/CategorySpendingServiceTest.php::it drills into a parent without the uncategorized spending",
@@ -17146,9 +17157,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_drills_into_a_parent_without_the_uncategorized_spending"
     },
     {
         "id": "tests/Feature/CategorySpendingServiceTest.php::it leaves out onboarding estimates",
@@ -17158,9 +17170,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_out_onboarding_estimates"
     },
     {
         "id": "tests/Feature/CategorySpendingServiceTest.php::it ranks the ten root categories that took the most",
@@ -17170,9 +17183,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_ranks_the_ten_root_categories_that_took_the_most"
     },
     {
         "id": "tests/Feature/CategorySpendingServiceTest.php::it tells whether the period holds onboarding estimates",
@@ -17182,9 +17196,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_tells_whether_the_period_holds_onboarding_estimates"
     },
     {
         "id": "tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other",

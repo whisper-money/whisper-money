@@ -3,19 +3,19 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **18.4 %** | 1,090 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **23.2 %** | 253 done and 37 partial of 1,168 items |
+| Behaviour parity | **21.3 %** | 1,266 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **23.5 %** | 254 done and 41 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 1,090 tests | 0 regressions, 0 waived |
-| Vacuous | 85 tests | pass against Rust without reaching a Rust route: not counted |
+| Baseline | 1,266 tests | 0 regressions, 0 waived |
+| Vacuous | 84 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
-| Browser | 300 | 113 | 37.7 % |
-| Feature | 5,414 | 936 | 17.3 % |
+| Browser | 300 | 130 | 43.3 % |
+| Feature | 5,414 | 1,095 | 20.2 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 41 | 20.8 % |
 
@@ -32,7 +32,7 @@
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
 | form-request | 151 | 36 | 7 | 26.2 % |
-| inertia | 59 | 21 | 1 | 36.4 % |
+| inertia | 59 | 21 | 2 | 37.3 % |
 | job | 45 | 2 | 1 | 5.6 % |
 | listener | 24 | 4 | 6 | 29.2 % |
 | mailable | 38 | 0 | 1 | 1.3 % |
@@ -41,7 +41,7 @@
 | notification | 6 | 0 | 1 | 8.3 % |
 | observer | 5 | 1 | 1 | 30.0 % |
 | policy | 21 | 20 | 0 | 95.2 % |
-| route | 386 | 97 | 17 | 27.3 % |
+| route | 386 | 98 | 20 | 28.0 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -56,10 +56,10 @@
 | Enums | 84 | 55 | 0 | 65.5 % |
 | Events | 3 | 3 | 0 | 100.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 31 | 7 | 22.1 % |
+| Http/Controllers | 156 | 32 | 9 | 23.4 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
-| Http/Controllers/Api | 90 | 15 | 5 | 19.4 % |
+| Http/Controllers/Api | 90 | 15 | 7 | 20.6 % |
 | Http/Controllers/Auth | 1 | 1 | 0 | 100.0 % |
 | Http/Controllers/Dashboards | 9 | 0 | 0 | 0.0 % |
 | Http/Controllers/Forecast | 12 | 0 | 0 | 0.0 % |
@@ -123,7 +123,7 @@ See `parity/gaps.json` for the items.
 
 </details>
 
-<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (85)</summary>
+<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (84)</summary>
 
 Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don't count as passing nor join the baseline. The files with the most of them first.
 
@@ -150,11 +150,11 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Feature/Settings/ApiTokenTest.php` | 2 |
 | `tests/Feature/Admin/AdminUsersPageTest.php` | 1 |
 
-…and 24 more.
+…and 23 more.
 
 </details>
 
-<details><summary>Vacuous tests: 85</summary>
+<details><summary>Vacuous tests: 84</summary>
 
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()`
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it logs the browser in as the user actingAs() names`
@@ -194,7 +194,6 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language`
 - `tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's`
 - `tests/Feature/Dashboards/DashboardManagementTest.php::ownership > it does not reach a widget through another dashboard`
-- `tests/Feature/Dashboards/DashboardSetupChecklistTest.php::it keeps the demo account from hiding the card for everybody`
 - `tests/Feature/DocumentationTest.php::it returns not found for unknown pages, in html and in markdown`
 - `tests/Feature/Forecast/ForecastAccountsByTypeTest.php::with the Forecast flag off > it has no forecast page and its settings route is not reached`
 - `tests/Feature/Forecast/ForecastAllAccountsTest.php::with the Forecast flag off > it does not have the view`
@@ -206,11 +205,12 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/Forecast/ForecastPageTest.php::the account shown > it is never another user's, which reads like one that does not exist`
 - `tests/Feature/Forecast/ForecastPageTest.php::the account shown > it is never one outside the forecast or the active space`
 - `tests/Feature/Forecast/ForecastPageTest.php::with the Forecast flag off > it does not have the page`
-- …and 35 more (see `parity/scorecard.json`).
+- `tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it shows none of it with the Forecast flag off`
+- …and 34 more (see `parity/scorecard.json`).
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,940)</summary>
+<details><summary>In-process tests without a Rust port (2,925)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -237,7 +237,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php` | 21 |
 | `tests/Feature/Listeners/SendTrialEndingEmailTest.php` | 21 |
 
-…and 367 more.
+…and 365 more.
 
 </details>
 

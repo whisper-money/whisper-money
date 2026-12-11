@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 18.4,
-        "passing": 1090,
+        "percent": 21.3,
+        "passing": 1266,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 113,
-                "percent": 37.7
+                "passing": 130,
+                "percent": 43.3
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 936,
-                "percent": 17.3
+                "passing": 1095,
+                "percent": 20.2
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 23.2,
+        "percent": 23.5,
         "items": 1168,
-        "done": 253,
-        "partial": 37,
-        "missing": 878,
+        "done": 254,
+        "partial": 41,
+        "missing": 873,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -95,11 +95,11 @@
             },
             {
                 "kind": "inertia",
-                "percent": 36.4,
+                "percent": 37.3,
                 "items": 59,
                 "done": 21,
-                "partial": 1,
-                "missing": 37
+                "partial": 2,
+                "missing": 36
             },
             {
                 "kind": "job",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 27.3,
+                "percent": 28,
                 "items": 386,
-                "done": 97,
-                "partial": 17,
-                "missing": 272
+                "done": 98,
+                "partial": 20,
+                "missing": 268
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 22.1,
+                "percent": 23.4,
                 "items": 156,
-                "done": 31,
-                "partial": 7,
-                "missing": 118
+                "done": 32,
+                "partial": 9,
+                "missing": 115
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -257,11 +257,11 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 19.4,
+                "percent": 20.6,
                 "items": 90,
                 "done": 15,
-                "partial": 5,
-                "missing": 70
+                "partial": 7,
+                "missing": 68
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1090,
+        "tests": 1266,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 85,
+        "count": 84,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -708,7 +708,6 @@
             "tests/Feature/ComparisonPageTest.php": 2,
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php": 1,
             "tests/Feature/Dashboards/DashboardManagementTest.php": 1,
-            "tests/Feature/Dashboards/DashboardSetupChecklistTest.php": 1,
             "tests/Feature/DocumentationTest.php": 1,
             "tests/Feature/Forecast/ForecastAccountsByTypeTest.php": 1,
             "tests/Feature/Forecast/ForecastAllAccountsTest.php": 1,
@@ -775,7 +774,6 @@
             "tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language",
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's",
             "tests/Feature/Dashboards/DashboardManagementTest.php::ownership > it does not reach a widget through another dashboard",
-            "tests/Feature/Dashboards/DashboardSetupChecklistTest.php::it keeps the demo account from hiding the card for everybody",
             "tests/Feature/DocumentationTest.php::it returns not found for unknown pages, in html and in markdown",
             "tests/Feature/Forecast/ForecastAccountsByTypeTest.php::with the Forecast flag off > it has no forecast page and its settings route is not reached",
             "tests/Feature/Forecast/ForecastAllAccountsTest.php::with the Forecast flag off > it does not have the view",
@@ -827,7 +825,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2940,
+        "count": 2925,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -907,10 +905,8 @@
             "tests/Feature/Cards/CardBrowserTest.php": 6,
             "tests/Feature/CashflowAggregateQueryTest.php": 8,
             "tests/Feature/CashflowAvailableFreeAndFullImportFlagCleanupTest.php": 1,
-            "tests/Feature/CashflowSummaryServiceTest.php": 8,
             "tests/Feature/CatchAllBudgetRebuildTest.php": 8,
             "tests/Feature/CatchAllBudgetTest.php": 13,
-            "tests/Feature/CategorySpendingServiceTest.php": 7,
             "tests/Feature/Console/AgentDatabaseCommandTest.php": 3,
             "tests/Feature/Console/BackfillTransactionDescriptionsCommandTest.php": 10,
             "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php": 3,

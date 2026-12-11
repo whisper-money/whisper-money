@@ -1139,5 +1139,80 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_import_link_email_holds_a_signed_link_to_the_account_and_nothing_about_the_user"
+    },
+    "tests/Feature/CategorySpendingServiceTest.php::it adds the categories and the uncategorized spending up to the cashflow expense": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_adds_the_categories_and_the_uncategorized_spending_up_to_the_cashflow_expense"
+    },
+    "tests/Feature/CategorySpendingServiceTest.php::it leaves out onboarding estimates": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_out_onboarding_estimates"
+    },
+    "tests/Feature/CategorySpendingServiceTest.php::it compares each category with the month before": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_compares_each_category_with_the_month_before"
+    },
+    "tests/Feature/CategorySpendingServiceTest.php::it ranks the ten root categories that took the most": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_ranks_the_ten_root_categories_that_took_the_most"
+    },
+    "tests/Feature/CategorySpendingServiceTest.php::it drills into a parent without the uncategorized spending": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_drills_into_a_parent_without_the_uncategorized_spending"
+    },
+    "tests/Feature/CategorySpendingServiceTest.php::it tells whether the period holds onboarding estimates": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_tells_whether_the_period_holds_onboarding_estimates"
+    },
+    "tests/Feature/CategorySpendingServiceTest.php::it counts the uncategorized outflows of the period by the cashflow rules": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_counts_the_uncategorized_outflows_of_the_period_by_the_cashflow_rules"
+    },
+    "tests/Feature/CashflowSummaryServiceTest.php::it derives net and savings rate from income and expense": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_derives_net_and_savings_rate_from_income_and_expense"
+    },
+    "tests/Feature/CashflowSummaryServiceTest.php::it returns a negative net when expense exceeds income": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_avoids_division_by_zero_and_reports_a_negative_net"
+    },
+    "tests/Feature/CashflowSummaryServiceTest.php::it avoids division by zero when income is zero": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_avoids_division_by_zero_and_reports_a_negative_net"
+    },
+    "tests/Feature/CashflowSummaryServiceTest.php::it never reports keeping more than everything that came in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_caps_the_savings_rate_at_everything_that_came_in"
+    },
+    "tests/Feature/CashflowSummaryServiceTest.php::it still reports overspending as the negative rate it is": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_rounds_the_savings_rate_and_keeps_overspending_negative"
+    },
+    "tests/Feature/CashflowSummaryServiceTest.php::it rounds the savings rate to one decimal place": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_rounds_the_savings_rate_and_keeps_overspending_negative"
+    },
+    "tests/Feature/CashflowSummaryServiceTest.php::it counts a foreign-currency account in the user currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_counts_foreign_and_uncategorized_rows_in_the_users_currency"
+    },
+    "tests/Feature/CashflowSummaryServiceTest.php::it counts an uncategorized outflow as an expense": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_counts_foreign_and_uncategorized_rows_in_the_users_currency"
     }
 }

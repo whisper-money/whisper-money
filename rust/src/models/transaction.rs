@@ -338,6 +338,14 @@ impl Transaction {
             | (Self::category_id.is_null() & Self::amount.lt(0))
     }
 
+    /// `scopeWithoutArchivedAccountActivity`, over a joined `accounts`: a row dated on or after the
+    /// day its account was archived no longer counts.
+    #[must_use]
+    pub fn without_archived_account_activity() -> Condition {
+        laravel::db::col("accounts.archived_at").is_null()
+            | laravel::db::raw!("transactions.transaction_date < date(accounts.archived_at)")
+    }
+
     /// Rows the user typed in as round monthly figures during onboarding: they carry the "Estimate"
     /// label, deleted or not (`scopeEstimates`).
     #[must_use]

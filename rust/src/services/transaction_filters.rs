@@ -569,12 +569,7 @@ impl<'a> Checker<'a> {
             self.fail(field, format!("The {} field must be a string.", self.label(field)));
             return None;
         };
-        let shaped = text.len() == 36
-            && text.char_indices().all(|(index, char)| match index {
-                8 | 13 | 18 | 23 => char == '-',
-                _ => char.is_ascii_hexdigit(),
-            });
-        match text.parse().ok().filter(|_| shaped) {
+        match crate::rules::laravel_uuid(text) {
             Some(uuid) => Some(uuid),
             None => {
                 self.fail(field, format!("The {} field must be a valid UUID.", self.label(field)));
