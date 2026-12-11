@@ -265,6 +265,20 @@ impl User {
         Ok(self.onboarded_at.is_none_or(|onboarded_at| onboarded_at > window_opens))
     }
 
+    /// The day the onboarding window closes, or `None` when there is no date to show: before
+    /// onboarding ends, once the window has closed, or with the master switch off.
+    /// `fullImportWindowEndsAt()`.
+    pub async fn full_import_window_ends_at(&self) -> laravel::Result<Option<Timestamp>> {
+        if !FullImport::enabled().await? {
+            return Ok(None);
+        }
+
+        Ok(self
+            .onboarded_at
+            .map(|onboarded_at| onboarded_at + (Self::FULL_IMPORT_WINDOW_DAYS * 24).hours())
+            .filter(|ends_at| *ends_at > laravel::now().timestamp()))
+    }
+
     /// Whether Settings lists the import page: the import is open, or an import's rows are still
     /// in the user's data to undo. `canSeeFullImportSettings()`.
     pub async fn can_see_full_import_settings(&self, accounts: &Accounts) -> laravel::Result<bool> {

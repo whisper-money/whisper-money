@@ -8,14 +8,14 @@
 //! the first one resolved from the import's plan. Each stage is written to the import row as it
 //! starts, which is what the progress screen polls.
 //!
-//! Partial: the history and the undo come with the Settings page (D1b), and the AI pass over
-//! what stays uncategorized with the AI port (D5).
+//! Partial: the AI pass over what stays uncategorized comes with the AI port (D5).
 
 pub mod accounts;
 pub mod banks;
 pub mod categories;
 pub mod presenter;
 pub mod rows;
+pub mod undoer;
 pub mod wiper;
 
 use laravel::time::{Timestamp, ToSpan};
