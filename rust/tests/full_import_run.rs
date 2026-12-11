@@ -2,9 +2,9 @@
 //! `tests/Feature/FullImport/FullImportRunTest.php`: the HTTP side runs against Rust there.
 
 use app::enums::{AccountType, ImportStatus};
-use app::jobs::ProcessFullImportJob;
-use app::models::{Account, Import, ImportChunk, Transaction, User};
-use app::services::imports;
+use app::jobs::{ProcessFullImportJob, UndoImportJob};
+use app::models::{Account, AccountBalance, Import, ImportChunk, Transaction, User};
+use app::services::imports::{self, undoer};
 use laravel::model::create;
 use laravel::queue;
 use laravel::testing::prelude::*;
@@ -210,6 +210,120 @@ async fn it_refuses_at_run_time_a_mapped_account_archived_while_the_import_waite
             .to_string()
             .contains("can no longer receive imported transactions")
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_clears_the_links_of_the_rows_an_import_wrote_when_its_history_row_is_deleted(
+    _app: Application,
+) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = create!(Import::factory() { user_id: user.id }).await?;
+    let account = create!(Account::factory() { user_id: user.id, import_id: Some(import.id) }).await?;
+    let transaction = create!(Transaction::factory() {
+        user_id: user.id,
+        account_id: account.id,
+        import_id: Some(import.id),
+    })
+    .await?;
+    create!(AccountBalance::factory() { account_id: account.id, import_id: Some(import.id) }).await?;
+
+    import.delete().await?;
+
+    let transaction = Transaction::find(transaction.id).await?.expect("the transaction");
+    assert_eq!(transaction.import_id, None);
+    assert!(
+        !AccountBalance::query()
+            .filter(AccountBalance::import_id.is_not_null())
+            .exists()
+            .await?
+    );
+
+    Ok(())
+}
+
+/// An import run to the end through the wizard's endpoints.
+async fn imported(app: &Application, user: &User) -> laravel::Result<Import> {
+    let mut import = stage(
+        app,
+        user,
+        plan(json!([new_account("a0", "Wise")]), "add"),
+        vec![row("a0", "2026-09-01", -100, "Coffee")],
+    )
+    .await?;
+    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN).await?;
+
+    Ok(import.fresh().await?.expect("the import"))
+}
+
+async fn imported_accounts(import: &Import) -> laravel::Result<bool> {
+    Account::query().filter(Account::import_id.eq(import.id)).exists().await
+}
+
+#[laravel::test]
+async fn it_undoes_on_the_queue_showing_the_import_as_being_undone_meanwhile(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = imported(&app, &user).await?;
+    let queue = queue::fake();
+    let undo = format!("/settings/import/{}", import.id);
+
+    app.delete(&undo)
+        .acting_as(&user)
+        .await
+        .assert_session_has("success", json!("The import is being undone."));
+    let import = import.fresh().await?.expect("the import");
+    assert_eq!(import.status, ImportStatus::Undoing);
+    assert!(!import.is_undoable());
+    assert!(imported_accounts(&import).await?);
+    queue.assert_pushed_times::<UndoImportJob>(1);
+
+    // A second click does not queue it again.
+    app.delete(&undo)
+        .acting_as(&user)
+        .await
+        .assert_session_has("errors.default.import", json!(["This import cannot be undone."]));
+    queue.assert_pushed_times::<UndoImportJob>(1);
+
+    app.job(UndoImportJob { import: import.clone() })
+        .await
+        .assert_succeeded();
+
+    let import = import.fresh().await?.expect("the import");
+    assert!(import.undone_at.is_some());
+    assert_eq!(import.status, ImportStatus::Completed);
+    assert!(!imported_accounts(&import).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_puts_the_import_back_as_it_was_when_the_undo_fails(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = imported(&app, &user).await?;
+    let queue = queue::fake();
+    app.delete(format!("/settings/import/{}", import.id))
+        .acting_as(&user)
+        .await;
+
+    let mut import = import.fresh().await?.expect("the import");
+    undoer::give_back(&mut import, "RuntimeException: boom".to_owned()).await?;
+
+    let import = import.fresh().await?.expect("the import");
+    assert_eq!(import.status, ImportStatus::Completed);
+    assert!(import.is_undoable());
+    assert_eq!(import.stats.as_ref().expect("the stats")["undo"]["failed"], true);
+
+    // The history says it broke off, without why, and it can be tried again.
+    let page = app.get("/settings/import").acting_as(&user).await.assert_inertia();
+    page.equals("imports.0.undoable", true)
+        .equals("imports.0.undo_failed", true)
+        .missing("imports.0.stats.undo.error");
+    app.delete(format!("/settings/import/{}", import.id))
+        .acting_as(&user)
+        .await
+        .assert_session_has("success", json!("The import is being undone."));
+    queue.assert_pushed_times::<UndoImportJob>(2);
 
     Ok(())
 }

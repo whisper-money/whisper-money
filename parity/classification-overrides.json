@@ -1744,5 +1744,115 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_refuses_at_run_time_a_mapped_account_archived_while_the_import_waited"
+    },
+    "tests/Feature/FullImport/FullImportBanksTest.php::it creates a bank of the user's own for an account whose bank is not in the catalog": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportBanksTest.php::it creates no bank on a second import of the same file": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportBanksTest.php::it gives a cash account no bank unless one is picked": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportBanksTest.php::it gives two accounts of the same unknown bank one bank between them": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportBanksTest.php::it picks the bank given by id over a new bank name": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportBanksTest.php::it reuses a bank of the user's own with that name instead of creating it again": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportJobTest.php::it imports accounts, the category tree, transfers, ignored rows and balances": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportJobTest.php::it is idempotent when the same file is imported again onto the accounts it created": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportJobTest.php::it leaves out the balances of a credit card it creates or maps onto, importing its movements": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportJobTest.php::it links each new account to the bank the wizard matched": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportJobTest.php::it sets the main currency from the first account of a user who had none": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportJobTest.php::it skips the rows of an account the user chose not to import": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportJobTest.php::it wipes the manual accounts of the space before importing, keeping connected ones and categories": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it archives the new accounts marked to, with their movements and balances": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it imports a Money Pro export and names a clashing category after it": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it keeps repeated ids within the file, and only skips the ids an account already held": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it never reuses a category from another space of the same user": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it stores only real IBANs": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it wipes only the manual accounts the wizard listed, not ones already deleted": {
+        "class": "portable",
+        "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it clears the links of the rows an import wrote when its history row is deleted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_clears_the_links_of_the_rows_an_import_wrote_when_its_history_row_is_deleted"
+    },
+    "tests/Feature/FullImport/FullImportEligibilityTest.php::it has no closing date to show once the window has closed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "full_import_has_no_closing_date_to_show_once_the_window_has_closed"
+    },
+    "tests/Feature/FullImport/FullImportEligibilityTest.php::it says when the window closes while it is open": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "full_import_says_when_the_window_closes_while_it_is_open"
+    },
+    "tests/Feature/FullImport/FullImportUndoTest.php::it undoes on the queue, showing the import as being undone meanwhile": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_undoes_on_the_queue_showing_the_import_as_being_undone_meanwhile"
+    },
+    "tests/Feature/FullImport/FullImportUndoTest.php::it puts the import back as it was when the undo fails, so it can be tried again": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_puts_the_import_back_as_it_was_when_the_undo_fails"
+    },
+    "tests/Feature/FullImport/FullImportUndoTest.php::it tells the history an undo broke off, and lets it be tried again": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_puts_the_import_back_as_it_was_when_the_undo_fails"
+    },
+    "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs a failed undo and keeps its reason away from the client": {
+        "class": "in-process",
+        "reason": "runs UndoImportJob::failed() in PHP and reads PHP's log events"
     }
 }

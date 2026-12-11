@@ -3,12 +3,12 @@
 use laravel::db::{self, Condition};
 use laravel::model::{BelongsTo, Draft, Faker, HasMany, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
-use laravel::time::Timestamp;
+use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Value, json};
 
 use crate::enums::{ImportChunkKind, ImportMode, ImportSource, ImportStage, ImportStatus};
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{Space, User};
+use crate::models::{AccountBalance, Space, Transaction, User};
 
 /// One full import from another app: the history row Settings lists, the progress the wizard
 /// polls, and the anchor every row it wrote points back at.
@@ -16,10 +16,10 @@ use crate::models::{Space, User};
 /// `user_id`, `space_id`, `plan` and `options` are hidden, as PHP's `$hidden` keeps them out of any
 /// serialized import: the plan and the options hold what the user's file said.
 ///
-/// Partial: `Prunable` (drafts abandoned for a day, `model:prune`), the `deleting` hook that
-/// unlinks its rows, `scopeUndoable`, `isRunning`, `logContext`, `failureReason` and the
-/// `accounts`, `categories`, `transactions`, `banks` and `balances` relations aren't ported yet
-/// (D1b). The only import Rust deletes yet is an abandoned draft, which wrote no rows to unlink.
+/// Partial: the scheduled `model:prune` that deletes [`Import::prunable`] waits for the scheduler
+/// port (TODO(E6)); `scopeUndoable`, `isRunning` and `logContext` have no Rust caller, and the
+/// `accounts`, `categories`, `transactions`, `banks` and `balances` relations are queries by
+/// `import_id` where they're needed.
 #[model(hooks)]
 pub struct Import {
     pub id: Uuid,
@@ -55,6 +55,23 @@ impl Hooks for Import {
     async fn creating(draft: &mut Draft<Self>) -> laravel::Result<()> {
         concerns::fill_default_space(draft).await
     }
+
+    /// The movements and balances it wrote stay, no longer linked to a history row that is gone.
+    // @parity observer:App\Models\Import::deleting
+    async fn deleting(&self) -> laravel::Result<()> {
+        Transaction::query()
+            .filter(Transaction::import_id.eq(self.id))
+            .update()
+            .import_id(None::<Uuid>)
+            .await?;
+        AccountBalance::query()
+            .filter(AccountBalance::import_id.eq(self.id))
+            .update()
+            .import_id(None::<Uuid>)
+            .await?;
+
+        Ok(())
+    }
 }
 
 impl BelongsToSpace for Import {
@@ -63,6 +80,15 @@ impl BelongsToSpace for Import {
 }
 
 impl Import {
+    /// Drafts abandoned mid-upload, which `model:prune` deletes: nothing was written from them, and
+    /// their staged rows (cascaded with them) are the user's file, not kept for an import that
+    /// never ran. `prunable()`. Delete them one model at a time, as `model:prune` does: a query
+    /// delete skips the `deleting` hook.
+    #[must_use]
+    pub fn prunable() -> Condition {
+        Self::status.eq(ImportStatus::Draft) & Self::updated_at.lt(laravel::now().timestamp() - 24.hours())
+    }
+
     /// Imports a worker has, or is about to have: `scopeRunning`.
     #[must_use]
     pub fn running() -> Condition {

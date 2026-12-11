@@ -22,7 +22,7 @@ use crate::services::automation_rules::applier::{self, apply_rule_actions_to_tra
 use crate::services::automation_rules::{AutomationRuleService, EagerLoads};
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::historical_balances::{self, BalanceLine};
-use crate::services::imports;
+use crate::services::imports::{self, undoer};
 use crate::services::transaction_filters::{Checker, Source, re_evaluation_filters};
 
 /// The part of a loan's balance history older than the last twelve months, which the request
@@ -569,6 +569,47 @@ impl PortOf for ProcessFullImportJob {
     const PHP_CLASS: &'static str = "App\\Jobs\\ProcessFullImportJob";
 }
 
+/// Undoes an import Settings claimed for it, taking its rows back out of the user's data.
+///
+/// Partial: `ShouldBeUnique` has no Rust counterpart. The claim does its work: only the request
+/// that moved the import to `undoing` queues the job, and a run that finds it no longer there
+/// stops.
+// @parity job:App\Jobs\UndoImportJob partial
+#[derive(Queueable, Serialize)]
+pub struct UndoImportJob {
+    pub import: Import,
+}
+
+#[job(tries = 3, backoff = [10.seconds(), 60.seconds()], timeout = 600.seconds())]
+impl UndoImportJob {
+    async fn handle(self, _attempt: &Attempt) -> laravel::Result<()> {
+        let mut import = self.import;
+        if import.status != ImportStatus::Undoing || import.undone_at.is_some() {
+            return Ok(());
+        }
+
+        undoer::undo(&mut import).await
+    }
+
+    /// The import goes back to how it was, so it can be undone again; why the undo broke off
+    /// stays with it for whoever investigates, and the client only learns that it did.
+    async fn failed(self, error: &laravel::Error) -> laravel::Result<()> {
+        let Some(mut import) = self.import.fresh().await? else {
+            return Ok(());
+        };
+        if import.status != ImportStatus::Undoing {
+            return Ok(());
+        }
+
+        tracing::error!(import_id = %import.id, user_id = %import.user_id, %error, "Full import undo failed");
+        undoer::give_back(&mut import, failure_reason(error)).await
+    }
+}
+
+impl PortOf for UndoImportJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\UndoImportJob";
+}
+
 async fn is_resolved(import_id: Uuid) -> laravel::Result<bool> {
     let plan: Option<Option<Value>> = Import::query()
         .filter(Import::id.eq(import_id))
@@ -585,7 +626,7 @@ async fn is_resolved(import_id: Uuid) -> laravel::Result<bool> {
 /// Partial: a Rust error has no PHP class and its message may quote the row or plan value it
 /// choked on, where PHP's rarely does. Only the importer's own messages are kept, as the
 /// `RuntimeException` they are in PHP; anything else gets a fixed one.
-fn failure_reason(error: &laravel::Error) -> String {
+pub fn failure_reason(error: &laravel::Error) -> String {
     let database = error
         .chain()
         .find_map(|cause| cause.downcast_ref::<laravel::db::DatabaseError>());

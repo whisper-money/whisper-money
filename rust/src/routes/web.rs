@@ -117,6 +117,12 @@ pub fn routes(route: &mut Router) {
         });
         route.get("/settings/banks", settings::banks::index);
         route.post("/settings/banks", settings::banks::store);
+        // Not behind onboarding, like the rest of Settings: the handler decides who sees it.
+        route.get("/settings/import", settings::full_import::index);
+        route.get("/settings/import/new", settings::full_import::create);
+        route
+            .delete("/settings/import/{import}", settings::full_import::destroy)
+            .middleware(block_shared);
 
         route.middleware(require_password).group(|route| {
             route.post("/user/two-factor-authentication", two_factor_authentication::store);
