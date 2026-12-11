@@ -1,0 +1,329 @@
+//! `App\Services\CategorySpendingService` (`comparedExpense`, `uncategorizedExpenseCount`,
+//! `hasEstimates`), the `CategoryTree::rollUp` it ranks with, and the dashboard API's monthly
+//! spending: where the money went, by category.
+//!
+//! Left for the cashflow and analysis pages (C2, C4): `forPeriod` and `spendingBreakdown`.
+
+use std::collections::HashMap;
+
+use laravel::db::{self, col};
+use laravel::str::Uuid;
+use serde_json::{Value, json};
+
+use crate::enums::CategoryType;
+use crate::http::middleware::current_language;
+use crate::locale::Translations;
+use crate::models::concerns::SoftDeletes;
+use crate::models::{Category, Transaction, User};
+use crate::services::cashflow_aggregate::{self, CashflowAggregate, counts_towards_totals};
+use crate::services::period::Period;
+
+/// How many categories [`compared_expense`] ranks.
+const TOP_CATEGORIES: usize = 10;
+
+/// A row of the rolled-up tree: a category with what was spent on it and under it.
+struct Node {
+    category_id: Option<Uuid>,
+    category: Value,
+    amount: i64,
+    has_children: bool,
+    is_direct: bool,
+}
+
+/// What [`compared_expense`] gives: the ranked rows, the uncategorized spending and the total.
+pub struct ComparedExpense {
+    pub categories: Vec<Value>,
+    pub uncategorized: i64,
+    pub total: i64,
+}
+
+/// A period's expense side as the cashflow card adds it up (user's currency, owner's share,
+/// archived activity left out, refunds netted, onboarding estimates left out), ranked by category
+/// up the tree and compared with the period before (`comparedExpense`). Drilling into a parent
+/// ranks its children, `total` is what its subtree spent and `uncategorized` is 0.
+///
+/// # Errors
+///
+/// Fails when the rows, the categories or the rates can't be read.
+pub async fn compared_expense(
+    user: &User,
+    period: Period,
+    drill_parent_id: Option<Uuid>,
+) -> laravel::Result<ComparedExpense> {
+    let previous_period = period.previous();
+    let window = Transaction::user_id.eq(user.id)
+        & Transaction::without_estimates()
+        & Transaction::transaction_date.between(previous_period.from.date(), period.to.date());
+    let compared = cashflow_aggregate::compared(window, &user.currency_code, period, previous_period).await?;
+
+    let current: Vec<&CashflowAggregate> = compared
+        .current
+        .iter()
+        .filter(|aggregate| aggregate.is_expense_side())
+        .collect();
+    let previous_side = compared.previous.iter().filter(|aggregate| aggregate.is_expense_side());
+    let tree = CategoryTree::of(user.id).await?;
+    let mut categories = tree.spent(&per_category(current.iter().copied()), drill_parent_id);
+    let previous = tree.spent(&per_category(previous_side), drill_parent_id);
+
+    let (uncategorized, total) = match drill_parent_id {
+        None => (
+            -CashflowAggregate::total(
+                current
+                    .iter()
+                    .copied()
+                    .filter(|aggregate| aggregate.category_id.is_none()),
+            ),
+            -CashflowAggregate::total(current.iter().copied()),
+        ),
+        Some(_) => (0, categories.iter().map(|node| node.amount).sum()),
+    };
+
+    categories.sort_by_key(|node| std::cmp::Reverse(node.amount));
+    let categories = categories
+        .into_iter()
+        .take(TOP_CATEGORIES)
+        .map(|node| {
+            let previous_amount = previous
+                .iter()
+                .find(|earlier| earlier.category_id == node.category_id)
+                .map_or(0, |earlier| earlier.amount);
+            json!({
+                "category": node.category,
+                "category_id": node.category_id,
+                "amount": node.amount,
+                "previous_amount": previous_amount,
+                "total_amount": total,
+                "has_children": node.has_children,
+                "is_direct": node.is_direct,
+            })
+        })
+        .collect();
+
+    Ok(ComparedExpense {
+        categories,
+        uncategorized,
+        total,
+    })
+}
+
+/// How many movements make up [`compared_expense`]'s `uncategorized` figure: outflows with no
+/// category, counted by the same rules (`uncategorizedExpenseCount`).
+///
+/// # Errors
+///
+/// Fails when the rows can't be counted.
+pub async fn uncategorized_expense_count(user: &User, period: Period) -> laravel::Result<u64> {
+    db::table("transactions")
+        .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
+        .filter(
+            Transaction::user_id.eq(user.id)
+                & Transaction::not_deleted()
+                & Transaction::without_estimates()
+                & Transaction::transaction_date.between(period.from.date(), period.to.date())
+                & counts_towards_totals()
+                & Transaction::category_id.is_null()
+                & Transaction::amount.lt(0),
+        )
+        .count()
+        .await
+}
+
+/// Whether the period holds onboarding estimates, which [`compared_expense`] leaves out and the
+/// cashflow card counts (`hasEstimates`).
+///
+/// # Errors
+///
+/// Fails when the rows can't be read.
+pub async fn has_estimates(user: &User, period: Period) -> laravel::Result<bool> {
+    Transaction::query()
+        .filter(
+            Transaction::user_id.eq(user.id)
+                & Transaction::not_deleted()
+                & Transaction::transaction_date.between(period.from.date(), period.to.date())
+                & Transaction::estimates(),
+        )
+        .exists()
+        .await
+}
+
+/// What was spent on expense categories over `from..=to`, at the owner's share, without archived
+/// activity, refunds netted and never below 0 (`DashboardAnalyticsController::calculateSpending`).
+///
+/// # Errors
+///
+/// Fails when the rows can't be read.
+pub async fn expense_total(user: &User, period: Period) -> laravel::Result<i64> {
+    let sum: Option<i64> = db::table("transactions")
+        .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
+        .join("categories", col("categories.id").eq(col("transactions.category_id")))
+        .filter(
+            Transaction::user_id.eq(user.id)
+                & Transaction::not_deleted()
+                & Transaction::transaction_date.between(period.from.date(), period.to.date())
+                & counts_towards_totals()
+                & col("categories.type").eq(CategoryType::Expense)
+                & col("categories.deleted_at").is_null(),
+        )
+        .value(db::raw!(
+            "cast(sum(round(transactions.amount * accounts.ownership_percentage / 100)) as signed)"
+        ))
+        .await?;
+
+    Ok((-sum.unwrap_or(0)).max(0))
+}
+
+/// The categorized groups' amounts by category, in the order the groups come (`perCategory`).
+fn per_category<'a>(aggregates: impl IntoIterator<Item = &'a CashflowAggregate>) -> Vec<(Uuid, i64)> {
+    let mut spent: Vec<(Uuid, i64)> = Vec::new();
+    for aggregate in aggregates {
+        let Some(id) = aggregate.category_id else {
+            continue;
+        };
+        match spent.iter_mut().find(|(category_id, _)| *category_id == id) {
+            Some((_, amount)) => *amount -= aggregate.amount,
+            None => spent.push((id, -aggregate.amount)),
+        }
+    }
+
+    spent
+}
+
+/// The user's live categories, by id, for rolling spending up the tree (`CategoryTree`).
+struct CategoryTree {
+    categories: HashMap<Uuid, Category>,
+    child_counts: HashMap<Uuid, usize>,
+}
+
+impl CategoryTree {
+    async fn of(user_id: Uuid) -> laravel::Result<Self> {
+        let categories: HashMap<Uuid, Category> = Category::query()
+            .filter(Category::user_id.eq(user_id) & Category::not_deleted())
+            .get()
+            .await?
+            .into_iter()
+            .map(|category| (category.id, category))
+            .collect();
+        let mut child_counts = HashMap::new();
+        for parent_id in categories.values().filter_map(|category| category.parent_id) {
+            *child_counts.entry(parent_id).or_insert(0) += 1;
+        }
+
+        Ok(Self {
+            categories,
+            child_counts,
+        })
+    }
+
+    /// The rolled-up rows that spent something (`spentCategories`): a top spending list has no
+    /// place for a category refunds net below zero.
+    fn spent(&self, per_category: &[(Uuid, i64)], drill_parent_id: Option<Uuid>) -> Vec<Node> {
+        let mut nodes = self.roll_up(per_category, drill_parent_id);
+        nodes.retain(|node| node.amount > 0);
+
+        nodes
+    }
+
+    /// `rollUp`: undrilled, child spending folds into its root ancestor; drilled into a parent, its
+    /// children become the rows, plus a "Parent" node for what sits on the parent itself.
+    fn roll_up(&self, per_category: &[(Uuid, i64)], drill_parent_id: Option<Uuid>) -> Vec<Node> {
+        let mut nodes: Vec<(String, Node)> = Vec::new();
+        let mut add = |key: String, amount: i64, node: &dyn Fn() -> Node| match nodes
+            .iter_mut()
+            .find(|(existing, _)| *existing == key)
+        {
+            Some((_, existing)) => existing.amount += amount,
+            None => {
+                let mut node = node();
+                node.amount = amount;
+                nodes.push((key, node));
+            }
+        };
+
+        for &(category_id, amount) in per_category {
+            if !self.categories.contains_key(&category_id) {
+                if drill_parent_id.is_none() {
+                    add("uncategorized".to_owned(), amount, &|| Node {
+                        category_id: None,
+                        category: Value::Null,
+                        amount: 0,
+                        has_children: false,
+                        is_direct: false,
+                    });
+                }
+                continue;
+            }
+
+            let Some((target_id, is_direct)) = self.display_node_for(category_id, drill_parent_id) else {
+                continue;
+            };
+            let Some(display) = self.categories.get(&target_id) else {
+                continue;
+            };
+
+            if is_direct {
+                add(format!("{target_id}:direct"), amount, &|| Node {
+                    category_id: Some(display.id),
+                    category: direct_node(display),
+                    amount: 0,
+                    has_children: false,
+                    is_direct: true,
+                });
+                continue;
+            }
+
+            add(target_id.to_string(), amount, &|| Node {
+                category_id: Some(display.id),
+                category: serde_json::to_value(display).unwrap_or(Value::Null),
+                amount: 0,
+                has_children: self.child_counts.get(&display.id).copied().unwrap_or(0) > 0,
+                is_direct: false,
+            });
+        }
+
+        nodes.into_iter().map(|(_, node)| node).collect()
+    }
+
+    /// Which node a category's amount goes to, and whether it is the drilled parent's own
+    /// (`displayNodeFor`). `None` when the category is outside the drilled subtree.
+    fn display_node_for(&self, category_id: Uuid, drill_parent_id: Option<Uuid>) -> Option<(Uuid, bool)> {
+        let chain = self.chain_from_root(category_id);
+        let offset = match drill_parent_id {
+            None => 0,
+            Some(parent) => chain.iter().position(|id| *id == parent)? + 1,
+        };
+
+        match chain.get(offset) {
+            Some(id) => Some((*id, false)),
+            None => drill_parent_id.map(|parent| (parent, true)),
+        }
+    }
+
+    /// The ids from the top-level ancestor down to the category, guarded against cycles.
+    fn chain_from_root(&self, category_id: Uuid) -> Vec<Uuid> {
+        let mut chain = Vec::new();
+        let mut current = Some(category_id);
+        while let Some(id) = current {
+            if chain.len() > Category::MAX_DEPTH {
+                break;
+            }
+            chain.insert(0, id);
+            current = self.categories.get(&id).and_then(|category| category.parent_id);
+        }
+
+        chain
+    }
+}
+
+/// The synthetic node carrying a drilled parent's own spending, named "Parent".
+fn direct_node(category: &Category) -> Value {
+    json!({
+        "id": category.id,
+        "name": Translations::of(&current_language()).get("Parent"),
+        "icon": category.icon,
+        "color": category.color,
+        "type": category.r#type,
+        "cashflow_direction": category.cashflow_direction,
+        "parent_id": category.parent_id,
+    })
+}

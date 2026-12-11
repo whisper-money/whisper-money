@@ -148,6 +148,11 @@ pub fn routes(route: &mut Router) {
     });
 
     route.middleware(app()).group(|route| {
+        route.get("/dashboard", dashboard::show);
+        route
+            .post("/dashboard/setup/dismiss", dashboard::setup_dismissal::store)
+            .middleware(block_shared);
+
         route.get("/accounts", accounts::index);
         route.patch("/accounts/reorder", accounts::order::update);
         route.middleware(hide_deleted_accounts).group(|route| {
@@ -267,6 +272,8 @@ pub fn routes(route: &mut Router) {
             route.delete("/saved-filters/{saved_filter}", saved_filters::destroy);
 
             route.get("/dashboard/net-worth", dashboard::net_worth::show);
+            route.get("/dashboard/monthly-spending", dashboard::spending::monthly);
+            route.get("/dashboard/top-categories", dashboard::spending::categories);
             route.get("/dashboard/net-worth-evolution", dashboard::net_worth::monthly);
             route.get("/dashboard/net-worth-daily-evolution", dashboard::net_worth::daily);
 
