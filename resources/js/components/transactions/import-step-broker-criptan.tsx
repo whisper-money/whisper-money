@@ -1,5 +1,6 @@
 import { type CompactRow } from '@/components/transactions/import-step-preview';
 import { AmountDisplay } from '@/components/ui/amount-display';
+import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import {
     chosenAccountId,
@@ -18,6 +19,7 @@ import {
     type CriptanPlan,
 } from '@/lib/broker-imports/criptan-import';
 import { formatAccountType, type Account } from '@/types/account';
+import { toMinorUnits } from '@/utils/currency';
 import { formatDateMedium } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Info } from 'lucide-react';
@@ -49,14 +51,10 @@ function quantityLabel(quantity: number, asset: string, locale: string) {
 
 function priceLabel(
     holding: CriptanHolding,
-    currencyCode: string,
+    price: string,
     locale: string,
 ): string {
     const { priceSource, asset } = holding;
-    const price = new Intl.NumberFormat(locale, {
-        style: 'currency',
-        currency: currencyCode,
-    }).format(holding.price);
 
     switch (priceSource.kind) {
         case 'market':
@@ -80,14 +78,21 @@ function HoldingLine({
     currencyCode: string;
 }) {
     const locale = useLocale();
+    const { formatAmount, maskAmount } = useFormatAmount();
+    const price = formatAmount(
+        toMinorUnits(holding.price, currencyCode),
+        currencyCode,
+    );
 
     return (
         <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <span className="font-medium">
-                {quantityLabel(holding.quantity, holding.asset, locale)}
+                {maskAmount(
+                    quantityLabel(holding.quantity, holding.asset, locale),
+                )}
             </span>
             <span className="text-xs text-muted-foreground">
-                {priceLabel(holding, currencyCode, locale)}
+                {priceLabel(holding, price, locale)}
                 {' · '}
                 <AmountDisplay
                     amountInCents={holding.valueMinor}
@@ -252,11 +257,17 @@ function unknownOperation(kind: never): never {
     throw new Error(`Unknown Criptan operation: ${String(kind)}`);
 }
 
-function operationLabel(operation: CriptanOperation, locale: string): string {
+function operationLabel(
+    operation: CriptanOperation,
+    locale: string,
+    maskAmount: (formatted: string) => string,
+): string {
     const what =
         operation.asset === null
             ? ''
-            : quantityLabel(operation.quantity, operation.asset, locale);
+            : maskAmount(
+                  quantityLabel(operation.quantity, operation.asset, locale),
+              );
 
     switch (operation.kind) {
         case 'fiat_in':
@@ -293,11 +304,12 @@ export function CriptanPreview({
     onConfirm: () => void;
 }) {
     const locale = useLocale();
+    const { maskAmount } = useFormatAmount();
     const rows: CompactRow[] = criptanOperations(broker.file).map(
         (operation) => ({
             key: operation.key,
             date: operation.date,
-            description: operationLabel(operation, locale),
+            description: operationLabel(operation, locale, maskAmount),
             amountInCents: operation.amountMinor,
             currencyCode: broker.file.currency,
         }),
