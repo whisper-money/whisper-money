@@ -19,8 +19,8 @@
 //! - AI consent (D5): `hasActiveAiConsent` (read with the default consent version, inside
 //!   `has_paid_features_to_give_up`), `recordAiConsent`, `revokeAiConsent`,
 //!   `hasDismissedAiConsentPrompt`, `dismissAiConsentPrompt`;
-//! - imports (D1): `canUseFullImport`, `fullImportWindowEndsAt`, `canSeeFullImportSettings`
-//!   (`addsTransactionsByHand` is a query of A10's `shared_queries`);
+//! - imports (D1b): `fullImportWindowEndsAt`, `imports` (`addsTransactionsByHand` is a query of
+//!   A10's `shared_queries`);
 //! - mail (E2/E3): `hasReceivedEmail`, `hasReceivedNudgeSince`, `sendEmailVerificationNotification`;
 //! - `localDate`, which writes a day in the app's locale (`isoFormat('LL')`);
 //! - API tokens (D7): `HasPrefixedApiTokens::createToken`.
@@ -38,14 +38,15 @@ use laravel::str::Uuid;
 use laravel::time::{Dates, Timestamp, ToSpan, ZonedDateTime, civil, tz};
 
 use crate::config::accounts::Accounts;
+use crate::config::full_import::FullImport;
 use crate::config::subscriptions::Subscriptions;
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::SubscriptionCreate;
 use crate::models::{
     Account, Achievement, AiConsent, AutomationRule, Bank, BankingConnection, Budget, CancellationSurveyResponse,
-    Category, Dashboard, FreePlanSurveyResponse, IntegrationRequest, IntegrationRequestVote, Label, SavingsGoal, Space,
-    SpaceMembership, Subscription, SuggestionRun, SuppressedEmailAddress, Transaction, UserMailLog, UserSetting,
-    WidgetDefinition, php_date, subscription,
+    Category, Dashboard, FreePlanSurveyResponse, Import, IntegrationRequest, IntegrationRequestVote, Label,
+    SavingsGoal, Space, SpaceMembership, Subscription, SuggestionRun, SuppressedEmailAddress, Transaction, UserMailLog,
+    UserSetting, WidgetDefinition, php_date, subscription,
 };
 
 /// The language a user who never chose one reads the app in: `User::preferredLocale()`.
@@ -198,6 +199,9 @@ pub struct User {
 }
 
 impl User {
+    /// How long after onboarding the full import from another app stays open.
+    pub const FULL_IMPORT_WINDOW_DAYS: i64 = 15;
+
     /// Leaves out the shared accounts, whose traffic is demo traffic: `excludingSharedAccounts`.
     #[must_use]
     pub fn excluding_shared_accounts(accounts: &Accounts) -> Condition {
@@ -246,6 +250,33 @@ impl User {
     /// one: nothing destructive, and nothing that could hijack the login, is allowed on those.
     pub fn is_restricted_shared_account(&self, accounts: &Accounts) -> bool {
         (self.is_demo_account(accounts) || self.is_press_account(accounts)) && !laravel::config().app.env.is_local()
+    }
+
+    /// Whether the user may start a full import from another app: with the master switch on,
+    /// while onboarding or for the first [`Self::FULL_IMPORT_WINDOW_DAYS`] days after it, and never
+    /// on an account whose credentials are public. `canUseFullImport()`.
+    pub async fn can_use_full_import(&self, accounts: &Accounts) -> laravel::Result<bool> {
+        if self.is_restricted_shared_account(accounts) || !FullImport::enabled().await? {
+            return Ok(false);
+        }
+
+        let window_opens = laravel::now().timestamp() - (Self::FULL_IMPORT_WINDOW_DAYS * 24).hours();
+
+        Ok(self.onboarded_at.is_none_or(|onboarded_at| onboarded_at > window_opens))
+    }
+
+    /// Whether Settings lists the import page: the import is open, or an import's rows are still
+    /// in the user's data to undo. `canSeeFullImportSettings()`.
+    pub async fn can_see_full_import_settings(&self, accounts: &Accounts) -> laravel::Result<bool> {
+        if self.is_restricted_shared_account(accounts) {
+            return Ok(false);
+        }
+
+        Ok(self.can_use_full_import(accounts).await?
+            || Import::query()
+                .filter(Import::user_id.eq(self.id) & Import::in_user_data())
+                .exists()
+                .await?)
     }
 
     /// The language the user reads the app in: `User::preferredLocale()`.

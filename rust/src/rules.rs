@@ -79,7 +79,8 @@ impl RawInput {
         let value = self.required(field, value)?;
         let code = value.as_str().map(str::trim);
         if code.is_none() {
-            self.errors.add(field, format!("The {field} field must be a string."));
+            self.errors
+                .add(field, format!("The {} field must be a string.", attribute(field)));
         }
         // Without `bail`, Laravel still sizes a value that isn't a string: by its digits, or by
         // how many items a list holds.
@@ -93,7 +94,7 @@ impl RawInput {
         };
         if size != 3 {
             self.errors
-                .add(field, format!("The {field} field must be 3 characters."));
+                .add(field, format!("The {} field must be 3 characters.", attribute(field)));
             return None;
         }
 
@@ -115,7 +116,8 @@ impl RawInput {
             _ => None,
         };
         if integer.is_none() {
-            self.errors.add(field, format!("The {field} field must be an integer."));
+            self.errors
+                .add(field, format!("The {} field must be an integer.", attribute(field)));
         }
 
         integer
@@ -137,8 +139,10 @@ impl RawInput {
             shaped.then(|| text.parse().ok()).flatten()
         });
         if day.is_none() {
-            self.errors
-                .add(field, format!("The {field} field must match the format Y-m-d."));
+            self.errors.add(
+                field,
+                format!("The {} field must match the format Y-m-d.", attribute(field)),
+            );
         }
 
         day
@@ -153,7 +157,7 @@ impl RawInput {
         let day = value.as_str().and_then(parse_day);
         if day.is_none() {
             self.errors
-                .add(field, format!("The {field} field must be a valid date."));
+                .add(field, format!("The {} field must be a valid date.", attribute(field)));
         }
 
         day
@@ -162,8 +166,10 @@ impl RawInput {
     /// `max:N` on a list.
     pub fn max_items(&mut self, field: &str, count: usize, max: usize) {
         if count > max {
-            self.errors
-                .add(field, format!("The {field} field must not have more than {max} items."));
+            self.errors.add(
+                field,
+                format!("The {} field must not have more than {max} items.", attribute(field)),
+            );
         }
     }
 
@@ -177,10 +183,71 @@ impl RawInput {
             Value::Bool(_) | Value::Number(_) => true,
         });
         if present.is_none() {
-            self.errors.add(field, format!("The {field} field is required."));
+            self.errors
+                .add(field, format!("The {} field is required.", attribute(field)));
         }
 
         present
+    }
+
+    /// `string|max:N`, on a value already known to be present: the text, or `None` with the error.
+    pub fn text<'a>(&mut self, field: &str, value: &'a Value, max: usize) -> Option<&'a str> {
+        let Some(text) = value.as_str() else {
+            self.errors
+                .add(field, format!("The {} field must be a string.", attribute(field)));
+            return None;
+        };
+        if text.chars().count() > max {
+            self.errors.add(
+                field,
+                format!(
+                    "The {} field must not be greater than {max} characters.",
+                    attribute(field)
+                ),
+            );
+            return None;
+        }
+
+        Some(text)
+    }
+
+    /// `boolean`: `true`, `false`, `0`, `1`, `"0"` or `"1"`.
+    pub fn boolean(&mut self, field: &str, value: &Value) -> Option<bool> {
+        let boolean = match value {
+            Value::Bool(boolean) => Some(*boolean),
+            Value::Number(number) => number.as_i64().filter(|n| *n == 0 || *n == 1).map(|n| n == 1),
+            Value::String(text) if text == "0" || text == "1" => Some(text == "1"),
+            _ => None,
+        };
+        if boolean.is_none() {
+            self.errors
+                .add(field, format!("The {} field must be true or false.", attribute(field)));
+        }
+
+        boolean
+    }
+
+    /// `in:…` or `Rule::enum`: one of the choices, compared as text.
+    pub fn one_of<'a>(&mut self, field: &str, value: &'a Value, choices: &[&str]) -> Option<&'a str> {
+        let choice = value.as_str().filter(|text| choices.contains(text));
+        if choice.is_none() {
+            self.errors
+                .add(field, format!("The selected {} is invalid.", attribute(field)));
+        }
+
+        choice
+    }
+
+    /// Whether no check has failed yet.
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        self.errors.is_empty()
+    }
+
+    /// The errors the checks added.
+    #[must_use]
+    pub fn into_errors(self) -> InvalidInput {
+        self.errors
     }
 
     /// Adds an error a check of the caller's found.
@@ -199,6 +266,25 @@ impl RawInput {
             _ => Err(self.errors),
         }
     }
+}
+
+/// A field's name as Laravel's messages write it (`getDisplayableAttribute`): snake case, with
+/// spaces for underscores. `config.columnMapping` is "config.column mapping".
+#[must_use]
+pub fn attribute(field: &str) -> String {
+    let mut name = String::with_capacity(field.len() + 4);
+    for (index, char) in field.char_indices() {
+        let after_lower = field[..index]
+            .chars()
+            .last()
+            .is_some_and(|previous| previous.is_lowercase() || previous.is_ascii_digit());
+        if char.is_uppercase() && after_lower {
+            name.push(' ');
+        }
+        name.extend(char.to_lowercase());
+    }
+
+    name.replace('_', " ")
 }
 
 /// A UUID as Laravel's `uuid` rule and `Str::isUuid` read one: 8-4-4-4-12 hex digits, nothing
