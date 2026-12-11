@@ -19,6 +19,7 @@ pub mod currency_api;
 pub mod dashboards;
 pub mod estimate_transactions;
 pub mod exchange_rates;
+pub mod forecast;
 pub mod historical_balances;
 pub mod imports;
 pub mod label_spending;

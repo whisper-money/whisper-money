@@ -2484,5 +2484,205 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "with_test_routes::a_server_error_hides_its_internals"
+    },
+    "tests/Feature/ForecastParityTest.php::it covers every frequency, so a new one cannot drift between the engines unseen": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_engine_fixtures_cover_every_frequency"
+    },
+    "tests/Feature/ForecastParityTest.php::it expands and projects the shared parity fixtures the same way the client engine does": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_engine_matches_the_shared_client_fixtures"
+    },
+    "tests/Feature/ForecastParityTest.php::it keeps the mockup scenario figures the design was drawn from": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_engine_keeps_the_mockup_scenarios_figures"
+    },
+    "tests/Unit/Forecast/BalanceTrendFitterTest.php::it draws no line through fewer than four month ends, so the balance stays flat": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_trend_draws_no_line_through_fewer_than_four_months"
+    },
+    "tests/Unit/Forecast/BalanceTrendFitterTest.php::it fits the least-squares slope and the deviation of the residuals in whole minor units": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_trend_fits_the_slope_and_the_residuals_deviation"
+    },
+    "tests/Unit/Forecast/BalanceTrendFitterTest.php::it keeps the months a gap leaves out apart on the line": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_trend_keeps_the_months_a_gap_leaves_out_apart"
+    },
+    "tests/Unit/Forecast/BalanceTrendFitterTest.php::it rounds the slope half away from zero, the same way for a falling balance": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_trend_rounds_the_slope_half_away_from_zero"
+    },
+    "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it counts the months with a strong problem": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_alerts_count_the_months_with_a_strong_problem"
+    },
+    "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it holds a checking or savings account to its wanted minimum, else to zero, and no other account to anything": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_alerts_hold_only_checking_and_savings_to_a_threshold"
+    },
+    "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it never warns without a threshold": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_alerts_never_warn_without_a_threshold"
+    },
+    "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it rates one month by the same rule, for the stored alerts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_alerts_rate_one_month_by_the_same_rule"
+    },
+    "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it reads a month below the wanted minimum as a strong problem": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_alerts_read_a_month_below_the_wanted_minimum_as_strong"
+    },
+    "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it reads a month that only the worst case takes below the threshold as a soft problem": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_alerts_read_a_month_only_the_worst_case_breaks_as_soft"
+    },
+    "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it reads months that hold up even in the worst case as fine": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_alerts_read_months_that_hold_up_as_fine"
+    },
+    "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it reads the lowest month below zero as a strong problem": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_alerts_read_the_lowest_month_below_zero_as_a_strong_problem"
+    },
+    "tests/Unit/Services/Forecast/ForecastCalendarTest.php::it adds calendar months and clamps to the month's last day": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_calendar_adds_months_clamped_to_a_short_month"
+    },
+    "tests/Unit/Services/Forecast/ForecastCalendarTest.php::it ends a horizon on the last day of its last month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_calendar_ends_a_horizon_on_its_last_months_last_day"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it carries each account's desired minimum balance through": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_carries_the_wanted_minimum_balance_through"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it grows an account by a twelfth of its annual rate on every whole month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_grows_an_account_by_a_twelfth_of_its_rate_each_whole_month"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it lands estimated income whole on its day and adds it to the income": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_lands_estimated_income_whole_on_its_day"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it moves a transfer between both accounts and leaves the total untouched": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_moves_a_transfer_between_both_accounts"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it nets a payday and a charge on the same day before measuring the minimum": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_nets_a_days_flows_before_measuring_the_minimum"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it projects the start month and the horizon after it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_projects_the_start_month_and_the_horizon_after_it"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it reports the lowest end-of-day balance of the month, not the close": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_reports_the_lowest_end_of_day_balance_not_the_close"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it sizes the band from each month's estimate alone, never carried over": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_sizes_each_months_band_from_its_own_estimate"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it spreads the estimated spend evenly over the month and adds it to the expenses": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_spreads_the_estimated_spend_evenly"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it spreads the start month's estimate over the days left in it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_spreads_the_start_months_estimate_over_the_days_left"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it takes the total minimum from the summed daily balances": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_takes_the_total_minimum_from_the_summed_balances"
+    },
+    "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it widens the band by 40% of the estimated spend and 10% of the estimated income": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_projector_bands_40_percent_of_the_spend_and_10_of_the_income"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it applies a this-month-only override: another amount, a skip or a move": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_applies_an_override_that_changes_skips_or_moves"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it brings an occurrence moved from after the range into it, and drops one moved out": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_brings_a_moved_occurrence_into_the_range_and_drops_one_moved_out"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it carries a transfer's destination account onto its occurrences": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_carries_a_transfers_destination"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it clamps an anchor on the 31st to shorter months and returns to the 31st after": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_clamps_an_anchor_on_the_31st_and_returns_to_it"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it expands nothing for a line without an amount": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_expands_nothing_for_a_line_without_an_amount"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it keeps the schedule of a line anchored before the range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_keeps_the_schedule_of_a_line_anchored_before_the_range"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it repeats a line every period of its frequency from the anchor date": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_repeats_a_line_every_period_from_its_anchor"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it sorts the occurrences of every line by date": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_sorts_every_lines_occurrences_by_date"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it stops a line on its end date": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_stops_a_line_on_its_end_date"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it takes the amount from the version in force on each occurrence": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_takes_the_amount_of_the_version_in_force"
+    },
+    "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it uses the first version for occurrences before it starts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "occurrence_expander_uses_the_first_version_before_it_starts"
     }
 }
