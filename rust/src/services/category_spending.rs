@@ -22,12 +22,12 @@ use crate::services::period::Period;
 const TOP_CATEGORIES: usize = 10;
 
 /// A row of the rolled-up tree: a category with what was spent on it and under it.
-struct Node {
-    category_id: Option<Uuid>,
-    category: Value,
-    amount: i64,
-    has_children: bool,
-    is_direct: bool,
+pub struct Node {
+    pub category_id: Option<Uuid>,
+    pub category: Value,
+    pub amount: i64,
+    pub has_children: bool,
+    pub is_direct: bool,
 }
 
 /// What [`compared_expense`] gives: the ranked rows, the uncategorized spending and the total.
@@ -256,6 +256,12 @@ impl CategoryTree {
         })
     }
 
+    /// The live category with this id.
+    #[must_use]
+    pub fn get(&self, id: Uuid) -> Option<&Category> {
+        self.categories.get(&id)
+    }
+
     /// Every live category's id.
     pub fn ids(&self) -> impl Iterator<Item = Uuid> + '_ {
         self.categories.keys().copied()
@@ -371,7 +377,8 @@ impl CategoryTree {
 
     /// `rollUp`: undrilled, child spending folds into its root ancestor; drilled into a parent, its
     /// children become the rows, plus a "Parent" node for what sits on the parent itself.
-    fn roll_up(&self, per_category: &[(Uuid, i64)], drill_parent_id: Option<Uuid>) -> Vec<Node> {
+    #[must_use]
+    pub fn roll_up(&self, per_category: &[(Uuid, i64)], drill_parent_id: Option<Uuid>) -> Vec<Node> {
         let mut nodes: Vec<(String, Node)> = Vec::new();
         let mut add = |key: String, amount: i64, node: &dyn Fn() -> Node| match nodes
             .iter_mut()

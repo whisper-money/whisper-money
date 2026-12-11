@@ -1,15 +1,14 @@
-//! `App\Services\SavingsGoals\MonthlySavingsGoalStats`, with `MonthlySavingsGoalTotals::verdicts`
-//! and `CurrentMonthSavings`' running goals and last month: where a monthly goal stands, month by
+//! `App\Services\SavingsGoals\MonthlySavingsGoalStats`, with `MonthlySavingsGoalTotals` and
+//! `CurrentMonthSavings`' running goals and last month: where a monthly goal stands, month by
 //! month.
 //!
 //! What was saved is summed live from the tagged transactions, so a transaction that syncs after
 //! its month closed still moves that month; only the target is frozen, on the period. A month is
 //! judged once it is over, with no carry-over. A partial or archived month is shown, never judged.
 //!
-//! Partial: `MonthlySavingsGoalTotals::forMonth` (the cashflow card and the monthly summary, C2
-//! and C5) and `SavingsGoalPresenter` (the API and MCP shapes, D7 and D9) are not ported.
+//! Partial: `SavingsGoalPresenter` (the API and MCP shapes, D7 and D9) is not ported.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use laravel::model::ModelList;
 use laravel::numeric::Decimal;
@@ -299,29 +298,162 @@ pub async fn last_month(user: &User) -> laravel::Result<Option<Value>> {
 /// income not in yet is not reached.
 #[must_use]
 pub fn verdicts(goals: &[(SavingsGoal, Monthly)], day: Date) -> Option<Value> {
+    let totals = totals(goals, day, 1)?;
+
+    (totals.month.total > 0)
+        .then(|| json!({ "month": totals.month.month, "met": totals.month.met, "total": totals.month.total }))
+}
+
+/// Every monthly goal of the user, archived ones included, added up for the month holding `day`,
+/// with the five months before it, oldest first (`MonthlySavingsGoalTotals::forMonth`). `None`
+/// when no goal had any of those months.
+///
+/// # Errors
+///
+/// Fails when the goals or their stats can't be read.
+pub async fn totals_for_month(user: &User, day: Date) -> laravel::Result<Option<Value>> {
+    let goals = present(listed_monthly_goals(user, false).await?).await?;
+
+    totals(&goals, day, 6)
+        .map(serde_json::to_value)
+        .transpose()
+        .map_err(Into::into)
+}
+
+/// A goal's month as the cashflow card lists it, with the streak the goal had reached by then.
+#[derive(Serialize)]
+struct GoalMonth {
+    id: Uuid,
+    name: String,
+    saved: i64,
+    target: i64,
+    difference: i64,
+    status: SavingsGoalMonthStatus,
+    is_live_target: bool,
+    streak: usize,
+}
+
+/// Every goal of one month added up; its `goals` only for the month asked for.
+#[derive(Serialize)]
+struct MonthTotals {
+    month: String,
+    saved: i64,
+    target: i64,
+    difference: i64,
+    met: usize,
+    total: usize,
+    target_pending: bool,
+    status: Option<SavingsGoalMonthStatus>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    goals: Option<Vec<GoalMonth>>,
+}
+
+impl MonthTotals {
+    fn without_goals(&self) -> Self {
+        Self {
+            month: self.month.clone(),
+            goals: None,
+            ..*self
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct Totals {
+    #[serde(flatten)]
+    month: MonthTotals,
+    history: Vec<MonthTotals>,
+}
+
+/// `forGoals`: the month holding `day` and the `history_months - 1` before it.
+fn totals(goals: &[(SavingsGoal, Monthly)], day: Date, history_months: i32) -> Option<Totals> {
     let key = year_month(day);
-    let judged: Vec<&MonthEntry> = goals
-        .iter()
-        .flat_map(|(_, monthly)| &monthly.history)
-        .filter(|entry| {
-            entry.month == key
-                && !matches!(
-                    entry.status,
-                    SavingsGoalMonthStatus::Partial | SavingsGoalMonthStatus::Archived
-                )
-        })
-        .collect();
-    if judged.is_empty() {
+    let from = year_month(
+        day.first_of_month()
+            .saturating_sub(i64::from(history_months - 1).months()),
+    );
+
+    let mut months: BTreeMap<String, Vec<GoalMonth>> = BTreeMap::new();
+    for (goal, monthly) in goals {
+        let mut run = 0;
+        for entry in &monthly.history {
+            if matches!(
+                entry.status,
+                SavingsGoalMonthStatus::Partial | SavingsGoalMonthStatus::Archived
+            ) {
+                continue;
+            }
+            run = if entry.status == SavingsGoalMonthStatus::Met {
+                run + 1
+            } else {
+                0
+            };
+            if entry.month < from || entry.month > key {
+                continue;
+            }
+            months.entry(entry.month.clone()).or_default().push(GoalMonth {
+                id: goal.id,
+                name: goal.name.clone(),
+                saved: entry.saved,
+                target: entry.target,
+                difference: entry.difference,
+                status: entry.status,
+                is_live_target: entry.is_live_target,
+                streak: run,
+            });
+        }
+    }
+    if months.is_empty() {
         return None;
     }
 
-    let waiting_for_income = |entry: &MonthEntry| {
-        entry.status == SavingsGoalMonthStatus::InProgress && entry.is_live_target && entry.target <= 0
-    };
-    let met = judged
-        .iter()
-        .filter(|entry| !waiting_for_income(entry) && reached(entry.saved, entry.target))
-        .count();
+    let mut current = None;
+    let mut history = Vec::with_capacity(months.len());
+    for (month, goals) in months {
+        let totals = summarize_month(month, goals);
+        history.push(totals.without_goals());
+        if totals.month == key {
+            current = Some(totals);
+        }
+    }
 
-    Some(json!({ "month": key, "met": met, "total": judged.len() }))
+    Some(Totals {
+        month: current.unwrap_or_else(|| summarize_month(key, Vec::new())),
+        history,
+    })
+}
+
+/// `summarize`: reached rather than judged, so a month still running reads as "reached so far".
+fn summarize_month(month: String, goals: Vec<GoalMonth>) -> MonthTotals {
+    let waiting_for_income =
+        |goal: &GoalMonth| goal.status == SavingsGoalMonthStatus::InProgress && goal.is_live_target && goal.target <= 0;
+    let saved = goals.iter().map(|goal| goal.saved).sum();
+    let target = goals.iter().map(|goal| goal.target).sum();
+    let status = if goals.is_empty() {
+        None
+    } else if goals
+        .iter()
+        .any(|goal| goal.status == SavingsGoalMonthStatus::InProgress)
+    {
+        Some(SavingsGoalMonthStatus::InProgress)
+    } else if reached(saved, target) {
+        Some(SavingsGoalMonthStatus::Met)
+    } else {
+        Some(SavingsGoalMonthStatus::Missed)
+    };
+
+    MonthTotals {
+        month,
+        saved,
+        target,
+        difference: saved - target,
+        met: goals
+            .iter()
+            .filter(|goal| !waiting_for_income(goal) && reached(goal.saved, goal.target))
+            .count(),
+        total: goals.len(),
+        target_pending: !goals.is_empty() && goals.iter().all(waiting_for_income),
+        status,
+        goals: Some(goals),
+    }
 }
