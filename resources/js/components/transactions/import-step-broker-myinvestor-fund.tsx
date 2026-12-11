@@ -8,11 +8,9 @@ import {
 } from '@/lib/broker-imports/broker-accounts';
 import {
     fundInvested,
-    fundLotTrades,
     fundMarketValue,
     myInvestorFundAccountName,
     myInvestorFundAwaitsHolder,
-    myInvestorFundLabel,
     myInvestorFundNameMissing,
     myInvestorFundPayload,
     type MyInvestorFundImport,
@@ -263,15 +261,19 @@ export function MyInvestorFundFileNotice({
                     : __('MyInvestor fund gains and losses')
             }
         >
-            {broker.file.lots.length === 1
+            {broker.file.lots.length === 0
                 ? __(
-                      "1 purchase, :range. No column mapping needed: you'll choose the account next.",
-                      { range },
+                      'No purchases in this file: the fund has been sold, or the file is empty.',
                   )
-                : __(
-                      ":count purchases, :range. No column mapping needed: you'll choose the account next.",
-                      { count: broker.file.lots.length, range },
-                  )}
+                : broker.file.lots.length === 1
+                  ? __(
+                        "1 purchase, :range. No column mapping needed: you'll choose the account next.",
+                        { range },
+                    )
+                  : __(
+                        ":count purchases, :range. No column mapping needed: you'll choose the account next.",
+                        { count: broker.file.lots.length, range },
+                    )}
         </BrokerFileNoticeCard>
     );
 }
@@ -305,10 +307,13 @@ export function MyInvestorFundPreview({
 }) {
     return (
         <PortfolioOperationsPreview
-            orders={fundLotTrades(
-                broker.file,
-                myInvestorFundLabel(broker.plan),
-            )}
+            rows={broker.file.lots.map((lot, index) => ({
+                key: `${lot.date}-${index}`,
+                date: lot.date,
+                description: __('Purchase'),
+                amountInCents: lot.invested,
+                currencyCode: broker.file.currency,
+            }))}
             summary={<MyInvestorFundSummaryStrip broker={broker} />}
             footnote={__(
                 'For reference only: this file brings no transactions. Importing it writes what the fund was worth each day.',

@@ -120,7 +120,8 @@ cambiarlo cuando quieras). Cada compra suma a lo invertido el día en que se hiz
 y hoy el fondo vale lo que valen sus compras en el archivo. Descarga un archivo
 más reciente e impórtalo otra vez para actualizar el valor de hoy: va a la misma
 cuenta, y los días anteriores a la última importación conservan los saldos que
-tenían.
+tenían. Una compra que solo aparece en el archivo nuevo, con fecha de unos días
+antes de la última importación, también se tiene en cuenta.
 
 Un fondo de dos titulares se descarga como dos archivos con el mismo ISIN, y el
 segundo no continúa las compras de la primera cuenta. Tampoco lo hace un archivo

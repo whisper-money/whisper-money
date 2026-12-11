@@ -80,13 +80,13 @@ export function myInvestorFundAccountName(plan: MyInvestorFundPlan): string {
     return `${MYINVESTOR_CASH_NAME} · ${myInvestorFundLabel(plan)}`;
 }
 
-/** The lots as buys, for the invested series and the preview. */
-export function fundLotTrades(file: MyInvestorFundFile, fund: string): Trade[] {
+/** The lots as buys, for the invested series. */
+function fundLotTrades(file: MyInvestorFundFile): Trade[] {
     return file.lots.map((lot, index) => ({
         date: lot.date,
         side: 'buy',
-        symbol: file.isin ?? fund,
-        name: fund,
+        symbol: file.isin ?? '',
+        name: file.isin ?? '',
         assetClass: 'FUND',
         shares: 0,
         amount: lot.invested,
@@ -114,10 +114,50 @@ function fundInvestedOn(file: MyInvestorFundFile, day: string): number {
 }
 
 /**
- * Whether a file continues what an earlier import of the same fund left: the
- * lots it has up to that import's day cost what had been invested then. A
- * file of another holder of the fund does not, and neither does one after a
- * redemption, which takes cost out of the oldest lots.
+ * How many days a purchase can take to show up in the export after its
+ * fiscal date: one made just before an import may only appear in the next
+ * file, dated before that import.
+ */
+const SETTLEMENT_DAYS = 14;
+
+/** A `YYYY-MM-DD` day moved by a number of days. */
+function shiftDay(day: string, days: number): string {
+    const date = new Date(`${day}T00:00:00Z`);
+
+    date.setUTCDate(date.getUTCDate() + days);
+
+    return date.toISOString().slice(0, 10);
+}
+
+/** Whether some of the amounts add up to exactly the target. */
+function someAddUpTo(amounts: number[], target: number): boolean {
+    let reachable = new Set([0]);
+
+    for (const amount of amounts) {
+        reachable = new Set([
+            ...reachable,
+            ...[...reachable].map((sum) => sum + amount),
+        ]);
+    }
+
+    return reachable.has(target);
+}
+
+/** The lots dated in the last days before an import, which it may not have seen. */
+function lotsSettlingBy(file: MyInvestorFundFile, day: string): number[] {
+    const from = shiftDay(day, -SETTLEMENT_DAYS);
+
+    return file.lots
+        .filter((lot) => lot.date > from && lot.date <= day)
+        .map((lot) => lot.invested);
+}
+
+/**
+ * Whether a file continues what an earlier import of the same fund left:
+ * the lots it has up to that import's day cost what had been invested then,
+ * give or take purchases of its last days that the earlier file did not show
+ * yet. A file of another holder of the fund does not, and neither does one
+ * after a redemption, which takes cost out of the oldest lots.
  */
 export function fundFileContinues(
     file: MyInvestorFundFile,
@@ -126,10 +166,15 @@ export function fundFileContinues(
     const day = config.lastValueDate ?? null;
     const invested = config.lastInvestedMinor ?? null;
 
+    if (day === null || invested === null) {
+        return true;
+    }
+
+    const lateLots = fundInvestedOn(file, day) - invested;
+
     return (
-        day === null ||
-        invested === null ||
-        fundInvestedOn(file, day) === invested
+        lateLots === 0 ||
+        (lateLots > 0 && someAddUpTo(lotsSettlingBy(file, day), lateLots))
     );
 }
 
@@ -160,7 +205,13 @@ export function fundContinuesFrom(broker: MyInvestorFundImport): string | null {
         return null;
     }
 
-    return memory.config.lastValueDate ?? null;
+    const day = memory.config.lastValueDate ?? null;
+
+    // Purchases that showed up late change the days since they were made.
+    return day !== null &&
+        fundInvestedOn(broker.file, day) !== memory.config.lastInvestedMinor
+        ? shiftDay(day, -SETTLEMENT_DAYS)
+        : day;
 }
 
 /**
@@ -175,7 +226,7 @@ export function myInvestorFundPayload(
     const { file, plan, today } = broker;
     const continuesFrom = fundContinuesFrom(broker);
     const balances = investedBalancePayload(
-        fundLotTrades(file, plan.fund),
+        fundLotTrades(file),
         plan.currentValue,
         today,
     );

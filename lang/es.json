@@ -4099,6 +4099,8 @@
     "Another holder's: new account": "Es de otro titular: cuenta nueva",
     "This file has no purchases left, so there is nothing to import. If you sold the whole fund, set its account's balance to 0.": "Este archivo ya no tiene compras, así que no hay nada que importar. Si vendiste todo el fondo, pon a 0 el saldo de su cuenta.",
     "1 purchase": "1 compra",
+    "Purchase": "Compra",
+    "No purchases in this file: the fund has been sold, or the file is empty.": "No hay compras en este archivo: el fondo se ha vendido o el archivo está vacío.",
     "1 purchase, :range. No column mapping needed: you'll choose the account next.": "1 compra, :range. No hace falta mapear columnas: elegirás la cuenta a continuación.",
     "For reference only: this file brings no transactions. Importing it writes what the fund was worth each day.": "Solo como referencia: este archivo no trae transacciones. Al importarlo se guarda lo que valía el fondo cada día.",
     "We keep what was invested day by day in an investment account": "Guardamos lo invertido día a día en una cuenta de inversión",

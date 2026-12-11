@@ -120,7 +120,9 @@ Each fund goes to its own investment account, named after its ISIN (rename it
 whenever you like). Each purchase adds to what was invested on its day, and today
 the fund is worth what its purchases are worth in the file. Download a newer file
 and import it again to update today's value: it goes to the same account, and the
-days before the last import keep the balances they had.
+days before the last import keep the balances they had. A purchase that only
+shows up in the newer file, dated a few days before the last import, is taken
+into account too.
 
 A fund held by two people downloads as two files with the same ISIN, and the
 second one doesn't continue the first account's purchases. A file of a fund you

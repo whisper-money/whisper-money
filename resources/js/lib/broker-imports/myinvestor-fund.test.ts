@@ -171,6 +171,35 @@ describe('MyInvestor fund gains export', () => {
         expect(payload.at(-1)?.balance).toBe(198_897);
     });
 
+    it('takes a purchase that showed up after the last import, dated before it, as the same holder', async () => {
+        // The last import, on 15/06/2026, did not see the lot of 10/06/2026 yet.
+        const lateLot = fundLink(holderB.id, {
+            lastValueDate: '2026-06-15',
+            lastInvestedMinor: 181_045 - 9_995,
+        });
+        const broker = await readFund([lateLot]);
+
+        expect(broker.memory?.accountId).toBe(holderB.id);
+        // The days since that purchase are written again, with it.
+        expect(myInvestorFundPayload(broker)[0]).toEqual({
+            balance_date: '2026-06-02',
+            balance: 171_050,
+            invested_amount: 171_050,
+        });
+    });
+
+    it('does not take a gap no recent purchase explains as the same holder', async () => {
+        const broker = await readFund([
+            fundLink(holderB.id, {
+                lastValueDate: '2026-06-15',
+                lastInvestedMinor: 181_045 - 5_000,
+            }),
+        ]);
+
+        expect(broker.memory).toBeUndefined();
+        expect(broker.otherHolderLink?.accountId).toBe(holderB.id);
+    });
+
     it('picks, of the accounts a fund went to, the one whose lots the file continues', async () => {
         const broker = await readFund([
             fundLink(holderA.id, {
