@@ -904,7 +904,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/budgets.rs:144"
+            "rust_ref": "rust/src/console/budgets.rs:146"
         },
         {
             "id": "command:budgets:resnapshot-foreign-currency",
@@ -920,7 +920,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/budgets.rs:213"
+            "rust_ref": "rust/src/console/budgets.rs:216"
         },
         {
             "id": "command:categories:reset",
@@ -3353,7 +3353,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/budget.rs:43"
+            "rust_ref": "rust/src/enums/budget.rs:55"
         },
         {
             "id": "enum:App\\Enums\\CancellationOffer",
@@ -4225,7 +4225,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/budget.rs:88"
+            "rust_ref": "rust/src/enums/budget.rs:100"
         },
         {
             "id": "enum:App\\Enums\\RuleOrigin",
@@ -9040,7 +9040,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:92"
+            "rust_ref": "rust/src/mail/mod.rs:93"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\AchievementsEmail",
