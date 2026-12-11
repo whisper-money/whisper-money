@@ -13959,9 +13959,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "needs-hook:clock"
+            "needs-hook:clock",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_biweekly_budget_counts_a_spend_in_its_previous_period_once"
     },
     {
         "id": "tests/Feature/BudgetHistoricalAssignmentTest.php::budget creation dispatches the historical assignment job for the current and previous periods",
@@ -16813,9 +16814,10 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budgets_of_different_periods_tracking_the_same_categories_each_count_the_expense"
     },
     {
         "id": "tests/Feature/CatchAllBudgetRebuildTest.php::creating a budget takes its expenses out of the catch-all",
@@ -16826,9 +16828,10 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "creating_a_budget_takes_its_expenses_out_of_the_catch_all"
     },
     {
         "id": "tests/Feature/CatchAllBudgetRebuildTest.php::creating a catch-all budget does not queue a catch-all rebuild",
@@ -16840,9 +16843,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "creating_a_catch_all_budget_does_not_queue_a_catch_all_rebuild"
     },
     {
         "id": "tests/Feature/CatchAllBudgetRebuildTest.php::deleting a budget hands its expenses back to the catch-all",

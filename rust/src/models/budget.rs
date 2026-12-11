@@ -1,10 +1,6 @@
 //! The `budgets` table: `App\Models\Budget`, with its `budget_category` and `budget_label` pivots
 //! and the `currentPeriods` relation (`App\Models\Relations\CurrentBudgetPeriods`), loaded through
-//! [`Budget::load_current_periods`].
-//!
-//! Left to the budgets task (B9, TODO): the period generation, rollover and transaction assignment
-//! of `BudgetPeriodService` and `BudgetTransactionService`, and the jobs and listeners that run
-//! them.
+//! [`Budget::load_current_periods`]. What changes a budget lives in `services::budgets`.
 
 use std::collections::BTreeMap;
 

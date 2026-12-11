@@ -12,6 +12,7 @@ use serde_json::{Map, Value, json};
 
 use self::form::Form;
 use crate::enums::SavingsGoalKind;
+use crate::http::handlers::list_items;
 use crate::http::handlers::transactions::{Lists, without_account_detail};
 use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::{Archivable, SoftDeletes};
@@ -335,16 +336,6 @@ pub async fn sync_transactions(
     }
 
     Ok(to_show(savings_goal.id))
-}
-
-/// A list as JSON sends it, or as a form's `field[0]=…` fields read back: an object keyed by
-/// position.
-fn list_items(list: &Value) -> Vec<&Value> {
-    match list {
-        Value::Array(items) => items.iter().collect(),
-        Value::Object(entries) => entries.values().collect(),
-        _ => Vec::new(),
-    }
 }
 
 /// `present|array` with each id a `uuid`.

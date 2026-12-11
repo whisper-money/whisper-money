@@ -7,9 +7,8 @@
 //! budget claims over the catch-all period. Each snapshot holds the owner's share of the amount in
 //! the owner's currency, negated so an expense counts as positive spending.
 //!
-//! Partial (left to B9b): the budget emails an assignment sends (`BudgetNotificationService`),
-//! and what only the budget pages and the repair commands run: `releaseFromArchiveDay()`,
-//! `countFromArchiveDay()`, `catchAllDrift()`, the public `resnapshot()`,
+//! Partial (left to B9b-2): the budget emails an assignment sends (`BudgetNotificationService`),
+//! and what only the repair commands run: `catchAllDrift()`, the public `resnapshot()`,
 //! `foreignCurrencySnapshots()` and `withLimitAlertsSent()`.
 
 use std::collections::hash_map::Entry;
@@ -165,6 +164,34 @@ impl BudgetTransactions {
             .filter(BudgetTransaction::transaction_id.eq(transaction.id))
             .delete()
             .await
+    }
+
+    /// Stops an archived budget counting from its archive day on: drops the rows it holds for
+    /// transactions dated that day or later, so the catch-all can take them without counting them
+    /// twice (`releaseFromArchiveDay()`). What it counted before stays. Returns the rows dropped,
+    /// none for a running budget.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the snapshots can't be deleted.
+    pub async fn release_from_archive_day(budget: &Budget) -> laravel::Result<u64> {
+        match rows_from_archive_day(budget) {
+            Some(rows) => rows.delete().await,
+            None => Ok(0),
+        }
+    }
+
+    /// How many rows [`release_from_archive_day`](Self::release_from_archive_day) would drop
+    /// (`countFromArchiveDay()`).
+    ///
+    /// # Errors
+    ///
+    /// Fails when the snapshots can't be counted.
+    pub async fn count_from_archive_day(budget: &Budget) -> laravel::Result<u64> {
+        match rows_from_archive_day(budget) {
+            Some(rows) => rows.count().await,
+            None => Ok(0),
+        }
     }
 
     /// Records every transaction of the period's dates its budget takes in, refreshing snapshots
@@ -369,6 +396,20 @@ fn source_currency<'a>(transaction: &'a Transaction, currency: &'a str) -> &'a s
         .flatten()
         .find(|code| !code.is_empty())
         .unwrap_or(currency)
+}
+
+/// The budget's rows for live transactions dated on or after its archive day, `None` while it
+/// runs (`rowsFromArchiveDay()`).
+fn rows_from_archive_day(budget: &Budget) -> Option<db::Builder<BudgetTransaction>> {
+    let archive_day = utc_date(budget.archived_at?);
+
+    Some(
+        BudgetTransaction::query().filter(
+            BudgetTransaction::budget_period.exists_where(BudgetPeriod::budget_id.eq(budget.id))
+                & BudgetTransaction::transaction
+                    .exists_where(Transaction::transaction_date.ge(archive_day) & Transaction::not_deleted()),
+        ),
+    )
 }
 
 /// The period's budget unless it was deleted, with its categories, labels and owner loaded.
