@@ -3,19 +3,19 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **29.9 %** | 1,776 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **31.1 %** | 338 done and 50 partial of 1,168 items |
+| Behaviour parity | **31.4 %** | 1,866 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **32.1 %** | 350 done and 50 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 1,776 tests | 0 regressions, 0 waived |
-| Vacuous | 82 tests | pass against Rust without reaching a Rust route: not counted |
+| Baseline | 1,866 tests | 0 regressions, 0 waived |
+| Vacuous | 81 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
-| Browser | 300 | 162 | 54.0 % |
-| Feature | 5,414 | 1,573 | 29.1 % |
+| Browser | 300 | 180 | 60.0 % |
+| Feature | 5,414 | 1,645 | 30.4 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 41 | 20.8 % |
 
@@ -31,8 +31,8 @@
 | enum | 83 | 65 | 0 | 78.3 % |
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
-| form-request | 151 | 48 | 11 | 35.4 % |
-| inertia | 59 | 25 | 3 | 44.9 % |
+| form-request | 151 | 51 | 11 | 37.4 % |
+| inertia | 59 | 27 | 3 | 48.3 % |
 | job | 45 | 7 | 2 | 17.8 % |
 | listener | 24 | 7 | 4 | 37.5 % |
 | mailable | 38 | 1 | 0 | 2.6 % |
@@ -41,7 +41,7 @@
 | notification | 6 | 1 | 0 | 16.7 % |
 | observer | 5 | 2 | 1 | 50.0 % |
 | policy | 21 | 21 | 0 | 100.0 % |
-| route | 386 | 135 | 27 | 38.5 % |
+| route | 386 | 142 | 27 | 40.3 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -56,7 +56,7 @@
 | Enums | 84 | 65 | 0 | 77.4 % |
 | Events | 3 | 3 | 0 | 100.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 48 | 11 | 34.3 % |
+| Http/Controllers | 156 | 57 | 11 | 40.1 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
 | Http/Controllers/Api | 90 | 28 | 13 | 38.3 % |
@@ -69,7 +69,7 @@
 | Http/Controllers/Sync | 1 | 1 | 0 | 100.0 % |
 | Http/Controllers/Widgets | 6 | 0 | 0 | 0.0 % |
 | Http/Middleware | 8 | 0 | 0 | 0.0 % |
-| Http/Requests | 42 | 18 | 6 | 50.0 % |
+| Http/Requests | 42 | 21 | 6 | 57.1 % |
 | Http/Requests/Ai | 2 | 0 | 0 | 0.0 % |
 | Http/Requests/Api | 45 | 11 | 3 | 27.8 % |
 | Http/Requests/Dashboards | 7 | 0 | 0 | 0.0 % |
@@ -123,7 +123,7 @@ See `parity/gaps.json` for the items.
 
 </details>
 
-<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (82)</summary>
+<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (81)</summary>
 
 Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don't count as passing nor join the baseline. The files with the most of them first.
 
@@ -150,11 +150,11 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Feature/Admin/AdminUsersPageTest.php` | 1 |
 | `tests/Feature/Api/V1/AccountsTest.php` | 1 |
 
-…and 22 more.
+…and 21 more.
 
 </details>
 
-<details><summary>Vacuous tests: 82</summary>
+<details><summary>Vacuous tests: 81</summary>
 
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()`
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it logs the browser in as the user actingAs() names`
@@ -189,7 +189,6 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/Api/V1/TransactionsTest.php::delete > it answers 404 for a transaction of another user`
 - `tests/Feature/Api/V1/TransactionsTest.php::labels > it answers 404 for a transaction of another user`
 - `tests/Feature/Api/V1/TransactionsTest.php::update > it answers 404 for a transaction of another user`
-- `tests/Feature/BudgetTest.php::budget show returns 404 when period does not belong to budget`
 - `tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other`
 - `tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language`
 - `tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's`
@@ -206,11 +205,12 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/Forecast/ForecastPageTest.php::the account shown > it is never one outside the forecast or the active space`
 - `tests/Feature/Forecast/ForecastPageTest.php::with the Forecast flag off > it does not have the page`
 - `tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it shows none of it with the Forecast flag off`
-- …and 32 more (see `parity/scorecard.json`).
+- `tests/Feature/Forecast/ForecastRecurringChargesTest.php::it has no keep or drop endpoints any more`
+- …and 31 more (see `parity/scorecard.json`).
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,794)</summary>
+<details><summary>In-process tests without a Rust port (2,790)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 

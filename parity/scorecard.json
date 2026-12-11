@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 29.9,
-        "passing": 1776,
+        "percent": 31.4,
+        "passing": 1866,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 162,
-                "percent": 54
+                "passing": 180,
+                "percent": 60
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1573,
-                "percent": 29.1
+                "passing": 1645,
+                "percent": 30.4
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 31.1,
+        "percent": 32.1,
         "items": 1168,
-        "done": 338,
+        "done": 350,
         "partial": 50,
-        "missing": 780,
+        "missing": 768,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,19 +87,19 @@
             },
             {
                 "kind": "form-request",
-                "percent": 35.4,
+                "percent": 37.4,
                 "items": 151,
-                "done": 48,
+                "done": 51,
                 "partial": 11,
-                "missing": 92
+                "missing": 89
             },
             {
                 "kind": "inertia",
-                "percent": 44.9,
+                "percent": 48.3,
                 "items": 59,
-                "done": 25,
+                "done": 27,
                 "partial": 3,
-                "missing": 31
+                "missing": 29
             },
             {
                 "kind": "job",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 38.5,
+                "percent": 40.3,
                 "items": 386,
-                "done": 135,
+                "done": 142,
                 "partial": 27,
-                "missing": 224
+                "missing": 217
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 34.3,
+                "percent": 40.1,
                 "items": 156,
-                "done": 48,
+                "done": 57,
                 "partial": 11,
-                "missing": 97
+                "missing": 88
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -337,11 +337,11 @@
             },
             {
                 "domain": "Http/Requests",
-                "percent": 50,
+                "percent": 57.1,
                 "items": 42,
-                "done": 18,
+                "done": 21,
                 "partial": 6,
-                "missing": 18
+                "missing": 15
             },
             {
                 "domain": "Http/Requests/Ai",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1776,
+        "tests": 1866,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 82,
+        "count": 81,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -704,7 +704,6 @@
             "tests/Feature/Api/V1/LabelsTest.php": 1,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 1,
             "tests/Feature/Api/V1/TransactionsTest.php": 3,
-            "tests/Feature/BudgetTest.php": 1,
             "tests/Feature/ComparisonPageTest.php": 2,
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php": 1,
             "tests/Feature/Dashboards/DashboardManagementTest.php": 1,
@@ -768,7 +767,6 @@
             "tests/Feature/Api/V1/TransactionsTest.php::delete > it answers 404 for a transaction of another user",
             "tests/Feature/Api/V1/TransactionsTest.php::labels > it answers 404 for a transaction of another user",
             "tests/Feature/Api/V1/TransactionsTest.php::update > it answers 404 for a transaction of another user",
-            "tests/Feature/BudgetTest.php::budget show returns 404 when period does not belong to budget",
             "tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other",
             "tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language",
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's",
@@ -822,7 +820,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2794,
+        "count": 2790,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -889,7 +887,7 @@
             "tests/Feature/BillingSubscriptionStateTest.php": 10,
             "tests/Feature/BlackFriday2026CampaignTest.php": 7,
             "tests/Feature/BrokerImportsFlagCleanupTest.php": 1,
-            "tests/Feature/BudgetHistoricalAssignmentTest.php": 9,
+            "tests/Feature/BudgetHistoricalAssignmentTest.php": 8,
             "tests/Feature/BudgetNotificationTest.php": 12,
             "tests/Feature/BudgetOwnerTimezoneTest.php": 5,
             "tests/Feature/BudgetSnapshotCurrencyTest.php": 2,
@@ -899,7 +897,7 @@
             "tests/Feature/CancelUnpaidSubscriptionTest.php": 8,
             "tests/Feature/Cards/CardBrowserTest.php": 6,
             "tests/Feature/CashflowAvailableFreeAndFullImportFlagCleanupTest.php": 1,
-            "tests/Feature/CatchAllBudgetRebuildTest.php": 8,
+            "tests/Feature/CatchAllBudgetRebuildTest.php": 5,
             "tests/Feature/CatchAllBudgetTest.php": 1,
             "tests/Feature/Console/AgentDatabaseCommandTest.php": 3,
             "tests/Feature/Console/BackfillTransactionDescriptionsCommandTest.php": 10,
