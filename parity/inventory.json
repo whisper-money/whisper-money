@@ -871,8 +871,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/budgets.rs:18"
         },
         {
             "id": "command:budgets:reassign-labeled",
@@ -4488,7 +4488,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/events.rs:106"
+            "rust_ref": "rust/src/events.rs:107"
         },
         {
             "id": "event:App\\Events\\TransactionDeleted",
@@ -4501,7 +4501,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/events.rs:139"
+            "rust_ref": "rust/src/events.rs:142"
         },
         {
             "id": "event:App\\Events\\TransactionUpdated",
@@ -4514,7 +4514,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/events.rs:118"
+            "rust_ref": "rust/src/events.rs:119"
         },
         {
             "id": "feature:App\\Features\\Forecast",
@@ -7888,7 +7888,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:108"
+            "rust_ref": "rust/src/jobs.rs:123"
         },
         {
             "id": "job:App\\Jobs\\AssignHistoricalTransactionsToBudget",
@@ -7903,8 +7903,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs.rs:373"
         },
         {
             "id": "job:App\\Jobs\\CategorizeImportedTransactionsJob",
@@ -8326,7 +8326,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:24"
+            "rust_ref": "rust/src/jobs.rs:28"
         },
         {
             "id": "job:App\\Jobs\\GenerateHistoricalRealEstateBalancesJob",
@@ -8346,7 +8346,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:54"
+            "rust_ref": "rust/src/jobs.rs:58"
         },
         {
             "id": "job:App\\Jobs\\GenerateRuleSuggestionsJob",
@@ -8409,7 +8409,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:224"
+            "rust_ref": "rust/src/jobs.rs:239"
         },
         {
             "id": "job:App\\Jobs\\ReassignTransactionsToBudgets",
@@ -8425,7 +8425,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:87"
+            "rust_ref": "rust/src/jobs.rs:91"
         },
         {
             "id": "job:App\\Jobs\\RebuildCatchAllBudgetPeriods",
@@ -8441,8 +8441,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs.rs:415"
         },
         {
             "id": "job:App\\Jobs\\RecalculateHistoricalBalancesJob",
@@ -8618,7 +8618,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:106"
+            "rust_ref": "rust/src/listeners.rs:139"
         },
         {
             "id": "listener:App\\Listeners\\AssignTransactionToBudget@handle",
@@ -8631,7 +8631,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:57"
+            "rust_ref": "rust/src/listeners.rs:60"
         },
         {
             "id": "listener:App\\Listeners\\CategorizeTransactionWithAi@handle",
@@ -8643,7 +8643,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:127"
+            "rust_ref": "rust/src/listeners.rs:160"
         },
         {
             "id": "listener:App\\Listeners\\DropOverlongRecipientNames@handle",
@@ -8704,7 +8704,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:83"
+            "rust_ref": "rust/src/listeners.rs:116"
         },
         {
             "id": "listener:App\\Listeners\\PersistCheckoutAttributionFromStripe@handle",
@@ -8823,8 +8823,8 @@
                     "App\\Events\\TransactionDeleted"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:72"
+            "rust_status": "done",
+            "rust_ref": "rust/src/listeners.rs:97"
         },
         {
             "id": "listener:App\\Listeners\\UnmatchTransactionFromForecast@handle",
@@ -8836,7 +8836,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:98"
+            "rust_ref": "rust/src/listeners.rs:131"
         },
         {
             "id": "listener:App\\Listeners\\UpdateLastLoggedInAt@handle",
@@ -8848,7 +8848,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:16"
+            "rust_ref": "rust/src/listeners.rs:19"
         },
         {
             "id": "listener:closure:Illuminate\\Auth\\Events\\Registered@app/Providers/FortifyServiceProvider.php",
@@ -8860,7 +8860,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:44"
+            "rust_ref": "rust/src/listeners.rs:47"
         },
         {
             "id": "listener:closure:eloquent.created: App\\Models\\User@app/Models/User.php",
@@ -8884,7 +8884,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/account.rs:81"
+            "rust_ref": "rust/src/models/account.rs:79"
         },
         {
             "id": "listener:closure:eloquent.updated: App\\Models\\Account@app/Models/Account.php",
@@ -12518,7 +12518,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/account.rs:270"
+            "rust_ref": "rust/src/models/account.rs:268"
         },
         {
             "id": "policy:App\\Policies\\AutomationRulePolicy",
