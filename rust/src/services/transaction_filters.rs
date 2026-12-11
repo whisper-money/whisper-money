@@ -18,6 +18,52 @@ use crate::models::{Category, Label, Transaction};
 use crate::rules::parse_day;
 use crate::services::cashflow_block;
 
+/// The `filters.*` of `BulkReEvaluateRulesRequest`, which `ReEvaluateTransactionRulesJob` applies
+/// as sent: lists are arrays, ids aren't checked against the user's rows, and a `category_source`
+/// nothing validates still filters, so one no row holds matches nothing (`None`).
+pub(crate) fn re_evaluation_filters(
+    check: &mut Checker<'_>,
+    filters: &Map<String, Value>,
+    user_id: Uuid,
+) -> Option<TransactionFilters> {
+    let field = |name: &str| filters.get(name);
+    let date_from = check.date("filters.date_from", field("date_from"));
+    let date_to = check.date("filters.date_to", field("date_to"));
+    check.dates_for_block(
+        "filters.",
+        field("cashflow_block"),
+        field("date_from"),
+        field("date_to"),
+    );
+    let category_source = match Checker::present(field("category_source")) {
+        None => None,
+        Some(value) => Some(serde_json::from_value::<CategorySource>(value.clone()).ok()?),
+    };
+
+    Some(TransactionFilters {
+        user_id,
+        date_from,
+        date_to,
+        cashflow_block: check.choice("filters.cashflow_block", field("cashflow_block")),
+        amount_min: check.number("filters.amount_min", field("amount_min")),
+        amount_max: check.number("filters.amount_max", field("amount_max")),
+        category_ids: check.list("filters.category_ids", field("category_ids"), |check, field, item| {
+            check.string(field, Some(item), None)
+        }),
+        category_types: check.list(
+            "filters.category_types",
+            field("category_types"),
+            |check, field, item| check.choice(field, Some(item)),
+        ),
+        account_ids: check.list("filters.account_ids", field("account_ids"), Checker::uuid),
+        label_ids: check.list("filters.label_ids", field("label_ids"), Checker::uuid),
+        creditor_name: check.string("filters.creditor_name", field("creditor_name"), None),
+        debtor_name: check.string("filters.debtor_name", field("debtor_name"), None),
+        search: check.string("filters.search", field("search"), None),
+        category_source,
+    })
+}
+
 /// The query string as the request hands it over, before any rule reads it.
 #[laravel::query]
 #[derive(serde::Serialize)]

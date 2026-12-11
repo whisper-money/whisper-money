@@ -1214,5 +1214,115 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_counts_foreign_and_uncategorized_rows_in_the_users_currency"
+    },
+    "tests/Feature/AutomationRuleEvaluationTest.php::applies automation rules via listener on TransactionCreated event": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "applies_automation_rules_through_the_transaction_created_listener"
+    },
+    "tests/Feature/AutomationRuleEvaluationTest.php::assigns both category and labels": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "assigns_the_category_the_labels_and_the_provenance"
+    },
+    "tests/Feature/AutomationRuleEvaluationTest.php::assigns labels when rule matches": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "assigns_labels_when_a_labels_only_rule_matches"
+    },
+    "tests/Feature/AutomationRuleEvaluationTest.php::assigns the rule category when the rule matches the transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "assigns_the_rule_category_when_the_rule_matches_the_transaction"
+    },
+    "tests/Feature/AutomationRuleEvaluationTest.php::does not apply rules from other users": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_apply_rules_from_other_users"
+    },
+    "tests/Feature/AutomationRuleEvaluationTest.php::does not fire TransactionUpdated when applying category": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_fire_transaction_updated_when_applying_a_category"
+    },
+    "tests/Feature/AutomationRuleEvaluationTest.php::leaves a category the user set at creation time alone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "leaves_a_category_the_user_set_at_creation_time_alone"
+    },
+    "tests/Feature/AutomationRuleEvaluationTest.php::leaves the transaction uncategorized when the rule does not match it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "leaves_the_transaction_uncategorized_when_the_rule_does_not_match_it"
+    },
+    "tests/Feature/AutomationRuleEvaluationTest.php::matches an exception rule that excludes a second token": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "matches_an_exception_rule_that_excludes_a_second_token"
+    },
+    "tests/Feature/AutomationRuleEvaluationTest.php::uses first-match-wins with priority ordering": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "uses_first_match_wins_with_priority_ordering"
+    },
+    "tests/Feature/RuleEngineParityTest.php::it evaluates the shared parity fixtures the same way the client engine does": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "evaluates_the_shared_parity_fixtures_the_same_way_the_client_engine_does"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::apply endpoint runs synchronously when matches are below threshold": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "applying_a_few_matches_runs_inline_with_one_silent_reassignment"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::apply job applies the rule and records done progress": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_apply_job_applies_the_rule_and_records_done_progress"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::apply job marks cache as failed and preserves counts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_failed_apply_job_keeps_the_counts_it_reached"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::apply re-checks only_uncategorized at apply time and skips newly categorized transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "applying_re_checks_only_uncategorized_and_skips_newly_categorized_rows"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::cannot poll apply job status belonging to another user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_apply_job_status_is_only_read_by_its_owner"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::bulk endpoint sets initial pending status in cache": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "bulk_re_evaluation_starts_with_a_pending_progress"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::job applies rules to transactions and tracks progress": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_re_evaluation_job_applies_rules_and_tracks_progress"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::job applies rules to transactions matching filters": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_re_evaluation_job_applies_rules_to_the_filtered_transactions"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::job marks cache as failed and preserves counts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_failed_job_keeps_the_counts_it_reached"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::job only processes provided transaction_ids": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_re_evaluation_job_only_processes_the_ticked_transactions"
+    },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::status endpoint returns progress from cache": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_re_evaluation_status_reads_the_progress"
     }
 }
