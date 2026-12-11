@@ -457,13 +457,15 @@ describe('ImportTransactionsDrawer with broker imports on', () => {
             ).toBe(guide);
         });
 
-        it('imports the current-account xlsx into a new savings account, balance from the file', async () => {
+        it('imports the current-account xlsx into a new savings account named by its number, balance from the file', async () => {
             await reachMyInvestorStep(
                 'myinvestor-cash.xlsx',
                 'This is a MyInvestor current-account export',
                 'MyInvestor current account',
             );
 
+            // The account number tells this account from the user's others.
+            expect(screen.getByText('Current account ··0001')).not.toBeNull();
             // The file says the balance: nothing to type.
             expect(document.querySelector('#broker-cash-balance')).toBeNull();
             expect(screen.getByText(/The file's last balance/)).not.toBeNull();
@@ -482,7 +484,7 @@ describe('ImportTransactionsDrawer with broker imports on', () => {
                         String(url).includes('/settings/accounts'),
                     )
                     .map(([, body]) => [body.name, body.type]),
-            ).toEqual([['MyInvestor', 'savings']]);
+            ).toEqual([['MyInvestor ··0001', 'savings']]);
             await waitFor(() =>
                 expect(
                     post.mock.calls.filter(([url]) =>

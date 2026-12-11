@@ -12,9 +12,9 @@ import {
 } from '@/lib/broker-imports/broker-import';
 import {
     isMyInvestorBank,
-    MYINVESTOR_CASH_NAME,
     MYINVESTOR_PORTFOLIO_NAME,
     myInvestorCashBalancePayload,
+    myInvestorCashName,
     myInvestorCurrency,
     myInvestorPortfolioPayload,
     type MyInvestorCashImport,
@@ -38,7 +38,7 @@ export async function runMyInvestorCashImport(
         plan.cash,
         options.accounts,
         {
-            name: MYINVESTOR_CASH_NAME,
+            name: myInvestorCashName(file),
             type: 'savings',
             currencyCode: myInvestorCurrency(file),
             bank: brokerBank(options.banks, options.accounts, isMyInvestorBank),

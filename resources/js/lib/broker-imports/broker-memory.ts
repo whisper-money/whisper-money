@@ -8,7 +8,10 @@ import {
     type BrokerAccountRole,
     type BrokerImport,
 } from '@/lib/broker-imports/broker-import';
-import { myInvestorInvestedToday } from '@/lib/broker-imports/myinvestor-import';
+import {
+    myInvestorCashChoice,
+    myInvestorInvestedToday,
+} from '@/lib/broker-imports/myinvestor-import';
 import { investedToday } from '@/lib/broker-imports/trade-republic-import';
 import {
     type BrokerFileKind,
@@ -60,10 +63,27 @@ function latest(links: BrokerLink[]): BrokerLink | null {
 }
 
 /**
+ * Whether a link was left by a file of another account number. A file or a
+ * link that names none (an import from before numbers were kept) matches
+ * any.
+ */
+function isOtherAccountNumber(
+    link: BrokerLink,
+    accountNumber: string | null,
+): boolean {
+    const linked = link.config.accountNumber ?? null;
+
+    return (
+        accountNumber !== null && linked !== null && linked !== accountNumber
+    );
+}
+
+/**
  * The remembered import a new one of this broker goes by. An account picked
- * on the first step only goes by its own; otherwise the one on the account
- * the heuristic found, else the latest. Only links on accounts that are
- * still there and not archived count.
+ * on the first step only goes by its own; otherwise the one of the file's
+ * account number, else the one on the account the heuristic found, else the
+ * latest. Only links on accounts that are still there and not archived
+ * count, and never one of another account number.
  */
 export function rememberedLink(
     kind: BrokerFileKind,
@@ -71,11 +91,13 @@ export function rememberedLink(
     accounts: Account[],
     selectedAccountId: UUID | null,
     heuristicAccountId: UUID | null,
+    accountNumber: string | null = null,
 ): BrokerLink | null {
     const options = linkOptions(kind, accounts);
     const usable = links.filter(
         (link) =>
             link.config.broker === kind &&
+            !isOtherAccountNumber(link, accountNumber) &&
             options.some((account) => account.id === link.accountId),
     );
 
@@ -89,9 +111,58 @@ export function rememberedLink(
     }
 
     return (
+        usable.find(
+            (link) =>
+                accountNumber !== null &&
+                link.config.accountNumber === accountNumber,
+        ) ??
         usable.find((link) => link.accountId === heuristicAccountId) ??
         latest(usable)
     );
+}
+
+/** The account number of the file, for a broker whose files name one. */
+function accountNumberOf(broker: BrokerImport): string | null {
+    return broker.kind === 'myinvestor_cash' ? broker.file.accountNumber : null;
+}
+
+/**
+ * The import with its current account kept off the accounts another
+ * account number's file went to: the heuristic would otherwise send every
+ * MyInvestor file to the same account, and with none left it makes a new
+ * one. Any other import is left as it is.
+ */
+function withoutOtherAccountNumbers(
+    broker: BrokerImport,
+    links: BrokerLink[],
+    accounts: Account[],
+    selectedAccountId: UUID | null,
+): BrokerImport {
+    const accountNumber = accountNumberOf(broker);
+
+    if (broker.kind !== 'myinvestor_cash' || accountNumber === null) {
+        return broker;
+    }
+
+    const takenAccountIds = links
+        .filter(
+            (link) =>
+                link.config.broker === broker.kind &&
+                isOtherAccountNumber(link, accountNumber),
+        )
+        .map((link) => link.accountId);
+
+    return {
+        ...broker,
+        plan: {
+            ...broker.plan,
+            cash: myInvestorCashChoice(
+                accounts,
+                selectedAccountId,
+                takenAccountIds,
+            ),
+        },
+    };
 }
 
 /**
@@ -100,17 +171,24 @@ export function rememberedLink(
  * that is gone leaves the heuristic's in place.
  */
 export function withRememberedAccounts(
-    broker: BrokerImport,
+    found: BrokerImport,
     links: BrokerLink[],
     accounts: Account[],
     selectedAccountId: UUID | null,
 ): BrokerImport {
+    const broker = withoutOtherAccountNumbers(
+        found,
+        links,
+        accounts,
+        selectedAccountId,
+    );
     const link = rememberedLink(
         broker.kind,
         links,
         accounts,
         selectedAccountId,
         linkedAccountId(broker),
+        accountNumberOf(broker),
     );
 
     if (!link) {
@@ -218,6 +296,9 @@ export function brokerLinkAfterImport(
             broker: broker.kind,
             ...(broker.kind === 'trade_republic'
                 ? { portfolioAccountId: accounts.portfolio?.id ?? null }
+                : {}),
+            ...(accountNumberOf(broker) !== null
+                ? { accountNumber: accountNumberOf(broker) }
                 : {}),
             lastImportedAt: now.toISOString(),
             lastInvestedMinor:

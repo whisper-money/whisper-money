@@ -104,6 +104,29 @@ describe('parseMyInvestorCash', () => {
         ]);
     });
 
+    it('reads the account number from the title rows', async () => {
+        const read = async (name: string) =>
+            parseMyInvestorCash(await fixtureGrid(name)).accountNumber;
+
+        expect(await read('myinvestor-cash-account.xlsx')).toBe('0000000001');
+        expect(await read('myinvestor-cash-account-2.xlsx')).toBe('0000004492');
+        // The "Resumen de movimientos" writes the IBAN: its last 10 digits.
+        expect(await read('myinvestor-cash.xlsx')).toBe('0000000001');
+        // The CSV has no title rows.
+        expect(await read('myinvestor-cash.csv')).toBeNull();
+    });
+
+    it('reads no account number from a title row whose "Cuenta" holds something else', () => {
+        const { accountNumber } = parseMyInvestorCash([
+            ['Resumen de movimientos'],
+            ['Cuenta', 'Cuenta remunerada'],
+            ['Fecha', 'Concepto', 'Importe'],
+            ['01/10/2026', 'Bizum recibido', '10,00'],
+        ]);
+
+        expect(accountNumber).toBeNull();
+    });
+
     it('gives identical rows of one file their own ids, the same on every read', async () => {
         const first = parseMyInvestorCash(
             await fixtureGrid('myinvestor-cash.xlsx'),
@@ -172,6 +195,7 @@ describe('parseMyInvestorCash', () => {
         expect(parseMyInvestorCash([['Date', 'Amount']])).toEqual({
             movements: [],
             hasBalance: false,
+            accountNumber: null,
         });
     });
 });

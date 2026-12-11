@@ -86,6 +86,8 @@ export interface BrokerLinkConfig {
     broker: BrokerFileKind;
     /** Trade Republic only: the account its securities went to, null when skipped. */
     portfolioAccountId?: UUID | null;
+    /** MyInvestor current account only: the 10-digit account number the file named. */
+    accountNumber?: string | null;
     /** When the import ran, as an ISO timestamp. */
     lastImportedAt: string;
     /** The portfolio value the user typed, in minor units, and the day it was for. */

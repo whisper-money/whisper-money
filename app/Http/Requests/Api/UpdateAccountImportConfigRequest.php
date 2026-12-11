@@ -62,6 +62,8 @@ class UpdateAccountImportConfigRequest extends FormRequest
                 'uuid',
                 Rule::exists(Account::class, 'id')->where('user_id', $this->user()?->id),
             ],
+            // MyInvestor's current account only: the 10-digit account number the file named.
+            'config.accountNumber' => ['sometimes', 'nullable', 'string', 'regex:/^\d{10}$/'],
             'config.lastImportedAt' => ['required', 'date'],
             'config.lastValueMinor' => ['sometimes', 'nullable', 'integer'],
             'config.lastValueDate' => ['sometimes', 'nullable', 'date_format:Y-m-d'],

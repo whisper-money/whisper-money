@@ -76,6 +76,24 @@ export interface MyInvestorSummary {
 export const MYINVESTOR_CASH_NAME = 'MyInvestor';
 export const MYINVESTOR_PORTFOLIO_NAME = 'MyInvestor · Portfolio';
 
+/** How a current account's name ends when it names the account number's last digits. */
+const ACCOUNT_NUMBER_SUFFIX = ' ··';
+
+/** The last four digits of the account number, to tell one MyInvestor account from another. */
+export function accountNumberTail(accountNumber: string): string {
+    return accountNumber.slice(-4);
+}
+
+/**
+ * The name a new current account gets: "MyInvestor ··4492" when the file
+ * names its account number, so two of them can be told apart.
+ */
+export function myInvestorCashName(file: MyInvestorCashFile): string {
+    return file.accountNumber
+        ? `${MYINVESTOR_CASH_NAME}${ACCOUNT_NUMBER_SUFFIX}${accountNumberTail(file.accountNumber)}`
+        : MYINVESTOR_CASH_NAME;
+}
+
 /** Whether a bank is MyInvestor, by its name as the banks list writes it. */
 export function isMyInvestorBank(bank: Pick<Bank, 'name'> | null): boolean {
     return bankNamed(bank, 'myinvestor');
@@ -92,6 +110,9 @@ export function isMyInvestorAccount(
     return (
         isMyInvestorBank(account.bank) ||
         account.name === MYINVESTOR_CASH_NAME ||
+        account.name.startsWith(
+            `${MYINVESTOR_CASH_NAME}${ACCOUNT_NUMBER_SUFFIX}`,
+        ) ||
         account.name === MYINVESTOR_PORTFOLIO_NAME
     );
 }
@@ -150,24 +171,37 @@ export function fileBalanceToday(file: MyInvestorCashFile): number | null {
 }
 
 /**
- * Where the current account goes before the user changes anything: the
- * account picked on the first step, else one the user already keeps at
- * MyInvestor (a savings one first), else a new one.
+ * Where the current account goes: the account picked on the first step,
+ * else one the user already keeps at MyInvestor (a savings one first) that
+ * no other account number's file went to, else a new one.
  */
+export function myInvestorCashChoice(
+    accounts: Account[],
+    selectedAccountId: UUID | null,
+    takenAccountIds: UUID[] = [],
+): AccountChoice {
+    const options = cashAccountOptions(accounts);
+    const atMyInvestor = options.filter(
+        (account) =>
+            isMyInvestorAccount(account) &&
+            !takenAccountIds.includes(account.id),
+    );
+
+    return choiceOf(
+        options.find((account) => account.id === selectedAccountId) ??
+            atMyInvestor.find((account) => account.type === 'savings') ??
+            atMyInvestor[0],
+    );
+}
+
+/** Where the current account goes before the user changes anything, and today's balance. */
 export function defaultMyInvestorCashPlan(
     file: MyInvestorCashFile,
     accounts: Account[],
     selectedAccountId: UUID | null,
 ): MyInvestorCashPlan {
-    const options = cashAccountOptions(accounts);
-    const atMyInvestor = options.filter(isMyInvestorAccount);
-    const cashAccount =
-        options.find((account) => account.id === selectedAccountId) ??
-        atMyInvestor.find((account) => account.type === 'savings') ??
-        atMyInvestor[0];
-
     return {
-        cash: choiceOf(cashAccount),
+        cash: myInvestorCashChoice(accounts, selectedAccountId),
         balanceToday:
             fileBalanceToday(file) ?? computedCashBalance(file.movements),
     };
