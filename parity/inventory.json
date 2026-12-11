@@ -6055,8 +6055,8 @@
                     "items.*.type"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/planning.rs:24"
         },
         {
             "id": "form-request:App\\Http\\Requests\\RunAdminCommandRequest",
@@ -6514,8 +6514,8 @@
                     "rollover_type"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:27"
         },
         {
             "id": "form-request:App\\Http\\Requests\\StoreCancellationSurveyResponseRequest",
@@ -6631,7 +6631,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:36"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:37"
         },
         {
             "id": "form-request:App\\Http\\Requests\\StoreTransactionRequest",
@@ -6669,7 +6669,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:266"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:267"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateAccountVisibilityRequest",
@@ -6697,8 +6697,8 @@
                     "rollover_type"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:60"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateCreditCardDetailRequest",
@@ -6799,7 +6799,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:383"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:374"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateSavingsGoalRequest",
@@ -6815,7 +6815,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:412"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:403"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateTransactionRequest",
@@ -7180,8 +7180,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:101"
         },
         {
             "id": "inertia:budgets/show",
@@ -7202,8 +7202,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:219"
         },
         {
             "id": "inertia:cashflow/index",
@@ -7491,7 +7491,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:83"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:84"
         },
         {
             "id": "inertia:settings/account",
@@ -12561,7 +12561,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/budget.rs:215"
+            "rust_ref": "rust/src/models/budget.rs:211"
         },
         {
             "id": "policy:App\\Policies\\CategoryPolicy",
@@ -13152,8 +13152,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:296"
         },
         {
             "id": "route:DELETE /dashboards/{dashboard}",
@@ -13336,7 +13336,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:451"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:442"
         },
         {
             "id": "route:DELETE /settings/accounts/{account}",
@@ -15222,8 +15222,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:101"
         },
         {
             "id": "route:GET /budgets/{budget}",
@@ -15246,8 +15246,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:219"
         },
         {
             "id": "route:GET /cashflow",
@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:35"
+            "rust_ref": "rust/src/routes/web.rs:36"
         },
         {
             "id": "route:GET /progress",
@@ -16350,7 +16350,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:83"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:84"
         },
         {
             "id": "route:GET /settings/account",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:37"
+            "rust_ref": "rust/src/routes/web.rs:38"
         },
         {
             "id": "route:GET /transactions",
@@ -17888,8 +17888,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:273"
         },
         {
             "id": "route:PATCH /dashboards/reorder",
@@ -18085,8 +18085,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/planning.rs:34"
         },
         {
             "id": "route:PATCH /savings-goals/{savingsGoal}",
@@ -18110,7 +18110,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:412"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:403"
         },
         {
             "id": "route:PATCH /settings/accounts/{account}",
@@ -19229,8 +19229,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:170"
         },
         {
             "id": "route:POST /budgets/{budget}/archive",
@@ -19253,8 +19253,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:305"
         },
         {
             "id": "route:POST /dashboard/setup/dismiss",
@@ -20323,7 +20323,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:36"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:37"
         },
         {
             "id": "route:POST /savings-goals/{savingsGoal}/archive",
@@ -20347,7 +20347,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:439"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:430"
         },
         {
             "id": "route:POST /settings/accounts",
@@ -21450,7 +21450,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:383"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:374"
         },
         {
             "id": "route:PUT /savings-goals/{savingsGoal}/transactions",
@@ -21474,7 +21474,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:266"
+            "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs:267"
         },
         {
             "id": "route:PUT /settings/password",
