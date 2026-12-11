@@ -22,7 +22,8 @@ it('rejects a token without the mcp:read ability, API tokens included', function
         ->postJson('/mcp', $rpc)
         ->assertForbidden();
 })->with([
-    'read' => [['api:read']],
+    'an unrelated ability' => [['other']],
+    'api read' => [['api:read']],
     'api read & write' => [['api:read', 'api:write']],
 ]);
 
