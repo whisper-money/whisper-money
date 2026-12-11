@@ -119,8 +119,8 @@ impl PortOf for TransactionCreated {
 #[derive(Clone, Debug, Event, Queueable, Serialize)]
 pub struct TransactionUpdated {
     pub transaction: Transaction,
-    /// Read where the event is dispatched (`shouldQueue`), as PHP's `wasChanged()` is: a queued
-    /// listener may find it empty, as PHP's re-fetched model forgets its changes.
+    /// The columns the save wrote. Owned strings so the event can travel through the queue to the
+    /// budget listeners.
     #[serde(default)]
     pub changed: Vec<String>,
 }

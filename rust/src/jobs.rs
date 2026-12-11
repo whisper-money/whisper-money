@@ -5,9 +5,9 @@ use std::time::Duration;
 use laravel::model::{Relation, update};
 use laravel::prelude::*;
 use laravel::queue::{IntoMiddleware, Queueable, job};
-use laravel::time::civil::Date;
 use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;
+use laravel::time::civil::Date;
 use laravel::validation::InvalidInput;
 use laravel::{cache, db};
 use serde::{Deserialize, Serialize};
@@ -366,10 +366,6 @@ async fn refreshed_outcome(transaction: &Transaction) -> laravel::Result<(Option
     Ok((fresh.category_id, labels, fresh.notes))
 }
 
-/// The queue budget backfills run on, which the workers take before `default`: keep it for work
-/// a user is waiting on.
-pub const BUDGETS_QUEUE: &str = "budgets";
-
 /// Backfills a budget period with the transactions already dated in it, then clears its
 /// `processing_historical` flag, which keeps the budget page spinning:
 /// `App\Jobs\AssignHistoricalTransactionsToBudget`.
@@ -383,8 +379,13 @@ pub struct AssignHistoricalTransactionsToBudget {
 #[job(queue = "budgets", tries = 3, backoff = 10.seconds())]
 impl AssignHistoricalTransactionsToBudget {
     async fn handle(self) -> laravel::Result<()> {
+        // Re-read as PHP's `SerializesModels` does: the period may have moved since the dispatch.
+        let period = BudgetPeriod::query()
+            .filter(BudgetPeriod::id.eq(self.period.id))
+            .first_or_fail()
+            .await?;
         let count = BudgetTransactions::default()
-            .assign_historical_transactions_to_period(&self.period)
+            .assign_historical_transactions_to_period(&period)
             .await?;
         clear_processing_flag(self.period.id).await?;
         tracing::info!(

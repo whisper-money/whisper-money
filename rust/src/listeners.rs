@@ -76,9 +76,17 @@ pub async fn reassign_updated_transaction_to_budget(event: Event<TransactionUpda
     assign_to_budgets(event.transaction.clone()).await
 }
 
-/// Labels are read fresh: the queue doesn't carry them.
-async fn assign_to_budgets(mut transaction: Transaction) -> laravel::Result<()> {
-    transaction.load(Transaction::labels).await?;
+/// The row is read afresh, as PHP's `SerializesModels` restores it (trashed rows included): an
+/// older event handled last must not write the snapshots of a category or date since changed.
+async fn assign_to_budgets(transaction: Transaction) -> laravel::Result<()> {
+    let Some(transaction) = Transaction::query()
+        .filter(Transaction::id.eq(transaction.id))
+        .with(Transaction::labels)
+        .first()
+        .await?
+    else {
+        return Ok(());
+    };
 
     BudgetTransactions::default().assign_transaction(transaction).await
 }

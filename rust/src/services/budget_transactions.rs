@@ -223,12 +223,22 @@ impl BudgetTransactions {
             return Ok((0, 0));
         };
 
-        let absorbing = historical_transaction_ids(&budget, period).await?;
-        let mut stale = BudgetTransaction::query().filter(BudgetTransaction::budget_period_id.eq(period.id));
-        if !absorbing.is_empty() {
-            stale = stale.filter(BudgetTransaction::transaction_id.is_not_in(absorbing));
+        let absorbing: HashSet<Uuid> = historical_transaction_ids(&budget, period).await?.into_iter().collect();
+        let stale: Vec<Uuid> = BudgetTransaction::query()
+            .filter(BudgetTransaction::budget_period_id.eq(period.id))
+            .get()
+            .await?
+            .into_iter()
+            .filter(|row| !absorbing.contains(&row.transaction_id))
+            .map(|row| row.id)
+            .collect();
+        let mut released = 0;
+        for chunk in stale.chunks(CHUNK_SIZE) {
+            released += BudgetTransaction::query()
+                .filter(BudgetTransaction::id.is_in(chunk.to_vec()))
+                .delete()
+                .await?;
         }
-        let released = stale.delete().await?;
 
         Ok((released, self.assign_historical_transactions_to_period(period).await?))
     }
@@ -251,6 +261,7 @@ impl BudgetTransactions {
              join users on users.id = transactions.user_id
              set budget_transactions.amount = -(round(transactions.amount * accounts.ownership_percentage / 100))
              where accounts.id = {account_id}
+             and budget_transactions.amount <> -(round(transactions.amount * accounts.ownership_percentage / 100))
              and lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), users.currency_code)) = lower(users.currency_code)"
         )
         .update()
