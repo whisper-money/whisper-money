@@ -1409,5 +1409,305 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_one_click_post_needs_no_csrf_token"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::calculatePeriodDates aligns quarterly periods to the calendar quarter": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "quarterly_windows_follow_the_calendar_quarter"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::closePeriod builds the missing successor next to the closed period": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "closing_never_carries_into_another_budget"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::closePeriod carries a quarterly leftover into the next quarter": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "closing_a_quarter_carries_its_leftover_into_the_next"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::closePeriod carries the leftover into the period that already follows": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "closing_carries_into_the_period_that_already_follows"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::closePeriod finds a successor that starts on the closed period last day": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "closing_finds_a_successor_starting_on_the_closed_period_last_day"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::closePeriod leaves nothing behind for a budget that resets each period": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "closing_a_resetting_budget_carries_nothing"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::closePeriod never carries into another budget": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "closing_never_carries_into_another_budget"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::closePeriod stops appending periods when the same period is closed again": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "closing_carries_into_the_period_that_already_follows"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::generatePeriod advances quarterly periods across the year boundary": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "quarterly_periods_advance_across_the_year_boundary"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::generatePeriod is idempotent when a period already exists for the start date": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "generating_a_period_that_exists_hands_back_the_existing_one"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::generatePeriod opens the window that follows the latest period, or the current one when there is none": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "generating_a_period_opens_the_window_after_the_latest_or_the_current_one"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::generatePreviousPeriod chains quarterly periods back without gaps": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "quarterly_periods_chain_back_without_gaps"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::generatePreviousPeriod does not overlap a budget anchored past the 28th": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_previous_period_of_a_budget_anchored_past_the_28th_does_not_overlap"
+    },
+    "tests/Feature/BudgetPeriodServiceTest.php::generatePreviousPeriod hands back the period immediately before": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_previous_period_meets_the_current_one"
+    },
+    "tests/Feature/BudgetSnapshotCurrencyTest.php::a day with no rate keeps the amount unconverted, as the cashflow does": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "snapshots_hold_the_owner_share_in_the_owner_currency"
+    },
+    "tests/Feature/BudgetSnapshotCurrencyTest.php::a live assignment stores the owner share converted to the user currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "snapshots_hold_the_owner_share_in_the_owner_currency"
+    },
+    "tests/Feature/BudgetSnapshotCurrencyTest.php::changing the account share re-weighs foreign and same-currency rows alike": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_account_share_reweighs_foreign_and_same_currency_snapshots_and_rearms_alerts"
+    },
+    "tests/Feature/BudgetSnapshotCurrencyTest.php::rebuilding a catch-all period stores the converted amount, fixing one stored unconverted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "backfills_and_rebuilds_store_converted_amounts"
+    },
+    "tests/Feature/BudgetSnapshotCurrencyTest.php::the historical backfill stores the converted amount": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "backfills_and_rebuilds_store_converted_amounts"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::a budget tracking a parent category includes child category transactions historically": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_pools_what_the_budget_tracks_by_category_child_category_and_label"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::an archived budget takes in no new transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_archived_budget_takes_in_nothing_new_and_hands_it_to_the_catch_all"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::an archived budget tracking a label takes in no new transactions either": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_archived_budget_takes_in_nothing_new_and_hands_it_to_the_catch_all"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod excludes transactions outside date range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_records_the_owners_live_transactions_in_its_dates"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod matches transactions across multiple categories": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_pools_what_the_budget_tracks_by_category_child_category_and_label"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod only assigns to correct user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_records_the_owners_live_transactions_in_its_dates"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod pools matches from categories and labels": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_pools_what_the_budget_tracks_by_category_child_category_and_label"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod reruns converge existing rows without throwing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "assigning_follows_the_transaction_to_its_budgets_and_converges_the_amount"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod returns correct count": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_records_the_owners_live_transactions_in_its_dates"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod skips soft deleted transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_records_the_owners_live_transactions_in_its_dates"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod stores the negated transaction amount": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "snapshots_hold_the_negated_amount_so_refunds_reduce_spending"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod works with category-based budgets": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_pools_what_the_budget_tracks_by_category_child_category_and_label"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod works with label-based budgets": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_pools_what_the_budget_tracks_by_category_child_category_and_label"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod works with transactions having multiple labels": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_pools_what_the_budget_tracks_by_category_child_category_and_label"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction is idempotent when called twice (regression for PHP-LARAVEL-A)": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "assigning_follows_the_transaction_to_its_budgets_and_converges_the_amount"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction leaves table untouched when no budgets match": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "assigning_writes_nothing_when_no_budget_matches"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction matches the period on the last day of the month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_transaction_on_the_period_last_day_belongs_to_it"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction removes stale rows when category changes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "assigning_follows_the_transaction_to_its_budgets_and_converges_the_amount"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction stores refund as negative budget transaction amount": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "snapshots_hold_the_negated_amount_so_refunds_reduce_spending"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction updates amount on existing row when transaction amount changes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "assigning_follows_the_transaction_to_its_budgets_and_converges_the_amount"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assigning a child category transaction matches a budget tracking the parent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_child_category_transaction_matches_a_budget_tracking_the_parent"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::budget spending correctly reflects mix of expenses and refunds": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "snapshots_hold_the_negated_amount_so_refunds_reduce_spending"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::an archived catch-all budget absorbs nothing new": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_archived_catch_all_absorbs_nothing_new"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::archiving a budget releases its categories back to the catch-all": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_archived_budget_takes_in_nothing_new_and_hands_it_to_the_catch_all"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::catch-all budget absorbs an expense not tracked by any other budget": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_catch_all_absorbs_only_expenses_no_other_budget_tracks"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::catch-all budget excludes a child whose parent category is tracked": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_catch_all_absorbs_only_expenses_no_other_budget_tracks"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::catch-all budget ignores an expense already tracked by another budget": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_catch_all_absorbs_only_expenses_no_other_budget_tracks"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::catch-all budget ignores an expense whose label is tracked by another budget": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_catch_all_absorbs_only_expenses_no_other_budget_tracks"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::catch-all budget ignores income transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_catch_all_absorbs_only_expenses_no_other_budget_tracks"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::catch-all budget keeps an expense whose label budget has no period overlapping the catch-all period": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_label_budget_with_no_period_over_the_catch_all_claims_nothing_there"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::catch-all budget still absorbs an expense carrying a label no budget tracks": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_catch_all_absorbs_only_expenses_no_other_budget_tracks"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::historical assignment backfills only unclaimed expenses into a catch-all budget": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_catch_all_backfill_skips_claimed_expenses_and_income"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::historical assignment keeps an expense whose label budget has no period covering it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_label_budget_with_no_period_over_the_catch_all_claims_nothing_there"
+    },
+    "tests/Feature/CatchAllBudgetTest.php::historical assignment skips expenses whose label another budget tracks": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_catch_all_backfill_skips_claimed_expenses_and_income"
+    },
+    "tests/Feature/GenerateBudgetPeriodsCommandTest.php::it does not disturb the period the user is spending in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_command_leaves_the_current_period_alone"
+    },
+    "tests/Feature/GenerateBudgetPeriodsCommandTest.php::it keeps the chain two periods ahead however often it runs": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_command_keeps_the_chain_two_periods_ahead_however_often_it_runs"
+    },
+    "tests/Feature/GenerateBudgetPeriodsCommandTest.php::it restarts a budget whose last period ended months ago on today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_command_restarts_a_long_dead_chain_on_today"
+    },
+    "tests/Feature/GenerateBudgetPeriodsCommandTest.php::the command skips archived budgets": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_command_skips_archived_budgets"
+    },
+    "tests/Feature/Listeners/AssignTransactionToBudgetTest.php::queued listener re-runs assignment when TransactionCreated fires": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_listeners_assign_a_created_or_edited_transaction_and_unassign_a_deleted_one"
+    },
+    "tests/Feature/SharedAccountOwnershipTest.php::a re-weigh lets a budget notify again on the next crossing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_account_share_reweighs_foreign_and_same_currency_snapshots_and_rearms_alerts"
+    },
+    "tests/Feature/SharedAccountOwnershipTest.php::the PHP and SQL budget paths round an uneven share identically": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_account_share_reweighs_foreign_and_same_currency_snapshots_and_rearms_alerts"
     }
 }
