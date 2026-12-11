@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\artisan;
 
-test('banking:sync dispatches job for all connections when no filters provided', function (array $options, bool $fullSync) {
+test('banking:sync dispatches the all-connections job when no filters are provided', function (array $options, bool $fullSync) {
     Queue::fake();
 
     artisan('banking:sync', $options)

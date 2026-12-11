@@ -727,7 +727,7 @@ test('checkout applies lead promotion code without allowing manual promotion cod
     $builder = Mockery::mock(SubscriptionBuilder::class);
     $builder->shouldReceive('withPromotionCode')->once()->with('promo_lead')->andReturnSelf();
     $builder->shouldNotReceive('allowPromotionCodes');
-    $builder->shouldNotReceive('trialDays');
+    $builder->shouldNotReceive('trialUntil');
     $builder->shouldReceive('checkout')->once()->andReturn($checkout);
 
     $user = Mockery::mock(User::class)->shouldIgnoreMissing();

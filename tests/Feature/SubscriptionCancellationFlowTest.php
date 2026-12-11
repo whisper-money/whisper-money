@@ -458,7 +458,6 @@ describe('the trial extension', function () {
             ->and($sent['updates'])->toBe([])
             ->and($user->fresh()->trial_extended_at)->toBeNull();
     });
-
 });
 
 /**
