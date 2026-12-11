@@ -23,8 +23,8 @@ pub struct Selection {
 
 /// The page and every prop PHP sends, deferred or lazy as PHP's are.
 ///
-/// Partial: behind the Forecast flag `forecastAlert` is always null (the forecast alerts, C7–C10). The shell's user collections
-/// are shared props (A10b).
+/// Partial: behind the Forecast flag `forecastAlert` is always null (the forecast alerts, C7–C10).
+/// The shell's user collections are shared props (A10b).
 // @parity route:GET /dashboard partial
 // @parity inertia:dashboard partial
 pub async fn show(
