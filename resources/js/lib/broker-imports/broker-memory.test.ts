@@ -225,6 +225,198 @@ describe('readBrokerImport with what was remembered', () => {
     });
 });
 
+describe('readBrokerImport of a MyInvestor current account', () => {
+    // Both at MyInvestor, so the heuristic alone would pick either for any file.
+    const firstCash = anAccount({
+        id: 'mi-first',
+        name: 'MyInvestor',
+        type: 'savings',
+    });
+    const secondCash = anAccount({ id: 'mi-second', name: 'Fondo colchón' });
+
+    function cashLink(
+        account: Account,
+        accountNumber: string | null,
+        lastImportedAt = '2026-02-01T10:00:00.000Z',
+    ): BrokerLink {
+        return {
+            accountId: account.id,
+            config: {
+                broker: 'myinvestor_cash',
+                lastImportedAt,
+                ...(accountNumber === null ? {} : { accountNumber }),
+            },
+        };
+    }
+
+    // myinvestor-cash-account.xlsx names 0000000001, -2.xlsx 0000004492.
+    function readCash(
+        fixture: string,
+        accounts: Account[],
+        links: BrokerLink[],
+        selectedAccountId: string | null = null,
+    ) {
+        return readBrokerImport(
+            fixtureFile(fixture),
+            accounts,
+            selectedAccountId,
+            async () => links,
+            TODAY,
+        );
+    }
+
+    function cashChoice(broker: Awaited<ReturnType<typeof readCash>>) {
+        return broker?.kind === 'myinvestor_cash' ? broker.plan.cash : null;
+    }
+
+    it('goes back to the account its account number went to, even when another was imported later', async () => {
+        const broker = await readCash(
+            'myinvestor-cash-account-2.xlsx',
+            [firstCash, secondCash],
+            [
+                cashLink(secondCash, '0000004492'),
+                cashLink(firstCash, '0000000001', '2026-03-01T10:00:00.000Z'),
+            ],
+        );
+
+        expect(cashChoice(broker)).toEqual({
+            kind: 'existing',
+            accountId: secondCash.id,
+        });
+        expect(broker?.memory?.accountId).toBe(secondCash.id);
+    });
+
+    it('makes a new account for an account number never seen when every MyInvestor account holds another', async () => {
+        const broker = await readCash(
+            'myinvestor-cash-account-2.xlsx',
+            [firstCash],
+            [cashLink(firstCash, '0000000001')],
+        );
+
+        expect(cashChoice(broker)).toEqual({ kind: 'create' });
+        expect(broker?.memory).toBeUndefined();
+    });
+
+    it('leaves out only the accounts of other numbers for one never seen', async () => {
+        const unlinked = anAccount({
+            id: 'mi-unlinked',
+            name: 'MyInvestor ··7194',
+        });
+        const broker = await readCash(
+            'myinvestor-cash-account-2.xlsx',
+            [firstCash, unlinked],
+            [cashLink(firstCash, '0000000001')],
+        );
+
+        expect(cashChoice(broker)).toEqual({
+            kind: 'existing',
+            accountId: unlinked.id,
+        });
+    });
+
+    it('makes a new account for a number never seen when several accounts could be it', async () => {
+        // Imports from before numbers were kept: either could be this file's.
+        const broker = await readCash(
+            'myinvestor-cash-account-2.xlsx',
+            [firstCash, secondCash],
+            [cashLink(firstCash, null), cashLink(secondCash, null)],
+        );
+
+        expect(cashChoice(broker)).toEqual({ kind: 'create' });
+        expect(broker?.memory).toBeUndefined();
+    });
+
+    it('does not fall back on the latest link for a number never seen', async () => {
+        const broker = await readCash(
+            'myinvestor-cash-account-2.xlsx',
+            [firstCash, secondCash],
+            [cashLink(secondCash, null)],
+        );
+
+        expect(cashChoice(broker)).toEqual({ kind: 'create' });
+        expect(broker?.memory).toBeUndefined();
+    });
+
+    it('takes over the link of an import from before numbers were kept', async () => {
+        const broker = await readCash(
+            'myinvestor-cash-account-2.xlsx',
+            [firstCash],
+            [cashLink(firstCash, null)],
+        );
+
+        expect(cashChoice(broker)).toEqual({
+            kind: 'existing',
+            accountId: firstCash.id,
+        });
+        expect(broker?.memory?.accountId).toBe(firstCash.id);
+    });
+
+    it('keeps the account picked on the first step, whatever number it holds', async () => {
+        const broker = await readCash(
+            'myinvestor-cash-account-2.xlsx',
+            [firstCash, secondCash],
+            [cashLink(firstCash, '0000000001')],
+            firstCash.id,
+        );
+
+        expect(cashChoice(broker)).toEqual({
+            kind: 'existing',
+            accountId: firstCash.id,
+        });
+        expect(broker?.memory).toBeUndefined();
+    });
+
+    it('goes by links of any number, as before, for a file that names none', async () => {
+        const broker = await readCash(
+            'myinvestor-cash.csv',
+            [secondCash],
+            [cashLink(secondCash, '0000004492')],
+        );
+
+        expect(broker?.memory?.accountId).toBe(secondCash.id);
+    });
+
+    it('keeps the account number remembered when a file without one goes to the account', async () => {
+        const broker = await readCash(
+            'myinvestor-cash.csv',
+            [secondCash],
+            [cashLink(secondCash, '0000004492')],
+        );
+        const link =
+            broker &&
+            brokerLinkAfterImport(
+                broker,
+                { cash: secondCash },
+                new Date('2026-03-02T09:30:00.000Z'),
+            );
+
+        expect(link?.config.accountNumber).toBe('0000004492');
+    });
+
+    it('remembers the account number on the account the file went to', async () => {
+        const broker = await readCash('myinvestor-cash-account-2.xlsx', [], []);
+        const link =
+            broker &&
+            brokerLinkAfterImport(
+                broker,
+                { cash: secondCash },
+                new Date('2026-03-02T09:30:00.000Z'),
+            );
+
+        expect(link).toEqual({
+            accountId: secondCash.id,
+            config: {
+                broker: 'myinvestor_cash',
+                accountNumber: '0000004492',
+                lastImportedAt: '2026-03-02T09:30:00.000Z',
+                lastInvestedMinor: null,
+                lastValueMinor: null,
+                lastValueDate: null,
+            },
+        });
+    });
+});
+
 describe('brokerLinkAfterImport', () => {
     const now = new Date('2026-03-02T09:30:00.000Z');
 

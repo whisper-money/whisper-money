@@ -7,10 +7,11 @@ import {
     portfolioAccountOptions,
 } from '@/lib/broker-imports/broker-accounts';
 import {
+    accountNumberTail,
     fileBalanceToday,
     investedOrders,
-    MYINVESTOR_CASH_NAME,
     MYINVESTOR_PORTFOLIO_NAME,
+    myInvestorCashName,
     myInvestorCashSummary,
     myInvestorCurrency,
     myInvestorInvestedToday,
@@ -89,7 +90,13 @@ export function ImportStepBrokerMyInvestorCash({
                 />
             )}
             <Panel
-                title={__('Current account')}
+                title={
+                    file.accountNumber
+                        ? __('Current account ··:digits', {
+                              digits: accountNumberTail(file.accountNumber),
+                          })
+                        : __('Current account')
+                }
                 tag={__(':count transactions', {
                     count: file.movements.length,
                 })}
@@ -103,7 +110,7 @@ export function ImportStepBrokerMyInvestorCash({
                         value={plan.cash}
                         accounts={cashOptions}
                         createLabel={__('Create “:name” · :type', {
-                            name: MYINVESTOR_CASH_NAME,
+                            name: myInvestorCashName(file),
                             type: formatAccountType('savings'),
                         })}
                         replacesFrom={replacesFrom}

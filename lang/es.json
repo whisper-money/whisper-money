@@ -4057,6 +4057,7 @@
     "Only a Trade Republic or MyInvestor file can be imported without an account. Pick the account this file belongs to, then upload it again.": "Sin cuenta solo se puede importar un archivo de Trade Republic o MyInvestor. Elige la cuenta a la que pertenece este archivo y vuelve a subirlo.",
     "Its daily balances from :date on are replaced with the file's.": "Sus saldos diarios desde el :date se sustituyen por los del archivo.",
     "Current account": "Cuenta remunerada",
+    "Current account ··:digits": "Cuenta remunerada ··:digits",
     "Card payments, transfers, Bizum, direct debits and interest.": "Tarjeta, transferencias, Bizum, recibos e intereses.",
     "Balance today": "Saldo hoy",
     "The file's last balance, on :date. Each day's balance comes from the file too.": "El último saldo del archivo, del :date. El saldo de cada día también sale del archivo.",

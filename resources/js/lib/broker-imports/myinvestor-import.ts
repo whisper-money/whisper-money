@@ -76,6 +76,24 @@ export interface MyInvestorSummary {
 export const MYINVESTOR_CASH_NAME = 'MyInvestor';
 export const MYINVESTOR_PORTFOLIO_NAME = 'MyInvestor · Portfolio';
 
+/** How a current account's name ends when it names the account number's last digits. */
+const ACCOUNT_NUMBER_SUFFIX = ' ··';
+
+/** The last four digits of the account number, to tell one MyInvestor account from another. */
+export function accountNumberTail(accountNumber: string): string {
+    return accountNumber.slice(-4);
+}
+
+/**
+ * The name a new current account gets: "MyInvestor ··4492" when the file
+ * names its account number, so two of them can be told apart.
+ */
+export function myInvestorCashName(file: MyInvestorCashFile): string {
+    return file.accountNumber
+        ? `${MYINVESTOR_CASH_NAME}${ACCOUNT_NUMBER_SUFFIX}${accountNumberTail(file.accountNumber)}`
+        : MYINVESTOR_CASH_NAME;
+}
+
 /** Whether a bank is MyInvestor, by its name as the banks list writes it. */
 export function isMyInvestorBank(bank: Pick<Bank, 'name'> | null): boolean {
     return bankNamed(bank, 'myinvestor');
@@ -92,6 +110,9 @@ export function isMyInvestorAccount(
     return (
         isMyInvestorBank(account.bank) ||
         account.name === MYINVESTOR_CASH_NAME ||
+        account.name.startsWith(
+            `${MYINVESTOR_CASH_NAME}${ACCOUNT_NUMBER_SUFFIX}`,
+        ) ||
         account.name === MYINVESTOR_PORTFOLIO_NAME
     );
 }
@@ -187,6 +208,41 @@ export function defaultMyInvestorSecuritiesPlan(
         ),
         currentValue: null,
     };
+}
+
+/** The accounts earlier current-account imports went to, by the account number they kept. */
+export interface MyInvestorNumberedAccounts {
+    /** Accounts a file of another account number went to. */
+    taken: UUID[];
+    /** Accounts an import went to before account numbers were kept. */
+    unnumbered: UUID[];
+}
+
+/**
+ * Where a file goes whose account number no import is remembered for: the
+ * account picked on the first step, else the only account it can be (at
+ * MyInvestor, or imported into before numbers were kept, and not another
+ * number's), else a new one. With several to choose from, a guess could
+ * pour one account's movements into another's, so the user picks.
+ */
+export function myInvestorCashChoiceForNewNumber(
+    accounts: Account[],
+    selectedAccountId: UUID | null,
+    { taken, unnumbered }: MyInvestorNumberedAccounts,
+): AccountChoice {
+    const options = cashAccountOptions(accounts);
+    const selected = options.find(
+        (account) => account.id === selectedAccountId,
+    );
+    const candidates = options.filter(
+        (account) =>
+            !taken.includes(account.id) &&
+            (isMyInvestorAccount(account) || unnumbered.includes(account.id)),
+    );
+
+    return choiceOf(
+        selected ?? (candidates.length === 1 ? candidates[0] : undefined),
+    );
 }
 
 /**
