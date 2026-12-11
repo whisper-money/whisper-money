@@ -12873,7 +12873,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/savings_goal.rs:382"
+            "rust_ref": "rust/src/models/savings_goal.rs:529"
         },
         {
             "id": "policy:App\\Policies\\TransactionPolicy",

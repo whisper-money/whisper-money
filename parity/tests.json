@@ -36905,9 +36905,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_goal_in_a_shared_space_measures_income_against_every_member"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalTest.php::a target of zero counts as met",
@@ -37112,9 +37113,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_goal_opening_the_same_month_twice_returns_the_existing_period"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalTest.php::reading a goal shows the current month before the daily command opened it, without writing",
@@ -50502,9 +50504,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_goal_month_in_progress_is_the_owners_month"
     },
     {
         "id": "tests/Feature/SavingsGoalOwnerTimezoneTest.php::the month in progress > it keeps October unjudged until it is over for the owner",
@@ -50514,9 +50517,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_goal_keeps_october_unjudged_until_it_is_over_for_the_owner"
     },
     {
         "id": "tests/Feature/SavingsGoalOwnerTimezoneTest.php::the month in progress > it opens a goal created on the owner's last evening of the month in that month, as a partial one",
@@ -50526,9 +50530,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_goal_created_on_the_owners_last_evening_opens_that_month_as_partial"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::a goal can start from an amount already saved",
@@ -50650,9 +50655,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_each_leg_of_a_transfer_counts_on_its_own_terms"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::editing a goal accepts a normal future target date",
@@ -50728,9 +50734,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_saved_amount_counts_a_savings_account_inflow"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::saved amount is the negated net flow of transactions outside a savings account",
@@ -50738,9 +50745,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_saved_amount_is_the_negated_net_flow_outside_a_savings_account"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::show exposes computed progress stats",
@@ -50796,9 +50804,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_list_adds_the_starting_amount_to_its_progress"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::the goals list applies the same sign rule per account type",
@@ -50806,9 +50815,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_list_applies_the_same_sign_rule_per_account_type"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::the link dialog can widen the recent transactions window, up to a cap",
@@ -50826,9 +50836,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "savings_goal_starting_amount_adds_to_the_tagged_transactions"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::the starting amount can be adjusted later",

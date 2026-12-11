@@ -1,11 +1,8 @@
 //! The `savings_goals` table: `App\Models\SavingsGoal`.
-//!
-//! Left to the savings goals task (TODO): `savedAmountInCents`, `contributionsByDay`, `withStats`
-//! and `withStatsForUser`, which sum the tagged transactions joined to their owning account
-//! (`Transaction::scopeJoinOwningAccount`, not ported yet), and `scopeListed`, which loads the
-//! label through the trashed scope for the budgets index.
 
-use laravel::db::Condition;
+use std::collections::HashMap;
+
+use laravel::db::{self, Condition, FromRow, col};
 use laravel::model::{BelongsTo, Draft, Faker, HasMany, Hooks, IntoCreate, create, factory, model};
 use laravel::numeric::Decimal;
 use laravel::str::Uuid;
@@ -15,7 +12,7 @@ use serde::Serialize;
 
 use crate::enums::{LabelSource, MonthlyTargetType, SavingsGoalKind};
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
-use crate::models::{Account, Label, SavingsGoalPeriod, Space, User, php_date, php_float};
+use crate::models::{Account, Label, SavingsGoalPeriod, Space, Transaction, User, php_date, php_float};
 
 /// A row of `savings_goals`: money set aside under a label, towards a total (`one_off`) or a
 /// target every calendar month (`monthly`).
@@ -65,6 +62,11 @@ pub struct SavingsGoal {
     pub space: BelongsTo<Option<Space>>,
     #[belongs_to(filter = Label::not_deleted())]
     pub label: BelongsTo<Option<Label>>,
+    /// `label` deleted or not: archiving deletes it, and an archived goal keeps the name it saved
+    /// under (`scopeListed`, the goal page).
+    #[belongs_to(foreign_key = "label_id")]
+    #[serde(skip)]
+    pub label_with_trashed: BelongsTo<Option<Label>>,
     #[belongs_to(foreign_key = "auto_tag_account_id", filter = Account::not_deleted())]
     pub auto_tag_account: BelongsTo<Option<Account>>,
     /// The calendar months of a monthly goal, each with the target it was held to.
@@ -89,6 +91,26 @@ impl SoftDeletes for SavingsGoal {
 
 impl Archivable for SavingsGoal {
     const ARCHIVED_AT: laravel::model::Column<Self, Option<Timestamp>> = Self::archived_at;
+}
+
+/// What tagged transactions add up to, each read by its account (`CONTRIBUTION_AMOUNT_SQL`):
+/// on a savings account the money arriving is the contribution, elsewhere the money leaving.
+const CONTRIBUTION_SUM_SQL: &str =
+    "cast(sum(case when accounts.type = 'savings' then transactions.amount else -transactions.amount end) as signed)";
+
+/// What the transactions tagged with one label contributed on one day (`contributionsByDay`).
+#[derive(FromRow)]
+pub struct DailyContribution {
+    pub label_id: Uuid,
+    pub day: Date,
+    pub total: i64,
+}
+
+#[derive(FromRow)]
+struct LabelContributions {
+    label_id: Uuid,
+    total: i64,
+    earliest: Option<Date>,
 }
 
 /// How a goal with a target date stands against its ideal pace.
@@ -158,6 +180,131 @@ impl SavingsGoal {
         }
 
         Self::query().filter(running).first().await
+    }
+
+    /// Transactions tagged with any of `label_ids`, joined to their owning account so a sum can
+    /// read what each contributes (`CONTRIBUTION_AMOUNT_SQL`): on a savings account the money
+    /// arriving is the contribution; on any other the tagged row is the outflow that funded the
+    /// goal, so its sign flips. The join keeps deleted and archived accounts: money set aside
+    /// stays set aside.
+    fn tagged_contributions(label_ids: Vec<Uuid>) -> db::Builder {
+        db::table("transactions")
+            .join(
+                "label_transaction",
+                col("label_transaction.transaction_id").eq(col("transactions.id")),
+            )
+            .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
+            .filter(col("label_transaction.label_id").is_in(label_ids) & Transaction::not_deleted())
+    }
+
+    /// What each label's transactions contributed per day since `since`, one row per label and
+    /// day: monthly goals fold these into months.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the transactions can't be read.
+    pub async fn contributions_by_day(label_ids: Vec<Uuid>, since: Date) -> laravel::Result<Vec<DailyContribution>> {
+        Self::tagged_contributions(label_ids)
+            .filter(col("transactions.transaction_date").ge(since))
+            .select((
+                db::raw!("label_transaction.label_id").alias("label_id"),
+                db::raw!("transactions.transaction_date").alias("day"),
+                db::raw!(CONTRIBUTION_SUM_SQL).alias("total"),
+            ))
+            .group_by(["label_transaction.label_id", "transactions.transaction_date"])
+            .get::<DailyContribution>()
+            .await
+    }
+
+    /// Money set aside toward the goal, in minor units: what was already saved when it was
+    /// created plus what its tagged transactions contribute. An archived goal reads its snapshot:
+    /// archiving deletes the label, so a sum would collapse.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the label or the transactions can't be read.
+    pub async fn saved_amount_in_cents(&self) -> laravel::Result<i64> {
+        if self.is_archived() {
+            return Ok(self.archived_saved_amount.unwrap_or(0));
+        }
+        let Some(label_id) = self.label_id else {
+            return Ok(self.initial_amount);
+        };
+        if !Label::query()
+            .filter(Label::id.eq(label_id) & Label::not_deleted())
+            .exists()
+            .await?
+        {
+            return Ok(self.initial_amount);
+        }
+
+        let totals = Self::contribution_totals(vec![label_id]).await?;
+
+        Ok(self.initial_amount + totals.get(&label_id).map_or(0, |(total, _)| *total))
+    }
+
+    /// Each label's contributions and its earliest tagged day, in one grouped query.
+    async fn contribution_totals(label_ids: Vec<Uuid>) -> laravel::Result<HashMap<Uuid, (i64, Option<Date>)>> {
+        if label_ids.is_empty() {
+            return Ok(HashMap::new());
+        }
+
+        Ok(Self::tagged_contributions(label_ids)
+            .select((
+                db::raw!("label_transaction.label_id").alias("label_id"),
+                db::raw!(CONTRIBUTION_SUM_SQL).alias("total"),
+                db::raw!("min(transactions.transaction_date)").alias("earliest"),
+            ))
+            .group_by(["label_transaction.label_id"])
+            .get::<LabelContributions>()
+            .await?
+            .into_iter()
+            .map(|row| (row.label_id, (row.total, row.earliest)))
+            .collect())
+    }
+
+    /// The progress of one-off goals (`withStats`): each goal's array with its `stats`, the
+    /// contributions of every goal read in one query. An archived goal keeps its snapshot.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the transactions can't be read or a goal can't be serialized.
+    pub async fn with_stats(goals: &[Self]) -> laravel::Result<Vec<serde_json::Value>> {
+        let totals = Self::contribution_totals(goals.iter().filter_map(|goal| goal.label_id).collect()).await?;
+
+        goals
+            .iter()
+            .map(|goal| {
+                let (total, earliest) = goal
+                    .label_id
+                    .and_then(|id| totals.get(&id).copied())
+                    .unwrap_or((0, None));
+                let saved = if goal.is_archived() {
+                    goal.archived_saved_amount.unwrap_or(0)
+                } else {
+                    goal.initial_amount + total
+                };
+                let mut row = serde_json::to_value(goal)?;
+                row["stats"] = serde_json::to_value(goal.projection(saved, earliest))?;
+
+                Ok(row)
+            })
+            .collect()
+    }
+
+    /// The goal's progress and projection, from what it saved and its earliest tagged day.
+    #[must_use]
+    pub fn projection(&self, saved: i64, earliest_contribution: Option<Date>) -> Projection {
+        let created_at = self.created_at.unwrap_or_else(|| laravel::now().timestamp());
+
+        Self::project(
+            saved,
+            self.target_amount,
+            Self::effective_start(created_at, earliest_contribution),
+            self.target_date,
+            self.measured_at().to_zoned_datetime(tz::TimeZone::UTC).date(),
+            self.initial_amount,
+        )
     }
 
     /// The timezone of the owner's calendar. Reads the loaded `user`, and panics when it isn't

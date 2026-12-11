@@ -229,6 +229,16 @@
         "reason": "ported to cargo test",
         "rust_port": "no_months_are_left_past_the_term"
     },
+    "tests/Feature/MonthlySavingsGoalTest.php::a shared space measures a share-of-income target against every member's income": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_goal_in_a_shared_space_measures_income_against_every_member"
+    },
+    "tests/Feature/MonthlySavingsGoalTest.php::opening the same month twice returns the existing period": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_goal_opening_the_same_month_twice_returns_the_existing_period"
+    },
     "tests/Feature/MonthlySummary/NudgeCooldownTest.php::it counts every nudge, not just the ones that clash today": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -315,6 +325,26 @@
         "reason": "ported to cargo test",
         "rust_port": "savings_goal_nothing_is_late_during_the_first_month"
     },
+    "tests/Feature/SavingsGoalOwnerTimezoneTest.php::the month in progress > it is the owner's month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_goal_month_in_progress_is_the_owners_month"
+    },
+    "tests/Feature/SavingsGoalOwnerTimezoneTest.php::the month in progress > it keeps October unjudged until it is over for the owner": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_goal_keeps_october_unjudged_until_it_is_over_for_the_owner"
+    },
+    "tests/Feature/SavingsGoalOwnerTimezoneTest.php::the month in progress > it opens a goal created on the owner's last evening of the month in that month, as a partial one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_goal_created_on_the_owners_last_evening_opens_that_month_as_partial"
+    },
+    "tests/Feature/SavingsGoalTest.php::each leg of a transfer counts on its own terms": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_each_leg_of_a_transfer_counts_on_its_own_terms"
+    },
     "tests/Feature/SavingsGoalTest.php::effective start anchors on the earliest contribution predating creation": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -334,6 +364,31 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "savings_goal_projection_reports_behind_schedule_and_a_required_monthly_pace"
+    },
+    "tests/Feature/SavingsGoalTest.php::saved amount counts a savings account inflow as the contribution": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_saved_amount_counts_a_savings_account_inflow"
+    },
+    "tests/Feature/SavingsGoalTest.php::saved amount is the negated net flow of transactions outside a savings account": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_saved_amount_is_the_negated_net_flow_outside_a_savings_account"
+    },
+    "tests/Feature/SavingsGoalTest.php::the goals list adds the starting amount to its progress": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_list_adds_the_starting_amount_to_its_progress"
+    },
+    "tests/Feature/SavingsGoalTest.php::the goals list applies the same sign rule per account type": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_list_applies_the_same_sign_rule_per_account_type"
+    },
+    "tests/Feature/SavingsGoalTest.php::the starting amount adds to the tagged transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "savings_goal_starting_amount_adds_to_the_tagged_transactions"
     },
     "tests/Feature/SavingsGoalTest.php::the starting amount does not inflate the projected pace": {
         "class": "in-process",
