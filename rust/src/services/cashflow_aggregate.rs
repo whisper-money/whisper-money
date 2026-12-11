@@ -6,8 +6,6 @@
 //! owner's share of a partly owned account keeps its own date and amount in the group key, so
 //! identical rows collapse into one group whose single conversion is multiplied by the count.
 //!
-//! Left for the cashflow page (C2): `aggregateByMonth` and `forMonths`.
-
 use std::collections::HashMap;
 
 use laravel::db::{self, Condition, FromRow, col};
@@ -15,12 +13,14 @@ use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
-use crate::enums::{AccountType, CategoryType};
+use crate::enums::{AccountType, CategoryCashflowDirection, CategoryType};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Category, Transaction};
 use crate::services::exchange_rates::ExchangeRates;
 use crate::services::period::Period;
 use crate::services::transaction_currency::source_currency;
+use crate::support::dates::{month_starts, year_month};
+use crate::support::money::{php_json_float, php_round_to};
 
 /// Nobody keeps more than everything that came in, however refunds push the formula.
 const MAX_SAVINGS_RATE: f64 = 100.0;
@@ -31,6 +31,7 @@ const MAX_SAVINGS_RATE: f64 = 100.0;
 pub struct CashflowAggregate {
     pub category_id: Option<Uuid>,
     pub category_type: Option<CategoryType>,
+    pub category_direction: Option<CategoryCashflowDirection>,
     pub account_type: Option<AccountType>,
     pub sign: i64,
     pub amount: i64,
@@ -54,6 +55,14 @@ impl CashflowAggregate {
     pub fn is_set_aside_account_leg(&self) -> bool {
         self.category_type.is_some_and(CategoryType::is_set_aside)
             && self.account_type.is_some_and(AccountType::is_set_aside)
+    }
+
+    /// The cashflow side the live category belongs to before anything is netted
+    /// (`CashflowAnalyticsService::cashflowSideOf`): savings and investments leave the cashflow on
+    /// the expense side, a transfer follows its direction, anything else is on neither.
+    #[must_use]
+    pub fn cashflow_side(&self) -> Option<CategoryType> {
+        cashflow_side_of(self.category_type?, self.category_direction.unwrap_or_default())
     }
 
     /// `CashflowAggregate::total()`.
@@ -82,10 +91,57 @@ struct Group {
     row_count: i64,
 }
 
-/// The groups of the `window` rows (an owner and a date range, at least) falling in `period` or
-/// `previous`, which must not overlap, each list in the order its groups' first rows come in
-/// (`transaction_date`, `id`). Rows counting towards totals only: not deleted, and not what an
-/// archived account no longer contributes.
+/// How the groups are split besides what the cashflow rules read.
+enum Bucket {
+    Unsplit,
+    Month,
+    Compared(Period, Period),
+}
+
+/// `cashflowSideOf` over a category's type and direction.
+#[must_use]
+pub fn cashflow_side_of(kind: CategoryType, direction: CategoryCashflowDirection) -> Option<CategoryType> {
+    match (kind, direction) {
+        (CategoryType::Income, _) | (CategoryType::Transfer, CategoryCashflowDirection::Inflow) => {
+            Some(CategoryType::Income)
+        }
+        (CategoryType::Expense | CategoryType::Savings | CategoryType::Investment, _)
+        | (CategoryType::Transfer, CategoryCashflowDirection::Outflow) => Some(CategoryType::Expense),
+        _ => None,
+    }
+}
+
+/// The groups of the `window` rows (an owner and a date range, at least), in the order their first
+/// rows come in (`transaction_date`, `id`): `aggregate`. Rows counting towards totals only: not
+/// deleted, and not what an archived account no longer contributes.
+///
+/// # Errors
+///
+/// Fails when the rows, their accounts and categories, or the rates can't be read.
+pub async fn aggregate(window: Condition, currency: &str) -> laravel::Result<Vec<CashflowAggregate>> {
+    Ok(groups(window, currency, Bucket::Unsplit)
+        .await?
+        .into_iter()
+        .map(|(_, aggregate)| aggregate)
+        .collect())
+}
+
+/// The same groups, also split by calendar month (`aggregateByMonth`), keyed by `Y-m`.
+///
+/// # Errors
+///
+/// Fails when the rows, their accounts and categories, or the rates can't be read.
+pub async fn by_month(window: Condition, currency: &str) -> laravel::Result<HashMap<String, Vec<CashflowAggregate>>> {
+    let mut months: HashMap<String, Vec<CashflowAggregate>> = HashMap::new();
+    for (bucket, aggregate) in groups(window, currency, Bucket::Month).await? {
+        months.entry(bucket.unwrap_or_default()).or_default().push(aggregate);
+    }
+
+    Ok(months)
+}
+
+/// The groups of the `window` rows falling in `period` or `previous`, which must not overlap, each
+/// list in first-row order (`aggregateByPeriod` with `['current' => …, 'previous' => …]`).
 ///
 /// # Errors
 ///
@@ -96,7 +152,27 @@ pub async fn compared(
     period: Period,
     previous: Period,
 ) -> laravel::Result<Compared> {
-    let groups = grouped_rows(window, currency, period, previous).await?;
+    let mut compared = Compared {
+        current: Vec::new(),
+        previous: Vec::new(),
+    };
+    for (bucket, aggregate) in groups(window, currency, Bucket::Compared(period, previous)).await? {
+        match bucket.as_deref() {
+            Some("current") => compared.current.push(aggregate),
+            Some("previous") => compared.previous.push(aggregate),
+            _ => {}
+        }
+    }
+
+    Ok(compared)
+}
+
+async fn groups(
+    window: Condition,
+    currency: &str,
+    bucket: Bucket,
+) -> laravel::Result<Vec<(Option<String>, CashflowAggregate)>> {
+    let groups = grouped_rows(window, currency, bucket).await?;
     let accounts = live_accounts(&groups).await?;
     let categories = live_categories(&groups).await?;
 
@@ -118,34 +194,31 @@ pub async fn compared(
         rates.preload(currency, &foreign_dates).await?;
     }
 
-    let mut compared = Compared {
-        current: Vec::new(),
-        previous: Vec::new(),
-    };
-    for group in &groups {
+    let mut aggregates = Vec::with_capacity(groups.len());
+    for group in groups {
         let account = accounts.get(&group.account_id);
         let amount = match (group.row_amount, group.row_date) {
             (Some(row_amount), Some(row_date)) => {
-                let converted = rates.convert(&source(group), currency, row_amount, row_date).await?;
+                let converted = rates.convert(&source(&group), currency, row_amount, row_date).await?;
                 account.map_or(converted, |account| account.share_of_amount(converted)) * group.row_count
             }
             _ => group.amount_sum,
         };
-        let aggregate = CashflowAggregate {
-            category_id: group.category_id,
-            category_type: group.category_id.and_then(|id| categories.get(&id).copied()),
-            account_type: account.map(|account| account.r#type),
-            sign: group.amount_sign,
-            amount,
-        };
-        match group.bucket.as_deref() {
-            Some("current") => compared.current.push(aggregate),
-            Some("previous") => compared.previous.push(aggregate),
-            _ => {}
-        }
+        let category = group.category_id.and_then(|id| categories.get(&id).copied());
+        aggregates.push((
+            group.bucket,
+            CashflowAggregate {
+                category_id: group.category_id,
+                category_type: category.map(|(kind, _)| kind),
+                category_direction: category.map(|(_, direction)| direction),
+                account_type: account.map(|account| account.r#type),
+                sign: group.amount_sign,
+                amount,
+            },
+        ));
     }
 
-    Ok(compared)
+    Ok(aggregates)
 }
 
 /// A period's cashflow summary alongside the one before it, in the user's currency
@@ -164,6 +237,35 @@ pub async fn summary(user_id: Uuid, currency: &str, period: Period, previous: Pe
         "current": summarize(&compared.current),
         "previous": summarize(&compared.previous),
     }))
+}
+
+/// The same summary for each calendar month from `from`'s to `to`'s, keyed by `Y-m`, oldest
+/// first (`forMonths`): the owner's rows, or with `space_id` that space's, whoever recorded them.
+///
+/// # Errors
+///
+/// Fails when the rows or the rates can't be read.
+pub async fn for_months(
+    user_id: Uuid,
+    space_id: Option<Uuid>,
+    currency: &str,
+    from: Date,
+    to: Date,
+) -> laravel::Result<Vec<(String, Value)>> {
+    let owner = space_id.map_or_else(
+        || Transaction::user_id.eq(user_id),
+        |space| Transaction::space_id.eq(space),
+    );
+    let window = owner & Transaction::transaction_date.between(from.first_of_month(), to.last_of_month());
+    let mut aggregates = by_month(window, currency).await?;
+
+    Ok(month_starts(from, to)
+        .map(|month| {
+            let key = year_month(month);
+            let summary = summarize(&aggregates.remove(&key).unwrap_or_default());
+            (key, summary)
+        })
+        .collect())
 }
 
 /// `forAggregates`: income and expense unclamped, so a month of refunds reads negative.
@@ -194,22 +296,23 @@ fn savings_rate(income: i64, expense: i64) -> Value {
         return json!(0);
     }
 
-    let rate = ((income - expense) as f64 / income as f64 * 100.0 * 10.0).round() / 10.0;
-    if rate >= MAX_SAVINGS_RATE {
-        return json!(100);
-    }
-
-    json!(rate)
+    let rate = php_round_to((income - expense) as f64 / income as f64 * 100.0, 1);
+    php_json_float(rate.min(MAX_SAVINGS_RATE))
 }
 
-async fn grouped_rows(
-    window: Condition,
-    currency: &str,
-    period: Period,
-    previous: Period,
-) -> laravel::Result<Vec<Group>> {
-    let (current_from, current_to) = (period.from.date(), period.to.date());
-    let (previous_from, previous_to) = (previous.from.date(), previous.to.date());
+async fn grouped_rows(window: Condition, currency: &str, bucket: Bucket) -> laravel::Result<Vec<Group>> {
+    let bucket = match bucket {
+        Bucket::Unsplit => db::raw!("null"),
+        Bucket::Month => db::raw!("date_format(transactions.transaction_date, '%Y-%m')"),
+        Bucket::Compared(period, previous) => {
+            let (current_from, current_to) = (period.from.date(), period.to.date());
+            let (previous_from, previous_to) = (previous.from.date(), previous.to.date());
+            db::raw!(
+                "case when transactions.transaction_date between {current_from} and {current_to} then 'current' \
+                 when transactions.transaction_date between {previous_from} and {previous_to} then 'previous' end"
+            )
+        }
+    };
     // A row is exact as a sum only when it is in the user's currency and its account is fully
     // owned; compared as binary so MySQL's collation can't call two codes equal that PHP's `!==` tells
     // apart.
@@ -228,11 +331,7 @@ async fn grouped_rows(
         .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
         .filter(window & Transaction::not_deleted() & Transaction::without_archived_account_activity())
         .select((
-            db::raw!(
-                "case when transactions.transaction_date between {current_from} and {current_to} then 'current' \
-                 when transactions.transaction_date between {previous_from} and {previous_to} then 'previous' end"
-            )
-            .alias("bucket"),
+            bucket.alias("bucket"),
             "transactions.account_id",
             "transactions.category_id",
             "transactions.currency_code",
@@ -271,7 +370,9 @@ async fn live_accounts(groups: &[Group]) -> laravel::Result<HashMap<Uuid, Accoun
         .collect())
 }
 
-async fn live_categories(groups: &[Group]) -> laravel::Result<HashMap<Uuid, CategoryType>> {
+async fn live_categories(
+    groups: &[Group],
+) -> laravel::Result<HashMap<Uuid, (CategoryType, CategoryCashflowDirection)>> {
     let mut ids: Vec<Uuid> = groups.iter().filter_map(|group| group.category_id).collect();
     ids.sort_unstable();
     ids.dedup();
@@ -281,6 +382,6 @@ async fn live_categories(groups: &[Group]) -> laravel::Result<HashMap<Uuid, Cate
         .get()
         .await?
         .into_iter()
-        .map(|category| (category.id, category.r#type))
+        .map(|category| (category.id, (category.r#type, category.cashflow_direction)))
         .collect())
 }

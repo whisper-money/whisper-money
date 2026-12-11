@@ -58,15 +58,20 @@ pub fn days_between(start: Date, end: Date) -> Vec<Date> {
     .collect()
 }
 
+/// The 1st of every month from `start`'s through `end`'s. Stepping is checked: saturating at the
+/// last representable day would never get past it.
+pub fn month_starts(start: Date, end: Date) -> impl Iterator<Item = Date> {
+    let last = end.first_of_month();
+    std::iter::successors(
+        Some(start.first_of_month()).filter(move |month| *month <= last),
+        move |month| month.checked_add(1.month()).ok().filter(|next| *next <= last),
+    )
+}
+
 /// The last day of every month from `start`'s through `end`'s.
 #[must_use]
 pub fn month_ends(start: Date, end: Date) -> Vec<Date> {
-    let last = end.first_of_month();
-    std::iter::successors(Some(start.first_of_month()).filter(|month| *month <= last), |month| {
-        month.checked_add(1.month()).ok().filter(|next| *next <= last)
-    })
-    .map(Date::last_of_month)
-    .collect()
+    month_starts(start, end).map(Date::last_of_month).collect()
 }
 
 #[cfg(test)]

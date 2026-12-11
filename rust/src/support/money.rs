@@ -18,30 +18,71 @@ pub fn to_minor(major: f64, currency: &str) -> i64 {
 /// zero, except that it compares the value with `integral ± 0.5` as a float, so between 2^52 and
 /// 1e16, where that sum rounds to an even integer, an even integer moves one away from zero.
 pub fn php_round(value: f64) -> f64 {
+    php_round_to(value, 0)
+}
+
+/// PHP's `round($value, $places)` (PHP 8.4 onwards): the edge is `(integral ± 0.5) / 10^places`
+/// compared with the value itself, so `round(1.15, 1)` is `1.2` although `1.15 * 10` is
+/// `11.499…`.
+pub fn php_round_to(value: f64, places: i32) -> f64 {
     if !value.is_finite() || value == 0.0 {
         return value;
     }
 
-    let mut integral = if value >= 0.0 { value.floor() } else { value.ceil() };
+    let exponent = 10_f64.powi(places.abs());
+    let scale = |amount: f64| {
+        if places > 0 {
+            amount * exponent
+        } else {
+            amount / exponent
+        }
+    };
+    let unscale = |amount: f64| {
+        if places > 0 {
+            amount / exponent
+        } else {
+            amount * exponent
+        }
+    };
+
+    let scaled = scale(value);
+    let mut integral = if value >= 0.0 { scaled.floor() } else { scaled.ceil() };
     let next = integral + 1.0_f64.copysign(value);
-    if next == value {
+    if unscale(next) == value {
         integral = next;
     }
     if integral.abs() >= 1e16 {
         return value;
     }
 
-    let edge_case = (integral + 0.5_f64.copysign(integral)).abs();
-    if value.abs() >= edge_case {
+    let edge_case = unscale(integral + 0.5_f64.copysign(integral)).abs();
+    let rounded = if value.abs() >= edge_case {
         integral + 1.0_f64.copysign(integral)
     } else {
         integral
+    };
+
+    unscale(rounded)
+}
+
+/// A float as PHP's `json_encode()` writes it without `JSON_PRESERVE_ZERO_FRACTION`: a whole
+/// value has no fraction, so `round(50.0, 1)` goes out as `50`.
+#[must_use]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "checked to be whole and well within an i64"
+)]
+pub fn php_json_float(value: f64) -> serde_json::Value {
+    if value.fract() == 0.0 && value.abs() < 9_007_199_254_740_992.0 {
+        return serde_json::Value::from(value as i64);
     }
+
+    serde_json::Value::from(value)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::php_round;
+    use super::{php_round, php_round_to};
 
     /// What PHP 8.5's `round()` answers for each value.
     #[test]
@@ -61,6 +102,21 @@ mod tests {
             (12_000_000_000_000_000.0, 12_000_000_000_000_000.0),
         ] {
             assert_eq!(php_round(value), php, "{value}");
+        }
+    }
+
+    /// What PHP 8.5's `round($value, 1)` answers for each value.
+    #[test]
+    fn it_rounds_to_places_as_php_does() {
+        for (value, php) in [
+            (1.15, 1.2),
+            (-1.15, -1.2),
+            (0.285, 0.3),
+            (33.333_333, 33.3),
+            (1.149_9, 1.1),
+            (-0.04, -0.0),
+        ] {
+            assert_eq!(php_round_to(value, 1), php, "{value}");
         }
     }
 }

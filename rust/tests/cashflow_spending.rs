@@ -103,7 +103,7 @@ async fn it_derives_net_and_savings_rate_from_income_and_expense(_app: Applicati
     assert_eq!(summary["income"], json!(100_000));
     assert_eq!(summary["expense"], json!(40_000));
     assert_eq!(summary["net"], json!(60_000));
-    assert_eq!(summary["savings_rate"], json!(60.0));
+    assert_eq!(summary["savings_rate"], json!(60));
 
     Ok(())
 }
@@ -158,7 +158,7 @@ async fn it_rounds_the_savings_rate_and_keeps_overspending_negative(_app: Applic
     assert_eq!(summary_of(&user, november()).await?["savings_rate"], json!(66.7));
 
     movement(&account, Some(&expense), -266_667, date(2026, 11, 10)).await?;
-    assert_eq!(summary_of(&user, november()).await?["savings_rate"], json!(-200.0));
+    assert_eq!(summary_of(&user, november()).await?["savings_rate"], json!(-200));
 
     Ok(())
 }

@@ -442,7 +442,7 @@ async fn the_cashflow_summary_splits_income_expense_and_savings(_app: Applicatio
             "income": 200_000,
             "expense": 60_000,
             "net": 140_000,
-            "savings_rate": 70.0,
+            "savings_rate": 70,
             "savings": 30_000,
             "investments": 0,
         })
