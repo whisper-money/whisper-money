@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓░░░░░░░░░░░░░` 33.1 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓░░░░░░░░░░░░░` 33.2 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
 | Behaviour parity | `▓▓▓▓▓░░░░░░░░░░░░░░░` 24.5 % | 1,454 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓░░░░░░░░░░░░░░░` 27.2 % | 298 done, 39 partial and 831 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Inventory | `▓▓▓▓▓░░░░░░░░░░░░░░░` 27.4 % | 300 done, 39 partial and 829 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -57,7 +57,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | notification | 6 | 1 | 0 | 5 | 16.7 % |
 | observer | 5 | 1 | 1 | 3 | 30.0 % |
 | policy | 21 | 20 | 0 | 1 | 95.2 % |
-| route | 386 | 119 | 20 | 247 | 33.4 % |
+| route | 386 | 121 | 20 | 245 | 33.9 % |
 | schedule | 28 | 0 | 0 | 28 | 0.0 % |
 
 </details>
@@ -68,7 +68,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | --- | --- | --- | --- | --- | --- |
 | Http/Controllers | 156 | 48 | 9 | 99 | 33.7 % |
 | Console/Commands | 98 | 2 | 0 | 96 | 2.0 % |
-| Http/Controllers/Api | 90 | 15 | 7 | 68 | 20.6 % |
+| Http/Controllers/Api | 90 | 17 | 7 | 66 | 22.8 % |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
 | Http/Requests/Api | 45 | 5 | 1 | 39 | 12.2 % |
 | routes | 44 | 9 | 0 | 35 | 20.5 % |

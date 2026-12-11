@@ -20,6 +20,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Category, Transaction};
 use crate::services::exchange_rates::ExchangeRates;
 use crate::services::period::Period;
+use crate::services::transaction_currency::source_currency;
 
 /// Nobody keeps more than everything that came in, however refunds push the formula.
 const MAX_SAVINGS_RATE: f64 = 100.0;
@@ -199,18 +200,6 @@ fn savings_rate(income: i64, expense: i64) -> Value {
     }
 
     json!(rate)
-}
-
-/// The currency an amount is booked in: the row's own, else its account's, else the user's.
-fn source_currency<'a>(row_currency: Option<&'a str>, account: Option<&'a Account>, currency: &'a str) -> &'a str {
-    row_currency
-        .filter(|code| !code.is_empty())
-        .or_else(|| {
-            account
-                .map(|account| account.currency_code.as_str())
-                .filter(|code| !code.is_empty())
-        })
-        .unwrap_or(currency)
 }
 
 async fn grouped_rows(

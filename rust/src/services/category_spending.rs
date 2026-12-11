@@ -2,7 +2,7 @@
 //! `hasEstimates`), the `CategoryTree::rollUp` it ranks with, and the dashboard API's monthly
 //! spending: where the money went, by category.
 //!
-//! Left for the cashflow and analysis pages (C2, C4): `forPeriod` and `spendingBreakdown`.
+//! Left for the cashflow page (C2): `forPeriod`.
 
 use std::collections::HashMap;
 
@@ -190,13 +190,54 @@ fn per_category<'a>(aggregates: impl IntoIterator<Item = &'a CashflowAggregate>)
 }
 
 /// The user's live categories, by id, for rolling spending up the tree (`CategoryTree`).
-struct CategoryTree {
+pub struct CategoryTree {
     categories: HashMap<Uuid, Category>,
     child_counts: HashMap<Uuid, usize>,
 }
 
+/// How a category shows in a [`BreakdownRow`]: the category itself, or a copy renamed "Direct"
+/// carrying what sits on a parent itself.
+pub struct Shown {
+    pub id: Uuid,
+    pub name: String,
+    pub color: Option<String>,
+    pub icon: Option<String>,
+}
+
+impl Shown {
+    fn of(category: &Category) -> Self {
+        Self {
+            id: category.id,
+            name: category.name.clone(),
+            color: category.color.clone(),
+            icon: category.icon.clone(),
+        }
+    }
+
+    fn renamed(&self, name: &str) -> Self {
+        Self {
+            id: self.id,
+            name: name.to_owned(),
+            color: self.color.clone(),
+            icon: self.icon.clone(),
+        }
+    }
+}
+
+/// A row of [`CategoryTree::spending_breakdown`], with the level below nested beneath it.
+pub struct BreakdownRow {
+    pub category: Shown,
+    pub amount: i64,
+    pub children: Vec<(Shown, i64)>,
+}
+
 impl CategoryTree {
-    async fn of(user_id: Uuid) -> laravel::Result<Self> {
+    /// The user's live categories.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the categories can't be read.
+    pub async fn of(user_id: Uuid) -> laravel::Result<Self> {
         let categories: HashMap<Uuid, Category> = Category::query()
             .filter(Category::user_id.eq(user_id) & Category::not_deleted())
             .get()
@@ -213,6 +254,110 @@ impl CategoryTree {
             categories,
             child_counts,
         })
+    }
+
+    /// Every live category's id.
+    pub fn ids(&self) -> impl Iterator<Item = Uuid> + '_ {
+        self.categories.keys().copied()
+    }
+
+    /// The live categories right under `parent`.
+    pub fn children_of(&self, parent: Uuid) -> impl Iterator<Item = &Category> + '_ {
+        self.categories
+            .values()
+            .filter(move |category| category.parent_id == Some(parent))
+    }
+
+    /// Where `category_id` sits under `root`: `Some(None)` for `root` itself, the child of `root`
+    /// whose subtree holds it, or `None` outside that subtree. The walk up stops at a deleted
+    /// ancestor and at the tree's depth.
+    #[must_use]
+    pub fn child_under(&self, category_id: Uuid, root: Uuid) -> Option<Option<Uuid>> {
+        let chain = self.chain_from_root(category_id);
+        let index = chain.iter().position(|id| *id == root)?;
+
+        Some(chain.get(index + 1).copied())
+    }
+
+    /// A two-level breakdown (`spendingBreakdown`): each top-level category with its rolled-up
+    /// amount and the sub-categories under it, grand-children folded into their level-two
+    /// ancestor, and what sits on a parent split across children as a "Direct" child. Drilled into
+    /// a parent, its children are the rows and its own amount a "Direct" row; categories outside
+    /// it drop out. Rows come in the order their first amounts do, children richest first.
+    #[must_use]
+    pub fn spending_breakdown(&self, per_category: &[(Uuid, i64)], drill_parent_id: Option<Uuid>) -> Vec<BreakdownRow> {
+        struct Root {
+            key: (Uuid, bool),
+            row: BreakdownRow,
+            direct: i64,
+        }
+
+        let direct_name = Translations::of(&current_language()).get("Direct");
+        let mut roots: Vec<Root> = Vec::new();
+        for &(category_id, amount) in per_category {
+            if !self.categories.contains_key(&category_id) {
+                continue;
+            }
+            let Some((row_id, is_direct)) = self.display_node_for(category_id, drill_parent_id) else {
+                continue;
+            };
+            // A root whose category was deleted under a live child has nothing to show (PHP fails).
+            let Some(category) = self.categories.get(&row_id) else {
+                continue;
+            };
+
+            let position = match roots.iter().position(|root| root.key == (row_id, is_direct)) {
+                Some(position) => position,
+                None => {
+                    let shown = Shown::of(category);
+                    roots.push(Root {
+                        key: (row_id, is_direct),
+                        row: BreakdownRow {
+                            category: if is_direct { shown.renamed(&direct_name) } else { shown },
+                            amount: 0,
+                            children: Vec::new(),
+                        },
+                        direct: 0,
+                    });
+                    roots.len() - 1
+                }
+            };
+            let root = &mut roots[position];
+            root.row.amount += amount;
+
+            let chain = self.chain_from_root(category_id);
+            let below = match drill_parent_id {
+                None => chain.get(1),
+                Some(parent) => chain
+                    .iter()
+                    .position(|id| *id == parent)
+                    .and_then(|index| chain.get(index + 2)),
+            };
+            let Some(&child_id) = below.filter(|_| !is_direct) else {
+                root.direct += amount;
+                continue;
+            };
+            match root.row.children.iter_mut().find(|(child, _)| child.id == child_id) {
+                Some((_, total)) => *total += amount,
+                None => {
+                    if let Some(child) = self.categories.get(&child_id) {
+                        root.row.children.push((Shown::of(child), amount));
+                    }
+                }
+            }
+        }
+
+        roots
+            .into_iter()
+            .map(|mut root| {
+                if root.direct != 0 && !root.row.children.is_empty() {
+                    let direct = root.row.category.renamed(&direct_name);
+                    root.row.children.push((direct, root.direct));
+                }
+                root.row.children.sort_by_key(|(_, amount)| std::cmp::Reverse(*amount));
+                root.row
+            })
+            .collect()
     }
 
     /// The rolled-up rows that spent something (`spentCategories`): a top spending list has no

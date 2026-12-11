@@ -21,6 +21,7 @@ pub mod net_worth;
 pub mod onboarding_summary;
 pub mod period;
 pub mod savings_goals;
+pub mod transaction_currency;
 pub mod transaction_filters;
 pub mod transaction_splitter;
 pub mod transaction_totals;

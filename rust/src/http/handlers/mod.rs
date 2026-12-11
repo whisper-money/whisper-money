@@ -1,6 +1,7 @@
 pub mod account_balances;
 pub mod accounts;
 pub mod auth;
+pub mod category_monthly_breakdown;
 pub mod converted_amounts;
 pub mod dashboard;
 pub mod email_unsubscribe;
@@ -19,6 +20,11 @@ pub mod uncategorized_prompt;
 
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
+
+/// A response the browser keeps no copy of (`Cache-Control: no-store, private`).
+pub fn private(response: laravel::http::Response) -> laravel::http::Response {
+    response.with_header("Cache-Control", "no-store, private")
+}
 
 /// `__($key)` in the request's language.
 pub fn translate(key: &str) -> String {

@@ -15,6 +15,7 @@ use laravel::validation::{InvalidInput, Sometimes, ValidatesRequest};
 use serde_json::{Value, json};
 
 use super::{row_json, with_row_relations};
+use crate::http::handlers::private;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Transaction, TransactionPolicy, User};
 use crate::rules::{StorableDate, parse_day};
@@ -315,11 +316,6 @@ fn leading_integer(text: &str) -> i64 {
     let end = digits.find(|char: char| !char.is_ascii_digit()).unwrap_or(digits.len());
 
     digits[..end].parse::<i64>().map_or(0, |number| sign * number)
-}
-
-/// A response the browser keeps no copy of.
-fn private(response: Response) -> Response {
-    response.with_header("Cache-Control", "no-store, private")
 }
 
 /// One item of `Api\BulkUpdateTransactionRequest`.
