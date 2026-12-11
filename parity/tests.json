@@ -29180,9 +29180,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_engine_fixtures_cover_every_frequency"
     },
     {
         "id": "tests/Feature/ForecastParityTest.php::it expands and projects the shared parity fixtures the same way the client engine does",
@@ -29190,9 +29191,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_engine_matches_the_shared_client_fixtures"
     },
     {
         "id": "tests/Feature/ForecastParityTest.php::it keeps the mockup scenario figures the design was drawn from",
@@ -29200,9 +29202,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_engine_keeps_the_mockup_scenarios_figures"
     },
     {
         "id": "tests/Feature/FreePlanSurveyTest.php::a user on a paid plan cannot answer the survey",
@@ -61068,9 +61071,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_trend_draws_no_line_through_fewer_than_four_months"
     },
     {
         "id": "tests/Unit/Forecast/BalanceTrendFitterTest.php::it fits the least-squares slope and the deviation of the residuals in whole minor units",
@@ -61078,9 +61082,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_trend_fits_the_slope_and_the_residuals_deviation"
     },
     {
         "id": "tests/Unit/Forecast/BalanceTrendFitterTest.php::it keeps the months a gap leaves out apart on the line",
@@ -61088,9 +61093,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_trend_keeps_the_months_a_gap_leaves_out_apart"
     },
     {
         "id": "tests/Unit/Forecast/BalanceTrendFitterTest.php::it rounds the slope half away from zero, the same way for a falling balance",
@@ -61098,9 +61104,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_trend_rounds_the_slope_half_away_from_zero"
     },
     {
         "id": "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it counts the months with a strong problem",
@@ -61108,9 +61115,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_alerts_count_the_months_with_a_strong_problem"
     },
     {
         "id": "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it holds a checking or savings account to its wanted minimum, else to zero, and no other account to anything",
@@ -61118,9 +61126,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_alerts_hold_only_checking_and_savings_to_a_threshold"
     },
     {
         "id": "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it never warns without a threshold",
@@ -61128,9 +61137,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_alerts_never_warn_without_a_threshold"
     },
     {
         "id": "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it rates one month by the same rule, for the stored alerts",
@@ -61138,9 +61148,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_alerts_rate_one_month_by_the_same_rule"
     },
     {
         "id": "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it reads a month below the wanted minimum as a strong problem",
@@ -61148,9 +61159,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_alerts_read_a_month_below_the_wanted_minimum_as_strong"
     },
     {
         "id": "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it reads a month that only the worst case takes below the threshold as a soft problem",
@@ -61158,9 +61170,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_alerts_read_a_month_only_the_worst_case_breaks_as_soft"
     },
     {
         "id": "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it reads months that hold up even in the worst case as fine",
@@ -61168,9 +61181,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_alerts_read_months_that_hold_up_as_fine"
     },
     {
         "id": "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php::it reads the lowest month below zero as a strong problem",
@@ -61178,9 +61192,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_alerts_read_the_lowest_month_below_zero_as_a_strong_problem"
     },
     {
         "id": "tests/Unit/Mcp/LandingToolCountTest.php::it claims on the landing page the number of tools the server exposes",
@@ -62163,9 +62178,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_calendar_adds_months_clamped_to_a_short_month"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastCalendarTest.php::it ends a horizon on the last day of its last month",
@@ -62173,9 +62189,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_calendar_ends_a_horizon_on_its_last_months_last_day"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it carries each account's desired minimum balance through",
@@ -62183,9 +62200,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_carries_the_wanted_minimum_balance_through"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it grows an account by a twelfth of its annual rate on every whole month",
@@ -62193,9 +62211,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_grows_an_account_by_a_twelfth_of_its_rate_each_whole_month"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it lands estimated income whole on its day and adds it to the income",
@@ -62203,9 +62222,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_lands_estimated_income_whole_on_its_day"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it moves a transfer between both accounts and leaves the total untouched",
@@ -62213,9 +62233,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_moves_a_transfer_between_both_accounts"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it nets a payday and a charge on the same day before measuring the minimum",
@@ -62223,9 +62244,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_nets_a_days_flows_before_measuring_the_minimum"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it projects the start month and the horizon after it",
@@ -62233,9 +62255,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_projects_the_start_month_and_the_horizon_after_it"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it reports the lowest end-of-day balance of the month, not the close",
@@ -62243,9 +62266,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_reports_the_lowest_end_of_day_balance_not_the_close"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it sizes the band from each month's estimate alone, never carried over",
@@ -62253,9 +62277,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_sizes_each_months_band_from_its_own_estimate"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it spreads the estimated spend evenly over the month and adds it to the expenses",
@@ -62263,9 +62288,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_spreads_the_estimated_spend_evenly"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it spreads the start month's estimate over the days left in it",
@@ -62273,9 +62299,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_spreads_the_start_months_estimate_over_the_days_left"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it takes the total minimum from the summed daily balances",
@@ -62283,9 +62310,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_takes_the_total_minimum_from_the_summed_balances"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastProjectorTest.php::it widens the band by 40% of the estimated spend and 10% of the estimated income",
@@ -62293,9 +62321,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_projector_bands_40_percent_of_the_spend_and_10_of_the_income"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it applies a this-month-only override: another amount, a skip or a move",
@@ -62303,9 +62332,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_applies_an_override_that_changes_skips_or_moves"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it brings an occurrence moved from after the range into it, and drops one moved out",
@@ -62313,9 +62343,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_brings_a_moved_occurrence_into_the_range_and_drops_one_moved_out"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it carries a transfer's destination account onto its occurrences",
@@ -62323,9 +62354,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_carries_a_transfers_destination"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it clamps an anchor on the 31st to shorter months and returns to the 31st after",
@@ -62333,9 +62365,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_clamps_an_anchor_on_the_31st_and_returns_to_it"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it expands nothing for a line without an amount",
@@ -62343,9 +62376,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_expands_nothing_for_a_line_without_an_amount"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it keeps the schedule of a line anchored before the range",
@@ -62353,9 +62387,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_keeps_the_schedule_of_a_line_anchored_before_the_range"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it repeats a line every period of its frequency from the anchor date",
@@ -62363,9 +62398,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_repeats_a_line_every_period_from_its_anchor"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it sorts the occurrences of every line by date",
@@ -62373,9 +62409,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_sorts_every_lines_occurrences_by_date"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it stops a line on its end date",
@@ -62383,9 +62420,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_stops_a_line_on_its_end_date"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it takes the amount from the version in force on each occurrence",
@@ -62393,9 +62431,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_takes_the_amount_of_the_version_in_force"
     },
     {
         "id": "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php::it uses the first version for occurrences before it starts",
@@ -62403,9 +62442,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "occurrence_expander_uses_the_first_version_before_it_starts"
     },
     {
         "id": "tests/Unit/Services/LoanAmortizationServiceTest.php::it calculates monthly payment for a standard loan",
