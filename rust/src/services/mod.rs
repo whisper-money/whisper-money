@@ -8,6 +8,7 @@ pub mod budget_notifications;
 pub mod budget_periods;
 pub mod budget_transactions;
 pub mod budgets;
+pub mod cards;
 pub mod cashflow_aggregate;
 pub mod cashflow_analytics;
 pub mod cashflow_block;

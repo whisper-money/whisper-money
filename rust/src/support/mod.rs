@@ -4,6 +4,7 @@
 pub mod crypt;
 pub mod dates;
 pub mod email;
+pub mod figures;
 pub mod money;
 pub mod php_cache;
 pub mod timezone;

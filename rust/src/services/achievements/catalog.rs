@@ -13,8 +13,8 @@ use serde::Serialize;
 use crate::support::money::to_minor;
 
 /// The tier assigned to each medal by hand (`App\Enums\AchievementRarity`).
-// @parity enum:App\Enums\AchievementRarity partial
-// Missing: `metal()` and `medalShape()`, which come with the medal card (C6b).
+// @parity enum:App\Enums\AchievementRarity
+// `metal()`, `medalShape()` and `label()` are in `medal.rs`, beside the drawing that reads them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Rarity {

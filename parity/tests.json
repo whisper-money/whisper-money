@@ -4518,13 +4518,14 @@
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it badges the card of a reader on the paid plan",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:config",
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "badges_the_card_of_a_reader_on_the_paid_plan"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it can draw every pictogram the catalog asks for",
@@ -4534,100 +4535,109 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "can_draw_every_pictogram_the_catalog_asks_for"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it draws a fresh picture when the reader changes language",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "draws_a_fresh_picture_when_the_reader_changes_language"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it draws each cut once and serves the rest off the disk",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "draws_each_cut_once_and_serves_the_rest_off_the_disk"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it draws the badged and the unbadged cut as two different files",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:config",
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "draws_the_badged_and_the_unbadged_cut_as_two_different_files"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it keeps a figure that was never an amount, whatever the amount flag says",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "keeps_a_figure_that_was_never_an_amount_whatever_the_amount_flag_says"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it keeps the picture off any disk the web serves without asking who is asking",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "keeps_the_picture_off_any_disk_the_web_serves_without_asking"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it leaves the amount off when the reader asks it to",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "leaves_the_amount_off_when_the_reader_asks_it_to"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it leaves the badge off a free reader's card",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:config",
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "leaves_the_badge_off_a_free_readers_card"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it never writes the share of members on the card",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:config",
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "never_writes_the_share_of_members_on_the_card"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it refuses a shape the medal card is not designed for",
@@ -4644,23 +4654,25 @@
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it serves an earned medal in both shapes and both skins, at the sizes the networks want",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "serves_an_earned_medal_in_both_shapes_and_skins_at_the_networks_sizes"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it strikes the medal in the metal of its tier",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "strikes_the_medal_in_the_metal_of_its_tier"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it will not hand out a medal the reader has not earned",
@@ -4688,12 +4700,13 @@
         "id": "tests/Feature/Achievements/AchievementCardTest.php::it writes the amount on a money medal by default",
         "file": "tests/Feature/Achievements/AchievementCardTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "no-hook:Process::fake",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "writes_the_amount_on_a_money_medal_by_default"
     },
     {
         "id": "tests/Feature/Achievements/AchievementCatalogTest.php::it gives every medal a track the screen knows how to draw",

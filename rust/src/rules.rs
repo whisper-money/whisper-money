@@ -80,8 +80,10 @@ pub fn strict_day(text: &str) -> Option<Date> {
 }
 
 /// `$request->boolean()`: PHP's `FILTER_VALIDATE_BOOLEAN`, which says yes to `1`, `true`, `on`
-/// and `yes` in any case.
+/// and `yes` in any case, once the whitespace around it is trimmed.
 pub fn php_boolean(value: &str) -> bool {
+    let value = value.trim();
+
     ["1", "true", "on", "yes"]
         .iter()
         .any(|truthy| value.eq_ignore_ascii_case(truthy))

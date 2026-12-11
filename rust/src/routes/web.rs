@@ -270,6 +270,7 @@ pub fn routes(route: &mut Router) {
         .middleware(ensure_onboarding_complete)
         .group(|route| {
             route.get("/progress", achievements::index);
+            route.get("/progress/medal/{medal}/{format}/{theme}", achievements::card);
             route.post("/progress/uncategorized/snooze", uncategorized_prompt::store);
 
             route.get("/onboarding", onboarding::index);

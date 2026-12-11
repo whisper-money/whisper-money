@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 31.9,
-        "passing": 1891,
+        "percent": 33.8,
+        "passing": 2005,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1670,
-                "percent": 30.8
+                "passing": 1784,
+                "percent": 33
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 32.5,
+        "percent": 34,
         "items": 1168,
-        "done": 356,
-        "partial": 48,
-        "missing": 764,
+        "done": 373,
+        "partial": 49,
+        "missing": 746,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -47,27 +47,27 @@
             },
             {
                 "kind": "command",
-                "percent": 6.7,
+                "percent": 7.3,
                 "items": 75,
                 "done": 5,
-                "partial": 0,
-                "missing": 70
+                "partial": 1,
+                "missing": 69
             },
             {
                 "kind": "config",
-                "percent": 6.6,
+                "percent": 10.9,
                 "items": 137,
-                "done": 9,
+                "done": 15,
                 "partial": 0,
-                "missing": 128
+                "missing": 122
             },
             {
                 "kind": "enum",
-                "percent": 78.3,
+                "percent": 84.3,
                 "items": 83,
-                "done": 65,
+                "done": 70,
                 "partial": 0,
-                "missing": 18
+                "missing": 13
             },
             {
                 "kind": "event",
@@ -95,11 +95,11 @@
             },
             {
                 "kind": "inertia",
-                "percent": 48.3,
+                "percent": 50,
                 "items": 59,
-                "done": 27,
+                "done": 28,
                 "partial": 3,
-                "missing": 29
+                "missing": 28
             },
             {
                 "kind": "job",
@@ -143,11 +143,11 @@
             },
             {
                 "kind": "notification",
-                "percent": 16.7,
+                "percent": 50,
                 "items": 6,
-                "done": 1,
+                "done": 3,
                 "partial": 0,
-                "missing": 5
+                "missing": 3
             },
             {
                 "kind": "observer",
@@ -167,19 +167,19 @@
             },
             {
                 "kind": "route",
-                "percent": 40.3,
+                "percent": 40.8,
                 "items": 386,
-                "done": 142,
+                "done": 144,
                 "partial": 27,
-                "missing": 217
+                "missing": 215
             },
             {
                 "kind": "schedule",
-                "percent": 0,
+                "percent": 3.6,
                 "items": 28,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 28
+                "missing": 27
             }
         ],
         "by_domain": [
@@ -201,19 +201,19 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 6.1,
+                "percent": 6.6,
                 "items": 98,
                 "done": 6,
-                "partial": 0,
-                "missing": 92
+                "partial": 1,
+                "missing": 91
             },
             {
                 "domain": "Enums",
-                "percent": 77.4,
+                "percent": 83.3,
                 "items": 84,
-                "done": 65,
+                "done": 70,
                 "partial": 0,
-                "missing": 19
+                "missing": 14
             },
             {
                 "domain": "Events",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 40.1,
+                "percent": 42,
                 "items": 156,
-                "done": 57,
+                "done": 60,
                 "partial": 11,
-                "missing": 88
+                "missing": 85
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -481,11 +481,11 @@
             },
             {
                 "domain": "Notifications",
-                "percent": 14.3,
+                "percent": 42.9,
                 "items": 7,
-                "done": 1,
+                "done": 3,
                 "partial": 0,
-                "missing": 6
+                "missing": 4
             },
             {
                 "domain": "Policies",
@@ -513,11 +513,11 @@
             },
             {
                 "domain": "Services/Achievements",
-                "percent": 0,
+                "percent": 100,
                 "items": 5,
-                "done": 0,
+                "done": 5,
                 "partial": 0,
-                "missing": 5
+                "missing": 0
             },
             {
                 "domain": "Services/Ai",
@@ -537,11 +537,11 @@
             },
             {
                 "domain": "Services/Browser",
-                "percent": 0,
+                "percent": 100,
                 "items": 1,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 1
+                "missing": 0
             },
             {
                 "domain": "Services/Forecast",
@@ -609,11 +609,11 @@
             },
             {
                 "domain": "routes",
-                "percent": 20.5,
+                "percent": 22.7,
                 "items": 44,
-                "done": 9,
+                "done": 10,
                 "partial": 0,
-                "missing": 35
+                "missing": 34
             },
             {
                 "domain": "vendor/inertiajs/inertia-laravel",
@@ -682,18 +682,17 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 1891,
+        "tests": 2005,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 81,
+        "count": 78,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
-            "tests/Feature/Achievements/AchievementCardTest.php": 3,
             "tests/Feature/Admin/AdminUsersPageTest.php": 1,
             "tests/Feature/AdminIntegrationRequestTest.php": 2,
             "tests/Feature/AdminTest.php": 3,
@@ -746,9 +745,6 @@
             "tests/Browser/RenderWidgetTest.php::it says when a chart draws no series",
             "tests/Browser/RenderWidgetTest.php::it says when a chart has no height to draw in",
             "tests/Browser/RenderWidgetTest.php::it says when a widget that fits the desktop is too wide for the phone",
-            "tests/Feature/Achievements/AchievementCardTest.php::it refuses a shape the medal card is not designed for",
-            "tests/Feature/Achievements/AchievementCardTest.php::it will not hand out a medal the reader has not earned",
-            "tests/Feature/Achievements/AchievementCardTest.php::it will not hand out somebody else's medal",
             "tests/Feature/Admin/AdminUsersPageTest.php::a signed-in user who is not the admin gets a 404",
             "tests/Feature/AdminIntegrationRequestTest.php::a non-admin cannot change a request status",
             "tests/Feature/AdminIntegrationRequestTest.php::a non-admin cannot open the integration requests page",
@@ -820,7 +816,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2765,
+        "count": 2712,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -831,12 +827,9 @@
             "tests/Browser/OnboardingBankPathScreenshotsTest.php": 4,
             "tests/Browser/OnboardingBrokerPathScreenshotsTest.php": 4,
             "tests/Feature/AccountControllerTest.php": 1,
-            "tests/Feature/Achievements/AchievementCardTest.php": 1,
-            "tests/Feature/Achievements/AchievementCatalogTest.php": 7,
             "tests/Feature/Achievements/AchievementEmailTest.php": 8,
-            "tests/Feature/Achievements/AchievementEvaluatorTest.php": 14,
             "tests/Feature/Achievements/AchievementRaceTest.php": 2,
-            "tests/Feature/Achievements/AchievementSweepTest.php": 13,
+            "tests/Feature/Achievements/AchievementSweepTest.php": 3,
             "tests/Feature/Admin/SignupChartTest.php": 12,
             "tests/Feature/AdminTest.php": 13,
             "tests/Feature/Ai/AiCategorizationGateTest.php": 4,
@@ -1027,14 +1020,13 @@
             "tests/Feature/MonthlySavingsGoalTest.php": 12,
             "tests/Feature/MonthlySavingsGoalsFlagCleanupTest.php": 1,
             "tests/Feature/MonthlySummary/AnalysisWriterTest.php": 4,
-            "tests/Feature/MonthlySummary/CardPickerTest.php": 6,
             "tests/Feature/MonthlySummary/CardRenderTest.php": 8,
             "tests/Feature/MonthlySummary/MonthlySummaryAchievementsTest.php": 4,
             "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php": 33,
             "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php": 12,
             "tests/Feature/MonthlySummary/NudgeCooldownTest.php": 4,
             "tests/Feature/MonthlySummary/SharedCardPageTest.php": 13,
-            "tests/Feature/MonthlySummary/SummaryBuilderTest.php": 16,
+            "tests/Feature/MonthlySummary/SummaryBuilderTest.php": 1,
             "tests/Feature/NetWorthCalculatorDefaultsTest.php": 1,
             "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php": 3,
             "tests/Feature/Newsletters/DraftNewsletterCommandTest.php": 6,

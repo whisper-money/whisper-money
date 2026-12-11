@@ -203,7 +203,7 @@ async fn note(track: &str, lines: &Translations) -> laravel::Result<Option<Strin
 }
 
 /// Carbon's `isoFormat('MMMM YYYY')` in the app's languages.
-fn month_and_year(day: Date, language: &str) -> String {
+pub(super) fn month_and_year(day: Date, language: &str) -> String {
     const EN: [&str; 12] = [
         "January",
         "February",
