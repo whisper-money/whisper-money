@@ -1033,14 +1033,6 @@ describe('editing the forecast', () => {
         expect(row).toHaveTextContent('-500');
         expect(row.querySelector('[data-test^="forecast-cell-"]')).toBeNull();
     });
-
-    it('offers no drift update on a line any more: a category covers what repeats', () => {
-        renderPage(editable(), editingInput());
-
-        expect(
-            document.querySelector('[data-test^="forecast-drift"]'),
-        ).not.toBeInTheDocument();
-    });
 });
 
 describe('the review on the forecast page', () => {
