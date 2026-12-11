@@ -4,6 +4,7 @@ pub mod achievements;
 pub mod automation_rules;
 pub mod balance_evolution;
 pub mod balance_lookup;
+pub mod budget_notifications;
 pub mod budget_periods;
 pub mod budget_transactions;
 pub mod budgets;

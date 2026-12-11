@@ -7,9 +7,7 @@
 //! budget claims over the catch-all period. Each snapshot holds the owner's share of the amount in
 //! the owner's currency, negated so an expense counts as positive spending.
 //!
-//! Partial (left to B9b-2): the budget emails an assignment sends (`BudgetNotificationService`),
-//! and what only the repair commands run: `catchAllDrift()`, the public `resnapshot()`,
-//! `foreignCurrencySnapshots()` and `withLimitAlertsSent()`.
+//! An assignment sends the budget emails it raises through [`budget_notifications`].
 
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -23,10 +21,11 @@ use laravel::time::{Timestamp, tz};
 use crate::enums::CategoryType;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Budget, BudgetPeriod, BudgetTransaction, Category, Label, Transaction};
+use crate::services::budget_notifications;
 use crate::services::exchange_rates::ExchangeRates;
 
-/// How many transactions a backfill reads per batch.
-const CHUNK_SIZE: usize = 500;
+/// How many transactions a backfill, or snapshots a resnapshot, reads per batch.
+pub const CHUNK_SIZE: usize = 500;
 
 /// What a budget takes away from a catch-all period: its categories (not expanded to their
 /// children) and labels, dated before `until` when the budget was archived.
@@ -61,13 +60,15 @@ pub struct BudgetTransactions {
 }
 
 impl BudgetTransactions {
-    /// Puts the transaction in exactly the periods it belongs in: `assignTransaction()`.
+    /// Puts the transaction in exactly the periods it belongs in, then sends the budget emails
+    /// that raises unless `notify` is off, as for a backfill whose emails would describe states
+    /// the user never crossed: `assignTransaction()`.
     ///
     /// # Errors
     ///
     /// Fails when the budgets or the transaction can't be read, or the snapshots can't be written.
-    pub async fn assign_transaction(&mut self, transaction: Transaction) -> laravel::Result<()> {
-        self.assign_transactions(vec![transaction]).await
+    pub async fn assign_transaction(&mut self, transaction: Transaction, notify: bool) -> laravel::Result<()> {
+        self.assign_transactions(vec![transaction], notify).await
     }
 
     /// [`assign_transaction`](Self::assign_transaction) for a batch, reading each user's category
@@ -78,7 +79,11 @@ impl BudgetTransactions {
     /// # Errors
     ///
     /// As [`assign_transaction`](Self::assign_transaction).
-    pub async fn assign_transactions(&mut self, mut transactions: Vec<Transaction>) -> laravel::Result<()> {
+    pub async fn assign_transactions(
+        &mut self,
+        mut transactions: Vec<Transaction>,
+        notify: bool,
+    ) -> laravel::Result<()> {
         transactions
             .load_missing((
                 Transaction::labels,
@@ -149,7 +154,28 @@ impl BudgetTransactions {
             );
         }
 
-        apply_assignments(&assignments.into_values().collect::<Vec<_>>()).await?;
+        let assignments: Vec<Assignment> = assignments.into_values().collect();
+        let created = apply_assignments(&assignments).await?;
+        if !notify {
+            return Ok(());
+        }
+
+        let by_id: HashMap<Uuid, &Transaction> = transactions
+            .iter()
+            .map(|transaction| (transaction.id, transaction))
+            .collect();
+        for assignment in &assignments {
+            let Some(transaction) = by_id.get(&assignment.transaction_id) else {
+                continue;
+            };
+            let created = created.get(&transaction.id).map(Vec::as_slice).unwrap_or_default();
+            // An email that fails never undoes the assignment.
+            if let Err(error) =
+                budget_notifications::handle_assignment(transaction, &assignment.period_ids, created).await
+            {
+                laravel::report(error);
+            }
+        }
 
         Ok(())
     }
@@ -246,21 +272,11 @@ impl BudgetTransactions {
     ///
     /// As [`assign_historical_transactions_to_period`](Self::assign_historical_transactions_to_period).
     pub async fn rebuild_catch_all_period(&mut self, period: &BudgetPeriod) -> laravel::Result<(u64, usize)> {
-        let Some(budget) = live_budget(period).await?.filter(|budget| budget.is_catch_all) else {
+        let Some(drift) = catch_all_drift_of(period).await? else {
             return Ok((0, 0));
         };
-
-        let absorbing: HashSet<Uuid> = historical_transaction_ids(&budget, period).await?.into_iter().collect();
-        let stale: Vec<Uuid> = BudgetTransaction::query()
-            .filter(BudgetTransaction::budget_period_id.eq(period.id))
-            .get()
-            .await?
-            .into_iter()
-            .filter(|row| !absorbing.contains(&row.transaction_id))
-            .map(|row| row.id)
-            .collect();
         let mut released = 0;
-        for chunk in stale.chunks(CHUNK_SIZE) {
+        for chunk in drift.stale.chunks(CHUNK_SIZE) {
             released += BudgetTransaction::query()
                 .filter(BudgetTransaction::id.is_in(chunk.to_vec()))
                 .delete()
@@ -268,6 +284,18 @@ impl BudgetTransactions {
         }
 
         Ok((released, self.assign_historical_transactions_to_period(period).await?))
+    }
+
+    /// What [`rebuild_catch_all_period`](Self::rebuild_catch_all_period) would release and absorb,
+    /// without changing anything: `catchAllDrift()`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the budget, its rows or the transactions can't be read.
+    pub async fn catch_all_drift(period: &BudgetPeriod) -> laravel::Result<(usize, usize)> {
+        Ok(catch_all_drift_of(period)
+            .await?
+            .map_or((0, 0), |drift| (drift.stale.len(), drift.missing)))
     }
 
     /// Rewrites every snapshot of the account's transactions after its ownership share changed,
@@ -294,33 +322,14 @@ impl BudgetTransactions {
         .update()
         .await?;
 
-        let foreign_ids: Vec<Uuid> = db::query!(
-            "select budget_transactions.id from budget_transactions
-             join transactions on transactions.id = budget_transactions.transaction_id
-             join accounts on accounts.id = transactions.account_id
-             join users on users.id = transactions.user_id
-             where accounts.id = {account_id}
-             and not (lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), users.currency_code)) = lower(users.currency_code))"
-        )
-        .select()
-        .await?
-        .iter()
-        .map(|row| row.try_get("id"))
-        .collect::<Result<_, _>>()?;
-        for chunk in foreign_ids.chunks(CHUNK_SIZE) {
-            reweighed += self.resnapshot(chunk).await?;
-        }
+        let foreign = foreign_currency_snapshot_ids(ForeignScope::Account(account_id)).await?;
+        reweighed += self.resnapshot(&foreign).await?;
 
         if reweighed > 0 {
-            update!(BudgetPeriod::query().filter(
-                (BudgetPeriod::close_to_limit_notified.eq(true) | BudgetPeriod::over_limit_notified.eq(true))
-                    & BudgetPeriod::budget_transactions.exists_where(
-                        BudgetTransaction::transaction.exists_where(Transaction::account_id.eq(account_id))
-                    ),
-            ) {
-                close_to_limit_notified: false,
-                over_limit_notified: false,
-            })
+            reset_limit_alerts(
+                BudgetPeriod::budget_transactions
+                    .exists_where(BudgetTransaction::transaction.exists_where(Transaction::account_id.eq(account_id))),
+            )
             .await?;
         }
 
@@ -328,30 +337,64 @@ impl BudgetTransactions {
     }
 
     /// Rewrites the given snapshots from their transactions as they stand now, in their owner's
-    /// currency, leaving alone those already right and those whose transaction or owner is gone
-    /// (`resnapshot()` over one chunk). Returns how many changed.
-    async fn resnapshot(&mut self, snapshot_ids: &[Uuid]) -> laravel::Result<u64> {
-        let rows = BudgetTransaction::query()
-            .filter(BudgetTransaction::id.is_in(snapshot_ids.to_vec()))
-            .with(BudgetTransaction::transaction.with((Transaction::account, Transaction::user)))
-            .get()
-            .await?;
-
+    /// currency, leaving alone those already right and those whose transaction or owner is gone:
+    /// `resnapshot()`. Returns how many changed.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the snapshots or a day's rate can't be read, or a snapshot can't be written.
+    pub async fn resnapshot(&mut self, snapshot_ids: &[Uuid]) -> laravel::Result<u64> {
         let mut changed = 0;
-        for mut row in rows {
-            let transaction = &row.transaction;
-            if transaction.user.is_deleted() {
-                continue;
-            }
-            let currency = transaction.user.currency_code.clone();
-            let amount = self.snapshot_amount(transaction, &currency).await?;
-            if amount != row.amount {
+        for chunk in snapshot_ids.chunks(CHUNK_SIZE) {
+            for (mut row, amount) in self.stale_snapshots(chunk).await? {
                 update!(row { amount }).await?;
                 changed += 1;
             }
         }
 
         Ok(changed)
+    }
+
+    /// The given snapshots whose amount differs from what [`resnapshot`](Self::resnapshot) would
+    /// write, each with that amount, without writing anything: one chunk of
+    /// `eachStaleSnapshot()`, so callers walk their ids in [`CHUNK_SIZE`] chunks to keep memory
+    /// flat. Rows whose owner is gone are skipped; each comes with its transaction and the
+    /// transaction's owner loaded.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the snapshots or a day's rate can't be read.
+    pub async fn stale_snapshots(&mut self, snapshot_ids: &[Uuid]) -> laravel::Result<Vec<(BudgetTransaction, i64)>> {
+        let mut rows = BudgetTransaction::query()
+            .filter(BudgetTransaction::id.is_in(snapshot_ids.to_vec()))
+            .order_by(BudgetTransaction::id)
+            .with(BudgetTransaction::transaction.with((Transaction::account, Transaction::user)))
+            .get()
+            .await?;
+        rows.retain(|row| !row.transaction.user.is_deleted());
+
+        let mut by_currency: BTreeMap<String, Vec<Transaction>> = BTreeMap::new();
+        for row in &rows {
+            let transaction = &*row.transaction;
+            by_currency
+                .entry(transaction.user.currency_code.clone())
+                .or_default()
+                .push(transaction.clone());
+        }
+        for (currency, transactions) in &by_currency {
+            self.preload_rates(transactions, currency).await?;
+        }
+
+        let mut stale = Vec::new();
+        for row in rows {
+            let currency = row.transaction.user.currency_code.clone();
+            let amount = self.snapshot_amount(&row.transaction, &currency).await?;
+            if amount != row.amount {
+                stale.push((row, amount));
+            }
+        }
+
+        Ok(stale)
     }
 
     /// The owner's share of the transaction in `currency`, converted with its day's rate as the
@@ -382,6 +425,96 @@ impl BudgetTransactions {
 
         self.rates.preload(currency, &dates).await
     }
+}
+
+/// Whose snapshots [`foreign_currency_snapshot_ids`] reads.
+#[derive(Clone, Copy, Debug)]
+pub enum ForeignScope {
+    /// Every user's, or one user's.
+    User(Option<Uuid>),
+    Account(Uuid),
+}
+
+/// Every snapshot of a transaction booked in a currency other than its owner's, deleted
+/// transactions and accounts included: the only ones a conversion can change
+/// (`foreignCurrencySnapshots()`).
+///
+/// # Errors
+///
+/// Fails when the snapshots can't be read.
+pub async fn foreign_currency_snapshot_ids(scope: ForeignScope) -> laravel::Result<Vec<Uuid>> {
+    let (user_id, account_id) = match scope {
+        ForeignScope::User(user_id) => (user_id, None),
+        ForeignScope::Account(account_id) => (None, Some(account_id)),
+    };
+
+    db::query!(
+        "select budget_transactions.id from budget_transactions
+         join transactions on transactions.id = budget_transactions.transaction_id
+         join accounts on accounts.id = transactions.account_id
+         join users on users.id = transactions.user_id
+         where ({user_id} is null or transactions.user_id = {user_id})
+         and ({account_id} is null or accounts.id = {account_id})
+         and not (lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), users.currency_code)) = lower(users.currency_code))
+         order by budget_transactions.id"
+    )
+    .select()
+    .await?
+    .iter()
+    .map(|row| row.try_get("id"))
+    .collect()
+}
+
+/// Periods that already sent a limit alert, the ones [`reset_limit_alerts`] clears
+/// (`withLimitAlertsSent()`).
+#[must_use]
+pub fn with_limit_alerts_sent(periods: db::Condition) -> db::Condition {
+    periods & (BudgetPeriod::close_to_limit_notified.eq(true) | BudgetPeriod::over_limit_notified.eq(true))
+}
+
+/// Clears the limit alerts of `periods` whose total changed under them, so the next crossing
+/// notifies again. Sends nothing (`resetLimitAlerts()`). Returns the periods cleared.
+///
+/// # Errors
+///
+/// Fails when the periods can't be written.
+pub async fn reset_limit_alerts(periods: db::Condition) -> laravel::Result<u64> {
+    BudgetPeriod::query()
+        .filter(with_limit_alerts_sent(periods))
+        .update()
+        .close_to_limit_notified(false)
+        .over_limit_notified(false)
+        .await
+}
+
+/// What a catch-all period holds but no longer should (`stale`, its row ids) and how many
+/// transactions it should hold but doesn't (`missing`).
+struct CatchAllDrift {
+    stale: Vec<Uuid>,
+    missing: usize,
+}
+
+/// The drift of a running catch-all's period; `None` for any other budget's.
+async fn catch_all_drift_of(period: &BudgetPeriod) -> laravel::Result<Option<CatchAllDrift>> {
+    let Some(budget) = live_budget(period).await?.filter(|budget| budget.is_catch_all) else {
+        return Ok(None);
+    };
+
+    let absorbing: HashSet<Uuid> = historical_transaction_ids(&budget, period).await?.into_iter().collect();
+    let rows = BudgetTransaction::query()
+        .filter(BudgetTransaction::budget_period_id.eq(period.id))
+        .get()
+        .await?;
+    let held: HashSet<Uuid> = rows.iter().map(|row| row.transaction_id).collect();
+
+    Ok(Some(CatchAllDrift {
+        stale: rows
+            .iter()
+            .filter(|row| !absorbing.contains(&row.transaction_id))
+            .map(|row| row.id)
+            .collect(),
+        missing: absorbing.difference(&held).count(),
+    }))
 }
 
 /// The transaction's currency, else its account's, else the owner's (`sourceCurrency()`).
@@ -582,7 +715,7 @@ async fn historical_transaction_ids(budget: &Budget, period: &BudgetPeriod) -> l
 
 /// Writes planned assignments so each transaction ends up with a snapshot in exactly its periods,
 /// atomically and retried on deadlocks (`applyAssignments()`). Returns the periods each
-/// transaction was newly added to, which the budget emails will announce (B9b).
+/// transaction was newly added to, which the budget emails announce.
 async fn apply_assignments(assignments: &[Assignment]) -> laravel::Result<HashMap<Uuid, Vec<Uuid>>> {
     if assignments.is_empty() {
         return Ok(HashMap::new());

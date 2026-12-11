@@ -14,11 +14,14 @@ use laravel::time::{Timestamp, ToSpan, ZonedDateTime};
 use serde::Serialize;
 
 use self::markdown::MarkdownMail;
+use self::views::{BudgetNotice, NoticeLimit, NoticeTransaction};
+use crate::enums::BudgetNotificationType;
 use crate::http::handlers::email_unsubscribe;
 use crate::http::handlers::onboarding::import_link;
 use crate::locale::Translations;
-use crate::models::{Account, User};
+use crate::models::{Account, Budget, BudgetPeriod, Transaction, User};
 use crate::parity::PortOf;
+use crate::support::money;
 
 /// The link someone on a phone asked for, to finish importing their history from a computer:
 /// `App\Mail\OnboardingImportLinkEmail`. Signed when it is built, and good for
@@ -75,6 +78,70 @@ impl Mailable for OnboardingImportLinkEmail {
 
 impl PortOf for OnboardingImportLinkEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\OnboardingImportLinkEmail";
+}
+
+/// A budget's news about the period in progress: a new transaction in it, or its spending close to
+/// or over the limit: `App\Mail\BudgetNotificationEmail`, sent by
+/// [`crate::services::budget_notifications`].
+///
+/// PHP's `SerializesModels` re-reads the user, budget, period and transaction, and the period's
+/// spending, when the queued mail is rendered; here they are all taken when the mail is queued, a
+/// moment after the assignment that triggered it, so the email describes the state that raised
+/// it (a rename or a refund landing in between doesn't show). Queued on `emails` with the framework's retries, as
+/// [`OnboardingImportLinkEmail`] is.
+// @parity mailable:App\Mail\BudgetNotificationEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct BudgetNotificationEmail {
+    pub user: User,
+    pub budget: Budget,
+    pub period: BudgetPeriod,
+    pub r#type: BudgetNotificationType,
+    pub transaction: Option<Transaction>,
+    /// What the period had spent when the mail was queued.
+    pub spent: i64,
+}
+
+impl Mailable for BudgetNotificationEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let language = self.user.preferred_locale();
+        let lines = Translations::of(language);
+        let currency = if self.user.currency_code.is_empty() {
+            "USD"
+        } else {
+            self.user.currency_code.as_str()
+        };
+        let allocated = self.period.allocated_amount;
+        let budget_url = laravel::url::to(&format!("/budgets/{}", self.budget.id));
+        let settings_url = laravel::url::to("/settings/notifications");
+        let notice = BudgetNotice {
+            kind: self.r#type,
+            user_name: &self.user.name,
+            budget_name: &self.budget.name,
+            budget_url: &budget_url,
+            settings_url: &settings_url,
+            transaction: self.transaction.as_ref().map(|transaction| {
+                let share = transaction.owner_share_of(transaction.amount);
+                NoticeTransaction {
+                    description: &transaction.description,
+                    amount: money::format(share.abs(), currency),
+                }
+            }),
+            period: (self.period.start_date, self.period.end_date),
+            spent: money::format(self.spent, currency),
+            limit: (allocated > 0).then(|| NoticeLimit {
+                allocated: money::format(allocated, currency),
+                remaining: money::format((allocated - self.spent).abs(), currency),
+                is_over: self.spent >= allocated,
+            }),
+        };
+        let message = Message::new().subject(lines.get(self.r#type.title()).replace(":budget", &self.budget.name));
+
+        Ok(views::budget_notification(&lines, language, &notice).into_message(message, &lines))
+    }
+}
+
+impl PortOf for BudgetNotificationEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\BudgetNotificationEmail";
 }
 
 /// `App\Mail\Concerns\MarketingUnsubscribe`: the signed link a marketing mail's footer points at,

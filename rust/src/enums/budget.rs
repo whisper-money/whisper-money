@@ -38,6 +38,18 @@ pub enum BudgetNotificationType {
     OverLimit,
 }
 
+impl BudgetNotificationType {
+    /// The email's subject and heading, before translation, with a `:budget` placeholder.
+    #[must_use]
+    pub const fn title(self) -> &'static str {
+        match self {
+            Self::NewTransaction => "New transaction in \":budget\"",
+            Self::CloseToLimit => "\":budget\" is close to its limit",
+            Self::OverLimit => "\":budget\" is over its limit",
+        }
+    }
+}
+
 /// How long each period of a budget lasts. Stored in `budgets.period_type`.
 // @parity enum:App\Enums\BudgetPeriodType
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]

@@ -8,6 +8,50 @@ pub fn to_major(amount: i64, currency: &str) -> f64 {
     amount as f64 / 10_f64.powi(i32::from(currencies::decimals_of(currency)))
 }
 
+/// A stored amount with its currency's symbol (or code) and its own decimals, locale-blind:
+/// `Money::format()`, as the budget emails write it (`€1,234.50`, `COP 1,500`, `R$-23.99`).
+pub fn format(amount: i64, currency: &str) -> String {
+    let symbol = match currency.to_ascii_lowercase().as_str() {
+        "eur" => "€".to_owned(),
+        "gbp" => "£".to_owned(),
+        "usd" => "$".to_owned(),
+        "jpy" => "¥".to_owned(),
+        "brl" => "R$".to_owned(),
+        _ => format!("{} ", currency.to_ascii_uppercase()),
+    };
+
+    symbol + &number_format(to_major(amount, currency), currencies::decimals_of(currency))
+}
+
+/// PHP's `number_format($value, $decimals)`: rounded as `round()` rounds, thousands grouped with
+/// commas, never `-0`.
+pub fn number_format(value: f64, decimals: u8) -> String {
+    let rounded = php_round_to(value, i32::from(decimals));
+    let digits = format!("{:.*}", usize::from(decimals), rounded.abs());
+    let (integral, fraction) = digits
+        .split_once('.')
+        .map_or((digits.as_str(), None), |(i, f)| (i, Some(f)));
+
+    let mut grouped = String::with_capacity(digits.len() + integral.len() / 3);
+    for (index, digit) in integral.chars().enumerate() {
+        if index > 0 && (integral.len() - index) % 3 == 0 {
+            grouped.push(',');
+        }
+        grouped.push(digit);
+    }
+    if let Some(fraction) = fraction {
+        grouped.push('.');
+        grouped.push_str(fraction);
+    }
+    let is_zero = digits.chars().all(|digit| matches!(digit, '0' | '.'));
+
+    if rounded < 0.0 && !is_zero {
+        format!("-{grouped}")
+    } else {
+        grouped
+    }
+}
+
 /// Major units as a stored amount, rounded as PHP rounds: `Money::toMinor()`.
 #[allow(clippy::cast_possible_truncation, reason = "minor units fit an i64")]
 pub fn to_minor(major: f64, currency: &str) -> i64 {

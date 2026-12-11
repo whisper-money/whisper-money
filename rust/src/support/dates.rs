@@ -74,6 +74,32 @@ pub fn month_ends(start: Date, end: Date) -> Vec<Date> {
     month_starts(start, end).map(Date::last_of_month).collect()
 }
 
+/// `isoFormat('MMM D')` in one of the app's languages, as Carbon writes it: `Sep 3`, `sep. 3`,
+/// `sept. 3`. Any other language is written in English.
+#[must_use]
+pub fn short_month_day(day: Date, language: &str) -> String {
+    const EN: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    const ES: [&str; 12] = [
+        "ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sep.", "oct.", "nov.", "dic.",
+    ];
+    const FR: [&str; 12] = [
+        "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.",
+    ];
+    let months = match language {
+        "es" => &ES,
+        "fr" => &FR,
+        _ => &EN,
+    };
+
+    format!(
+        "{} {}",
+        months[usize::try_from(day.month() - 1).unwrap_or_default()],
+        day.day()
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

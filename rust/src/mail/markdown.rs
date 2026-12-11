@@ -7,11 +7,11 @@
 //! view's order. Values are escaped like Blade's `{{ }}` before the markdown is read, so a name
 //! that looks like markup stays text.
 //!
-//! Partial: no preheader and no `head` slot (no ported mail sets one yet), and only the `button`
-//! and `subcopy` components; the `panel`, `table` and `medal` ones come with the mails that use them.
+//! Partial: no preheader and no `head` slot (no ported mail sets one yet), and only the `button`,
+//! `table` and `subcopy` components; the `panel` and `medal` ones come with the mails that use them.
 
 use laravel::mail::Message;
-use pulldown_cmark::{Options, Parser, html};
+use pulldown_cmark::{Alignment, CowStr, Event, Options, Parser, Tag, TagEnd, html};
 
 use super::inline_css;
 use crate::locale::Translations;
@@ -81,6 +81,14 @@ impl MarkdownMail {
             escape(label),
         );
         self.block(&html, &format!("{label}: {url}"))
+    }
+
+    /// `<x-mail::table>`: a markdown table, its rows given as markdown (cells already escaped) and
+    /// as text.
+    #[must_use]
+    pub fn table(self, markdown: &[String], text: &[String]) -> Self {
+        let html = format!("<div class=\"table\">\n{}\n</div>", to_html(&markdown.join("\n")));
+        self.block(&html, &text.join("\n"))
     }
 
     /// `<x-mail::subcopy>` in the body, its content given as markdown and as text.
@@ -171,8 +179,59 @@ pub fn escape(value: &str) -> String {
 /// `Illuminate\Mail\Markdown::parse()`.
 fn to_html(markdown: &str) -> String {
     let mut out = String::new();
-    html::push_html(&mut out, Parser::new_ext(markdown, Options::ENABLE_TABLES));
+    html::push_html(
+        &mut out,
+        as_league_tables(Parser::new_ext(markdown, Options::ENABLE_TABLES)),
+    );
     out
+}
+
+/// The table tags as `league/commonmark` writes them, one per line with `align` attributes, where
+/// pulldown-cmark writes them inline with `style`.
+fn as_league_tables<'a>(events: impl Iterator<Item = Event<'a>>) -> impl Iterator<Item = Event<'a>> {
+    let mut alignments: Vec<Alignment> = Vec::new();
+    let (mut in_head, mut has_body, mut column) = (false, false, 0);
+
+    events.map(move |event| {
+        let tag = match &event {
+            Event::Start(Tag::Table(aligned)) => {
+                alignments.clone_from(aligned);
+                has_body = false;
+                "<table>\n".to_owned()
+            }
+            Event::End(TagEnd::Table) if has_body => "</tbody>\n</table>\n".to_owned(),
+            Event::End(TagEnd::Table) => "</table>\n".to_owned(),
+            Event::Start(Tag::TableHead) => {
+                (in_head, column) = (true, 0);
+                "<thead>\n<tr>\n".to_owned()
+            }
+            Event::End(TagEnd::TableHead) => {
+                in_head = false;
+                "</tr>\n</thead>\n".to_owned()
+            }
+            Event::Start(Tag::TableRow) => {
+                column = 0;
+                let body = if has_body { "" } else { "<tbody>\n" };
+                has_body = true;
+                format!("{body}<tr>\n")
+            }
+            Event::End(TagEnd::TableRow) => "</tr>\n".to_owned(),
+            Event::Start(Tag::TableCell) => {
+                let align = match alignments.get(column) {
+                    Some(Alignment::Left) => " align=\"left\"",
+                    Some(Alignment::Center) => " align=\"center\"",
+                    Some(Alignment::Right) => " align=\"right\"",
+                    _ => "",
+                };
+                column += 1;
+                format!("<{}{align}>", if in_head { "th" } else { "td" })
+            }
+            Event::End(TagEnd::TableCell) => format!("</{}>\n", if in_head { "th" } else { "td" }),
+            _ => return event,
+        };
+
+        Event::Html(CowStr::from(tag))
+    })
 }
 
 fn subcopy(markdown: &str) -> String {
