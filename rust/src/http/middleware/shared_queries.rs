@@ -1,34 +1,11 @@
 //! The reads the shared Inertia props need from tables Rust has no models for yet, kept apart so
 //! the tasks that port those models can swap each query for its model.
 
-use laravel::db::{self, col};
 use laravel::str::Uuid;
-use serde::Serialize;
 
 use crate::enums::{AccountType, TransactionSource};
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, Transaction};
-
-/// A banking connection as the frontend's `bankingConnections` lists it.
-///
-/// Read from the table rather than as `BankingConnection` models, as the PHP app selects only
-/// these columns: loading the model would decrypt every connection's credentials on every page.
-#[derive(db::FromRow, Serialize)]
-pub struct BankingConnectionSummary {
-    pub id: Uuid,
-    pub aspsp_name: String,
-    pub provider: String,
-    pub status: String,
-}
-
-/// Every banking connection of the user that isn't deleted, in the table's order.
-pub async fn banking_connections(user_id: Uuid) -> laravel::Result<Vec<BankingConnectionSummary>> {
-    db::table("banking_connections")
-        .select(["id", "aspsp_name", "provider", "status"])
-        .filter(col("user_id").eq(user_id) & col("deleted_at").is_null())
-        .get()
-        .await
-}
 
 /// How far back the share of hand-entered transactions is measured (`User::MANUAL_ENTRY_WINDOW_DAYS`).
 const MANUAL_ENTRY_WINDOW_DAYS: i64 = 30;

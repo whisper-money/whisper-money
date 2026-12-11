@@ -53762,9 +53762,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_visit_holding_the_current_keys_skips_every_collection"
     },
     {
         "id": "tests/Feature/SharedCollectionPropsTest.php::another user writing leaves the keys alone",

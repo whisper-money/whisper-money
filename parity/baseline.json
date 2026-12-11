@@ -758,6 +758,7 @@
         "tests/Feature/SharedAccountOwnershipTest.php::updating an account persists its ownership settings",
         "tests/Feature/SharedAccountRestrictionsTest.php::it blocks the actions that would hijack or empty the press account",
         "tests/Feature/SharedAccountRestrictionsTest.php::it leaves the press account able to log out and edit its own data",
+        "tests/Feature/SharedCollectionPropsTest.php::a visit holding the keys skips the collection queries",
         "tests/Feature/ShowTransactionApiTest.php::it answers one of the user's transactions as the transactions table holds it",
         "tests/Feature/ShowTransactionApiTest.php::it carries the siblings of a split part",
         "tests/Feature/ShowTransactionApiTest.php::it does not answer another user's transaction",

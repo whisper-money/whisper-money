@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 15.5,
-        "passing": 921,
+        "percent": 15.9,
+        "passing": 946,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 82,
-                "percent": 27.3
+                "passing": 83,
+                "percent": 27.7
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 798,
-                "percent": 14.7
+                "passing": 822,
+                "percent": 15.2
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 20.3,
+        "percent": 21.2,
         "items": 1168,
-        "done": 220,
-        "partial": 34,
-        "missing": 914,
+        "done": 231,
+        "partial": 33,
+        "missing": 904,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,11 +87,11 @@
             },
             {
                 "kind": "form-request",
-                "percent": 19.5,
+                "percent": 20.9,
                 "items": 151,
-                "done": 26,
+                "done": 28,
                 "partial": 7,
-                "missing": 118
+                "missing": 116
             },
             {
                 "kind": "inertia",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 21.8,
+                "percent": 24,
                 "items": 386,
-                "done": 76,
-                "partial": 16,
-                "missing": 294
+                "done": 85,
+                "partial": 15,
+                "missing": 286
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 12.8,
+                "percent": 13.8,
                 "items": 156,
-                "done": 17,
-                "partial": 6,
-                "missing": 133
+                "done": 19,
+                "partial": 5,
+                "missing": 132
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -257,11 +257,11 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 11.7,
+                "percent": 18.3,
                 "items": 90,
-                "done": 8,
+                "done": 14,
                 "partial": 5,
-                "missing": 77
+                "missing": 71
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -313,11 +313,11 @@
             },
             {
                 "domain": "Http/Controllers/Sync",
-                "percent": 0,
+                "percent": 100,
                 "items": 1,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 1
+                "missing": 0
             },
             {
                 "domain": "Http/Controllers/Widgets",
@@ -353,11 +353,11 @@
             },
             {
                 "domain": "Http/Requests/Api",
-                "percent": 5.6,
+                "percent": 10,
                 "items": 45,
-                "done": 2,
+                "done": 4,
                 "partial": 1,
-                "missing": 42
+                "missing": 40
             },
             {
                 "domain": "Http/Requests/Dashboards",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 921,
+        "tests": 946,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -832,7 +832,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2943,
+        "count": 2942,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1159,7 +1159,6 @@
             "tests/Feature/SharedAccountOwnershipTest.php": 6,
             "tests/Feature/SharedAccountRestrictionsTest.php": 5,
             "tests/Feature/SharedAccountsExcludedFromMetricsTest.php": 4,
-            "tests/Feature/SharedCollectionPropsTest.php": 1,
             "tests/Feature/Spaces/SpaceFoundationTest.php": 4,
             "tests/Feature/StatsReportCommandsTest.php": 1,
             "tests/Feature/StrayHttpRequestGuardTest.php": 1,

@@ -1124,5 +1124,10 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "another_users_category_account_or_transaction_is_refused"
+    },
+    "tests/Feature/SharedCollectionPropsTest.php::a visit holding the keys skips the collection queries": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_visit_holding_the_current_keys_skips_every_collection"
     }
 }

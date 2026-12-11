@@ -6939,7 +6939,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/accounts/show.rs:30"
+            "rust_ref": "rust/src/http/handlers/accounts/show.rs:23"
         },
         {
             "id": "inertia:achievements/index",
@@ -13824,8 +13824,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/accounts/show.rs:30"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/accounts/show.rs:23"
         },
         {
             "id": "route:GET /admin",

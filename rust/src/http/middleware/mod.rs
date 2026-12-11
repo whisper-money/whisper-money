@@ -6,6 +6,7 @@ mod handle_inertia_requests;
 mod language;
 mod last_active;
 mod shared_accounts;
+mod shared_collections;
 mod shared_queries;
 
 pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, handle_appearance};
