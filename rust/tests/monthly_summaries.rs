@@ -607,3 +607,21 @@ async fn last_months_goal_percent_is_read_only_for_the_same_goal(app: Applicatio
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_empty_month_reports_zeros_rather_than_dividing_by_nothing(app: Application) -> laravel::Result<()> {
+    closed_march_tenth(&app);
+    let user = reader().await?;
+
+    let payload = build(&user).await?;
+
+    assert_eq!(payload["cashflow"]["savings_rate"], json!(0));
+    assert_eq!(payload["cashflow"]["expense_change_percent"], json!(0));
+    assert_eq!(payload["streak_months"], json!(0));
+    assert_eq!(payload["categories"]["top"], json!([]));
+    assert_eq!(payload["biggest_drop"], Value::Null);
+    assert_eq!(payload["account_names"], json!([]));
+    assert_eq!(payload["has_history"], json!(false));
+
+    Ok(())
+}
