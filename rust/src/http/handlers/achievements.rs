@@ -39,13 +39,10 @@ pub async fn card(
     let Query(CardQuery { amount, preview }) = query;
     let definition = catalog::find(&medal).ok_or_else(|| laravel::abort(404))?;
     let theme = parse::<CardTheme>(&theme)?;
-    let format = parse::<CardFormat>(&format).and_then(|format| {
-        if format.is_shareable() {
-            Ok(format)
-        } else {
-            Err(laravel::abort(404))
-        }
-    })?;
+    let format = parse::<CardFormat>(&format)?;
+    if !format.is_shareable() {
+        return Err(laravel::abort(404));
+    }
     let achievement = Achievement::query()
         .filter(Achievement::user_id.eq(user.id) & Achievement::key.eq(medal.as_str()))
         .first()
@@ -77,25 +74,22 @@ pub async fn card(
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
     if preview.as_deref().is_some_and(php_boolean) {
-        // Minutes, not days: long enough that changing your mind redraws nothing, short enough
+        // Written as Symfony normalises it. Minutes, not days: long enough that changing your mind redraws nothing, short enough
         // that the browser doesn't hold a picture of somebody's money all day.
         let name = path.rsplit('/').next().unwrap_or(&path);
         headers.insert(
             header::CONTENT_DISPOSITION,
             HeaderValue::try_from(format!("inline; filename={name}"))?,
         );
-        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=300"));
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("max-age=300, private"));
     } else {
-        let name = format!(
-            "whisper-money-{}-{}-{}.png",
-            medal.replace('.', "-"),
-            format.as_str(),
-            theme.as_str()
-        );
+        let name = card.filename();
         headers.insert(
             header::CONTENT_DISPOSITION,
             HeaderValue::try_from(format!("attachment; filename={name}"))?,
         );
+        // Symfony's default for a response that sets no cache headers of its own.
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache, private"));
     }
 
     Ok(response)

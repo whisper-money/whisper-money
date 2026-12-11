@@ -15,6 +15,7 @@ use super::medal::{Metal, pictogram};
 use super::progress::{milestone, month_and_year};
 use crate::enums::{CardFormat, CardTheme};
 use crate::locale::Translations;
+use crate::mail::markdown::escape as e;
 use crate::services::cards::{self, Page};
 use crate::support::figures;
 use crate::support::money::{php_float_string, php_round};
@@ -61,6 +62,17 @@ impl Card<'_> {
         }
 
         Ok(path)
+    }
+
+    /// The name the picture is saved under when the reader downloads it.
+    #[must_use]
+    pub fn filename(&self) -> String {
+        format!(
+            "whisper-money-{}-{}-{}.png",
+            self.definition.key.replace('.', "-"),
+            self.format.as_str(),
+            self.theme.as_str()
+        )
     }
 
     /// Everything that changes the picture is in the key: shape, skin, language, region, whether
@@ -278,7 +290,7 @@ impl Card<'_> {
             chosen.replace(":count", &figures::count(value, locale))
         };
 
-        match self.definition.figure_type(&milestone) {
+        match figure_type(self.definition, &milestone) {
             Figure::Money => milestone["currency"]
                 .as_str()
                 .filter(|_| self.amount)
@@ -293,14 +305,12 @@ impl Card<'_> {
     }
 }
 
-impl Definition {
-    /// The kind of figure a milestone carries, as `Presenter::milestone()` typed it.
-    fn figure_type(&self, milestone: &Value) -> Figure {
-        if milestone["type"] == "money" {
-            Figure::Money
-        } else {
-            self.figure
-        }
+/// The kind of figure a milestone carries, as `Presenter::milestone()` typed it.
+fn figure_type(definition: &Definition, milestone: &Value) -> Figure {
+    if milestone["type"] == "money" {
+        Figure::Money
+    } else {
+        definition.figure
     }
 }
 
@@ -437,13 +447,4 @@ fn sparkle(colour: &str) -> String {
     format!(
         r#"<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="{colour}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>"#
     )
-}
-
-/// Blade's `{{ }}`: `htmlspecialchars` with `ENT_QUOTES`.
-fn e(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#039;")
 }

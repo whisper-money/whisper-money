@@ -434,3 +434,41 @@ async fn keeps_the_picture_off_any_disk_the_web_serves_without_asking(app: Appli
 
     Ok(())
 }
+
+#[laravel::test]
+async fn answers_503_when_the_browser_draws_nothing(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake(DISK)?;
+    let _chromium = process::fake().with("*", process::result().exit_code(1).error_output("Chromium crashed"));
+    let user = medal_owner().await?;
+    earned(&user, "streaks.2").await?;
+
+    app.get(card_url("streaks.2", "feed", "light"))
+        .acting_as(&user)
+        .await
+        .assert_status(503);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn paints_the_preview_and_downloads_the_rest(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake(DISK)?;
+    let (_chromium, _) = chromium();
+    let user = medal_owner().await?;
+    earned(&user, "streaks.2").await?;
+    let url = card_url("streaks.2", "story", "dark");
+
+    app.get(format!("{url}?preview=1"))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_header("cache-control", "max-age=300, private")
+        .assert_header("content-type", "image/png");
+
+    app.get(url).acting_as(&user).await.assert_ok().assert_header(
+        "content-disposition",
+        "attachment; filename=whisper-money-streaks-2-story-dark.png",
+    );
+
+    Ok(())
+}

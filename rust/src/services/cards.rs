@@ -56,8 +56,8 @@ impl Page {
     }
 }
 
-/// Photographs a batch of pages in one browser and stores whatever came out: a run that dies
-/// halfway keeps the cards it managed to draw (`CardBrowser::shoot()`).
+/// Photographs a batch of pages in one browser and stores whatever came out: a run whose browser
+/// dies halfway keeps the cards it managed to draw (`CardBrowser::shoot()`).
 ///
 /// # Errors
 ///
@@ -82,15 +82,26 @@ pub async fn shoot(pages: Vec<Page>) -> laravel::Result<()> {
         })
         .collect();
 
-    let result = store(&pages, &manifest, &serde_json::to_string(&jobs)?).await;
+    let manifest = Scratch(manifest);
 
-    let _ = std::fs::remove_file(&manifest);
-    for page in &pages {
-        let _ = std::fs::remove_file(&page.html);
-        let _ = std::fs::remove_file(&page.png);
+    store(&pages, &manifest.0, &serde_json::to_string(&jobs)?).await
+}
+
+/// A scratch file removed once it goes out of scope, even when the request that wrote it is
+/// dropped halfway through a render.
+struct Scratch(PathBuf);
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
     }
+}
 
-    result
+impl Drop for Page {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.html);
+        let _ = std::fs::remove_file(&self.png);
+    }
 }
 
 async fn store(pages: &[Page], manifest: &Path, jobs: &str) -> laravel::Result<()> {
@@ -141,12 +152,26 @@ async fn run_script(
     let mut process = Process::new([binary, script.to_string_lossy().into_owned(), argument.to_owned()])
         .timeout(timeout_seconds.seconds());
 
-    let home = std::env::var_os("HOME").unwrap_or_default();
-    let writable =
-        !home.is_empty() && std::fs::metadata(&home).is_ok_and(|metadata| !metadata.permissions().readonly());
-    if !writable {
+    if !home_is_writable() {
         process = process.env("HOME", std::env::temp_dir().to_string_lossy().into_owned());
     }
 
     process.run().await
+}
+
+/// PHP's `is_writable($home)`, which asks whether *this* user may write there: the permission
+/// bits alone say yes to a home owned by somebody else.
+fn home_is_writable() -> bool {
+    let Some(home) = std::env::var_os("HOME").filter(|home| !home.is_empty()) else {
+        return false;
+    };
+    let probe = Path::new(&home).join(format!(".wm-write-probe-{}", laravel::str::uuid()));
+    let writable = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+        .is_ok();
+    let _ = std::fs::remove_file(&probe);
+
+    writable
 }
