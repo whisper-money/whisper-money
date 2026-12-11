@@ -14,7 +14,7 @@ use crate::models::{Achievement, MonthlySummary, User, figure};
 use crate::services::achievements::catalog::{self, Definition};
 use crate::services::achievements::progress::{self, Report};
 use crate::support::dates::month_name;
-use crate::support::number_format::{count, money_in, percent};
+use crate::support::figures::{count, money_in, percent};
 
 /// Three at most: this is the tail of a report, not the progress screen.
 const SUGGESTIONS: usize = 3;

@@ -6,7 +6,6 @@ pub mod dates;
 pub mod email;
 pub mod figures;
 pub mod money;
-pub mod number_format;
 pub mod php_cache;
 pub mod timezone;
 mod timezone_countries;

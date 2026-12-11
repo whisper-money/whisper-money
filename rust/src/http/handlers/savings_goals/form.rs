@@ -24,7 +24,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Label, SavingsGoal, User};
 use crate::rules::{laravel_uuid, php_int};
 use crate::services::savings_goals::{GoalChanges, MonthlyTarget};
-use crate::support::number_format::money_in;
+use crate::support::figures::money_in;
 
 /// The fields a goal form names in its messages (`NamesSavingsGoalAttributes::attributes`).
 fn attribute(field: &str) -> String {

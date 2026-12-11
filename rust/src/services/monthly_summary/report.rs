@@ -11,8 +11,8 @@ use crate::locale::{Translations, ucfirst};
 use crate::mail::markdown::escape;
 use crate::models::{MonthlySummary, figure};
 use crate::support::dates::{month_and_year, month_name, short_month_and_year, short_month_name};
-use crate::support::money::{php_json_float, php_round};
-use crate::support::number_format::{count, money_in, percent};
+use crate::support::figures::{count, money_in, percent};
+use crate::support::money::{php_float_string, php_json_float, php_round};
 
 const LISTED_MONTHLY_GOALS: usize = 3;
 
@@ -539,6 +539,7 @@ fn text_of(value: &Value) -> String {
         Value::Null => String::new(),
         Value::Bool(true) => "1".to_owned(),
         Value::Bool(false) => String::new(),
+        Value::Number(number) if number.is_f64() => php_float_string(number.as_f64().unwrap_or_default()),
         other => other.to_string(),
     }
 }
