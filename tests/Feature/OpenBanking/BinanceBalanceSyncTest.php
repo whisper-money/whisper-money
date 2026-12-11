@@ -48,6 +48,8 @@ test('syncs binance balance using direct EUR pair', function () {
     $balance = $account->balances()->first();
     expect($balance->balance)->toBe(5000000); // 50000.00 EUR * 100
     expect($balance->balance_date->toDateString())->toBe(now()->toDateString());
+    // No deposit or withdrawal history leaves invested_amount unknown.
+    expect($balance->invested_amount)->toBeNull();
 });
 
 test('syncs binance balance using USDT fallback conversion', function () {
@@ -670,41 +672,6 @@ test('filters deposits by status 1 and withdrawals by status 6', function () {
     // Withdrawals: 300 EUR (completed) — processing 500 excluded
     // Net: 1000 - 300 = 700 EUR → 70000 cents
     expect($balance->invested_amount)->toBe(70000);
-});
-
-test('returns null invested_amount when no deposit or withdrawal history', function () {
-    $user = User::factory()->onboarded()->create(['currency_code' => 'EUR']);
-    $connection = BankingConnection::factory()->binance()->create([
-        'user_id' => $user->id,
-    ]);
-    $account = Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'binance-portfolio',
-        'currency_code' => 'EUR',
-    ]);
-
-    Http::fake([
-        'api.binance.com/sapi/v1/capital/deposit/hisrec*' => Http::response([]),
-        'api.binance.com/sapi/v1/capital/withdraw/history*' => Http::response([]),
-        'api.binance.com/sapi/v1/accountSnapshot*' => Http::response(['snapshotVos' => []]),
-        'api.binance.com/api/v3/account*' => Http::response([
-            'balances' => [
-                ['asset' => 'BTC', 'free' => '1.0', 'locked' => '0.0'],
-            ],
-        ]),
-        'api.binance.com/api/v3/ticker/price' => Http::response([
-            ['symbol' => 'BTCEUR', 'price' => '50000.00'],
-        ]),
-    ]);
-
-    $client = new BinanceClient('test-key', 'test-secret');
-    $service = app(BinanceBalanceSyncService::class);
-    $service->sync($account, $client);
-
-    $balance = $account->balances()->first();
-    expect($balance->balance)->toBe(5000000);
-    expect($balance->invested_amount)->toBeNull();
 });
 
 test('converts stablecoin deposits to fiat for invested_amount', function () {

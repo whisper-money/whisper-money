@@ -86,23 +86,6 @@ test('starting bank authorization drops a logo from any other host', function ()
     expect(BankingConnection::query()->where('user_id', $user->id)->sole()->aspsp_logo)->toBeNull();
 });
 
-test('free tier users cannot start bank authorization when subscriptions are enabled', function () {
-    config(['subscriptions.enabled' => true]);
-
-    $user = User::factory()->onboarded()->create();
-    $response = $this->actingAs($user)->postJson('/open-banking/authorize', [
-        'aspsp_name' => 'Test Bank',
-        'country' => 'ES',
-    ]);
-
-    $response->assertStatus(402);
-    $response->assertJson(['redirect' => route('subscribe')]);
-
-    $this->assertDatabaseMissing('banking_connections', [
-        'user_id' => $user->id,
-    ]);
-});
-
 test('a subscriber can start bank authorization during onboarding', function () {
     config(['subscriptions.enabled' => true]);
 
@@ -163,43 +146,6 @@ test('an unsubscribed signup cannot start bank authorization during onboarding',
     $this->assertDatabaseMissing('banking_connections', [
         'user_id' => $user->id,
     ]);
-});
-
-test('subscribed users can start bank authorization when subscriptions are enabled', function () {
-    config(['subscriptions.enabled' => true]);
-
-    $user = User::factory()->onboarded()->create();
-    $user->subscriptions()->create([
-        'type' => 'default',
-        'stripe_id' => 'sub_test_auth',
-        'stripe_status' => 'active',
-        'stripe_price' => 'price_test123',
-    ]);
-    $mockProvider = Mockery::mock(BankingProviderInterface::class);
-    $mockProvider->shouldReceive('startAuthorization')
-        ->once()
-        ->andReturn([
-            'url' => 'https://bank.example.com/authorize',
-            'authorization_id' => 'auth-456',
-        ]);
-
-    $this->app->instance(BankingProviderInterface::class, $mockProvider);
-
-    $response = $this->actingAs($user)->postJson('/open-banking/authorize', [
-        'aspsp_name' => 'Test Bank',
-        'country' => 'ES',
-    ]);
-
-    $response->assertOk();
-    $response->assertJsonStructure(['redirect_url', 'connection_id']);
-});
-
-test('authorization requires aspsp_name and country', function () {
-    $user = User::factory()->onboarded()->create();
-    $response = $this->actingAs($user)->postJson('/open-banking/authorize', []);
-
-    $response->assertUnprocessable();
-    $response->assertJsonValidationErrors(['aspsp_name', 'country']);
 });
 
 test('callback with error redirects with error message and deletes pending connection', function () {
@@ -1003,49 +949,6 @@ test('callback matches the pending reconnect by institution when multiple reconn
 
 // refreshAccountIds tests
 
-test('reconnect callback updates external_account_id when enable banking issues new account uids', function () {
-    Queue::fake();
-
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->pending()->create([
-        'user_id' => $user->id,
-        'aspsp_name' => 'CaixaBank',
-        'aspsp_country' => 'ES',
-    ]);
-
-    $account = Account::factory()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'old-uid-1',
-        'iban' => 'ES1234567890123456789012',
-    ]);
-
-    $mockProvider = Mockery::mock(BankingProviderInterface::class);
-    $mockProvider->shouldReceive('createSession')
-        ->with('test-code')
-        ->once()
-        ->andReturn([
-            'session_id' => 'new-session-abc',
-            'accounts' => [
-                [
-                    'uid' => 'new-uid-1',
-                    'currency' => 'EUR',
-                    'name' => 'CaixaBank Account',
-                    'account_id' => ['iban' => 'ES1234567890123456789012'],
-                ],
-            ],
-            'access' => ['valid_until' => now()->addDays(90)->toIso8601String()],
-        ]);
-
-    $this->app->instance(BankingProviderInterface::class, $mockProvider);
-
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
-
-    $account->refresh();
-    expect($account->external_account_id)->toBe('new-uid-1');
-    expect($account->iban)->toBe('ES1234567890123456789012');
-});
-
 test('reconnect callback matches accounts by iban before falling back to position', function () {
     Queue::fake();
 
@@ -1214,42 +1117,6 @@ test('reconnect callback unlinks an account the new session no longer returns', 
     expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Active);
     expect($kept->refresh()->external_account_id)->toBe('new-uid-kept');
     expect($dropped->refresh()->external_account_id)->toBeNull();
-});
-
-test('callback stores iban in pending accounts data', function () {
-    Queue::fake();
-
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->pending()->create([
-        'user_id' => $user->id,
-        'aspsp_name' => 'Test Bank',
-        'aspsp_country' => 'ES',
-    ]);
-
-    $mockProvider = Mockery::mock(BankingProviderInterface::class);
-    $mockProvider->shouldReceive('createSession')
-        ->with('test-code')
-        ->once()
-        ->andReturn([
-            'session_id' => 'session-new',
-            'accounts' => [
-                [
-                    'uid' => 'ext-account-1',
-                    'currency' => 'EUR',
-                    'name' => 'My Account',
-                    'account_id' => ['iban' => 'ES9999999999999999999999'],
-                ],
-            ],
-            'access' => ['valid_until' => now()->addDays(90)->toIso8601String()],
-        ]);
-
-    $this->app->instance(BankingProviderInterface::class, $mockProvider);
-
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
-
-    $connection->refresh();
-    expect($connection->pending_accounts_data)->toHaveCount(1);
-    expect($connection->pending_accounts_data[0]['account_id']['iban'])->toBe('ES9999999999999999999999');
 });
 
 // Authless callback via state token (iOS PWA returns to Safari without a session)

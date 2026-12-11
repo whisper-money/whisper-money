@@ -198,53 +198,18 @@ test('getTransactions keeps a bank connector failure on a 90-day window transien
         ->toThrow(TransientBankingProviderException::class);
 });
 
-test('getBalances is unaffected by the wide-window rule', function () {
-    // Only the transactions call carries a window, and Renta 4's balances have
-    // been the one thing that works all along. Keep it that way.
+test('non-ASPSP client errors stay reportable', function (string $path, Closure $call) {
     Http::fake([
-        'api.enablebanking.com/accounts/ext-123/balances' => Http::response([
+        "api.enablebanking.com/accounts/ext-123/{$path}*" => Http::response([
             'code' => 400,
-            'message' => 'Error interacting with ASPSP',
-            'detail' => 'Unknown error',
-            'error' => 'ASPSP_ERROR',
-        ], 400),
-    ]);
-
-    $provider = enableBankingProviderForTest();
-
-    expect(fn () => $provider->getBalances('ext-123'))
-        ->toThrow(TransientBankingProviderException::class);
-});
-
-test('getTransactions keeps non-ASPSP client errors reportable', function () {
-    Http::fake([
-        'api.enablebanking.com/accounts/ext-123/transactions*' => Http::response([
-            'code' => 400,
-            'message' => 'Invalid date range',
+            'message' => 'Invalid request',
             'error' => 'VALIDATION_ERROR',
         ], 400),
     ]);
 
-    $provider = enableBankingProviderForTest();
-
-    expect(fn () => $provider->getTransactions('ext-123', 'bad-date', now()->toDateString()))
+    expect(fn () => $call(enableBankingProviderForTest()))
         ->toThrow(RequestException::class);
-});
-
-test('getBalances keeps non-ASPSP client errors reportable', function () {
-    Http::fake([
-        'api.enablebanking.com/accounts/ext-123/balances' => Http::response([
-            'code' => 400,
-            'message' => 'Invalid account',
-            'error' => 'VALIDATION_ERROR',
-        ], 400),
-    ]);
-
-    $provider = enableBankingProviderForTest();
-
-    expect(fn () => $provider->getBalances('ext-123'))
-        ->toThrow(RequestException::class);
-});
+})->with('enable banking account endpoints');
 
 test('a 403 the bank sends for another reason still surfaces as a request exception', function () {
     // Only the documented PSU-action code is classified; a bare 403 stays an

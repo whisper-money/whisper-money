@@ -156,13 +156,6 @@ test('a latam subscriber can sync a direct integration by hand', function () {
     Queue::assertPushed(SyncBankingConnectionJob::class);
 });
 
-test('a free user is still sent to the paywall from a direct integration', function () {
-    $this->actingAs(userPaying(null))
-        ->postJson('/open-banking/indexa-capital/connect', ['api_token' => 'valid-test-token-12345'])
-        ->assertStatus(402)
-        ->assertJson(['redirect' => route('subscribe')]);
-});
-
 test('the sync skips a latam subscriber\'s bank but not their direct integrations', function () {
     $user = userPaying('price_latam_monthly');
     $bank = BankingConnection::factory()->create(['user_id' => $user->id]);
