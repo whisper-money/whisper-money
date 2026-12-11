@@ -9,7 +9,7 @@ use crate::http::handlers::auth::{
 };
 use crate::http::handlers::{
     account_balances, accounts, converted_amounts, dashboard, email_unsubscribe, exchange_rate, onboarding, pages,
-    saved_filters, settings, transaction_sync, transactions, uncategorized_prompt,
+    saved_filters, savings_goals, settings, transaction_sync, transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
@@ -177,6 +177,19 @@ pub fn routes(route: &mut Router) {
         route
             .post("/dashboard/setup/dismiss", dashboard::setup_dismissal::store)
             .middleware(block_shared);
+
+        route.post("/savings-goals", savings_goals::store);
+        route.middleware(hide_deleted_savings_goals).group(|route| {
+            route.get("/savings-goals/{savings_goal}", savings_goals::show);
+            route.patch("/savings-goals/{savings_goal}", savings_goals::update);
+            route.put("/savings-goals/{savings_goal}/counting", savings_goals::update_counting);
+            route.put(
+                "/savings-goals/{savings_goal}/transactions",
+                savings_goals::sync_transactions,
+            );
+            route.delete("/savings-goals/{savings_goal}", savings_goals::destroy);
+            route.post("/savings-goals/{savings_goal}/archive", savings_goals::archive);
+        });
 
         route.get("/accounts", accounts::index);
         route.patch("/accounts/reorder", accounts::order::update);

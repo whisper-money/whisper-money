@@ -8,6 +8,7 @@ pub mod exchange_rate;
 pub mod onboarding;
 pub mod pages;
 pub mod saved_filters;
+pub mod savings_goals;
 pub mod ses_feedback;
 pub mod settings;
 #[cfg(feature = "test-hooks")]
