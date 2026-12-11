@@ -2,6 +2,7 @@ pub mod accounts;
 pub mod assets;
 pub mod cache;
 mod database;
+pub mod mail;
 pub mod passwords;
 pub mod queue;
 pub mod registration;

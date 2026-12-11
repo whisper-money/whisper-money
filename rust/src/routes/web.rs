@@ -1,5 +1,5 @@
-use laravel::http::MiddlewareGroup;
-use laravel::http::middleware::{Throttle, ValidateSignature};
+use laravel::http::middleware::{PreventRequestForgery, Throttle, ValidateSignature};
+use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 
 use crate::http::handlers::auth::{
@@ -8,8 +8,8 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, converted_amounts, dashboard, exchange_rate, onboarding, pages, saved_filters,
-    settings, transaction_sync, transactions, uncategorized_prompt,
+    account_balances, accounts, converted_amounts, dashboard, email_unsubscribe, exchange_rate, onboarding, pages,
+    saved_filters, settings, transaction_sync, transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
@@ -329,6 +329,27 @@ pub fn routes(route: &mut Router) {
                     account_balances::destroy,
                 );
             });
+        });
+
+    // One-click unsubscribe: GET for the footer link, POST for RFC 8058 clients that unsubscribe
+    // from the mailbox without a browser, so no CSRF check. The signature is the authorisation, and
+    // the route fixes which preference a link switches off.
+    route
+        .middleware(ValidateSignature)
+        .without_middleware::<PreventRequestForgery>()
+        .group(|route| {
+            let both = [Method::GET, Method::POST];
+            route.on(
+                &both,
+                "/unsubscribe/monthly-summary/{user}",
+                email_unsubscribe::monthly_summary,
+            );
+            route.on(
+                &both,
+                "/unsubscribe/achievements/{user}",
+                email_unsubscribe::achievements,
+            );
+            route.on(&both, "/unsubscribe/marketing/{user}", email_unsubscribe::marketing);
         });
 
     route.fallback(async || laravel::abort(404));

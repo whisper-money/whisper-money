@@ -1,0 +1,261 @@
+//! The markdown mail layout against PHP's, and the checks every send passes.
+
+use app::enums::SuppressionReason;
+use app::http::handlers::email_unsubscribe;
+use app::locale::Translations;
+use app::mail::suppression::SuppressedEmailAddress;
+use app::mail::transport::Guarded;
+use app::mail::{MarketingUnsubscribe, local_trial_end, views};
+use app::models::User;
+use laravel::mail::{self, Message, Transport};
+use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use serde::Deserialize;
+
+/// A case of `fixtures/mails-by-php.json`.
+#[derive(Deserialize)]
+struct RenderedByPhp {
+    view: String,
+    locale: String,
+    input: Input,
+    html: String,
+    text: String,
+}
+
+#[derive(Deserialize)]
+struct Input {
+    name: Option<String>,
+    url: String,
+    minutes: Option<i64>,
+}
+
+fn app_like_the_fixtures() -> Application {
+    app::testing::configure()
+        .with_env("APP_NAME", "Whisper Money")
+        .with_env("APP_URL", "https://app.test")
+        .create()
+}
+
+/// Every view over random names (markup, quotes, markdown, non-Latin), links and languages, as
+/// `mails-by-php.php` rendered them through Laravel's `Markdown`: the same bytes, both parts.
+#[laravel::test(app = app_like_the_fixtures)]
+async fn mails_render_as_php_renders_them(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-06-01T12:00:00Z".parse::<Timestamp>()?);
+    let cases: Vec<RenderedByPhp> = serde_json::from_str(include_str!("fixtures/mails-by-php.json"))?;
+
+    for case in cases {
+        let lines = Translations::of(&case.locale);
+        let name = case.input.name.as_deref().unwrap_or_default();
+        let mail = match case.view.as_str() {
+            "mail.onboarding-import-link" => views::onboarding_import_link(&lines, name, &case.input.url, 7),
+            "mail.verify-email" => views::verify_email(&lines, name, &case.input.url),
+            "notifications::email" => views::reset_password(&lines, &case.input.url, case.input.minutes.unwrap_or(60)),
+            other => panic!("no view for {other}"),
+        };
+
+        assert_eq!(
+            mail.html(&lines),
+            case.html,
+            "the HTML of {} in {}",
+            case.view,
+            case.locale
+        );
+        assert_eq!(
+            mail.text(&lines),
+            case.text,
+            "the text of {} in {}",
+            case.view,
+            case.locale
+        );
+    }
+
+    Ok(())
+}
+
+/// `SesFeedbackTest`'s "cancels a send to a suppressed address": nothing reaches the mailer.
+#[laravel::test]
+async fn a_send_to_a_suppressed_address_is_cancelled(_app: Application) -> laravel::Result<()> {
+    SuppressedEmailAddress::suppress("gone@example.com", SuppressionReason::Bounce).await?;
+    let fake = mail::fake();
+
+    let email = mail::render(Message::new().to("gone@example.com").subject("Hi").text("Hello"))?;
+    Guarded { mailer: "log".into() }.send(&email).await?;
+
+    fake.assert_nothing_sent();
+
+    Ok(())
+}
+
+/// `SesFeedbackTest`'s "still sends to an address that is not suppressed" and "drops only the
+/// suppressed recipient when a message has several".
+#[laravel::test]
+async fn only_the_suppressed_recipients_are_dropped(_app: Application) -> laravel::Result<()> {
+    SuppressedEmailAddress::suppress("Gone@Example.com ", SuppressionReason::Bounce).await?;
+    let fake = mail::fake();
+
+    let email = mail::render(
+        Message::new()
+            .to(["fine@example.com", "gone@example.com"])
+            .subject("Hi")
+            .text("Hello"),
+    )?;
+    Guarded { mailer: "log".into() }.send(&email).await?;
+
+    fake.assert_sent_where::<Message>(|sent| {
+        sent.has_to("fine@example.com") && !sent.has_to("gone@example.com") && sent.subject() == "Hi"
+    });
+
+    Ok(())
+}
+
+/// `SesFeedbackTest`'s "stops a user with a suppressed address receiving emails".
+#[laravel::test]
+async fn a_suppressed_address_stops_the_user_receiving_emails(_app: Application) -> laravel::Result<()> {
+    let user = User::factory()
+        .state(|user, _| user.email("gone@example.com"))
+        .create()
+        .await?;
+    assert!(user.can_receive_emails().await?);
+
+    SuppressedEmailAddress::suppress("GONE@example.com", SuppressionReason::Complaint).await?;
+
+    assert!(!user.can_receive_emails().await?);
+    assert!(SuppressedEmailAddress::is_suppressed(" gone@EXAMPLE.com").await?);
+
+    Ok(())
+}
+
+/// `MarketingEmailOptOutTest`'s "carries a one-click unsubscribe header and a footer link": the
+/// headers point at the signed link, which the footer shows too.
+#[laravel::test]
+async fn a_marketing_mail_carries_a_one_click_unsubscribe(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let unsubscribe = MarketingUnsubscribe::for_user(user.id, None)?;
+    let lines = Translations::of("en");
+
+    let message = unsubscribe.headers(Message::new().to(&user.email).subject("News"));
+    let message = unsubscribe
+        .footer(
+            views::onboarding_import_link(&lines, "Ana", "https://app.test", 7),
+            &lines,
+        )
+        .into_message(message, &lines);
+    let email = mail::render(message)?;
+
+    assert!(
+        email
+            .headers()
+            .contains(&("List-Unsubscribe".into(), format!("<{}>", unsubscribe.url())))
+    );
+    assert!(
+        email
+            .headers()
+            .contains(&("List-Unsubscribe-Post".into(), "List-Unsubscribe=One-Click".into()))
+    );
+    assert!(
+        unsubscribe
+            .url()
+            .contains(&format!("/unsubscribe/marketing/{}?signature=", user.id))
+    );
+    assert!(
+        email
+            .html()
+            .unwrap_or_default()
+            .contains("Stop receiving news and offers")
+    );
+    assert!(
+        email
+            .text()
+            .unwrap_or_default()
+            .contains("Stop receiving news and offers")
+    );
+
+    let path = &unsubscribe.url()[unsubscribe.url().find("/unsubscribe").unwrap_or_default()..];
+    app.post(path).await.assert_ok();
+
+    Ok(())
+}
+
+/// `LocalisesTrialEnd`: the trial's end on the reader's calendar, UTC when the zone doesn't parse.
+#[laravel::test]
+async fn the_trial_end_is_on_the_readers_calendar(_app: Application) -> laravel::Result<()> {
+    let ends_at: Timestamp = "2026-03-01T02:00:00Z".parse()?;
+    let american = User::factory()
+        .state(|user, _| user.timezone(Some("America/New_York".to_owned())))
+        .create()
+        .await?;
+    let legacy = User::factory()
+        .state(|user, _| user.timezone(Some("Mars/Olympus".to_owned())))
+        .create()
+        .await?;
+
+    assert_eq!(local_trial_end(ends_at, &american).date().to_string(), "2026-02-28");
+    assert_eq!(local_trial_end(ends_at, &legacy).date().to_string(), "2026-03-01");
+
+    Ok(())
+}
+
+fn path_of(url: &str) -> &str {
+    let after_scheme = url.split_once("://").map_or(url, |(_, rest)| rest);
+    after_scheme.find('/').map_or("/", |at| &after_scheme[at..])
+}
+
+const SES_TOPIC: &str = "arn:aws:sns:eu-west-1:123456789012:whisper-ses-feedback";
+
+fn app_with_an_ses_topic() -> Application {
+    app::testing::configure()
+        .with_env("AWS_SES_TOPIC_ARN", SES_TOPIC)
+        .create()
+}
+
+/// `SesFeedbackTest`'s "prints a signed webhook URL that the endpoint accepts".
+#[laravel::test(app = app_with_an_ses_topic)]
+async fn the_feedback_url_command_prints_a_link_the_webhook_accepts(app: Application) -> laravel::Result<()> {
+    let command = app.command("ses:feedback-url").await;
+    command.assert_successful();
+    let url = command.output().trim().to_owned();
+    assert!(url.contains("/api/ses/feedback?signature="), "{url}");
+
+    let notification = serde_json::json!({
+        "Type": "Notification",
+        "TopicArn": SES_TOPIC,
+        "Message": serde_json::json!({
+            "notificationType": "Bounce",
+            "bounce": { "bounceType": "Permanent", "bouncedRecipients": [{ "emailAddress": "gone@example.com" }] },
+        }).to_string(),
+    });
+    app.post(path_of(&url))
+        .header("Content-Type", "text/plain")
+        .body(notification.to_string())
+        .await
+        .assert_ok();
+
+    assert!(SuppressedEmailAddress::is_suppressed("gone@example.com").await?);
+
+    Ok(())
+}
+
+/// `MarketingEmailOptOutTest`'s "takes a one-click POST without a CSRF token": a mailbox
+/// provider's RFC 8058 POST carries none, and a cross-site request without one is refused elsewhere.
+#[laravel::test]
+async fn a_one_click_post_needs_no_csrf_token(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post("/login")
+        .header("Sec-Fetch-Site", "cross-site")
+        .await
+        .assert_status(419);
+
+    for url in [
+        laravel::url::signed_route(email_unsubscribe::marketing, [("user", user.id.to_string())])?,
+        laravel::url::signed_route(email_unsubscribe::monthly_summary, [("user", user.id.to_string())])?,
+        laravel::url::signed_route(email_unsubscribe::achievements, [("user", user.id.to_string())])?,
+    ] {
+        app.post(path_of(&url))
+            .header("Sec-Fetch-Site", "cross-site")
+            .await
+            .assert_ok();
+    }
+
+    Ok(())
+}

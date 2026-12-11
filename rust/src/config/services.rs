@@ -3,7 +3,7 @@ use laravel::config::{Env, Section};
 use crate::parity;
 
 /// The PHP app's `config/services.php` and `config/ai_categorization.php` values the shared
-/// Inertia props read.
+/// Inertia props and the SES feedback webhook read.
 #[derive(Clone, Debug, Section)]
 pub struct Services {
     /// `services.enablebanking.enabled`: open banking is offered only with all of its credentials.
@@ -12,6 +12,11 @@ pub struct Services {
     /// `ai_categorization.upsell_sample_rate`.
     #[env("AI_CATEGORIZATION_UPSELL_SAMPLE_RATE", default = 40)]
     pub ai_categorization_upsell_rate: i64,
+    /// The SNS topic SES publishes bounce and complaint feedback to; the webhook rejects anything
+    /// published by another topic.
+    // @parity config:services.ses.topic_arn
+    #[env("AWS_SES_TOPIC_ARN")]
+    pub ses_topic_arn: Option<String>,
 }
 
 fn open_banking_from_env(env: &Env) -> Option<bool> {
@@ -41,6 +46,7 @@ impl Services {
                 env.ai_categorization_upsell_rate
             })
             .await?,
+            ses_topic_arn: parity::config("services.ses.topic_arn", || env.ses_topic_arn.clone()).await?,
         })
     }
 }

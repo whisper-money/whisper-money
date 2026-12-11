@@ -1515,8 +1515,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ses_feedback.rs:123"
         },
         {
             "id": "command:spaces:backfill",
@@ -2553,8 +2553,8 @@
             "signature": {
                 "files": 5
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/mail.rs:29"
         },
         {
             "id": "config:mail.from.name",
@@ -2563,8 +2563,8 @@
             "signature": {
                 "files": 5
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/mail.rs:33"
         },
         {
             "id": "config:mail.newsletter_default_sender",
@@ -2773,8 +2773,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/services.rs:18"
         },
         {
             "id": "config:services.typesafe.concurrency",
@@ -4344,8 +4344,8 @@
                     "Complaint": "complaint"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/suppression_reason.rs:6"
         },
         {
             "id": "enum:App\\Enums\\SystemWidget",
@@ -7161,7 +7161,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:30"
+            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:31"
         },
         {
             "id": "inertia:budgets/index",
@@ -8666,8 +8666,8 @@
                     "Illuminate\\Mail\\Events\\MessageSending"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/transport.rs:32"
         },
         {
             "id": "listener:App\\Listeners\\LogCacheFailover@handle",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:638"
+            "rust_ref": "rust/src/models/user.rs:632"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -9478,8 +9478,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/mail.rs:22"
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/mod.rs:33"
         },
         {
             "id": "mailable:App\\Mail\\UpdateEmail",
@@ -12339,7 +12339,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/app.rs:83"
+            "rust_ref": "rust/src/app.rs:100"
         },
         {
             "id": "notification:App\\Notifications\\AchievementUnlocked",
@@ -12418,8 +12418,8 @@
                 "constructor": [],
                 "contracts": []
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/notifications.rs:95"
+            "rust_status": "done",
+            "rust_ref": "rust/src/notifications.rs:84"
         },
         {
             "id": "observer:App\\Models\\Account::updated",
@@ -15520,7 +15520,7 @@
                 "vendor": "laravel/fortify"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:30"
+            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:31"
         },
         {
             "id": "route:GET /email/verify/{id}/{hash}",
@@ -15543,7 +15543,7 @@
                 "vendor": "laravel/fortify"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:66"
+            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:67"
         },
         {
             "id": "route:GET /forecast",
@@ -17168,7 +17168,7 @@
                 "vendor": "laravel/framework"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/app.rs:64"
+            "rust_ref": "rust/src/app.rs:78"
         },
         {
             "id": "route:GET /user/confirm-password",
@@ -17298,7 +17298,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:89"
+            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:90"
         },
         {
             "id": "route:GET /widgets/{widget}/data",
@@ -17367,8 +17367,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/email_unsubscribe.rs:59"
         },
         {
             "id": "route:GET|POST /unsubscribe/marketing/{user}",
@@ -17389,8 +17389,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/email_unsubscribe.rs:66"
         },
         {
             "id": "route:GET|POST /unsubscribe/monthly-summary/{user}",
@@ -17411,8 +17411,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/email_unsubscribe.rs:54"
         },
         {
             "id": "route:GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /settings",
@@ -18962,8 +18962,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ses_feedback.rs:19"
         },
         {
             "id": "route:POST /api/transactions/check-duplicates",
@@ -19351,7 +19351,7 @@
                 "vendor": "laravel/fortify"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:45"
+            "rust_ref": "rust/src/http/handlers/auth/email_verification.rs:46"
         },
         {
             "id": "route:POST /forecast/alerts/{alert}/snooze",

@@ -1,0 +1,139 @@
+//! The mailables the PHP app sends (`app/Mail`), each with the PHP class it ports, and what every
+//! mail shares: the markdown layout ([`markdown`]), the transports and the checks made before a
+//! send ([`transport`], [`suppression`]) and the unsubscribe half of a marketing mail
+//! ([`MarketingUnsubscribe`]).
+
+pub mod inline_css;
+pub mod markdown;
+pub mod suppression;
+pub mod transport;
+pub mod views;
+
+use laravel::mail::{Mailable, Message};
+use laravel::str::Uuid;
+use laravel::time::{Timestamp, ToSpan, ZonedDateTime};
+use serde::Serialize;
+
+use self::markdown::MarkdownMail;
+use crate::http::handlers::email_unsubscribe;
+use crate::http::handlers::onboarding::import_link;
+use crate::locale::Translations;
+use crate::models::{Account, User};
+use crate::parity::PortOf;
+
+/// The link someone on a phone asked for, to finish importing their history from a computer:
+/// `App\Mail\OnboardingImportLinkEmail`. Signed when it is built, and good for
+/// [`Self::LINK_LIFETIME_DAYS`]; it names the account, never the user.
+///
+/// Queued on [`crate::queue::EMAILS`] through the framework's delivery job, which retries three
+/// times (10 seconds, then a minute apart) where PHP's `SendQueuedMailable` takes the mailable's
+/// `$tries = 5` and `$backoff = [2, 5, 10, 30]`; the `emails` rate limit is applied by the mailer
+/// itself ([`transport::Guarded`]).
+// @parity mailable:App\Mail\OnboardingImportLinkEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct OnboardingImportLinkEmail {
+    pub user: User,
+    pub account: Account,
+    #[serde(skip)]
+    url: String,
+}
+
+impl OnboardingImportLinkEmail {
+    /// How long the link keeps working.
+    pub const LINK_LIFETIME_DAYS: i64 = 7;
+
+    /// # Errors
+    ///
+    /// Fails when the link can't be signed (no `APP_KEY`).
+    pub fn new(user: User, account: Account) -> laravel::Result<Self> {
+        let url = laravel::url::temporary_signed_route(
+            import_link::show,
+            Self::LINK_LIFETIME_DAYS.days(),
+            [("account", account.id.to_string())],
+        )?;
+
+        Ok(Self { user, account, url })
+    }
+
+    /// The signed link back to the import.
+    #[must_use]
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+}
+
+impl Mailable for OnboardingImportLinkEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let message = Message::new().subject(lines.get("Import your history from your computer"));
+
+        Ok(
+            views::onboarding_import_link(&lines, &self.user.name, &self.url, Self::LINK_LIFETIME_DAYS)
+                .into_message(message, &lines),
+        )
+    }
+}
+
+impl PortOf for OnboardingImportLinkEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\OnboardingImportLinkEmail";
+}
+
+/// `App\Mail\Concerns\MarketingUnsubscribe`: the signed link a marketing mail's footer points at,
+/// and the RFC 8058 headers that let a mailbox offer the same thing without opening the message.
+/// The link names the preference by its route, so it can never be edited into switching off
+/// something else.
+#[derive(Clone, Debug)]
+pub struct MarketingUnsubscribe {
+    url: String,
+}
+
+impl MarketingUnsubscribe {
+    /// The link for `user`. A newsletter also names the copy it came in (`recipient`), which the
+    /// signature covers.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the link can't be signed (no `APP_KEY`).
+    pub fn for_user(user: Uuid, recipient: Option<Uuid>) -> laravel::Result<Self> {
+        let mut parameters = vec![("user", user.to_string())];
+        parameters.extend(recipient.map(|recipient| ("recipient", recipient.to_string())));
+
+        Ok(Self {
+            url: laravel::url::signed_route(email_unsubscribe::marketing, parameters)?,
+        })
+    }
+
+    #[must_use]
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+
+    /// `List-Unsubscribe` and `List-Unsubscribe-Post`, which Gmail and Apple Mail read to draw
+    /// their own "Unsubscribe" button.
+    pub fn headers(&self, message: Message) -> Message {
+        message
+            .header("List-Unsubscribe", format!("<{}>", self.url))
+            .header("List-Unsubscribe-Post", "List-Unsubscribe=One-Click")
+    }
+
+    /// The footer line, `mail.partials.marketing-unsubscribe`, in the message's subcopy slot.
+    #[must_use]
+    pub fn footer(&self, body: MarkdownMail, lines: &Translations) -> MarkdownMail {
+        let label = lines.get("Stop receiving news and offers");
+        let link = format!(
+            "<a href=\"{}\">{}</a>",
+            markdown::escape(&self.url),
+            markdown::escape(&label)
+        );
+
+        body.subcopy(&link, &label)
+    }
+}
+
+/// `App\Mail\Concerns\LocalisesTrialEnd`: the trial's end on the reader's calendar. Stripe reports
+/// it in UTC, which can be the day before or after for the reader; a timezone that doesn't parse
+/// (legacy rows) falls back to the app's, UTC.
+#[must_use]
+pub fn local_trial_end(trial_ends_at: Timestamp, user: &User) -> ZonedDateTime {
+    trial_ends_at.to_zoned_datetime(user.local_timezone())
+}

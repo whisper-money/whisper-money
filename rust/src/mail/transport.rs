@@ -1,0 +1,140 @@
+//! The transports `config/mail.php` names that the framework doesn't ship (`smtp`, `array`), and
+//! the mailer every send goes through first ([`Guarded`]).
+
+use laravel::mail::{self, Address, Email, Message, SentMessage, Transport};
+use laravel::rate_limit::{self, Limit};
+use laravel::task;
+use laravel::time::ToSpan;
+use lettre::transport::smtp::client::{Tls, TlsParameters};
+use lettre::transport::smtp::extension::ClientId;
+use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
+
+use super::suppression::SuppressedEmailAddress;
+
+/// The mailer the app sends through: it checks each message as PHP's `MessageSending` listeners
+/// do, then hands it to the mailer `MAIL_MAILER` names.
+///
+/// - `DropSuppressedRecipients`: a `To` address SES told us to stop mailing is dropped, and a
+///   message left with nobody to go to is not sent. This covers mail that never asks
+///   `User::canReceiveEmails()`, such as a verification email to an address typo'd at sign-up.
+/// - `RateLimited('emails')`: SES allows 10 sends a second. PHP releases a job over the limit back
+///   to the queue for a second; here the send waits for the next slot, which keeps the same pace
+///   without spending a try.
+#[derive(Debug, Clone)]
+pub struct Guarded {
+    pub mailer: String,
+}
+
+/// The `emails` limiter of `AppServiceProvider`.
+const EMAILS_PER_SECOND: u32 = 10;
+
+// @parity listener:App\Listeners\DropSuppressedRecipients@handle
+impl Transport for Guarded {
+    async fn send(&self, email: &Email) -> laravel::Result<SentMessage> {
+        let mut kept = Vec::with_capacity(email.to().len());
+        for recipient in email.to() {
+            if !SuppressedEmailAddress::is_suppressed(recipient.email()).await? {
+                kept.push(recipient.clone());
+            }
+        }
+        if kept.is_empty() {
+            return Ok(SentMessage::default());
+        }
+
+        while rate_limit::attempt("emails", Limit::per_second(EMAILS_PER_SECOND))
+            .await?
+            .is_err()
+        {
+            task::sleep(100.milliseconds()).await;
+        }
+
+        mail::mailer(&self.mailer).send(resend_to(email, kept)).await?;
+
+        Ok(SentMessage::default())
+    }
+}
+
+/// The rendered email again, to the recipients that are left.
+fn resend_to(email: &Email, to: Vec<Address>) -> Message {
+    let mut message = Message::new()
+        .from(email.from().clone())
+        .reply_to(email.reply_to().to_vec())
+        .to(to)
+        .cc(email.cc().to_vec())
+        .bcc(email.bcc().to_vec())
+        .subject(email.subject());
+    if let Some(html) = email.html() {
+        message = message.html(html.to_owned());
+    }
+    if let Some(text) = email.text() {
+        message = message.text(text.to_owned());
+    }
+    for (name, value) in email.headers() {
+        message = message.header(name, value);
+    }
+    for (name, value) in email.tags() {
+        message = message.tag(name, value);
+    }
+    for attachment in email.attachments() {
+        message = message.attach(attachment.clone());
+    }
+    message
+}
+
+/// The `smtp` mailer of `config/mail.php` (Mailpit in development). `MAIL_SCHEME=smtps`, or port
+/// 465 without a scheme, connects over TLS; otherwise TLS starts when the server offers it.
+///
+/// Partial: `MAIL_URL` isn't read.
+#[derive(Debug, Clone)]
+pub struct Smtp {
+    pub scheme: Option<String>,
+    pub host: String,
+    pub port: u16,
+    pub username: Option<String>,
+    pub password: Option<String>,
+    pub local_domain: Option<String>,
+}
+
+impl Transport for Smtp {
+    async fn send(&self, email: &Email) -> laravel::Result<SentMessage> {
+        let recipients = email
+            .to()
+            .iter()
+            .chain(email.cc())
+            .chain(email.bcc())
+            .map(|address| address.email().parse())
+            .collect::<Result<Vec<_>, _>>()?;
+        let envelope = lettre::address::Envelope::new(Some(email.from().email().parse()?), recipients)?;
+
+        let tls = TlsParameters::new(self.host.clone())?;
+        let implicit_tls = self.scheme.as_deref() == Some("smtps") || (self.scheme.is_none() && self.port == 465);
+        let mut transport = AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&self.host)
+            .port(self.port)
+            .tls(if implicit_tls {
+                Tls::Wrapper(tls)
+            } else {
+                Tls::Opportunistic(tls)
+            });
+        if let Some(domain) = &self.local_domain {
+            transport = transport.hello_name(ClientId::Domain(domain.clone()));
+        }
+        if let (Some(username), Some(password)) = (&self.username, &self.password) {
+            transport = transport.credentials((username.clone(), password.clone()).into());
+        }
+
+        transport.build().send_raw(&envelope, &email.to_mime().await?).await?;
+
+        Ok(SentMessage::default())
+    }
+}
+
+/// The `array` mailer: keeps nothing and sends nothing. PHP's keeps the messages for its tests;
+/// Rust's tests read `mail::fake()` instead.
+#[derive(Debug, Clone, Copy)]
+pub struct Discard;
+
+impl Transport for Discard {
+    async fn send(&self, _email: &Email) -> laravel::Result<SentMessage> {
+        Ok(SentMessage::default())
+    }
+}

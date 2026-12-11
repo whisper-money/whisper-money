@@ -33,6 +33,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "fortify.features",
     "mail.email_verification_enabled",
     "services.enablebanking.enabled",
+    "services.ses.topic_arn",
     "subscriptions.default_plan",
     "subscriptions.enabled",
     "subscriptions.latam_pricing",
