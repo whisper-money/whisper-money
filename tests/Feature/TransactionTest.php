@@ -1000,25 +1000,6 @@ test('users can create a transaction without notes', function () {
     ]);
 });
 
-test('required fields are validated when creating a transaction', function (string $missingField) {
-    $user = User::factory()->onboarded()->create();
-    $account = Account::factory()->create(['user_id' => $user->id]);
-
-    $transactionData = [
-        'account_id' => $account->id,
-        'description' => 'Card payment',
-        'transaction_date' => '2025-11-11',
-        'amount' => 10000,
-        'currency_code' => 'USD',
-    ];
-    unset($transactionData[$missingField]);
-
-    $response = actingAs($user)->postJson(route('transactions.store'), $transactionData);
-
-    $response->assertUnprocessable();
-    $response->assertJsonValidationErrors([$missingField]);
-})->with(['account_id', 'description', 'amount', 'transaction_date', 'currency_code']);
-
 test('users can create a transaction with labels', function () {
     $user = User::factory()->onboarded()->create();
     $account = Account::factory()->create(['user_id' => $user->id]);

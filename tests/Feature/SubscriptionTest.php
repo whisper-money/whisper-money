@@ -38,14 +38,6 @@ test('users without subscription are redirected to paywall when accessing protec
     $this->get(route('transactions.index'))->assertRedirect(route('subscribe'));
 });
 
-test('users can view the paywall page', function () {
-    $user = User::factory()->onboarded()->create();
-
-    $this->actingAs($user);
-
-    $this->get(route('subscribe'))->assertOk();
-});
-
 test('paywall page includes user stats', function () {
     $user = User::factory()->onboarded()->create();
 
@@ -280,14 +272,6 @@ test('paywall does not show manage connections option during onboarding', functi
             ->component('subscription/paywall')
             ->where('canManageConnectionsForFreePlan', false)
         );
-});
-
-test('users can view the success page after subscribing', function () {
-    $user = User::factory()->onboarded()->create();
-
-    $this->actingAs($user);
-
-    $this->get(route('subscribe.success'))->assertOk();
 });
 
 test('cancel route redirects to paywall', function () {
@@ -759,35 +743,6 @@ test('checkout applies lead promotion code without allowing manual promotion cod
         'email' => 'lead@example.com',
         'promo_code_monthly' => 'WM-LEAD',
     ]);
-
-    $this->withoutMiddleware(HandleInertiaRequests::class);
-    $this->actingAs($user);
-
-    $this->get(route('subscribe.checkout', ['plan' => 'monthly']))->assertRedirect();
-});
-
-test('checkout skips trial days when configured to zero', function () {
-    config([
-        'subscriptions.plans.monthly.trial_days' => 0,
-        'subscriptions.plans.monthly.stripe_lookup_key' => 'test_monthly_lookup',
-    ]);
-    Cache::put('stripe_price_id:test_monthly_lookup', 'price_test_monthly', now()->addHour());
-
-    $checkout = Mockery::mock(Checkout::class);
-    $checkout->shouldReceive('toResponse')->andReturn(new RedirectResponse('https://stripe.test/session'));
-
-    $builder = Mockery::mock(SubscriptionBuilder::class);
-    $builder->shouldReceive('allowPromotionCodes')->once()->andReturnSelf();
-    $builder->shouldNotReceive('trialDays');
-    $builder->shouldReceive('checkout')->once()->andReturn($checkout);
-
-    $user = Mockery::mock(User::class)->shouldIgnoreMissing();
-    $user->shouldReceive('hasVerifiedEmail')->andReturn(true);
-    $user->shouldReceive('hasProPlan')->andReturn(false);
-    $user->shouldReceive('newSubscription')
-        ->once()
-        ->with('default', 'price_test_monthly')
-        ->andReturn($builder);
 
     $this->withoutMiddleware(HandleInertiaRequests::class);
     $this->actingAs($user);

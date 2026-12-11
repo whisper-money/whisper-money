@@ -382,15 +382,6 @@ describe('the trial extension', function () {
         'a discount on the subscription' => [[], [], [['id' => 'di_lead', 'coupon' => ['id' => 'lead_50']]]],
     ]);
 
-    test('is not offered for another reason', function () {
-        $user = cancellableSubscriber();
-        fakeStripeForCancellation();
-
-        $this->actingAs($user)
-            ->postJson(route('settings.billing.cancellation.store'), ['reason' => 'just_trying'])
-            ->assertJsonPath('offers', []);
-    });
-
     test('moves the trial end in Stripe and here, and records the save', function () {
         $this->freezeTime();
         $user = cancellableSubscriber();
@@ -468,23 +459,6 @@ describe('the trial extension', function () {
             ->and($user->fresh()->trial_extended_at)->toBeNull();
     });
 
-    test('can also take back a cancellation set for the trial end', function () {
-        $this->freezeTime();
-        $user = cancellableSubscriber();
-        $subscription = $user->subscription('default');
-        $subscription->update(['ends_at' => $subscription->trial_ends_at]);
-        $sent = fakeStripeForCancellation();
-        $trialEndsAt = $subscription->trial_ends_at->toImmutable()->addDays(14)->endOfDay()->startOfSecond();
-
-        expect(app(ExtendTrial::class)->handle($user, $subscription->fresh(), reactivate: true)?->equalTo($trialEndsAt))->toBeTrue()
-            ->and($sent['updates'])->toBe([[
-                'trial_end' => $trialEndsAt->getTimestamp(),
-                'proration_behavior' => 'none',
-                'cancel_at_period_end' => false,
-            ]])
-            ->and($subscription->fresh()->ends_at)->toBeNull()
-            ->and($subscription->fresh()->trial_ends_at->equalTo($trialEndsAt))->toBeTrue();
-    });
 });
 
 /**

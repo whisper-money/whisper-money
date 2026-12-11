@@ -10,15 +10,18 @@ use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\artisan;
 
-test('banking:sync dispatches job for all connections when no filters provided', function () {
+test('banking:sync dispatches job for all connections when no filters provided', function (array $options, bool $fullSync) {
     Queue::fake();
 
-    artisan('banking:sync')
+    artisan('banking:sync', $options)
         ->expectsOutputToContain('Banking sync jobs dispatched for all active connections.')
         ->assertSuccessful();
 
-    Queue::assertPushed(SyncAllBankingConnectionsJob::class);
-});
+    Queue::assertPushed(SyncAllBankingConnectionsJob::class, fn ($job) => $job->fullSync === $fullSync);
+})->with([
+    'default' => [[], false],
+    '--full' => [['--full' => true], true],
+]);
 
 test('banking:sync dispatches only the connection matching the filters', function (array $filters, bool $siblingSharesUser) {
     Queue::fake();
@@ -94,18 +97,6 @@ test('banking:sync skips expired connections when filtering by user', function (
     Queue::assertPushed(SyncBankingConnectionJob::class, 1);
 });
 
-test('banking:sync passes fullSync flag when --full is provided', function () {
-    Queue::fake();
-
-    artisan('banking:sync', ['--full' => true])
-        ->expectsOutputToContain('Banking sync jobs dispatched for all active connections.')
-        ->assertSuccessful();
-
-    Queue::assertPushed(SyncAllBankingConnectionsJob::class, function ($job) {
-        return $job->fullSync === true;
-    });
-});
-
 test('banking:sync passes fullSync to individual connections with --full', function () {
     Queue::fake();
 
@@ -117,17 +108,6 @@ test('banking:sync passes fullSync to individual connections with --full', funct
 
     Queue::assertPushed(SyncBankingConnectionJob::class, function ($job) {
         return $job->fullSync === true;
-    });
-});
-
-test('banking:sync does not set fullSync by default', function () {
-    Queue::fake();
-
-    artisan('banking:sync')
-        ->assertSuccessful();
-
-    Queue::assertPushed(SyncAllBankingConnectionsJob::class, function ($job) {
-        return $job->fullSync === false;
     });
 });
 
