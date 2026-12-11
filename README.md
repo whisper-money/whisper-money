@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓░░░░░░░░░░░░░░` 28.4 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓░░░░░░░░░░░░░░` 28.6 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
 | Behaviour parity | `▓▓▓▓░░░░░░░░░░░░░░░░` 18.3 % | 1,090 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓░░░░░░░░░░░░░░░` 23.2 % | 253 done, 37 partial and 878 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Inventory | `▓▓▓▓▓░░░░░░░░░░░░░░░` 23.5 % | 254 done, 41 partial and 873 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -48,7 +48,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | event | 3 | 3 | 0 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 0 | 100.0 % |
 | form-request | 151 | 36 | 7 | 108 | 26.2 % |
-| inertia | 59 | 21 | 1 | 37 | 36.4 % |
+| inertia | 59 | 21 | 2 | 36 | 37.3 % |
 | job | 45 | 2 | 1 | 42 | 5.6 % |
 | listener | 24 | 4 | 6 | 14 | 29.2 % |
 | mailable | 38 | 0 | 1 | 37 | 1.3 % |
@@ -57,7 +57,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | notification | 6 | 0 | 1 | 5 | 8.3 % |
 | observer | 5 | 1 | 1 | 3 | 30.0 % |
 | policy | 21 | 20 | 0 | 1 | 95.2 % |
-| route | 386 | 97 | 17 | 272 | 27.3 % |
+| route | 386 | 98 | 20 | 268 | 28.0 % |
 | schedule | 28 | 0 | 0 | 28 | 0.0 % |
 
 </details>
@@ -66,9 +66,9 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
-| Http/Controllers | 156 | 31 | 7 | 118 | 22.1 % |
+| Http/Controllers | 156 | 32 | 9 | 115 | 23.4 % |
 | Console/Commands | 98 | 0 | 0 | 98 | 0.0 % |
-| Http/Controllers/Api | 90 | 15 | 5 | 70 | 19.4 % |
+| Http/Controllers/Api | 90 | 15 | 7 | 68 | 20.6 % |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
 | Http/Requests/Api | 45 | 5 | 1 | 39 | 12.2 % |
 | routes | 44 | 9 | 0 | 35 | 20.5 % |
