@@ -3,19 +3,19 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **31.9 %** | 1,891 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **32.5 %** | 356 done and 48 partial of 1,168 items |
+| Behaviour parity | **33.8 %** | 2,005 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **34.0 %** | 373 done and 49 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 1,891 tests | 0 regressions, 0 waived |
-| Vacuous | 81 tests | pass against Rust without reaching a Rust route: not counted |
+| Baseline | 2,005 tests | 0 regressions, 0 waived |
+| Vacuous | 78 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 180 | 60.0 % |
-| Feature | 5,414 | 1,670 | 30.8 % |
+| Feature | 5,414 | 1,784 | 33.0 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 41 | 20.8 % |
 
@@ -26,23 +26,23 @@
 | Kind | Items | Done | Partial | % |
 | --- | --- | --- | --- | --- |
 | api-resource | 27 | 0 | 0 | 0.0 % |
-| command | 75 | 5 | 0 | 6.7 % |
-| config | 137 | 9 | 0 | 6.6 % |
-| enum | 83 | 65 | 0 | 78.3 % |
+| command | 75 | 5 | 1 | 7.3 % |
+| config | 137 | 15 | 0 | 10.9 % |
+| enum | 83 | 70 | 0 | 84.3 % |
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
 | form-request | 151 | 51 | 11 | 37.4 % |
-| inertia | 59 | 27 | 3 | 48.3 % |
+| inertia | 59 | 28 | 3 | 50.0 % |
 | job | 45 | 8 | 1 | 18.9 % |
 | listener | 24 | 8 | 3 | 39.6 % |
 | mailable | 38 | 2 | 0 | 5.3 % |
 | mcp | 53 | 0 | 0 | 0.0 % |
 | middleware | 24 | 9 | 2 | 41.7 % |
-| notification | 6 | 1 | 0 | 16.7 % |
+| notification | 6 | 3 | 0 | 50.0 % |
 | observer | 5 | 2 | 1 | 50.0 % |
 | policy | 21 | 21 | 0 | 100.0 % |
-| route | 386 | 142 | 27 | 40.3 % |
-| schedule | 28 | 0 | 0 | 0.0 % |
+| route | 386 | 144 | 27 | 40.8 % |
+| schedule | 28 | 1 | 0 | 3.6 % |
 
 </details>
 
@@ -52,11 +52,11 @@
 | --- | --- | --- | --- | --- |
 | Actions/Fortify | 3 | 0 | 0 | 0.0 % |
 | Actions/Subscription | 2 | 0 | 0 | 0.0 % |
-| Console/Commands | 98 | 6 | 0 | 6.1 % |
-| Enums | 84 | 65 | 0 | 77.4 % |
+| Console/Commands | 98 | 6 | 1 | 6.6 % |
+| Enums | 84 | 70 | 0 | 83.3 % |
 | Events | 3 | 3 | 0 | 100.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 57 | 11 | 40.1 % |
+| Http/Controllers | 156 | 60 | 11 | 42.0 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
 | Http/Controllers/Api | 90 | 28 | 13 | 38.3 % |
@@ -87,14 +87,14 @@
 | Mcp/Tools | 52 | 0 | 0 | 0.0 % |
 | Models | 13 | 4 | 0 | 30.8 % |
 | Models/Concerns | 2 | 1 | 1 | 75.0 % |
-| Notifications | 7 | 1 | 0 | 14.3 % |
+| Notifications | 7 | 3 | 0 | 42.9 % |
 | Policies | 21 | 21 | 0 | 100.0 % |
 | Providers | 14 | 8 | 0 | 57.1 % |
 | Services | 8 | 2 | 0 | 25.0 % |
-| Services/Achievements | 5 | 0 | 0 | 0.0 % |
+| Services/Achievements | 5 | 5 | 0 | 100.0 % |
 | Services/Ai | 33 | 2 | 0 | 6.1 % |
 | Services/Banking | 1 | 0 | 0 | 0.0 % |
-| Services/Browser | 1 | 0 | 0 | 0.0 % |
+| Services/Browser | 1 | 1 | 0 | 100.0 % |
 | Services/Forecast | 1 | 0 | 0 | 0.0 % |
 | Services/MonthlySummary | 6 | 0 | 0 | 0.0 % |
 | Services/Newsletter | 1 | 0 | 0 | 0.0 % |
@@ -103,7 +103,7 @@
 | Support | 1 | 0 | 0 | 0.0 % |
 | Support/Documentation | 1 | 0 | 0 | 0.0 % |
 | bootstrap | 12 | 5 | 1 | 45.8 % |
-| routes | 44 | 9 | 0 | 20.5 % |
+| routes | 44 | 10 | 0 | 22.7 % |
 | vendor/inertiajs/inertia-laravel | 1 | 0 | 0 | 0.0 % |
 | vendor/laravel/cashier | 2 | 0 | 0 | 0.0 % |
 | vendor/laravel/fortify | 24 | 21 | 3 | 93.8 % |
@@ -123,7 +123,7 @@ See `parity/gaps.json` for the items.
 
 </details>
 
-<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (81)</summary>
+<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (78)</summary>
 
 Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don't count as passing nor join the baseline. The files with the most of them first.
 
@@ -132,7 +132,6 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Browser/RenderWidgetTest.php` | 10 |
 | `tests/Feature/Parity/RustHooksTest.php` | 6 |
 | `tests/Feature/Forecast/ForecastReviewTest.php` | 4 |
-| `tests/Feature/Achievements/AchievementCardTest.php` | 3 |
 | `tests/Feature/AdminTest.php` | 3 |
 | `tests/Feature/Api/V1/BalancesTest.php` | 3 |
 | `tests/Feature/Api/V1/TransactionsTest.php` | 3 |
@@ -149,12 +148,13 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Feature/Settings/ApiTokenTest.php` | 2 |
 | `tests/Feature/Admin/AdminUsersPageTest.php` | 1 |
 | `tests/Feature/Api/V1/AccountsTest.php` | 1 |
+| `tests/Feature/Api/V1/CategoriesTest.php` | 1 |
 
-…and 21 more.
+…and 20 more.
 
 </details>
 
-<details><summary>Vacuous tests: 81</summary>
+<details><summary>Vacuous tests: 78</summary>
 
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()`
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it logs the browser in as the user actingAs() names`
@@ -168,9 +168,6 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Browser/RenderWidgetTest.php::it says when a chart draws no series`
 - `tests/Browser/RenderWidgetTest.php::it says when a chart has no height to draw in`
 - `tests/Browser/RenderWidgetTest.php::it says when a widget that fits the desktop is too wide for the phone`
-- `tests/Feature/Achievements/AchievementCardTest.php::it refuses a shape the medal card is not designed for`
-- `tests/Feature/Achievements/AchievementCardTest.php::it will not hand out a medal the reader has not earned`
-- `tests/Feature/Achievements/AchievementCardTest.php::it will not hand out somebody else's medal`
 - `tests/Feature/Admin/AdminUsersPageTest.php::a signed-in user who is not the admin gets a 404`
 - `tests/Feature/AdminIntegrationRequestTest.php::a non-admin cannot change a request status`
 - `tests/Feature/AdminIntegrationRequestTest.php::a non-admin cannot open the integration requests page`
@@ -206,11 +203,14 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/Forecast/ForecastPageTest.php::with the Forecast flag off > it does not have the page`
 - `tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it shows none of it with the Forecast flag off`
 - `tests/Feature/Forecast/ForecastRecurringChargesTest.php::it has no keep or drop endpoints any more`
-- …and 31 more (see `parity/scorecard.json`).
+- `tests/Feature/Forecast/ForecastReviewTest.php::confirming > it refuses the old step 1 answers`
+- `tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not show the review`
+- `tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not take an edit of step 1`
+- …and 28 more (see `parity/scorecard.json`).
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,765)</summary>
+<details><summary>In-process tests without a Rust port (2,712)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -237,7 +237,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Listeners/SendTrialEndingEmailTest.php` | 21 |
 | `tests/Feature/OpenBanking/EnableBankingProviderTest.php` | 21 |
 
-…and 352 more.
+…and 348 more.
 
 </details>
 
