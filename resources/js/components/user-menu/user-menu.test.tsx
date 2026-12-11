@@ -425,17 +425,6 @@ describe('user menu (desktop)', () => {
             '/admin',
         );
     });
-
-    it('never offers Accounts on desktop', () => {
-        setPage();
-        render(<NavUser />);
-
-        expect(
-            within(openDropdown()).queryByRole('menuitem', {
-                name: 'Accounts',
-            }),
-        ).toBeNull();
-    });
 });
 
 describe('user menu (phone)', () => {

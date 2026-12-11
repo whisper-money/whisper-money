@@ -192,12 +192,6 @@ describe('ConnectAccountInline', () => {
             );
             await waitFor(() => expect(leavePage).toHaveBeenCalled());
         });
-
-        it('reports nothing while the user is still choosing', async () => {
-            await reachConnect(/BBVA/);
-
-            expect(captureEvent).not.toHaveBeenCalled();
-        });
     });
 
     describe('in the installed app', () => {

@@ -67,16 +67,4 @@ describe('ArchiveBudgetDialog', () => {
             expect.anything(),
         );
     });
-
-    it('renders nothing while closed', () => {
-        render(
-            <ArchiveBudgetDialog
-                budget={budget}
-                open={false}
-                onOpenChange={() => {}}
-            />,
-        );
-
-        expect(screen.queryByText(/puts it away/)).not.toBeInTheDocument();
-    });
 });

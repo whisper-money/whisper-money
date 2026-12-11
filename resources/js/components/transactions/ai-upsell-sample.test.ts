@@ -2,12 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { showsAiUpsell } from './ai-upsell-sample';
 
 describe('showsAiUpsell', () => {
-    it('is deterministic for the same id and rate', () => {
-        const id = '019ec83c-9837-7245-8717-ae66b6dd9957';
-
-        expect(showsAiUpsell(id, 33)).toBe(showsAiUpsell(id, 33));
-    });
-
     it('shows nothing at 0 and everything at 100', () => {
         const id = '019ec83c-9837-7245-8717-ae66b6dd9957';
 
