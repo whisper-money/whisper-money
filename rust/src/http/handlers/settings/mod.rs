@@ -7,6 +7,7 @@ pub mod automation_rules;
 pub mod banks;
 pub mod categories;
 pub mod chart_color_scheme;
+pub mod full_import;
 pub mod labels;
 pub mod net_worth_chart_loan_preference;
 pub mod net_worth_chart_real_estate_preference;

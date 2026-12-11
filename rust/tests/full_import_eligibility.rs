@@ -53,3 +53,24 @@ async fn full_import_switch_closes_it_during_onboarding_too() -> laravel::Result
 
     Ok(())
 }
+
+#[laravel::test]
+async fn full_import_has_no_closing_date_to_show_once_the_window_has_closed(_app: Application) -> laravel::Result<()> {
+    let user = onboarded(Some(40)).await?;
+
+    assert_eq!(user.full_import_window_ends_at().await?, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn full_import_says_when_the_window_closes_while_it_is_open(_app: Application) -> laravel::Result<()> {
+    let user = onboarded(Some(5)).await?;
+
+    let ends_at = user.full_import_window_ends_at().await?.expect("the closing date");
+    let in_ten_days = laravel::now().timestamp() + (10 * 24).hours();
+
+    assert!((ends_at.as_second() - in_ten_days.as_second()).abs() < 60);
+
+    Ok(())
+}

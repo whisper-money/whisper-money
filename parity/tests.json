@@ -29353,9 +29353,10 @@
         "id": "tests/Feature/FullImport/FullImportBanksTest.php::it creates a bank of the user's own for an account whose bank is not in the catalog",
         "file": "tests/Feature/FullImport/FullImportBanksTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29371,9 +29372,10 @@
         "id": "tests/Feature/FullImport/FullImportBanksTest.php::it creates no bank on a second import of the same file",
         "file": "tests/Feature/FullImport/FullImportBanksTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29381,9 +29383,10 @@
         "id": "tests/Feature/FullImport/FullImportBanksTest.php::it gives a cash account no bank unless one is picked",
         "file": "tests/Feature/FullImport/FullImportBanksTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29391,9 +29394,10 @@
         "id": "tests/Feature/FullImport/FullImportBanksTest.php::it gives two accounts of the same unknown bank one bank between them",
         "file": "tests/Feature/FullImport/FullImportBanksTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29401,9 +29405,10 @@
         "id": "tests/Feature/FullImport/FullImportBanksTest.php::it picks the bank given by id over a new bank name",
         "file": "tests/Feature/FullImport/FullImportBanksTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29427,9 +29432,10 @@
         "id": "tests/Feature/FullImport/FullImportBanksTest.php::it reuses a bank of the user's own with that name instead of creating it again",
         "file": "tests/Feature/FullImport/FullImportBanksTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29471,9 +29477,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "full_import_has_no_closing_date_to_show_once_the_window_has_closed"
     },
     {
         "id": "tests/Feature/FullImport/FullImportEligibilityTest.php::it is blocked on the shared demo and press accounts",
@@ -29542,9 +29549,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "full_import_says_when_the_window_closes_while_it_is_open"
     },
     {
         "id": "tests/Feature/FullImport/FullImportEligibilityTest.php::it sends a guest away from the wizard",
@@ -29584,9 +29592,10 @@
         "id": "tests/Feature/FullImport/FullImportJobTest.php::it imports accounts, the category tree, transfers, ignored rows and balances",
         "file": "tests/Feature/FullImport/FullImportJobTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29594,9 +29603,10 @@
         "id": "tests/Feature/FullImport/FullImportJobTest.php::it is idempotent when the same file is imported again onto the accounts it created",
         "file": "tests/Feature/FullImport/FullImportJobTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29604,9 +29614,10 @@
         "id": "tests/Feature/FullImport/FullImportJobTest.php::it leaves out the balances of a credit card it creates or maps onto, importing its movements",
         "file": "tests/Feature/FullImport/FullImportJobTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29614,9 +29625,10 @@
         "id": "tests/Feature/FullImport/FullImportJobTest.php::it links each new account to the bank the wizard matched",
         "file": "tests/Feature/FullImport/FullImportJobTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29624,9 +29636,10 @@
         "id": "tests/Feature/FullImport/FullImportJobTest.php::it sets the main currency from the first account of a user who had none",
         "file": "tests/Feature/FullImport/FullImportJobTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29634,9 +29647,10 @@
         "id": "tests/Feature/FullImport/FullImportJobTest.php::it skips the rows of an account the user chose not to import",
         "file": "tests/Feature/FullImport/FullImportJobTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29644,9 +29658,10 @@
         "id": "tests/Feature/FullImport/FullImportJobTest.php::it wipes the manual accounts of the space before importing, keeping connected ones and categories",
         "file": "tests/Feature/FullImport/FullImportJobTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29750,9 +29765,10 @@
         "id": "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs a failed undo and keeps its reason away from the client",
         "file": "tests/Feature/FullImport/FullImportObservabilityTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:Queue::fake"
+            "needs-hook:Queue::fake",
+            "override: runs UndoImportJob::failed() in PHP and reads PHP's log events"
         ],
         "rust_port": null
     },
@@ -29819,9 +29835,10 @@
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it archives the new accounts marked to, with their movements and balances",
         "file": "tests/Feature/FullImport/FullImportRunTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29843,9 +29860,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_carries_a_large_import_over_several_runs"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it clears the links of the rows an import wrote when its history row is deleted",
@@ -29853,9 +29871,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_clears_the_links_of_the_rows_an_import_wrote_when_its_history_row_is_deleted"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it does nothing for an import that is no longer queued or processing",
@@ -29863,9 +29882,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_nothing_for_an_import_that_is_no_longer_queued_or_processing"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it fails a retry that finds the import halfway through its preparation",
@@ -29874,17 +29894,19 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_fails_a_retry_that_finds_the_import_halfway_through_its_preparation"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it imports a Money Pro export and names a clashing category after it",
         "file": "tests/Feature/FullImport/FullImportRunTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29892,9 +29914,10 @@
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it keeps repeated ids within the file, and only skips the ids an account already held",
         "file": "tests/Feature/FullImport/FullImportRunTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29920,9 +29943,10 @@
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it never reuses a category from another space of the same user",
         "file": "tests/Feature/FullImport/FullImportRunTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29933,9 +29957,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_never_wipes_twice"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it puts imported rows into the budget that tracks their category",
@@ -29966,17 +29991,19 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_refuses_at_run_time_a_mapped_account_archived_while_the_import_waited"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it stores only real IBANs",
         "file": "tests/Feature/FullImport/FullImportRunTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -29984,9 +30011,10 @@
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it wipes only the manual accounts the wizard listed, not ones already deleted",
         "file": "tests/Feature/FullImport/FullImportRunTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
         ],
         "rust_port": null
     },
@@ -30018,11 +30046,12 @@
         "id": "tests/Feature/FullImport/FullImportUndoTest.php::it puts the import back as it was when the undo fails, so it can be tried again",
         "file": "tests/Feature/FullImport/FullImportUndoTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:Queue::fake"
+            "needs-hook:Queue::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_puts_the_import_back_as_it_was_when_the_undo_fails"
     },
     {
         "id": "tests/Feature/FullImport/FullImportUndoTest.php::it puts the import back when the undo cannot be queued",
@@ -30062,21 +30091,23 @@
         "id": "tests/Feature/FullImport/FullImportUndoTest.php::it tells the history an undo broke off, and lets it be tried again",
         "file": "tests/Feature/FullImport/FullImportUndoTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:Queue::fake"
+            "needs-hook:Queue::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_puts_the_import_back_as_it_was_when_the_undo_fails"
     },
     {
         "id": "tests/Feature/FullImport/FullImportUndoTest.php::it undoes on the queue, showing the import as being undone meanwhile",
         "file": "tests/Feature/FullImport/FullImportUndoTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:Queue::fake"
+            "needs-hook:Queue::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_undoes_on_the_queue_showing_the_import_as_being_undone_meanwhile"
     },
     {
         "id": "tests/Feature/FullImport/FullImportValidationTest.php::it counts the depth of an existing parent a new category hangs from",

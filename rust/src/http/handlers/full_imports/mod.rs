@@ -10,8 +10,9 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::config::accounts::Accounts;
-use crate::enums::{ImportStage, ImportStatus};
+use crate::enums::{ImportChunkKind, ImportStage, ImportStatus};
 use crate::http::handlers::translate;
+use crate::jobs::ProcessFullImportJob;
 use crate::models::{Import, ImportPolicy, User};
 use crate::rules::{RawInput, trimmed_input};
 use crate::services::imports::{banks, presenter};
@@ -117,6 +118,49 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, request: Reques
         Ok(import) => (StatusCode::CREATED, Json(presenter::status(&import))).into_response(),
         Err(refusal) => refusal,
     })
+}
+
+/// Queues the import once every row it expects is staged. Two starts sent at once (a double
+/// click, a retried request, two tabs) must not both queue a job, or the new accounts would be
+/// written twice: the draft is claimed with a conditional update, under the user's row lock.
+// @parity route:POST /api/full-imports/{import}/start
+pub async fn start(Authenticated(user): Authenticated<User>, import: Import) -> laravel::Result<Response> {
+    authorize_draft(&user, &import).await?;
+
+    for kind in ImportChunkKind::ALL {
+        if import.staged_row_count(kind).await? != import.expected_rows(kind) {
+            return Ok((
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(json!({ "message": translate("Some rows did not reach the server. Try the import again.") })),
+            )
+                .into_response());
+        }
+    }
+
+    let import_id = import.id;
+    let claimed = while_holding_user(user.id, async || {
+        if let Some(refusal) = refusal_for(user.id).await? {
+            return Ok(Err(refusal));
+        }
+        let updated = Import::query()
+            .filter(Import::id.eq(import_id) & Import::status.eq(ImportStatus::Draft))
+            .update()
+            .status(ImportStatus::Queued)
+            .await?;
+
+        Ok(if updated == 1 { Ok(()) } else { Err(already_running()) })
+    })
+    .await?;
+    if let Err(refusal) = claimed {
+        return Ok(refusal);
+    }
+
+    let mut import = import.fresh().await?.ok_or_else(|| laravel::abort(404))?;
+    import.record_stage(ImportStage::Queued).await?;
+    ProcessFullImportJob { import: import.clone() }.dispatch().await?;
+    let import = import.fresh().await?.unwrap_or(import);
+
+    Ok(Json(presenter::status(&import)).into_response())
 }
 
 // @parity route:GET /api/full-imports/{import}

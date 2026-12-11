@@ -24,8 +24,8 @@ use crate::events::{
 };
 use crate::jobs::{
     ApplySingleAutomationRuleJob, AssignHistoricalTransactionsToBudget, GenerateHistoricalLoanBalancesJob,
-    GenerateHistoricalRealEstateBalancesJob, ReEvaluateTransactionRulesJob, ReassignTransactionsToBudgets,
-    RebuildCatchAllBudgetPeriods,
+    GenerateHistoricalRealEstateBalancesJob, ProcessFullImportJob, ReEvaluateTransactionRulesJob,
+    ReassignTransactionsToBudgets, RebuildCatchAllBudgetPeriods, UndoImportJob,
 };
 use crate::listeners::{
     AssignTransactionToBudget, reassign_updated_transaction_to_budget, unassign_transaction_from_budget,
@@ -80,6 +80,8 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<GenerateHistoricalLoanBalancesJob>(fake),
         jobs_of::<GenerateHistoricalRealEstateBalancesJob>(fake),
         jobs_of::<ReassignTransactionsToBudgets>(fake),
+        jobs_of::<ProcessFullImportJob>(fake),
+        jobs_of::<UndoImportJob>(fake),
         jobs_of::<ApplySingleAutomationRuleJob>(fake),
         jobs_of::<ReEvaluateTransactionRulesJob>(fake),
         jobs_of::<AssignHistoricalTransactionsToBudget>(fake),
