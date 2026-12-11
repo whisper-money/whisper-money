@@ -67,3 +67,26 @@ impl GenerateHistoricalRealEstateBalancesJob {
 impl PortOf for GenerateHistoricalRealEstateBalancesJob {
     const PHP_CLASS: &'static str = "App\\Jobs\\GenerateHistoricalRealEstateBalancesJob";
 }
+
+/// Re-derives which budgets track transactions whose category or labels changed without a model
+/// event (a mass update, a label sync): `App\Jobs\ReassignTransactionsToBudgets`.
+///
+/// Partial: queued where PHP queues it, but a no-op until `BudgetTransactionService` is ported.
+/// TODO(B9): assign the rows in chunks of 200 with `assignTransactions($rows, notify)`.
+// @parity job:App\Jobs\ReassignTransactionsToBudgets partial
+#[derive(Queueable, Serialize)]
+pub struct ReassignTransactionsToBudgets {
+    pub transaction_ids: Vec<laravel::str::Uuid>,
+    pub notify: bool,
+}
+
+#[job(tries = 3, backoff = 10.seconds())]
+impl ReassignTransactionsToBudgets {
+    async fn handle(self) -> laravel::Result<()> {
+        Ok(())
+    }
+}
+
+impl PortOf for ReassignTransactionsToBudgets {
+    const PHP_CLASS: &'static str = "App\\Jobs\\ReassignTransactionsToBudgets";
+}

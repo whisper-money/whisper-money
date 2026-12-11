@@ -7,6 +7,8 @@ use Illuminate\Http\Response;
 use Illuminate\Testing\TestResponse;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Turns the Rust server's HTTP response into the `TestResponse` an in-process request returns, so
@@ -36,7 +38,13 @@ final class RustResponse
     ): TestResponse {
         $body = (string) $response->getBody();
 
-        $converted = new Response($body, $response->getStatusCode(), self::headers($response, $rustUrl, $appUrl));
+        $headers = self::headers($response, $rustUrl, $appUrl);
+
+        if (self::isStreamedDownload($response)) {
+            return TestResponse::fromBaseResponse(self::streamed($body, $response->getStatusCode(), $headers), Request::createFromBase($request));
+        }
+
+        $converted = new Response($body, $response->getStatusCode(), $headers);
 
         $page = self::inertiaPage($response, $body);
 
@@ -45,6 +53,26 @@ final class RustResponse
         }
 
         return TestResponse::fromBaseResponse($converted, Request::createFromBase($request));
+    }
+
+    /**
+     * A download whose body was streamed (no `Content-Length`), as PHP's `streamDownload()` answers:
+     * a test reads it with `streamedContent()`, which only takes a `StreamedResponse`.
+     */
+    private static function isStreamedDownload(ResponseInterface $response): bool
+    {
+        return str_starts_with(strtolower($response->getHeaderLine('Content-Disposition')), 'attachment')
+            && ! $response->hasHeader('Content-Length');
+    }
+
+    /**
+     * @param  array<string, list<string>>  $headers
+     */
+    private static function streamed(string $body, int $status, array $headers): SymfonyResponse
+    {
+        return new StreamedResponse(function () use ($body): void {
+            echo $body;
+        }, $status, $headers);
     }
 
     /**

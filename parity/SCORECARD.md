@@ -3,19 +3,19 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **15.9 %** | 946 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **21.2 %** | 231 done and 33 partial of 1,168 items |
+| Behaviour parity | **17.1 %** | 1,012 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **22.0 %** | 239 done and 35 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 946 tests | 0 regressions, 0 waived |
+| Baseline | 1,012 tests | 0 regressions, 0 waived |
 | Vacuous | 88 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
-| Browser | 300 | 83 | 27.7 % |
-| Feature | 5,414 | 822 | 15.2 % |
+| Browser | 300 | 92 | 30.7 % |
+| Feature | 5,414 | 879 | 16.2 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 41 | 20.8 % |
 
@@ -31,9 +31,9 @@
 | enum | 83 | 54 | 0 | 65.1 % |
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
-| form-request | 151 | 28 | 7 | 20.9 % |
+| form-request | 151 | 32 | 7 | 23.5 % |
 | inertia | 59 | 20 | 1 | 34.7 % |
-| job | 45 | 2 | 0 | 4.4 % |
+| job | 45 | 2 | 1 | 5.6 % |
 | listener | 24 | 4 | 6 | 29.2 % |
 | mailable | 38 | 0 | 0 | 0.0 % |
 | mcp | 53 | 0 | 0 | 0.0 % |
@@ -41,7 +41,7 @@
 | notification | 6 | 0 | 1 | 8.3 % |
 | observer | 5 | 1 | 1 | 30.0 % |
 | policy | 21 | 20 | 0 | 95.2 % |
-| route | 386 | 85 | 15 | 24.0 % |
+| route | 386 | 89 | 16 | 25.1 % |
 | schedule | 28 | 0 | 0 | 0.0 % |
 
 </details>
@@ -56,10 +56,10 @@
 | Enums | 84 | 54 | 0 | 64.3 % |
 | Events | 3 | 3 | 0 | 100.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 19 | 5 | 13.8 % |
+| Http/Controllers | 156 | 22 | 6 | 16.0 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
-| Http/Controllers/Api | 90 | 14 | 5 | 18.3 % |
+| Http/Controllers/Api | 90 | 15 | 5 | 19.4 % |
 | Http/Controllers/Auth | 1 | 1 | 0 | 100.0 % |
 | Http/Controllers/Dashboards | 9 | 0 | 0 | 0.0 % |
 | Http/Controllers/Forecast | 12 | 0 | 0 | 0.0 % |
@@ -69,16 +69,16 @@
 | Http/Controllers/Sync | 1 | 1 | 0 | 100.0 % |
 | Http/Controllers/Widgets | 6 | 0 | 0 | 0.0 % |
 | Http/Middleware | 8 | 0 | 0 | 0.0 % |
-| Http/Requests | 42 | 8 | 4 | 23.8 % |
+| Http/Requests | 42 | 11 | 4 | 31.0 % |
 | Http/Requests/Ai | 2 | 0 | 0 | 0.0 % |
-| Http/Requests/Api | 45 | 4 | 1 | 10.0 % |
+| Http/Requests/Api | 45 | 5 | 1 | 12.2 % |
 | Http/Requests/Dashboards | 7 | 0 | 0 | 0.0 % |
 | Http/Requests/Forecast | 13 | 0 | 0 | 0.0 % |
 | Http/Requests/OpenBanking | 13 | 0 | 0 | 0.0 % |
 | Http/Requests/Settings | 24 | 16 | 2 | 70.8 % |
 | Http/Requests/Widgets | 5 | 0 | 0 | 0.0 % |
 | Http/Resources/V1 | 27 | 0 | 0 | 0.0 % |
-| Jobs | 26 | 2 | 0 | 7.7 % |
+| Jobs | 26 | 2 | 1 | 9.6 % |
 | Jobs/Drip | 20 | 0 | 0 | 0.0 % |
 | Listeners | 20 | 1 | 6 | 20.0 % |
 | Mail | 20 | 0 | 0 | 0.0 % |

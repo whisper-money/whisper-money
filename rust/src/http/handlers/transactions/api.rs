@@ -1,16 +1,17 @@
 //! `App\Http\Controllers\Api\TransactionController`, its read side, behind the session under
 //! `/api`: the rows, one row by id, what the page's filters match, the estimates a file would
-//! double count and the rows a file already holds. `bulkUpdate` isn't ported yet.
+//! double count and the rows a file already holds; and `bulkUpdate`, the client's batch rewrite of
+//! descriptions and notes.
 
 use std::collections::HashSet;
 
-use laravel::db;
+use laravel::db::{self, col};
 use laravel::model::Relation;
 use laravel::pagination::SimplePaginator;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
-use laravel::validation::{InvalidInput, ValidatesRequest};
+use laravel::validation::{InvalidInput, Sometimes, ValidatesRequest};
 use serde_json::{Value, json};
 
 use super::{row_json, with_row_relations};
@@ -319,4 +320,73 @@ fn leading_integer(text: &str) -> i64 {
 /// A response the browser keeps no copy of.
 fn private(response: Response) -> Response {
     response.with_header("Cache-Control", "no-store, private")
+}
+
+/// One item of `Api\BulkUpdateTransactionRequest`.
+#[laravel::input]
+pub struct TextUpdate {
+    #[validate(required, uuid)]
+    id: String,
+    description: Sometimes<String>,
+    notes: Sometimes<Option<String>>,
+}
+
+/// `Api\BulkUpdateTransactionRequest`.
+// @parity form-request:App\Http\Requests\Api\BulkUpdateTransactionRequest
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateTexts {
+    #[validate(required, min_items(1), max_items(50))]
+    transactions: Vec<TextUpdate>,
+}
+
+/// Rewrites the description and notes of up to 50 of the user's rows, the client's way of storing
+/// back the decrypted text.
+///
+/// PHP's current behaviour, kept on purpose (reported, to be fixed on `main` first): the write goes
+/// through the query builder, so `updated_at` stays as it was; an item with nothing but its id ends
+/// the request in a `500` (the earlier items already written); and a batch naming one row twice is
+/// refused as if it held someone else's.
+// @parity route:PATCH /api/transactions/bulk
+pub async fn bulk_update(
+    Authenticated(user): Authenticated<User>,
+    Valid(form): Valid<UpdateTexts>,
+) -> laravel::Result<Response> {
+    let ids: Vec<Uuid> = form
+        .transactions
+        .iter()
+        .filter_map(|item| item.id.parse().ok())
+        .collect();
+    let owned = Transaction::query()
+        .filter(Transaction::user_id.eq(user.id) & Transaction::not_deleted() & Transaction::id.is_in(ids.clone()))
+        .count()
+        .await?;
+    if usize::try_from(owned).ok() != Some(form.transactions.len()) {
+        return Err(laravel::abort_with(
+            403,
+            "Some transactions do not belong to the authenticated user.",
+        ));
+    }
+
+    for item in form.transactions {
+        let mut values = db::Values::new();
+        let mut columns = 0;
+        if let Sometimes::Present(description) = item.description {
+            values = values.set("description", description);
+            columns += 1;
+        }
+        if let Sometimes::Present(notes) = item.notes {
+            values = values.set("notes", notes);
+            columns += 1;
+        }
+        if columns == 0 {
+            return Err(laravel::Error::msg("an UPDATE with an empty SET, which MySQL rejects"));
+        }
+        db::table("transactions")
+            .filter(col("id").eq(item.id) & col("user_id").eq(user.id))
+            .update(values)
+            .await?;
+    }
+
+    Ok(Json(json!({ "message": "Transactions updated successfully." })).into_response())
 }
