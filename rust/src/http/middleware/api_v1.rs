@@ -347,6 +347,105 @@ fn replay(stored: StoredResponse) -> Response {
     response
 }
 
+/// The resources whose routes take an id, which `routes/api-v1.php` constrains with `whereUuid`.
+const UUID_ROUTES: &[&str] = &[
+    "accounts",
+    "transactions",
+    "categories",
+    "labels",
+    "automation-rules",
+    "budgets",
+    "savings-goals",
+];
+
+/// An id that isn't a UUID matches none of PHP's routes, so it is a `404` before any of the
+/// group's middleware runs: no throttling, no token check, no usage row. First in the group.
+#[middleware]
+pub async fn reject_malformed_api_ids(request: Request, next: Next) -> laravel::Result<Response> {
+    let path = request.path().trim_matches('/').to_owned();
+    if names_a_malformed_id(&path) {
+        return Err(route_not_found(&path));
+    }
+
+    Ok(next.run(request).await)
+}
+
+/// `api/v1/<resource>/<id>[/...]` with an id `whereUuid` refuses.
+fn names_a_malformed_id(path: &str) -> bool {
+    let mut segments = path.split('/');
+    let (Some("api"), Some("v1"), Some(resource), Some(id)) =
+        (segments.next(), segments.next(), segments.next(), segments.next())
+    else {
+        return false;
+    };
+
+    UUID_ROUTES.contains(&resource) && crate::rules::laravel_uuid(id).is_none()
+}
+
+fn route_not_found(path: &str) -> laravel::Error {
+    ApiV1Error::new(
+        StatusCode::NOT_FOUND,
+        "not_found",
+        format!("The route {path} could not be found."),
+    )
+    .into_error()
+}
+
+/// PHP's default `post_max_size`.
+const MAX_JSON_BODY: usize = 8 * 1024 * 1024;
+
+/// A JSON body as PHP's `(array) json_decode($content, true)` reads it, which is what
+/// `$request->all()` sees: an object as sent, a list keyed by position, a scalar as field `0`, and
+/// nothing at all for `null` or a body that isn't JSON. Before the idempotency key, which reads
+/// the body and would refuse one that isn't JSON.
+#[middleware]
+pub async fn read_json_bodies_as_php(request: Request, next: Next) -> laravel::Result<Response> {
+    let is_json = request
+        .header("content-type")
+        .is_some_and(|kind| kind.contains("/json") || kind.contains("+json"));
+    if !is_json {
+        return Ok(next.run(request).await);
+    }
+
+    let (mut parts, body) = request.into_http().into_parts();
+    let bytes = to_bytes(body, MAX_JSON_BODY)
+        .await
+        .map_err(|error| laravel::Error::new(StatusCode::PAYLOAD_TOO_LARGE, error))?;
+    let body = match php_json_fields(&bytes) {
+        None => bytes,
+        Some(fields) => {
+            let encoded = serde_json::to_vec(&fields).unwrap_or_default();
+            parts.headers.insert("content-length", HeaderValue::from(encoded.len()));
+            encoded.into()
+        }
+    };
+
+    Ok(next
+        .run(Request::from_http(laravel::axum::http::Request::from_parts(
+            parts,
+            Body::from(body),
+        )))
+        .await)
+}
+
+/// The fields of a JSON body that isn't an object, as PHP casts it to an array; `None` for an
+/// object (or no body), which reads the same on both sides.
+fn php_json_fields(bytes: &[u8]) -> Option<indexmap::IndexMap<String, serde_json::Value>> {
+    if bytes.is_empty() || serde_json::from_slice::<indexmap::IndexMap<String, serde_json::Value>>(bytes).is_ok() {
+        return None;
+    }
+
+    Some(match serde_json::from_slice::<serde_json::Value>(bytes) {
+        Ok(serde_json::Value::Array(items)) => items
+            .into_iter()
+            .enumerate()
+            .map(|(index, item)| (index.to_string(), item))
+            .collect(),
+        Ok(serde_json::Value::Null) | Err(_) => indexmap::IndexMap::new(),
+        Ok(scalar) => indexmap::IndexMap::from([("0".to_owned(), scalar)]),
+    })
+}
+
 /// What the public API answers outside its routes as PHP answers it. A `405` lists the allowed
 /// methods in its message and `Allow` header, spaced as Symfony writes them (`GET, HEAD`); the
 /// router adds `Allow` (`GET,HEAD`) only after the error renderer ran. A CORS preflight is a `204`,
@@ -365,7 +464,19 @@ pub async fn match_php_api_responses(request: Request, next: Next) -> Response {
     let path = request.path().trim_matches('/').to_owned();
     let mut response = next.run(request).await;
 
-    if response.status() == StatusCode::METHOD_NOT_ALLOWED {
+    // The router answers another method, or a bare `OPTIONS`, on a path whose id PHP's
+    // `whereUuid` refuses, where PHP matched no route at all.
+    let answered_by_router = response.status() == StatusCode::METHOD_NOT_ALLOWED
+        || (method == "OPTIONS" && !is_preflight && response.status() == StatusCode::OK);
+    if answered_by_router && names_a_malformed_id(&path) {
+        let mut headers = response.headers().clone();
+        headers.remove("allow");
+        let body = serde_json::json!({
+            "message": format!("The route {path} could not be found."),
+            "code": "not_found",
+        });
+        response = crate::http::api_v1::render(StatusCode::NOT_FOUND, body, &headers);
+    } else if response.status() == StatusCode::METHOD_NOT_ALLOWED {
         response = method_not_allowed(response, &method, &path);
     }
     if response.headers().contains_key("access-control-expose-headers") {

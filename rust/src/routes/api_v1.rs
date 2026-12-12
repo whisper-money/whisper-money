@@ -3,15 +3,25 @@
 use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 
-use crate::http::handlers::api_v1::spaces;
+use crate::http::handlers::api_v1::{categories, labels, spaces};
 use crate::http::middleware::{
-    authenticate_api_request, ensure_api_access, handle_idempotency_key, record_api_request,
-    throttle_api_requests_by_ip, throttle_api_v1,
+    authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
+    reject_malformed_api_ids, throttle_api_requests_by_ip, throttle_api_v1,
 };
 
 /// The route names PHP gives the endpoints, which the usage metric records: `(method, uri, name)`.
 const ENDPOINTS: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/spaces", "api.v1.spaces.index"),
+    ("GET", "/api/v1/categories", "api.v1.categories.index"),
+    ("POST", "/api/v1/categories", "api.v1.categories.store"),
+    ("GET", "/api/v1/categories/{category}", "api.v1.categories.show"),
+    ("PATCH", "/api/v1/categories/{category}", "api.v1.categories.update"),
+    ("DELETE", "/api/v1/categories/{category}", "api.v1.categories.destroy"),
+    ("GET", "/api/v1/labels", "api.v1.labels.index"),
+    ("POST", "/api/v1/labels", "api.v1.labels.store"),
+    ("GET", "/api/v1/labels/{label}", "api.v1.labels.show"),
+    ("PATCH", "/api/v1/labels/{label}", "api.v1.labels.update"),
+    ("DELETE", "/api/v1/labels/{label}", "api.v1.labels.destroy"),
     #[cfg(feature = "test-hooks")]
     ("POST", "/api/v1/_test/echo", "api.v1._test.echo"),
     #[cfg(feature = "test-hooks")]
@@ -25,11 +35,13 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
 // Partial: OAuth bearer tokens (D8).
 pub fn group() -> MiddlewareGroup {
     MiddlewareGroup::new()
+        .with(reject_malformed_api_ids)
         .with(throttle_api_requests_by_ip)
         .with(authenticate_api_request)
         .with(record_api_request)
         .with(throttle_api_v1)
         .with(ensure_api_access)
+        .with(read_json_bodies_as_php)
         .with(handle_idempotency_key)
 }
 
@@ -37,6 +49,18 @@ pub fn group() -> MiddlewareGroup {
 pub fn routes(route: &mut Router) {
     route.prefix("/v1").middleware(group()).group(|route| {
         route.get("/spaces", spaces::index);
+
+        route.get("/categories", categories::index);
+        route.post("/categories", categories::store);
+        route.get("/categories/{category}", categories::show);
+        route.patch("/categories/{category}", categories::update);
+        route.delete("/categories/{category}", categories::destroy);
+
+        route.get("/labels", labels::index);
+        route.post("/labels", labels::store);
+        route.get("/labels/{label}", labels::show);
+        route.patch("/labels/{label}", labels::update);
+        route.delete("/labels/{label}", labels::destroy);
 
         #[cfg(feature = "test-hooks")]
         {

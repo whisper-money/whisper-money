@@ -20,6 +20,7 @@ getrandom = "0.4"
 hex = "0.4"
 hmac = "0.13"
 imagesize = "0.15.0"
+indexmap = "2"
 laravel-rust = { version = "0.3", features = ["database-mysql", "ses"] }
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots"] }
 md-5 = "0.11"

@@ -340,3 +340,31 @@ mod with_test_routes {
         Ok(())
     }
 }
+
+/// `whereUuid`: an id that isn't a UUID matches no route, so it is a `404` before the token is
+/// even looked at, and nothing is recorded. A wrong method on such a path is the same `404`.
+#[laravel::test]
+async fn an_id_that_is_not_a_uuid_matches_no_route(app: Application) -> laravel::Result<()> {
+    for method in [Method::GET, Method::PUT] {
+        app.request(method, "/api/v1/categories/abc")
+            .await
+            .assert_not_found()
+            .assert_exact_json(json!({
+                "message": "The route api/v1/categories/abc could not be found.",
+                "code": "not_found",
+            }));
+    }
+    assert_eq!(ApiRequest::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_bare_options_on_a_malformed_id_matches_no_route(app: Application) -> laravel::Result<()> {
+    app.request(Method::OPTIONS, "/api/v1/labels/abc")
+        .await
+        .assert_not_found()
+        .assert_json_path("code", json!("not_found"));
+
+    Ok(())
+}

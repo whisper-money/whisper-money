@@ -159,6 +159,23 @@ impl Category {
         Ok(parent_id == self.id || self.descendant_ids().await?.contains(&parent_id))
     }
 
+    /// What, if anything, keeps this category from becoming the parent of `moving` (a new
+    /// category when `None`): a cycle, or a subtree deeper than [`Self::MAX_DEPTH`].
+    pub async fn misplacement(&self, moving: Option<&Category>) -> laravel::Result<Option<Misplacement>> {
+        if let Some(moving) = moving
+            && moving.would_create_cycle(self.id).await?
+        {
+            return Ok(Some(Misplacement::Cycle));
+        }
+
+        let subtree_depth = match moving {
+            Some(moving) => moving.subtree_depth().await?,
+            None => 1,
+        };
+
+        Ok((self.depth().await? + subtree_depth > Self::MAX_DEPTH).then_some(Misplacement::TooDeep))
+    }
+
     /// Gives every descendant the category's type and cashflow direction, so a subtree stays on
     /// one type: `CategoryTree::syncDescendantTypes`.
     pub async fn sync_descendant_types(&self) -> laravel::Result<()> {
@@ -228,6 +245,15 @@ impl Category {
 
 // @parity policy:App\Policies\CategoryPolicy
 concerns::handles_user_ownership!(CategoryPolicy for Category);
+
+/// Why a category can't go under a parent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Misplacement {
+    /// The parent is the category itself or one of its descendants.
+    Cycle,
+    /// The moved subtree would end up more than [`Category::MAX_DEPTH`] levels deep.
+    TooDeep,
+}
 
 /// `Database\Factories\CategoryFactory`. The name carries a unique number so it never matches one
 /// a test gives by hand for the same user, which the active-name unique index would reject.
