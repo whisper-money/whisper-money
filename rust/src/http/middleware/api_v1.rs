@@ -379,7 +379,7 @@ fn names_a_malformed_id(path: &str) -> bool {
         return false;
     };
 
-    UUID_ROUTES.contains(&resource) && crate::http::handlers::api_v1::uuid_param(id).is_none()
+    UUID_ROUTES.contains(&resource) && crate::rules::laravel_uuid(id).is_none()
 }
 
 fn route_not_found(path: &str) -> laravel::Error {

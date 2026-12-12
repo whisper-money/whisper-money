@@ -16,7 +16,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
-use super::input::{ApiInput, Rule, Validator, php_string};
+use super::input::{ApiInput, Rule, Validator, is_empty, php_string};
 use crate::http::api_v1::ApiV1Error;
 
 const DEFAULT_LIMIT: i64 = 25;
@@ -118,8 +118,8 @@ impl Params {
     fn read(request: &Request) -> laravel::Result<Self> {
         let query = ApiInput::query(request);
         let prohibits = |value: &Value| {
-            let ending_before = query.get("ending_before").is_some_and(|other| !is_blank(other));
-            (!is_blank(value) && ending_before)
+            let ending_before = query.get("ending_before").is_some_and(|other| !is_empty(other));
+            (!is_empty(value) && ending_before)
                 .then(|| "The :attribute field prohibits ending before from being present.".to_owned())
         };
 
@@ -143,15 +143,6 @@ impl Params {
     }
 }
 
-fn is_blank(value: &Value) -> bool {
-    match value {
-        Value::Null => true,
-        Value::String(text) => text.trim().is_empty(),
-        Value::Array(items) => items.is_empty(),
-        _ => false,
-    }
-}
-
 /// PHP's `(int)` of a value the `integer` rule let through.
 fn php_int(value: &Value) -> i64 {
     match value {
@@ -159,7 +150,7 @@ fn php_int(value: &Value) -> i64 {
         Value::Number(number) => number
             .as_i64()
             .unwrap_or_else(|| number.as_f64().unwrap_or_default() as i64),
-        _ => php_string(value).trim().parse().unwrap_or_default(),
+        _ => crate::rules::php_int(&php_string(value)).unwrap_or_default(),
     }
 }
 
@@ -168,7 +159,7 @@ async fn cursor_id<M>(query: Builder<M>, cursor: &str) -> laravel::Result<Uuid>
 where
     M: Model,
 {
-    let id = super::uuid_param(cursor);
+    let id = crate::rules::laravel_uuid(cursor);
     if let Some(id) = id
         && query.filter(col("id").eq(id)).exists().await?
     {

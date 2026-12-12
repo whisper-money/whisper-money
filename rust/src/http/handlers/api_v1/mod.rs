@@ -12,7 +12,6 @@ pub mod test_routes;
 use laravel::db::{Builder, col};
 use laravel::model::Model;
 use laravel::prelude::*;
-use laravel::str::Uuid;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -20,6 +19,7 @@ use serde_json::Value;
 use self::input::ApiInput;
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Space, User};
+use crate::rules::laravel_uuid;
 use crate::space_resolver::{self, owned_in_space};
 
 /// `Controller::space`: the space the request's `space` input names, or the personal one.
@@ -41,7 +41,7 @@ pub async fn owned<M>(query: Builder<M>, user: &User, space: &Space, id: &str) -
 where
     M: Model + BelongsToSpace + SoftDeletes,
 {
-    let Some(id) = uuid_param(id) else {
+    let Some(id) = laravel_uuid(id) else {
         laravel::abort!(404);
     };
 
@@ -50,20 +50,6 @@ where
         .first()
         .await?
         .or_abort(404)
-}
-
-/// `Str::isUuid`: a UUID in its hyphenated form, in either case. The routes' `whereUuid` and the
-/// cursor accept nothing else.
-#[must_use]
-pub fn uuid_param(text: &str) -> Option<Uuid> {
-    let bytes = text.as_bytes();
-    let well_formed = bytes.len() == 36
-        && bytes.iter().enumerate().all(|(index, byte)| match index {
-            8 | 13 | 18 | 23 => *byte == b'-',
-            _ => byte.is_ascii_hexdigit(),
-        });
-
-    well_formed.then(|| text.parse().ok()).flatten()
 }
 
 /// The string an enum is stored and shown as.

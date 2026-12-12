@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use super::cursor::{self, NEWEST_FIRST};
 use super::input::{ApiInput, Rule, Validator};
 use super::{enum_value, owned, space_of};
+use crate::http::handlers::php_empty;
 use crate::enums::{LabelSource, PALETTE};
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Label, Space, User, php_date};
@@ -110,7 +111,7 @@ pub async fn update(
         None => label.name.clone(),
     };
     let archived_at = match input.get("archived") {
-        Some(archived) if php_bool(archived) => Some(label.archived_at.unwrap_or_else(|| laravel::now().timestamp())),
+        Some(archived) if !php_empty(archived) => Some(label.archived_at.unwrap_or_else(|| laravel::now().timestamp())),
         Some(_) => None,
         None => label.archived_at,
     };
@@ -187,16 +188,4 @@ async fn assert_name_free(user_id: Uuid, space: &Space, name: &str, ignore: Opti
     }
 
     invalid!(name => NAME_TAKEN)
-}
-
-/// PHP's `(bool)` of a value the `boolean` rule let through.
-fn php_bool(value: &Value) -> bool {
-    match value {
-        Value::Bool(flag) => *flag,
-        Value::Number(number) => number.as_i64() != Some(0),
-        Value::String(text) => !(text.is_empty() || text == "0"),
-        Value::Null => false,
-        Value::Array(items) => !items.is_empty(),
-        Value::Object(_) => true,
-    }
 }

@@ -49,10 +49,6 @@ impl ApiInput {
     }
 
     /// The query string alone (`$request->query()`), for a request whose body is never read.
-    ///
-    /// # Errors
-    ///
-    /// Fails when the query string can't be decoded.
     #[must_use]
     pub fn query(request: &Request) -> Self {
         Self {
@@ -83,7 +79,7 @@ impl ApiInput {
     }
 
     /// The names of the fields sent, in order (`sentFields`).
-    pub fn sent_fields(&self) -> impl Iterator<Item = &str> {
+    fn sent_fields(&self) -> impl Iterator<Item = &str> {
         self.fields.keys().map(String::as_str)
     }
 }
@@ -311,7 +307,7 @@ fn failure(rule: &Rule<'_>, field: &str, value: Option<&Value>, numeric: bool) -
 }
 
 /// `validateRequired`: `null`, blank text and an empty list fail; `0` and `false` pass.
-fn is_empty(value: &Value) -> bool {
+pub(super) fn is_empty(value: &Value) -> bool {
     match value {
         Value::Null => true,
         Value::String(text) => text.trim().is_empty(),
@@ -326,14 +322,7 @@ fn is_integer(value: &Value) -> bool {
     match value {
         Value::Bool(flag) => *flag,
         Value::Number(number) => number.is_i64() || number.as_f64().is_some_and(|float| float.fract() == 0.0),
-        Value::String(text) => {
-            let text = text.trim();
-            let digits = text.strip_prefix(['-', '+']).unwrap_or(text);
-            !digits.is_empty()
-                && digits.bytes().all(|byte| byte.is_ascii_digit())
-                && (digits == "0" || !digits.starts_with('0'))
-                && text.parse::<i64>().is_ok()
-        }
+        Value::String(text) => crate::rules::php_int(text).is_some(),
         Value::Null | Value::Array(_) | Value::Object(_) => false,
     }
 }

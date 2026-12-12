@@ -12,7 +12,8 @@ use serde_json::{Value, json};
 
 use super::cursor::{self, NEWEST_FIRST};
 use super::input::{ApiInput, Rule, Validator};
-use super::{enum_from, enum_value, owned, space_of, uuid_param};
+use super::{enum_from, enum_value, owned, space_of};
+use crate::rules::laravel_uuid;
 use crate::enums::{CategoryCashflowDirection, CategoryDeletionStrategy, CategoryType, PALETTE};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Space, User, php_date};
@@ -245,7 +246,7 @@ struct ParentInSpace {
 
 impl ParentInSpace {
     async fn look_up(user: &mut User, input: &ApiInput) -> laravel::Result<Self> {
-        let Some(id) = input.text("parent_id").and_then(uuid_param) else {
+        let Some(id) = input.text("parent_id").and_then(laravel_uuid) else {
             return Ok(Self { found: Vec::new() });
         };
         let space = space_of(user, input).await?;
@@ -349,10 +350,9 @@ fn cashflow_direction_for(
     }
 
     match kind {
-        CategoryType::Savings | CategoryType::Investment => CategoryCashflowDirection::Outflow,
         CategoryType::Transfer => requested
             .and_then(enum_from)
-            .unwrap_or(CategoryCashflowDirection::Hidden),
-        CategoryType::Income | CategoryType::Expense => CategoryCashflowDirection::Hidden,
+            .unwrap_or_else(|| kind.default_cashflow_direction()),
+        _ => kind.default_cashflow_direction(),
     }
 }
