@@ -1,13 +1,11 @@
-//! `App\Services\Transactions\TransactionWriter` and `TransactionLabeler`, the writes the
-//! transactions page and the public API share.
+//! `App\Services\Transactions\TransactionWriter` and `TransactionLabeler`: writing a
+//! transaction from the public API. The deletion is the transactions page's too.
 
-use laravel::prelude::*;
 use laravel::str::Uuid;
 
 use crate::events::TransactionDeleted;
 use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::Transaction;
-use crate::models::concerns::SoftDeletes;
 use crate::services::manual_balance::{self, BalanceContribution};
 
 /// Soft-deletes the transaction, taking it back off a manual account's balance when asked: what
@@ -50,17 +48,4 @@ pub async fn replace_labels(transaction: &Transaction, label_ids: Vec<Uuid>) -> 
     .await?;
 
     Ok(())
-}
-
-/// The live row with this id, for a write to answer with.
-///
-/// # Errors
-///
-/// Fails with a `404` when the row is gone, or when it can't be read.
-pub async fn reload(id: Uuid) -> laravel::Result<Transaction> {
-    Transaction::query()
-        .filter(Transaction::id.eq(id) & Transaction::not_deleted())
-        .first()
-        .await?
-        .or_abort(404)
 }
