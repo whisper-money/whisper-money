@@ -9,12 +9,17 @@ use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use super::cursor::{self, Direction, Order};
-use super::input::{self, ApiInput, Rule, Validator, int_value, lenient_day, php_string};
+use laravel::validation::{Sometimes, invalid};
+
+use super::input::{self, ApiInput, Rule, Validator, filled_text, int_value, lenient_day, php_string};
 use super::{Owned, enum_value, in_space, owned, sent_ids, space_of};
-use crate::actions::transactions;
+use crate::actions::transactions::{self, NewTransaction, TransactionChanges};
+use crate::currencies;
+use crate::enums::TransactionSource;
 use crate::http::handlers::php_boolean;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Label, Space, Transaction, TransactionPolicy, User, php_date};
+use crate::models::{Account, Label, Space, Transaction, TransactionPolicy, User, php_date};
+use crate::rules::laravel_uuid;
 use crate::space_resolver::owned_in_space;
 
 /// The most recent day first.
@@ -60,13 +65,73 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
         .filter(owned_in_space::<Transaction>(&user, &space) & Transaction::not_deleted() & search(&input));
     let (rows, has_more) = cursor::page(&request, "transactions", query, LATEST_FIRST).await?;
     let ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
-    let rows = with_resource_relations(Transaction::query().filter(Transaction::id.is_in(ids.clone())))
-        .get()
-        .await?;
-    let carried = carried_labels(&ids).await?;
-    let ordered: Vec<Value> = rows_in_order(&rows, &ids).map(|row| resource(row, &carried)).collect();
 
-    Ok(cursor::answer(ordered, has_more))
+    Ok(cursor::answer(shown_all(&ids).await?, has_more))
+}
+
+/// Records a transaction by hand in one of the caller's accounts of the space, applying it to the
+/// account's balance when asked.
+///
+/// Partial: see [`input::date`] for the dates it refuses that PHP takes.
+// @parity route:POST /api/v1/transactions partial
+// @parity form-request:App\Http\Requests\Api\V1\StoreTransactionRequest partial
+pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
+    let input = ApiInput::read(&mut request).await?;
+    let space = space_for_lookups(&mut user, &input).await?;
+    let [accounts, categories, labels] = found_in_space(&user, space.as_ref(), &input).await?;
+    let [accounts, categories, labels] = [
+        in_space(&accounts, Owned::Accounts.noun()),
+        in_space(&categories, Owned::Categories.noun()),
+        in_space(&labels, Owned::Labels.noun()),
+    ];
+    let codes: Vec<&str> = currencies::account_codes().collect();
+
+    let mut validator = Validator::new(&input);
+    validator.field("account_id", &[Rule::Required, Rule::String, Rule::Check(&accounts)]);
+    field_rules(&mut validator, &codes, &categories, true);
+    validator
+        .field("label_ids", &[Rule::Sometimes, Rule::Array, Rule::Max(100)])
+        .items(
+            "label_ids",
+            &[
+                Rule::String,
+                Rule::Distinct { ignore_case: false },
+                Rule::Check(&labels),
+            ],
+        )
+        .refuse_unknown_fields()
+        .finish()?;
+
+    let space = match space {
+        Some(space) => space,
+        None => space_of(&mut user, &input).await?,
+    };
+    let label_ids = sent_ids(input.get("label_ids"));
+    if let Some(label) = Label::first_newly_archived(&label_ids, &[]).await? {
+        invalid!(label_ids => label.archived_message());
+    }
+    let account = owned(
+        Account::query(),
+        &user,
+        &space,
+        &input.get("account_id").map(php_string).unwrap_or_default(),
+    )
+    .await?;
+
+    let fields = NewTransaction {
+        description: input.get("description").map(php_string).unwrap_or_default(),
+        transaction_date: written_day(input.get("transaction_date"))?,
+        amount: input.get("amount").map(int_value).unwrap_or_default(),
+        currency_code: filled_text(input.get("currency_code")),
+        category_id: filled_text(input.get("category_id")).and_then(|id| laravel_uuid(&id)),
+        notes: filled_text(input.get("notes")),
+        creditor_name: filled_text(input.get("creditor_name")),
+        debtor_name: filled_text(input.get("debtor_name")),
+    };
+    let (transaction, balance_updated) =
+        transactions::create(&user, &space, &account, fields, label_ids, balance_asked(&input)).await?;
+
+    Ok((StatusCode::CREATED, written(transaction.id, balance_updated).await?).into_response())
 }
 
 // @parity route:GET /api/v1/transactions/{transaction}
@@ -79,6 +144,64 @@ pub async fn show(
     let transaction = owned(with_resource_relations(Transaction::query()), &user, &space, &id).await?;
 
     Ok(Json(json!({ "data": shown(&transaction).await? })))
+}
+
+/// Edits a transaction. A bank's or an import's keeps the fields that came from there, all but its
+/// day, and a part of a split all of them: the original holds those.
+///
+/// Partial: see [`input::date`] for the dates it refuses that PHP takes.
+// @parity route:PATCH /api/v1/transactions/{transaction} partial
+// @parity form-request:App\Http\Requests\Api\V1\UpdateTransactionRequest partial
+pub async fn update(
+    Authenticated(mut user): Authenticated<User>,
+    Params(id): Params<String>,
+    mut request: Request,
+) -> laravel::Result<Json<Value>> {
+    let input = ApiInput::read(&mut request).await?;
+    let space = space_of(&mut user, &input).await?;
+    let transaction = owned(Transaction::query(), &user, &space, &id).await?;
+    user.authorize(TransactionPolicy::update, &transaction).await?;
+
+    let accounts = Owned::Accounts.found(&user, &space, input.get("account_id")).await?;
+    let categories = Owned::Categories.found(&user, &space, input.get("category_id")).await?;
+    let (accounts, categories) = (
+        in_space(&accounts, Owned::Accounts.noun()),
+        in_space(&categories, Owned::Categories.noun()),
+    );
+    let codes: Vec<&str> = currencies::account_codes().collect();
+
+    let mut validator = Validator::new(&input);
+    validator.field("account_id", &[Rule::Sometimes, Rule::String, Rule::Check(&accounts)]);
+    field_rules(&mut validator, &codes, &categories, false);
+    let mut refusals = validator.unknown_field_refusals();
+    let locked = locked_core_fields(&transaction, &input);
+    if let Some(error) = locked_core_field_error(&transaction, &locked) {
+        for field in locked {
+            refusals.insert(field.to_owned(), error.clone());
+        }
+    }
+    validator.add_refusals(refusals).finish()?;
+
+    let changes = TransactionChanges {
+        description: input.get("description").map(php_string),
+        amount: input.get("amount").map(int_value),
+        transaction_date: input
+            .get("transaction_date")
+            .map(|day| written_day(Some(day)))
+            .transpose()?,
+        currency_code: input.get("currency_code").map(php_string),
+        account_id: input.get("account_id").and_then(input::uuid_value),
+        notes: optional_text(&input, "notes"),
+        creditor_name: optional_text(&input, "creditor_name"),
+        debtor_name: optional_text(&input, "debtor_name"),
+        category_id: match input.get("category_id") {
+            Some(value) => Sometimes::Present(filled_text(Some(value)).and_then(|id| laravel_uuid(&id))),
+            None => Sometimes::Missing,
+        },
+    };
+    let (transaction, balance_updated) = transactions::update(transaction, changes, balance_asked(&input)).await?;
+
+    written(transaction.id, balance_updated).await
 }
 
 /// Deletes any transaction but one part of a split, a bank's or an import's included.
@@ -193,6 +316,16 @@ pub(super) fn with_resource_relations(query: laravel::db::Builder<Transaction>) 
 }
 
 /// One transaction as [`resource`] shows it.
+/// These rows, in this order, as [`resource`] shows them.
+pub(super) async fn shown_all(ids: &[Uuid]) -> laravel::Result<Vec<Value>> {
+    let rows = with_resource_relations(Transaction::query().filter(Transaction::id.is_in(ids.to_vec())))
+        .get()
+        .await?;
+    let carried = carried_labels(ids).await?;
+
+    Ok(rows_in_order(&rows, ids).map(|row| resource(row, &carried)).collect())
+}
+
 pub(super) async fn shown(transaction: &Transaction) -> laravel::Result<Value> {
     Ok(resource(transaction, &carried_labels(&[transaction.id]).await?))
 }
@@ -267,4 +400,119 @@ async fn found_in_space(user: &User, space: Option<&Space>, input: &ApiInput) ->
     }
 
     Ok(found)
+}
+
+/// The rules `ValidatesTransactionWrites::transactionFields` gives every field but `account_id`,
+/// of a create (`required` ones) or an edit (`sometimes`).
+fn field_rules<'a>(
+    validator: &mut Validator<'a>,
+    codes: &[&str],
+    categories: &dyn Fn(&Value) -> Option<String>,
+    creating: bool,
+) {
+    let presence = || if creating { Rule::Required } else { Rule::Sometimes };
+    validator
+        .field("description", &[presence(), Rule::String, Rule::Max(1000)])
+        .field("amount", &[presence(), Rule::Integer])
+        .field(
+            "transaction_date",
+            &[
+                presence(),
+                Rule::Check(&input::date),
+                Rule::Check(&input::storable_date),
+            ],
+        )
+        .field("currency_code", &[Rule::Sometimes, Rule::String, Rule::OneOf(codes)])
+        .field(
+            "category_id",
+            &[Rule::Sometimes, Rule::Nullable, Rule::String, Rule::Check(categories)],
+        )
+        .field(
+            "creditor_name",
+            &[Rule::Sometimes, Rule::Nullable, Rule::String, Rule::Max(255)],
+        )
+        .field(
+            "debtor_name",
+            &[Rule::Sometimes, Rule::Nullable, Rule::String, Rule::Max(255)],
+        )
+        .field(
+            "notes",
+            &[Rule::Sometimes, Rule::Nullable, Rule::String, Rule::Max(10_000)],
+        )
+        .field("update_balance", &[Rule::Sometimes, Rule::Boolean]);
+}
+
+/// The fields a bank's or an import's transaction keeps from there, in this order.
+const CORE_FIELDS: [&str; 7] = [
+    "description",
+    "amount",
+    "transaction_date",
+    "currency_code",
+    "account_id",
+    "creditor_name",
+    "debtor_name",
+];
+
+/// `TransactionWriteRules::lockedCoreFields`: the core fields sent that this transaction can't
+/// change. A part of a split takes none, a bank's or an import's only its day.
+fn locked_core_fields(transaction: &Transaction, input: &ApiInput) -> Vec<&'static str> {
+    let sent = CORE_FIELDS.into_iter().filter(|field| input.has(field));
+    if transaction.is_split_part() {
+        return sent.collect();
+    }
+    if transaction.source != TransactionSource::ManuallyCreated {
+        return sent.filter(|field| *field != "transaction_date").collect();
+    }
+
+    Vec::new()
+}
+
+/// `TransactionWriteRules::lockedCoreFieldError`: why `locked` can't change.
+fn locked_core_field_error(transaction: &Transaction, locked: &[&str]) -> Option<String> {
+    if locked.is_empty() {
+        return None;
+    }
+    let fields = locked.join(", ");
+
+    Some(if transaction.is_split_part() {
+        format!(
+            "This transaction is one part of a split, so it cannot change {fields} — those come from the original. Notes and category_id can still be edited here."
+        )
+    } else {
+        format!(
+            "Only manually-created transactions can change {fields}. This one came from a bank or import, so those fields are locked; transaction_date, notes and category_id can still be edited here."
+        )
+    })
+}
+
+/// The day a validated `transaction_date` names, as the date cast stores it.
+fn written_day(value: Option<&Value>) -> laravel::Result<laravel::time::civil::Date> {
+    input::php_day(&value.map(php_string).unwrap_or_default()).or_abort(422)
+}
+
+/// An optional text field as an edit writes it: `filled` or cleared, left alone when not sent.
+fn optional_text(input: &ApiInput, field: &str) -> Sometimes<Option<String>> {
+    match input.get(field) {
+        Some(value) => Sometimes::Present(filled_text(Some(value))),
+        None => Sometimes::Missing,
+    }
+}
+
+/// `$request->boolean('update_balance')`.
+fn balance_asked(input: &ApiInput) -> bool {
+    input.get("update_balance").is_some_and(php_boolean)
+}
+
+/// A write's answer: the row as it now is, and whether a balance moved.
+async fn written(id: Uuid, balance_updated: bool) -> laravel::Result<Json<Value>> {
+    let transaction = with_resource_relations(Transaction::query())
+        .filter(Transaction::id.eq(id))
+        .first()
+        .await?
+        .or_abort(404)?;
+
+    Ok(Json(json!({
+        "data": shown(&transaction).await?,
+        "balance_updated": balance_updated,
+    })))
 }

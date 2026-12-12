@@ -15,6 +15,10 @@ use crate::models::{Label, Transaction};
 
 pub const MAX_PARTS: usize = 20;
 
+/// `TransactionSplitter::splitPartError`.
+pub const SPLIT_PART_UNSPLITTABLE: &str =
+    "That transaction is already one part of a split. Merge the split back before splitting again.";
+
 const NOT_A_SPLIT_PART: &str = "That transaction is not part of a split, so there is nothing to merge.";
 
 /// One part as asked for: its amount in minor units, and its own category and labels.
@@ -34,10 +38,7 @@ pub struct Part {
 /// it first; and when the rows can't be written.
 pub async fn split(transaction: &Transaction, parts: &[Part]) -> laravel::Result<Vec<Transaction>> {
     if transaction.is_split_part() {
-        return Err(invalid(
-            "transaction_id",
-            "That transaction is already one part of a split. Merge the split back before splitting again.",
-        ));
+        return Err(invalid("transaction_id", SPLIT_PART_UNSPLITTABLE));
     }
     if let Some(error) = parts_error(transaction, parts) {
         return Err(invalid("splits", &error));
@@ -94,9 +95,28 @@ pub async fn merge(part: &Transaction) -> laravel::Result<Transaction> {
         .or_abort(404)
 }
 
+/// Why `part` can't be merged back (`TransactionSplitter::mergeError`): it isn't one part of a
+/// split, its original row gone or never there.
+///
+/// # Errors
+///
+/// Fails when the original can't be read.
+pub async fn merge_error(part: &Transaction) -> laravel::Result<Option<&'static str>> {
+    let Some(parent_id) = part.split_parent_id else {
+        return Ok(Some(NOT_A_SPLIT_PART));
+    };
+    let exists = Transaction::query()
+        .filter(Transaction::id.eq(parent_id))
+        .exists()
+        .await?;
+
+    Ok((!exists).then_some(NOT_A_SPLIT_PART))
+}
+
 /// Why `parts` can't replace the transaction, or `None` when they can: they add up to the original,
 /// and every one moves money the same way it did.
-fn parts_error(transaction: &Transaction, parts: &[Part]) -> Option<String> {
+#[must_use]
+pub fn parts_error(transaction: &Transaction, parts: &[Part]) -> Option<String> {
     if parts.len() < 2 || parts.len() > MAX_PARTS {
         return Some(format!("A split needs between 2 and {MAX_PARTS} parts."));
     }

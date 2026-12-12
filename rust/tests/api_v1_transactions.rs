@@ -136,3 +136,104 @@ async fn the_filters_narrow_the_list_by_text_amount_and_day(app: Application) ->
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_imported_transaction_moves_its_day_but_keeps_what_came_from_the_bank(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let transaction = create!(Transaction::factory().imported() {
+        user_id: user.id, account_id: account.id, amount: -1_200_i64, transaction_date: date(2026, 1, 5),
+    })
+    .await?;
+    let bearer = writer(&user).await?;
+    let path = format!("/api/v1/transactions/{}", transaction.id);
+
+    app.patch(&path)
+        .header("authorization", &bearer)
+        .json(json!({ "amount": -1, "description": "Changed", "transaction_date": "2026-01-07" }))
+        .await
+        .assert_status(422)
+        .assert_json_path(
+            "errors.description.0",
+            json!("Only manually-created transactions can change description, amount. This one came from a bank or import, so those fields are locked; transaction_date, notes and category_id can still be edited here."),
+        )
+        .assert_json_path("errors.amount.0", json!("Only manually-created transactions can change description, amount. This one came from a bank or import, so those fields are locked; transaction_date, notes and category_id can still be edited here."));
+
+    app.patch(&path)
+        .header("authorization", &bearer)
+        .json(json!({ "transaction_date": "2026-01-07", "notes": "   " }))
+        .await
+        .assert_ok()
+        .assert_json_path("data.transaction_date", json!("2026-01-07"))
+        .assert_json_path("data.amount", json!(-1_200))
+        .assert_json_path("data.notes", json!(null))
+        .assert_json_path("balance_updated", json!(false));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_label_on_two_parts_of_a_split_is_a_duplicate(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let transaction =
+        create!(Transaction::factory() { user_id: user.id, account_id: account.id, amount: -5_000_i64 }).await?;
+    let label = create!(Label::factory() { user_id: user.id }).await?;
+
+    let response = app
+        .post(format!("/api/v1/transactions/{}/split", transaction.id))
+        .header("authorization", &writer(&user).await?)
+        .json(json!({ "splits": [
+            { "amount": -3_000, "label_ids": [label.id] },
+            { "amount": -2_000, "label_ids": [label.id.to_string().to_uppercase()] },
+        ] }))
+        .await;
+
+    response.assert_status(422);
+    assert_eq!(
+        response.json()["errors"],
+        json!({
+            "splits.0.label_ids.0": ["The splits.0.label_ids.0 field has a duplicate value."],
+            "splits.1.label_ids.0": ["The splits.1.label_ids.0 field has a duplicate value."],
+        })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_split_merged_back_answers_with_the_original_and_its_category(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let category = create!(app::models::Category::factory() { user_id: user.id }).await?;
+    let transaction = create!(Transaction::factory() {
+        user_id: user.id, account_id: account.id, amount: -5_000_i64, category_id: Some(category.id),
+    })
+    .await?;
+    let bearer = writer(&user).await?;
+
+    let split = app
+        .post(format!("/api/v1/transactions/{}/split", transaction.id))
+        .header("authorization", &bearer)
+        .json(json!({ "splits": [{ "amount": -3_000 }, { "amount": -2_000, "category_id": category.id }] }))
+        .await;
+    split
+        .assert_status(201)
+        .assert_json_count_at("data", 2)
+        .assert_json_path("data.0.split_parent_id", json!(transaction.id))
+        .assert_json_path("data.0.category", json!(null))
+        .assert_json_path("data.1.category.id", json!(category.id));
+    let part = split.json()["data"][1]["id"].as_str().unwrap_or_default().to_owned();
+
+    app.post(format!("/api/v1/transactions/{part}/merge-splits"))
+        .header("authorization", &bearer)
+        .await
+        .assert_ok()
+        .assert_json_path("data.id", json!(transaction.id))
+        .assert_json_path("data.amount", json!(-5_000))
+        .assert_json_path("data.category.id", json!(category.id));
+
+    Ok(())
+}

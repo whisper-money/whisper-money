@@ -3,7 +3,9 @@
 use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 
-use crate::http::handlers::api_v1::{accounts, balances, categories, labels, spaces, transaction_labels, transactions};
+use crate::http::handlers::api_v1::{
+    accounts, balances, categories, labels, spaces, transaction_labels, transaction_splits, transactions,
+};
 use crate::http::middleware::{
     authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
     reject_malformed_api_ids, throttle_api_requests_by_ip, throttle_api_v1,
@@ -27,7 +29,13 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
         "api.v1.accounts.balances.store",
     ),
     ("GET", "/api/v1/transactions", "api.v1.transactions.index"),
+    ("POST", "/api/v1/transactions", "api.v1.transactions.store"),
     ("GET", "/api/v1/transactions/{transaction}", "api.v1.transactions.show"),
+    (
+        "PATCH",
+        "/api/v1/transactions/{transaction}",
+        "api.v1.transactions.update",
+    ),
     (
         "DELETE",
         "/api/v1/transactions/{transaction}",
@@ -37,6 +45,16 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
         "PUT",
         "/api/v1/transactions/{transaction}/labels",
         "api.v1.transactions.labels.update",
+    ),
+    (
+        "POST",
+        "/api/v1/transactions/{transaction}/split",
+        "api.v1.transactions.split",
+    ),
+    (
+        "POST",
+        "/api/v1/transactions/{transaction}/merge-splits",
+        "api.v1.transactions.merge-splits",
     ),
     ("GET", "/api/v1/categories", "api.v1.categories.index"),
     ("POST", "/api/v1/categories", "api.v1.categories.store"),
@@ -84,9 +102,13 @@ pub fn routes(route: &mut Router) {
         route.post("/accounts/{account}/balances", balances::store);
 
         route.get("/transactions", transactions::index);
+        route.post("/transactions", transactions::store);
         route.get("/transactions/{transaction}", transactions::show);
+        route.patch("/transactions/{transaction}", transactions::update);
         route.delete("/transactions/{transaction}", transactions::destroy);
         route.put("/transactions/{transaction}/labels", transaction_labels::update);
+        route.post("/transactions/{transaction}/split", transaction_splits::store);
+        route.post("/transactions/{transaction}/merge-splits", transaction_splits::destroy);
 
         route.get("/categories", categories::index);
         route.post("/categories", categories::store);

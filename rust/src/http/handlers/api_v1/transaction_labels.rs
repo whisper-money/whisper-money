@@ -29,7 +29,14 @@ pub async fn update(
     let in_space = in_space(&found, Owned::Labels.noun());
     Validator::new(&input)
         .field("label_ids", &[Rule::Present, Rule::Array, Rule::Max(100)])
-        .items("label_ids", &[Rule::String, Rule::Distinct, Rule::Check(&in_space)])
+        .items(
+            "label_ids",
+            &[
+                Rule::String,
+                Rule::Distinct { ignore_case: true },
+                Rule::Check(&in_space),
+            ],
+        )
         .refuse_unknown_fields()
         .finish()?;
 

@@ -1,12 +1,213 @@
 //! `App\Services\Transactions\TransactionWriter` and `TransactionLabeler`: writing a
 //! transaction from the public API. The deletion is the transactions page's too.
 
+use laravel::numeric::Decimal;
 use laravel::str::Uuid;
+use laravel::time::civil::Date;
+use laravel::validation::Sometimes;
 
-use crate::events::TransactionDeleted;
+use crate::enums::{CategorySource, TransactionSource};
+use crate::events::{TransactionCreated, TransactionDeleted, TransactionUpdated};
 use crate::jobs::ReassignTransactionsToBudgets;
-use crate::models::Transaction;
+use crate::models::{Account, Space, Transaction, User};
 use crate::services::manual_balance::{self, BalanceContribution};
+
+/// The fields of a transaction recorded by hand, as `TransactionWriter::create` reads them: the
+/// optional text already `filled` or `None`.
+pub struct NewTransaction {
+    pub description: String,
+    pub transaction_date: Date,
+    pub amount: i64,
+    /// The account's own when `None`.
+    pub currency_code: Option<String>,
+    pub category_id: Option<Uuid>,
+    pub notes: Option<String>,
+    pub creditor_name: Option<String>,
+    pub debtor_name: Option<String>,
+}
+
+/// Records a transaction in `account`, with its labels, applying it to the account's balance when
+/// asked. Returns it with whether a balance moved: the account may not own its balance.
+///
+/// # Errors
+///
+/// Fails when the row, its labels or the balances can't be written.
+pub async fn create(
+    user: &User,
+    space: &Space,
+    account: &Account,
+    fields: NewTransaction,
+    label_ids: Vec<Uuid>,
+    update_balance: bool,
+) -> laravel::Result<(Transaction, bool)> {
+    let currency_code = fields
+        .currency_code
+        .map_or_else(|| account.currency_code.clone(), |code| code.to_uppercase());
+    let transaction = Transaction::create()
+        .user_id(user.id)
+        .space_id(Some(space.id))
+        .account_id(account.id)
+        .category_id(fields.category_id)
+        .category_source(fields.category_id.map(|_| CategorySource::Manual))
+        .description(fields.description)
+        .transaction_date(fields.transaction_date)
+        .amount(fields.amount)
+        .currency_code(currency_code)
+        .notes(fields.notes)
+        .creditor_name(fields.creditor_name)
+        .debtor_name(fields.debtor_name)
+        .source(TransactionSource::ManuallyCreated)
+        .await?;
+    TransactionCreated {
+        transaction: transaction.clone(),
+    }
+    .dispatch()
+    .await?;
+
+    if !label_ids.is_empty() {
+        transaction.sync_labels(label_ids).await?;
+    }
+
+    let balance_updated =
+        update_balance && manual_balance::apply_created(&BalanceContribution::from(&transaction)).await?;
+
+    Ok((transaction, balance_updated))
+}
+
+/// What an edit sends, each field left alone when missing; the optional text already `filled`
+/// or `None`.
+#[derive(Default)]
+pub struct TransactionChanges {
+    pub description: Option<String>,
+    pub amount: Option<i64>,
+    pub transaction_date: Option<Date>,
+    pub currency_code: Option<String>,
+    pub account_id: Option<Uuid>,
+    pub notes: Sometimes<Option<String>>,
+    pub creditor_name: Sometimes<Option<String>>,
+    pub debtor_name: Sometimes<Option<String>>,
+    pub category_id: Sometimes<Option<Uuid>>,
+}
+
+/// Edits the transaction, moving a manual account's balance off its old account, day and amount
+/// and onto the new ones when asked and they changed: `TransactionWriter::update`. A new category
+/// is a manual choice, which forgets how it was guessed; unlike the page's edit, it learns no rule.
+/// Returns the row with whether a balance moved.
+///
+/// # Errors
+///
+/// Fails when the row or the balances can't be written.
+pub async fn update(
+    transaction: Transaction,
+    changes: TransactionChanges,
+    update_balance: bool,
+) -> laravel::Result<(Transaction, bool)> {
+    let original = transaction.clone();
+    let mut transaction = transaction;
+
+    let mut edit = transaction.update();
+    let mut edited = false;
+    macro_rules! set {
+        ($column:ident, $value:expr) => {{
+            let value = $value;
+            if value != original.$column {
+                edit = edit.$column(value);
+                edited = true;
+            }
+        }};
+    }
+    if let Some(description) = changes.description {
+        set!(description, description);
+    }
+    if let Some(amount) = changes.amount {
+        set!(amount, amount);
+    }
+    if let Some(day) = changes.transaction_date {
+        set!(transaction_date, day);
+    }
+    if let Some(code) = changes.currency_code {
+        set!(currency_code, code.to_uppercase());
+    }
+    if let Some(account_id) = changes.account_id {
+        set!(account_id, account_id);
+    }
+    if let Sometimes::Present(notes) = changes.notes {
+        set!(notes, notes);
+    }
+    if let Sometimes::Present(creditor_name) = changes.creditor_name {
+        set!(creditor_name, creditor_name);
+    }
+    if let Sometimes::Present(debtor_name) = changes.debtor_name {
+        set!(debtor_name, debtor_name);
+    }
+    if let Sometimes::Present(category_id) = changes.category_id
+        && category_id != original.category_id
+    {
+        set!(category_id, category_id);
+        set!(category_source, category_id.map(|_| CategorySource::Manual));
+        set!(ai_confidence, None::<Decimal>);
+        set!(categorized_by_rule_id, None::<Uuid>);
+    }
+    if edited {
+        edit.await?;
+    } else {
+        drop(edit);
+    }
+
+    let changed = changed_columns(&original, &transaction);
+    if !changed.is_empty() {
+        TransactionUpdated {
+            transaction: transaction.clone(),
+            changed: changed.iter().map(|column| (*column).to_owned()).collect(),
+        }
+        .dispatch()
+        .await?;
+    }
+
+    let moves_balance = changed
+        .iter()
+        .any(|column| matches!(*column, "amount" | "transaction_date" | "account_id" | "currency_code"));
+    let mut balance_updated = false;
+    if update_balance && moves_balance {
+        let reversed = manual_balance::reverse_deleted(&BalanceContribution::from(&original)).await?;
+        let applied = manual_balance::apply_created(&BalanceContribution::from(&transaction)).await?;
+        balance_updated = reversed || applied;
+    }
+
+    Ok((transaction, balance_updated))
+}
+
+/// The columns an edit wrote, by name, `updated_at` with them (`wasChanged()`).
+#[must_use]
+pub fn changed_columns(before: &Transaction, after: &Transaction) -> Vec<&'static str> {
+    let differs = [
+        ("category_id", before.category_id != after.category_id),
+        ("category_source", before.category_source != after.category_source),
+        ("ai_confidence", before.ai_confidence != after.ai_confidence),
+        (
+            "categorized_by_rule_id",
+            before.categorized_by_rule_id != after.categorized_by_rule_id,
+        ),
+        ("description", before.description != after.description),
+        ("notes", before.notes != after.notes),
+        ("creditor_name", before.creditor_name != after.creditor_name),
+        ("debtor_name", before.debtor_name != after.debtor_name),
+        ("transaction_date", before.transaction_date != after.transaction_date),
+        ("source_date", before.source_date != after.source_date),
+        ("account_id", before.account_id != after.account_id),
+        ("amount", before.amount != after.amount),
+        ("currency_code", before.currency_code != after.currency_code),
+    ];
+    let mut changed: Vec<&'static str> = differs
+        .into_iter()
+        .filter_map(|(column, differs)| differs.then_some(column))
+        .collect();
+    if !changed.is_empty() {
+        changed.push("updated_at");
+    }
+
+    changed
+}
 
 /// Soft-deletes the transaction, taking it back off a manual account's balance when asked: what
 /// `TransactionWriter::delete` does. Returns whether a balance moved. A part of a split is the
