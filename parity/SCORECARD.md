@@ -3,11 +3,11 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **39.4 %** | 2,337 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **36.1 %** | 397 done and 49 partial of 1,168 items |
+| Behaviour parity | **39.7 %** | 2,356 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **36.3 %** | 399 done and 49 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 2,337 tests | 0 regressions, 0 waived |
+| Baseline | 2,356 tests | 0 regressions, 0 waived |
 | Vacuous | 75 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
@@ -15,7 +15,7 @@
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 191 | 63.7 % |
-| Feature | 5,414 | 2,064 | 38.1 % |
+| Feature | 5,414 | 2,083 | 38.5 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 82 | 41.6 % |
 
@@ -41,7 +41,7 @@
 | notification | 6 | 3 | 0 | 50.0 % |
 | observer | 5 | 2 | 1 | 50.0 % |
 | policy | 21 | 21 | 0 | 100.0 % |
-| route | 386 | 158 | 26 | 44.3 % |
+| route | 386 | 160 | 26 | 44.8 % |
 | schedule | 28 | 1 | 0 | 3.6 % |
 
 </details>
@@ -56,7 +56,7 @@
 | Enums | 84 | 70 | 1 | 83.9 % |
 | Events | 3 | 3 | 0 | 100.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 74 | 9 | 50.3 % |
+| Http/Controllers | 156 | 76 | 9 | 51.6 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 0 | 0 | 0.0 % |
 | Http/Controllers/Api | 90 | 29 | 13 | 39.4 % |
@@ -210,7 +210,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,549)</summary>
+<details><summary>In-process tests without a Rust port (2,530)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -237,7 +237,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/OpenBanking/EnableBankingProviderTest.php` | 21 |
 | `tests/Feature/Widgets/Gateway/ManifestValidatorTest.php` | 21 |
 
-…and 326 more.
+…and 324 more.
 
 </details>
 
