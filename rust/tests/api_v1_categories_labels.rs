@@ -167,3 +167,24 @@ async fn a_body_that_isnt_a_json_object_reads_as_php_casts_it(app: Application) 
 
     Ok(())
 }
+
+/// PHP's `json_encode` writes an `errors` array keyed `0`, `1`… as a list.
+#[laravel::test]
+async fn errors_keyed_by_position_are_a_list(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let bearer = writer(&user).await?;
+    let label = create!(Label::factory() { user_id: user.id }).await?;
+
+    app.patch(format!("/api/v1/labels/{}", label.id))
+        .header("authorization", &bearer)
+        .header("content-type", "application/json")
+        .body("[1,2]")
+        .await
+        .assert_status(422)
+        .assert_exact_json(json!({
+            "message": "This endpoint does not take a 0 field. (and 1 more error)",
+            "errors": [["This endpoint does not take a 0 field."], ["This endpoint does not take a 1 field."]],
+        }));
+
+    Ok(())
+}

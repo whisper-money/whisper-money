@@ -80,8 +80,14 @@ pub fn handles(request: &Request) -> bool {
 /// `422` body.
 pub fn register(errors: &mut Errors) {
     errors.respond(|response, error, request| {
-        if !handles(request) || error.is::<InvalidInput>() {
+        if !handles(request) {
             return response;
+        }
+        if let Some(invalid) = error.downcast_ref::<InvalidInput>() {
+            return match listed_errors(invalid) {
+                Some(body) => render(response.status(), body, response.headers()),
+                None => response,
+            };
         }
 
         let status = response.status();
@@ -97,6 +103,29 @@ pub fn register(errors: &mut Errors) {
 
         render(status, body, response.headers())
     });
+}
+
+/// The `422` body when the failing fields are `0`, `1`… in order, as a JSON list's items are
+/// (`read_json_bodies_as_php`): PHP's `json_encode` writes such an `errors` array as a list.
+fn listed_errors(invalid: &InvalidInput) -> Option<serde_json::Value> {
+    let errors = invalid.errors();
+    let listed = errors
+        .keys()
+        .enumerate()
+        .all(|(index, field)| *field == index.to_string());
+    if errors.is_empty() || !listed {
+        return None;
+    }
+
+    let total: usize = errors.values().map(Vec::len).sum();
+    let first = errors.values().flatten().next().cloned().unwrap_or_default();
+    let message = match total - 1 {
+        0 => first,
+        1 => format!("{first} (and 1 more error)"),
+        more => format!("{first} (and {more} more errors)"),
+    };
+
+    Some(json!({ "message": message, "errors": errors.values().collect::<Vec<_>>() }))
 }
 
 /// An error body with the headers of the response it replaces, but its own content type.
