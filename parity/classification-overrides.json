@@ -4164,5 +4164,40 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_never_stores_an_alert_for_a_projection_only_account_that_falls_below_zero"
+    },
+    "tests/Feature/Forecast/ForecastBacktestCommandTest.php::it leaves out users with too little history, who set up a forecast or whose budgets came after the first cut-off": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_out_users_with_too_little_history_who_set_up_a_forecast_or_whose_budgets_came_after_the_first_cutoff"
+    },
+    "tests/Feature/Forecast/ForecastBacktestCommandTest.php::it measures the forecast against what happened, next to a flat balance and the average net flow": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_measures_the_forecast_against_what_happened_next_to_a_flat_balance_and_the_average_net_flow"
+    },
+    "tests/Feature/Forecast/ForecastBacktestCommandTest.php::it picks, for each horizon, the latest cut-offs that already have that many months of actuals after them": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_picks_for_each_horizon_the_latest_cutoffs_that_already_have_that_many_months_of_actuals_after_them"
+    },
+    "tests/Feature/Forecast/ForecastBacktestCommandTest.php::it prints aggregate figures only, nothing that tells a user apart": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_prints_aggregate_figures_only_nothing_that_tells_a_user_apart"
+    },
+    "tests/Feature/Forecast/ForecastBacktestCommandTest.php::it prints only counts for a small cohort, leaves out rows with few observations and fails when a space could not be measured": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_prints_only_counts_for_a_small_cohort_leaves_out_rows_with_few_observations_and_fails_when_a_space_could_not_be_measured"
+    },
+    "tests/Feature/Forecast/ForecastBacktestCommandTest.php::it reports the median error, the spread of actual over forecast, the band and the weighted error": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_reports_the_median_error_the_spread_of_actual_over_forecast_the_band_and_the_weighted_error"
+    },
+    "tests/Feature/Forecast/ForecastBacktestCommandTest.php::it writes nothing, and stops any statement that would": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_writes_nothing_and_stops_any_statement_that_would"
     }
 }

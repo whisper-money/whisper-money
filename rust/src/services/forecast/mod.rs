@@ -14,6 +14,7 @@ pub mod alert_service;
 pub mod alerts;
 pub mod all_accounts;
 pub mod audience;
+pub mod backtest;
 pub mod calendar;
 pub mod context;
 pub mod dashboard_alert;
