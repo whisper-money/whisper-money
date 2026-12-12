@@ -735,3 +735,36 @@ impl MatchTransactionToForecast {
         Ok(())
     }
 }
+
+/// Sends the forecast alert email from the `emails` queue, with the mailable's own retries
+/// (`$tries = 5`, `$backoff = [2, 5, 10, 30]`), and hands the alerts it was claimed for back when
+/// it gives up, so the next refresh tells about them again. PHP queues `App\Mail\ForecastAlertEmail`
+/// itself and does this in its `failed()`; a queued Rust mailable has no such hook.
+// @parity mailable:App\Mail\ForecastAlertEmail partial
+// Missing: being queued as the mailable itself (`SendQueuedMailable`): it is queued as this job
+// (behind the same `emails` rate limit).
+#[derive(Queueable, Serialize)]
+pub struct SendForecastAlertEmail {
+    pub to_email: String,
+    pub to_name: String,
+    pub email: crate::mail::ForecastAlertEmail,
+}
+
+#[job(queue = "emails", tries = 5, backoff = [2.seconds(), 5.seconds(), 10.seconds(), 30.seconds()])]
+impl SendForecastAlertEmail {
+    fn middleware(&self) -> impl IntoMiddleware {
+        crate::queue::middleware::rate_limited_emails()
+    }
+
+    async fn handle(self) -> laravel::Result<()> {
+        laravel::mail::to((self.to_email.as_str(), self.to_name.as_str()))
+            .send(self.email)
+            .await?;
+
+        Ok(())
+    }
+
+    async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
+        forecast::alert_notifier::release(&self.email.alert_ids).await
+    }
+}

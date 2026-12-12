@@ -125,8 +125,17 @@ pub async fn count(user: &User, space_id: Uuid) -> laravel::Result<usize> {
     if let Some(count) = cache::get::<usize>(&key).await.ok().flatten() {
         return Ok(count);
     }
+    refresh(user, space_id).await
+}
+
+/// Works the count out again and caches it (`ForecastSuggestionCount::refresh()`).
+///
+/// # Errors
+///
+/// Fails when the suggestions can't be read or the count can't be cached.
+pub async fn refresh(user: &User, space_id: Uuid) -> laravel::Result<usize> {
     let count = for_user(user.id, space_id, user.local_today()).await?.len();
-    cache::put(&key, count, COUNT_TTL_DAYS.days()).await?;
+    cache::put(&count_key(user.id, space_id), count, COUNT_TTL_DAYS.days()).await?;
 
     Ok(count)
 }

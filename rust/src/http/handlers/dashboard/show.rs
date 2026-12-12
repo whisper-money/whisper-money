@@ -9,6 +9,7 @@ use serde_json::Value;
 use crate::features;
 use crate::models::User;
 use crate::services::dashboards::{self, setup, widgets};
+use crate::services::forecast::dashboard_alert;
 use crate::services::label_spending;
 use crate::services::monthly_summary;
 use crate::services::savings_goals::monthly;
@@ -23,8 +24,7 @@ pub struct Selection {
 
 /// The page and every prop PHP sends, deferred or lazy as PHP's are.
 ///
-/// Partial: behind the Forecast flag `forecastAlert` is always null (the forecast alerts, C7–C10).
-/// The shell's user collections are shared props (A10b).
+/// Partial: the shell's user collections are shared props (A10b).
 // @parity route:GET /dashboard partial
 // @parity inertia:dashboard partial
 pub async fn show(
@@ -92,7 +92,10 @@ pub async fn show(
                 deferred(async move || monthly::last_month(&user).await)
             },
             if forecast {
-                forecastAlert => Value::Null,
+                forecastAlert => {
+                    let user = owner();
+                    inertia::lazy(async move || dashboard_alert::for_user(&mut user.clone()).await)
+                },
             }
         },
     ))

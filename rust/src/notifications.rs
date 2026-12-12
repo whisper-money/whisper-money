@@ -241,6 +241,30 @@ impl MonthlySummaryReady {
     }
 }
 
+/// A new month where one of the user's accounts could run short, in the bell: the month, the
+/// signature of the alerts it was rung for (so a retry does not ring twice) and their ids (so
+/// starting a space's forecast over takes the row away). It keeps no amount and no account
+/// (`App\Notifications\ForecastAlertRaised`).
+#[derive(Clone, Debug, Serialize)]
+pub struct ForecastAlertRaised {
+    /// `Y-m`, the earliest month short.
+    pub month: String,
+    pub signature: String,
+    pub alerts: Vec<Uuid>,
+}
+
+// @parity notification:App\Notifications\ForecastAlertRaised
+#[notification]
+impl ForecastAlertRaised {
+    #[via(Database)]
+    fn database(&self, user: &User) -> DatabaseMessage {
+        DatabaseMessage::of::<Self>(
+            user,
+            json!({ "month": self.month, "signature": self.signature, "alerts": self.alerts }),
+        )
+    }
+}
+
 impl MonthlySummaryReady {
     /// Whether `user`'s bell already rang for `summary`: the row itself is the record, since
     /// `sent_at` is written after it.
@@ -265,4 +289,8 @@ impl MonthlySummaryReady {
 
 impl PortOf for MonthlySummaryReady {
     const PHP_CLASS: &'static str = "App\\Notifications\\MonthlySummaryReady";
+}
+
+impl PortOf for ForecastAlertRaised {
+    const PHP_CLASS: &'static str = "App\\Notifications\\ForecastAlertRaised";
 }

@@ -79,6 +79,40 @@ pub struct AlertCause {
     pub amount: i64,
 }
 
+/// `ForecastAlertCauses::for()`: the two biggest charges of `month` (`Y-m`) on the account that
+/// do not come every week or month, largest first, amounts positive; none without a month.
+#[must_use]
+pub fn causes_of(plan: &ForecastPlan, account_id: Uuid, month: Option<&str>) -> Vec<AlertCause> {
+    let Some(month) = month else {
+        return Vec::new();
+    };
+    let account_id = account_id.to_string();
+    let items: HashMap<String, &crate::models::ForecastItem> = plan
+        .items
+        .iter()
+        .map(|line| (line.item.id.to_string(), &line.item))
+        .collect();
+    let mut charges: Vec<(i64, String)> = plan
+        .input
+        .occurrences
+        .iter()
+        .filter(|occurrence| occurrence.account_id == account_id && occurrence.amount < 0)
+        .filter(|occurrence| month_key(occurrence.date) == month)
+        .filter_map(|occurrence| {
+            let item = items.get(&occurrence.item_id)?;
+            (!matches!(item.frequency, ForecastFrequency::Weekly | ForecastFrequency::Monthly))
+                .then(|| (occurrence.amount, item.name.clone()))
+        })
+        .collect();
+    charges.sort_by_key(|(amount, _)| *amount);
+
+    charges
+        .into_iter()
+        .take(CAUSE_LIMIT)
+        .map(|(amount, name)| AlertCause { name, amount: -amount })
+        .collect()
+}
+
 impl ForecastContext {
     /// The included accounts' plan over the month in progress and `horizon` more, projected, with
     /// each account's threshold and warning over the months the user sees (`context()`).
@@ -200,41 +234,6 @@ impl ForecastContext {
             .iter()
             .find(|account| account.id == id)
             .expect("every included account is projected")
-    }
-
-    /// The two biggest charges of `month` on the account, not weekly or monthly ones: what makes
-    /// that month worse than the others (`ForecastAlertCauses::for()`).
-    pub fn causes(&self, account_id: Uuid, month: Option<&str>) -> Vec<AlertCause> {
-        let Some(month) = month else {
-            return Vec::new();
-        };
-        let account_id = account_id.to_string();
-        let items: HashMap<String, &crate::models::ForecastItem> = self
-            .plan
-            .items
-            .iter()
-            .map(|line| (line.item.id.to_string(), &line.item))
-            .collect();
-        let mut charges: Vec<(i64, String)> = self
-            .plan
-            .input
-            .occurrences
-            .iter()
-            .filter(|occurrence| occurrence.account_id == account_id && occurrence.amount < 0)
-            .filter(|occurrence| month_key(occurrence.date) == month)
-            .filter_map(|occurrence| {
-                let item = items.get(&occurrence.item_id)?;
-                (!matches!(item.frequency, ForecastFrequency::Weekly | ForecastFrequency::Monthly))
-                    .then(|| (occurrence.amount, item.name.clone()))
-            })
-            .collect();
-        charges.sort_by_key(|(amount, _)| *amount);
-
-        charges
-            .into_iter()
-            .take(CAUSE_LIMIT)
-            .map(|(amount, name)| AlertCause { name, amount: -amount })
-            .collect()
     }
 
     /// What to move into `account` so its months shown stay above its threshold, and from which

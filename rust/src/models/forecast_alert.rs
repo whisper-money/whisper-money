@@ -1,7 +1,4 @@
 //! The `forecast_alerts` table: `App\Models\ForecastAlert`.
-//!
-//! Left to the forecast alerts task (TODO): `detailsFrom`, which reads the evaluator's
-//! `ForecastAlertFinding`.
 
 use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -12,6 +9,7 @@ use laravel::time::civil::Date;
 use crate::enums::ForecastAlertLevel;
 use crate::models::concerns::{self, BelongsToSpace};
 use crate::models::{Account, User, php_date, php_json};
+use crate::services::forecast::alerts::alert_key;
 
 /// A row of `forecast_alerts`: a month in which an account's projected balance dips too low, and
 /// whether the user was told and the dip has gone away since. Serializes without `space_id`.
@@ -63,7 +61,7 @@ impl ForecastAlert {
     /// month (`ForecastAlertFinding::keyFor`): `<account id>|<Y-m>`.
     #[must_use]
     pub fn key(&self) -> String {
-        format!("{}|{}", self.account_id, self.month.strftime("%Y-%m"))
+        alert_key(self.account_id, &self.month.strftime("%Y-%m").to_string())
     }
 }
 

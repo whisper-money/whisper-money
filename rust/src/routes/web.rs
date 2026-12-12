@@ -257,6 +257,10 @@ pub fn routes(route: &mut Router) {
             route.patch("/forecast/accounts/{account}", forecast::account_settings::update);
             route.post("/forecast/review", forecast::review_answers::store);
             route.post("/forecast/start-over", forecast::start_over::store);
+            route.post(
+                "/forecast/alerts/{forecast_alert}/snooze",
+                forecast::alert_snoozes::store,
+            );
         });
         route.middleware(ensure_recurring_charges_are_active).group(|route| {
             route.put(

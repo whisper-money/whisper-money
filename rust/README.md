@@ -228,14 +228,13 @@ the PHP app, and the framework's batch tables differ from PHP's, so there are no
 ports the command, as `src/console.rs` shows: `in_timezone(schedule.command("…"), "0 4 * * *",
 MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework evaluates schedules in UTC
 only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
-guards as `when` filters. `budgets:generate-periods` (hourly, without overlapping for 60 minutes),
+guards as `when` filters. `budgets:generate-periods` and `forecast:refresh` (hourly, without overlapping for 60 minutes),
 `achievements:sweep` (04:30 Madrid), `email:ai-consent-follow-up` (10:15 Madrid) and
 `email:monthly-summary` (hourly) are ported; the others aren't yet:
 
 | Entry (`routes/console.php`) | When (PHP) | Ports with |
 | --- | --- | --- |
 | `savings-goals:generate-periods` | hourly, without overlapping (60 min) | B10 / E6 |
-| `forecast:refresh` | hourly, without overlapping (60 min) | C7–C10 |
 | `demo:reset --press` | 04:00 Madrid | E9 |
 | `demo:reset --review` | 04:10 Madrid, when `app.review.password` is set | E9 |
 | `banking:sync` | every six hours | D2–D4 |
