@@ -1,0 +1,305 @@
+//! `App\Services\Forecast\ForecastPresenter::present()`: the forecast of one account as its page
+//! shows it (the warnings, the four figures, the chart and the plan) plus the projection input the
+//! page recomputes from. Every included account is projected once, so each one's tab can say
+//! whether it has a problem; `all` and `mine` show several accounts together instead (see
+//! [`all_accounts`](super::all_accounts)).
+//!
+//! The month in progress is always shown, followed by the horizon. Without Pro only the next month
+//! is: the months after it are listed by name, with nothing in them but how many hold a problem,
+//! and the projection input stops at the end of the next month.
+
+use laravel::str::Uuid;
+use laravel::time::civil::Date;
+use serde::Serialize;
+use serde_json::{Value, json};
+
+use crate::enums::{AccountType, ForecastAlertLevel};
+use crate::models::{Account, User};
+use crate::services::forecast::accounts::is_projection_only;
+use crate::services::forecast::alerts;
+use crate::services::forecast::all_accounts;
+use crate::services::forecast::calendar::{horizon_end, month_key};
+use crate::services::forecast::context::ForecastContext;
+use crate::services::forecast::past;
+use crate::services::forecast::plan::{self, ForecastPlan};
+use crate::services::forecast::projector::ProjectedMonth;
+use crate::services::forecast::rows;
+use crate::services::forecast::trend::BalanceTrend;
+
+/// The `account` query value of the view of every account together.
+pub const ALL_ACCOUNTS: &str = "all";
+
+/// The `account` query value of the user's day-to-day money: every included account but the
+/// projection-only ones, together.
+pub const MY_ACCOUNTS: &str = "mine";
+
+/// The `scope` of the view of a single account.
+const ONE_ACCOUNT: &str = "account";
+
+/// Months of real history the chart shows before today's.
+pub const PAST_MONTHS: i32 = 2;
+
+/// The page's `forecast` and `projectionInput` props.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ForecastPage {
+    pub forecast: Value,
+    pub projection_input: Option<Value>,
+}
+
+/// One pill per account, marked when it has a problem.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountTab {
+    id: Uuid,
+    name: String,
+    r#type: AccountType,
+    currency_code: String,
+    projection_only: bool,
+    trend: Option<BalanceTrend>,
+    has_alert: bool,
+}
+
+/// A column of the plan.
+#[derive(Serialize)]
+pub struct MonthColumn {
+    month: String,
+    status: &'static str,
+}
+
+/// The page of `account` (`None` opens the day-to-day money; [`ALL_ACCOUNTS`] and [`MY_ACCOUNTS`]
+/// show several accounts together) over the month in progress and `horizon` more.
+///
+/// # Errors
+///
+/// Fails with a 404 when the account is not one the forecast includes, or when anything the page
+/// reads can't be read.
+pub async fn present(
+    user: &User,
+    space_id: Uuid,
+    account: Option<&str>,
+    horizon: i32,
+) -> laravel::Result<ForecastPage> {
+    let today = user.local_today();
+    let is_pro = user.has_pro_plan().await?;
+    let settings = plan::settings(user.id, space_id).await?;
+    let included = plan::included(user.id, space_id, &settings).await?;
+    let spending: Vec<Account> = included
+        .iter()
+        .filter(|account| !is_projection_only(account.r#type))
+        .cloned()
+        .collect();
+    let scope = scope_of(account, spending.len(), spending.len() < included.len());
+    let mut forecast = json!({
+        "scope": scope,
+        "today": today,
+        "horizon": horizon,
+        "isPro": is_pro,
+        "accountChoices": plan::choices(user.id, space_id).await?,
+    });
+
+    if included.is_empty() {
+        if scope == ONE_ACCOUNT && account.is_some() {
+            return Err(laravel::abort(404));
+        }
+        extend(&mut forecast, json!({ "account": null, "accounts": [] }));
+
+        return Ok(ForecastPage {
+            forecast,
+            projection_input: None,
+        });
+    }
+
+    let first_id = included[0].id;
+    let context = ForecastContext::build(user, space_id, today, included.clone(), horizon, is_pro).await?;
+
+    if scope != ONE_ACCOUNT {
+        let shown = if scope == MY_ACCOUNTS {
+            context.narrowed_to(spending)
+        } else {
+            context.clone()
+        };
+        extend(
+            &mut forecast,
+            json!({
+                "currencyCode": user.currency_code,
+                "account": null,
+                "accounts": tabs(&context),
+                "months": month_columns(&context, first_id),
+            }),
+        );
+        extend(&mut forecast, all_accounts::present(&shown).await?);
+
+        return Ok(ForecastPage {
+            forecast,
+            projection_input: Some(projection_input(&context.plan, None, today, context.visible_count)),
+        });
+    }
+
+    let candidates: Vec<&Account> = match account {
+        None => spending.iter().chain(&included).collect(),
+        Some(_) => included.iter().collect(),
+    };
+    let selected = (*selected_account(&candidates, account)?).clone();
+    let visible = context.visible_months(selected.id);
+    let alert = &context.alerts[&selected.id];
+    let mut alert_json = serde_json::to_value(alert)?;
+    extend(
+        &mut alert_json,
+        json!({
+            "causes": context.causes(selected.id, alert.month.as_deref()),
+            "transfer": context.transfer_suggestion(&selected, visible),
+        }),
+    );
+    let past = past::for_accounts(user.id, space_id, &[&selected], today, PAST_MONTHS)
+        .await?
+        .remove(&selected.id)
+        .unwrap_or_default();
+    let months: Vec<String> = visible.iter().map(|month| month.month.clone()).collect();
+    let plan_rows = rows::build(user.id, &context.plan, &selected, &months).await?;
+
+    extend(
+        &mut forecast,
+        json!({
+            "currencyCode": selected.currency_code,
+            "account": context.account_summary(&selected),
+            "accounts": tabs(&context),
+            "months": month_columns(&context, selected.id),
+            "projection": visible,
+            "past": past,
+            "alert": alert_json,
+            "lockedAlertCount": (!is_pro).then(|| alerts::strong_count(context.locked_months(selected.id), context.threshold(selected.id))),
+            "kpis": kpis(visible, context.projection_account(selected.id).opening_balance),
+            "plan": plan_rows,
+        }),
+    );
+
+    Ok(ForecastPage {
+        forecast,
+        projection_input: Some(projection_input(
+            &context.plan,
+            Some(selected.id),
+            today,
+            context.visible_count,
+        )),
+    })
+}
+
+/// Adds `more`'s keys to `object`, as PHP's spread does.
+pub fn extend(object: &mut Value, more: Value) {
+    if let (Value::Object(object), Value::Object(more)) = (object, more) {
+        object.extend(more);
+    }
+}
+
+/// Which view the page shows. Asked for, `all`, `mine` (`all` in its place when no account is
+/// day-to-day money) or one account. By default the day-to-day money: the only such account,
+/// "Available money" when it leaves projection-only accounts out, else every account together;
+/// the first account when all of them are projection only.
+fn scope_of(account: Option<&str>, spending_count: usize, has_projection_only: bool) -> &'static str {
+    match account {
+        Some(MY_ACCOUNTS) if spending_count > 0 => MY_ACCOUNTS,
+        Some(MY_ACCOUNTS | ALL_ACCOUNTS) => ALL_ACCOUNTS,
+        Some(_) => ONE_ACCOUNT,
+        None if spending_count <= 1 => ONE_ACCOUNT,
+        None if has_projection_only => MY_ACCOUNTS,
+        None => ALL_ACCOUNTS,
+    }
+}
+
+/// The account asked for or, when none is, the first one.
+fn selected_account<'a>(candidates: &[&'a Account], account: Option<&str>) -> laravel::Result<&'a Account> {
+    match account {
+        None => candidates.first().copied().ok_or_else(|| laravel::abort(404)),
+        Some(id) => candidates
+            .iter()
+            .find(|candidate| candidate.id.to_string() == id)
+            .copied()
+            .ok_or_else(|| laravel::abort(404)),
+    }
+}
+
+fn tabs(context: &ForecastContext) -> Vec<AccountTab> {
+    context
+        .included
+        .iter()
+        .map(|account| AccountTab {
+            id: account.id,
+            name: account.name.clone(),
+            r#type: account.r#type,
+            currency_code: account.currency_code.clone(),
+            projection_only: is_projection_only(account.r#type),
+            trend: context.trend(account.id),
+            has_alert: context.alerts[&account.id].level == Some(ForecastAlertLevel::Strong),
+        })
+        .collect()
+}
+
+/// The plan's columns: the month in progress, the months shown and, without Pro, the locked ones
+/// by name only.
+fn month_columns(context: &ForecastContext, account_id: Uuid) -> Vec<MonthColumn> {
+    let visible = context
+        .visible_months(account_id)
+        .iter()
+        .enumerate()
+        .map(|(index, month)| MonthColumn {
+            month: month.month.clone(),
+            status: if index == 0 { "current" } else { "future" },
+        });
+    let locked = context.locked_months(account_id).iter().map(|month| MonthColumn {
+        month: month.month.clone(),
+        status: "locked",
+    });
+
+    visible.chain(locked).collect()
+}
+
+/// The four figures over the months shown: today's balance, the last month's close and its range,
+/// the lowest point, and how much of the spend is concrete rather than estimated.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    reason = "a percentage, rounded as PHP does"
+)]
+fn kpis(months: &[ProjectedMonth], balance_today: i64) -> Value {
+    let expenses: i64 = months.iter().map(|month| month.expenses).sum();
+    let estimated: i64 = months.iter().map(|month| month.estimated).sum();
+    let mut kpis = json!({
+        "balanceToday": balance_today,
+        "concreteShare": (expenses > 0).then(|| crate::support::money::php_round(100.0 * (expenses - estimated) as f64 / expenses as f64) as i64),
+    });
+    extend(&mut kpis, end_and_lowest(months));
+
+    kpis
+}
+
+/// The last month's close and its range, and the lowest point (the first of equals).
+pub fn end_and_lowest(months: &[ProjectedMonth]) -> Value {
+    let last = months.last().expect("at least the month in progress");
+    let lowest = months
+        .iter()
+        .min_by_key(|month| month.min)
+        .expect("at least the month in progress");
+
+    json!({
+        "end": { "month": last.month, "close": last.close, "band": last.band },
+        "lowest": { "month": lowest.month, "min": lowest.min, "minDate": lowest.min_date },
+    })
+}
+
+/// The engine's input over the months shown, in the shape `resources/js/lib/forecast/project.ts`
+/// takes, the selected account first.
+fn projection_input(plan: &ForecastPlan, account_id: Option<Uuid>, today: Date, months: usize) -> Value {
+    let end = horizon_end(today, i32::try_from(months).expect("a few months"));
+    let last_month = month_key(end);
+    let selected = account_id.map(|id| id.to_string());
+    let mut accounts: Vec<_> = plan.input.accounts.iter().collect();
+    accounts.sort_by_key(|account| Some(&account.id) != selected.as_ref());
+
+    json!({
+        "accounts": accounts,
+        "occurrences": plan.input.occurrences.iter().filter(|occurrence| occurrence.date <= end).collect::<Vec<_>>(),
+        "estimates": plan.input.estimates.iter().filter(|estimate| estimate.month <= last_month).collect::<Vec<_>>(),
+        "startDate": today,
+        "horizonMonths": months,
+    })
+}
