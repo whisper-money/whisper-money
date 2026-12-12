@@ -7,6 +7,7 @@ use laravel::db::{self, Condition};
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
+use crate::actions::account_details::CreditCardChanges;
 use crate::actions::accounts::{self, NewAccount};
 use crate::currencies;
 use crate::enums::{AccountType, ImportAccountAction};
@@ -220,7 +221,8 @@ async fn create(import: &Import, user: &User, entry: &Value, bank_id: Option<Uui
                 r#type,
                 balance: None,
                 invested_amount: None,
-                credit_limit: laravel::validation::Sometimes::Missing,
+                space_id: None,
+                credit_card: CreditCardChanges::default(),
                 real_estate: None,
                 loan: None,
                 linked_real_estate_account_id: None,

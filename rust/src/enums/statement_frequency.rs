@@ -15,6 +15,8 @@ pub enum StatementFrequency {
 }
 
 impl StatementFrequency {
+    pub const ALL: [Self; 2] = [Self::Monthly, Self::Weekly];
+
     /// The longest a statement can take to be charged after it closes.
     #[must_use]
     pub const fn max_days_to_pay(self) -> i64 {

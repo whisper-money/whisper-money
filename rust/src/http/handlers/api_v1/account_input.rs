@@ -1,0 +1,564 @@
+//! What `/api/v1/accounts` takes: `StoreAccountRequest`, `UpdateAccountRequest`, the
+//! `AccountWriteRules` they share with the MCP tools and the settings form's
+//! `ValidatesAccountDetailRules`, then the validated input as the account writer's changes.
+
+use laravel::numeric::Decimal;
+use laravel::prelude::*;
+use laravel::str::Uuid;
+use laravel::time::civil::{Date, date};
+use laravel::validation::{InvalidInput, Sometimes};
+use serde_json::Value;
+
+use super::input::{self, ApiInput, Rule, Validator, int_value, overflowing_ymd, php_day, php_string};
+use super::{enum_from, enum_values};
+use crate::actions::account_details::{
+    CreditCardChanges, CycleRefusal, LoanDetailFields, MAX_CREDIT_LIMIT, RealEstateDetailFields,
+};
+use crate::actions::accounts::{AccountChanges, DetailChanges, NewAccount};
+use crate::currencies;
+use crate::enums::{AccountType, PropertyType, StatementFrequency};
+use crate::models::concerns::SoftDeletes;
+use crate::models::{Account, Bank, CreditCardDetail, User};
+use crate::rules::strict_day;
+
+const AREA_UNITS: &[&str] = &["sqm", "sqft", "acres", "hectares"];
+/// Fields that would point a new account at a bank connection.
+const CONNECTION_FIELDS: [&str; 3] = ["banking_connection_id", "external_account_id", "is_connected"];
+const SELECTION_INVALID: &str = "The selected :attribute is invalid.";
+const MISSING_LOAN_FIELDS: &str = "This account has no loan details yet, so annual_interest_rate, loan_term_months and original_amount are all needed to create them. The loan details were left alone; any other field in the same call was saved.";
+
+/// `StoreAccountRequest`: a new manual account, refused when it reaches for a bank connection or
+/// gives a credit card a balance. Gives back the type, valid once this passes.
+///
+/// # Errors
+///
+/// Fails with the `422` of every field refused, or when the lookups can't be read.
+pub async fn validate_store(user: &User, input: &ApiInput) -> laravel::Result<AccountType> {
+    let kind = requested_type(input);
+    let codes = currency_codes(user).await?;
+    let lookups = Lookups::read(user, input).await?;
+    let types = enum_values(&AccountType::ALL);
+    let types: Vec<&str> = types.iter().map(String::as_str).collect();
+
+    let mut validator = Validator::new(input);
+    validator
+        .field("name", &[Rule::Required, Rule::String])
+        .field("type", &[Rule::Required, Rule::String, Rule::OneOf(&types)])
+        .field("currency_code", &[Rule::Required, Rule::String, Rule::OneOf(&codes)])
+        .field(
+            "bank_id",
+            &[Rule::Nullable, Rule::Check(&exists_rule(lookups.bank_exists))],
+        )
+        .field("balance", &[Rule::Nullable, Rule::Integer]);
+    let property_exists = exists_rule(lookups.property_exists);
+    let property_linkable = |_: &Value| lookups.property_refusal.map(str::to_owned);
+    validator.field_when(
+        kind.is_none_or(|kind| kind == AccountType::Loan),
+        "linked_real_estate_account_id",
+        &[
+            Rule::Nullable,
+            Rule::String,
+            Rule::Check(&property_exists),
+            Rule::Check(&property_linkable),
+        ],
+    );
+    detail_rules(&mut validator, input, kind, true, &lookups, None);
+
+    let mut refusals = validator.unknown_field_refusals();
+    if let Some(field) = CONNECTION_FIELDS.into_iter().find(|field| input.has(field)) {
+        refusals.insert(
+            field.to_owned(),
+            "A bank-connected account cannot be created from here: it is born from the bank's consent flow, which only the user can go through in the Whisper Money app. Create a manual account instead, or ask the user to connect the bank themselves.".to_owned(),
+        );
+    }
+    if input.has("balance") && kind.is_some_and(|kind| !kind.has_balance()) {
+        refusals.insert(
+            "balance".to_owned(),
+            "A credit card has no balance: leave balance out and send credit_limit instead. What is in use of the card is worked out from its transactions.".to_owned(),
+        );
+    }
+    validator.add_refusals(refusals).finish()?;
+
+    kind.or_abort(422)
+}
+
+/// `UpdateAccountRequest`: an edit of `account`, whose detail is validated for the type it ends
+/// up with. On a bank-connected account what the sync owns is refused.
+///
+/// # Errors
+///
+/// Fails with the `422` of every field refused, or when the lookups can't be read.
+pub async fn validate_update(user: &User, account: &Account, input: &ApiInput) -> laravel::Result<()> {
+    let requested = requested_type(input);
+    let stored_card = account.credit_card_detail().first().await?;
+    let codes = currency_codes(user).await?;
+    let lookups = Lookups::read(user, input).await?;
+    let types = enum_values(&AccountType::ALL);
+    let types: Vec<&str> = types.iter().map(String::as_str).collect();
+
+    let mut validator = Validator::new(input);
+    validator
+        .field("name", &[Rule::Sometimes, Rule::String])
+        .field("type", &[Rule::Sometimes, Rule::String, Rule::OneOf(&types)])
+        .field("currency_code", &[Rule::Sometimes, Rule::String, Rule::OneOf(&codes)])
+        .field(
+            "bank_id",
+            &[Rule::Nullable, Rule::Check(&exists_rule(lookups.bank_exists))],
+        )
+        .field(
+            "ownership_percentage",
+            &[Rule::Sometimes, Rule::Integer, Rule::Min(1), Rule::Max(100)],
+        )
+        .field("ownership_applies_to_balance", &[Rule::Sometimes, Rule::Boolean]);
+    let kind = requested.unwrap_or(account.r#type);
+    detail_rules(&mut validator, input, Some(kind), false, &lookups, stored_card.as_ref());
+
+    let mut refusals = validator.unknown_field_refusals();
+    if let Some((field, message)) = sync_owned_field_error(account, input, requested) {
+        refusals.insert(field.to_owned(), message);
+    }
+    validator.add_refusals(refusals).finish()
+}
+
+/// `requestedType()`: the type sent, when it is one.
+#[must_use]
+pub fn requested_type(input: &ApiInput) -> Option<AccountType> {
+    input.get("type").and_then(Value::as_str).and_then(enum_from)
+}
+
+/// A new account of `kind` in the space, from the validated input.
+#[must_use]
+pub fn new_account(input: &ApiInput, kind: AccountType, space_id: Uuid) -> NewAccount {
+    NewAccount {
+        name: input.get("name").and_then(input::text_value).unwrap_or_default(),
+        bank_id: input.get("bank_id").and_then(input::uuid_value),
+        currency_code: input
+            .get("currency_code")
+            .and_then(input::text_value)
+            .unwrap_or_default(),
+        r#type: kind,
+        balance: input
+            .filled("balance", |value| Some(int_value(value)))
+            .present()
+            .copied(),
+        invested_amount: None,
+        space_id: Some(space_id),
+        credit_card: credit_card_changes(input),
+        real_estate: (kind == AccountType::RealEstate).then(|| real_estate_fields(input)),
+        loan: (kind == AccountType::Loan).then(|| loan_fields(input)),
+        linked_real_estate_account_id: input.get("linked_real_estate_account_id").and_then(input::uuid_value),
+    }
+}
+
+/// What the validated input changes of the account's own columns.
+#[must_use]
+pub fn account_changes(input: &ApiInput) -> AccountChanges {
+    AccountChanges {
+        name: input.filled("name", input::text_value),
+        bank_id: input.sent("bank_id", input::uuid_value),
+        currency_code: input.filled("currency_code", input::text_value),
+        r#type: requested_type(input).map_or(Sometimes::Missing, Sometimes::Present),
+        ownership_percentage: input.filled("ownership_percentage", |value| i8::try_from(int_value(value)).ok()),
+        ownership_applies_to_balance: input.filled("ownership_applies_to_balance", |value| {
+            Some(matches!(value, Value::Bool(true)) || php_string(value) == "1")
+        }),
+    }
+}
+
+/// What the validated input changes of the detail of `kind`, the type the account ends up with.
+#[must_use]
+pub fn detail_changes(input: &ApiInput, kind: AccountType) -> DetailChanges {
+    match kind {
+        AccountType::RealEstate => DetailChanges::RealEstate(real_estate_fields(input)),
+        AccountType::Loan => DetailChanges::Loan(loan_fields(input)),
+        AccountType::CreditCard => DetailChanges::CreditCard(credit_card_changes(input)),
+        _ => DetailChanges::None,
+    }
+}
+
+/// `missingLoanFieldErrors()`: the loan terms an edit left a loan without, worded for the caller.
+#[must_use]
+pub fn missing_loan_fields(missing: Vec<&'static str>) -> InvalidInput {
+    let mut invalid = InvalidInput::new();
+    for field in missing {
+        invalid.add(field, MISSING_LOAN_FIELDS);
+    }
+
+    invalid
+}
+
+/// `allowedCurrencyCodes()`: a user with no account yet is picking the currency their whole
+/// account is reported in, so only the primary ones.
+async fn currency_codes(user: &User) -> laravel::Result<Vec<&'static str>> {
+    let has_accounts = Account::query()
+        .filter(Account::user_id.eq(user.id) & Account::not_deleted())
+        .exists()
+        .await?;
+
+    Ok(if has_accounts {
+        currencies::account_codes().collect()
+    } else {
+        currencies::primary_codes().collect()
+    })
+}
+
+/// What the rules look up in the database, read before the fields are checked: `exists` reads the
+/// table as it is, soft-deleted rows included, where the linked property's own check doesn't.
+struct Lookups {
+    bank_exists: bool,
+    loan_exists: bool,
+    property_exists: bool,
+    /// `linkedRealEstateAccountRules()`'s closure: why the property named can't be linked.
+    property_refusal: Option<&'static str>,
+}
+
+impl Lookups {
+    async fn read(user: &User, input: &ApiInput) -> laravel::Result<Self> {
+        let bank_exists = match input.get("bank_id").and_then(input::uuid_value) {
+            Some(id) => Bank::query().filter(Bank::id.eq(id)).exists().await?,
+            None => false,
+        };
+        let owns = async |field: &str, kind: AccountType| -> laravel::Result<bool> {
+            let Some(id) = input.get(field).and_then(input::uuid_value) else {
+                return Ok(false);
+            };
+            Account::query()
+                .filter(Account::id.eq(id) & Account::user_id.eq(user.id) & Account::r#type.eq(kind))
+                .exists()
+                .await
+        };
+
+        Ok(Self {
+            bank_exists,
+            loan_exists: owns("linked_loan_account_id", AccountType::Loan).await?,
+            property_exists: owns("linked_real_estate_account_id", AccountType::RealEstate).await?,
+            property_refusal: property_refusal(user, input).await?,
+        })
+    }
+}
+
+/// `exists` with its lookup already made. An empty list passes it, as none of its ids is missing.
+fn exists_rule(exists: bool) -> impl Fn(&Value) -> Option<String> {
+    move |value| {
+        let empty_list = value.as_array().is_some_and(Vec::is_empty);
+        (!exists && !empty_list).then(|| SELECTION_INVALID.to_owned())
+    }
+}
+
+/// Why the property a new loan names can't be linked to it: it isn't one of the user's live
+/// properties with a detail, or another loan has it already.
+async fn property_refusal(user: &User, input: &ApiInput) -> laravel::Result<Option<&'static str>> {
+    let Some(sent) = input
+        .get("linked_real_estate_account_id")
+        .filter(|value| value.is_string())
+    else {
+        return Ok(None);
+    };
+    let property = match input::uuid_value(sent) {
+        Some(id) => {
+            Account::query()
+                .filter(
+                    Account::id.eq(id)
+                        & Account::user_id.eq(user.id)
+                        & Account::r#type.eq(AccountType::RealEstate)
+                        & Account::not_deleted(),
+                )
+                .first()
+                .await?
+        }
+        None => None,
+    };
+    let detail = match property {
+        Some(property) => property.real_estate_detail().first().await?,
+        None => None,
+    };
+
+    Ok(match detail {
+        None => Some("The selected property cannot be linked."),
+        Some(detail) if detail.linked_loan_account_id.is_some() => {
+            Some("The selected property is already linked to a loan.")
+        }
+        Some(_) => None,
+    })
+}
+
+/// `detailFields()`: the fields of a property, a loan and a credit card, each validated when the
+/// type takes it, and let through unwritten when it doesn't. With no type yet, all of them are.
+fn detail_rules(
+    validator: &mut Validator<'_>,
+    input: &ApiInput,
+    kind: Option<AccountType>,
+    creating: bool,
+    lookups: &Lookups,
+    stored_card: Option<&CreditCardDetail>,
+) {
+    let takes = |taker: AccountType| kind.is_none_or(|kind| kind == taker);
+    // An edit changes only what it is sent, so the property type is demanded only on a new one.
+    let property_type_demanded = creating && kind.is_some();
+    real_estate_rules(
+        validator,
+        takes(AccountType::RealEstate),
+        property_type_demanded,
+        lookups,
+    );
+    loan_rules(validator, takes(AccountType::Loan));
+    card_rules(validator, takes(AccountType::CreditCard), input, stored_card);
+}
+
+/// `realEstateDetailRules()`.
+fn real_estate_rules(validator: &mut Validator<'_>, applies: bool, property_type_demanded: bool, lookups: &Lookups) {
+    let property_types = enum_values(&PropertyType::ALL);
+    let property_types: Vec<&str> = property_types.iter().map(String::as_str).collect();
+    let since_1900 = input::on_or_after(date(1900, 1, 1), "1900-01-01");
+    let until_today = input::on_or_before(laravel::now().date(), "today");
+    let linked_loan = exists_rule(lookups.loan_exists);
+    let property_type = [Rule::Required, Rule::String, Rule::OneOf(&property_types)];
+    let property_type_if_sent = [
+        Rule::Sometimes,
+        Rule::Required,
+        Rule::String,
+        Rule::OneOf(&property_types),
+    ];
+
+    validator
+        .field_when(
+            applies,
+            "property_type",
+            if property_type_demanded {
+                &property_type
+            } else {
+                &property_type_if_sent
+            },
+        )
+        .field_when(applies, "address", &[Rule::Nullable, Rule::String, Rule::Max(500)])
+        .field_when(
+            applies,
+            "purchase_price",
+            &[Rule::Nullable, Rule::Integer, Rule::Min(0)],
+        )
+        .field_when(
+            applies,
+            "purchase_date",
+            &[
+                Rule::Nullable,
+                Rule::Check(&input::date),
+                Rule::Check(&since_1900),
+                Rule::Check(&until_today),
+            ],
+        )
+        .field_when(
+            applies,
+            "area_value",
+            &[
+                Rule::Nullable,
+                Rule::Numeric,
+                Rule::Min(0),
+                Rule::MaxNumber(99_999_999.99),
+            ],
+        )
+        .field_when(
+            applies,
+            "area_unit",
+            &[Rule::Nullable, Rule::String, Rule::OneOf(AREA_UNITS)],
+        )
+        .field_when(
+            applies,
+            "revaluation_percentage",
+            &[Rule::Nullable, Rule::Numeric, Rule::Min(-100), Rule::Max(100)],
+        )
+        .field_when(applies, "notes", &[Rule::Nullable, Rule::String, Rule::Max(2000)])
+        .field_when(
+            applies,
+            "linked_loan_account_id",
+            &[Rule::Nullable, Rule::String, Rule::Check(&linked_loan)],
+        );
+}
+
+/// `loanDetailRules()`, which the API leaves partial: a loan's terms are only demanded together
+/// once its detail is created.
+fn loan_rules(validator: &mut Validator<'_>, applies: bool) {
+    let since_1900 = input::on_or_after(date(1900, 1, 1), "1900-01-01");
+
+    validator
+        .field_when(
+            applies,
+            "annual_interest_rate",
+            &[Rule::Nullable, Rule::Numeric, Rule::Min(0), Rule::Max(100)],
+        )
+        .field_when(
+            applies,
+            "loan_term_months",
+            &[Rule::Nullable, Rule::Integer, Rule::Min(1), Rule::Max(600)],
+        )
+        .field_when(
+            applies,
+            "original_amount",
+            &[Rule::Nullable, Rule::Integer, Rule::Min(0)],
+        )
+        .field_when(
+            applies,
+            "loan_start_date",
+            &[Rule::Nullable, Rule::Check(&input::date), Rule::Check(&since_1900)],
+        );
+}
+
+/// `creditCardDetailRules()`: the statement dates go together, and the cycle they make is checked
+/// against what the card already has.
+fn card_rules(validator: &mut Validator<'_>, applies: bool, input: &ApiInput, stored: Option<&CreditCardDetail>) {
+    let frequencies = enum_values(&StatementFrequency::ALL);
+    let frequencies: Vec<&str> = frequencies.iter().map(String::as_str).collect();
+    let cycle_on_due_date = |_: &Value| statement_cycle_refusal(input, stored, "payment_due_date");
+    let cycle_on_frequency = |_: &Value| statement_cycle_refusal(input, stored, "statement_frequency");
+
+    validator
+        .field_when(
+            applies,
+            "statement_closing_date",
+            &[
+                Rule::Nullable,
+                Rule::RequiredWith(&["payment_due_date"]),
+                Rule::Check(&input::date_format),
+            ],
+        )
+        .field_when(
+            applies,
+            "payment_due_date",
+            &[
+                Rule::Nullable,
+                Rule::RequiredWith(&["statement_closing_date"]),
+                Rule::Check(&input::date_format),
+                Rule::Check(&cycle_on_due_date),
+            ],
+        )
+        .field_when(
+            applies,
+            "statement_frequency",
+            &[
+                Rule::Bail,
+                Rule::Nullable,
+                Rule::OneOf(&frequencies),
+                Rule::Check(&cycle_on_frequency),
+            ],
+        )
+        .field_when(
+            applies,
+            "credit_limit",
+            &[Rule::Nullable, Rule::Integer, Rule::Min(1), Rule::Max(MAX_CREDIT_LIMIT)],
+        );
+}
+
+/// `PaymentDueAfterStatementClosing` over what the card ends up with: a field left out keeps its
+/// stored value, a sent one is read as `createFromFormat('!Y-m-d')` reads it. It sits on both the
+/// due date and the frequency, and reports once, on the due date when sent.
+fn statement_cycle_refusal(input: &ApiInput, stored: Option<&CreditCardDetail>, attribute: &str) -> Option<String> {
+    if attribute != "payment_due_date" && input.has("payment_due_date") {
+        return None;
+    }
+
+    let sent_or_stored = |field: &str, stored_day: Option<Date>| match input.get(field) {
+        Some(value) => value.as_str().and_then(overflowing_ymd),
+        None => stored_day,
+    };
+    let closing_date = sent_or_stored(
+        "statement_closing_date",
+        stored.and_then(|detail| detail.statement_closing_date),
+    )?;
+    let due_date = sent_or_stored("payment_due_date", stored.and_then(|detail| detail.payment_due_date))?;
+    let frequency = input
+        .get("statement_frequency")
+        .and_then(Value::as_str)
+        .and_then(enum_from::<StatementFrequency>)
+        .or(stored.map(|detail| detail.statement_frequency))
+        .unwrap_or_default();
+
+    CycleRefusal::of(closing_date, due_date, frequency).map(|refusal| match refusal {
+        CycleRefusal::DueBeforeClosing => CycleRefusal::DUE_BEFORE_CLOSING.to_owned(),
+        CycleRefusal::DueTooLate { max_days_to_pay } => {
+            CycleRefusal::DUE_TOO_LATE.replace(":days", &max_days_to_pay.to_string())
+        }
+    })
+}
+
+/// `syncOwnedFieldErrors()`: on a bank-connected account the currency, the bank and a type
+/// without a ledger are the sync's. Only the first offending field is reported.
+fn sync_owned_field_error(
+    account: &Account,
+    input: &ApiInput,
+    requested: Option<AccountType>,
+) -> Option<(&'static str, String)> {
+    if !account.is_connected() {
+        return None;
+    }
+    if input.has("currency_code") {
+        return Some((
+            "currency_code",
+            "That account is connected to a bank, so its currency came from the bank and every synced transaction is denominated in it. Changing it would reinterpret the whole history.".to_owned(),
+        ));
+    }
+    if input.has("bank_id") {
+        return Some((
+            "bank_id",
+            "That account is connected to a bank, so its bank comes from the connection. To move it to another bank the user connects that bank in the Whisper Money app.".to_owned(),
+        ));
+    }
+
+    let requested = requested.filter(|kind| !kind.can_sync_bank_transactions())?;
+    Some((
+        "type",
+        format!(
+            "That account is connected to a bank, so its type has to keep a transaction ledger: only checking, credit_card, savings and others do. A balance-only type like {} would leave the sync nowhere to write, and it would silently stop.",
+            requested.as_str()
+        ),
+    ))
+}
+
+/// `realEstateAttributes()`: what is sent filled in of a property's fields.
+fn real_estate_fields(input: &ApiInput) -> RealEstateDetailFields {
+    RealEstateDetailFields {
+        property_type: input.filled("property_type", |value| value.as_str().and_then(enum_from)),
+        address: input.filled_as_some("address", input::text_value),
+        purchase_price: input.filled_as_some("purchase_price", |value| Some(int_value(value))),
+        purchase_date: input.filled_as_some("purchase_date", |value| value.as_str().and_then(php_day)),
+        area_value: input.filled_as_some("area_value", decimal_value),
+        area_unit: input.filled_as_some("area_unit", input::text_value),
+        linked_loan_account_id: input.filled_as_some("linked_loan_account_id", input::uuid_value),
+        notes: input.filled_as_some("notes", input::text_value),
+        revaluation_percentage: input.filled_as_some("revaluation_percentage", decimal_value),
+    }
+}
+
+/// `loanAttributes()`: what is sent filled in of a loan's terms, its start date as sent.
+fn loan_fields(input: &ApiInput) -> LoanDetailFields {
+    LoanDetailFields {
+        annual_interest_rate: input.filled("annual_interest_rate", decimal_value),
+        loan_term_months: input.filled("loan_term_months", |value| i32::try_from(int_value(value)).ok()),
+        start_date: input.filled("loan_start_date", |value| value.as_str().and_then(php_day)),
+        original_amount: input.filled("original_amount", |value| Some(int_value(value))),
+    }
+}
+
+/// What is sent of a credit card's detail: a null clears a field, except the frequency.
+fn credit_card_changes(input: &ApiInput) -> CreditCardChanges {
+    let day = |value: &Value| value.as_str().and_then(strict_day);
+
+    CreditCardChanges {
+        statement_closing_date: input.sent("statement_closing_date", day),
+        payment_due_date: input.sent("payment_due_date", day),
+        credit_limit: input.sent("credit_limit", |value| Some(int_value(value))),
+        statement_frequency: input
+            .filled("statement_frequency", |value| value.as_str().and_then(enum_from))
+            .present()
+            .copied(),
+    }
+}
+
+/// A number the `numeric` rule let through, as the decimal column stores it.
+fn decimal_value(value: &Value) -> Option<Decimal> {
+    let text = php_string(value);
+    let text = text.trim();
+
+    text.parse().ok().or_else(|| {
+        let number = text.parse::<f64>().ok()?;
+        number.to_string().parse().ok()
+    })
+}

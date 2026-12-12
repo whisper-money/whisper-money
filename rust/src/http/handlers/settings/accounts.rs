@@ -11,7 +11,7 @@ use laravel::numeric::Decimal;
 use laravel::time::civil::Date;
 use laravel::validation::{Field, RuleError, ValidationRule};
 
-use crate::actions::account_details::{LoanDetailFields, RealEstateDetailFields};
+use crate::actions::account_details::{CreditCardChanges, LoanDetailFields, MAX_CREDIT_LIMIT, RealEstateDetailFields};
 use crate::actions::accounts::{self, AccountChanges, DetailChanges, NewAccount};
 use crate::currencies;
 use crate::enums::AccountType;
@@ -20,9 +20,6 @@ use crate::http::redirects::{back, previous_path};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountPolicy, Bank, RealEstateDetail, Transaction, User};
 use crate::rules::NotBefore1900;
-
-/// Far above any real card, low enough to stay clear of the column's range.
-const MAX_CREDIT_LIMIT: i64 = 1_000_000_000_000_000;
 
 /// `StoreAccountRequest`. A real estate or loan account's own fields are validated apart, once
 /// these pass: [`RealEstateDetailFields`] and [`LoanSettingsFields`].
@@ -151,7 +148,11 @@ pub async fn store(
             r#type: form.r#type,
             balance: form.balance,
             invested_amount: form.invested_amount,
-            credit_limit: form.credit_limit,
+            space_id: None,
+            credit_card: CreditCardChanges {
+                credit_limit: form.credit_limit,
+                ..CreditCardChanges::default()
+            },
             real_estate,
             loan: loan.map(LoanSettingsFields::into_detail),
             linked_real_estate_account_id,
@@ -186,10 +187,10 @@ pub async fn update(
         _ => DetailChanges::None,
     };
     let changes = AccountChanges {
-        name: form.name,
+        name: Sometimes::Present(form.name),
         bank_id: form.bank_id,
-        currency_code: form.currency_code,
-        r#type: form.r#type,
+        currency_code: Sometimes::Present(form.currency_code),
+        r#type: Sometimes::Present(form.r#type),
         ownership_percentage: match form.ownership_percentage {
             // Validated as 1 to 100.
             Sometimes::Present(percentage) => Sometimes::Present(i8::try_from(percentage).ok().or_abort(422)?),

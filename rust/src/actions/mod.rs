@@ -1,3 +1,4 @@
+pub mod account_balances;
 pub mod account_details;
 pub mod accounts;
 pub mod archive_account;

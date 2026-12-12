@@ -16,7 +16,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
-use super::input::{ApiInput, Rule, Validator, is_empty, php_string};
+use super::input::{ApiInput, Rule, Validator, int_value, is_empty};
 use crate::http::api_v1::ApiV1Error;
 
 const DEFAULT_LIMIT: i64 = 25;
@@ -48,8 +48,7 @@ pub const NEWEST_FIRST: Order = &[("created_at", Direction::Desc), ("id", Direct
 ///
 /// # Errors
 ///
-/// Fails with a `422` for a bad `limit` or both cursors, a `400 invalid_cursor` for a cursor
-/// outside the list, or when the rows can't be read.
+/// Fails as [`page`] does.
 pub async fn paginate<M>(
     request: &Request,
     table: &'static str,
@@ -57,6 +56,33 @@ pub async fn paginate<M>(
     order: Order,
     resource: impl Fn(&M) -> Value,
 ) -> laravel::Result<Json<Value>>
+where
+    M: Model,
+    Builder<M>: Clone,
+{
+    let (rows, has_more) = page(request, table, query, order).await?;
+
+    Ok(answer(rows.iter().map(resource).collect(), has_more))
+}
+
+/// The page's answer: the rows shown, and whether more lie past them.
+pub fn answer(data: Vec<Value>, has_more: bool) -> Json<Value> {
+    Json(json!({ "data": data, "has_more": has_more }))
+}
+
+/// The rows of one page of `query`, in `order`, and whether more lie past them, for a list whose
+/// rows are shown with more than the row itself.
+///
+/// # Errors
+///
+/// Fails with a `422` for a bad `limit` or both cursors, a `400 invalid_cursor` for a cursor
+/// outside the list, or when the rows can't be read.
+pub async fn page<M>(
+    request: &Request,
+    table: &'static str,
+    query: Builder<M>,
+    order: Order,
+) -> laravel::Result<(Vec<M>, bool)>
 where
     M: Model,
     Builder<M>: Clone,
@@ -93,10 +119,7 @@ where
         rows.reverse();
     }
 
-    Ok(Json(json!({
-        "data": rows.iter().map(resource).collect::<Vec<_>>(),
-        "has_more": has_more,
-    })))
+    Ok((rows, has_more))
 }
 
 /// Ties on the leading sort keys need the primary key last to keep a stable order.
@@ -136,21 +159,10 @@ impl Params {
             .finish()?;
 
         Ok(Self {
-            limit: query.get("limit").map_or(DEFAULT_LIMIT, php_int),
+            limit: query.get("limit").map_or(DEFAULT_LIMIT, int_value),
             starting_after: query.text("starting_after").map(str::to_owned),
             ending_before: query.text("ending_before").map(str::to_owned),
         })
-    }
-}
-
-/// PHP's `(int)` of a value the `integer` rule let through.
-fn php_int(value: &Value) -> i64 {
-    match value {
-        Value::Bool(flag) => i64::from(*flag),
-        Value::Number(number) => number
-            .as_i64()
-            .unwrap_or_else(|| number.as_f64().unwrap_or_default() as i64),
-        _ => crate::rules::php_int(&php_string(value)).unwrap_or_default(),
     }
 }
 
