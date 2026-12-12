@@ -129,7 +129,8 @@ async fn an_api_token_is_flashed_once_and_rotates_with_its_lifetime(app: Applica
         ("Script", created.ability_list())
     );
     let renewed = fresh[0].expires_at.unwrap().as_second() - laravel::now().timestamp().as_second();
-    assert!((30 * 86_400 - 5..=30 * 86_400).contains(&renewed), "{renewed}");
+    // MySQL rounds the stored second, so the renewed expiry may land one second past `now`.
+    assert!((30 * 86_400 - 5..=30 * 86_400 + 1).contains(&renewed), "{renewed}");
 
     Ok(())
 }
