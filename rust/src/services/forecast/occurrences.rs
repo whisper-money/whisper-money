@@ -13,7 +13,7 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::enums::ForecastFrequency;
-use crate::models::{ForecastItem, ForecastItemOverride, ForecastItemVersion};
+use crate::models::ForecastItem;
 
 /// The signed amount of a forecast line from a date on.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,14 +54,10 @@ pub struct ExpandableItem {
 }
 
 impl ExpandableItem {
-    /// The line with its versions and overrides, as `ExpandableItem::fromModel()` reads it. A
-    /// transfer out of the app has no destination here, so it moves only the source account.
+    /// The line with its loaded versions and overrides, as `ExpandableItem::fromModel()` reads it.
+    /// A transfer out of the app has no destination here, so it moves only the source account.
     #[must_use]
-    pub fn from_model(
-        item: &ForecastItem,
-        versions: &[ForecastItemVersion],
-        overrides: &[ForecastItemOverride],
-    ) -> Self {
+    pub fn from_model(item: &ForecastItem) -> Self {
         Self {
             id: item.id.to_string(),
             account_id: item.account_id.to_string(),
@@ -69,14 +65,16 @@ impl ExpandableItem {
             frequency: item.frequency,
             anchor_date: item.anchor_date,
             ends_on: item.ends_on,
-            versions: versions
+            versions: item
+                .versions
                 .iter()
                 .map(|version| ItemVersion {
                     effective_from: version.effective_from,
                     amount: version.amount,
                 })
                 .collect(),
-            overrides: overrides
+            overrides: item
+                .overrides
                 .iter()
                 .map(|override_| ItemOverride {
                     occurrence_date: override_.occurrence_date,

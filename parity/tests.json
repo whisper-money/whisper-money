@@ -24914,9 +24914,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "annual_suggester_does_not_suggest_a_yearly_charge_without_a_fingerprint"
     },
     {
         "id": "tests/Feature/Forecast/AnnualSuggesterTest.php::it does not suggest again a yearly charge the user dismissed",
@@ -24924,9 +24925,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "annual_suggester_does_not_suggest_again_a_yearly_charge_the_user_dismissed"
     },
     {
         "id": "tests/Feature/Forecast/AnnualSuggesterTest.php::it suggests a yearly charge seen twice a year apart, always for review",
@@ -24934,9 +24936,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "annual_suggester_suggests_a_yearly_charge_seen_twice_a_year_apart_always_for_review"
     },
     {
         "id": "tests/Feature/Forecast/AnnualSuggesterTest.php::it suggests nothing without strict proof",
@@ -24944,9 +24947,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "annual_suggester_suggests_nothing_without_strict_proof"
     },
     {
         "id": "tests/Feature/Forecast/DescriptionFingerprintTest.php::it gives the same fingerprint to charges whose references and dates change",
@@ -24954,9 +24958,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "description_fingerprint_gives_the_same_fingerprint_to_charges_whose_references_and_dates_change"
     },
     {
         "id": "tests/Feature/Forecast/DescriptionFingerprintTest.php::it keeps accents, so a payee spelt with them stays itself",
@@ -24964,9 +24969,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "description_fingerprint_keeps_accents_so_a_payee_spelt_with_them_stays_itself"
     },
     {
         "id": "tests/Feature/Forecast/DescriptionFingerprintTest.php::it prefers the creditor name when the bank gives one",
@@ -24974,9 +24980,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "description_fingerprint_prefers_the_creditor_name_when_the_bank_gives_one"
     },
     {
         "id": "tests/Feature/Forecast/DescriptionFingerprintTest.php::it says nothing stable when a description is only numbers and references",
@@ -24984,9 +24991,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "description_fingerprint_says_nothing_stable_when_a_description_is_only_numbers_and_references"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it counts what paid a detected recurring line, which no longer projects",
@@ -24994,9 +25002,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_counts_what_paid_a_detected_recurring_line_which_no_longer_projects"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it does not add again the income the start month already received",
@@ -25004,9 +25013,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_does_not_add_again_the_income_the_start_month_already_received"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it estimates each income category with its median, landing on its usual day",
@@ -25014,9 +25024,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_estimates_each_income_category_with_its_median_landing_on_its_usual_day"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it estimates each parent category with the median of the last three complete months",
@@ -25024,9 +25035,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_estimates_each_parent_category_with_the_median_of_the_last_three_complete_months"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it gathers uncategorized spend and categories under 30 a month into other spending",
@@ -25034,9 +25046,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_gathers_uncategorized_spend_and_categories_under_30_a_month_into_other_spending"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it ignores a budget that follows labels or spans several parents",
@@ -25044,9 +25057,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_ignores_a_budget_that_follows_labels_or_spans_several_parents"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it keeps other income apart from other spending",
@@ -25054,9 +25068,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_keeps_other_income_apart_from_other_spending"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it leaves out what paid a line the forecast still projects, was a one-off or moved between the user's accounts",
@@ -25064,9 +25079,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_leaves_out_what_paid_a_line_the_forecast_still_projects_was_a_one_off_or_moved_between_the_users_accounts"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it reads a young account from its first month only",
@@ -25074,9 +25090,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_reads_a_young_account_from_its_first_month_only"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it reads the 30 a month in each account's own currency",
@@ -25084,9 +25101,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_reads_the_30_a_month_in_each_accounts_own_currency"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it splits a budget over the accounts in the user's currency by what each spent",
@@ -25094,9 +25112,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_splits_a_budget_over_the_accounts_in_the_users_currency_by_what_each_spent"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it spreads a spend category by the days it was spent on",
@@ -25104,9 +25123,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_spreads_a_spend_category_by_the_days_it_was_spent_on"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it stands on a budget that fits the parent, less its concrete lines",
@@ -25114,9 +25134,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_stands_on_a_budget_that_fits_the_parent_less_its_concrete_lines"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it takes a parent's concrete lines off its budget on any account the budget covers",
@@ -25124,9 +25145,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_takes_a_parents_concrete_lines_off_its_budget_on_any_account_the_budget_covers"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it takes an adjustment without a category on the side it was made on",
@@ -25134,9 +25156,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_takes_an_adjustment_without_a_category_on_the_side_it_was_made_on"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it takes the user's adjustment for the months it covers",
@@ -25144,9 +25167,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_takes_the_users_adjustment_for_the_months_it_covers"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it takes the user's adjustment of an income category as income",
@@ -25154,9 +25178,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_takes_the_users_adjustment_of_an_income_category_as_income"
     },
     {
         "id": "tests/Feature/Forecast/EstimateCalculatorTest.php::it weighs a shared account by the user's share of it",
@@ -25164,9 +25189,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_weighs_a_shared_account_by_the_users_share_of_it"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAccountsByTypeTest.php::a projection-only account that falls below zero > it never stores an alert, so no email, bell or dashboard card",
@@ -25215,9 +25241,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_accounts_decide_by_type_which_accounts_are_in_and_which_are_projection_only"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAccountsByTypeTest.php::it keeps a card the user includes as day-to-day money, not projection only",
@@ -25240,9 +25267,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_accounts_keep_what_the_user_saved_over_what_the_type_says"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAccountsByTypeTest.php::it lets the user switch an excluded loan on from the page",
@@ -25349,9 +25377,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_accounts_include_and_offer_the_accounts_by_position_then_by_name"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAccountsOrderTest.php::it sends the account filter in the user order, on one account and on all of them",
@@ -27484,9 +27513,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_builder_gathers_the_accounts_their_lines_and_their_estimates_into_the_projectors_input"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanBuilderTest.php::it keeps a transfer from an excluded account into an included one",
@@ -27494,9 +27524,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_builder_keeps_a_transfer_from_an_excluded_account_into_an_included_one"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanBuilderTest.php::it leaves out the accounts the user excluded, archived lines and other users' lines, but keeps the transfers leaving to an excluded account",
@@ -27504,9 +27535,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_builder_leaves_out_the_accounts_the_user_excluded_archived_lines_and_other_users_lines_but_keeps_the_transfers_leaving_to_an_excluded_account"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanBuilderTest.php::it narrows to the selected accounts and keeps the transfers that reach them",
@@ -27514,9 +27546,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_builder_narrows_to_the_selected_accounts_and_keeps_the_transfers_that_reach_them"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanBuilderTest.php::it projects the lines the user made by hand, not the detected recurring ones",
@@ -27524,9 +27557,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_builder_projects_the_lines_the_user_made_by_hand_not_the_detected_recurring_ones"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanBuilderTest.php::it runs nothing on its own, so a user without the Forecast flag sees no change",
@@ -27535,9 +27569,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_builder_runs_nothing_on_its_own_so_a_user_without_the_forecast_flag_sees_no_change"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it keeps a category set to zero for only one month, showing that month as zero",
@@ -27545,9 +27580,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_keeps_a_category_set_to_zero_for_only_one_month_showing_that_month_as_zero"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it keeps a category set to zero when money already moved on it this month",
@@ -27555,9 +27591,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_keeps_a_category_set_to_zero_when_money_already_moved_on_it_this_month"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it keeps a category set to zero while it has lines of its own",
@@ -27565,9 +27602,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_keeps_a_category_set_to_zero_while_it_has_lines_of_its_own"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it keeps the category in the all-accounts view while another account still estimates it",
@@ -27575,9 +27613,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_keeps_the_category_in_the_all_accounts_view_while_another_account_still_estimates_it"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it removes \"Other income\" once the user set it to zero",
@@ -27585,9 +27624,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_removes_other_income_once_the_user_set_it_to_zero"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it removes a category the user set to zero in every month shown",
@@ -27595,9 +27635,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_removes_a_category_the_user_set_to_zero_in_every_month_shown"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it removes a spend category the user set to zero",
@@ -27605,9 +27646,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_removes_a_spend_category_the_user_set_to_zero"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPoliciesTest.php::it hides a forecast row from another member of the same shared space",
@@ -27717,9 +27759,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_recurring_charges_keeps_lowering_the_forecast_by_what_a_past_drop_took_off"
     },
     {
         "id": "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it lists the outgoing charges only, the most expensive a month first, at the median of their last three charges",
@@ -27729,9 +27772,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_recurring_charges_lists_the_outgoing_charges_only_the_most_expensive_a_month_first_at_the_median_of_their_last_three_charges"
     },
     {
         "id": "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it no longer sends recurring charges with the Forecast page",
@@ -27895,9 +27939,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "step_1_adds_the_totals_up_in_the_users_currency"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it keeps a category the user set to zero, so it can be changed back",
@@ -27919,9 +27964,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "step_1_leaves_a_currency_without_a_rate_out_of_the_totals_and_says_so"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it lists each income category, then each expense, with next month's estimate and its basis",
@@ -27931,9 +27977,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "step_1_lists_each_income_category_then_each_expense_with_next_months_estimate_and_its_basis"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it lists the usual transfers apart and leaves them out of the totals",
@@ -27943,9 +27990,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "step_1_lists_the_usual_transfers_apart_and_leaves_them_out_of_the_totals"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it narrows to the account reviewed",
@@ -27955,9 +28003,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "step_1_narrows_to_the_account_reviewed"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it puts \"Other income\" and \"Other spending\" last",
@@ -27967,9 +28016,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "step_1_puts_other_income_and_other_spending_last"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it reviews every included account when the one asked for is left out",
@@ -27979,9 +28029,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "step_1_reviews_every_included_account_when_the_one_asked_for_is_left_out"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it sends nothing to estimate without an account",
@@ -27991,9 +28042,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "step_1_sends_nothing_to_estimate_without_an_account"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it shows a user without Pro next month too",
@@ -28003,9 +28055,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "step_1_shows_a_user_without_pro_next_month_too"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it shows an edit made in place from next month on, on its side",
@@ -28061,9 +28114,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_review_data_lists_only_the_accounts_the_forecast_includes"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the review data > it reviews every account in the \"All accounts\" view",
@@ -28084,9 +28138,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_review_data_shows_the_charges_a_yearly_suggestion_stands_on"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it converts to the user's currency",
@@ -28096,9 +28151,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_uncategorized_notice_converts_to_the_users_currency"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it counts money in as well as money out",
@@ -28108,9 +28164,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_uncategorized_notice_counts_money_in_as_well_as_money_out"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it is not there at exactly 20 %",
@@ -28120,9 +28177,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_uncategorized_notice_is_not_there_at_exactly_20_percent"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it is not there for the test account, which has everything categorized",
@@ -28132,9 +28190,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_uncategorized_notice_is_not_there_for_the_test_account_which_has_everything_categorized"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it is there just above 20 %",
@@ -28144,9 +28203,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_uncategorized_notice_is_there_just_above_20_percent"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it leaves transfers between the user's own accounts out",
@@ -28156,9 +28216,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_uncategorized_notice_leaves_transfers_between_the_users_own_accounts_out"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it reads only the account reviewed",
@@ -28168,9 +28229,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_uncategorized_notice_reads_only_the_account_reviewed"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it reads only the last three complete months",
@@ -28180,9 +28242,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_uncategorized_notice_reads_only_the_last_three_complete_months"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it says how many transactions have no category and how much a month, above 20 %",
@@ -28192,9 +28255,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_uncategorized_notice_says_how_many_transactions_have_no_category_and_how_much_a_month_above_20_percent"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not count suggestions in the weekly refresh",
@@ -28536,9 +28600,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_charge_detail_takes_a_refund_linked_to_the_charge_off_what_it_cost"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it counts a classified charge while it is new, and stops once it is seen",
@@ -28758,9 +28823,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_continues_after_the_occurrence_an_early_charge_paid"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it does not group charges by amount when their description names a payee",
@@ -28768,9 +28834,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_does_not_group_charges_by_amount_when_their_description_names_a_payee"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it falls back to amount and day when a description says nothing stable",
@@ -28778,9 +28845,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_falls_back_to_amount_and_day_when_a_description_says_nothing_stable"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it finds a monthly bill whose references and dates change every month",
@@ -28788,9 +28856,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_finds_a_monthly_bill_whose_references_and_dates_change_every_month"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it flags a transfer whose other side is not in the app",
@@ -28798,9 +28867,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_flags_a_transfer_whose_other_side_is_not_in_the_app"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it ignores frequent shopping and subscriptions that stopped",
@@ -28808,9 +28878,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_ignores_frequent_shopping_and_subscriptions_that_stopped"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it keeps a tolerance of a tenth of the amount for a charge that never moved",
@@ -28818,9 +28889,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_keeps_a_tolerance_of_a_tenth_of_the_amount_for_a_charge_that_never_moved"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it needs at least three charges",
@@ -28828,9 +28900,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_needs_at_least_three_charges"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it proposes a transfer between two accounts once, from the account it leaves",
@@ -28838,9 +28911,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_proposes_a_transfer_between_two_accounts_once_from_the_account_it_leaves"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it reads a salary paid around the turn of the month as one schedule",
@@ -28848,9 +28922,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_reads_a_salary_paid_around_the_turn_of_the_month_as_one_schedule"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it reads nothing from an account the user left out of the forecast",
@@ -28858,9 +28933,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_reads_nothing_from_an_account_the_user_left_out_of_the_forecast"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it reads only the user's own transactions in the space",
@@ -28868,9 +28944,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_reads_only_the_users_own_transactions_in_the_space"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it tells bimonthly and quarterly bills from monthly ones",
@@ -28878,9 +28955,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_tells_bimonthly_and_quarterly_bills_from_monthly_ones"
     },
     {
         "id": "tests/Feature/Forecast/RefreshForecastsCommandTest.php::it does nothing for users without the flag, and resolves it for nobody",
@@ -29000,9 +29078,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_counts_a_transfer_to_a_loan_the_forecast_leaves_out_as_money_leaving_once"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::it counts paying off a card the forecast leaves out as money leaving checking, and leaves the card's own spending out",
@@ -29010,9 +29089,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_counts_paying_off_a_card_the_forecast_leaves_out_as_money_leaving_checking_and_leaves_the_cards_own_spending_out"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::it keeps paying off a card whose payment never pairs as an expense of checking",
@@ -29020,9 +29100,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_keeps_paying_off_a_card_whose_payment_never_pairs_as_an_expense_of_checking"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::it lets a manual transfer line project on its own, leaving what paid it out of the median",
@@ -29030,9 +29111,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_lets_a_manual_transfer_line_project_on_its_own_leaving_what_paid_it_out_of_the_median"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::it moves a contribution into an investment account, which only the projection covers",
@@ -29040,9 +29122,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_moves_a_contribution_into_an_investment_account_which_only_the_projection_covers"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::it nets what comes back against what goes, and goes the way the median says",
@@ -29050,9 +29133,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_nets_what_comes_back_against_what_goes_and_goes_the_way_the_median_says"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::it projects nothing for a pair whose median is zero, or a leg whose other side is not in the app",
@@ -29060,9 +29144,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_projects_nothing_for_a_pair_whose_median_is_zero_or_a_leg_whose_other_side_is_not_in_the_app"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::it shows the usual transfer in the plan of both accounts, read-only",
@@ -29070,9 +29155,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_shows_the_usual_transfer_in_the_plan_of_both_accounts"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::it shows the usual transfer on the page with the flag on, and nothing changes with it off",
@@ -29091,9 +29177,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_keeps_each_account_roughly_flat_the_total_unchanged_and_daily_without_an_alert"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::salary in Payroll, part of it moved to Daily, where the card is spent > it keeps the transfer out of both accounts' category medians",
@@ -29101,9 +29188,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_keeps_the_transfer_out_of_both_accounts_category_medians"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::salary in Payroll, part of it moved to Daily, where the card is spent > it projects the transfer every month at its median, on its usual day",
@@ -29111,9 +29199,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_estimator_projects_the_transfer_every_month_at_its_median_on_its_usual_day"
     },
     {
         "id": "tests/Feature/Forecast/TransferPairerTest.php::it does not pair legs that are not a transfer between two accounts",
@@ -29121,9 +29210,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_pairer_does_not_pair_legs_that_are_not_a_transfer_between_two_accounts"
     },
     {
         "id": "tests/Feature/Forecast/TransferPairerTest.php::it gives a credit card payment five days to settle",
@@ -29131,9 +29221,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_pairer_gives_a_credit_card_payment_five_days_to_settle"
     },
     {
         "id": "tests/Feature/Forecast/TransferPairerTest.php::it never pairs a leg filed as an expense or an income",
@@ -29141,9 +29232,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_pairer_never_pairs_a_leg_filed_as_an_expense_or_an_income"
     },
     {
         "id": "tests/Feature/Forecast/TransferPairerTest.php::it pairs each leg once, with the closest one in time",
@@ -29151,9 +29243,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_pairer_pairs_each_leg_once_with_the_closest_one_in_time"
     },
     {
         "id": "tests/Feature/Forecast/TransferPairerTest.php::it pairs opposite amounts between two of the user's accounts within two days",
@@ -29161,9 +29254,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_pairer_pairs_opposite_amounts_between_two_of_the_users_accounts_within_two_days"
     },
     {
         "id": "tests/Feature/Forecast/TransferPairerTest.php::it takes a transfer, saving or investment category as one leg with an unknown counterpart",
@@ -29171,9 +29265,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "transfer_pairer_takes_a_transfer_saving_or_investment_category_as_one_leg_with_an_unknown_counterpart"
     },
     {
         "id": "tests/Feature/ForecastParityTest.php::it covers every frequency, so a new one cannot drift between the engines unseen",
@@ -62143,9 +62238,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_timing_lands_income_on_the_median_of_the_days_most_of_each_months_income_came_in"
     },
     {
         "id": "tests/Unit/Services/Forecast/EstimateTimingTest.php::it spreads spend evenly with fewer than two months of history or nothing spent",
@@ -62153,9 +62249,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_timing_spreads_spend_evenly_with_fewer_than_two_months_of_history_or_nothing_spent"
     },
     {
         "id": "tests/Unit/Services/Forecast/EstimateTimingTest.php::it takes the lower middle day of two paydays and has no day without income",
@@ -62163,9 +62260,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_timing_takes_the_lower_middle_day_of_two_paydays_and_has_no_day_without_income"
     },
     {
         "id": "tests/Unit/Services/Forecast/EstimateTimingTest.php::it weighs each day of the month by its share of the spend, adding up exactly",
@@ -62173,9 +62271,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_timing_weighs_each_day_of_the_month_by_its_share_of_the_spend_adding_up_exactly"
     },
     {
         "id": "tests/Unit/Services/Forecast/ForecastCalendarTest.php::it adds calendar months and clamps to the month's last day",

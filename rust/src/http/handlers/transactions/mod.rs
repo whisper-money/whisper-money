@@ -20,19 +20,22 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::enums::RuleOrigin;
+use crate::features;
 use crate::http::handlers::accounts;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AiConsent, AutomationRule, Bank, Category, Label, Transaction, User};
+use crate::services::forecast::recurring;
 use crate::services::transaction_filters::ListQuery;
 use crate::services::transaction_totals::{self, summarize};
 
 /// A page of the list, newest first, with what each row shows (its account and bank, category,
 /// labels and the parts of its split), the day totals of the days it touches and, for a filtered
 /// list, the deferred summary of every matching row. Serving rows newer than the last visit moves
-/// the visit's marker up to them.
+/// the visit's marker up to them. Behind `RecurringChargesInTransactions`, the "Recurring charges"
+/// panel, deferred once per visit.
 ///
-/// Partial: the "Recurring charges" panel (`recurringCharges`, behind
-/// `RecurringChargesInTransactions`) isn't sent: it needs the forecast's recurring detector.
+/// Partial: the panel never sends the unclassified charges to the AI (`ClassifyRecurringChargesJob`),
+/// as PHP answers a user `AiCategorizationGate` turns away, until the gate is ported (TODO(D5)).
 // @parity route:GET /transactions partial
 // @parity inertia:transactions/index partial
 pub async fn index(request: Request) -> laravel::Result<Page> {
@@ -80,6 +83,11 @@ pub async fn index(request: Request) -> laravel::Result<Page> {
         .await?;
     let summary_currency = currency.clone();
     let summary_filters = filters.clone();
+    let recurring_charges = user
+        .features()
+        .active(features::recurring_charges_in_transactions)
+        .await?;
+    let mut panel_user = user.clone();
 
     Ok(inertia::render(
         "transactions/index",
@@ -100,6 +108,14 @@ pub async fn index(request: Request) -> laravel::Result<Page> {
             hasAiConsent => has_ai_consent,
             aiConsentPromptDismissed => user.ai_consent_prompt_dismissed_at.is_some(),
             lastVisitAt => last_visit_at.map(crate::models::php_date::format),
+            if recurring_charges {
+                recurringCharges => inertia::defer(async move || {
+                    let space_id = panel_user.active_space().await?.id;
+                    recurring::present(&panel_user, space_id).await
+                })
+                .group("recurring-charges")
+                .once(),
+            }
         },
     ))
 }

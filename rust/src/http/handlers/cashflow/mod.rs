@@ -7,11 +7,11 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
-use serde_json::Value;
 
 use crate::features;
 use crate::models::User;
 use crate::rules::{laravel_uuid, php_boolean, strict_day};
+use crate::services::forecast::rest_of_month;
 
 /// A custom range longer than this is dropped: a typo like 0026 would scan two millennia.
 const MAX_CUSTOM_RANGE_YEARS: i16 = 10;
@@ -28,11 +28,10 @@ pub struct PageQuery {
 
 /// The period on screen, the comparison and the category it isolates, read from the query and
 /// dropped rather than rejected when they don't make sense. The categories, accounts and banks are
-/// shared props.
-///
-/// Partial: behind the Forecast flag, `forecastRestOfMonth` is always null (the forecast, C7–C10).
-// @parity route:GET /cashflow partial
-// @parity inertia:cashflow/index partial
+/// shared props. Behind the Forecast flag, deferred, what the forecast still expects for the rest
+/// of the month in progress.
+// @parity route:GET /cashflow
+// @parity inertia:cashflow/index
 pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<PageQuery>) -> laravel::Result<Page> {
     let forecast = user.features().active(features::forecast).await?;
     let compare = non_blank(query.compare.as_deref()).is_some_and(php_boolean);
@@ -64,7 +63,11 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<
             compare => compare,
             category => category,
             if forecast {
-                forecastRestOfMonth => inertia::defer(async move || Ok::<_, laravel::Error>(Value::Null)),
+                forecastRestOfMonth => inertia::defer(async move || {
+                    let mut user = user;
+                    let space_id = user.active_space().await?.id;
+                    rest_of_month::for_user(&user, space_id).await
+                }),
             }
         },
     ))

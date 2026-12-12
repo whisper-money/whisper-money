@@ -4,9 +4,70 @@
 //!
 //! The page, the writes and the alerts come with the next parts of the forecast's port (C7–C10).
 
+use laravel::time::civil::Date;
+
+use crate::services::forecast::calendar::{month_key, month_start};
+
 pub mod accounts;
 pub mod alerts;
+pub mod all_accounts;
 pub mod calendar;
+pub mod context;
+pub mod estimates;
+pub mod history;
 pub mod occurrences;
+pub mod past;
+pub mod plan;
+pub mod presenter;
 pub mod projector;
+pub mod recurring;
+pub mod rest_of_month;
+pub mod review;
+pub mod rows;
+pub mod suggestions;
+pub mod timing;
+pub mod transfers;
 pub mod trend;
+
+/// The complete months before the start a median is taken over.
+const MEDIAN_MONTHS: i32 = 3;
+
+/// The last `MEDIAN_MONTHS` complete months before `start`, oldest first, from `first`'s month on.
+fn past_months_since(start: Date, first: Date) -> Vec<String> {
+    let first = month_key(first);
+
+    (-MEDIAN_MONTHS..0)
+        .map(|offset| month_key(month_start(start, offset)))
+        .filter(|month| *month >= first)
+        .collect()
+}
+
+/// Laravel's `Collection::median()` rounded half away from zero: the middle value, or the mean of
+/// the two middle ones; 0 for no values.
+#[must_use]
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    reason = "two minor-unit amounts averaged, as PHP does in floats"
+)]
+pub fn median_of(mut values: Vec<i64>) -> i64 {
+    if values.is_empty() {
+        return 0;
+    }
+
+    values.sort_unstable();
+    let middle = values.len() / 2;
+    if values.len() % 2 == 1 {
+        values[middle]
+    } else {
+        crate::support::money::php_round((values[middle - 1] + values[middle]) as f64 / 2.0) as i64
+    }
+}
+
+/// A backed enum's value, as PHP's `->value` reads it.
+pub(crate) fn enum_value<T: serde::Serialize>(value: &T) -> String {
+    serde_json::to_value(value)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_owned))
+        .unwrap_or_default()
+}

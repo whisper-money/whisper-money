@@ -1,0 +1,239 @@
+//! The "Recurring charges" panel's routes, behind `RecurringChargesInTransactions`: one charge's
+//! last months, its kind and the charges seen.
+
+use app::enums::{AccountType, RecurringChargeKind, RecurringChargeKindSource};
+use app::features;
+use app::models::{Account, ForecastRecurringKind, ForecastRecurringView, Transaction, User};
+use laravel::http::Method;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use serde_json::json;
+
+/// A user with the panel and a streaming subscription charged on the 5th of the last 4 months.
+async fn subscriber(app: &Application) -> laravel::Result<(User, String)> {
+    app.travel_to("2026-11-26T12:00:00Z".parse::<Timestamp>()?);
+    let user = create!(User::factory().onboarded() { currency_code: "EUR" }).await?;
+    let user = User::find(user.id).await?.expect("the user");
+    user.features()
+        .activate(features::recurring_charges_in_transactions)
+        .await?;
+    let account = create!(Account::factory() {
+        user_id: user.id,
+        r#type: AccountType::Checking,
+        currency_code: "EUR",
+    })
+    .await?;
+    for day in ["2026-08-05", "2026-09-05", "2026-10-05", "2026-11-05"] {
+        create!(Transaction::factory() {
+            user_id: user.id,
+            space_id: user.current_space_id,
+            account_id: account.id,
+            category_id: None::<laravel::str::Uuid>,
+            description: "NETFLIX.COM",
+            transaction_date: day.parse::<laravel::time::civil::Date>()?,
+            amount: -1299_i64,
+            currency_code: "EUR",
+        })
+        .await?;
+    }
+    let space_id = user.current_space_id.expect("a space");
+    let charges = app::services::forecast::recurring::for_user(user.id, space_id, user.local_today()).await?;
+    assert_eq!(charges.len(), 1);
+    let key = charges[0].key.clone();
+
+    Ok((user, key))
+}
+
+#[laravel::test]
+async fn the_routes_are_a_404_without_the_flag(app: Application) -> laravel::Result<()> {
+    let (user, key) = subscriber(&app).await?;
+    user.features()
+        .deactivate(features::recurring_charges_in_transactions)
+        .await?;
+
+    app.get(format!("/forecast/recurring-charges/{key}"))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+    app.put("/forecast/recurring-charges/kinds")
+        .acting_as(&user)
+        .json(json!({ "key": key, "kind": "fixed" }))
+        .await
+        .assert_not_found();
+    app.post("/forecast/recurring-charges/views")
+        .acting_as(&user)
+        .json(json!({ "keys": [key] }))
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_charge_shows_its_last_twelve_months(app: Application) -> laravel::Result<()> {
+    let (user, key) = subscriber(&app).await?;
+
+    app.get(format!("/forecast/recurring-charges/{key}"))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_path("lastCharge", 1299)
+        .assert_json_path("total", 5196)
+        .assert_json_path("average", 1299)
+        .assert_json_path("months.11.month", "2026-11");
+    app.get(format!("/forecast/recurring-charges/{}", "0".repeat(40)))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+    app.get(format!("/forecast/recurring-charges/{}", key.to_uppercase()))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_user_sets_a_charges_kind_over_the_ais(app: Application) -> laravel::Result<()> {
+    let (user, key) = subscriber(&app).await?;
+    create!(ForecastRecurringKind {
+        user_id: user.id,
+        space_id: user.current_space_id,
+        charge_key: key.clone(),
+        kind: Some(RecurringChargeKind::Subscription),
+        source: RecurringChargeKindSource::Ai,
+    })
+    .await?;
+
+    app.put("/forecast/recurring-charges/kinds")
+        .acting_as(&user)
+        .header("referer", "/transactions")
+        .json(json!({ "key": key, "kind": "fixed" }))
+        .await
+        .assert_redirect_to("/transactions");
+
+    let kinds = ForecastRecurringKind::query()
+        .filter(ForecastRecurringKind::user_id.eq(user.id))
+        .get()
+        .await?;
+    assert_eq!(kinds.len(), 1);
+    assert_eq!(kinds[0].kind, Some(RecurringChargeKind::Fixed));
+    assert_eq!(kinds[0].source, RecurringChargeKindSource::User);
+
+    app.put("/forecast/recurring-charges/kinds")
+        .acting_as(&user)
+        .json(json!({ "key": "short", "kind": "rent" }))
+        .await
+        .assert_invalid(&["key", "kind"]);
+    app.put("/forecast/recurring-charges/kinds")
+        .acting_as(&user)
+        .json(json!({ "key": "a".repeat(40), "kind": "fixed" }))
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn seen_charges_keep_the_first_time(app: Application) -> laravel::Result<()> {
+    let (user, key) = subscriber(&app).await?;
+
+    app.post("/forecast/recurring-charges/views")
+        .acting_as(&user)
+        .json(json!({ "keys": [key] }))
+        .await
+        .assert_redirect();
+    let first = ForecastRecurringView::query()
+        .filter(ForecastRecurringView::user_id.eq(user.id))
+        .get()
+        .await?;
+    assert_eq!(first.len(), 1);
+
+    app.travel_to("2026-11-27T12:00:00Z".parse::<Timestamp>()?);
+    app.post("/forecast/recurring-charges/views")
+        .acting_as(&user)
+        .json(json!({ "keys": [key] }))
+        .await
+        .assert_redirect();
+    let again = ForecastRecurringView::query()
+        .filter(ForecastRecurringView::user_id.eq(user.id))
+        .get()
+        .await?;
+    assert_eq!(again.len(), 1);
+    assert_eq!(again[0].seen_at, first[0].seen_at);
+
+    app.post("/forecast/recurring-charges/views")
+        .acting_as(&user)
+        .json(json!({ "keys": [key.clone(), key] }))
+        .await
+        .assert_invalid(&["keys.0", "keys.1"]);
+    app.post("/forecast/recurring-charges/views")
+        .acting_as(&user)
+        .json(json!({ "keys": ["x"] }))
+        .await
+        .assert_invalid(&["keys.0"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_transactions_page_defers_the_panel_once(app: Application) -> laravel::Result<()> {
+    let (user, key) = subscriber(&app).await?;
+
+    app.get("/transactions")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .deferred("recurring-charges", &["recurringCharges"]);
+    app.get("/transactions")
+        .acting_as(&user)
+        .header("x-inertia", "true")
+        .header("x-inertia-partial-component", "transactions/index")
+        .header("x-inertia-partial-data", "recurringCharges")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("recurringCharges.charges.0.key", key)
+        .equals("recurringCharges.charges.0.isNew", true)
+        .equals("recurringCharges.unreviewedCount", 1)
+        .equals(
+            "recurringCharges.totals",
+            json!([{ "currencyCode": "EUR", "monthly": 1299, "yearly": 15588 }]),
+        );
+
+    user.features()
+        .deactivate(features::recurring_charges_in_transactions)
+        .await?;
+    app.get("/transactions")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .missing("recurringCharges");
+
+    Ok(())
+}
+
+/// PHP's route constraint keeps `{key}` to charge keys: another method on a route's path is a
+/// `405`, and a path no route takes a `404`, for guests too, before any middleware.
+#[laravel::test]
+async fn other_methods_are_refused_as_php_routes_them(app: Application) -> laravel::Result<()> {
+    let (user, key) = subscriber(&app).await?;
+
+    for (method, path, status) in [
+        (Method::GET, "/forecast/recurring-charges/kinds".to_owned(), 405),
+        (Method::POST, "/forecast/recurring-charges/kinds".to_owned(), 405),
+        (Method::GET, "/forecast/recurring-charges/views".to_owned(), 405),
+        (Method::DELETE, "/forecast/recurring-charges/views".to_owned(), 405),
+        (Method::PUT, format!("/forecast/recurring-charges/{key}"), 405),
+        (Method::POST, "/forecast/recurring-charges/drops".to_owned(), 404),
+    ] {
+        let response = app.request(method.clone(), &path).acting_as(&user).await;
+        assert_eq!(response.status().as_u16(), status, "{method} {path} as the user");
+        let response = app.request(method.clone(), &path).await;
+        assert_eq!(response.status().as_u16(), status, "{method} {path} as a guest");
+    }
+
+    Ok(())
+}
