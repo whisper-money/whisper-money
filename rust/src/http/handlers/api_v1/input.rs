@@ -475,6 +475,15 @@ pub fn date_format(value: &Value) -> Option<String> {
 /// A real day written as a date or date-time, its month and day with or without a leading zero
 /// (`2026-1-5`), as `strtotime` and `checkdate` read one.
 pub fn php_day(text: &str) -> Option<Date> {
+    // A six-digit year is read as its last four digits: `262004-08-10` is the 10th of August 2004.
+    let trimmed = text.trim();
+    if trimmed.len() == 12
+        && trimmed.as_bytes().get(6) == Some(&b'-')
+        && trimmed[..6].bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return php_day(&trimmed[2..]);
+    }
+
     parse_day(text).or_else(|| {
         let day = overflowing_ymd(text.trim())?;
         let mut parts = text.trim().splitn(3, '-').skip(1).map(str::parse::<i8>);
@@ -488,6 +497,12 @@ pub fn php_day(text: &str) -> Option<Date> {
 /// whose day overflows into the next month (`2026-02-30` is the 2nd of March). A month past 12
 /// reads as nothing.
 pub fn lenient_day(value: &Value) -> Option<Date> {
+    // A number is a Unix timestamp to Carbon.
+    if let Some(seconds) = value.as_i64() {
+        return laravel::time::Timestamp::from_second(seconds)
+            .ok()
+            .map(|moment| moment.to_zoned_datetime(laravel::time::tz::TimeZone::UTC).date());
+    }
     let text = value.as_str()?;
 
     php_day(text).or_else(|| {
@@ -633,6 +648,8 @@ mod tests {
         assert_eq!(lenient_day(&json!("nope")), None);
         assert_eq!(overflowing_ymd("2026-01-05T10:00"), None);
         assert_eq!(overflowing_ymd("2026-001-05"), None);
+        assert_eq!(lenient_day(&json!(7)), Some(laravel::time::civil::date(1970, 1, 1)));
+        assert_eq!(php_day("262004-08-10"), Some(laravel::time::civil::date(2004, 8, 10)));
 
         let since_1900 = on_or_after(laravel::time::civil::date(1900, 1, 1), "1900-01-01");
         assert_eq!(since_1900(&json!("1900-01-01")), None);
