@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 43.7,
-        "passing": 2591,
+        "percent": 44.3,
+        "passing": 2631,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2316,
-                "percent": 42.8
+                "passing": 2356,
+                "percent": 43.5
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 41.4,
+        "percent": 41.9,
         "items": 1168,
-        "done": 459,
+        "done": 465,
         "partial": 49,
-        "missing": 660,
+        "missing": 654,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,11 +87,11 @@
             },
             {
                 "kind": "form-request",
-                "percent": 49.3,
+                "percent": 51.3,
                 "items": 151,
-                "done": 69,
+                "done": 72,
                 "partial": 11,
-                "missing": 71
+                "missing": 68
             },
             {
                 "kind": "inertia",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 51.6,
+                "percent": 52.3,
                 "items": 386,
-                "done": 186,
+                "done": 189,
                 "partial": 26,
-                "missing": 174
+                "missing": 171
             },
             {
                 "kind": "schedule",
@@ -281,11 +281,11 @@
             },
             {
                 "domain": "Http/Controllers/Forecast",
-                "percent": 75,
+                "percent": 100,
                 "items": 12,
-                "done": 9,
+                "done": 12,
                 "partial": 0,
-                "missing": 3
+                "missing": 0
             },
             {
                 "domain": "Http/Controllers/OAuth",
@@ -369,11 +369,11 @@
             },
             {
                 "domain": "Http/Requests/Forecast",
-                "percent": 76.9,
+                "percent": 100,
                 "items": 13,
-                "done": 10,
+                "done": 13,
                 "partial": 0,
-                "missing": 3
+                "missing": 0
             },
             {
                 "domain": "Http/Requests/OpenBanking",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2591,
+        "tests": 2631,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 67,
+        "count": 63,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -708,10 +708,7 @@
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php": 1,
             "tests/Feature/Dashboards/DashboardManagementTest.php": 1,
             "tests/Feature/DocumentationTest.php": 1,
-            "tests/Feature/Forecast/ForecastEditingTest.php": 1,
             "tests/Feature/Forecast/ForecastEntryCardsTest.php": 1,
-            "tests/Feature/Forecast/ForecastReviewTest.php": 2,
-            "tests/Feature/Forecast/ForecastStartOverTest.php": 1,
             "tests/Feature/IntegrationRequestTest.php": 3,
             "tests/Feature/Newsletters/AdminNewsletterPagesTest.php": 1,
             "tests/Feature/OpenAiAppsChallengeTest.php": 1,
@@ -767,11 +764,7 @@
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's",
             "tests/Feature/Dashboards/DashboardManagementTest.php::ownership > it does not reach a widget through another dashboard",
             "tests/Feature/DocumentationTest.php::it returns not found for unknown pages, in html and in markdown",
-            "tests/Feature/Forecast/ForecastEditingTest.php::with the Forecast flag off > it has none of the editing endpoints and changes nothing",
             "tests/Feature/Forecast/ForecastEntryCardsTest.php::snoozing > it does not exist without the flag",
-            "tests/Feature/Forecast/ForecastReviewTest.php::confirming > it refuses the old step 1 answers",
-            "tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not take answers",
-            "tests/Feature/Forecast/ForecastStartOverTest.php::it is a 404 without the Forecast flag, and deletes nothing",
             "tests/Feature/IntegrationRequestTest.php::a user cannot vote on a pending request they do not own",
             "tests/Feature/IntegrationRequestTest.php::a vote on a request later closed cannot be removed",
             "tests/Feature/IntegrationRequestTest.php::nobody can vote on a closed request, not even its owner",
@@ -796,7 +789,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2411,
+        "count": 2404,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -926,9 +919,7 @@
             "tests/Feature/Forecast/ForecastRecurringChargesTest.php": 1,
             "tests/Feature/Forecast/ForecastReviewTest.php": 2,
             "tests/Feature/Forecast/ForecastSalaryScenarioTest.php": 3,
-            "tests/Feature/Forecast/ForecastSpikeAnswersTest.php": 3,
             "tests/Feature/Forecast/RefreshForecastsCommandTest.php": 6,
-            "tests/Feature/Forecast/SpikeDetectorTest.php": 4,
             "tests/Feature/FullImport/FullImportAiTest.php": 6,
             "tests/Feature/FullImport/FullImportObservabilityTest.php": 9,
             "tests/Feature/FullImport/FullImportRunTest.php": 4,
