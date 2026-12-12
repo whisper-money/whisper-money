@@ -5660,7 +5660,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:25"
+            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:28"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\ShowRecurringChargeRequest",
@@ -5681,8 +5681,8 @@
             "signature": {
                 "rules": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/start_over.rs:14"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\StoreForecastEstimateRequest",
@@ -5740,8 +5740,8 @@
                     "manual.*.name"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/review_answers.rs:28"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\StoreForecastSpikeAnswerRequest",
@@ -5752,8 +5752,8 @@
                     "answer"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/spikes.rs:24"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\UpdateForecastAccountSettingRequest",
@@ -7312,7 +7312,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:61"
+            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:64"
         },
         {
             "id": "inertia:integrations",
@@ -15568,7 +15568,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:61"
+            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:64"
         },
         {
             "id": "route:GET /forecast/recurring-charges/{key}",
@@ -19500,8 +19500,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/review_answers.rs:211"
         },
         {
             "id": "route:POST /forecast/spikes/{transaction}",
@@ -19525,8 +19525,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/spikes.rs:35"
         },
         {
             "id": "route:POST /forecast/start-over",
@@ -19550,8 +19550,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/start_over.rs:14"
         },
         {
             "id": "route:POST /forgot-password",

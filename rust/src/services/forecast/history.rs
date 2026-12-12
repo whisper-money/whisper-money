@@ -35,6 +35,25 @@ pub async fn transactions(
     read(condition).await
 }
 
+/// Like [`transactions`], leaving out what already paid a forecast line or the user marked a
+/// one-off (`unplannedTransactions()`).
+///
+/// # Errors
+///
+/// Fails when the transactions can't be read.
+pub async fn unplanned_transactions(
+    user_id: Uuid,
+    space_id: Uuid,
+    from: Date,
+    to: Date,
+) -> laravel::Result<Vec<Transaction>> {
+    let matched = ForecastMatch::query().filter(col("forecast_matches.transaction_id").eq(col("transactions.id")));
+    let excluded = ForecastExcludedTransaction::query()
+        .filter(col("forecast_excluded_transactions.transaction_id").eq(col("transactions.id")));
+
+    read(counting(user_id, space_id, from, to) & !db::exists(matched) & !db::exists(excluded)).await
+}
+
 /// Like [`transactions`], leaving out what the category estimates must not count: what paid a line
 /// the forecast still projects and what the user marked a one-off (`estimableTransactions()`).
 ///

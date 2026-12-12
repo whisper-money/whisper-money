@@ -253,7 +253,10 @@ pub fn routes(route: &mut Router) {
             route.delete("/forecast/items/{forecast_item}", forecast::items::destroy);
             route.post("/forecast/items/{forecast_item}/drift", forecast::items::accept_drift);
             route.post("/forecast/estimates", forecast::estimates::store);
+            route.post("/forecast/spikes/{transaction}", forecast::spikes::store);
             route.patch("/forecast/accounts/{account}", forecast::account_settings::update);
+            route.post("/forecast/review", forecast::review_answers::store);
+            route.post("/forecast/start-over", forecast::start_over::store);
         });
         route.middleware(ensure_recurring_charges_are_active).group(|route| {
             route.put(

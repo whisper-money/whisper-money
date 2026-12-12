@@ -5,7 +5,10 @@ pub mod account_settings;
 pub mod estimates;
 pub mod items;
 pub mod recurring_charges;
+pub mod review_answers;
 pub mod scope;
+pub mod spikes;
+pub mod start_over;
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;

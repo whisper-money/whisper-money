@@ -131,6 +131,17 @@ pub async fn count(user: &User, space_id: Uuid) -> laravel::Result<usize> {
     Ok(count)
 }
 
+/// Forgets the cached count, so the next read counts again (`ForecastSuggestionCount::forget()`).
+///
+/// # Errors
+///
+/// Fails when the cache can't be written.
+pub async fn forget_count(user_id: Uuid, space_id: Uuid) -> laravel::Result<()> {
+    cache::forget(&count_key(user_id, space_id)).await?;
+
+    Ok(())
+}
+
 /// "yearly": counts cached before the review dropped its recurring step counted those too.
 fn count_key(user_id: Uuid, space_id: Uuid) -> String {
     format!("forecast:new-yearly-suggestions:{user_id}:{space_id}")
