@@ -591,8 +591,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/ai.rs:22"
         },
         {
             "id": "command:ai:delete-consent",
@@ -607,7 +607,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/ai.rs:17"
+            "rust_ref": "rust/src/console/ai.rs:97"
         },
         {
             "id": "command:ai:suggest-rules",
@@ -1005,7 +1005,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/ai.rs:46"
+            "rust_ref": "rust/src/console/ai.rs:126"
         },
         {
             "id": "command:email:connection-expiring",
@@ -2783,8 +2783,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:143"
         },
         {
             "id": "config:services.typesafe.enabled",
@@ -2794,7 +2794,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai_import_mapping.rs:19"
+            "rust_ref": "rust/src/config/ai.rs:155"
         },
         {
             "id": "config:services.typesafe.key",
@@ -2803,8 +2803,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:135"
         },
         {
             "id": "config:services.typesafe.model",
@@ -2813,8 +2813,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:138"
         },
         {
             "id": "config:session.domain",
@@ -7919,8 +7919,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/ai.rs:151"
         },
         {
             "id": "job:App\\Jobs\\CategorizeOnboardingTransactionsJob",
@@ -7934,8 +7934,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/ai.rs:252"
         },
         {
             "id": "job:App\\Jobs\\CategorizeUncategorizedTransactionsJob",
@@ -7951,8 +7951,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/ai.rs:56"
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/ai.rs:59"
         },
         {
             "id": "job:App\\Jobs\\ClassifyRecurringChargesJob",
@@ -8473,8 +8473,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/ai.rs:285"
         },
         {
             "id": "job:App\\Jobs\\SendDailyBankTransactionsSyncedEmailJob",
@@ -8618,7 +8618,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:174"
+            "rust_ref": "rust/src/listeners.rs:175"
         },
         {
             "id": "listener:App\\Listeners\\AssignTransactionToBudget@handle",
@@ -8631,7 +8631,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:60"
+            "rust_ref": "rust/src/listeners.rs:61"
         },
         {
             "id": "listener:App\\Listeners\\CategorizeTransactionWithAi@handle",
@@ -8642,7 +8642,7 @@
                     "App\\Events\\TransactionCreated"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/listeners.rs:195"
         },
         {
@@ -8704,7 +8704,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:131"
+            "rust_ref": "rust/src/listeners.rs:132"
         },
         {
             "id": "listener:App\\Listeners\\PersistCheckoutAttributionFromStripe@handle",
@@ -8824,7 +8824,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:99"
+            "rust_ref": "rust/src/listeners.rs:100"
         },
         {
             "id": "listener:App\\Listeners\\UnmatchTransactionFromForecast@handle",
@@ -8836,7 +8836,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:166"
+            "rust_ref": "rust/src/listeners.rs:167"
         },
         {
             "id": "listener:App\\Listeners\\UpdateLastLoggedInAt@handle",
@@ -8848,7 +8848,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:21"
+            "rust_ref": "rust/src/listeners.rs:22"
         },
         {
             "id": "listener:closure:Illuminate\\Auth\\Events\\Registered@app/Providers/FortifyServiceProvider.php",
@@ -8860,7 +8860,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:49"
+            "rust_ref": "rust/src/listeners.rs:50"
         },
         {
             "id": "listener:closure:eloquent.created: App\\Models\\User@app/Models/User.php",
@@ -19862,8 +19862,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/onboarding/categorization.rs:16"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/onboarding/categorization.rs:13"
         },
         {
             "id": "route:POST /onboarding/complete",

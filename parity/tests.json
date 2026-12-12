@@ -6535,9 +6535,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_backfill_command_categorizes_and_learns_rules"
     },
     {
         "id": "tests/Feature/Ai/CategorizeBackfillCommandTest.php::it refuses to backfill an ineligible user",
@@ -6546,9 +6547,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_backfill_command_refuses_an_ineligible_user_and_reports_nothing_to_do"
     },
     {
         "id": "tests/Feature/Ai/CategorizeBackfillCommandTest.php::it reports when there is nothing to backfill",
@@ -6557,9 +6559,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_backfill_command_refuses_an_ineligible_user_and_reports_nothing_to_do"
     },
     {
         "id": "tests/Feature/Ai/CategorizeOnboardingTransactionsJobTest.php::it categorizes the remaining uncategorized transactions when onboarding completes",
@@ -6567,9 +6570,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_onboarding_job_categorizes_what_the_rules_left_and_nothing_else"
     },
     {
         "id": "tests/Feature/Ai/CategorizeOnboardingTransactionsJobTest.php::it does nothing for a user who is not eligible",
@@ -6577,9 +6581,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_categorization_jobs_do_nothing_for_a_user_the_gate_turns_away"
     },
     {
         "id": "tests/Feature/Ai/CategorizeOnboardingTransactionsJobTest.php::it leaves transactions already categorized by rules untouched",
@@ -6587,9 +6592,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_onboarding_job_categorizes_what_the_rules_left_and_nothing_else"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionWithAiListenerTest.php::it does not queue an AI categorization job when the transaction is already categorized",
@@ -6598,9 +6604,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "nothing_is_queued_on_creation_for_an_ineligible_user_an_onboarding_one_or_a_categorized_row"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionWithAiListenerTest.php::it does not queue an AI categorization job when the user has no AI consent",
@@ -6609,9 +6616,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "nothing_is_queued_on_creation_for_an_ineligible_user_an_onboarding_one_or_a_categorized_row"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionWithAiListenerTest.php::it queues an AI categorization job for an eligible, uncategorized transaction",
@@ -6620,9 +6628,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_ai_categorization_job_is_queued_for_an_eligible_uncategorized_transaction"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionWithAiTest.php::it categorizes an eligible uncategorized transaction on creation",
@@ -6630,9 +6639,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_eligible_uncategorized_transaction_is_categorized_on_creation"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionWithAiTest.php::it does not categorize a transaction that already has a category",
@@ -6640,9 +6650,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "nothing_is_queued_on_creation_for_an_ineligible_user_an_onboarding_one_or_a_categorized_row"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionWithAiTest.php::it does not categorize transactions created while onboarding",
@@ -6650,9 +6661,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "nothing_is_queued_on_creation_for_an_ineligible_user_an_onboarding_one_or_a_categorized_row"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionWithAiTest.php::it does nothing when the user is not eligible",
@@ -6660,9 +6672,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "nothing_is_queued_on_creation_for_an_ineligible_user_an_onboarding_one_or_a_categorized_row"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it applies the chosen category and records jev as the model",
@@ -6673,9 +6686,10 @@
             "needs-hook:Http::fake",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "jev_applies_the_chosen_category_and_records_itself_as_the_model"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it falls back to gemini when the ratio is set but no key is",
@@ -6685,9 +6699,10 @@
         "reasons": [
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_falls_back_to_gemini_when_the_ratio_is_set_but_no_key_is"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it keeps the answered transactions and schedules a retry on a transient failure",
@@ -6699,9 +6714,10 @@
             "needs-hook:config",
             "no-hook:Exceptions::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "jev_keeps_the_answered_transactions_and_schedules_a_retry_on_a_transient_failure"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it leaves the transaction untouched when jev picks none",
@@ -6712,9 +6728,10 @@
             "needs-hook:Http::fake",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "jev_leaves_the_transaction_untouched_when_it_picks_none"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it reports a rejected request without scheduling a retry",
@@ -6727,9 +6744,10 @@
             "needs-hook:config",
             "no-hook:Exceptions::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "jev_reports_a_rejected_request_without_scheduling_a_retry"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it retries a rate-limited request in place before deferring it",
@@ -6740,9 +6758,10 @@
             "needs-hook:Queue::fake",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "jev_retries_a_rate_limited_request_in_place_before_deferring_it"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it sends one request per transaction with criteria limited to its direction",
@@ -6753,9 +6772,10 @@
             "needs-hook:Http::fake",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "jev_is_sent_one_request_per_transaction_with_criteria_limited_to_its_direction"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it splits a batch between jev and gemini at random by the ratio",
@@ -6766,9 +6786,10 @@
             "needs-hook:Http::fake",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_is_split_between_jev_and_gemini_at_random_by_the_ratio"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it stays on gemini when the ratio is zero",
@@ -6778,9 +6799,10 @@
         "reasons": [
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_stays_on_gemini_when_the_jev_ratio_is_zero"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it treats a merchant score below the threshold as ambiguous",
@@ -6791,9 +6813,10 @@
             "needs-hook:Http::fake",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "jev_treats_a_merchant_score_below_the_threshold_as_ambiguous"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it auto-applies the category when confidence clears the label bar",
@@ -6801,9 +6824,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_auto_applies_the_category_when_confidence_clears_the_label_bar"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it drops the chunk, skips reporting and schedules a retry on a transient provider failure",
@@ -6813,9 +6837,10 @@
         "reasons": [
             "needs-hook:Queue::fake",
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_drops_the_chunk_and_schedules_a_retry_on_a_transient_provider_failure"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it learns no rule from an out-of-scale confidence even when the merchant is unambiguous",
@@ -6823,9 +6848,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_learns_no_rule_from_an_out_of_scale_confidence"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it leaves the transaction blank but records the suggestion when confidence is below the label bar",
@@ -6833,9 +6859,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_the_transaction_blank_but_records_the_suggestion_below_the_label_bar"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it logs the raw value when the confidence is out of range",
@@ -6867,9 +6894,10 @@
         "reasons": [
             "needs-hook:Queue::fake",
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reports_unexpected_failures_and_does_not_schedule_a_retry"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it returns nothing when the user has no leaf categories",
@@ -6877,9 +6905,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_returns_nothing_when_the_user_has_no_leaf_categories"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it scores a confidence outside 0..1 as zero and leaves the transaction uncategorized",
@@ -6887,9 +6916,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_scores_a_confidence_outside_0_1_as_zero_and_leaves_the_transaction_uncategorized"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it skips results whose category index does not resolve",
@@ -6897,9 +6927,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_skips_results_whose_category_index_does_not_resolve"
     },
     {
         "id": "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it categorizes the most recent transactions first",
@@ -6909,9 +6940,10 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_backfill_categorizes_the_most_recent_transactions_first"
     },
     {
         "id": "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it de-duplicates the backfill per user so a concurrent dispatch cannot double-bill",
@@ -6968,9 +7000,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_backfill_records_its_progress"
     },
     {
         "id": "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it returns 404 from the status endpoint for an unknown job",
@@ -7447,9 +7480,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_retry_categorizes_the_still_pending_transactions_of_a_consenting_user"
     },
     {
         "id": "tests/Feature/Ai/RetryTransientAiCategorizationJobTest.php::it does nothing when the user has not consented to AI",
@@ -7457,9 +7491,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_categorization_jobs_do_nothing_for_a_user_the_gate_turns_away"
     },
     {
         "id": "tests/Feature/Ai/RuleSuggestionAggregatorTest.php::it builds a closed category list with paths, direction and leaf flags",

@@ -13,6 +13,7 @@ use crate::enums::{CategoryType, ImportSource, ImportStatus};
 use crate::http::handlers::translate;
 use crate::models::concerns::{Archivable, BelongsToSpace, SoftDeletes};
 use crate::models::{Account, AccountBalance, Category, Import, Transaction, User, php_date, php_json};
+use crate::services::ai::gate;
 use crate::services::imports::accounts;
 
 /// The state of one import, as the wizard polls it. What failed stays in the database; the user
@@ -150,7 +151,6 @@ async fn imported_counts(import_id: Uuid, created_ids: &[Uuid]) -> laravel::Resu
 /// What the wizard needs before it reads the file: the space's accounts, its categories, whether
 /// the AI picks up what stays uncategorized, and the column layout each source was last imported
 /// with.
-///
 pub async fn context(user: &mut User) -> laravel::Result<Value> {
     let space_id = user.active_space().await?.id;
     let categories = Category::query()
@@ -169,7 +169,7 @@ pub async fn context(user: &mut User) -> laravel::Result<Value> {
 
     Ok(json!({
         "inOnboarding": !user.is_onboarded(),
-        "aiAvailable": false,
+        "aiAvailable": gate::categorization_allows(user).await?,
         "running": running,
         "accounts": space_accounts(user, space_id).await?,
         "mappableAccountIds": mappable_ids,

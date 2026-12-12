@@ -384,6 +384,11 @@ pub fn php_int(text: &str) -> Option<i64> {
 /// [`php_int`], it never rejects: `"06"`, `" 12abc"` and `"1.2e1"` all read as numbers.
 #[allow(clippy::cast_possible_truncation, reason = "PHP truncates the float, as `as` does")]
 pub fn php_int_cast(text: &str) -> i64 {
+    php_float_cast(text) as i64
+}
+
+/// A string as PHP's `(float)` cast reads it: its leading number; 0 without one.
+pub fn php_float_cast(text: &str) -> f64 {
     static LEADING_NUMBER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"^[ \t\n\r\x0B\x0C]*[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?").expect("a pattern")
     });
@@ -391,7 +396,7 @@ pub fn php_int_cast(text: &str) -> i64 {
     LEADING_NUMBER
         .find(text)
         .and_then(|number| number.as_str().trim_start().parse::<f64>().ok())
-        .map_or(0, |number| number as i64)
+        .unwrap_or_default()
 }
 
 /// PHP's `is_numeric()` on a string, and its value: optional whitespace, a sign, digits with an

@@ -22,7 +22,10 @@ use crate::events::{
     TwoFactorAuthenticationDisabled, TwoFactorAuthenticationEnabled, TwoFactorAuthenticationFailed,
     ValidTwoFactorAuthenticationCodeProvided, Verified,
 };
-use crate::jobs::ai::CategorizeUncategorizedTransactionsJob;
+use crate::jobs::ai::{
+    CategorizeImportedTransactionsJob, CategorizeOnboardingTransactionsJob, CategorizeTransactionWithAi,
+    CategorizeUncategorizedTransactionsJob, RetryTransientAiCategorizationJob,
+};
 use crate::jobs::drip::{
     SendAiConsentFollowUpEmailJob, SendMonthlySummaryEmailJob, SendMonthlySummaryReminderEmailJob,
     WarmMonthlySummaryCardsJob,
@@ -111,6 +114,10 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<SendMonthlySummaryEmailJob>(fake),
         jobs_of::<SendAiConsentFollowUpEmailJob>(fake),
         jobs_of::<CategorizeUncategorizedTransactionsJob>(fake),
+        jobs_of::<CategorizeImportedTransactionsJob>(fake),
+        jobs_of::<CategorizeOnboardingTransactionsJob>(fake),
+        jobs_of::<RetryTransientAiCategorizationJob>(fake),
+        listener_job_of::<CategorizeTransactionWithAi>(fake, "App\\Listeners\\CategorizeTransactionWithAi"),
         jobs_of::<SendMonthlySummaryReminderEmailJob>(fake),
         jobs_of::<WarmMonthlySummaryCardsJob>(fake),
         listener_jobs_of::<AssignTransactionToBudget>(fake, "App\\Listeners\\AssignTransactionToBudget"),

@@ -22,8 +22,10 @@ use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Value, json};
 
 use crate::enums::{ImportAiStatus, ImportMode, ImportStage, ImportStatus};
+use crate::jobs::ai::CategorizeImportedTransactionsJob;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Import, Transaction, User};
+use crate::services::ai::gate;
 
 /// How long one run writes movements before handing over to a fresh job.
 /// Why a retry gives up on an import that died while it created its accounts and categories.
@@ -66,9 +68,13 @@ pub async fn run(import: &mut Import, transaction_seconds: i64) -> laravel::Resu
     accounts::archive_marked(import, &account_map).await?;
 
     import.record_stage(ImportStage::Ai).await?;
-    decide_ai(import).await?;
+    let ai_status = decide_ai(import).await?;
 
     finish(import, ImportStatus::Completed, None).await?;
+    // Only once the import is closed, so the pass never starts on an import still running.
+    if ai_status == ImportAiStatus::Queued {
+        CategorizeImportedTransactionsJob::dispatch_for(import.clone()).await?;
+    }
 
     Ok(true)
 }
@@ -156,10 +162,6 @@ async fn prepare(import: &mut Import) -> laravel::Result<()> {
 
 /// `ImportAiScheduler::decide`: what happens to the movements left uncategorized, recorded on the
 /// import.
-///
-/// Partial: `AiCategorizationGate` and `CategorizeImportedTransactionsJob` wait for D5
-/// (TODO(D5)), so an onboarded user's leftovers are `unavailable`, as PHP answers for a user the
-/// gate turns away, and nothing is queued.
 async fn decide_ai(import: &mut Import) -> laravel::Result<ImportAiStatus> {
     let uncategorized = Transaction::query()
         .filter(Transaction::import_id.eq(import.id) & Transaction::category_id.is_null() & Transaction::not_deleted())
@@ -169,7 +171,8 @@ async fn decide_ai(import: &mut Import) -> laravel::Result<ImportAiStatus> {
     let status = match uncategorized {
         0 => ImportAiStatus::Skipped,
         _ if !user.is_onboarded() => ImportAiStatus::Onboarding,
-        _ => ImportAiStatus::Unavailable,
+        _ if !gate::categorization_allows(&user).await? => ImportAiStatus::Unavailable,
+        _ => ImportAiStatus::Queued,
     };
 
     import

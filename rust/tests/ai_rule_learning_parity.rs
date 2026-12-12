@@ -13,7 +13,7 @@ use laravel::queue;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
+use support::{first_difference, replay, whole_floats_as_integers};
 
 mod support;
 
@@ -78,23 +78,6 @@ async fn snapshot(sql: &str, user_id: Uuid, ids: Option<&[Value]>) -> laravel::R
     corrections.sort_by_key(php_order);
 
     Ok(json!({ "rules": rules, "transactions": transactions, "corrections": corrections }))
-}
-
-/// `json_encode` writes a float without a fraction as an integer: `1.000` is `1`.
-fn whole_floats_as_integers(value: &mut Value) {
-    match value {
-        Value::Array(items) => items.iter_mut().for_each(whole_floats_as_integers),
-        Value::Object(fields) => fields.values_mut().for_each(whole_floats_as_integers),
-        Value::Number(number) if number.is_f64() => {
-            let float = number.as_f64().unwrap_or_default();
-            if float.fract() == 0.0 {
-                #[allow(clippy::cast_possible_truncation, reason = "a confidence, at most 1")]
-                let whole = float as i64;
-                *value = json!(whole);
-            }
-        }
-        _ => {}
-    }
 }
 
 /// A correction as PHP's `json_encode` writes it, which PHP sorts the rows by: its keys in the

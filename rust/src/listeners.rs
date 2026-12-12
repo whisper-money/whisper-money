@@ -8,6 +8,7 @@ use crate::enums::CategorySource;
 use crate::events::{Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated};
 use crate::http::middleware::current_language;
 use crate::jobs::MatchTransactionToForecast;
+use crate::jobs::ai::{CategorizeTransactionWithAi, should_categorize};
 use crate::models::Transaction;
 use crate::models::concerns::SoftDeletes;
 use crate::notifications::VerifyEmailNotification;
@@ -185,14 +186,23 @@ pub async fn apply_automation_rules(event: Event<TransactionCreated>) -> laravel
     Ok(())
 }
 
-/// Sends a new uncategorized transaction to the AI categorizer:
-/// `App\Listeners\CategorizeTransactionWithAi`.
-///
-/// TODO(D5): a no-op until `AiCategorizationGate` and `AiCategorizer` are ported; then a queued
-/// listener on the `ai` queue, skipping a categorized row, an import's, and a user not onboarded
-/// or not let through the gate.
-// @parity listener:App\Listeners\CategorizeTransactionWithAi@handle partial
+/// Sends a new uncategorized transaction to the AI categorizer, on the `ai` queue:
+/// `App\Listeners\CategorizeTransactionWithAi`. Nothing is queued for a categorized row (the rules
+/// may have just categorized it), an import's, or a user not onboarded or not let through the gate.
+/// PHP's `shouldQueue()` asks the database, which a queued listener's hook can't here: this listener
+/// asks it, then queues [`CategorizeTransactionWithAi`].
+// @parity listener:App\Listeners\CategorizeTransactionWithAi@handle
 #[listener]
-pub async fn categorize_transaction_with_ai(_event: Event<TransactionCreated>) -> laravel::Result<()> {
+pub async fn categorize_transaction_with_ai(event: Event<TransactionCreated>) -> laravel::Result<()> {
+    if event.transaction.category_id.is_some() || event.transaction.import_id.is_some() {
+        return Ok(());
+    }
+    let Some(transaction) = Transaction::find(event.transaction.id).await? else {
+        return Ok(());
+    };
+    if should_categorize(&transaction).await?.is_some() {
+        CategorizeTransactionWithAi::dispatch_for(transaction.id).await?;
+    }
+
     Ok(())
 }
