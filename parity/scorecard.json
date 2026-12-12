@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 35.3,
-        "passing": 2097,
+        "percent": 39.4,
+        "passing": 2337,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 190,
-                "percent": 63.3
+                "passing": 191,
+                "percent": 63.7
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1866,
-                "percent": 34.5
+                "passing": 2064,
+                "percent": 38.1
             },
             {
                 "suite": "Performance",
@@ -25,17 +25,17 @@
             {
                 "suite": "Unit",
                 "php_passing": 197,
-                "passing": 41,
-                "percent": 20.8
+                "passing": 82,
+                "percent": 41.6
             }
         ]
     },
     "inventory": {
-        "percent": 35.1,
+        "percent": 36.1,
         "items": 1168,
-        "done": 385,
-        "partial": 51,
-        "missing": 732,
+        "done": 397,
+        "partial": 49,
+        "missing": 722,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,19 +87,19 @@
             },
             {
                 "kind": "form-request",
-                "percent": 38.1,
+                "percent": 41.4,
                 "items": 151,
-                "done": 52,
+                "done": 57,
                 "partial": 11,
-                "missing": 88
+                "missing": 83
             },
             {
                 "kind": "inertia",
-                "percent": 53.4,
+                "percent": 55.9,
                 "items": 59,
-                "done": 30,
-                "partial": 3,
-                "missing": 26
+                "done": 32,
+                "partial": 2,
+                "missing": 25
             },
             {
                 "kind": "job",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 43.1,
+                "percent": 44.3,
                 "items": 386,
-                "done": 153,
-                "partial": 27,
-                "missing": 206
+                "done": 158,
+                "partial": 26,
+                "missing": 202
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 48.4,
+                "percent": 50.3,
                 "items": 156,
-                "done": 70,
-                "partial": 11,
-                "missing": 75
+                "done": 74,
+                "partial": 9,
+                "missing": 73
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -281,11 +281,11 @@
             },
             {
                 "domain": "Http/Controllers/Forecast",
-                "percent": 0,
+                "percent": 25,
                 "items": 12,
-                "done": 0,
+                "done": 3,
                 "partial": 0,
-                "missing": 12
+                "missing": 9
             },
             {
                 "domain": "Http/Controllers/OAuth",
@@ -369,11 +369,11 @@
             },
             {
                 "domain": "Http/Requests/Forecast",
-                "percent": 0,
+                "percent": 38.5,
                 "items": 13,
-                "done": 0,
+                "done": 5,
                 "partial": 0,
-                "missing": 13
+                "missing": 8
             },
             {
                 "domain": "Http/Requests/OpenBanking",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2097,
+        "tests": 2337,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 88,
+        "count": 75,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -710,18 +710,10 @@
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php": 1,
             "tests/Feature/Dashboards/DashboardManagementTest.php": 1,
             "tests/Feature/DocumentationTest.php": 1,
-            "tests/Feature/Forecast/ForecastAccountsByTypeTest.php": 1,
-            "tests/Feature/Forecast/ForecastAllAccountsTest.php": 1,
-            "tests/Feature/Forecast/ForecastBalanceTrendTest.php": 1,
             "tests/Feature/Forecast/ForecastEditingTest.php": 3,
             "tests/Feature/Forecast/ForecastEntryCardsTest.php": 1,
-            "tests/Feature/Forecast/ForecastPageTest.php": 3,
-            "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php": 1,
-            "tests/Feature/Forecast/ForecastRecurringChargesTest.php": 1,
-            "tests/Feature/Forecast/ForecastReviewTest.php": 4,
+            "tests/Feature/Forecast/ForecastReviewTest.php": 3,
             "tests/Feature/Forecast/ForecastStartOverTest.php": 1,
-            "tests/Feature/Forecast/RecurringChargeDetailTest.php": 2,
-            "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php": 2,
             "tests/Feature/IntegrationRequestTest.php": 3,
             "tests/Feature/Newsletters/AdminNewsletterPagesTest.php": 1,
             "tests/Feature/OpenAiAppsChallengeTest.php": 1,
@@ -781,27 +773,14 @@
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's",
             "tests/Feature/Dashboards/DashboardManagementTest.php::ownership > it does not reach a widget through another dashboard",
             "tests/Feature/DocumentationTest.php::it returns not found for unknown pages, in html and in markdown",
-            "tests/Feature/Forecast/ForecastAccountsByTypeTest.php::with the Forecast flag off > it has no forecast page and its settings route is not reached",
-            "tests/Feature/Forecast/ForecastAllAccountsTest.php::with the Forecast flag off > it does not have the view",
-            "tests/Feature/Forecast/ForecastBalanceTrendTest.php::it leaves everything as it was with the Forecast flag off",
             "tests/Feature/Forecast/ForecastEditingTest.php::changing a line > it never reaches another user's line, or one in another space",
             "tests/Feature/Forecast/ForecastEditingTest.php::the account settings > it never reaches another user's account",
             "tests/Feature/Forecast/ForecastEditingTest.php::with the Forecast flag off > it has none of the editing endpoints and changes nothing",
             "tests/Feature/Forecast/ForecastEntryCardsTest.php::snoozing > it does not exist without the flag",
-            "tests/Feature/Forecast/ForecastPageTest.php::the account shown > it is never another user's, which reads like one that does not exist",
-            "tests/Feature/Forecast/ForecastPageTest.php::the account shown > it is never one outside the forecast or the active space",
-            "tests/Feature/Forecast/ForecastPageTest.php::with the Forecast flag off > it does not have the page",
-            "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it shows none of it with the Forecast flag off",
-            "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it has no keep or drop endpoints any more",
             "tests/Feature/Forecast/ForecastReviewTest.php::confirming > it refuses the old step 1 answers",
-            "tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not show the review",
             "tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not take an edit of step 1",
             "tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not take answers",
             "tests/Feature/Forecast/ForecastStartOverTest.php::it is a 404 without the Forecast flag, and deletes nothing",
-            "tests/Feature/Forecast/RecurringChargeDetailTest.php::it answers 404 for a charge the user does not pay, another user's included",
-            "tests/Feature/Forecast/RecurringChargeDetailTest.php::it is behind the panel's flag",
-            "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it hides marking charges seen from a user without the panel's flag",
-            "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it hides moving a charge to a kind from a user without the panel's flag, Forecast or not",
             "tests/Feature/IntegrationRequestTest.php::a user cannot vote on a pending request they do not own",
             "tests/Feature/IntegrationRequestTest.php::a vote on a request later closed cannot be removed",
             "tests/Feature/IntegrationRequestTest.php::nobody can vote on a closed request, not even its owner",
@@ -829,7 +808,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2688,
+        "count": 2549,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -953,11 +932,7 @@
             "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php": 9,
             "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php": 24,
             "tests/Feature/Events/TransactionListenerRegistrationTest.php": 3,
-            "tests/Feature/Forecast/AnnualSuggesterTest.php": 4,
-            "tests/Feature/Forecast/DescriptionFingerprintTest.php": 4,
-            "tests/Feature/Forecast/EstimateCalculatorTest.php": 18,
-            "tests/Feature/Forecast/ForecastAccountsByTypeTest.php": 3,
-            "tests/Feature/Forecast/ForecastAccountsOrderTest.php": 1,
+            "tests/Feature/Forecast/ForecastAccountsByTypeTest.php": 1,
             "tests/Feature/Forecast/ForecastAlertsTest.php": 17,
             "tests/Feature/Forecast/ForecastBacktestCommandTest.php": 7,
             "tests/Feature/Forecast/ForecastDriftTest.php": 5,
@@ -965,22 +940,15 @@
             "tests/Feature/Forecast/ForecastMatcherTest.php": 20,
             "tests/Feature/Forecast/ForecastMatchingFlowTest.php": 11,
             "tests/Feature/Forecast/ForecastModelsTest.php": 4,
-            "tests/Feature/Forecast/ForecastPlanBuilderTest.php": 6,
-            "tests/Feature/Forecast/ForecastPlanRowsTest.php": 7,
             "tests/Feature/Forecast/ForecastPoliciesTest.php": 2,
             "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php": 2,
-            "tests/Feature/Forecast/ForecastRecurringChargesTest.php": 3,
-            "tests/Feature/Forecast/ForecastReviewTest.php": 22,
+            "tests/Feature/Forecast/ForecastRecurringChargesTest.php": 1,
+            "tests/Feature/Forecast/ForecastReviewTest.php": 2,
             "tests/Feature/Forecast/ForecastSalaryScenarioTest.php": 3,
             "tests/Feature/Forecast/ForecastSnapshotServiceTest.php": 4,
             "tests/Feature/Forecast/ForecastSpikeAnswersTest.php": 3,
-            "tests/Feature/Forecast/RecurringChargeDetailTest.php": 1,
-            "tests/Feature/Forecast/RecurringDetectorTest.php": 13,
             "tests/Feature/Forecast/RefreshForecastsCommandTest.php": 6,
             "tests/Feature/Forecast/SpikeDetectorTest.php": 4,
-            "tests/Feature/Forecast/TransferEstimatorTest.php": 11,
-            "tests/Feature/Forecast/TransferPairerTest.php": 6,
-            "tests/Feature/ForecastParityTest.php": 3,
             "tests/Feature/FullImport/FullImportAiTest.php": 6,
             "tests/Feature/FullImport/FullImportObservabilityTest.php": 9,
             "tests/Feature/FullImport/FullImportRunTest.php": 4,
@@ -1166,8 +1134,6 @@
             "tests/Unit/Actions/DefaultCategoriesRustDataTest.php": 1,
             "tests/Unit/Database/MysqlSchemaDumpTest.php": 3,
             "tests/Unit/Enums/UpsellSourceTest.php": 3,
-            "tests/Unit/Forecast/BalanceTrendFitterTest.php": 4,
-            "tests/Unit/Forecast/ForecastAlertEvaluatorTest.php": 8,
             "tests/Unit/Mcp/LandingToolCountTest.php": 1,
             "tests/Unit/Mcp/ToolAnnotationsTest.php": 3,
             "tests/Unit/Parity/SchemaDifferTest.php": 3,
@@ -1181,10 +1147,6 @@
             "tests/Unit/Services/Banking/TransactionDescriptionFormatterTest.php": 5,
             "tests/Unit/Services/Banking/TransactionFingerprintTest.php": 12,
             "tests/Unit/Services/Banking/TransactionSettlementTest.php": 4,
-            "tests/Unit/Services/Forecast/EstimateTimingTest.php": 4,
-            "tests/Unit/Services/Forecast/ForecastCalendarTest.php": 2,
-            "tests/Unit/Services/Forecast/ForecastProjectorTest.php": 12,
-            "tests/Unit/Services/Forecast/OccurrenceExpanderTest.php": 11,
             "tests/Unit/Support/DatedSeriesTest.php": 4,
             "tests/Unit/Support/MoneyTest.php": 4,
             "tests/Unit/Support/PriceTiersTest.php": 4,
