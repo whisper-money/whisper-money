@@ -12,7 +12,7 @@ mod shared_queries;
 
 pub use api_v1::{
     ApiCaller, authenticate_api_request, ensure_api_access, handle_idempotency_key, match_php_api_responses,
-    record_api_request, required_ability, throttle_api_requests_by_ip, throttle_api_v1,
+    record_api_request, reject_malformed_api_ids, required_ability, throttle_api_requests_by_ip, throttle_api_v1,
 };
 pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, handle_appearance};
 pub use auth::{

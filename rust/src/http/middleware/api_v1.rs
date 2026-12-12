@@ -347,6 +347,50 @@ fn replay(stored: StoredResponse) -> Response {
     response
 }
 
+/// The resources whose routes take an id, which `routes/api-v1.php` constrains with `whereUuid`.
+const UUID_ROUTES: &[&str] = &[
+    "accounts",
+    "transactions",
+    "categories",
+    "labels",
+    "automation-rules",
+    "budgets",
+    "savings-goals",
+];
+
+/// An id that isn't a UUID matches none of PHP's routes, so it is a `404` before any of the
+/// group's middleware runs: no throttling, no token check, no usage row. First in the group.
+#[middleware]
+pub async fn reject_malformed_api_ids(request: Request, next: Next) -> laravel::Result<Response> {
+    let path = request.path().trim_matches('/').to_owned();
+    if names_a_malformed_id(&path) {
+        return Err(route_not_found(&path));
+    }
+
+    Ok(next.run(request).await)
+}
+
+/// `api/v1/<resource>/<id>[/...]` with an id `whereUuid` refuses.
+fn names_a_malformed_id(path: &str) -> bool {
+    let mut segments = path.split('/');
+    let (Some("api"), Some("v1"), Some(resource), Some(id)) =
+        (segments.next(), segments.next(), segments.next(), segments.next())
+    else {
+        return false;
+    };
+
+    UUID_ROUTES.contains(&resource) && crate::http::handlers::api_v1::uuid_param(id).is_none()
+}
+
+fn route_not_found(path: &str) -> laravel::Error {
+    ApiV1Error::new(
+        StatusCode::NOT_FOUND,
+        "not_found",
+        format!("The route {path} could not be found."),
+    )
+    .into_error()
+}
+
 /// What the public API answers outside its routes as PHP answers it. A `405` lists the allowed
 /// methods in its message and `Allow` header, spaced as Symfony writes them (`GET, HEAD`); the
 /// router adds `Allow` (`GET,HEAD`) only after the error renderer ran. A CORS preflight is a `204`,
@@ -366,7 +410,17 @@ pub async fn match_php_api_responses(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
 
     if response.status() == StatusCode::METHOD_NOT_ALLOWED {
-        response = method_not_allowed(response, &method, &path);
+        response = if names_a_malformed_id(&path) {
+            let mut headers = response.headers().clone();
+            headers.remove("allow");
+            let body = serde_json::json!({
+                "message": format!("The route {path} could not be found."),
+                "code": "not_found",
+            });
+            crate::http::api_v1::render(StatusCode::NOT_FOUND, body, &headers)
+        } else {
+            method_not_allowed(response, &method, &path)
+        };
     }
     if response.headers().contains_key("access-control-expose-headers") {
         response.headers_mut().insert(
