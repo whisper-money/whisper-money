@@ -11,16 +11,28 @@ use laravel::str::Uuid;
 use laravel::time::civil::Date;
 
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
-use crate::models::{ForecastExcludedTransaction, ForecastItem, ForecastMatch, Transaction};
+use crate::models::{Category, ForecastExcludedTransaction, ForecastItem, ForecastMatch, Transaction};
 use crate::services::category_spending::CategoryTree;
 
-/// The space's transactions between `from` and `to` (`transactions()`).
+/// The space's transactions between `from` and `to`, of `account_ids` or of every account
+/// (`transactions()`).
 ///
 /// # Errors
 ///
 /// Fails when the transactions can't be read.
-pub async fn transactions(user_id: Uuid, space_id: Uuid, from: Date, to: Date) -> laravel::Result<Vec<Transaction>> {
-    read(counting(user_id, space_id, from, to)).await
+pub async fn transactions(
+    user_id: Uuid,
+    space_id: Uuid,
+    from: Date,
+    to: Date,
+    account_ids: Option<&[Uuid]>,
+) -> laravel::Result<Vec<Transaction>> {
+    let mut condition = counting(user_id, space_id, from, to);
+    if let Some(ids) = account_ids {
+        condition &= Transaction::account_id.is_in(ids.to_vec());
+    }
+
+    read(condition).await
 }
 
 /// Like [`transactions`], leaving out what the category estimates must not count: what paid a line
@@ -99,4 +111,24 @@ pub async fn parent_categories(user_id: Uuid) -> laravel::Result<HashMap<Uuid, U
     let tree = CategoryTree::of(user_id).await?;
 
     Ok(tree.ids().map(|id| (id, tree.root_of(id))).collect())
+}
+
+/// The names of the live categories among `ids`, of `owner`'s only when one is given.
+///
+/// # Errors
+///
+/// Fails when the categories can't be read.
+pub async fn category_names(ids: Vec<Uuid>, owner: Option<Uuid>) -> laravel::Result<HashMap<Uuid, String>> {
+    let mut condition = Category::id.is_in(ids) & Category::not_deleted();
+    if let Some(owner) = owner {
+        condition &= Category::user_id.eq(owner);
+    }
+
+    Ok(Category::query()
+        .filter(condition)
+        .get()
+        .await?
+        .into_iter()
+        .map(|category| (category.id, category.name))
+        .collect())
 }

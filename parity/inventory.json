@@ -5659,8 +5659,8 @@
                     "horizon"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:20"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\ShowRecurringChargeRequest",
@@ -7217,8 +7217,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/cashflow/mod.rs:36"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/cashflow/mod.rs:35"
         },
         {
             "id": "inertia:comparison",
@@ -7311,8 +7311,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:56"
         },
         {
             "id": "inertia:integrations",
@@ -12735,7 +12735,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/forecast_item.rs:133"
+            "rust_ref": "rust/src/models/forecast_item.rs:145"
         },
         {
             "id": "policy:App\\Policies\\ForecastItemVersionPolicy",
@@ -15270,8 +15270,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/cashflow/mod.rs:36"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/cashflow/mod.rs:35"
         },
         {
             "id": "route:GET /comparativa/{slug}",
@@ -15567,8 +15567,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:56"
         },
         {
             "id": "route:GET /forecast/recurring-charges/{key}",

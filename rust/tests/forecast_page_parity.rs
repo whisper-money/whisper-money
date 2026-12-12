@@ -3,50 +3,18 @@
 
 use app::models::User;
 use app::services::forecast::presenter;
-use laravel::db;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::Value;
+use support::{first_difference, replay};
+
+mod support;
 
 fn app_with_subscriptions() -> Application {
     app::testing::configure()
         .with_env("SUBSCRIPTIONS_ENABLED", "true")
         .create()
-}
-
-/// The first place two values differ, as a path.
-fn first_difference(path: &str, rust: &Value, php: &Value) -> Option<String> {
-    match (rust, php) {
-        (Value::Object(rust), Value::Object(php)) => {
-            for key in rust.keys().chain(php.keys()) {
-                let (left, right) = (
-                    rust.get(key).unwrap_or(&Value::Null),
-                    php.get(key).unwrap_or(&Value::Null),
-                );
-                if rust.contains_key(key) != php.contains_key(key) {
-                    return Some(format!(
-                        "{path}.{key}: only in {}",
-                        if rust.contains_key(key) { "rust" } else { "php" }
-                    ));
-                }
-                if let Some(found) = first_difference(&format!("{path}.{key}"), left, right) {
-                    return Some(found);
-                }
-            }
-            None
-        }
-        (Value::Array(rust), Value::Array(php)) if rust.len() == php.len() => rust
-            .iter()
-            .zip(php)
-            .enumerate()
-            .find_map(|(index, (left, right))| first_difference(&format!("{path}[{index}]"), left, right)),
-        _ if rust == php => None,
-        _ => {
-            let shown = |value: &Value| value.to_string().chars().take(300).collect::<String>();
-            Some(format!("{path}: rust {} php {}", shown(rust), shown(php)))
-        }
-    }
 }
 
 /// Replays every scenario: its rows inserted as PHP left them, then each page PHP presented.
@@ -57,17 +25,7 @@ async fn forecast_pages_match_the_ones_php_presents(app: Application) -> laravel
     let mut mismatches = Vec::new();
 
     for (index, scenario) in scenarios.iter().enumerate() {
-        // Rates are shared by every user: each scenario brings its own.
-        let mut sql = String::from("SET FOREIGN_KEY_CHECKS=0;DELETE FROM exchange_rates;");
-        for statement in scenario["sql"].as_array().expect("inserts") {
-            sql.push_str(statement.as_str().expect("an insert"));
-            sql.push(';');
-        }
-        sql.push_str("SET FOREIGN_KEY_CHECKS=1;");
-        db::default_connection()?
-            .query(db::AssertSqlSafe(sql))
-            .unprepared()
-            .await?;
+        replay(&scenario["sql"]).await?;
 
         let user_id: Uuid = scenario["user"].as_str().expect("a user").parse()?;
         let space_id: Uuid = scenario["space"].as_str().expect("a space").parse()?;
