@@ -10,12 +10,21 @@ use crate::services::forecast::calendar::{month_key, month_start};
 
 pub mod accounts;
 pub mod alerts;
+pub mod all_accounts;
 pub mod calendar;
+pub mod context;
 pub mod estimates;
 pub mod history;
 pub mod occurrences;
+pub mod past;
 pub mod plan;
+pub mod presenter;
 pub mod projector;
+pub mod recurring;
+pub mod rest_of_month;
+pub mod review;
+pub mod rows;
+pub mod suggestions;
 pub mod timing;
 pub mod transfers;
 pub mod trend;
@@ -53,4 +62,12 @@ pub fn median_of(mut values: Vec<i64>) -> i64 {
     } else {
         crate::support::money::php_round((values[middle - 1] + values[middle]) as f64 / 2.0) as i64
     }
+}
+
+/// A backed enum's value, as PHP's `->value` reads it.
+pub(crate) fn enum_value<T: serde::Serialize>(value: &T) -> String {
+    serde_json::to_value(value)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_owned))
+        .unwrap_or_default()
 }

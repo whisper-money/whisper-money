@@ -5,18 +5,38 @@
 
 use std::collections::HashMap;
 
-use laravel::db::{self, col};
+use laravel::db::{self, Condition, col};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
 
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
-use crate::models::{ForecastExcludedTransaction, ForecastItem, ForecastMatch, Transaction};
+use crate::models::{Category, ForecastExcludedTransaction, ForecastItem, ForecastMatch, Transaction};
 use crate::services::category_spending::CategoryTree;
 
-/// Like the space's transactions between `from` and `to`, leaving out what the category estimates
-/// must not count: what paid a line the forecast still projects and what the user marked a one-off
-/// (`estimableTransactions()`).
+/// The space's transactions between `from` and `to`, of `account_ids` or of every account
+/// (`transactions()`).
+///
+/// # Errors
+///
+/// Fails when the transactions can't be read.
+pub async fn transactions(
+    user_id: Uuid,
+    space_id: Uuid,
+    from: Date,
+    to: Date,
+    account_ids: Option<&[Uuid]>,
+) -> laravel::Result<Vec<Transaction>> {
+    let mut condition = counting(user_id, space_id, from, to);
+    if let Some(ids) = account_ids {
+        condition &= Transaction::account_id.is_in(ids.to_vec());
+    }
+
+    read(condition).await
+}
+
+/// Like [`transactions`], leaving out what the category estimates must not count: what paid a line
+/// the forecast still projects and what the user marked a one-off (`estimableTransactions()`).
 ///
 /// # Errors
 ///
@@ -36,16 +56,21 @@ pub async fn estimable_transactions(
     let excluded = ForecastExcludedTransaction::query()
         .filter(col("forecast_excluded_transactions.transaction_id").eq(col("transactions.id")));
 
+    read(counting(user_id, space_id, from, to) & !db::exists(projected_match) & !db::exists(excluded)).await
+}
+
+/// The user's transactions in the space between `from` and `to` that count towards totals.
+fn counting(user_id: Uuid, space_id: Uuid, from: Date, to: Date) -> Condition {
+    Transaction::user_id.eq(user_id)
+        & Transaction::for_space(space_id)
+        & Transaction::not_deleted()
+        & Transaction::transaction_date_within(Some(from), Some(to))
+        & Transaction::account.exists_where(Transaction::without_archived_account_activity())
+}
+
+async fn read(condition: Condition) -> laravel::Result<Vec<Transaction>> {
     Transaction::query()
-        .filter(
-            Transaction::user_id.eq(user_id)
-                & Transaction::for_space(space_id)
-                & Transaction::not_deleted()
-                & Transaction::transaction_date_within(Some(from), Some(to))
-                & Transaction::account.exists_where(Transaction::without_archived_account_activity())
-                & !db::exists(projected_match)
-                & !db::exists(excluded),
-        )
+        .filter(condition)
         .with(Transaction::category)
         .with(Transaction::account)
         .order_by(Transaction::transaction_date)
@@ -86,4 +111,24 @@ pub async fn parent_categories(user_id: Uuid) -> laravel::Result<HashMap<Uuid, U
     let tree = CategoryTree::of(user_id).await?;
 
     Ok(tree.ids().map(|id| (id, tree.root_of(id))).collect())
+}
+
+/// The names of the live categories among `ids`, of `owner`'s only when one is given.
+///
+/// # Errors
+///
+/// Fails when the categories can't be read.
+pub async fn category_names(ids: Vec<Uuid>, owner: Option<Uuid>) -> laravel::Result<HashMap<Uuid, String>> {
+    let mut condition = Category::id.is_in(ids) & Category::not_deleted();
+    if let Some(owner) = owner {
+        condition &= Category::user_id.eq(owner);
+    }
+
+    Ok(Category::query()
+        .filter(condition)
+        .get()
+        .await?
+        .into_iter()
+        .map(|category| (category.id, category.name))
+        .collect())
 }
