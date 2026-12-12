@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 39.7,
-        "passing": 2356,
+        "percent": 40.4,
+        "passing": 2396,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2083,
-                "percent": 38.5
+                "passing": 2121,
+                "percent": 39.2
             },
             {
                 "suite": "Performance",
@@ -25,17 +25,17 @@
             {
                 "suite": "Unit",
                 "php_passing": 197,
-                "passing": 82,
-                "percent": 41.6
+                "passing": 84,
+                "percent": 42.6
             }
         ]
     },
     "inventory": {
-        "percent": 36.3,
+        "percent": 37.5,
         "items": 1168,
-        "done": 399,
+        "done": 414,
         "partial": 49,
-        "missing": 720,
+        "missing": 705,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -63,11 +63,11 @@
             },
             {
                 "kind": "enum",
-                "percent": 84.9,
+                "percent": 87.3,
                 "items": 83,
-                "done": 70,
+                "done": 72,
                 "partial": 1,
-                "missing": 12
+                "missing": 10
             },
             {
                 "kind": "event",
@@ -87,19 +87,19 @@
             },
             {
                 "kind": "form-request",
-                "percent": 41.4,
+                "percent": 42.1,
                 "items": 151,
-                "done": 57,
+                "done": 58,
                 "partial": 11,
-                "missing": 83
+                "missing": 82
             },
             {
                 "kind": "inertia",
-                "percent": 55.9,
+                "percent": 59.3,
                 "items": 59,
-                "done": 32,
+                "done": 34,
                 "partial": 2,
-                "missing": 25
+                "missing": 23
             },
             {
                 "kind": "job",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 44.8,
+                "percent": 47.4,
                 "items": 386,
-                "done": 160,
+                "done": 170,
                 "partial": 26,
-                "missing": 200
+                "missing": 190
             },
             {
                 "kind": "schedule",
@@ -209,11 +209,11 @@
             },
             {
                 "domain": "Enums",
-                "percent": 83.9,
+                "percent": 86.3,
                 "items": 84,
-                "done": 70,
+                "done": 72,
                 "partial": 1,
-                "missing": 13
+                "missing": 11
             },
             {
                 "domain": "Events",
@@ -305,11 +305,11 @@
             },
             {
                 "domain": "Http/Controllers/Settings",
-                "percent": 77.5,
+                "percent": 97.5,
                 "items": 60,
-                "done": 45,
+                "done": 57,
                 "partial": 3,
-                "missing": 12
+                "missing": 0
             },
             {
                 "domain": "Http/Controllers/Sync",
@@ -385,11 +385,11 @@
             },
             {
                 "domain": "Http/Requests/Settings",
-                "percent": 83.3,
+                "percent": 87.5,
                 "items": 24,
-                "done": 19,
+                "done": 20,
                 "partial": 2,
-                "missing": 3
+                "missing": 2
             },
             {
                 "domain": "Http/Requests/Widgets",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2356,
+        "tests": 2396,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 75,
+        "count": 72,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -721,8 +721,6 @@
             "tests/Feature/OpenBanking/UnconfiguredOpenBankingTest.php": 1,
             "tests/Feature/Parity/RustHooksTest.php": 6,
             "tests/Feature/RoadmapTest.php": 1,
-            "tests/Feature/Settings/ApiTokenTest.php": 2,
-            "tests/Feature/Settings/McpTokenTest.php": 1,
             "tests/Feature/Widgets/LazyWidgetDataTest.php": 1,
             "tests/Feature/Widgets/WidgetRoutesTest.php": 3,
             "tests/Feature/Widgets/WidgetStateTest.php": 1
@@ -795,9 +793,6 @@
             "tests/Feature/Parity/RustHooksTest.php::it starts the next test with the fakes off",
             "tests/Feature/Parity/RustHooksTest.php::it stops the Rust clock where the test travelled to",
             "tests/Feature/RoadmapTest.php::the roadmap page is gone",
-            "tests/Feature/Settings/ApiTokenTest.php::it hides the API page from both shared accounts",
-            "tests/Feature/Settings/ApiTokenTest.php::it rotates a token that never expires into one that never expires",
-            "tests/Feature/Settings/McpTokenTest.php::it hides the MCP settings page from the demo account",
             "tests/Feature/Widgets/LazyWidgetDataTest.php::loading a lazy call > it does not exist for another user",
             "tests/Feature/Widgets/WidgetRoutesTest.php::placing and reverting from the web > it does not let a user revert another user's widget",
             "tests/Feature/Widgets/WidgetRoutesTest.php::runtime errors > it does not let a user report errors on another user's widget",
@@ -808,7 +803,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2530,
+        "count": 2525,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1090,10 +1085,8 @@
             "tests/Feature/Services/Demo/DemoTransactionsProviderTest.php": 1,
             "tests/Feature/SesFeedbackTest.php": 2,
             "tests/Feature/SetLocaleTest.php": 1,
-            "tests/Feature/Settings/ApiTokenTest.php": 2,
             "tests/Feature/Settings/CategoryTest.php": 4,
             "tests/Feature/Settings/CategoryTreeTest.php": 2,
-            "tests/Feature/Settings/McpTokenTest.php": 1,
             "tests/Feature/SharedAccountOwnershipTest.php": 4,
             "tests/Feature/SharedAccountRestrictionsTest.php": 5,
             "tests/Feature/SharedAccountsExcludedFromMetricsTest.php": 4,
@@ -1152,7 +1145,6 @@
             "tests/Unit/Support/RustEncryptionTest.php": 3,
             "tests/Unit/Support/RyukTest.php": 1,
             "tests/Unit/Support/TimezoneCountryTest.php": 1,
-            "tests/Unit/Support/VerifiedOAuthAppsTest.php": 2,
             "tests/Unit/Widgets/WidgetCellSizeTest.php": 3
         }
     },
