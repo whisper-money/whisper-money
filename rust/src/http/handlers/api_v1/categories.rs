@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 use super::cursor::{self, NEWEST_FIRST};
 use super::input::{ApiInput, Rule, Validator};
 use super::{enum_from, enum_value, owned, space_of};
-use crate::rules::laravel_uuid;
 use crate::enums::{CategoryCashflowDirection, CategoryDeletionStrategy, CategoryType, PALETTE};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Category, Space, User, php_date};
+use crate::models::{Category, Misplacement, Space, User, php_date};
+use crate::rules::laravel_uuid;
 use crate::space_resolver::owned_in_space;
 
 const TYPES: &[&str] = &["income", "expense", "transfer", "savings", "investment"];
@@ -287,21 +287,15 @@ async fn current_parent(category: &Category, space: &Space) -> laravel::Result<O
 
 /// `CategoryWriter::assertPlacement`: no cycle, and the moved subtree within the depth limit.
 async fn assert_placement(parent: &Category, moving: Option<&Category>) -> laravel::Result<()> {
-    if let Some(moving) = moving
-        && moving.would_create_cycle(parent.id).await?
-    {
-        invalid!(parent_id => "A category cannot be nested under itself or one of its children.");
+    match parent.misplacement(moving).await? {
+        Some(Misplacement::Cycle) => {
+            invalid!(parent_id => "A category cannot be nested under itself or one of its children.")
+        }
+        Some(Misplacement::TooDeep) => {
+            invalid!(parent_id => format!("Categories can only be nested up to {} levels deep.", Category::MAX_DEPTH))
+        }
+        None => Ok(()),
     }
-
-    let subtree_depth = match moving {
-        Some(moving) => moving.subtree_depth().await?,
-        None => 1,
-    };
-    if parent.depth().await? + subtree_depth > Category::MAX_DEPTH {
-        invalid!(parent_id => format!("Categories can only be nested up to {} levels deep.", Category::MAX_DEPTH));
-    }
-
-    Ok(())
 }
 
 /// `CategoryWriter::assertNameFree`: no other live category of the user at the same level of the

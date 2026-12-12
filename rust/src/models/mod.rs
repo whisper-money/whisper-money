@@ -74,7 +74,7 @@ pub use banking_sync_log::BankingSyncLog;
 pub use budget::{Budget, BudgetFactory, BudgetPolicy};
 pub use budget_period::{BudgetPeriod, BudgetPeriodFactory};
 pub use budget_transaction::{BudgetTransaction, BudgetTransactionFactory};
-pub use category::{Category, CategoryFactory, CategoryPolicy};
+pub use category::{Category, CategoryFactory, CategoryPolicy, Misplacement};
 pub use category_correction::{CategoryCorrection, CategoryCorrectionFactory};
 pub use credit_card_detail::{CreditCardDetail, CreditCardDetailFactory};
 pub use dashboard::{Dashboard, DashboardFactory, DashboardPolicy};

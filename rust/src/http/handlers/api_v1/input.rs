@@ -380,8 +380,14 @@ mod tests {
     fn the_size_message_follows_the_rules_before_the_value() {
         let limit = |value: Value| failure(&Rule::Min(1), "limit", Some(&value), true);
 
-        assert_eq!(limit(Value::Null).as_deref(), Some("The limit field must be at least 1."));
-        assert_eq!(limit(json!("0")).as_deref(), Some("The limit field must be at least 1."));
+        assert_eq!(
+            limit(Value::Null).as_deref(),
+            Some("The limit field must be at least 1.")
+        );
+        assert_eq!(
+            limit(json!("0")).as_deref(),
+            Some("The limit field must be at least 1.")
+        );
         assert_eq!(limit(json!([])).as_deref(), Some("The limit field must be at least 1."));
         assert_eq!(
             failure(&Rule::Min(2), "name", Some(&json!("a")), false).as_deref(),

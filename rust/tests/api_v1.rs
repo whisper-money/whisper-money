@@ -358,3 +358,13 @@ async fn an_id_that_is_not_a_uuid_matches_no_route(app: Application) -> laravel:
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_bare_options_on_a_malformed_id_matches_no_route(app: Application) -> laravel::Result<()> {
+    app.request(Method::OPTIONS, "/api/v1/labels/abc")
+        .await
+        .assert_not_found()
+        .assert_json_path("code", json!("not_found"));
+
+    Ok(())
+}

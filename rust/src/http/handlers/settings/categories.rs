@@ -13,7 +13,7 @@ use laravel::validation::{
 use crate::enums::{CategoryCashflowDirection, CategoryDeletionStrategy, CategoryType, PALETTE};
 use crate::http::handlers::translate;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Category, CategoryPolicy, User};
+use crate::models::{Category, CategoryPolicy, Misplacement, User};
 
 /// The unique index a duplicate name hits when two requests race past the `unique` rule.
 const UNIQUE_NAME_INDEX: &str = "categories_user_id_parent_name_active_unique";
@@ -281,25 +281,15 @@ impl ValidationRule for ValidCategoryParent {
             )));
         };
 
-        if let Some(category) = &self.category
-            && category.would_create_cycle(parent.id).await?
-        {
-            return Err(RuleError::invalid(translate(
+        match parent.misplacement(self.category.as_ref()).await? {
+            Some(Misplacement::Cycle) => Err(RuleError::invalid(translate(
                 "A category cannot be nested under itself or one of its children.",
-            )));
-        }
-
-        let subtree_depth = match &self.category {
-            Some(category) => category.subtree_depth().await?,
-            None => 1,
-        };
-        if parent.depth().await? + subtree_depth > Category::MAX_DEPTH {
-            return Err(RuleError::invalid(
+            ))),
+            Some(Misplacement::TooDeep) => Err(RuleError::invalid(
                 translate("Categories can only be nested up to :max levels deep.")
                     .replace(":max", &Category::MAX_DEPTH.to_string()),
-            ));
+            )),
+            None => Ok(()),
         }
-
-        Ok(())
     }
 }
