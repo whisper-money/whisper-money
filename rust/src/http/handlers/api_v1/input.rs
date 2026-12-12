@@ -284,18 +284,27 @@ impl<'a> Validator<'a> {
 
     /// `unknownFieldRefusals`: every field the endpoint doesn't take, `space` aside.
     pub fn refuse_unknown_fields(&mut self) -> &mut Self {
-        let unknown: Vec<String> = self
-            .input
-            .sent_fields()
-            .filter(|field| !self.known.contains(field))
-            .map(str::to_owned)
-            .collect();
-        for field in unknown {
-            let message = format!("This endpoint does not take a {field} field.");
+        for (field, message) in self.unknown_field_refusals() {
             self.add(field, message);
         }
 
         self
+    }
+
+    /// The refusals [`Self::refuse_unknown_fields`] adds, keyed by field, for a request that merges
+    /// them with its own before adding them.
+    #[must_use]
+    pub fn unknown_field_refusals(&self) -> IndexMap<String, String> {
+        self.input
+            .sent_fields()
+            .filter(|field| !self.known.contains(field))
+            .map(|field| {
+                (
+                    field.to_owned(),
+                    format!("This endpoint does not take a {field} field."),
+                )
+            })
+            .collect()
     }
 
     /// The `422` when anything failed.
@@ -373,12 +382,12 @@ pub(super) fn is_empty(value: &Value) -> bool {
     }
 }
 
-/// Laravel's `date`: a day, as [`parse_day`] reads one, for a [`Rule::Check`].
+/// Laravel's `date`: a real day, as [`php_day`] reads one, for a [`Rule::Check`].
 ///
 /// Partial: PHP's `date` takes anything `strtotime` reads (`tomorrow`, `10 September 2026`…),
 /// which is refused here.
 pub fn date(value: &Value) -> Option<String> {
-    let readable = value.as_str().and_then(parse_day).is_some();
+    let readable = value.as_str().and_then(php_day).is_some();
 
     (!readable).then(|| "The :attribute field must be a valid date.".to_owned())
 }
@@ -390,12 +399,31 @@ pub fn date_format(value: &Value) -> Option<String> {
     (!exact).then(|| "The :attribute field must match the format Y-m-d.".to_owned())
 }
 
-/// The day `Carbon::parse` reads in a value, for the date comparisons: one written as a date,
-/// or a `Y-m-d` whose day or month overflows (`2026-02-30` is the 2nd of March).
+/// A real day written as a date or date-time, its month and day with or without a leading zero
+/// (`2026-1-5`), as `strtotime` and `checkdate` read one.
+pub fn php_day(text: &str) -> Option<Date> {
+    parse_day(text).or_else(|| {
+        let day = overflowing_ymd(text.trim())?;
+        let mut parts = text.trim().splitn(3, '-').skip(1).map(str::parse::<i8>);
+        let (month, day_of_month) = (parts.next()?.ok()?, parts.next()?.ok()?);
+
+        (day.month() == month && day.day() == day_of_month).then_some(day)
+    })
+}
+
+/// The day `Carbon::parse` reads in a value, for the date comparisons: a real one, or a `Y-m-d`
+/// whose day overflows into the next month (`2026-02-30` is the 2nd of March). A month past 12
+/// reads as nothing.
 pub fn lenient_day(value: &Value) -> Option<Date> {
     let text = value.as_str()?;
 
-    parse_day(text).or_else(|| overflowing_ymd(text))
+    php_day(text).or_else(|| {
+        let month = text.trim().split('-').nth(1)?.parse::<u8>().ok()?;
+        (1..=12)
+            .contains(&month)
+            .then(|| overflowing_ymd(text.trim()))
+            .flatten()
+    })
 }
 
 /// `CarbonImmutable::createFromFormat('!Y-m-d', …)`: a four-digit year, then a month and a day
@@ -428,10 +456,11 @@ pub fn on_or_after(bound: Date, written: &'static str) -> impl Fn(&Value) -> Opt
     }
 }
 
-/// `before_or_equal:<bound>` with the bound already read, for a [`Rule::Check`].
+/// `before_or_equal:<bound>` with the bound already read, for a [`Rule::Check`]. A value that is
+/// no date passes it, as PHP compares `null <= $bound` as `false <= true`.
 pub fn on_or_before(bound: Date, written: &'static str) -> impl Fn(&Value) -> Option<String> {
     move |value| {
-        let fits = lenient_day(value).is_some_and(|day| day <= bound);
+        let fits = lenient_day(value).is_none_or(|day| day <= bound);
         (!fits).then(|| format!("The :attribute field must be a date before or equal to {written}."))
     }
 }
@@ -511,6 +540,86 @@ mod tests {
         assert_eq!(
             failure(&Rule::Min(2), "name", Some(&json!("a")), false).as_deref(),
             Some("The name field must be at least 2 characters.")
+        );
+    }
+
+    #[test]
+    fn a_date_comparison_reads_an_overflowing_day_as_carbon_does() {
+        assert_eq!(
+            lenient_day(&json!("2026-02-30")),
+            Some(laravel::time::civil::date(2026, 3, 2))
+        );
+        assert_eq!(
+            lenient_day(&json!("2026-1-5")),
+            Some(laravel::time::civil::date(2026, 1, 5))
+        );
+        assert_eq!(
+            lenient_day(&json!("2026-01-05T10:00:00")),
+            Some(laravel::time::civil::date(2026, 1, 5))
+        );
+        assert_eq!(lenient_day(&json!("nope")), None);
+        assert_eq!(overflowing_ymd("2026-01-05T10:00"), None);
+        assert_eq!(overflowing_ymd("2026-001-05"), None);
+
+        let since_1900 = on_or_after(laravel::time::civil::date(1900, 1, 1), "1900-01-01");
+        assert_eq!(since_1900(&json!("1900-01-01")), None);
+        assert_eq!(
+            since_1900(&json!("nope")).as_deref(),
+            Some("The :attribute field must be a date after or equal to 1900-01-01.")
+        );
+    }
+
+    #[test]
+    fn required_with_asks_for_a_field_once_another_is_filled() {
+        let input = ApiInput {
+            fields: [("payment_due_date".to_owned(), json!("2026-01-20"))]
+                .into_iter()
+                .collect(),
+        };
+        let mut validator = Validator::new(&input);
+        validator
+            .field(
+                "statement_closing_date",
+                &[
+                    Rule::Nullable,
+                    Rule::RequiredWith(&["payment_due_date"]),
+                    Rule::Check(&date_format),
+                ],
+            )
+            .field(
+                "payment_due_date",
+                &[
+                    Rule::Nullable,
+                    Rule::RequiredWith(&["statement_closing_date"]),
+                    Rule::Check(&date_format),
+                ],
+            );
+
+        assert_eq!(
+            validator.errors.get("statement_closing_date"),
+            Some(&vec![
+                "The statement closing date field is required when payment due date is present.".to_owned()
+            ])
+        );
+        assert!(!validator.errors.contains_key("payment_due_date"));
+    }
+
+    #[test]
+    fn numeric_fields_are_sized_by_their_value() {
+        assert_eq!(failure(&Rule::Numeric, "area_value", Some(&json!("12.5")), true), None);
+        assert_eq!(
+            failure(&Rule::Numeric, "area_value", Some(&json!(true)), true).as_deref(),
+            Some("The area value field must be a number.")
+        );
+        assert_eq!(
+            failure(
+                &Rule::MaxNumber(99_999_999.99),
+                "area_value",
+                Some(&json!(100_000_000)),
+                true
+            )
+            .as_deref(),
+            Some("The area value field must not be greater than 99999999.99.")
         );
     }
 

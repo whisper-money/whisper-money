@@ -6,12 +6,11 @@ use laravel::validation::Sometimes;
 use serde_json::{Value, json};
 
 use super::cursor::{self, Direction, Order};
-use super::input::{self, ApiInput, Rule, Validator, int_value, php_string};
+use super::input::{self, ApiInput, Rule, Validator, int_value, php_day, php_string};
 use super::{owned, space_of};
 use crate::enums::AccountType;
 use crate::http::handlers::account_balances::record;
 use crate::models::{Account, AccountBalance, User};
-use crate::rules::parse_day;
 
 /// The most recent day first.
 const LATEST_FIRST: Order = &[("balance_date", Direction::Desc), ("id", Direction::Desc)];
@@ -65,7 +64,7 @@ pub async fn store(
     validator.finish()?;
 
     let date = match input.get("balance_date") {
-        Some(value) => parse_day(&php_string(value)).or_abort(422)?,
+        Some(value) => php_day(&php_string(value)).or_abort(422)?,
         None => account.owner_today().await?,
     };
     let invested_amount = match input.get("invested_amount") {
@@ -121,7 +120,7 @@ fn storable_date(value: &Value) -> Option<String> {
     let year = if digits.len() >= 4 && separated {
         digits.parse::<i64>().ok()
     } else {
-        parse_day(text).map(|day| i64::from(day.year()))
+        php_day(text).map(|day| i64::from(day.year()))
     }?;
 
     (!(MIN_YEAR..=MAX_YEAR).contains(&year))

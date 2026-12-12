@@ -13,7 +13,7 @@ use laravel::validation::{InvalidInput, Sometimes};
 use serde_json::{Value, json};
 
 use super::cursor::{self, NEWEST_FIRST};
-use super::input::{self, ApiInput, Rule, Validator, int_value, overflowing_ymd, php_string};
+use super::input::{self, ApiInput, Rule, Validator, int_value, overflowing_ymd, php_day, php_string};
 use super::{enum_from, enum_value, owned, space_of};
 use crate::actions::account_details::{CreditCardChanges, LoanDetailFields, RealEstateDetailFields};
 use crate::actions::accounts::{self, AccountChanges, DetailChanges, NewAccount};
@@ -21,7 +21,7 @@ use crate::currencies;
 use crate::enums::{AccountType, StatementFrequency};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, CreditCardDetail, User, php_date};
-use crate::rules::{laravel_uuid, parse_day, strict_day};
+use crate::rules::{laravel_uuid, strict_day};
 use crate::services::credit_cards::CreditCardStatements;
 use crate::space_resolver::owned_in_space;
 
@@ -107,18 +107,22 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
         ],
     );
     detail_rules(&mut validator, &input, kind, true, &lookups, None);
-    validator.refuse_unknown_fields();
+    // The refusals are merged by field before they are added, so a later one replaces an earlier.
+    let mut refusals = validator.unknown_field_refusals();
     if let Some(field) = CONNECTION_FIELDS.into_iter().find(|field| input.has(field)) {
-        validator.add(
-            field,
-            "A bank-connected account cannot be created from here: it is born from the bank's consent flow, which only the user can go through in the Whisper Money app. Create a manual account instead, or ask the user to connect the bank themselves.",
+        refusals.insert(
+            field.to_owned(),
+            "A bank-connected account cannot be created from here: it is born from the bank's consent flow, which only the user can go through in the Whisper Money app. Create a manual account instead, or ask the user to connect the bank themselves.".to_owned(),
         );
     }
     if input.has("balance") && kind.is_some_and(|kind| !kind.has_balance()) {
-        validator.add(
-            "balance",
-            "A credit card has no balance: leave balance out and send credit_limit instead. What is in use of the card is worked out from its transactions.",
+        refusals.insert(
+            "balance".to_owned(),
+            "A credit card has no balance: leave balance out and send credit_limit instead. What is in use of the card is worked out from its transactions.".to_owned(),
         );
+    }
+    for (field, message) in refusals {
+        validator.add(field, message);
     }
     validator.finish()?;
 
@@ -330,19 +334,16 @@ impl Lookups {
     }
 
     fn bank(&self) -> impl Fn(&Value) -> Option<String> {
-        let exists = self.bank_exists;
-        move |_| (!exists).then(|| SELECTION_INVALID.to_owned())
+        exists_rule(self.bank_exists)
     }
 
     fn linked_loan(&self) -> impl Fn(&Value) -> Option<String> {
-        let exists = self.loan_exists;
-        move |_| (!exists).then(|| SELECTION_INVALID.to_owned())
+        exists_rule(self.loan_exists)
     }
 
     /// `linkedRealEstateAccountRules()`'s `exists`: one of the user's properties.
     fn linked_property(&self) -> impl Fn(&Value) -> Option<String> {
-        let exists = self.property_exists;
-        move |_| (!exists).then(|| SELECTION_INVALID.to_owned())
+        exists_rule(self.property_exists)
     }
 
     /// `linkedRealEstateAccountRules()`'s closure: a property with a detail to hang the link off
@@ -350,6 +351,14 @@ impl Lookups {
     fn linkable_property(&self) -> impl Fn(&Value) -> Option<String> {
         let refusal = self.property_refusal;
         move |_| refusal.map(str::to_owned)
+    }
+}
+
+/// `exists` with its lookup already made. An empty list passes it, as none of its ids is missing.
+fn exists_rule(exists: bool) -> impl Fn(&Value) -> Option<String> {
+    move |value| {
+        let empty_list = value.as_array().is_some_and(Vec::is_empty);
+        (!exists && !empty_list).then(|| SELECTION_INVALID.to_owned())
     }
 }
 
@@ -620,9 +629,7 @@ fn real_estate_fields(input: &ApiInput) -> RealEstateDetailFields {
         property_type: filled(input, "property_type", |value| value.as_str().and_then(enum_from)),
         address: some(filled(input, "address", text_value)),
         purchase_price: some(filled(input, "purchase_price", |value| Some(int_value(value)))),
-        purchase_date: some(filled(input, "purchase_date", |value| {
-            value.as_str().and_then(parse_day)
-        })),
+        purchase_date: some(filled(input, "purchase_date", |value| value.as_str().and_then(php_day))),
         area_value: some(filled(input, "area_value", decimal)),
         area_unit: some(filled(input, "area_unit", text_value)),
         linked_loan_account_id: some(filled(input, "linked_loan_account_id", uuid)),
@@ -636,7 +643,7 @@ fn loan_fields(input: &ApiInput) -> LoanDetailFields {
     LoanDetailFields {
         annual_interest_rate: filled(input, "annual_interest_rate", decimal),
         loan_term_months: filled(input, "loan_term_months", |value| i32::try_from(int_value(value)).ok()),
-        start_date: filled(input, "loan_start_date", |value| value.as_str().and_then(parse_day)),
+        start_date: filled(input, "loan_start_date", |value| value.as_str().and_then(php_day)),
         original_amount: filled(input, "original_amount", |value| Some(int_value(value))),
     }
 }
