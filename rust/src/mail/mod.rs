@@ -3,6 +3,7 @@
 //! send ([`transport`]) and the unsubscribe half of a marketing mail
 //! ([`MarketingUnsubscribe`]).
 
+pub mod drip;
 pub mod inline_css;
 pub mod markdown;
 pub mod transport;
@@ -177,9 +178,7 @@ impl MarketingUnsubscribe {
     /// `List-Unsubscribe` and `List-Unsubscribe-Post`, which Gmail and Apple Mail read to draw
     /// their own "Unsubscribe" button.
     pub fn headers(&self, message: Message) -> Message {
-        message
-            .header("List-Unsubscribe", format!("<{}>", self.url))
-            .header("List-Unsubscribe-Post", "List-Unsubscribe=One-Click")
+        one_click_unsubscribe(message, &self.url)
     }
 
     /// The footer line, `mail.partials.marketing-unsubscribe`, in the message's subcopy slot.
@@ -194,6 +193,13 @@ impl MarketingUnsubscribe {
 
         body.subcopy_slot(&link, &label)
     }
+}
+
+/// The RFC 8058 headers that let a mailbox offer its own unsubscribe button, pointing at `url`.
+pub fn one_click_unsubscribe(message: Message, url: &str) -> Message {
+    message
+        .header("List-Unsubscribe", format!("<{url}>"))
+        .header("List-Unsubscribe-Post", "List-Unsubscribe=One-Click")
 }
 
 /// `App\Mail\Concerns\LocalisesTrialEnd`: the trial's end on the reader's calendar. Stripe reports

@@ -826,3 +826,25 @@ pub async fn prepare(summary: &MonthlySummary, language: &str, pro: bool) -> lar
     warm(summary, &kinds, language, pro).await;
     forget_before(summary).await
 }
+
+/// The card that rides inside the email, drawn now (`Summaries::primaryCardUrl()`). Failing to draw
+/// it must not cost the reader their report, so a failure is logged and the email drops the image.
+pub async fn primary_card_url(summary: &MonthlySummary, language: &str, pro: bool) -> Option<String> {
+    let card = Card {
+        summary,
+        kind: summary.card,
+        format: CardFormat::Feed,
+        theme: CardTheme::Light,
+        language,
+        pro,
+    };
+
+    match card.url().await {
+        Ok(url) => Some(url),
+        Err(error) => {
+            tracing::error!(summary_id = %summary.id, exception = %error, "Monthly summary card could not be rendered.");
+
+            None
+        }
+    }
+}

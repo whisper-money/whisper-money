@@ -1,5 +1,5 @@
 use laravel::config::mail::{Mail, MailerConfig};
-use laravel::config::{self, Env};
+use laravel::config::{self, Env, Section};
 use laravel::mail::Address;
 
 use crate::mail::transport::{Guarded, Smtp};
@@ -66,4 +66,26 @@ fn app_host(env: &Env) -> Option<String> {
     let host = rest.split(['/', ':', '?', '#']).next()?;
 
     (!host.is_empty()).then(|| host.to_owned())
+}
+
+/// `mail.drip_from`: the drip emails come from the two of us, not from the app's no-reply address.
+#[derive(Clone, Debug, Section)]
+pub struct DripFrom {
+    // @parity config:mail.drip_from.address
+    #[env("MAIL_DRIP_FROM_ADDRESS", default = "hi@whisper.money")]
+    pub address: String,
+    // @parity config:mail.drip_from.name
+    #[env("MAIL_DRIP_FROM_NAME", default = "Álvaro and Víctor")]
+    pub name: String,
+}
+
+impl DripFrom {
+    /// The sender, as an address.
+    #[must_use]
+    pub fn address() -> Address {
+        let config = laravel::config();
+        let drip = config.section::<Self>();
+
+        Address::new(drip.address.clone()).with_name(drip.name.clone())
+    }
 }

@@ -90,7 +90,7 @@ impl<'a> Report<'a> {
         )
     }
 
-    fn lede(&self) -> String {
+    pub fn lede(&self) -> String {
         if !as_bool(self.figure("has_history")) {
             return self.lines.get(
                 "Your first month with us closed. From next month on this email also compares it against the one before.",
@@ -424,7 +424,7 @@ impl<'a> Report<'a> {
     }
 
     /// The few things worth five minutes, each with what not doing it costs (`todos`).
-    fn todos(&self, pro: bool) -> Vec<Value> {
+    pub fn todos(&self, pro: bool) -> Vec<Value> {
         let mut todos = Vec::new();
         let uncategorised = as_int(self.figure("todos.uncategorised.count"));
         if uncategorised > 0 {

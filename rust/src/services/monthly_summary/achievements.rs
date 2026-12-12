@@ -196,24 +196,9 @@ fn write(figure: Option<&Value>, locale: &str, lines: &Translations) -> Option<S
     Some(match (&figure["currency"], figure["type"].as_str()) {
         (Value::String(currency), _) => money_in(whole, currency, locale, None),
         (_, Some("percent")) => percent(value, locale, false, 0),
-        (_, Some("months")) => choice(lines, "{1}1 month|[2,*]:count months", whole),
-        (_, Some("days")) => choice(lines, "{1}1 day|[2,*]:count days", whole),
-        (_, Some("weeks")) => choice(lines, "{1}1 week|[2,*]:count weeks", whole),
+        (_, Some("months")) => lines.choice("{1}1 month|[2,*]:count months", whole, &[]),
+        (_, Some("days")) => lines.choice("{1}1 day|[2,*]:count days", whole, &[]),
+        (_, Some("weeks")) => lines.choice("{1}1 week|[2,*]:count weeks", whole, &[]),
         _ => count(whole, locale),
     })
-}
-
-/// `trans_choice()` over a `{1}one|[2,*]many` line: the first form for exactly one, the second
-/// otherwise, `:count` written as the bare number.
-fn choice(lines: &Translations, key: &str, value: i64) -> String {
-    let line = lines.get(key);
-    let mut forms = line.split('|').map(|form| {
-        form.split_once('}')
-            .or_else(|| form.split_once(']'))
-            .map_or(form, |(_, text)| text)
-    });
-    let one = forms.next().unwrap_or_default();
-    let many = forms.next().unwrap_or(one);
-
-    (if value == 1 { one } else { many }).replace(":count", &value.to_string())
 }

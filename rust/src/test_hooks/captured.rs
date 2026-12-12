@@ -22,6 +22,7 @@ use crate::events::{
     TwoFactorAuthenticationDisabled, TwoFactorAuthenticationEnabled, TwoFactorAuthenticationFailed,
     ValidTwoFactorAuthenticationCodeProvided, Verified,
 };
+use crate::jobs::drip::{SendMonthlySummaryEmailJob, SendMonthlySummaryReminderEmailJob, WarmMonthlySummaryCardsJob};
 use crate::jobs::{
     ApplySingleAutomationRuleJob, AssignHistoricalTransactionsToBudget, GenerateHistoricalLoanBalancesJob,
     GenerateHistoricalRealEstateBalancesJob, MatchTransactionToForecast, MatchTransactionsToForecast,
@@ -31,10 +32,11 @@ use crate::jobs::{
 use crate::listeners::{
     AssignTransactionToBudget, reassign_updated_transaction_to_budget, unassign_transaction_from_budget,
 };
+use crate::mail::drip::{MonthlySummaryEmail, MonthlySummaryReminderEmail};
 use crate::mail::{BudgetNotificationEmail, OnboardingImportLinkEmail};
 use crate::models::User;
 use crate::notifications::{
-    AchievementUnlocked, AchievementsWelcome, Database, ResetPassword, VerifyEmailNotification,
+    AchievementUnlocked, AchievementsWelcome, Database, MonthlySummaryReady, ResetPassword, VerifyEmailNotification,
 };
 use crate::parity::PortOf;
 
@@ -69,6 +71,8 @@ fn mail(fake: &MailFake) -> Vec<Value> {
         mail_of::<ProbeMail>(fake),
         mail_of::<OnboardingImportLinkEmail>(fake),
         mail_of::<BudgetNotificationEmail>(fake),
+        mail_of::<MonthlySummaryEmail>(fake),
+        mail_of::<MonthlySummaryReminderEmail>(fake),
     ]
     .concat()
 }
@@ -80,6 +84,7 @@ fn notifications(fake: &NotificationFake) -> Vec<Value> {
         notifications_of::<VerifyEmailNotification>(fake),
         notifications_of::<AchievementUnlocked>(fake),
         notifications_of::<AchievementsWelcome>(fake),
+        notifications_of::<MonthlySummaryReady>(fake),
     ]
     .concat()
 }
@@ -98,6 +103,9 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<RebuildCatchAllBudgetPeriods>(fake),
         jobs_of::<MatchTransactionsToForecast>(fake),
         listener_job_of::<MatchTransactionToForecast>(fake, "App\\Listeners\\MatchTransactionToForecast"),
+        jobs_of::<SendMonthlySummaryEmailJob>(fake),
+        jobs_of::<SendMonthlySummaryReminderEmailJob>(fake),
+        jobs_of::<WarmMonthlySummaryCardsJob>(fake),
         listener_jobs_of::<AssignTransactionToBudget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
         listener_jobs_of::<reassign_updated_transaction_to_budget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
         listener_jobs_of::<unassign_transaction_from_budget>(fake, "App\\Listeners\\UnassignTransactionFromBudget"),

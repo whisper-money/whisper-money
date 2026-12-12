@@ -33400,9 +33400,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_carries_a_signed_one_click_unsubscribe_link_in_the_body_and_the_headers"
     },
     {
         "id": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it goes out on the emails queue, rate limited and retried",
@@ -33420,9 +33421,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_is_translated_the_month_name_included"
     },
     {
         "id": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it names the month and the deadline the summary goes out on anyway",
@@ -33430,9 +33432,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_names_the_month_and_the_deadline_the_summary_goes_out_on_anyway"
     },
     {
         "id": "tests/Feature/MailSenderTest.php::bank outage email does not send the user to their connections",
@@ -37829,9 +37832,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-hook:Sleep::fake"
+            "no-hook:Sleep::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_one_click_post_is_answered_with_an_empty_200"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it carries a one-click unsubscribe header",
@@ -37841,9 +37845,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_carries_a_one_click_unsubscribe_header"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it colours a change by whether it is good news",
@@ -37853,9 +37858,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_change_is_coloured_by_whether_it_is_good_news"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it counts the month's medals in the line under the main button",
@@ -37865,9 +37871,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_months_medals_are_counted_under_the_main_button"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it does not send to a reader who turned the summary off",
@@ -37878,9 +37885,10 @@
             "mocks",
             "needs-hook:Mail::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reader_who_turned_the_summary_off_gets_nothing"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it draws the email's card in the reader's language, not the worker's",
@@ -37892,9 +37900,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_emails_card_is_drawn_in_the_readers_language_not_the_workers"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it draws the screen's cards in the reader's language too",
@@ -37904,9 +37913,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_screens_cards_are_drawn_in_the_readers_language_too"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it drops the strip when no tile has anything to say",
@@ -37916,9 +37926,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_strip_goes_when_no_tile_has_anything_to_say"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it hands that job the chosen card and every alternative",
@@ -37928,9 +37939,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "that_job_draws_the_chosen_card_and_every_alternative_in_one_run"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it holds the report rather than handing a paying reader an analysis-less one",
@@ -37956,9 +37968,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_bar_segment_stays_inside_the_bar_it_sits_in"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it keeps every figure, to-do and the analysis in the app report",
@@ -37968,9 +37981,10 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-hook:Sleep::fake"
+            "no-hook:Sleep::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_figure_to_do_and_the_analysis_stay_in_the_app_report"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it leads a month with nothing to measure against with no figure at all",
@@ -37980,9 +37994,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_month_with_nothing_to_measure_against_leads_with_no_figure"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it leaves a change that rounds to nothing unsigned and uncoloured",
@@ -37992,9 +38007,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_change_that_rounds_to_nothing_is_unsigned_and_uncoloured"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it leaves the analysis section out of the email while it is switched off",
@@ -38005,9 +38021,10 @@
             "mocks",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "while_switched_off_the_email_leaves_the_analysis_section_out"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it leaves the screen's other cards to a job of their own",
@@ -38019,9 +38036,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_screens_other_cards_are_left_to_a_job_of_their_own"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it locks the analysis behind the same block for everyone without one",
@@ -38032,9 +38050,10 @@
             "mocks",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "everyone_without_an_analysis_gets_the_same_locked_block"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it names the space only when the reader can see more than one",
@@ -38045,9 +38064,10 @@
             "mocks",
             "needs-hook:Mail::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_space_is_named_only_when_the_reader_can_see_more_than_one"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it never carries an absolute amount",
@@ -38058,9 +38078,10 @@
             "mocks",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_never_carries_an_absolute_amount"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it only compares against a previous month there is one for",
@@ -38070,9 +38091,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_a_previous_month_there_is_is_compared_against"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it points a paying reader at the AI setting instead of at the paywall",
@@ -38083,9 +38105,10 @@
             "mocks",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_paying_reader_is_pointed_at_the_ai_setting_instead_of_the_paywall"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it records the send once per month and space",
@@ -38096,9 +38119,10 @@
             "mocks",
             "needs-hook:Mail::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_send_is_recorded_once_per_month_and_space"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it refuses an unsigned unsubscribe link",
@@ -38107,9 +38131,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-hook:Sleep::fake"
+            "no-hook:Sleep::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_unsigned_unsubscribe_link_is_refused"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it says a month that spent more than it earned as a percentage",
@@ -38119,9 +38144,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_month_that_spent_more_than_it_earned_is_said_as_a_percentage"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it says so when the month was reported incomplete",
@@ -38131,9 +38157,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_month_reported_incomplete_says_so"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it says the analysis could not be written rather than selling Pro to someone who has it",
@@ -38144,9 +38171,10 @@
             "mocks",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reader_owed_an_analysis_is_told_it_could_not_be_written"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it sends on the first pass without asking the model while the analysis is switched off",
@@ -38160,9 +38188,10 @@
             "needs-hook:config",
             "no-hook:Exceptions::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "while_switched_off_the_report_goes_out_on_the_first_pass"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it sends the report without the analysis once the retries are spent",
@@ -38188,9 +38217,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_change_against_a_zero_or_negative_base_is_skipped"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it still points at an analysis already written before it was switched off",
@@ -38201,9 +38231,10 @@
             "mocks",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_analysis_written_before_the_switch_is_still_pointed_at"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it talks in percentages and points into the report",
@@ -38213,9 +38244,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_talks_in_percentages_and_points_into_the_report"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it tells a reader with an analysis it is waiting in the report, without a word of it",
@@ -38225,9 +38257,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reader_with_an_analysis_is_told_it_waits_in_the_report_without_a_word_of_it"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it turns the summary off from the signed link without a login",
@@ -38236,9 +38269,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-hook:Sleep::fake"
+            "no-hook:Sleep::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_signed_link_turns_the_summary_off_without_a_login"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it does not fall back to an older month once the newest is dismissed",
@@ -38417,9 +38451,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_nudge_is_held_back_when_another_landed_in_the_last_few_days"
     },
     {
         "id": "tests/Feature/MonthlySummary/NudgeCooldownTest.php::it lets it through once the cooldown has passed",
@@ -38429,9 +38464,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_goes_through_once_the_cooldown_has_passed"
     },
     {
         "id": "tests/Feature/MonthlySummary/NudgeCooldownTest.php::it works the other way round too",

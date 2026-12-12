@@ -17,8 +17,9 @@ use crate::config::passwords::Passwords;
 use crate::http::handlers::auth::{email_verification, new_password};
 use crate::locale::Translations;
 use crate::mail::views;
-use crate::models::{Achievement, User};
+use crate::models::{Achievement, MonthlySummary, User};
 use crate::parity::PortOf;
+use crate::services::monthly_summary::report::Report;
 use crate::support::money::php_json_float;
 
 /// The link to the form that resets a forgotten password: Laravel's
@@ -210,4 +211,58 @@ impl AchievementsWelcome {
 
 impl PortOf for AchievementsWelcome {
     const PHP_CLASS: &'static str = "App\\Notifications\\AchievementsWelcome";
+}
+
+/// Rings the bell for a report that has just gone out (`App\Notifications\MonthlySummaryReady`).
+/// Database only: the report itself travels by email. The headline is written in the reader's
+/// language at send time, like the email it announces.
+#[derive(Clone, Debug, Serialize)]
+pub struct MonthlySummaryReady {
+    pub summary: MonthlySummary,
+}
+
+// @parity notification:App\Notifications\MonthlySummaryReady
+#[notification]
+impl MonthlySummaryReady {
+    #[via(Database)]
+    fn database(&self, user: &User) -> DatabaseMessage {
+        let summary = &self.summary;
+        let money_locale = user.formatting_locale();
+
+        DatabaseMessage::of::<Self>(
+            user,
+            json!({
+                "summary_id": summary.id,
+                "space_id": summary.space_id,
+                "period": summary.period,
+                "headline": Report::new(summary, user.preferred_locale(), &money_locale).headline(),
+            }),
+        )
+    }
+}
+
+impl MonthlySummaryReady {
+    /// Whether `user`'s bell already rang for `summary`: the row itself is the record, since
+    /// `sent_at` is written after it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the notifications can't be read.
+    pub async fn rang_for(user: &User, summary: &MonthlySummary) -> laravel::Result<bool> {
+        let summary_id = summary.id.to_string();
+
+        db::table("notifications")
+            .filter(
+                db::col("notifiable_type").eq("App\\Models\\User")
+                    & db::col("notifiable_id").eq(user.id)
+                    & db::col("type").eq(<Self as PortOf>::PHP_CLASS)
+                    & db::raw!("json_unquote(json_extract(data, '$.\"summary_id\"')) = {summary_id}"),
+            )
+            .exists()
+            .await
+    }
+}
+
+impl PortOf for MonthlySummaryReady {
+    const PHP_CLASS: &'static str = "App\\Notifications\\MonthlySummaryReady";
 }

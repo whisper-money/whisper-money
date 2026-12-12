@@ -22,6 +22,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "ai_categorization.upsell_sample_rate",
     "ai_import_mapping.enabled",
     "ai_import_mapping.free_users_enabled",
+    "ai_monthly_summary.enabled",
     "app.admin_email",
     "app.demo.email",
     "app.demo.enabled",

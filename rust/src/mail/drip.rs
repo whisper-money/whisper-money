@@ -1,0 +1,261 @@
+//! The drip emails (`App\Mail\Drip`): what `DripMail` gives each of them (the sender, the UTM
+//! parameters on every link) and the monthly summary's two.
+//!
+//! PHP queues a drip mail on `emails` with `$tries = 5` and a `RateLimited('emails')` middleware;
+//! here the framework's delivery job sends it, as [`super::OnboardingImportLinkEmail`] describes,
+//! and the rate limit is the mailer's own ([`super::transport::Guarded`]).
+
+use laravel::mail::{Mailable, Message};
+use laravel::time::civil::Date;
+use laravel::view::view;
+use serde::Serialize;
+use serde_json::{Value, json};
+
+use super::markdown::{self, ButtonColor, MarkdownMail};
+use super::one_click_unsubscribe;
+use crate::config::ai_monthly_summary::AiMonthlySummary;
+use crate::config::mail::DripFrom;
+use crate::http::handlers::email_unsubscribe;
+use crate::locale::Translations;
+use crate::models::{MonthlySummary, User};
+use crate::parity::PortOf;
+use crate::services::monthly_summary::email::{Presented, Tile, Tone, present};
+use crate::support::dates::month_name;
+
+/// A drip email's envelope: from the two of us, under `subject` (`DripMail::envelope()`).
+fn message(subject: String) -> Message {
+    Message::new().from(DripFrom::address()).subject(subject)
+}
+
+/// `$url` with `DripMail::utmParameters()` and a `utm_content` naming the link, so the landing page
+/// is put down to this email.
+fn with_utm(url: &str, campaign: &str, content: &str) -> String {
+    let glue = if url.contains('?') { '&' } else { '?' };
+
+    format!("{url}{glue}utm_source=drip&utm_medium=email&utm_campaign={campaign}&utm_content={content}")
+}
+
+/// The permanent signed link that switches the summary off: the reader may act on it months after
+/// the send, and an expired unsubscribe link is worse than none.
+fn unsubscribe_url(user: &User) -> laravel::Result<String> {
+    laravel::url::signed_route(email_unsubscribe::monthly_summary, [("user", user.id.to_string())])
+}
+
+/// The monthly summary email: a short note in percentages that points into the report screen,
+/// where every amount lives (`App\Mail\Drip\MonthlySummaryEmail`). A designed view rather than a
+/// markdown mail, so HTML only, as PHP sends it.
+///
+/// Everything it says is worked out when it is made, since the reader's medals and plan take a
+/// query; PHP works them out when the queued mail renders, a moment later.
+// @parity mailable:App\Mail\Drip\MonthlySummaryEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct MonthlySummaryEmail {
+    pub user: User,
+    pub summary: MonthlySummary,
+    /// The analysis, or `None` when the reader isn't entitled to one or the model failed. Never
+    /// printed: it quotes amounts, so the email only says whether it waits in the report.
+    pub analysis: Option<String>,
+    /// The rendered card, or `None` when drawing it failed: the report goes out either way.
+    pub card_url: Option<String>,
+    pub pro: bool,
+    pub space_name: Option<String>,
+    #[serde(skip)]
+    subject: String,
+    #[serde(skip)]
+    unsubscribe_url: String,
+    #[serde(skip)]
+    view: Value,
+}
+
+impl MonthlySummaryEmail {
+    const CAMPAIGN: &str = "monthly-summary";
+
+    /// The email for `summary`, written in the reader's language.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the reader's medals or plan can't be read, or a link can't be signed.
+    pub async fn new(
+        user: User,
+        summary: MonthlySummary,
+        analysis: Option<String>,
+        card_url: Option<String>,
+        pro: bool,
+        space_name: Option<String>,
+    ) -> laravel::Result<Self> {
+        let language = user.preferred_locale().to_owned();
+        let lines = Translations::of(&language);
+        let presented = present(&user, &summary, &language, pro).await?;
+        let month = ("month", presented.month_name);
+        let report_url = laravel::url::to(&format!("/summaries/{}", summary.id));
+        let has_pro_plan = user.has_pro_plan().await?;
+        let (locked_action, locked_url) = if has_pro_plan {
+            ("Turn AI on in Settings", "/settings/notifications")
+        } else {
+            ("See Standard", "/subscribe")
+        };
+        let unsubscribe_url = unsubscribe_url(&user)?;
+        let link = |content: &str| with_utm(&report_url, Self::CAMPAIGN, content);
+        let analysis_enabled = AiMonthlySummary::enabled().await?;
+
+        let view = json!({
+            "subject": presented.subject,
+            "preheader": lines.line_with("…and your :month card, ready to share.", &[month]),
+            "app_url": laravel::config().app.url.trim_end_matches('/'),
+            "space_line": space_name.as_ref().map(|name| lines.line_with("Space: :name", &[("name", name)])),
+            "headline": presented.headline,
+            "lede": presented.lede,
+            "complete": summary.complete,
+            "incomplete_notice": presented.incomplete_notice,
+            "kpis": tiles(&presented),
+            "kpi_share": 100 / presented.kpis.len().max(1),
+            // Switched off, the section goes unless an analysis was already written: no Pro pitch
+            // for a feature nobody gets, no apology for one never attempted.
+            "analysis_shown": analysis_enabled || analysis.is_some(),
+            "analysis_written": analysis.is_some(),
+            "analysis_teaser": presented.analysis_teaser,
+            "pro": pro,
+            "locked_pitch": lines.get("That figure did not come out of nowhere, and Standard tells you where from: what moved it, what is going to repeat next month, and which budget is about to fall short."),
+            "locked_action": lines.get(locked_action),
+            "locked_url": with_utm(&laravel::url::to(locked_url), Self::CAMPAIGN, "locked-analysis"),
+            "report_url": link("report"),
+            "analysis_url": format!("{}#analysis", link("analysis")),
+            "inside": presented.inside,
+            "card_url": card_url,
+            "card_alt": lines.line_with("Your :month card", &[month]),
+            "share_url": format!("{}#share", link("share")),
+            "share_blurb": lines.line_with("Your :month in one image: percentages and streaks, not a single amount.", &[month]),
+            "history_url": with_utm(&laravel::url::to("/summaries"), Self::CAMPAIGN, "history"),
+            "preferences_url": with_utm(&laravel::url::to("/settings/notifications"), Self::CAMPAIGN, "preferences"),
+            "unsubscribe_url": unsubscribe_url,
+            "t": {
+                "month_summary": lines.line_with(":month summary", &[month]),
+                "why": lines.get("Why this happened"),
+                "read_analysis": lines.get("Read my analysis"),
+                "written_by_model": lines.get("Written by a model from your month's totals and the names of your accounts, never from your individual transactions. You can turn it off in Settings → AI."),
+                "could_not_write": lines.get("We could not write your analysis this month. Every figure in the report is unaffected."),
+                "see_report": lines.get("See the full report"),
+                "get_card": lines.get("Get the card"),
+                "why_you_get_this": lines.get("You get this email because your monthly summary is on."),
+                "preferences": lines.get("Email preferences"),
+                "turn_off": lines.get("Turn the summary off"),
+                "open_in_app": lines.get("Open in the app"),
+                "privacy": lines.get("Whisper Money · Your data is never sold or shared with advertisers."),
+            },
+        });
+
+        Ok(Self {
+            user,
+            summary,
+            analysis,
+            card_url,
+            pro,
+            space_name,
+            subject: presented.subject,
+            unsubscribe_url,
+            view,
+        })
+    }
+}
+
+/// The strip's tiles with their colour worked out.
+fn tiles(presented: &Presented) -> Vec<Value> {
+    presented
+        .kpis
+        .iter()
+        .map(
+            |Tile {
+                 value,
+                 label,
+                 sub,
+                 tone,
+             }| { json!({ "value": value, "label": label, "sub": sub, "colour": Tone::colour(*tone) }) },
+        )
+        .collect()
+}
+
+impl Mailable for MonthlySummaryEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let html = view("rust::mail.monthly-summary", &self.view).render()?;
+
+        Ok(one_click_unsubscribe(message(self.subject.clone()), &self.unsubscribe_url).html(html.into_string()))
+    }
+}
+
+impl PortOf for MonthlySummaryEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\MonthlySummaryEmail";
+}
+
+/// The nudge on the first day of the window when a month isn't ready to report
+/// (`App\Mail\Drip\MonthlySummaryReminderEmail`). It never claims the reader will miss out: the
+/// report goes out on the deadline either way.
+// @parity mailable:App\Mail\Drip\MonthlySummaryReminderEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct MonthlySummaryReminderEmail {
+    pub user: User,
+    /// The month's first day.
+    pub month: Date,
+    pub deadline: Date,
+    #[serde(skip)]
+    unsubscribe_url: String,
+}
+
+impl MonthlySummaryReminderEmail {
+    /// # Errors
+    ///
+    /// Fails when the unsubscribe link can't be signed (no `APP_KEY`).
+    pub fn new(user: User, month: Date, deadline: Date) -> laravel::Result<Self> {
+        let unsubscribe_url = unsubscribe_url(&user)?;
+
+        Ok(Self {
+            user,
+            month,
+            deadline,
+            unsubscribe_url,
+        })
+    }
+}
+
+impl Mailable for MonthlySummaryReminderEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let language = self.user.preferred_locale();
+        let lines = Translations::of(language);
+        let month = ("month", month_name(self.month, language));
+        // PHP's public `$deadline` (a Carbon) is merged into the view after `contentData()` and
+        // overrides the formatted date, so the body prints it as a Carbon string: a PHP bug, kept.
+        let deadline = format!("{} 00:00:00", self.deadline);
+        let label = lines.get("Turn the monthly summary off");
+        let link = format!(
+            "<a href=\"{}\">{}</a>",
+            markdown::escape(&self.unsubscribe_url),
+            markdown::escape(&label)
+        );
+
+        let body = MarkdownMail::new()
+            .heading(&lines.line_with("Your :month summary is waiting on you", &[month]))
+            .line(&lines.line_with("Hi :name,", &[("name", &self.user.name)]))
+            .line(&lines.line_with(
+                "We are putting your :month summary together and part of it is missing: nothing new has reached your accounts since the month closed, so what we would send you now would be short.",
+                &[month],
+            ))
+            .line(&format!(
+                "**{}** {}",
+                lines.line_with("It goes out on :date whatever happens.", &[("date", &deadline)]),
+                lines.get("Sync your banks or import your transactions before then and it goes out complete instead, with the categories, the budgets and the comparison against the month before."),
+            ))
+            .button(&lines.get("Update my data"), &laravel::url::to("/dashboard"), ButtonColor::Primary)
+            .line(&lines.line_with(
+                "And if you are done with :month and there is nothing left to add, ignore this: the summary will arrive on its own.",
+                &[month],
+            ))
+            .line("Víctor")
+            .subcopy_slot(&link, &label);
+        let subject = lines.line_with("Your :month summary is waiting on your data", &[month]);
+
+        Ok(body.into_message(one_click_unsubscribe(message(subject), &self.unsubscribe_url), &lines))
+    }
+}
+
+impl PortOf for MonthlySummaryReminderEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\MonthlySummaryReminderEmail";
+}
