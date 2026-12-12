@@ -4204,5 +4204,140 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_writes_nothing_and_stops_any_statement_that_would"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it appends a new merchant to the existing ai rule for the same category": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "appends_a_new_merchant_to_the_existing_ai_rule_for_the_same_category"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it creates an ai-owned rule at the lowest priority and links the transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "creates_an_ai_owned_rule_at_the_lowest_priority_and_links_the_transaction"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it does not duplicate a merchant already on the rule": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_duplicate_a_merchant_already_on_the_rule"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it does not learn a description rule from a single short token": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_learn_a_description_rule_from_a_single_short_token"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it does not learn an ambiguous merchant": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_learn_an_ambiguous_merchant_a_low_confidence_or_no_merchant"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it does not learn below the rule confidence bar": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_learn_an_ambiguous_merchant_a_low_confidence_or_no_merchant"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it does not learn when the transaction has no merchant key": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_learn_an_ambiguous_merchant_a_low_confidence_or_no_merchant"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it keeps the generated title within the column when the bank stuffs the statement line into the merchant name": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "keeps_the_generated_title_within_the_column_when_the_bank_stuffs_the_statement_line_into_the_merchant"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it learns a description rule from a merchant-less transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "learns_a_description_rule_from_a_merchant_less_transaction"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it learns a rule that categorizes a future transaction from the same merchant": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "learns_a_rule_that_categorizes_a_future_transaction_from_the_same_merchant"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it learns each correction correctly across a batch while loading the corpus once": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "learns_each_correction_of_a_batch_into_the_one_rule"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it never reuses a user-owned rule, even for the same category": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "never_reuses_a_user_owned_rule_even_for_the_same_category"
+    },
+    "tests/Feature/Ai/CategorizationOverrideRouteTest.php::it records provenance when an automation rule categorizes a transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "assigns_the_category_the_labels_and_the_provenance"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it does not learn an over-broad description rule": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "does_not_learn_an_over_broad_description_rule"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it does nothing when the category is unchanged": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "ignores_corrections_to_a_user_rule_a_manual_category_or_the_same_category"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it drops only the corrected merchant from a multi-merchant ai rule": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "drops_only_the_corrected_merchant_from_a_multi_merchant_ai_rule"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it ignores corrections to a manual category": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "ignores_corrections_to_a_user_rule_a_manual_category_or_the_same_category"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it ignores corrections to a user-owned rule": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "ignores_corrections_to_a_user_rule_a_manual_category_or_the_same_category"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it learns a debtor_name rule when only the debtor is present": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "learns_a_debtor_name_rule_or_a_bare_contains_clause"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it learns a description rule when there is no merchant key": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "learns_a_description_rule_when_there_is_no_merchant_key"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it learns a forward rule from an ai correction so the next merchant transaction skips ai": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "learns_a_forward_rule_from_an_ai_correction_so_the_next_merchant_transaction_skips_ai"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it learns a single-token description rule as a bare contains clause": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "learns_a_debtor_name_rule_or_a_bare_contains_clause"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it logs a correction and deletes the ai rule when its only merchant is corrected": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "logs_a_correction_and_deletes_the_ai_rule_when_its_only_merchant_is_corrected"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it logs a correction for a direct ai label without any rule": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "logs_a_correction_for_a_direct_ai_label_without_any_rule"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it moves a merchant key to the new category when the user changes their mind": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "moves_a_merchant_key_to_the_new_category_when_the_user_changes_their_mind"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it out-ranks an ai rule when a direct ai label is corrected for the same merchant": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "out_ranks_an_ai_rule_when_a_direct_ai_label_is_corrected_for_the_same_merchant"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it self-heals but learns nothing when correcting to uncategorized": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "self_heals_but_learns_nothing_when_correcting_to_uncategorized"
     }
 }

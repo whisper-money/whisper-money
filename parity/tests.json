@@ -6282,9 +6282,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "appends_a_new_merchant_to_the_existing_ai_rule_for_the_same_category"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it creates an ai-owned rule at the lowest priority and links the transaction",
@@ -6292,9 +6293,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "creates_an_ai_owned_rule_at_the_lowest_priority_and_links_the_transaction"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it does not duplicate a merchant already on the rule",
@@ -6302,9 +6304,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "does_not_duplicate_a_merchant_already_on_the_rule"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it does not learn a description rule from a single short token",
@@ -6312,9 +6315,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "does_not_learn_a_description_rule_from_a_single_short_token"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it does not learn an ambiguous merchant",
@@ -6322,9 +6326,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "does_not_learn_an_ambiguous_merchant_a_low_confidence_or_no_merchant"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it does not learn below the rule confidence bar",
@@ -6332,9 +6337,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "does_not_learn_an_ambiguous_merchant_a_low_confidence_or_no_merchant"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it does not learn when the transaction has no merchant key",
@@ -6342,9 +6348,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "does_not_learn_an_ambiguous_merchant_a_low_confidence_or_no_merchant"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it keeps the generated title within the column when the bank stuffs the statement line into the merchant name",
@@ -6352,9 +6359,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "keeps_the_generated_title_within_the_column_when_the_bank_stuffs_the_statement_line_into_the_merchant"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it learns a description rule from a merchant-less transaction",
@@ -6362,9 +6370,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "learns_a_description_rule_from_a_merchant_less_transaction"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it learns a rule that categorizes a future transaction from the same merchant",
@@ -6372,9 +6381,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "learns_a_rule_that_categorizes_a_future_transaction_from_the_same_merchant"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it learns each correction correctly across a batch while loading the corpus once",
@@ -6383,9 +6393,10 @@
         "class": "in-process",
         "reasons": [
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "learns_each_correction_of_a_batch_into_the_one_rule"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it never reuses a user-owned rule, even for the same category",
@@ -6393,9 +6404,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "never_reuses_a_user_owned_rule_even_for_the_same_category"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it resolves a fresh instance per container lookup so the memoized corpus cannot leak or go stale",
@@ -6463,9 +6475,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "assigns_the_category_the_labels_and_the_provenance"
     },
     {
         "id": "tests/Feature/Ai/CategorizationOverrideRouteTest.php::it self-heals and logs a correction when the user overrides an ai category via the update route",
@@ -6982,9 +6995,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "does_not_learn_an_over_broad_description_rule"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it does nothing when the category is unchanged",
@@ -6992,9 +7006,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "ignores_corrections_to_a_user_rule_a_manual_category_or_the_same_category"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it drops only the corrected merchant from a multi-merchant ai rule",
@@ -7002,9 +7017,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "drops_only_the_corrected_merchant_from_a_multi_merchant_ai_rule"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it ignores corrections to a manual category",
@@ -7012,9 +7028,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "ignores_corrections_to_a_user_rule_a_manual_category_or_the_same_category"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it ignores corrections to a user-owned rule",
@@ -7022,9 +7039,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "ignores_corrections_to_a_user_rule_a_manual_category_or_the_same_category"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it learns a debtor_name rule when only the debtor is present",
@@ -7032,9 +7050,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "learns_a_debtor_name_rule_or_a_bare_contains_clause"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it learns a description rule when there is no merchant key",
@@ -7042,9 +7061,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "learns_a_description_rule_when_there_is_no_merchant_key"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it learns a forward rule from an ai correction so the next merchant transaction skips ai",
@@ -7052,9 +7072,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "learns_a_forward_rule_from_an_ai_correction_so_the_next_merchant_transaction_skips_ai"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it learns a single-token description rule as a bare contains clause",
@@ -7062,9 +7083,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "learns_a_debtor_name_rule_or_a_bare_contains_clause"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it logs a correction and deletes the ai rule when its only merchant is corrected",
@@ -7072,9 +7094,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "logs_a_correction_and_deletes_the_ai_rule_when_its_only_merchant_is_corrected"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it logs a correction for a direct ai label without any rule",
@@ -7082,9 +7105,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "logs_a_correction_for_a_direct_ai_label_without_any_rule"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it moves a merchant key to the new category when the user changes their mind",
@@ -7092,9 +7116,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "moves_a_merchant_key_to_the_new_category_when_the_user_changes_their_mind"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it out-ranks an ai rule when a direct ai label is corrected for the same merchant",
@@ -7102,9 +7127,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "out_ranks_an_ai_rule_when_a_direct_ai_label_is_corrected_for_the_same_merchant"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it self-heals but learns nothing when correcting to uncategorized",
@@ -7112,9 +7138,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "self_heals_but_learns_nothing_when_correcting_to_uncategorized"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it still applies the correction when learning blows up",

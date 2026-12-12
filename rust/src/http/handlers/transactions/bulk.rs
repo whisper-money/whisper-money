@@ -15,6 +15,7 @@ use crate::enums::{CategorySource, CategoryType};
 use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Transaction, User};
+use crate::services::ai::override_handler::CategoryOverrideHandler;
 use crate::services::transaction_filters::{Checker, Source, TransactionFilters};
 
 /// What `BulkUpdateTransactionsRequest` accepted: which rows, and what to write on them.
@@ -33,11 +34,9 @@ struct BulkUpdate {
 ///
 /// As in PHP, the category and the notes go through one mass update (which bumps `updated_at`) and
 /// the labels through the pivot, so no `TransactionUpdated` is dispatched: the budget
-/// reassignment is queued instead.
-///
-/// Partial: a new category over an AI or rule assignment isn't recorded as a correction yet.
-/// TODO(D: AI categorization), with `CategoryOverrideHandler::record`.
-// @parity route:PATCH /transactions/bulk partial
+/// reassignment is queued instead. A new category over an AI or rule assignment is learned from
+/// first, row by row, while the rows still hold the old one.
+// @parity route:PATCH /transactions/bulk
 pub async fn update(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input: Map<String, Value> = request.parse()?;
     let mut errors = InvalidInput::new();
@@ -80,6 +79,12 @@ pub async fn update(Authenticated(user): Authenticated<User>, request: Request) 
             .into_response());
     }
 
+    if let Some(category_id) = form.category_id {
+        let mut overrides = CategoryOverrideHandler::default();
+        for row in &rows {
+            overrides.record(row, category_id).await?;
+        }
+    }
     if form.category_id.is_some() || form.notes.is_some() {
         let mut edit = Transaction::query().filter(selection).update();
         if let Some(category_id) = form.category_id {

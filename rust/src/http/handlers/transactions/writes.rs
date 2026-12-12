@@ -12,6 +12,7 @@ use crate::events::{TransactionCreated, TransactionUpdated};
 use crate::models::concerns::Archivable;
 use crate::models::{Account, Category, Label, Transaction, TransactionPolicy, User};
 use crate::rules::{StorableDate, parse_day};
+use crate::services::ai::override_handler::CategoryOverrideHandler;
 use crate::services::manual_balance::{self, BalanceContribution};
 
 /// `StoreTransactionRequest`.
@@ -229,11 +230,9 @@ impl StoreTransaction {
 }
 
 /// Edits a transaction and its labels, moving a manual account's balance off the old values and
-/// onto the new ones when asked.
-///
-/// Partial: a category correction over an AI or rule assignment isn't learned as a rule yet, so
-/// `learned_rule` is always `null`. TODO(D: AI categorization), with `CategoryOverrideHandler`.
-// @parity route:PATCH /transactions/{transaction} partial
+/// onto the new ones when asked. A new category over an AI or rule assignment is learned from
+/// first, and the rule now carrying the correction is answered as `learned_rule`.
+// @parity route:PATCH /transactions/{transaction}
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut transaction: Transaction,
@@ -252,12 +251,23 @@ pub async fn update(
         }
         None => None,
     };
+    let new_category = form
+        .category_id
+        .present()
+        .copied()
+        .filter(|category_id| *category_id != transaction.category_id);
+    let learned_rule = match new_category {
+        Some(category_id) => {
+            CategoryOverrideHandler::default()
+                .record(&transaction, category_id)
+                .await?
+        }
+        None => None,
+    };
     let original = transaction.clone();
 
     let mut edit = transaction.update();
-    if let Sometimes::Present(category_id) = form.category_id
-        && category_id != original.category_id
-    {
+    if let Some(category_id) = new_category {
         edit = edit
             .category_id(category_id)
             .category_source(category_id.map(|_| CategorySource::Manual))
@@ -325,7 +335,11 @@ pub async fn update(
 
     Ok(Json(json!({
         "data": with_labels(transaction.id).await?,
-        "learned_rule": null,
+        "learned_rule": learned_rule.map(|rule| json!({
+            "id": rule.id,
+            "title": rule.title,
+            "category_id": rule.action_category_id,
+        })),
     }))
     .into_response())
 }

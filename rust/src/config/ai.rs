@@ -82,7 +82,8 @@ impl AiCategorization {
     }
 }
 
-/// The consent half of `config/ai_suggestions.php`; the rule suggestion settings come with them.
+/// `config/ai_suggestions.php`, so far its consent version and the token thresholds the rules
+/// learned from corrections use; the rule suggestion settings come with them.
 #[derive(Clone, Debug, Section)]
 pub struct AiSuggestions {
     /// `ai_suggestions.consent_version`: the version of the consent copy. Bumping it retires every
@@ -90,6 +91,16 @@ pub struct AiSuggestions {
     // @parity config:ai_suggestions.consent_version
     #[env("AI_SUGGESTIONS_CONSENT_VERSION", default = "1")]
     pub consent_version: String,
+    /// `ai_suggestions.noise_token_fraction`: a token in more than this share of a user's
+    /// descriptions is noise, too common to key a rule on.
+    // @parity config:ai_suggestions.noise_token_fraction
+    #[env("AI_SUGGESTIONS_NOISE_FRACTION", default = 0.02)]
+    pub noise_token_fraction: f64,
+    /// `ai_suggestions.overbroad_fraction`: a description rule matching more than this share of
+    /// the user's uncategorized transactions is too broad to learn.
+    // @parity config:ai_suggestions.overbroad_fraction
+    #[env("AI_SUGGESTIONS_OVERBROAD_FRACTION", default = 0.4)]
+    pub overbroad_fraction: f64,
 }
 
 impl AiSuggestions {

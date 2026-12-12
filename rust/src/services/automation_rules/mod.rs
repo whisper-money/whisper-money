@@ -17,6 +17,7 @@ use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, AutomationRule, Transaction};
 use crate::support::money;
+use crate::support::php_str;
 
 /// The relations a rule's variables read: `eagerLoadsForRuleEvaluation`.
 #[derive(Clone, Copy, Default)]
@@ -188,7 +189,7 @@ impl<'a> RuleInput<'a> {
     pub fn data(&self) -> Php {
         let text = |value: Option<&str>| match value {
             Some(text) if !text.is_empty() && text != "0" => {
-                Php::Str(collapse_whitespace(&json_logic::lowercase(text)))
+                Php::Str(php_str::collapse_whitespace(&json_logic::lowercase(text)))
             }
             _ => Php::Null,
         };
@@ -196,7 +197,7 @@ impl<'a> RuleInput<'a> {
         Php::record([
             (
                 "description",
-                Php::Str(collapse_whitespace(&json_logic::lowercase(self.description))),
+                Php::Str(php_str::collapse_whitespace(&json_logic::lowercase(self.description))),
             ),
             ("amount", Php::Float(money::to_major(self.amount, self.currency_code))),
             ("transaction_date", Php::Str(self.transaction_date.clone())),
@@ -206,7 +207,9 @@ impl<'a> RuleInput<'a> {
             ),
             (
                 "account_name",
-                Php::Str(json_logic::lowercase(php_trim(self.account_name.unwrap_or_default()))),
+                Php::Str(json_logic::lowercase(php_str::trim(
+                    self.account_name.unwrap_or_default(),
+                ))),
             ),
             (
                 "category",
@@ -232,33 +235,6 @@ pub fn conditions_hold(rules_json: &serde_json::Value, transaction: &Transaction
 
 fn transaction_data(transaction: &Transaction) -> Php {
     RuleInput::of(transaction).data()
-}
-
-/// `trim()`'s default characters.
-fn php_trim(text: &str) -> &str {
-    text.trim_matches([' ', '\t', '\n', '\r', '\0', '\x0B'])
-}
-
-/// `trim(preg_replace('/\s+/', ' ', $text))`, whose `\s` is ASCII whitespace.
-fn collapse_whitespace(text: &str) -> String {
-    let mut collapsed = String::with_capacity(text.len());
-    let mut in_space = false;
-    for character in text.chars() {
-        if matches!(character, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r') {
-            in_space = true;
-            continue;
-        }
-        if in_space {
-            collapsed.push(' ');
-            in_space = false;
-        }
-        collapsed.push(character);
-    }
-    if in_space {
-        collapsed.push(' ');
-    }
-
-    php_trim(&collapsed).to_owned()
 }
 
 /// Whether the note is already part of the transaction's notes.
@@ -414,7 +390,7 @@ mod tests {
 
     #[test]
     fn whitespace_collapses_as_php_does() {
-        assert_eq!(collapse_whitespace("  grocery \t\n store  "), "grocery store");
+        assert_eq!(php_str::collapse_whitespace("  grocery \t\n store  "), "grocery store");
         assert_eq!(appended_note(Some("0"), "x"), Some("x".to_owned()));
         assert_eq!(appended_note(Some("a x b"), "x"), None);
         assert_eq!(appended_note(Some("a"), "x"), Some("a\nx".to_owned()));

@@ -16,6 +16,7 @@ use crate::models::{Account, Label, Transaction, User};
 use crate::services::category_spending::{CategoryTree, Shown};
 use crate::services::transaction_currency::{converted_amounts, live_account};
 use crate::services::transaction_filters::{ListQuery, TransactionFilters};
+use crate::support::php_str;
 
 /// Up to this many days apart, the chart has a bucket a day; beyond, a bucket a month.
 const DAILY_BUCKET_MAX_DAYS: i32 = 62;
@@ -206,7 +207,7 @@ fn tag_breakdown(rows: &[Row]) -> Vec<Value> {
 fn payee_breakdown(rows: &[Row]) -> Vec<Value> {
     let mut totals = Tally::default();
     for row in expense_side(rows) {
-        let name = php_trim(row.transaction.creditor_name.as_deref().unwrap_or_default());
+        let name = php_str::trim(row.transaction.creditor_name.as_deref().unwrap_or_default());
         if name.is_empty() {
             continue;
         }
@@ -383,9 +384,4 @@ fn first_and_last(rows: &[Row]) -> Option<(Date, Date)> {
 /// How many calendar days the rows span, both ends included.
 fn span_in_days(rows: &[Row]) -> i64 {
     first_and_last(rows).map_or(0, |(first, last)| i64::from((last - first).get_days()) + 1)
-}
-
-/// PHP's `trim()`, which strips only ASCII whitespace and NUL.
-fn php_trim(text: &str) -> &str {
-    text.trim_matches([' ', '\t', '\n', '\r', '\0', '\x0B'])
 }
