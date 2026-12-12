@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 41.6,
-        "passing": 2470,
+        "percent": 43.7,
+        "passing": 2591,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2195,
-                "percent": 40.5
+                "passing": 2316,
+                "percent": 42.8
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 38.4,
+        "percent": 41.4,
         "items": 1168,
-        "done": 425,
-        "partial": 48,
-        "missing": 695,
+        "done": 459,
+        "partial": 49,
+        "missing": 660,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -47,19 +47,19 @@
             },
             {
                 "kind": "command",
-                "percent": 7.3,
+                "percent": 9.3,
                 "items": 75,
-                "done": 5,
-                "partial": 1,
-                "missing": 69
+                "done": 6,
+                "partial": 2,
+                "missing": 67
             },
             {
                 "kind": "config",
-                "percent": 13.1,
+                "percent": 16.8,
                 "items": 137,
-                "done": 18,
+                "done": 23,
                 "partial": 0,
-                "missing": 119
+                "missing": 114
             },
             {
                 "kind": "enum",
@@ -87,11 +87,11 @@
             },
             {
                 "kind": "form-request",
-                "percent": 42.1,
+                "percent": 49.3,
                 "items": 151,
-                "done": 58,
+                "done": 69,
                 "partial": 11,
-                "missing": 82
+                "missing": 71
             },
             {
                 "kind": "inertia",
@@ -167,19 +167,19 @@
             },
             {
                 "kind": "route",
-                "percent": 47.4,
+                "percent": 51.6,
                 "items": 386,
-                "done": 170,
+                "done": 186,
                 "partial": 26,
-                "missing": 190
+                "missing": 174
             },
             {
                 "kind": "schedule",
-                "percent": 3.6,
+                "percent": 7.1,
                 "items": 28,
-                "done": 1,
+                "done": 2,
                 "partial": 0,
-                "missing": 27
+                "missing": 26
             }
         ],
         "by_domain": [
@@ -201,11 +201,11 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 6.6,
+                "percent": 13.3,
                 "items": 98,
-                "done": 6,
-                "partial": 1,
-                "missing": 91
+                "done": 12,
+                "partial": 2,
+                "missing": 84
             },
             {
                 "domain": "Enums",
@@ -257,11 +257,11 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 39.4,
+                "percent": 50.6,
                 "items": 90,
-                "done": 29,
+                "done": 39,
                 "partial": 13,
-                "missing": 48
+                "missing": 38
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -281,11 +281,11 @@
             },
             {
                 "domain": "Http/Controllers/Forecast",
-                "percent": 25,
+                "percent": 75,
                 "items": 12,
-                "done": 3,
+                "done": 9,
                 "partial": 0,
-                "missing": 9
+                "missing": 3
             },
             {
                 "domain": "Http/Controllers/OAuth",
@@ -353,11 +353,11 @@
             },
             {
                 "domain": "Http/Requests/Api",
-                "percent": 27.8,
+                "percent": 41.1,
                 "items": 45,
-                "done": 11,
+                "done": 17,
                 "partial": 3,
-                "missing": 31
+                "missing": 25
             },
             {
                 "domain": "Http/Requests/Dashboards",
@@ -369,11 +369,11 @@
             },
             {
                 "domain": "Http/Requests/Forecast",
-                "percent": 38.5,
+                "percent": 76.9,
                 "items": 13,
-                "done": 5,
+                "done": 10,
                 "partial": 0,
-                "missing": 8
+                "missing": 3
             },
             {
                 "domain": "Http/Requests/OpenBanking",
@@ -609,11 +609,11 @@
             },
             {
                 "domain": "routes",
-                "percent": 22.7,
+                "percent": 25,
                 "items": 44,
-                "done": 10,
+                "done": 11,
                 "partial": 0,
-                "missing": 34
+                "missing": 33
             },
             {
                 "domain": "vendor/inertiajs/inertia-laravel",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2470,
+        "tests": 2591,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 72,
+        "count": 67,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -701,18 +701,16 @@
             "tests/Feature/Api/V1/AutomationRulesTest.php": 1,
             "tests/Feature/Api/V1/BalancesTest.php": 3,
             "tests/Feature/Api/V1/BudgetsTest.php": 1,
-            "tests/Feature/Api/V1/CategoriesTest.php": 1,
             "tests/Feature/Api/V1/CrossCuttingTest.php": 3,
-            "tests/Feature/Api/V1/LabelsTest.php": 1,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 1,
             "tests/Feature/Api/V1/TransactionsTest.php": 5,
             "tests/Feature/ComparisonPageTest.php": 2,
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php": 1,
             "tests/Feature/Dashboards/DashboardManagementTest.php": 1,
             "tests/Feature/DocumentationTest.php": 1,
-            "tests/Feature/Forecast/ForecastEditingTest.php": 3,
+            "tests/Feature/Forecast/ForecastEditingTest.php": 1,
             "tests/Feature/Forecast/ForecastEntryCardsTest.php": 1,
-            "tests/Feature/Forecast/ForecastReviewTest.php": 3,
+            "tests/Feature/Forecast/ForecastReviewTest.php": 2,
             "tests/Feature/Forecast/ForecastStartOverTest.php": 1,
             "tests/Feature/IntegrationRequestTest.php": 3,
             "tests/Feature/Newsletters/AdminNewsletterPagesTest.php": 1,
@@ -755,11 +753,9 @@
             "tests/Feature/Api/V1/BalancesTest.php::list > it answers 404 for the balances of another member's account of a shared space",
             "tests/Feature/Api/V1/BalancesTest.php::record > it answers 404 for an account of another user",
             "tests/Feature/Api/V1/BudgetsTest.php::show > it 404s on someone else's budget and on an id that is not one",
-            "tests/Feature/Api/V1/CategoriesTest.php::ownership > it answers 404 for another member's category of a shared space, on read and write",
             "tests/Feature/Api/V1/CrossCuttingTest.php::CORS > it answers a preflight from any origin on the public API, without credentials",
             "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers a wrong method with the JSON error shape",
             "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers an unknown endpoint with the JSON error shape, even without an Accept header",
-            "tests/Feature/Api/V1/LabelsTest.php::ownership > it answers 404 for another member's label of a shared space, on read and write",
             "tests/Feature/Api/V1/OpenApiSpecTest.php::it does not register the Scramble UI or its own spec route",
             "tests/Feature/Api/V1/TransactionsTest.php::delete > it answers 404 for a transaction of another user",
             "tests/Feature/Api/V1/TransactionsTest.php::labels > it answers 404 for a transaction of another user",
@@ -771,12 +767,9 @@
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's",
             "tests/Feature/Dashboards/DashboardManagementTest.php::ownership > it does not reach a widget through another dashboard",
             "tests/Feature/DocumentationTest.php::it returns not found for unknown pages, in html and in markdown",
-            "tests/Feature/Forecast/ForecastEditingTest.php::changing a line > it never reaches another user's line, or one in another space",
-            "tests/Feature/Forecast/ForecastEditingTest.php::the account settings > it never reaches another user's account",
             "tests/Feature/Forecast/ForecastEditingTest.php::with the Forecast flag off > it has none of the editing endpoints and changes nothing",
             "tests/Feature/Forecast/ForecastEntryCardsTest.php::snoozing > it does not exist without the flag",
             "tests/Feature/Forecast/ForecastReviewTest.php::confirming > it refuses the old step 1 answers",
-            "tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not take an edit of step 1",
             "tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not take answers",
             "tests/Feature/Forecast/ForecastStartOverTest.php::it is a 404 without the Forecast flag, and deletes nothing",
             "tests/Feature/IntegrationRequestTest.php::a user cannot vote on a pending request they do not own",
@@ -803,7 +796,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2451,
+        "count": 2411,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -849,7 +842,6 @@
             "tests/Feature/Api/ImportColumnSuggestionTest.php": 2,
             "tests/Feature/Api/V1/ApiReferenceTest.php": 4,
             "tests/Feature/Api/V1/BudgetsTest.php": 1,
-            "tests/Feature/Api/V1/CursorPaginatorTest.php": 12,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 6,
             "tests/Feature/Api/V1/SavingsGoalsTest.php": 1,
             "tests/Feature/Api/V1/TransactionsTest.php": 1,
@@ -890,7 +882,7 @@
             "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php": 14,
             "tests/Feature/Console/NotifyBankOutageCommandTest.php": 11,
             "tests/Feature/Console/NotifyBankUsersCommandTest.php": 15,
-            "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php": 10,
+            "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php": 2,
             "tests/Feature/Console/ResetDemoAccountCommandTest.php": 7,
             "tests/Feature/Console/ResetPressAccountCommandTest.php": 4,
             "tests/Feature/Console/ResetReviewAccountCommandTest.php": 3,
@@ -898,7 +890,6 @@
             "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php": 13,
             "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php": 21,
             "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php": 16,
-            "tests/Feature/Console/SendMonthlySummariesCommandTest.php": 11,
             "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php": 11,
             "tests/Feature/Console/SendSubscriptionCancelledEmailCommandTest.php": 6,
             "tests/Feature/Console/SendUpdateEmailCommandTest.php": 22,
@@ -929,10 +920,8 @@
             "tests/Feature/Forecast/ForecastAccountsByTypeTest.php": 1,
             "tests/Feature/Forecast/ForecastAlertsTest.php": 17,
             "tests/Feature/Forecast/ForecastBacktestCommandTest.php": 7,
-            "tests/Feature/Forecast/ForecastDriftTest.php": 5,
             "tests/Feature/Forecast/ForecastEntryCardsTest.php": 2,
-            "tests/Feature/Forecast/ForecastModelsTest.php": 4,
-            "tests/Feature/Forecast/ForecastPoliciesTest.php": 2,
+            "tests/Feature/Forecast/ForecastModelsTest.php": 2,
             "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php": 2,
             "tests/Feature/Forecast/ForecastRecurringChargesTest.php": 1,
             "tests/Feature/Forecast/ForecastReviewTest.php": 2,

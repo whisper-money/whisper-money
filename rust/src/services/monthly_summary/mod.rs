@@ -2,52 +2,24 @@
 //!
 //! Ported: `SummaryBuilder`, `CardPicker`, `ReportPresenter`, `AchievementsSection`, `EmailPresenter`
 //! ([`email`]), the card presenter and renderer ([`card`], with `Summaries::prepareCards` and
-//! `primaryCardUrl`), the part of `Readiness` the builder reads, and `AnalysisWriter::eligible`.
-//! Left for the next part of C5: `Summaries::freeze` and the rest of `Readiness` (the send
-//! command's checks). The rest of `AnalysisWriter` is AI work (D5).
+//! `primaryCardUrl`), `Summaries` ([`summaries`]), `Readiness` ([`readiness`]) and
+//! `AnalysisWriter::eligible`. The rest of `AnalysisWriter` is AI work (D5).
 
 pub mod achievements;
 pub mod builder;
 pub mod card;
 pub mod card_picker;
 pub mod email;
+pub mod readiness;
 pub mod report;
+pub mod summaries;
 
-use laravel::str::Uuid;
-use laravel::time::civil::Date;
+pub use readiness::{has_data_for, has_history_before};
+
 use serde_json::{Value, json};
 
 use crate::http::middleware::current_language;
-use crate::models::concerns::SoftDeletes;
-use crate::models::{AiConsent, MonthlySummary, Transaction, User};
-
-/// Whether the user has a transaction dated inside the month (`Readiness::hasDataFor`).
-///
-/// # Errors
-///
-/// Fails when the transactions can't be read.
-pub async fn has_data_for(user_id: Uuid, month: Date) -> laravel::Result<bool> {
-    Transaction::query()
-        .filter(
-            Transaction::user_id.eq(user_id)
-                & Transaction::not_deleted()
-                & Transaction::transaction_date.between(month.first_of_month(), month.last_of_month()),
-        )
-        .exists()
-        .await
-}
-
-/// Whether the user has a month before this one to compare it with (`Readiness::hasHistoryBefore`).
-///
-/// # Errors
-///
-/// Fails when the transactions can't be read.
-pub async fn has_history_before(user_id: Uuid, month: Date) -> laravel::Result<bool> {
-    match month.first_of_month().yesterday() {
-        Ok(previous) => has_data_for(user_id, previous).await,
-        Err(_) => Ok(false),
-    }
-}
+use crate::models::{AiConsent, MonthlySummary, User};
 
 /// A payload figure as PHP's `(int)` reads it: `0` for `null` and anything without a number.
 #[must_use]

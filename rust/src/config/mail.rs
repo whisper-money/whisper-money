@@ -89,3 +89,11 @@ impl DripFrom {
         Address::new(drip.address.clone()).with_name(drip.name.clone())
     }
 }
+
+/// `mail.drip_emails_enabled`: the switch for every lifecycle email the scheduled commands send.
+#[derive(Clone, Debug, Section)]
+pub struct DripEmails {
+    // @parity config:mail.drip_emails_enabled
+    #[env("DRIP_EMAILS_ENABLED", default = true)]
+    pub enabled: bool,
+}

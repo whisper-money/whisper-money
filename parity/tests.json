@@ -18921,9 +18921,10 @@
             "artisan",
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_draws_every_card_the_screen_shows_and_keeps_the_earlier_months"
     },
     {
         "id": "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it falls back to the sample text when the model has no analysis to give",
@@ -18934,9 +18935,10 @@
             "artisan",
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "ai_falls_back_to_the_sample_text_and_stores_nothing"
     },
     {
         "id": "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it never asks the model for a case that carries no analysis",
@@ -18960,9 +18962,10 @@
             "artisan",
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_previews_in_the_readers_language_not_the_consoles"
     },
     {
         "id": "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it refuses a case it does not have",
@@ -18973,9 +18976,10 @@
             "artisan",
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_refuses_a_case_it_does_not_have"
     },
     {
         "id": "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it refuses an address that is not one",
@@ -18986,9 +18990,10 @@
             "artisan",
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_refuses_an_address_that_is_not_one"
     },
     {
         "id": "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it sends every state of the report in one go",
@@ -18999,9 +19004,10 @@
             "artisan",
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_state_of_the_report_goes_out_in_one_go"
     },
     {
         "id": "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it sends now rather than queueing, so the cases do not collapse into one",
@@ -19012,9 +19018,10 @@
             "artisan",
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_now_rather_than_queueing_so_the_cases_stay_apart"
     },
     {
         "id": "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it sends one case only when asked for one",
@@ -19025,9 +19032,10 @@
             "artisan",
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_one_case_only_when_asked_for_one"
     },
     {
         "id": "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it writes the analysis with the model on --ai, once, and stores none of it",
@@ -19890,9 +19898,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_successful_bank_sync_settles_the_month"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it does not remind a dormant reader",
@@ -19903,9 +19912,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_dormant_reader_is_not_reminded"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it does not remind a reader who has no month to report at all",
@@ -19916,9 +19926,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reader_with_no_month_at_all_is_not_reminded"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it never reports the same month twice",
@@ -19929,9 +19940,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_same_month_is_never_reported_twice"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it reminds instead of reporting while the month is still moving",
@@ -19942,9 +19954,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_month_still_moving_gets_the_reminder_instead"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it sends at nine in the reader's own timezone, not ours",
@@ -19955,9 +19968,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_at_nine_in_the_readers_own_timezone"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it sends nothing before the window opens",
@@ -19968,9 +19982,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "nothing_goes_out_before_the_window_opens"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it sends the report on the first day of the window when the month is settled",
@@ -19981,9 +19996,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_report_goes_out_on_the_first_day_when_the_month_is_settled"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it sends the report on the last day even when the month never settled",
@@ -19994,9 +20010,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_last_day_sends_the_report_even_when_the_month_never_settled"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it skips readers who turned the summary off",
@@ -20007,9 +20024,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "readers_who_turned_the_summary_off_are_skipped"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it stays quiet on the days between, without reminding twice",
@@ -20020,9 +20038,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_days_between_stay_quiet_without_reminding_twice"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it does not send the email twice to the same user",

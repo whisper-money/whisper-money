@@ -1060,8 +1060,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/monthly_summary.rs:33"
         },
         {
             "id": "command:email:monthly-summary-preview",
@@ -1080,8 +1080,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/console/monthly_summary/preview.rs:89"
         },
         {
             "id": "command:email:payment-failed-reminders",
@@ -2513,8 +2513,8 @@
             "signature": {
                 "files": 12
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/mail.rs:97"
         },
         {
             "id": "config:mail.drip_from.address",
@@ -2623,8 +2623,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/monthly_summary.rs:21"
         },
         {
             "id": "config:monthly_summary.first_day",
@@ -2633,8 +2633,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/monthly_summary.rs:9"
         },
         {
             "id": "config:monthly_summary.last_day",
@@ -2643,8 +2643,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/monthly_summary.rs:13"
         },
         {
             "id": "config:monthly_summary.node_binary",
@@ -2654,7 +2654,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/monthly_summary.rs:10"
+            "rust_ref": "rust/src/config/monthly_summary.rs:26"
         },
         {
             "id": "config:monthly_summary.send_hour",
@@ -2663,8 +2663,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/monthly_summary.rs:17"
         },
         {
             "id": "config:passport.guard",
@@ -21511,7 +21511,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:27"
+            "rust_ref": "rust/src/console.rs:28"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",
@@ -21678,8 +21678,8 @@
                 "without_overlapping": false,
                 "on_one_server": false
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console.rs:32"
         },
         {
             "id": "schedule:email:payment-failed-reminders",
