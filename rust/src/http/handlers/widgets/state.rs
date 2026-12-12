@@ -40,7 +40,10 @@ pub async fn update(Authenticated(user): Authenticated<User>, request: Request) 
         Ok(widget) => widget,
         Err(invalid) => return Err(invalid.into_validation("value").into()),
     };
-    let entry = widget.state_entries().remove(&key).unwrap_or_default();
+    let entry = widget
+        .state_entries()
+        .remove(&key)
+        .expect("a key just written is declared");
 
     Ok(Json(
         json!({ "key": key, "value": entry["value"], "updated_at": entry["updated_at"] }),

@@ -250,9 +250,13 @@ pub async fn set_state(
             Some(Value::Object(state)) => state,
             _ => Map::new(),
         };
-        let now = php_date::iso8601(laravel::now().timestamp());
+        let now = laravel::now().timestamp();
+        let written_at = php_date::iso8601(now);
         for (key, value) in values {
-            state.insert(key, serde_json::json!({ "value": php_array(value), "updated_at": now }));
+            state.insert(
+                key,
+                serde_json::json!({ "value": php_array(value), "updated_at": written_at }),
+            );
         }
 
         let weights: Map<String, Value> = state
@@ -262,7 +266,10 @@ pub async fn set_state(
         if bytes(&weights) > MAX_BYTES {
             return Ok(Err(InvalidWidget::at(
                 "state",
-                "The widget's state would weigh more than 16,384 bytes of JSON, the most a widget may keep.",
+                format!(
+                    "The widget's state would weigh more than {} bytes of JSON, the most a widget may keep.",
+                    php_thousands(MAX_BYTES)
+                ),
                 Some("Keep less in it: drop entries that are no longer needed."),
             )));
         }
@@ -272,7 +279,7 @@ pub async fn set_state(
             .filter(WidgetDefinition::id.eq(widget))
             .update()
             .state(Some(Value::Object(state)))
-            .updated_at(Some(laravel::now().timestamp()))
+            .updated_at(Some(now))
             .await?;
 
         Ok(Ok(()))
@@ -283,4 +290,18 @@ pub async fn set_state(
         Ok(()) => Ok(Ok(WidgetDefinition::find(widget).await?.or_abort(404)?)),
         Err(invalid) => Ok(Err(invalid)),
     }
+}
+
+/// PHP's `number_format()` of a count: thousands set apart by commas.
+fn php_thousands(count: usize) -> String {
+    let digits = count.to_string();
+    let mut out = String::new();
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+
+    out
 }
