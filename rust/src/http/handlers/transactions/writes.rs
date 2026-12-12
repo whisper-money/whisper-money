@@ -6,8 +6,9 @@ use laravel::str::Uuid;
 use laravel::validation::{InvalidInput, Rule, Rules, Sometimes, ValidRequest, ValidatesRequest};
 use serde_json::{Value, json};
 
+use crate::actions::transactions;
 use crate::enums::{CategorySource, TransactionSource};
-use crate::events::{TransactionCreated, TransactionDeleted, TransactionUpdated};
+use crate::events::{TransactionCreated, TransactionUpdated};
 use crate::models::concerns::Archivable;
 use crate::models::{Account, Category, Label, Transaction, TransactionPolicy, User};
 use crate::rules::{StorableDate, parse_day};
@@ -345,7 +346,7 @@ impl ValidatesRequest for DestroyTransaction {
 // @parity route:DELETE /transactions/{transaction}
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
-    mut transaction: Transaction,
+    transaction: Transaction,
     Valid(form): Valid<DestroyTransaction>,
 ) -> laravel::Result<Response> {
     user.authorize(TransactionPolicy::delete, &transaction).await?;
@@ -360,18 +361,7 @@ pub async fn destroy(
             .into_response());
     }
 
-    if is_true(form.update_balance.as_ref()) {
-        manual_balance::reverse_deleted(&BalanceContribution::from(&transaction)).await?;
-    }
-
-    let deleted_at = laravel::now().timestamp();
-    Transaction::query()
-        .filter(Transaction::id.eq(transaction.id))
-        .update()
-        .deleted_at(deleted_at)
-        .await?;
-    transaction.deleted_at = Some(deleted_at);
-    TransactionDeleted { transaction }.dispatch().await?;
+    transactions::delete(transaction, is_true(form.update_balance.as_ref())).await?;
 
     Ok(Json(json!({ "message": "Transaction deleted successfully" })).into_response())
 }

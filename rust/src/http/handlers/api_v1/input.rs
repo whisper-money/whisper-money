@@ -218,6 +218,12 @@ pub enum Rule<'a> {
     Boolean,
     /// `required_with:a,b`: required once any of these fields is filled. Implicit.
     RequiredWith(&'a [&'a str]),
+    /// `present`: sent, even empty. Implicit.
+    Present,
+    /// `array`: a list or an object.
+    Array,
+    /// `distinct:ignore_case`, on a list's items: no other item equal to it, case aside.
+    Distinct,
     /// `max:n` with a fractional bound, on a `numeric` field.
     MaxNumber(f64),
     /// `max:n`: characters of text, the value of a number (on an `integer` field), items of a list.
@@ -232,7 +238,7 @@ pub enum Rule<'a> {
 
 impl Rule<'_> {
     const fn is_implicit(&self) -> bool {
-        matches!(self, Self::Required | Self::RequiredWith(_))
+        matches!(self, Self::Required | Self::RequiredWith(_) | Self::Present)
     }
 }
 
@@ -257,7 +263,39 @@ impl<'a> Validator<'a> {
     /// Validates one field with its rules, as `Validator::validateAttribute` does for each.
     pub fn field(&mut self, field: &'a str, rules: &[Rule<'_>]) -> &mut Self {
         self.known.push(field);
-        let value = self.input.get(field);
+        self.attribute(field, self.input.get(field), &[], rules);
+
+        self
+    }
+
+    /// Validates each item of a list field (`label_ids.*`), keyed `label_ids.0`, `label_ids.1`…, as
+    /// Laravel expands a wildcard rule. Nothing when the field isn't a list.
+    pub fn items(&mut self, field: &'a str, rules: &[Rule<'_>]) -> &mut Self {
+        let items: Vec<(String, Value)> = match self.input.get(field) {
+            Some(Value::Array(items)) => items
+                .iter()
+                .enumerate()
+                .map(|(index, item)| (index.to_string(), item.clone()))
+                .collect(),
+            Some(Value::Object(items)) => items.iter().map(|(key, item)| (key.clone(), item.clone())).collect(),
+            _ => return self,
+        };
+        let values: Vec<Value> = items.iter().map(|(_, item)| item.clone()).collect();
+
+        for (index, (key, item)) in items.iter().enumerate() {
+            let others: Vec<&Value> = values
+                .iter()
+                .enumerate()
+                .filter(|(other, _)| *other != index)
+                .map(|(_, value)| value)
+                .collect();
+            self.attribute(&format!("{field}.{key}"), Some(item), &others, rules);
+        }
+
+        self
+    }
+
+    fn attribute(&mut self, field: &str, value: Option<&Value>, siblings: &[&Value], rules: &[Rule<'_>]) {
         let present = value.is_some();
         let bail = rules.iter().any(|rule| matches!(rule, Rule::Bail));
         let sometimes = rules.iter().any(|rule| matches!(rule, Rule::Sometimes));
@@ -265,7 +303,7 @@ impl<'a> Validator<'a> {
         let numeric = rules.iter().any(|rule| matches!(rule, Rule::Integer | Rule::Numeric));
 
         if sometimes && !present {
-            return self;
+            return;
         }
 
         for rule in rules {
@@ -276,6 +314,9 @@ impl<'a> Validator<'a> {
 
             let message = match rule {
                 Rule::RequiredWith(others) => self.required_with(field, value, others),
+                Rule::Present => (!present).then(|| format!("The {} field must be present.", field.replace('_', " "))),
+                Rule::Distinct => duplicated(value, siblings)
+                    .then(|| format!("The {} field has a duplicate value.", field.replace('_', " "))),
                 _ => failure(rule, field, value, numeric),
             };
             if let Some(message) = message {
@@ -285,8 +326,6 @@ impl<'a> Validator<'a> {
                 }
             }
         }
-
-        self
     }
 
     /// `validateRequiredWith`: empty while one of `others` is filled.
@@ -386,7 +425,9 @@ fn failure(rule: &Rule<'_>, field: &str, value: Option<&Value>, numeric: bool) -
 
     match rule {
         Rule::Required => is_empty(value).then(|| format!("The {attribute} field is required.")),
-        Rule::Sometimes | Rule::Nullable | Rule::Bail | Rule::RequiredWith(_) => None,
+        Rule::Sometimes | Rule::Nullable | Rule::Bail | Rule::RequiredWith(_) | Rule::Present | Rule::Distinct => None,
+        Rule::Array => (!matches!(value, Value::Array(_) | Value::Object(_)))
+            .then(|| format!("The {attribute} field must be an array.")),
         Rule::Numeric => php_numeric(value)
             .is_none()
             .then(|| format!("The {attribute} field must be a number.")),
@@ -420,6 +461,19 @@ fn failure(rule: &Rule<'_>, field: &str, value: Option<&Value>, numeric: bool) -
         }
         Rule::Check(check) => check(value).map(|message| message.replace(":attribute", &attribute)),
     }
+}
+
+/// `validateDistinct` with `ignore_case`: text equal to another item's case aside, any other value
+/// loosely equal to another item.
+fn duplicated(value: Option<&Value>, siblings: &[&Value]) -> bool {
+    let Some(value) = value else {
+        return false;
+    };
+
+    siblings.iter().any(|other| match value {
+        Value::String(text) => php_string(other).to_lowercase() == text.to_lowercase(),
+        _ => php_string(other) == php_string(value) && !matches!(value, Value::Array(_) | Value::Object(_)),
+    })
 }
 
 /// `validateRequired`: `null`, blank text and an empty list fail; `0` and `false` pass.

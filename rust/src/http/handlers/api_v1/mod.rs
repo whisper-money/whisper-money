@@ -11,6 +11,7 @@ pub mod labels;
 pub mod spaces;
 #[cfg(feature = "test-hooks")]
 pub mod test_routes;
+pub mod transactions;
 
 use laravel::db::{Builder, col};
 use laravel::model::Model;
@@ -74,4 +75,61 @@ pub fn enum_value<T: Serialize>(value: T) -> String {
 #[must_use]
 pub fn enum_from<T: DeserializeOwned>(text: &str) -> Option<T> {
     serde_json::from_value(Value::String(text.to_owned())).ok()
+}
+
+/// `ChecksIdsInSpace::idsFoundInSpace`: which of the ids sent in `values` (the items of a list
+/// field too) name the caller's own live rows in the space, lowercased. One query for them all.
+///
+/// # Errors
+///
+/// Fails when the rows can't be read.
+pub async fn ids_in_space<M>(
+    query: Builder<M>,
+    id: laravel::model::Column<M, laravel::str::Uuid>,
+    user: &User,
+    space: &Space,
+    values: &[&Value],
+) -> laravel::Result<Vec<String>>
+where
+    M: Model + BelongsToSpace + SoftDeletes,
+{
+    let sent: Vec<laravel::str::Uuid> = values
+        .iter()
+        .flat_map(|value| match value {
+            Value::Array(items) => items.iter().collect::<Vec<_>>(),
+            Value::Object(items) => items.values().collect(),
+            other => vec![*other],
+        })
+        .filter_map(|value| value.as_str().and_then(laravel_uuid))
+        .collect();
+    if sent.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let found: Vec<laravel::str::Uuid> = query
+        .filter(owned_in_space::<M>(user, space) & M::not_deleted() & id.is_in(sent))
+        .pluck(id)
+        .await?;
+
+    Ok(found.iter().map(|id| id.to_string().to_lowercase()).collect())
+}
+
+/// Whether a field sends an id `ChecksIdsInSpace` looks up: one that needs the space resolved.
+#[must_use]
+pub fn sends_ids(value: Option<&Value>) -> bool {
+    let is_id = |value: &Value| value.as_str().and_then(laravel_uuid).is_some();
+    match value {
+        Some(Value::Array(items)) => items.iter().any(is_id),
+        Some(Value::Object(items)) => items.values().any(is_id),
+        Some(value) => is_id(value),
+        None => false,
+    }
+}
+
+/// `ChecksIdsInSpace::inSpace`: the field's value must be one of `found`.
+pub fn in_space<'a>(found: &'a [String], noun: &'a str) -> impl Fn(&Value) -> Option<String> + 'a {
+    move |value| {
+        let fits = value.as_str().is_some_and(|id| found.contains(&id.to_lowercase()));
+        (!fits).then(|| format!("The :attribute is not {noun} of yours in this space."))
+    }
 }
