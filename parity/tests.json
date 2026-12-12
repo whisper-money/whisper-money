@@ -10844,11 +10844,12 @@
         "id": "tests/Feature/Api/V1/TransactionsTest.php::labels > it replaces the labels of an imported transaction and reassigns its budgets silently",
         "file": "tests/Feature/Api/V1/TransactionsTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:Queue::fake"
+            "needs-hook:Queue::fake",
+            "override: its Queue::assertPushed callback types the PHP job; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "replaces_the_labels_of_an_imported_transaction_and_reassigns_its_budgets_silently"
     },
     {
         "id": "tests/Feature/Api/V1/TransactionsTest.php::list > it filters like search_transactions",

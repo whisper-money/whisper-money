@@ -4984,8 +4984,8 @@
                     "update_balance"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:87"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\MergeTransactionSplitsRequest",
@@ -5021,8 +5021,8 @@
                     "label_ids.*"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transaction_labels.rs:18"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\SearchTransactionsRequest",
@@ -5041,8 +5041,8 @@
                     "to"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:30"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\SpendingByCategoryRequest",
@@ -6656,7 +6656,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:20"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:21"
         },
         {
             "id": "form-request:App\\Http\\Requests\\SyncSavingsGoalTransactionsRequest",
@@ -6837,7 +6837,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:100"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:101"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Widgets\\LoadLazyWidgetDataRequest",
@@ -12315,7 +12315,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/routes/api_v1.rs:50"
+            "rust_ref": "rust/src/routes/api_v1.rs:62"
         },
         {
             "id": "middleware:group:web",
@@ -12834,7 +12834,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/label.rs:91"
+            "rust_ref": "rust/src/models/label.rs:109"
         },
         {
             "id": "policy:App\\Policies\\RealEstateDetailPolicy",
@@ -13128,8 +13128,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:87"
         },
         {
             "id": "route:DELETE /budgets/{budget}",
@@ -13619,7 +13619,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:346"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:347"
         },
         {
             "id": "route:DELETE /transactions/{transaction}/split",
@@ -15178,8 +15178,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:30"
         },
         {
             "id": "route:GET /api/v1/transactions/{transaction}",
@@ -15198,8 +15198,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:73"
         },
         {
             "id": "route:GET /budgets",
@@ -18450,7 +18450,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:236"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:237"
         },
         {
             "id": "route:PATCH /widgets/{widget}/state",
@@ -21007,7 +21007,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:157"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:158"
         },
         {
             "id": "route:POST /transactions/export",
@@ -21375,8 +21375,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transaction_labels.rs:18"
         },
         {
             "id": "route:PUT /dashboards/default",

@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 50.5 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 50.7 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
 | Behaviour parity | `▓▓▓▓▓▓▓▓▓░░░░░░░░░░░` 45.5 % | 2,703 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓▓▓▓▓░░░░░░░░░░░` 44.3 % | 490 done, 56 partial and 622 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Inventory | `▓▓▓▓▓▓▓▓▓░░░░░░░░░░░` 44.9 % | 495 done, 58 partial and 615 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -47,7 +47,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | enum | 83 | 72 | 1 | 10 | 87.3 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 0 | 100.0 % |
-| form-request | 151 | 72 | 14 | 65 | 52.3 % |
+| form-request | 151 | 74 | 15 | 62 | 54.0 % |
 | inertia | 59 | 34 | 2 | 23 | 59.3 % |
 | job | 45 | 12 | 3 | 30 | 30.0 % |
 | listener | 24 | 10 | 1 | 13 | 43.8 % |
@@ -57,7 +57,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | notification | 6 | 4 | 0 | 2 | 66.7 % |
 | observer | 5 | 2 | 1 | 2 | 50.0 % |
 | policy | 21 | 21 | 0 | 0 | 100.0 % |
-| route | 386 | 196 | 29 | 161 | 54.5 % |
+| route | 386 | 199 | 30 | 157 | 55.4 % |
 | schedule | 28 | 3 | 0 | 25 | 10.7 % |
 
 </details>
@@ -69,12 +69,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Console/Commands | 98 | 18 | 2 | 78 | 19.4 % |
 | Http/Controllers | 156 | 76 | 9 | 71 | 51.6 % |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
-| Http/Controllers/Api | 90 | 42 | 16 | 32 | 55.6 % |
 | routes | 44 | 12 | 0 | 32 | 27.3 % |
+| Http/Controllers/Api | 90 | 45 | 17 | 28 | 59.4 % |
 | Http/Controllers/OpenBanking | 27 | 0 | 0 | 27 | 0.0 % |
 | Http/Resources/V1 | 27 | 0 | 0 | 27 | 0.0 % |
 | Services/Ai | 33 | 9 | 0 | 24 | 27.3 % |
-| Http/Requests/Api | 45 | 17 | 6 | 22 | 44.4 % |
+| Http/Requests/Api | 45 | 19 | 7 | 19 | 50.0 % |
 | Mail/Drip | 22 | 3 | 0 | 19 | 13.6 % |
 
 </details>
