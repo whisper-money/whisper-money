@@ -3,7 +3,7 @@
 use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 
-use crate::http::handlers::api_v1::{accounts, balances, categories, labels, spaces, transactions};
+use crate::http::handlers::api_v1::{accounts, balances, categories, labels, spaces, transaction_labels, transactions};
 use crate::http::middleware::{
     authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
     reject_malformed_api_ids, throttle_api_requests_by_ip, throttle_api_v1,
@@ -86,7 +86,7 @@ pub fn routes(route: &mut Router) {
         route.get("/transactions", transactions::index);
         route.get("/transactions/{transaction}", transactions::show);
         route.delete("/transactions/{transaction}", transactions::destroy);
-        route.put("/transactions/{transaction}/labels", transactions::labels);
+        route.put("/transactions/{transaction}/labels", transaction_labels::update);
 
         route.get("/categories", categories::index);
         route.post("/categories", categories::store);

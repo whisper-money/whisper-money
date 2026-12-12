@@ -113,9 +113,11 @@ impl ApiInput {
 }
 
 /// PHP's `parse_str` of a query string, as the `TrimStrings` and `ConvertEmptyStringsToNull`
-/// middleware leave it: `+` is a space, a later key wins, `key[]` collects a list.
+/// middleware leave it: `+` is a space, a later key wins, `key[]` appends to a list and `key[k]`
+/// sets one entry of it, at any depth (`key[0][]`). A list keyed `0`, `1`… in order reads as a
+/// JSON list, any other as an object.
 fn parse_query(query: &str) -> IndexMap<String, Value> {
-    let mut fields: IndexMap<String, Value> = IndexMap::new();
+    let mut root: IndexMap<String, Node> = IndexMap::new();
     for pair in query.split('&').filter(|pair| !pair.is_empty()) {
         let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
         let (key, value) = (percent_decode(key), percent_decode(value));
@@ -124,21 +126,105 @@ fn parse_query(query: &str) -> IndexMap<String, Value> {
             trimmed => Value::String(trimmed.to_owned()),
         };
 
-        match key.strip_suffix("[]") {
-            Some(list) => match fields
-                .entry(list.to_owned())
-                .or_insert_with(|| Value::Array(Vec::new()))
-            {
-                Value::Array(items) => items.push(value),
-                other => *other = Value::Array(vec![value]),
-            },
-            None => {
-                fields.insert(key, value);
-            }
+        let (name, path) = key_path(&key);
+        if name.is_empty() {
+            continue;
+        }
+        if path.is_empty() {
+            root.insert(name.to_owned(), Node::Leaf(value));
+            continue;
+        }
+        let node = root
+            .entry(name.to_owned())
+            .or_insert_with(|| Node::Branch(IndexMap::new()));
+        node.insert(&path, value);
+    }
+
+    root.into_iter().map(|(name, node)| (name, node.into_value())).collect()
+}
+
+/// A query parameter's name and the entries its brackets name, as `parse_str` reads them:
+/// `a[b][]` is `a` and `["b", ""]`. In the name, a dot or a space reads as `_`, and so does a `[`
+/// that no `]` closes, after which the rest is kept as it is.
+fn key_path(key: &str) -> (String, Vec<&str>) {
+    let name = |text: &str| text.replace(['.', ' '], "_");
+    let Some((head, mut rest)) = key.split_once('[') else {
+        return (name(key), Vec::new());
+    };
+    if !rest.contains(']') {
+        return (format!("{}_{rest}", name(head)), Vec::new());
+    }
+
+    let mut path = Vec::new();
+    while let Some((entry, after)) = rest.split_once(']') {
+        path.push(entry);
+        match after.strip_prefix('[') {
+            Some(next) => rest = next,
+            None => break,
         }
     }
 
-    fields
+    (name(head), path)
+}
+
+/// One value of a parsed query string, before it reads as JSON.
+enum Node {
+    Leaf(Value),
+    Branch(IndexMap<String, Node>),
+}
+
+impl Node {
+    /// Sets the entry `path` names under this node, which becomes a list if it held a value.
+    fn insert(&mut self, path: &[&str], value: Value) {
+        let entries = self.entries();
+        let key = match path[0] {
+            "" => entries
+                .keys()
+                .filter_map(|key| key.parse::<u64>().ok())
+                .max()
+                .map_or(0, |max| max + 1)
+                .to_string(),
+            key => key.to_owned(),
+        };
+
+        if path.len() == 1 {
+            entries.insert(key, Self::Leaf(value));
+            return;
+        }
+        entries
+            .entry(key)
+            .or_insert_with(|| Self::Branch(IndexMap::new()))
+            .insert(&path[1..], value);
+    }
+
+    fn entries(&mut self) -> &mut IndexMap<String, Self> {
+        if let Self::Leaf(_) = self {
+            *self = Self::Branch(IndexMap::new());
+        }
+        match self {
+            Self::Branch(entries) => entries,
+            Self::Leaf(_) => unreachable!("a leaf was just made a branch"),
+        }
+    }
+
+    fn into_value(self) -> Value {
+        match self {
+            Self::Leaf(value) => value,
+            Self::Branch(entries) => {
+                let in_order = entries.keys().enumerate().all(|(index, key)| *key == index.to_string());
+                if in_order {
+                    Value::Array(entries.into_values().map(Self::into_value).collect())
+                } else {
+                    Value::Object(
+                        entries
+                            .into_iter()
+                            .map(|(key, node)| (key, node.into_value()))
+                            .collect(),
+                    )
+                }
+            }
+        }
+    }
 }
 
 fn percent_decode(text: &str) -> String {
@@ -269,7 +355,8 @@ impl<'a> Validator<'a> {
     }
 
     /// Validates each item of a list field (`label_ids.*`), keyed `label_ids.0`, `label_ids.1`…, as
-    /// Laravel expands a wildcard rule. Nothing when the field isn't a list.
+    /// Laravel expands a wildcard rule. Nothing when the field isn't a list. Laravel validates the
+    /// expanded items after every other field, so call this after them.
     pub fn items(&mut self, field: &'a str, rules: &[Rule<'_>]) -> &mut Self {
         let items: Vec<(String, Value)> = match self.input.get(field) {
             Some(Value::Array(items)) => items
@@ -296,6 +383,7 @@ impl<'a> Validator<'a> {
     }
 
     fn attribute(&mut self, field: &str, value: Option<&Value>, siblings: &[&Value], rules: &[Rule<'_>]) {
+        let shown = displayable(field);
         let present = value.is_some();
         let bail = rules.iter().any(|rule| matches!(rule, Rule::Bail));
         let sometimes = rules.iter().any(|rule| matches!(rule, Rule::Sometimes));
@@ -314,10 +402,11 @@ impl<'a> Validator<'a> {
 
             let message = match rule {
                 Rule::RequiredWith(others) => self.required_with(field, value, others),
-                Rule::Present => (!present).then(|| format!("The {} field must be present.", field.replace('_', " "))),
-                Rule::Distinct => duplicated(value, siblings)
-                    .then(|| format!("The {} field has a duplicate value.", field.replace('_', " "))),
-                _ => failure(rule, field, value, numeric),
+                Rule::Present => (!present).then(|| format!("The {shown} field must be present.")),
+                Rule::Distinct => {
+                    duplicated(value, siblings).then(|| format!("The {shown} field has a duplicate value."))
+                }
+                _ => failure(rule, &shown, value, numeric),
             };
             if let Some(message) = message {
                 self.errors.entry(field.to_owned()).or_default().push(message);
@@ -418,9 +507,19 @@ impl<'a> Validator<'a> {
     }
 }
 
-/// The message a rule fails a value with, or `None` when it passes.
-fn failure(rule: &Rule<'_>, field: &str, value: Option<&Value>, numeric: bool) -> Option<String> {
-    let attribute = field.replace('_', " ");
+/// `getDisplayableAttribute`: a field with its underscores as spaces, an item of a list
+/// (`label_ids.0`) as it is.
+fn displayable(field: &str) -> String {
+    if field.contains('.') {
+        return field.to_owned();
+    }
+
+    field.replace('_', " ")
+}
+
+/// The message a rule fails a value with, or `None` when it passes. `attribute` is the field as
+/// [`displayable`] shows it.
+fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, numeric: bool) -> Option<String> {
     let value = value.unwrap_or(&Value::Null);
 
     match rule {
@@ -459,7 +558,7 @@ fn failure(rule: &Rule<'_>, field: &str, value: Option<&Value>, numeric: bool) -
                 && choices.contains(&php_string(value).as_str());
             (!fits).then(|| format!("The selected {attribute} is invalid."))
         }
-        Rule::Check(check) => check(value).map(|message| message.replace(":attribute", &attribute)),
+        Rule::Check(check) => check(value).map(|message| message.replace(":attribute", attribute)),
     }
 }
 
@@ -749,16 +848,37 @@ mod tests {
     }
 
     #[test]
-    fn numeric_fields_are_sized_by_their_value() {
-        assert_eq!(failure(&Rule::Numeric, "area_value", Some(&json!("12.5")), true), None);
+    fn the_query_string_reads_indexed_and_appended_lists_as_parse_str_does() {
+        let fields =
+            parse_query("label_ids%5B0%5D=a&label_ids%5B1%5D=b&tags[]=x&tags[]=&named[k]=v&plain=+q+&deep[0][0]=z");
+
+        assert_eq!(fields.get("label_ids"), Some(&json!(["a", "b"])));
+        assert_eq!(fields.get("tags"), Some(&json!(["x", null])));
+        assert_eq!(fields.get("named"), Some(&json!({ "k": "v" })));
+        assert_eq!(fields.get("plain"), Some(&json!("q")));
+        assert_eq!(fields.get("deep"), Some(&json!([["z"]])));
+        let renamed = parse_query("a.b=1&c+d=2&e[f=3");
         assert_eq!(
-            failure(&Rule::Numeric, "area_value", Some(&json!(true)), true).as_deref(),
+            renamed.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["a_b", "c_d", "e_f"]
+        );
+        assert_eq!(
+            fields.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["label_ids", "tags", "named", "plain", "deep"]
+        );
+    }
+
+    #[test]
+    fn numeric_fields_are_sized_by_their_value() {
+        assert_eq!(failure(&Rule::Numeric, "area value", Some(&json!("12.5")), true), None);
+        assert_eq!(
+            failure(&Rule::Numeric, "area value", Some(&json!(true)), true).as_deref(),
             Some("The area value field must be a number.")
         );
         assert_eq!(
             failure(
                 &Rule::MaxNumber(99_999_999.99),
-                "area_value",
+                "area value",
                 Some(&json!(100_000_000)),
                 true
             )

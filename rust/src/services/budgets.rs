@@ -12,7 +12,6 @@ use laravel::validation::invalid;
 
 use crate::enums::{BudgetExpenseType, BudgetPeriodType, RolloverType};
 use crate::jobs::{AssignHistoricalTransactionsToBudget, RebuildCatchAllBudgetPeriods};
-use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Budget, BudgetPeriod, Label, User, UserSetting};
 use crate::services::budget_periods;
 use crate::services::budget_transactions::BudgetTransactions;
@@ -217,15 +216,7 @@ async fn rebuild_catch_all_around(budget: &Budget) -> laravel::Result<()> {
 /// `ArchivedLabelGuard::ensureAssignable($labelIds)`: refuses, under `label_ids`, a write that
 /// adds an archived label.
 async fn ensure_assignable(label_ids: &[Uuid]) -> laravel::Result<()> {
-    if label_ids.is_empty() {
-        return Ok(());
-    }
-
-    let archived = Label::query()
-        .filter(Label::id.is_in(label_ids.to_vec()) & Label::archived() & Label::not_deleted())
-        .first()
-        .await?;
-    if let Some(label) = archived {
+    if let Some(label) = Label::first_newly_archived(label_ids, &[]).await? {
         invalid!(label_ids => label.archived_message());
     }
 

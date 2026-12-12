@@ -31,7 +31,7 @@ async fn replaces_the_labels_of_an_imported_transaction_and_reassigns_its_budget
     let added = create!(Label::factory() { user_id: user.id }).await?;
     transaction.attach_labels([kept.id, dropped.id]).await?;
 
-    app.put(&format!("/api/v1/transactions/{}/labels", transaction.id))
+    app.put(format!("/api/v1/transactions/{}/labels", transaction.id))
         .header("authorization", &writer(&user).await?)
         .json(json!({ "label_ids": [kept.id, added.id] }))
         .await
@@ -94,7 +94,7 @@ async fn a_label_sent_twice_is_refused_as_a_duplicate_in_any_case(app: Applicati
     let upper = label.id.to_string().to_uppercase();
 
     let response = app
-        .put(&format!("/api/v1/transactions/{}/labels", transaction.id))
+        .put(format!("/api/v1/transactions/{}/labels", transaction.id))
         .header("authorization", &writer(&user).await?)
         .json(json!({ "label_ids": [label.id, upper] }))
         .await;
@@ -103,8 +103,8 @@ async fn a_label_sent_twice_is_refused_as_a_duplicate_in_any_case(app: Applicati
     assert_eq!(
         response.json()["errors"],
         json!({
-            "label_ids.0": ["The label ids.0 field has a duplicate value."],
-            "label_ids.1": ["The label ids.1 field has a duplicate value."],
+            "label_ids.0": ["The label_ids.0 field has a duplicate value."],
+            "label_ids.1": ["The label_ids.1 field has a duplicate value."],
         })
     );
 

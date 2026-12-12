@@ -11,6 +11,7 @@ pub mod labels;
 pub mod spaces;
 #[cfg(feature = "test-hooks")]
 pub mod test_routes;
+pub mod transaction_labels;
 pub mod transactions;
 
 use laravel::db::{Builder, col};
@@ -22,7 +23,7 @@ use serde_json::Value;
 
 use self::input::ApiInput;
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
-use crate::models::{Space, User};
+use crate::models::{Account, Category, Label, Space, User};
 use crate::rules::laravel_uuid;
 use crate::space_resolver::{self, owned_in_space};
 
@@ -77,53 +78,81 @@ pub fn enum_from<T: DeserializeOwned>(text: &str) -> Option<T> {
     serde_json::from_value(Value::String(text.to_owned())).ok()
 }
 
-/// `ChecksIdsInSpace::idsFoundInSpace`: which of the ids sent in `values` (the items of a list
-/// field too) name the caller's own live rows in the space, lowercased. One query for them all.
-///
-/// # Errors
-///
-/// Fails when the rows can't be read.
-pub async fn ids_in_space<M>(
+/// The kinds of row a field may name that `ChecksIdsInSpace` looks up in the request's space.
+#[derive(Clone, Copy)]
+pub enum Owned {
+    Accounts,
+    Categories,
+    Labels,
+}
+
+impl Owned {
+    /// How the refusal names one: "is not {noun} of yours in this space".
+    #[must_use]
+    pub const fn noun(self) -> &'static str {
+        match self {
+            Self::Accounts => "an account",
+            Self::Categories => "a category",
+            Self::Labels => "a label",
+        }
+    }
+
+    /// `ChecksIdsInSpace::idsFoundInSpace`: which of the ids sent in `value` (the items of a list
+    /// field too) name the caller's own live rows of this kind in the space, lowercased. One query
+    /// for them all.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the rows can't be read.
+    pub async fn found(self, user: &User, space: &Space, value: Option<&Value>) -> laravel::Result<Vec<String>> {
+        let sent = sent_ids(value);
+        if sent.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let found = match self {
+            Self::Accounts => owned_ids(Account::query(), Account::id, user, space, sent).await?,
+            Self::Categories => owned_ids(Category::query(), Category::id, user, space, sent).await?,
+            Self::Labels => owned_ids(Label::query(), Label::id, user, space, sent).await?,
+        };
+
+        Ok(found.iter().map(|id| id.to_string().to_lowercase()).collect())
+    }
+}
+
+async fn owned_ids<M>(
     query: Builder<M>,
     id: laravel::model::Column<M, laravel::str::Uuid>,
     user: &User,
     space: &Space,
-    values: &[&Value],
-) -> laravel::Result<Vec<String>>
+    sent: Vec<laravel::str::Uuid>,
+) -> laravel::Result<Vec<laravel::str::Uuid>>
 where
     M: Model + BelongsToSpace + SoftDeletes,
 {
-    let sent: Vec<laravel::str::Uuid> = values
-        .iter()
-        .flat_map(|value| match value {
-            Value::Array(items) => items.iter().collect::<Vec<_>>(),
-            Value::Object(items) => items.values().collect(),
-            other => vec![*other],
-        })
-        .filter_map(|value| value.as_str().and_then(laravel_uuid))
-        .collect();
-    if sent.is_empty() {
-        return Ok(Vec::new());
-    }
-
-    let found: Vec<laravel::str::Uuid> = query
+    query
         .filter(owned_in_space::<M>(user, space) & M::not_deleted() & id.is_in(sent))
         .pluck(id)
-        .await?;
-
-    Ok(found.iter().map(|id| id.to_string().to_lowercase()).collect())
+        .await
 }
 
-/// Whether a field sends an id `ChecksIdsInSpace` looks up: one that needs the space resolved.
-#[must_use]
-pub fn sends_ids(value: Option<&Value>) -> bool {
-    let is_id = |value: &Value| value.as_str().and_then(laravel_uuid).is_some();
+/// A field's value, or each item when it holds a list.
+fn id_values(value: Option<&Value>) -> Vec<&Value> {
     match value {
-        Some(Value::Array(items)) => items.iter().any(is_id),
-        Some(Value::Object(items)) => items.values().any(is_id),
-        Some(value) => is_id(value),
-        None => false,
+        Some(Value::Array(items)) => items.iter().collect(),
+        Some(Value::Object(items)) => items.values().collect(),
+        Some(value) => vec![value],
+        None => Vec::new(),
     }
+}
+
+/// The ids among a field's value (or items) that are UUIDs, as `Str::isUuid` reads them.
+#[must_use]
+pub fn sent_ids(value: Option<&Value>) -> Vec<laravel::str::Uuid> {
+    id_values(value)
+        .into_iter()
+        .filter_map(|value| value.as_str().and_then(laravel_uuid))
+        .collect()
 }
 
 /// `ChecksIdsInSpace::inSpace`: the field's value must be one of `found`.

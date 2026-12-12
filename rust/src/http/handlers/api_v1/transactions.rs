@@ -1,19 +1,20 @@
 //! `Api\V1\TransactionController` with `TransactionResource`, its form requests and
 //! `App\Services\Transactions\TransactionSearch`: the caller's own transactions in a space. A
-//! split original is soft-deleted, so only its parts are listed or found.
+//! split original is soft-deleted, so only its parts are listed or found. Their labels are
+//! [`super::transaction_labels`].
 
-use laravel::db::{self, Condition};
+use laravel::db::{self, Condition, FromRow};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use super::cursor::{self, Direction, Order};
 use super::input::{self, ApiInput, Rule, Validator, int_value, lenient_day, php_string};
-use super::{enum_value, ids_in_space, in_space, owned, sends_ids, space_of};
+use super::{Owned, enum_value, in_space, owned, sent_ids, space_of};
 use crate::actions::transactions;
 use crate::http::handlers::php_boolean;
-use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Account, Category, Label, Space, Transaction, TransactionPolicy, User, php_date};
+use crate::models::concerns::SoftDeletes;
+use crate::models::{Label, Space, Transaction, TransactionPolicy, User, php_date};
 use crate::space_resolver::owned_in_space;
 
 /// The most recent day first.
@@ -28,17 +29,13 @@ const SPLIT_PART_UNDELETABLE: &str = "This transaction is one part of a split, s
 // @parity form-request:App\Http\Requests\Api\V1\SearchTransactionsRequest partial
 pub async fn index(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let input = ApiInput::query(&request);
-    let space = space_for_ids(&mut user, &input, &["account_id", "category_id", "label_ids"]).await?;
-    let (accounts, categories, labels) = (
-        field_ids(&user, space.as_ref(), &input, "account_id").await?,
-        field_ids(&user, space.as_ref(), &input, "category_id").await?,
-        field_ids(&user, space.as_ref(), &input, "label_ids").await?,
-    );
-    let (accounts, categories, labels) = (
-        in_space(&accounts, "an account"),
-        in_space(&categories, "a category"),
-        in_space(&labels, "a label"),
-    );
+    let space = space_for_lookups(&mut user, &input).await?;
+    let [accounts, categories, labels] = found_in_space(&user, space.as_ref(), &input).await?;
+    let [accounts, categories, labels] = [
+        in_space(&accounts, Owned::Accounts.noun()),
+        in_space(&categories, Owned::Categories.noun()),
+        in_space(&labels, Owned::Labels.noun()),
+    ];
 
     Validator::new(&input)
         .field("query", &[Rule::Sometimes, Rule::String, Rule::Max(200)])
@@ -48,11 +45,11 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
             &[Rule::Sometimes, Rule::String, Rule::Check(&categories)],
         )
         .field("label_ids", &[Rule::Sometimes, Rule::Array, Rule::Max(100)])
-        .items("label_ids", &[Rule::String, Rule::Check(&labels)])
         .field("from", &date_rules())
         .field("to", &date_rules())
         .field("min_amount", &[Rule::Sometimes, Rule::Integer])
         .field("max_amount", &[Rule::Sometimes, Rule::Integer])
+        .items("label_ids", &[Rule::String, Rule::Check(&labels)])
         .finish()?;
 
     let space = match space {
@@ -66,7 +63,8 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
     let rows = with_resource_relations(Transaction::query().filter(Transaction::id.is_in(ids.clone())))
         .get()
         .await?;
-    let ordered: Vec<Value> = rows_in_order(&rows, &ids).map(resource).collect();
+    let carried = carried_labels(&ids).await?;
+    let ordered: Vec<Value> = rows_in_order(&rows, &ids).map(|row| resource(row, &carried)).collect();
 
     Ok(cursor::answer(ordered, has_more))
 }
@@ -80,7 +78,7 @@ pub async fn show(
     let space = space_of(&mut user, &ApiInput::query(&request)).await?;
     let transaction = owned(with_resource_relations(Transaction::query()), &user, &space, &id).await?;
 
-    Ok(Json(json!({ "data": resource(&transaction) })))
+    Ok(Json(json!({ "data": shown(&transaction).await? })))
 }
 
 /// Deletes any transaction but one part of a split, a bank's or an import's included.
@@ -113,49 +111,57 @@ pub async fn destroy(
     ))
 }
 
-/// Sets the transaction's labels to exactly those sent: an empty list clears them. An archived
-/// label it doesn't carry yet is refused.
-// @parity route:PUT /api/v1/transactions/{transaction}/labels
-// @parity form-request:App\Http\Requests\Api\V1\ReplaceTransactionLabelsRequest
-pub async fn labels(
-    Authenticated(mut user): Authenticated<User>,
-    Params(id): Params<String>,
-    mut request: Request,
-) -> laravel::Result<Json<Value>> {
-    let input = ApiInput::read(&mut request).await?;
-    let space = space_of(&mut user, &input).await?;
-    let transaction = owned(Transaction::query(), &user, &space, &id).await?;
-    user.authorize(TransactionPolicy::update, &transaction).await?;
-
-    let found = field_ids(&user, Some(&space), &input, "label_ids").await?;
-    let in_space = in_space(&found, "a label");
-    Validator::new(&input)
-        .field("label_ids", &[Rule::Present, Rule::Array, Rule::Max(100)])
-        .items("label_ids", &[Rule::String, Rule::Distinct, Rule::Check(&in_space)])
-        .refuse_unknown_fields()
-        .finish()?;
-
-    let label_ids = sent_uuids(input.get("label_ids"));
-    ensure_assignable(&transaction, &label_ids).await?;
-    transactions::replace_labels(&transaction, label_ids).await?;
-
-    let transaction = owned(with_resource_relations(Transaction::query()), &user, &space, &id).await?;
-
-    Ok(Json(json!({ "data": resource(&transaction) })))
+/// One label a transaction carries, as `TransactionResource` shows it.
+#[derive(FromRow)]
+struct CarriedLabel {
+    id: Uuid,
+    name: String,
+    pivot_transaction_id: Uuid,
+    #[expect(dead_code, reason = "selected so the query, and its plan, is PHP's")]
+    pivot_label_id: Uuid,
 }
 
-/// `TransactionResource`.
-pub(super) fn resource(transaction: &Transaction) -> Value {
+/// The live labels of these transactions, read with the very query PHP's eager load of
+/// `labels:id,name` runs. PHP shows them in the order the database hands them back, which follows
+/// the plan MySQL picks for that query: the same columns keep the same plan, so don't trim them
+/// or add an order.
+///
+/// # Errors
+///
+/// Fails when the labels can't be read.
+async fn carried_labels(ids: &[Uuid]) -> laravel::Result<Vec<CarriedLabel>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    db::table("labels")
+        .join(
+            "label_transaction",
+            db::col("labels.id").eq(db::col("label_transaction.label_id")),
+        )
+        .filter(
+            db::col("label_transaction.transaction_id").is_in(ids.to_vec()) & db::col("labels.deleted_at").is_null(),
+        )
+        .select((
+            db::raw!("labels.id").alias("id"),
+            db::raw!("labels.name").alias("name"),
+            db::raw!("label_transaction.transaction_id").alias("pivot_transaction_id"),
+            db::raw!("label_transaction.label_id").alias("pivot_label_id"),
+        ))
+        .get::<CarriedLabel>()
+        .await
+}
+
+/// `TransactionResource`, with the labels [`carried_labels`] read.
+fn resource(transaction: &Transaction, carried: &[CarriedLabel]) -> Value {
     let account = transaction
         .account
         .try_loaded()
         .filter(|account| account.deleted_at.is_none());
     let category = transaction.category.try_loaded().and_then(Option::as_ref);
-    let labels: Vec<Value> = transaction
-        .labels
-        .try_loaded()
-        .into_iter()
-        .flatten()
+    let labels: Vec<Value> = carried
+        .iter()
+        .filter(|label| label.pivot_transaction_id == transaction.id)
         .map(|label| json!({ "id": label.id, "name": label.name }))
         .collect();
 
@@ -179,9 +185,14 @@ pub(super) fn resource(transaction: &Transaction) -> Value {
     })
 }
 
-/// The relations [`resource`] reads (`TransactionResource::Relations`).
+/// The relations [`resource`] reads besides the labels (`TransactionResource::Relations`).
 pub(super) fn with_resource_relations(query: laravel::db::Builder<Transaction>) -> laravel::db::Builder<Transaction> {
-    query.with((Transaction::account, Transaction::category, Transaction::labels))
+    query.with((Transaction::account, Transaction::category))
+}
+
+/// One transaction as [`resource`] shows it.
+pub(super) async fn shown(transaction: &Transaction) -> laravel::Result<Value> {
+    Ok(resource(transaction, &carried_labels(&[transaction.id]).await?))
 }
 
 fn rows_in_order<'a>(rows: &'a [Transaction], ids: &'a [Uuid]) -> impl Iterator<Item = &'a Transaction> {
@@ -201,7 +212,7 @@ fn search(input: &ApiInput) -> Condition {
     let text = |field: &str| input.get(field).map(php_string).filter(|text| !text.is_empty());
     let day = |field: &str| input.get(field).and_then(lenient_day);
     let term = text("query").map(|term| format!("%{term}%"));
-    let label_ids = sent_uuids(input.get("label_ids"));
+    let label_ids = sent_ids(input.get("label_ids"));
 
     db::all(
         [
@@ -226,60 +237,32 @@ fn search(input: &ApiInput) -> Condition {
     )
 }
 
+/// The fields a search narrows by row, looked up in the space as `ChecksIdsInSpace` does.
+const LOOKUPS: [(&str, Owned); 3] = [
+    ("account_id", Owned::Accounts),
+    ("category_id", Owned::Categories),
+    ("label_ids", Owned::Labels),
+];
+
 /// The space, resolved before validating when a field sends an id to look up there, as
 /// `ChecksIdsInSpace` resolves it inside its rule: a bad `space` then answers alone.
-async fn space_for_ids(user: &mut User, input: &ApiInput, fields: &[&str]) -> laravel::Result<Option<Space>> {
-    if !fields.iter().any(|field| sends_ids(input.get(field))) {
+async fn space_for_lookups(user: &mut User, input: &ApiInput) -> laravel::Result<Option<Space>> {
+    if LOOKUPS.iter().all(|(field, _)| sent_ids(input.get(field)).is_empty()) {
         return Ok(None);
     }
 
     Ok(Some(space_of(user, input).await?))
 }
 
-/// The ids among `field`'s value that name the caller's own rows of its kind in the space.
-async fn field_ids(user: &User, space: Option<&Space>, input: &ApiInput, field: &str) -> laravel::Result<Vec<String>> {
-    let (Some(space), Some(value)) = (space, input.get(field)) else {
-        return Ok(Vec::new());
-    };
-    let values = [value];
-
-    match field {
-        "account_id" => ids_in_space(Account::query(), Account::id, user, space, &values).await,
-        "category_id" => ids_in_space(Category::query(), Category::id, user, space, &values).await,
-        _ => ids_in_space(Label::query(), Label::id, user, space, &values).await,
-    }
-}
-
-/// The ids a validated list of ids holds.
-fn sent_uuids(value: Option<&Value>) -> Vec<Uuid> {
-    let items: Vec<&Value> = match value {
-        Some(Value::Array(items)) => items.iter().collect(),
-        Some(Value::Object(items)) => items.values().collect(),
-        _ => Vec::new(),
-    };
-
-    items
-        .into_iter()
-        .filter_map(|item| item.as_str().and_then(crate::rules::laravel_uuid))
-        .collect()
-}
-
-/// `ArchivedLabelGuard::ensureAssignable`: an archived label the transaction doesn't carry yet is
-/// refused under `label_ids`.
-async fn ensure_assignable(transaction: &Transaction, label_ids: &[Uuid]) -> laravel::Result<()> {
-    let carried = transaction.label_ids().await?;
-    let added: Vec<Uuid> = label_ids.iter().copied().filter(|id| !carried.contains(id)).collect();
-    if added.is_empty() {
-        return Ok(());
+/// Per field of [`LOOKUPS`], the ids sent that name the caller's own rows in the space: none
+/// when nothing needed the space.
+async fn found_in_space(user: &User, space: Option<&Space>, input: &ApiInput) -> laravel::Result<[Vec<String>; 3]> {
+    let mut found: [Vec<String>; 3] = Default::default();
+    if let Some(space) = space {
+        for (index, (field, owned)) in LOOKUPS.into_iter().enumerate() {
+            found[index] = owned.found(user, space, input.get(field)).await?;
+        }
     }
 
-    let archived = Label::query()
-        .filter(Label::id.is_in(added) & Label::archived() & Label::not_deleted())
-        .first()
-        .await?;
-    if let Some(label) = archived {
-        laravel::validation::invalid!(label_ids => label.archived_message());
-    }
-
-    Ok(())
+    Ok(found)
 }
