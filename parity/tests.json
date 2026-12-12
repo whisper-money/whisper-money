@@ -52456,9 +52456,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "cannot_rotate_or_revoke_an_mcp_or_wildcard_token_from_the_api_screen"
     },
     {
         "id": "tests/Feature/Settings/ApiTokenTest.php::it cannot rotate or revoke another user's token",
@@ -52466,9 +52467,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "cannot_rotate_or_revoke_another_users_token"
     },
     {
         "id": "tests/Feature/Settings/ApiTokenTest.php::it creates a token for the scope picked and flashes the secret once",
@@ -53266,9 +53268,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "cannot_rotate_or_revoke_an_api_token_from_the_mcp_screen"
     },
     {
         "id": "tests/Feature/Settings/McpTokenTest.php::it creates a token for the scope picked and flashes the secret once",
@@ -62885,9 +62888,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::connected_apps::tests::does_not_verify_a_client_that_could_send_the_code_anywhere_else"
     },
     {
         "id": "tests/Unit/Support/VerifiedOAuthAppsTest.php::it verifies a client whose every redirect URI reaches one app's hosts",
@@ -62895,9 +62899,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::connected_apps::tests::verifies_a_client_whose_every_redirect_uri_reaches_one_apps_hosts"
     },
     {
         "id": "tests/Unit/SystemWidgetRegistryParityTest.php::it gives each system widget the sizes the TypeScript registry gives it",

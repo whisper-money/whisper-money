@@ -3274,5 +3274,30 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_shape_skin_or_kind_the_month_does_not_have_is_refused"
+    },
+    "tests/Feature/Settings/ApiTokenTest.php::it cannot rotate or revoke an MCP or wildcard token from the API screen": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "cannot_rotate_or_revoke_an_mcp_or_wildcard_token_from_the_api_screen"
+    },
+    "tests/Feature/Settings/ApiTokenTest.php::it cannot rotate or revoke another user's token": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "cannot_rotate_or_revoke_another_users_token"
+    },
+    "tests/Feature/Settings/McpTokenTest.php::it cannot rotate or revoke an API token from the MCP screen": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "cannot_rotate_or_revoke_an_api_token_from_the_mcp_screen"
+    },
+    "tests/Unit/Support/VerifiedOAuthAppsTest.php::it verifies a client whose every redirect URI reaches one app's hosts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::connected_apps::tests::verifies_a_client_whose_every_redirect_uri_reaches_one_apps_hosts"
+    },
+    "tests/Unit/Support/VerifiedOAuthAppsTest.php::it does not verify a client that could send the code anywhere else": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::connected_apps::tests::does_not_verify_a_client_that_could_send_the_code_anywhere_else"
     }
 }
