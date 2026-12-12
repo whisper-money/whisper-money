@@ -211,3 +211,69 @@ fn founders_signature(lines: &Translations) -> [String; 3] {
         lines.get("Founders of Whisper Money"),
     ]
 }
+
+/// What `mail.forecast-alert` shows: no amount and no account, only the month and how far it is.
+#[derive(Clone, Debug)]
+pub struct ForecastAlertNotice<'a> {
+    /// The month with its year, as the reader writes it (`febrero de 2027`).
+    pub month_with_year: &'a str,
+    pub months_away: i64,
+    pub below_minimum: bool,
+    pub forecast_url: &'a str,
+    pub notifications_url: &'a str,
+}
+
+/// `resources/views/mail/forecast-alert.blade.php`.
+#[must_use]
+pub fn forecast_alert(lines: &Translations, notice: &ForecastAlertNotice<'_>) -> MarkdownMail {
+    const AHEAD: &str = "{0}We spotted it this month. Take a look when you can.|{1}We spotted it a month ahead. Take a look when you can.|[2,*]We spotted it :count months ahead. Take a look when you can.";
+    const DISTANCE: &str = "{0}That is this month, so it is worth a look soon.|{1}That is about a month away, so you have time to sort it out.|[2,*]That is about :count months away, so you have plenty of time to sort it out.";
+    let sentence = lines
+        .get(if notice.below_minimum {
+            "According to your planned transactions, one of your accounts could drop below the minimum you want to keep in it in **:month**."
+        } else {
+            "According to your planned transactions, one of your accounts could drop below zero in **:month**."
+        })
+        .replace(":month", notice.month_with_year);
+    let distance = lines.choice(DISTANCE, notice.months_away, &[]);
+    let steps = [
+        lines.get("Plan a transfer from another of your accounts"),
+        lines.get("Check that month's payments in case one has changed"),
+        lines.get("Adjust the minimum you want to keep in that account"),
+    ];
+    let title = lines.get("What you can do");
+    let panel_text = format!("**{title}**\n\n- {}\n- {}\n- {}", steps[0], steps[1], steps[2]);
+    let panel_markdown = format!(
+        "**{}**\n\n- {}\n- {}\n- {}",
+        escape(&title),
+        escape(&steps[0]),
+        escape(&steps[1]),
+        escape(&steps[2])
+    );
+    let subcopy = (
+        lines.get("We only tell you when a new problem shows up, never twice about the same one."),
+        lines.get("Manage forecast alerts"),
+    );
+
+    MarkdownMail::new()
+        .preheader(&lines.choice(AHEAD, notice.months_away, &[]))
+        .heading(&lines.get("Your forecast spotted a tight month"))
+        .line(&lines.get("Hi,"))
+        .line_pair(&sentence, &distance)
+        .panel(&panel_markdown, &panel_text)
+        .button(&lines.get("See my forecast"), notice.forecast_url, ButtonColor::Primary)
+        .line(
+            &lines.get(
+                "For your privacy, this email includes no amounts or account names. All the details are in the app.",
+            ),
+        )
+        .subcopy_slot(
+            &format!(
+                "{} [{}]({})",
+                escape(&subcopy.0),
+                escape(&subcopy.1),
+                escape(notice.notifications_url)
+            ),
+            &format!("{} [{}]({})", subcopy.0, subcopy.1, notice.notifications_url),
+        )
+}

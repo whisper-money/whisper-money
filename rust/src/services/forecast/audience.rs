@@ -2,8 +2,10 @@
 //! on. Everyone else is left alone, so the listeners, jobs and the refresh do nothing for them and
 //! store nothing.
 
+use laravel::db::{self, col};
 use laravel::feature::HasFeatures;
 use laravel::str::Uuid;
+use laravel::stream::TryStreamExt;
 
 use crate::features;
 use crate::models::concerns::{Archivable, SoftDeletes};
@@ -58,9 +60,52 @@ pub async fn matches_transactions_of_owner(user_id: Uuid) -> laravel::Result<boo
     }
 }
 
-async fn has_lines(user_id: Uuid) -> laravel::Result<bool> {
+/// Whether the user has a live, unarchived line.
+///
+/// # Errors
+///
+/// Fails when the lines can't be read.
+pub async fn has_lines(user_id: Uuid) -> laravel::Result<bool> {
     ForecastItem::query()
         .filter(ForecastItem::user_id.eq(user_id) & ForecastItem::not_deleted() & ForecastItem::not_archived())
         .exists()
         .await
+}
+
+/// How Pennant names the feature (`App\\Features\\Forecast`).
+const FEATURE_NAME: &str = "App\\Features\\Forecast";
+
+/// The prefix a user's scope has in the `features` table.
+const USER_SCOPE: &str = "App\\Models\\User|";
+
+/// The users the flag is on for, in id order (`users()`). Pennant has no query for that, so the
+/// stored values are read directly (a flag is only ever on through a stored value: it resolves
+/// off), and each user is checked again through the feature before being returned.
+///
+/// # Errors
+///
+/// Fails when the stored values, the users or the flag can't be read.
+pub async fn users() -> laravel::Result<Vec<User>> {
+    let scopes: Vec<String> = db::table("features")
+        .filter(col("name").eq(FEATURE_NAME) & col("value").eq("true"))
+        .pluck("scope")
+        .await?;
+    let ids: Vec<Uuid> = scopes
+        .iter()
+        .filter_map(|scope| scope.strip_prefix(USER_SCOPE)?.parse().ok())
+        .collect();
+    let mut active = Vec::new();
+    let mut pages = User::query()
+        .filter(User::id.is_in(ids) & User::not_deleted())
+        .order_by(User::id)
+        .chunk(1000);
+    while let Some(users) = pages.try_next().await? {
+        for user in users {
+            if is_active(&user).await? {
+                active.push(user);
+            }
+        }
+    }
+
+    Ok(active)
 }

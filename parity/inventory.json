@@ -1266,8 +1266,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/forecast.rs:12"
         },
         {
             "id": "command:integration-requests:review",
@@ -5660,7 +5660,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:28"
+            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:29"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\ShowRecurringChargeRequest",
@@ -7312,7 +7312,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:64"
+            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:65"
         },
         {
             "id": "inertia:integrations",
@@ -9040,7 +9040,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:94"
+            "rust_ref": "rust/src/mail/mod.rs:96"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\AchievementsEmail",
@@ -9427,8 +9427,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/jobs.rs:746"
         },
         {
             "id": "mailable:App\\Mail\\MonthlySavingsGoalReminderEmail",
@@ -9479,7 +9479,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:36"
+            "rust_ref": "rust/src/mail/mod.rs:38"
         },
         {
             "id": "mailable:App\\Mail\\UpdateEmail",
@@ -12379,8 +12379,8 @@
                 ],
                 "contracts": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/notifications.rs:257"
         },
         {
             "id": "notification:App\\Notifications\\MonthlySavingsGoalClosed",
@@ -12640,7 +12640,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/forecast_alert.rs:71"
+            "rust_ref": "rust/src/models/forecast_alert.rs:69"
         },
         {
             "id": "policy:App\\Policies\\ForecastDismissalPolicy",
@@ -15568,7 +15568,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:64"
+            "rust_ref": "rust/src/http/handlers/forecast/mod.rs:65"
         },
         {
             "id": "route:GET /forecast/recurring-charges/{key}",
@@ -19375,8 +19375,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/alert_snoozes.rs:14"
         },
         {
             "id": "route:POST /forecast/estimates",
@@ -21511,7 +21511,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:32"
+            "rust_ref": "rust/src/console.rs:39"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",
@@ -21623,7 +21623,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:29"
+            "rust_ref": "rust/src/console.rs:36"
         },
         {
             "id": "schedule:email:connection-expiring",
@@ -21679,7 +21679,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:36"
+            "rust_ref": "rust/src/console.rs:43"
         },
         {
             "id": "schedule:email:payment-failed-reminders",
@@ -21776,8 +21776,8 @@
                 "without_overlapping": true,
                 "on_one_server": false
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console.rs:30"
         },
         {
             "id": "schedule:loans:generate-balances",

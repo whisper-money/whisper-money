@@ -2,6 +2,7 @@
 //! flag.
 
 pub mod account_settings;
+pub mod alert_snoozes;
 pub mod estimates;
 pub mod items;
 pub mod recurring_charges;

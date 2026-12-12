@@ -7,8 +7,8 @@
 //! view's order. Values are escaped like Blade's `{{ }}` before the markdown is read, so a name
 //! that looks like markup stays text.
 //!
-//! Partial: no preheader and no `head` slot (no ported mail sets one yet), and only the `button`,
-//! `table` and `subcopy` components; the `panel` and `medal` ones come with the mails that use them.
+//! Partial: no `head` slot (no ported mail sets one yet), and only the `button`, `table`, `panel`
+//! and `subcopy` components; the `medal` one comes with the mails that use it.
 
 use laravel::mail::Message;
 use pulldown_cmark::{Alignment, CowStr, Event, Options, Parser, Tag, TagEnd, html};
@@ -69,6 +69,15 @@ impl MarkdownMail {
         self.block(&escape(line), line)
     }
 
+    /// One paragraph of two lines the view writes one under the other, each its own `{{ }}`.
+    #[must_use]
+    pub fn line_pair(self, first: &str, second: &str) -> Self {
+        self.block(
+            &format!("{}\n{}", escape(first), escape(second)),
+            &format!("{first}\n{second}"),
+        )
+    }
+
     /// One paragraph of several lines, each but the last ending in `<br>`, like a signature.
     #[must_use]
     pub fn lines(self, lines: &[impl AsRef<str>]) -> Self {
@@ -87,6 +96,28 @@ impl MarkdownMail {
             escape(label),
         );
         self.block(&html, &format!("{label}: {url}"))
+    }
+
+    /// The hidden line an inbox shows before the mail is opened: a `display:none` `<div>` at the top
+    /// of the view, its text escaped like `{{ }}`; the text part shows the line alone.
+    #[must_use]
+    pub fn preheader(self, text: &str) -> Self {
+        let div = |text: &str| {
+            format!(
+                "<div style=\"display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;\">{text}</div>"
+            )
+        };
+        self.block(&div(&escape(text)), text)
+    }
+
+    /// `<x-mail::panel>`: its content given as markdown (cells already escaped) and as text.
+    #[must_use]
+    pub fn panel(self, markdown: &str, text: &str) -> Self {
+        let html = format!(
+            "<table class=\"panel\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" role=\"presentation\">\n<tr>\n<td class=\"panel-content\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" role=\"presentation\">\n<tr>\n<td class=\"panel-item\">\n{}\n</td>\n</tr>\n</table>\n</td>\n</tr>\n</table>",
+            to_html(markdown)
+        );
+        self.block(&html, text)
     }
 
     /// `<x-mail::table>`: a markdown table, its rows given as markdown (cells already escaped) and
