@@ -1,7 +1,6 @@
 use laravel::http::middleware::Throttle;
 use laravel::http::{Method, Next, middleware};
 use laravel::prelude::*;
-
 use laravel::session::Session;
 use laravel::validation::InvalidInput;
 use serde_json::json;

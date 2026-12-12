@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::routing::RouteModel;
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, AutomationRule, Budget, Category, Label, SavingsGoal, Transaction};
+use crate::models::{Account, AutomationRule, Budget, Category, Label, PersonalAccessToken, SavingsGoal, Transaction};
 
 /// A deleted account named by the route is a `404` before anything validates the request, as
 /// PHP's route model binding leaves soft-deleted rows out. The framework's binding finds them.
@@ -69,4 +69,13 @@ async fn abort_if_deleted<M: SoftDeletes + RouteModel>(request: &Request, parame
     }
 
     Ok(())
+}
+
+/// Resolves the route's personal access token before `block-demo`/`block-shared` run, as PHP's
+/// route model binding does: a token that doesn't exist is a `404` even for a shared account.
+#[middleware]
+pub async fn bind_personal_access_token(request: Request, next: Next) -> laravel::Result<Response> {
+    let _: PersonalAccessToken = request.model("personal_access_token").await?;
+
+    Ok(next.run(request).await)
 }

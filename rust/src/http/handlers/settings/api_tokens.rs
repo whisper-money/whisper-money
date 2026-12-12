@@ -139,10 +139,13 @@ pub async fn rotate(
     Ok(SCREEN.to_index())
 }
 
-/// The expiry of a rotated token: the lifetime it was created with, counted from now.
+/// The expiry of a rotated token: the lifetime it was created with, counted from now. A token
+/// without a creation date (PHP would fail on it) gets the default lifetime.
 fn renewed_expiry(token: &PersonalAccessToken) -> Option<Timestamp> {
     let expires_at = token.expires_at?;
-    let created_at = token.created_at.unwrap_or(expires_at);
+    let Some(created_at) = token.created_at else {
+        return ApiTokenExpiry::DEFAULT.expires_at();
+    };
     let lifetime = expires_at.as_second() - created_at.as_second();
 
     Some(laravel::now().timestamp() + lifetime.seconds())

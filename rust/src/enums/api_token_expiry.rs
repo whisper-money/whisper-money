@@ -14,8 +14,6 @@ pub enum ApiTokenExpiry {
 impl ApiTokenExpiry {
     pub const DEFAULT: Self = Self::NinetyDays;
 
-    pub const VALUES: [&str; 4] = ["30_days", "90_days", "1_year", "never"];
-
     #[must_use]
     pub fn try_from_value(value: &str) -> Option<Self> {
         match value {

@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use laravel::db::{self, Builder, FromRow, col};
 use laravel::time::Timestamp;
-use serde_json::{Value, json};
+use serde::Serialize;
 
 use crate::enums::OAuthScope;
 use crate::http::handlers::translate;
@@ -19,6 +19,28 @@ const VERIFIED_APPS: [(&str, &[&str]); 3] = [
     ("ChatGPT", &["chatgpt.com"]),
     ("Perplexity", &["www.perplexity.ai", "enterprise.perplexity.ai"]),
 ];
+
+/// One connected app, as the settings screens list it.
+#[derive(Debug, Serialize)]
+pub struct ConnectedApp {
+    pub id: String,
+    pub name: String,
+    pub verified: bool,
+    pub redirect: Option<String>,
+    pub scopes: Vec<String>,
+    pub connected_at: Option<String>,
+    pub last_used_at: Option<String>,
+}
+
+impl ConnectedApp {
+    /// When the app was last active: its last request, else when it connected.
+    fn last_active_at(&self) -> &str {
+        self.last_used_at
+            .as_deref()
+            .or(self.connected_at.as_deref())
+            .unwrap_or_default()
+    }
+}
 
 #[derive(FromRow)]
 struct HeldToken {
@@ -40,14 +62,14 @@ struct LastUse {
     last_used_at: Option<Timestamp>,
 }
 
-/// One row per client, oldest connection first then most recently used first: its name (the
+/// One row per client, the most recently active first: its name (the
 /// verified app's for a verified client), where it redirects, its scopes by name, when it was
 /// connected and, for the API, which records the client of every request, when it was last used.
 ///
 /// # Errors
 ///
 /// Fails when the tokens can't be read.
-pub async fn for_user(user: &User, scope: OAuthScope) -> laravel::Result<Vec<Value>> {
+pub async fn for_user(user: &User, scope: OAuthScope) -> laravel::Result<Vec<ConnectedApp>> {
     let now = laravel::now().timestamp();
     let refreshable = db::exists(db::table("oauth_refresh_tokens").filter(
         col("oauth_refresh_tokens.access_token_id").eq(col("oauth_access_tokens.id"))
@@ -80,29 +102,29 @@ pub async fn for_user(user: &User, scope: OAuthScope) -> laravel::Result<Vec<Val
         .collect();
     let last_used = last_used_at(user, scope, &client_ids).await?;
 
-    let mut apps: Vec<Value> = client_ids
-        .iter()
+    let mut apps: Vec<ConnectedApp> = client_ids
+        .into_iter()
         .map(|id| {
-            let tokens = &by_client[id];
-            let client = clients.get(id);
+            let tokens = &by_client[&id];
+            let client = clients.get(&id);
             let redirect_uris = client.map(redirect_uris_of).unwrap_or_default();
             let verified_name = verified_name_for(&redirect_uris);
 
-            json!({
-                "id": id,
-                "name": verified_name.map_or_else(
+            ConnectedApp {
+                name: verified_name.map_or_else(
                     || client.map_or_else(|| translate("Deleted app"), |client| client.name.clone()),
                     str::to_owned,
                 ),
-                "verified": verified_name.is_some(),
-                "redirect": redirect_uris.first().map(|uri| redirect_target(uri)),
-                "scopes": scope_labels(tokens),
-                "connected_at": tokens[0].created_at.map(php_date::iso8601),
-                "last_used_at": last_used.get(id),
-            })
+                verified: verified_name.is_some(),
+                redirect: redirect_uris.first().map(|uri| redirect_target(uri)),
+                scopes: scope_labels(tokens),
+                connected_at: tokens[0].created_at.map(php_date::iso8601),
+                last_used_at: last_used.get(&id).cloned(),
+                id,
+            }
         })
         .collect();
-    apps.sort_by_key(|app| std::cmp::Reverse(sort_key(app)));
+    apps.sort_by(|a, b| b.last_active_at().cmp(a.last_active_at()));
 
     Ok(apps)
 }
@@ -188,14 +210,6 @@ fn scope_labels(tokens: &[HeldToken]) -> Vec<String> {
     }
 
     labels
-}
-
-fn sort_key(app: &Value) -> String {
-    ["last_used_at", "connected_at"]
-        .into_iter()
-        .find_map(|key| app[key].as_str())
-        .unwrap_or_default()
-        .to_owned()
 }
 
 fn redirect_uris_of(client: &Client) -> Vec<String> {

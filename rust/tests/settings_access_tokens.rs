@@ -135,6 +135,73 @@ async fn an_api_token_is_flashed_once_and_rotates_with_its_lifetime(app: Applica
 }
 
 #[laravel::test]
+async fn an_expired_api_token_cannot_be_rotated_and_a_wrong_password_rotates_nothing(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (fresh, _) = PersonalAccessToken::issue(&user, "Fresh", abilities(&["api:read"]), None).await?;
+    let (expired, _) = PersonalAccessToken::issue(
+        &user,
+        "Expired",
+        abilities(&["api:read"]),
+        Some(laravel::now().timestamp() - 1.hours()),
+    )
+    .await?;
+
+    app.post(format!("/settings/api/tokens/{}/rotate", expired.id))
+        .acting_as(&user)
+        .from("http://localhost/settings/api")
+        .form([("password", "password")])
+        .await
+        .assert_redirect_to("/settings/api")
+        .assert_invalid(&["token"]);
+    app.post(format!("/settings/api/tokens/{}/rotate", fresh.id))
+        .acting_as(&user)
+        .from("http://localhost/settings/api")
+        .form([("password", "wrong-password")])
+        .await
+        .assert_invalid(&["password"]);
+
+    assert!(still_there(&expired).await? && still_there(&fresh).await?);
+    assert_eq!(PersonalAccessToken::query().count().await?, 2);
+
+    Ok(())
+}
+
+fn app_with_subscriptions() -> Application {
+    app::testing::configure()
+        .with_env("SUBSCRIPTIONS_ENABLED", "true")
+        .create()
+}
+
+/// Creating and rotating an API token need the paid plan; revoking one never does.
+#[laravel::test(app = app_with_subscriptions)]
+async fn a_free_user_can_revoke_an_api_token_but_not_create_or_rotate_one(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let owned = token(&user, &["api:read"]).await?;
+
+    app.post("/settings/api/tokens")
+        .acting_as(&user)
+        .form([("password", "password"), ("name", "Script"), ("scope", "read")])
+        .await
+        .assert_forbidden();
+    app.post(format!("/settings/api/tokens/{}/rotate", owned.id))
+        .acting_as(&user)
+        .form([("password", "password")])
+        .await
+        .assert_forbidden();
+    assert!(still_there(&owned).await?);
+
+    app.delete(format!("/settings/api/tokens/{}", owned.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/settings/api");
+    assert!(!still_there(&owned).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_mcp_screen_lists_mcp_and_wildcard_tokens_never_api_ones(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     PersonalAccessToken::issue(&user, "MCP", abilities(&["mcp:read"]), None).await?;
@@ -280,6 +347,27 @@ async fn each_screen_lists_and_disconnects_only_the_apps_of_its_scope(app: Appli
         .await
         .assert_inertia()
         .has_count("connectedApps", 0);
+
+    Ok(())
+}
+
+/// PHP binds the route's token before `block-demo` and `block-shared` refuse the shared accounts:
+/// a token that doesn't exist is a `404` for them too, and an existing one is refused.
+#[laravel::test]
+async fn a_shared_account_gets_a_404_for_a_missing_token_before_being_refused(app: Application) -> laravel::Result<()> {
+    let demo = User::factory().create().email("demo@whisper.money").await?;
+    let owned = token(&demo, &["mcp:use"]).await?;
+
+    app.delete("/settings/mcp/tokens/999999")
+        .acting_as(&demo)
+        .await
+        .assert_not_found();
+    app.delete(format!("/settings/mcp/tokens/{}", owned.id))
+        .acting_as(&demo)
+        .from("http://localhost/settings/mcp")
+        .await
+        .assert_redirect_to("/settings/mcp");
+    assert!(still_there(&owned).await?);
 
     Ok(())
 }

@@ -187,13 +187,18 @@ async fn changing_the_email_address_is_throttled_after_six_attempts(app: Applica
             .await
             .assert_session_has("errors.default.password", json!(["The password is incorrect."]));
     }
-    // The wait differs from PHP's: a token bucket refills sooner than its fixed window resets.
+    // PHP's fixed window: the wait is what is left of the minute the first attempt opened.
     let throttled = attempt().await;
     let message = throttled
         .session("errors")
         .and_then(|errors| errors["default"]["password"][0].as_str())
         .unwrap_or_default();
-    assert!(message.starts_with("Too many attempts. Try again in "), "{message}");
+    assert!(
+        ["59", "60"]
+            .map(|seconds| format!("Too many attempts. Try again in {seconds} seconds."))
+            .contains(&message.to_owned()),
+        "{message}"
+    );
 
     Ok(())
 }

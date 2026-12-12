@@ -89,7 +89,7 @@ impl Screen {
     /// # Errors
     ///
     /// Fails when the tokens can't be read.
-    pub async fn connected_apps(self, user: &User) -> laravel::Result<Vec<Value>> {
+    pub async fn connected_apps(self, user: &User) -> laravel::Result<Vec<connected_apps::ConnectedApp>> {
         connected_apps::for_user(user, self.surface.oauth_scope()).await
     }
 
