@@ -320,6 +320,9 @@ pub enum Rule<'a> {
     OneOf(&'a [&'a str]),
     /// A closure rule: the message (`:attribute` included) when the value fails.
     Check(&'a dyn Fn(&Value) -> Option<String>),
+    /// `exists` (or `unique`) with its lookup made, checked as [`Rule::Check`]: Laravel skips it
+    /// once an earlier rule failed the field.
+    Exists(&'a dyn Fn(&Value) -> Option<String>),
 }
 
 impl Rule<'_> {
@@ -397,6 +400,9 @@ impl<'a> Validator<'a> {
         for rule in rules {
             let implicit = rule.is_implicit();
             if !implicit && (!present || (nullable && value.is_some_and(Value::is_null))) {
+                continue;
+            }
+            if matches!(rule, Rule::Exists(_)) && self.errors.contains_key(field) {
                 continue;
             }
 
@@ -558,7 +564,9 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, numeric: boo
                 && choices.contains(&php_string(value).as_str());
             (!fits).then(|| format!("The selected {attribute} is invalid."))
         }
-        Rule::Check(check) => check(value).map(|message| message.replace(":attribute", attribute)),
+        Rule::Check(check) | Rule::Exists(check) => {
+            check(value).map(|message| message.replace(":attribute", attribute))
+        }
     }
 }
 
@@ -809,6 +817,29 @@ mod tests {
         assert_eq!(
             since_1900(&json!("nope")).as_deref(),
             Some("The :attribute field must be a date after or equal to 1900-01-01.")
+        );
+    }
+
+    #[test]
+    fn an_exists_lookup_is_skipped_once_an_earlier_rule_failed() {
+        let input = ApiInput {
+            fields: [("loan".to_owned(), json!(-1)), ("bank".to_owned(), json!("x"))]
+                .into_iter()
+                .collect(),
+        };
+        let missing = |_: &Value| Some("The selected :attribute is invalid.".to_owned());
+        let mut validator = Validator::new(&input);
+        validator
+            .field("loan", &[Rule::String, Rule::Exists(&missing)])
+            .field("bank", &[Rule::String, Rule::Exists(&missing)]);
+
+        assert_eq!(
+            validator.errors.get("loan"),
+            Some(&vec!["The loan field must be a string.".to_owned()])
+        );
+        assert_eq!(
+            validator.errors.get("bank"),
+            Some(&vec!["The selected bank is invalid.".to_owned()])
         );
     }
 
