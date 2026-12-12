@@ -3063,8 +3063,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/widgets.rs:9"
         },
         {
             "id": "config:widgets.gateway.calls_per_minute",
@@ -6879,8 +6879,8 @@
                     "stack"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/widgets/errors.rs:14"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Widgets\\UpdateWidgetStateRequest",
@@ -6892,8 +6892,8 @@
                     "value"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/widgets/state.rs:15"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Widgets\\WidgetDataRequest",
@@ -12115,7 +12115,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\Authenticate"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:22"
+            "rust_ref": "rust/src/http/middleware/auth.rs:23"
         },
         {
             "id": "middleware:alias:auth.basic",
@@ -12195,7 +12195,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:111"
+            "rust_ref": "rust/src/http/middleware/auth.rs:112"
         },
         {
             "id": "middleware:alias:inertia.encrypt",
@@ -12235,7 +12235,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\RequirePassword"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:66"
+            "rust_ref": "rust/src/http/middleware/auth.rs:67"
         },
         {
             "id": "middleware:alias:precognitive",
@@ -12275,7 +12275,7 @@
                 "class": "Illuminate\\Routing\\Middleware\\ThrottleRequests"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/middleware/auth.rs:152"
+            "rust_ref": "rust/src/http/middleware/auth.rs:153"
         },
         {
             "id": "middleware:alias:verified",
@@ -12285,7 +12285,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:41"
+            "rust_ref": "rust/src/http/middleware/auth.rs:42"
         },
         {
             "id": "middleware:group:api",
@@ -12913,7 +12913,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/widget_definition.rs:116"
+            "rust_ref": "rust/src/models/widget_definition.rs:136"
         },
         {
             "id": "route:DELETE /accounts/{account}/credit-card-detail",
@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:38"
+            "rust_ref": "rust/src/routes/web.rs:39"
         },
         {
             "id": "route:GET /progress",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:40"
+            "rust_ref": "rust/src/routes/web.rs:41"
         },
         {
             "id": "route:GET /transactions",
@@ -18475,8 +18475,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/widgets/state.rs:34"
         },
         {
             "id": "route:POST /admin/newsletters",
@@ -21261,8 +21261,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/widgets/errors.rs:66"
         },
         {
             "id": "route:POST /widgets/{widget}/revert",

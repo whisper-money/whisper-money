@@ -11,7 +11,7 @@ use crate::http::handlers::{
     account_balances, accounts, achievements, ai, budgets, cashflow, category_monthly_breakdown, converted_amounts,
     dashboard, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
     monthly_summaries, onboarding, pages, planning, saved_filters, savings_goals, settings, transaction_sync,
-    transactions, uncategorized_prompt,
+    transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     authenticate, bind_personal_access_token, block_demo, block_shared, deny_framing, ensure_email_is_verified,
@@ -20,7 +20,8 @@ use crate::http::middleware::{
     hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions,
     redirect_if_authenticated, require_password, throttle_api, throttle_converted_amounts,
     throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
-    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
+    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor, throttle_widget_errors,
+    throttle_widget_state,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -311,6 +312,12 @@ pub fn routes(route: &mut Router) {
                     dashboard::placements::destroy,
                 );
             });
+            route
+                .post("/widgets/{widget}/errors", widgets::errors::store)
+                .middleware(throttle_widget_errors);
+            route
+                .patch("/widgets/{widget}/state", widgets::state::update)
+                .middleware(throttle_widget_state);
         });
 
         route.get("/budgets", budgets::index);

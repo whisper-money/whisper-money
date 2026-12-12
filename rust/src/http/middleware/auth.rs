@@ -7,6 +7,7 @@ use serde_json::json;
 
 use crate::config::accounts::Accounts;
 use crate::config::passwords::Passwords;
+use crate::config::widgets::Widgets;
 use crate::http::auth_entry_point::{self, INTENDED};
 use crate::http::current_user;
 use crate::http::handlers::translate;
@@ -223,6 +224,36 @@ pub async fn throttle_transaction_export(request: Request, next: Next) -> larave
 
     Throttle::per_minute(10)
         .bucket("transaction-export")
+        .by(key)
+        .handle(request, next)
+        .await
+}
+
+/// `throttle:widget-errors`: the runtime errors the dashboard may report for one widget a minute,
+/// per user and widget. It runs before the widget is bound, so the key holds the id as sent.
+#[middleware]
+pub async fn throttle_widget_errors(request: Request, next: Next) -> laravel::Result<Response> {
+    let per_minute = laravel::config().section::<Widgets>().error_reports_per_minute;
+    let key = format!(
+        "{}|{}",
+        user_key(&request).await?,
+        request.route("widget").unwrap_or_default()
+    );
+
+    Throttle::per_minute(per_minute)
+        .bucket("widget-errors")
+        .by(key)
+        .handle(request, next)
+        .await
+}
+
+/// `throttle:widget-state`: 120 state writes a minute per user, every widget together.
+#[middleware]
+pub async fn throttle_widget_state(request: Request, next: Next) -> laravel::Result<Response> {
+    let key = user_key(&request).await?;
+
+    Throttle::per_minute(120)
+        .bucket("widget-state")
         .by(key)
         .handle(request, next)
         .await

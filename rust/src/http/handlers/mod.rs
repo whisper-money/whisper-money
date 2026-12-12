@@ -28,6 +28,7 @@ pub mod test_hooks;
 pub mod transaction_sync;
 pub mod transactions;
 pub mod uncategorized_prompt;
+pub mod widgets;
 
 /// A response the browser keeps no copy of (`Cache-Control: no-store, private`).
 pub fn private(response: laravel::http::Response) -> laravel::http::Response {
