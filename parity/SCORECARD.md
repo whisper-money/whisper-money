@@ -3,19 +3,19 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **46.2 %** | 2,740 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **44.7 %** | 494 done and 57 partial of 1,168 items |
+| Behaviour parity | **46.7 %** | 2,771 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **45.3 %** | 499 done and 60 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 2,740 tests | 0 regressions, 0 waived |
-| Vacuous | 53 tests | pass against Rust without reaching a Rust route: not counted |
+| Baseline | 2,771 tests | 0 regressions, 0 waived |
+| Vacuous | 48 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 191 | 63.7 % |
-| Feature | 5,414 | 2,465 | 45.5 % |
+| Feature | 5,414 | 2,496 | 46.1 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 84 | 42.6 % |
 
@@ -26,12 +26,12 @@
 | Kind | Items | Done | Partial | % |
 | --- | --- | --- | --- | --- |
 | api-resource | 27 | 0 | 0 | 0.0 % |
-| command | 75 | 9 | 2 | 13.3 % |
+| command | 75 | 9 | 3 | 14.0 % |
 | config | 137 | 36 | 0 | 26.3 % |
 | enum | 83 | 72 | 1 | 87.3 % |
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
-| form-request | 151 | 72 | 14 | 52.3 % |
+| form-request | 151 | 74 | 15 | 54.0 % |
 | inertia | 59 | 34 | 2 | 59.3 % |
 | job | 45 | 12 | 3 | 30.0 % |
 | listener | 24 | 10 | 1 | 43.8 % |
@@ -41,7 +41,7 @@
 | notification | 6 | 5 | 0 | 83.3 % |
 | observer | 5 | 2 | 1 | 50.0 % |
 | policy | 21 | 21 | 0 | 100.0 % |
-| route | 386 | 197 | 29 | 54.8 % |
+| route | 386 | 200 | 30 | 55.7 % |
 | schedule | 28 | 4 | 0 | 14.3 % |
 
 </details>
@@ -52,14 +52,14 @@
 | --- | --- | --- | --- | --- |
 | Actions/Fortify | 3 | 0 | 0 | 0.0 % |
 | Actions/Subscription | 2 | 0 | 0 | 0.0 % |
-| Console/Commands | 98 | 19 | 2 | 20.4 % |
+| Console/Commands | 98 | 19 | 3 | 20.9 % |
 | Enums | 84 | 72 | 1 | 86.3 % |
 | Events | 3 | 3 | 0 | 100.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
 | Http/Controllers | 156 | 77 | 9 | 52.2 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 4 | 0 | 40.0 % |
-| Http/Controllers/Api | 90 | 42 | 16 | 55.6 % |
+| Http/Controllers/Api | 90 | 45 | 17 | 59.4 % |
 | Http/Controllers/Auth | 1 | 1 | 0 | 100.0 % |
 | Http/Controllers/Dashboards | 9 | 0 | 0 | 0.0 % |
 | Http/Controllers/Forecast | 12 | 12 | 0 | 100.0 % |
@@ -71,7 +71,7 @@
 | Http/Middleware | 8 | 0 | 0 | 0.0 % |
 | Http/Requests | 42 | 22 | 6 | 59.5 % |
 | Http/Requests/Ai | 2 | 0 | 0 | 0.0 % |
-| Http/Requests/Api | 45 | 17 | 6 | 44.4 % |
+| Http/Requests/Api | 45 | 19 | 7 | 50.0 % |
 | Http/Requests/Dashboards | 7 | 0 | 0 | 0.0 % |
 | Http/Requests/Forecast | 13 | 13 | 0 | 100.0 % |
 | Http/Requests/OpenBanking | 13 | 0 | 0 | 0.0 % |
@@ -123,7 +123,7 @@ See `parity/gaps.json` for the items.
 
 </details>
 
-<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (53)</summary>
+<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (48)</summary>
 
 Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don't count as passing nor join the baseline. The files with the most of them first.
 
@@ -131,7 +131,6 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | --- | --- |
 | `tests/Browser/RenderWidgetTest.php` | 10 |
 | `tests/Feature/Parity/RustHooksTest.php` | 6 |
-| `tests/Feature/Api/V1/TransactionsTest.php` | 5 |
 | `tests/Feature/AdminTest.php` | 3 |
 | `tests/Feature/Api/V1/CrossCuttingTest.php` | 3 |
 | `tests/Feature/IntegrationRequestTest.php` | 3 |
@@ -149,12 +148,13 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Feature/Newsletters/AdminNewsletterPagesTest.php` | 1 |
 | `tests/Feature/OpenAiAppsChallengeTest.php` | 1 |
 | `tests/Feature/OpenBanking/ConnectionAccountTest.php` | 1 |
+| `tests/Feature/OpenBanking/UnconfiguredOpenBankingTest.php` | 1 |
 
-…and 4 more.
+…and 3 more.
 
 </details>
 
-<details><summary>Vacuous tests: 53</summary>
+<details><summary>Vacuous tests: 48</summary>
 
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()`
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it logs the browser in as the user actingAs() names`
@@ -180,11 +180,6 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers a wrong method with the JSON error shape`
 - `tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers an unknown endpoint with the JSON error shape, even without an Accept header`
 - `tests/Feature/Api/V1/OpenApiSpecTest.php::it does not register the Scramble UI or its own spec route`
-- `tests/Feature/Api/V1/TransactionsTest.php::delete > it answers 404 for a transaction of another user`
-- `tests/Feature/Api/V1/TransactionsTest.php::labels > it answers 404 for a transaction of another user`
-- `tests/Feature/Api/V1/TransactionsTest.php::ownership > it answers 404 for another member's transaction of a shared space, on read and write`
-- `tests/Feature/Api/V1/TransactionsTest.php::show > it answers 404 for a transaction of another user, another space or no transaction at all`
-- `tests/Feature/Api/V1/TransactionsTest.php::update > it answers 404 for a transaction of another user`
 - `tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other`
 - `tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language`
 - `tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's`
@@ -206,11 +201,13 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/RoadmapTest.php::the roadmap page is gone`
 - `tests/Feature/Widgets/LazyWidgetDataTest.php::loading a lazy call > it does not exist for another user`
 - `tests/Feature/Widgets/WidgetRoutesTest.php::placing and reverting from the web > it does not let a user revert another user's widget`
-- …and 3 more (see `parity/scorecard.json`).
+- `tests/Feature/Widgets/WidgetRoutesTest.php::runtime errors > it does not let a user report errors on another user's widget`
+- `tests/Feature/Widgets/WidgetRoutesTest.php::widget data > it does not exist for another user`
+- `tests/Feature/Widgets/WidgetStateTest.php::writing it from the dashboard > it does not let another user read or write it`
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,354)</summary>
+<details><summary>In-process tests without a Rust port (2,347)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -237,7 +234,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Widgets/Gateway/ManifestValidatorTest.php` | 21 |
 | `tests/Feature/Ai/CategorizeTransactionsTest.php` | 20 |
 
-…and 302 more.
+…and 301 more.
 
 </details>
 
