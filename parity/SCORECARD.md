@@ -3,59 +3,19 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **47.8 %** | 2,834 of 5,935 tests passing on PHP pass against Rust |
+| Behaviour parity | **48.3 %** | 2,869 of 5,935 tests passing on PHP pass against Rust |
 | Inventory | **47.6 %** | 529 done and 55 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 2,869 tests | 35 regressions, 0 waived |
+| Baseline | 2,869 tests | 0 regressions, 0 waived |
 | Vacuous | 47 tests | pass against Rust without reaching a Rust route: not counted |
-
-### :x: Regressions (35)
-
-These baseline tests no longer pass against Rust. Fix them, or waive them with a reason in `parity/waivers.json`. A *vacuous* one passed, but none of its requests reached a Rust route (or the run recorded none for it).
-
-- `tests/Feature/Ai/CategorizeBackfillCommandTest.php::it categorizes a user's uncategorized transactions and learns rules`
-- `tests/Feature/Ai/CategorizeBackfillCommandTest.php::it refuses to backfill an ineligible user`
-- `tests/Feature/Ai/CategorizeBackfillCommandTest.php::it reports when there is nothing to backfill`
-- `tests/Feature/Ai/CategorizeOnboardingTransactionsJobTest.php::it categorizes the remaining uncategorized transactions when onboarding completes`
-- `tests/Feature/Ai/CategorizeOnboardingTransactionsJobTest.php::it does nothing for a user who is not eligible`
-- `tests/Feature/Ai/CategorizeOnboardingTransactionsJobTest.php::it leaves transactions already categorized by rules untouched`
-- `tests/Feature/Ai/CategorizeTransactionWithAiListenerTest.php::it does not queue an AI categorization job when the transaction is already categorized`
-- `tests/Feature/Ai/CategorizeTransactionWithAiListenerTest.php::it does not queue an AI categorization job when the user has no AI consent`
-- `tests/Feature/Ai/CategorizeTransactionWithAiListenerTest.php::it queues an AI categorization job for an eligible, uncategorized transaction`
-- `tests/Feature/Ai/CategorizeTransactionWithAiTest.php::it categorizes an eligible uncategorized transaction on creation`
-- `tests/Feature/Ai/CategorizeTransactionWithAiTest.php::it does not categorize a transaction that already has a category`
-- `tests/Feature/Ai/CategorizeTransactionWithAiTest.php::it does not categorize transactions created while onboarding`
-- `tests/Feature/Ai/CategorizeTransactionWithAiTest.php::it does nothing when the user is not eligible`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it applies the chosen category and records jev as the model`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it falls back to gemini when the ratio is set but no key is`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it keeps the answered transactions and schedules a retry on a transient failure`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it leaves the transaction untouched when jev picks none`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it reports a rejected request without scheduling a retry`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it retries a rate-limited request in place before deferring it`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it sends one request per transaction with criteria limited to its direction`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it splits a batch between jev and gemini at random by the ratio`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it stays on gemini when the ratio is zero`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it treats a merchant score below the threshold as ambiguous`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::it auto-applies the category when confidence clears the label bar`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::it drops the chunk, skips reporting and schedules a retry on a transient provider failure`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::it learns no rule from an out-of-scale confidence even when the merchant is unambiguous`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::it leaves the transaction blank but records the suggestion when confidence is below the label bar`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::it reports unexpected failures and does not schedule a retry so real bugs are not swallowed`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::it returns nothing when the user has no leaf categories`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::it scores a confidence outside 0..1 as zero and leaves the transaction uncategorized`
-- `tests/Feature/Ai/CategorizeTransactionsTest.php::it skips results whose category index does not resolve`
-- `tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it categorizes the most recent transactions first`
-- `tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it records progress while categorizing the uncategorized transactions`
-- `tests/Feature/Ai/RetryTransientAiCategorizationJobTest.php::it categorizes the still-pending transactions when run for a consenting user`
-- `tests/Feature/Ai/RetryTransientAiCategorizationJobTest.php::it does nothing when the user has not consented to AI`
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 195 | 65.0 % |
-| Feature | 5,414 | 2,555 | 47.2 % |
+| Feature | 5,414 | 2,590 | 47.8 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 84 | 42.6 % |
 
