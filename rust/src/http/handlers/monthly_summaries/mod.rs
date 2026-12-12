@@ -1,11 +1,11 @@
 //! `App\Http\Controllers\MonthlySummaryController`: the monthly summaries a reader can look back
-//! at. The public link and the dashboard notice are sub-resources (`share`, `dismissal`).
-//!
-//! Left for the next part of C5: `card`, the PNG cards the report's thumbnails point at, and the
-//! public page at `/s/{token}` that `shareUrl` links to.
+//! at. The cards, the public link and its page, and the dashboard notice are sub-resources
+//! (`card`, `share`, `shared`, `dismissal`).
 
+pub mod card;
 pub mod dismissal;
 pub mod share;
+pub mod shared;
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;

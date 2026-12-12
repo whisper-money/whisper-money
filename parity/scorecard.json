@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 39.4,
-        "passing": 2337,
+        "percent": 39.7,
+        "passing": 2356,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2064,
-                "percent": 38.1
+                "passing": 2083,
+                "percent": 38.5
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 36.1,
+        "percent": 36.3,
         "items": 1168,
-        "done": 397,
+        "done": 399,
         "partial": 49,
-        "missing": 722,
+        "missing": 720,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 44.3,
+                "percent": 44.8,
                 "items": 386,
-                "done": 158,
+                "done": 160,
                 "partial": 26,
-                "missing": 202
+                "missing": 200
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 50.3,
+                "percent": 51.6,
                 "items": 156,
-                "done": 74,
+                "done": 76,
                 "partial": 9,
-                "missing": 73
+                "missing": 71
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2337,
+        "tests": 2356,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -808,7 +808,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2549,
+        "count": 2530,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1000,10 +1000,8 @@
             "tests/Feature/MonthlySavingsGoalTest.php": 12,
             "tests/Feature/MonthlySavingsGoalsFlagCleanupTest.php": 1,
             "tests/Feature/MonthlySummary/AnalysisWriterTest.php": 4,
-            "tests/Feature/MonthlySummary/CardRenderTest.php": 8,
             "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php": 33,
             "tests/Feature/MonthlySummary/NudgeCooldownTest.php": 4,
-            "tests/Feature/MonthlySummary/SharedCardPageTest.php": 11,
             "tests/Feature/MonthlySummary/SummaryBuilderTest.php": 1,
             "tests/Feature/NetWorthCalculatorDefaultsTest.php": 1,
             "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php": 3,

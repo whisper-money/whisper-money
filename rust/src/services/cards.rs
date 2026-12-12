@@ -7,6 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
+use laravel::http::header::{self, HeaderValue};
 use laravel::prelude::*;
 use laravel::process::Process;
 use laravel::storage;
@@ -174,4 +175,41 @@ fn home_is_writable() -> bool {
     let _ = std::fs::remove_file(&probe);
 
     writable
+}
+
+/// A drawn card as the response the screen asks for: painted inline as a preview, or saved under
+/// `download_name`. Cache headers as Symfony writes them: minutes for a preview, so a redrawn card
+/// replaces it soon, and its default for a download.
+///
+/// # Errors
+///
+/// Fails when the picture can't be read off the disk.
+pub async fn png_response(disk: &str, path: &str, download_name: &str, preview: bool) -> laravel::Result<Response> {
+    let mut response = storage::disk(disk)?.get(path).await?.into_response();
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
+    let (disposition, name, cache) = if preview {
+        (
+            "inline",
+            path.rsplit('/').next().unwrap_or(path),
+            "max-age=300, private",
+        )
+    } else {
+        ("attachment", download_name, "no-cache, private")
+    };
+    headers.insert(
+        header::CONTENT_DISPOSITION,
+        HeaderValue::try_from(format!("{disposition}; filename={name}"))?,
+    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
+
+    Ok(response)
+}
+
+/// The sparkle beside the Standard member badge (the `cards.partials.icon-sparkle` view).
+#[must_use]
+pub fn sparkle(colour: &str) -> String {
+    format!(
+        r#"<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="{colour}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>"#
+    )
 }

@@ -6,42 +6,19 @@
 //! read without decoding a picture.
 
 use std::collections::HashSet;
-use std::sync::{Arc, Mutex};
 
 use app::models::{Achievement, User};
 use app::services::achievements::card::DISK;
 use app::services::achievements::catalog::ALL;
 use app::services::achievements::medal::pictogram_names;
-use app::services::cards::SCRIPT;
 use laravel::model::{create, update};
-use laravel::process::{self, Invocation, ProcessFake};
+use laravel::process;
 use laravel::storage;
 use laravel::testing::prelude::*;
-use serde_json::Value;
 
-/// What the faked browser was handed: each card's path on the disk and its HTML.
-type Drawn = Arc<Mutex<Vec<(String, String)>>>;
+mod support;
 
-fn chromium() -> (ProcessFake, Drawn) {
-    let drawn: Drawn = Arc::default();
-    let seen = Arc::clone(&drawn);
-    let fake = process::fake().with("*", move |process: &Invocation| {
-        let manifest = process.arguments().last().expect("a manifest");
-        let jobs: Vec<Value> =
-            serde_json::from_str(&std::fs::read_to_string(manifest).expect("the manifest")).expect("a JSON manifest");
-        for job in jobs {
-            let html = std::fs::read_to_string(job["html"].as_str().expect("an HTML file")).expect("the HTML");
-            std::fs::write(job["png"].as_str().expect("a PNG path"), "png").expect("the PNG");
-            seen.lock()
-                .expect("the drawn cards")
-                .push((job["path"].as_str().expect("a path").to_owned(), html));
-        }
-
-        process::result()
-    });
-
-    (fake, drawn)
-}
+use support::chromium::{Drawn, chromium, renders};
 
 fn app_with_subscriptions() -> Application {
     app::testing::configure()
@@ -88,18 +65,6 @@ fn drawn_card_text(drawn: &Drawn) -> String {
     }
 
     text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-fn renders(fake: &ProcessFake) -> usize {
-    fake.ran()
-        .iter()
-        .filter(|process| {
-            process
-                .arguments()
-                .iter()
-                .any(|argument| argument.to_string_lossy().ends_with(SCRIPT))
-        })
-        .count()
 }
 
 #[laravel::test]

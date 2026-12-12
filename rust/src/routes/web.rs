@@ -206,6 +206,10 @@ pub fn routes(route: &mut Router) {
         });
         route.get("/summaries", monthly_summaries::index);
         route.get("/summaries/{monthly_summary}", monthly_summaries::show);
+        route.get(
+            "/summaries/{summary}/card/{card}/{format}/{theme}",
+            monthly_summaries::card::show,
+        );
         route.post("/summaries/{monthly_summary}/share", monthly_summaries::share::store);
         route.delete("/summaries/{monthly_summary}/share", monthly_summaries::share::destroy);
         route.post(
@@ -427,6 +431,9 @@ pub fn routes(route: &mut Router) {
                 );
             });
         });
+
+    // A shared card's public page: it exists only once the owner asked for a link.
+    route.get("/s/{token}", monthly_summaries::shared::show);
 
     // One-click unsubscribe: GET for the footer link, POST for RFC 8058 clients that unsubscribe
     // from the mailbox without a browser, so no CSRF check. The signature is the authorisation, and

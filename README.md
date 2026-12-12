@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓░░░░░░░░░░░` 44.1 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓░░░░░░░░░░░` 44.3 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓░░░░░░░░░░░░` 39.3 % | 2,337 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓▓▓░░░░░░░░░░░░░` 36.1 % | 397 done, 49 partial and 722 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Behaviour parity | `▓▓▓▓▓▓▓▓░░░░░░░░░░░░` 39.6 % | 2,356 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Inventory | `▓▓▓▓▓▓▓░░░░░░░░░░░░░` 36.3 % | 399 done, 49 partial and 720 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -57,7 +57,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | notification | 6 | 3 | 0 | 3 | 50.0 % |
 | observer | 5 | 2 | 1 | 2 | 50.0 % |
 | policy | 21 | 21 | 0 | 0 | 100.0 % |
-| route | 386 | 158 | 26 | 202 | 44.3 % |
+| route | 386 | 160 | 26 | 200 | 44.8 % |
 | schedule | 28 | 1 | 0 | 27 | 3.6 % |
 
 </details>
@@ -67,7 +67,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | Console/Commands | 98 | 6 | 1 | 91 | 6.6 % |
-| Http/Controllers | 156 | 74 | 9 | 73 | 50.3 % |
+| Http/Controllers | 156 | 76 | 9 | 71 | 51.6 % |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
 | Http/Controllers/Api | 90 | 29 | 13 | 48 | 39.4 % |
 | routes | 44 | 10 | 0 | 34 | 22.7 % |

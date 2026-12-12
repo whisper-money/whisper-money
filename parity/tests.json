@@ -37640,9 +37640,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_second_language_draws_a_second_set"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardRenderTest.php::it draws every card the month can show in a single browser run",
@@ -37652,9 +37653,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_card_the_month_can_show_is_drawn_in_one_browser_run"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardRenderTest.php::it flips the spending split's shades so the biggest slice is visible on a dark card",
@@ -37664,9 +37666,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_spending_split_flips_its_shades_on_a_dark_card"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardRenderTest.php::it gives chromium a writable home",
@@ -37676,9 +37679,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "chromium_gets_a_writable_home"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardRenderTest.php::it keeps the theme and the language in the name of the file it caches",
@@ -37688,9 +37692,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_card_the_month_can_show_is_drawn_in_one_browser_run"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardRenderTest.php::it leaves an already rendered card alone",
@@ -37700,9 +37705,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_already_drawn_card_is_left_alone"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardRenderTest.php::it throws away the cards of the months before",
@@ -37712,9 +37718,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_earlier_months_cards_are_thrown_away"
     },
     {
         "id": "tests/Feature/MonthlySummary/CardRenderTest.php::it writes the card in the language the app is speaking",
@@ -37724,9 +37731,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_card_is_written_in_the_language_it_is_drawn_for"
     },
     {
         "id": "tests/Feature/MonthlySummary/MonthlySummaryAchievementsTest.php::it drops the block when the month earned nothing and every next medal is already within reach",
@@ -38405,9 +38413,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_card_is_drawn_in_the_owners_language_whatever_the_visitor_reads_in"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it has no public URL until the owner makes one",
@@ -38415,9 +38424,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "there_is_no_public_page_until_the_owner_makes_one"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it keeps the same token when the owner asks twice",
@@ -38449,9 +38459,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_card_is_painted_inside_the_screen_and_saved_on_download"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it paints the card inside the screen and saves it on download",
@@ -38460,9 +38471,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-hook:Storage::fake"
+            "no-hook:Storage::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_card_is_painted_inside_the_screen_and_saved_on_download"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it refuses a card format, theme or kind it does not have",
@@ -38470,9 +38482,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_shape_skin_or_kind_the_month_does_not_have_is_refused"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it refuses a card the month has no figures for",
@@ -38480,9 +38493,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_shape_skin_or_kind_the_month_does_not_have_is_refused"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it refuses a shape no screen offers",
@@ -38490,9 +38504,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_shape_skin_or_kind_the_month_does_not_have_is_refused"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it serves the card and a way back, and asks not to be indexed",
@@ -38500,9 +38515,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_public_page_serves_the_card_and_a_way_back_and_asks_not_to_be_indexed"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it shows no amount, no name and no breakdown",
@@ -38510,9 +38526,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_public_page_serves_the_card_and_a_way_back_and_asks_not_to_be_indexed"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it stops resolving once the link is revoked",
@@ -38520,9 +38537,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_public_page_stops_resolving_once_the_link_is_revoked"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it will not let one reader touch another reader's summary",
@@ -38530,9 +38548,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "one_reader_never_gets_another_readers_card"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it carries bank and account names for the analysis but no transaction descriptions",

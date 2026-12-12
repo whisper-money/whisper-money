@@ -8,6 +8,7 @@
 
 pub mod achievements;
 pub mod builder;
+pub mod card;
 pub mod card_picker;
 pub mod report;
 
@@ -67,6 +68,20 @@ pub fn as_float(value: &Value) -> f64 {
         Value::Bool(flag) => f64::from(u8::from(*flag)),
         Value::String(text) => text.trim().parse().unwrap_or(0.0),
         _ => 0.0,
+    }
+}
+
+/// A payload value as PHP's `(string)` cast writes it.
+#[must_use]
+pub fn as_text(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Null | Value::Bool(false) => String::new(),
+        Value::Bool(true) => "1".to_owned(),
+        Value::Number(number) if number.is_f64() => {
+            crate::support::money::php_float_string(number.as_f64().unwrap_or_default())
+        }
+        other => other.to_string(),
     }
 }
 

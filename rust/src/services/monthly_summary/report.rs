@@ -6,13 +6,13 @@ use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
-use super::{as_bool, as_float, as_int};
+use super::{as_bool, as_float, as_int, as_text};
 use crate::locale::{Translations, ucfirst};
 use crate::mail::markdown::escape;
 use crate::models::{MonthlySummary, figure};
 use crate::support::dates::{month_and_year, month_name, short_month_and_year, short_month_name};
 use crate::support::figures::{count, money_in, percent};
-use crate::support::money::{php_float_string, php_json_float, php_round};
+use crate::support::money::{php_json_float, php_round};
 
 const LISTED_MONTHLY_GOALS: usize = 3;
 
@@ -41,7 +41,7 @@ impl<'a> Report<'a> {
             month: summary.period_start(),
             currency: match figure(&summary.payload, "currency") {
                 Value::Null => "EUR".to_owned(),
-                other => text_of(other),
+                other => as_text(other),
             },
         }
     }
@@ -195,7 +195,7 @@ impl<'a> Report<'a> {
         if top.len() < 3 || total <= 0 {
             return None;
         }
-        let names: Vec<String> = top.iter().map(|category| escape(&text_of(&category["name"]))).collect();
+        let names: Vec<String> = top.iter().map(|category| escape(&as_text(&category["name"]))).collect();
 
         Some(json!({
             "text": self.line(
@@ -243,7 +243,7 @@ impl<'a> Report<'a> {
                 "You spent :percent less on :name than in :month: :now against :before.",
                 &[
                     ("percent", &strong(&percent(as_float(&drop["change_percent"]).abs(), self.language, false, 1))),
-                    ("name", &escape(&text_of(&drop["name"]).to_lowercase())),
+                    ("name", &escape(&as_text(&drop["name"]).to_lowercase())),
                     ("month", month_name(previous, self.language)),
                     ("now", &strong(&self.money(now))),
                     ("before", &strong(&self.money(before))),
@@ -312,7 +312,7 @@ impl<'a> Report<'a> {
                 .map(|budget| {
                     format!(
                         "{} ({})",
-                        escape(&text_of(&budget["name"])),
+                        escape(&as_text(&budget["name"])),
                         strong(&self.signed_money(as_int(&budget["over_by"])))
                     )
                 })
@@ -365,7 +365,7 @@ impl<'a> Report<'a> {
             .map(|goal| {
                 format!(
                     "{} ({})",
-                    escape(&text_of(&goal["name"])),
+                    escape(&as_text(&goal["name"])),
                     strong(&self.signed_money(as_int(&goal["difference"])))
                 )
             })
@@ -400,7 +400,7 @@ impl<'a> Report<'a> {
         if goal.is_null() {
             return None;
         }
-        let name = text_of(&goal["name"]);
+        let name = as_text(&goal["name"]);
         let progress = as_float(&goal["percent"]);
         let written = percent(progress, self.language, false, 1);
 
@@ -472,7 +472,7 @@ impl<'a> Report<'a> {
                 "text": self.line(
                     "Your access to :bank expires in :days days. If it lapses, next month starts with no transactions.",
                     &[
-                        ("bank", &strong(&text_of(&connection["bank"]))),
+                        ("bank", &strong(&as_text(&connection["bank"]))),
                         ("days", &strong(&count(as_int(&connection["days"]), self.language))),
                     ],
                 ),
@@ -530,18 +530,6 @@ impl<'a> Report<'a> {
 /// Emphasis applied here, so a translator never carries markup through.
 pub(super) fn strong(value: &str) -> String {
     format!("<strong>{}</strong>", escape(value))
-}
-
-/// `(string) $value`, as PHP casts a scalar out of the payload.
-fn text_of(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Null => String::new(),
-        Value::Bool(true) => "1".to_owned(),
-        Value::Bool(false) => String::new(),
-        Value::Number(number) if number.is_f64() => php_float_string(number.as_f64().unwrap_or_default()),
-        other => other.to_string(),
-    }
 }
 
 /// A series as 0-100 heights: the sparkline shows the shape, the sentence carries the numbers.

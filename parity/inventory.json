@@ -16325,8 +16325,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/monthly_summaries/shared.rs:19"
         },
         {
             "id": "route:GET /savings-goals/{savingsGoal}",
@@ -17036,8 +17036,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/monthly_summaries/card.rs:26"
         },
         {
             "id": "route:GET /terms",
