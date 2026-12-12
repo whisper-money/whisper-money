@@ -97,3 +97,16 @@ pub struct DripEmails {
     #[env("DRIP_EMAILS_ENABLED", default = true)]
     pub enabled: bool,
 }
+
+impl DripEmails {
+    /// `mail.drip_emails_enabled`, with a PHP test's override when the test hooks are on.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn enabled() -> laravel::Result<bool> {
+        let enabled = laravel::config().section::<Self>().enabled;
+
+        crate::parity::config("mail.drip_emails_enabled", || enabled).await
+    }
+}

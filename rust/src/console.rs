@@ -3,6 +3,7 @@
 //! `rust/README.md` lists the entries still to port and the task that ports each.
 
 pub mod achievements;
+pub mod ai;
 pub mod budgets;
 pub mod monthly_summary;
 
@@ -23,6 +24,9 @@ fn schedule(schedule: &mut Schedule) {
         .command("budgets:generate-periods")
         .hourly()
         .without_overlapping_for(60.minutes());
+
+    // @parity schedule:email:ai-consent-follow-up
+    in_timezone(schedule.command("email:ai-consent-follow-up"), "15 10 * * *", MADRID);
 
     // @parity schedule:achievements:sweep
     in_timezone(schedule.command("achievements:sweep"), "30 4 * * *", MADRID);

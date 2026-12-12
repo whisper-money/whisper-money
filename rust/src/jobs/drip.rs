@@ -1,5 +1,5 @@
 //! The drip email jobs (`App\Jobs\Drip`): [`deliver`] is what `SendDripEmailJob::handle()` does for
-//! every one of them, and below it the monthly summary's two.
+//! every one of them, and below it the AI consent follow-up and the monthly summary's two.
 //!
 //! The queue reads a job's models again when it runs, as PHP's `SerializesModels` does, so a
 //! summary whose analysis was written in between is sent with it; one whose row is gone fails the
@@ -14,7 +14,7 @@ use laravel::time::civil::Date;
 use serde::Serialize;
 
 use crate::enums::DripEmailType;
-use crate::mail::drip::{MonthlySummaryEmail, MonthlySummaryReminderEmail};
+use crate::mail::drip::{AiConsentFollowUpEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail};
 use crate::models::{MonthlySummary, Space, User, UserMailLog};
 use crate::notifications::MonthlySummaryReady;
 use crate::parity::PortOf;
@@ -111,6 +111,42 @@ async fn muted_by_another_nudge(user: &User, email_type: DripEmailType) -> larav
         )
         .exists()
         .await
+}
+
+/// The AI consent follow-up, two days after a deliberate opt-in
+/// (`App\Jobs\Drip\SendAiConsentFollowUpEmailJob`): only while the consent still stands.
+// @parity job:App\Jobs\Drip\SendAiConsentFollowUpEmailJob
+#[derive(Queueable, Serialize)]
+pub struct SendAiConsentFollowUpEmailJob {
+    pub user: User,
+}
+
+// The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+#[job(queue = "emails", tries = 5, fail_when_missing_models)]
+impl SendAiConsentFollowUpEmailJob {
+    async fn handle(self) -> laravel::Result<()> {
+        deliver(&self.user, &self).await
+    }
+}
+
+impl DripEmail for SendAiConsentFollowUpEmailJob {
+    type Mail = AiConsentFollowUpEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::AiConsentFollowUp
+    }
+
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        user.has_active_ai_consent().await
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<AiConsentFollowUpEmail> {
+        AiConsentFollowUpEmail::new(user.clone())
+    }
+}
+
+impl PortOf for SendAiConsentFollowUpEmailJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendAiConsentFollowUpEmailJob";
 }
 
 /// Sends one frozen monthly summary (`App\Jobs\Drip\SendMonthlySummaryEmailJob`). Long, because it

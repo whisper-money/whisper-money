@@ -72,7 +72,7 @@ async fn active_ai_consents_are_unrevoked_ones_to_the_current_text(_app: Applica
     create!(AiConsent::factory() { version: "0" }).await?;
 
     let active: Vec<_> = AiConsent::query()
-        .filter(AiConsent::active(AiConsent::SCOPE_FINANCE, AiConsent::DEFAULT_VERSION))
+        .filter(AiConsent::active(AiConsent::SCOPE_FINANCE).await?)
         .pluck(AiConsent::id)
         .await?;
     assert_eq!(active, [current.id]);

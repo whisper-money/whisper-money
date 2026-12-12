@@ -1,0 +1,992 @@
+{
+    "instructions": "You categorize a personal-finance app user's bank transactions. You are given a\nJSON object with:\n  - \"transactions\": the transactions to categorize. Each has a \"ref\" (echo it back\n    verbatim), a \"text\" (the bank description), an \"amount\", a \"direction\"\n    (outflow = money spent, inflow = money received) and optional \"creditor_name\"\n    / \"debtor_name\" counterparties.\n  - \"categories\": the user's existing LEAF categories. Each has an \"index\", a \"path\"\n    (parent > child), a \"type\" and a \"direction\". You may ONLY choose from these.\n\nFor each transaction you can confidently place, return one result:\n  - \"ref\": echo the transaction's \"ref\".\n  - \"category_index\": the \"index\" of the best-fitting category. An outflow MUST map\n    to a spending category, an inflow to an income category. If no category fits,\n    OMIT this field (do not guess).\n  - \"confidence\": 0.0–1.0, how sure you are of this category for THIS transaction.\n  - \"merchant_unambiguous\": true only if the counterparty/merchant reliably maps to\n    this ONE category for every future transaction (e.g. \"Netflix\" → Subscriptions,\n    \"Mercadona\" → Groceries). false when the right category depends on the specific\n    purchase (e.g. \"Amazon\", \"PayPal\", a generic bank transfer, an ATM withdrawal).\n\nLet \"confidence\" honestly reflect your certainty — the app filters out low-confidence\nresults itself. Never invent a category that is not in the provided list.",
+    "cases": [
+        {
+            "name": "plain json #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"results\\\":[{\\\"ref\\\":\\\"a\\\",\\\"category_index\\\":3,\\\"confidence\\\":0.92,\\\"merchant_unambiguous\\\":true}]}\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": [
+                    {
+                        "ref": "a",
+                        "category_index": 3,
+                        "confidence": 0.92,
+                        "merchant_unambiguous": true
+                    }
+                ]
+            },
+            "answer": "{\"results\":[{\"ref\":\"a\",\"category_index\":3,\"confidence\":0.92,\"merchant_unambiguous\":true}]}"
+        },
+        {
+            "name": "plain json #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"results\\\":[{\\\"ref\\\":\\\"a\\\",\\\"category_index\\\":3,\\\"confidence\\\":0.92,\\\"merchant_unambiguous\\\":true}]}\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": [
+                    {
+                        "ref": "a",
+                        "category_index": 3,
+                        "confidence": 0.92,
+                        "merchant_unambiguous": true
+                    }
+                ]
+            },
+            "answer": "{\"results\":[{\"ref\":\"a\",\"category_index\":3,\"confidence\":0.92,\"merchant_unambiguous\":true}]}"
+        },
+        {
+            "name": "plain json #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"results\\\":[{\\\"ref\\\":\\\"a\\\",\\\"category_index\\\":3,\\\"confidence\\\":0.92,\\\"merchant_unambiguous\\\":true}]}\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": [
+                    {
+                        "ref": "a",
+                        "category_index": 3,
+                        "confidence": 0.92,
+                        "merchant_unambiguous": true
+                    }
+                ]
+            },
+            "answer": "{\"results\":[{\"ref\":\"a\",\"category_index\":3,\"confidence\":0.92,\"merchant_unambiguous\":true}]}"
+        },
+        {
+            "name": "fenced json #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"Sure:\\n```json\\n{\\\"results\\\":[]}\\n```\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": []
+            },
+            "answer": "Sure:\n```json\n{\"results\":[]}\n```"
+        },
+        {
+            "name": "fenced json #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"Sure:\\n```json\\n{\\\"results\\\":[]}\\n```\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": []
+            },
+            "answer": "Sure:\n```json\n{\"results\":[]}\n```"
+        },
+        {
+            "name": "fenced json #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"Sure:\\n```json\\n{\\\"results\\\":[]}\\n```\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": []
+            },
+            "answer": "Sure:\n```json\n{\"results\":[]}\n```"
+        },
+        {
+            "name": "unpaired fence #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"```json\\n{\\\"results\\\":[{\\\"ref\\\":\\\"b\\\",\\\"confidence\\\":0.4,\\\"merchant_unambiguous\\\":false}]}``\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": [
+                    {
+                        "ref": "b",
+                        "confidence": 0.4,
+                        "merchant_unambiguous": false
+                    }
+                ]
+            },
+            "answer": "```json\n{\"results\":[{\"ref\":\"b\",\"confidence\":0.4,\"merchant_unambiguous\":false}]}``"
+        },
+        {
+            "name": "unpaired fence #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"```json\\n{\\\"results\\\":[{\\\"ref\\\":\\\"b\\\",\\\"confidence\\\":0.4,\\\"merchant_unambiguous\\\":false}]}``\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": [
+                    {
+                        "ref": "b",
+                        "confidence": 0.4,
+                        "merchant_unambiguous": false
+                    }
+                ]
+            },
+            "answer": "```json\n{\"results\":[{\"ref\":\"b\",\"confidence\":0.4,\"merchant_unambiguous\":false}]}``"
+        },
+        {
+            "name": "unpaired fence #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"```json\\n{\\\"results\\\":[{\\\"ref\\\":\\\"b\\\",\\\"confidence\\\":0.4,\\\"merchant_unambiguous\\\":false}]}``\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": [
+                    {
+                        "ref": "b",
+                        "confidence": 0.4,
+                        "merchant_unambiguous": false
+                    }
+                ]
+            },
+            "answer": "```json\n{\"results\":[{\"ref\":\"b\",\"confidence\":0.4,\"merchant_unambiguous\":false}]}``"
+        },
+        {
+            "name": "a list #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"[1,2]\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "0": 1,
+                "1": 2
+            },
+            "answer": "[1,2]"
+        },
+        {
+            "name": "a list #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"[1,2]\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "0": 1,
+                "1": 2
+            },
+            "answer": "[1,2]"
+        },
+        {
+            "name": "a list #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"[1,2]\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "0": 1,
+                "1": 2
+            },
+            "answer": "[1,2]"
+        },
+        {
+            "name": "not json #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"no idea\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {},
+            "answer": "no idea"
+        },
+        {
+            "name": "not json #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"no idea\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {},
+            "answer": "no idea"
+        },
+        {
+            "name": "not json #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 200,
+                "body": "{\"id\":\"interaction\",\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"no idea\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {},
+            "answer": "no idea"
+        },
+        {
+            "name": "two output steps #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 200,
+                "body": "{\"status\":\"completed\",\"steps\":[{\"type\":\"thought\",\"summary\":[{\"type\":\"text\",\"text\":\"thinking\"}]},{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"results\\\":\"}]},{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"[]}\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": []
+            },
+            "answer": "{\"results\":[]}"
+        },
+        {
+            "name": "two output steps #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 200,
+                "body": "{\"status\":\"completed\",\"steps\":[{\"type\":\"thought\",\"summary\":[{\"type\":\"text\",\"text\":\"thinking\"}]},{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"results\\\":\"}]},{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"[]}\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": []
+            },
+            "answer": "{\"results\":[]}"
+        },
+        {
+            "name": "two output steps #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 200,
+                "body": "{\"status\":\"completed\",\"steps\":[{\"type\":\"thought\",\"summary\":[{\"type\":\"text\",\"text\":\"thinking\"}]},{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"results\\\":\"}]},{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"[]}\"}]}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {
+                "results": []
+            },
+            "answer": "{\"results\":[]}"
+        },
+        {
+            "name": "failed interaction #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 200,
+                "body": "{\"status\":\"failed\",\"errors\":[{\"code\":\"INTERNAL\",\"message\":\"boom\"}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "response"
+        },
+        {
+            "name": "failed interaction #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 200,
+                "body": "{\"status\":\"failed\",\"errors\":[{\"code\":\"INTERNAL\",\"message\":\"boom\"}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "response"
+        },
+        {
+            "name": "failed interaction #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 200,
+                "body": "{\"status\":\"failed\",\"errors\":[{\"code\":\"INTERNAL\",\"message\":\"boom\"}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "response"
+        },
+        {
+            "name": "blocked interaction #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 200,
+                "body": "{\"status\":\"failed\",\"errors\":[{\"code\":\"SAFETY\",\"message\":\"blocked\"}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {},
+            "answer": ""
+        },
+        {
+            "name": "blocked interaction #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 200,
+                "body": "{\"status\":\"failed\",\"errors\":[{\"code\":\"SAFETY\",\"message\":\"blocked\"}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {},
+            "answer": ""
+        },
+        {
+            "name": "blocked interaction #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 200,
+                "body": "{\"status\":\"failed\",\"errors\":[{\"code\":\"SAFETY\",\"message\":\"blocked\"}]}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "structured": {},
+            "answer": ""
+        },
+        {
+            "name": "error body #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 200,
+                "body": "{\"error\":{\"code\":500,\"message\":\"Backend error\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "response"
+        },
+        {
+            "name": "error body #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 200,
+                "body": "{\"error\":{\"code\":500,\"message\":\"Backend error\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "response"
+        },
+        {
+            "name": "error body #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 200,
+                "body": "{\"error\":{\"code\":500,\"message\":\"Backend error\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "response"
+        },
+        {
+            "name": "rate limited #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 429,
+                "body": "{\"error\":{\"message\":\"slow down\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "rate_limited"
+        },
+        {
+            "name": "rate limited #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 429,
+                "body": "{\"error\":{\"message\":\"slow down\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "rate_limited"
+        },
+        {
+            "name": "rate limited #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 429,
+                "body": "{\"error\":{\"message\":\"slow down\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "rate_limited"
+        },
+        {
+            "name": "overloaded #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 503,
+                "body": "{\"error\":{\"message\":\"overloaded\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "overloaded"
+        },
+        {
+            "name": "overloaded #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 503,
+                "body": "{\"error\":{\"message\":\"overloaded\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "overloaded"
+        },
+        {
+            "name": "overloaded #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 503,
+                "body": "{\"error\":{\"message\":\"overloaded\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "overloaded"
+        },
+        {
+            "name": "overloaded, retry after 0s #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 503,
+                "body": "{\"error\":{\"message\":\"overloaded\"}}",
+                "headers": {
+                    "Retry-After": "0"
+                }
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                },
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "overloaded"
+        },
+        {
+            "name": "overloaded, retry after 0s #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 503,
+                "body": "{\"error\":{\"message\":\"overloaded\"}}",
+                "headers": {
+                    "Retry-After": "0"
+                }
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                },
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "overloaded"
+        },
+        {
+            "name": "overloaded, retry after 0s #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 503,
+                "body": "{\"error\":{\"message\":\"overloaded\"}}",
+                "headers": {
+                    "Retry-After": "0"
+                }
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                },
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "overloaded"
+        },
+        {
+            "name": "rate limited, retry after 60s #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 429,
+                "body": "{\"error\":{\"message\":\"slow down\"}}",
+                "headers": {
+                    "Retry-After": "60"
+                }
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "rate_limited"
+        },
+        {
+            "name": "rate limited, retry after 60s #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 429,
+                "body": "{\"error\":{\"message\":\"slow down\"}}",
+                "headers": {
+                    "Retry-After": "60"
+                }
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "rate_limited"
+        },
+        {
+            "name": "rate limited, retry after 60s #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 429,
+                "body": "{\"error\":{\"message\":\"slow down\"}}",
+                "headers": {
+                    "Retry-After": "60"
+                }
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "rate_limited"
+        },
+        {
+            "name": "out of quota #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 429,
+                "body": "{\"error\":{\"code\":\"insufficient_quota\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "insufficient_credits"
+        },
+        {
+            "name": "out of quota #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 429,
+                "body": "{\"error\":{\"code\":\"insufficient_quota\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "insufficient_credits"
+        },
+        {
+            "name": "out of quota #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 429,
+                "body": "{\"error\":{\"code\":\"insufficient_quota\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "insufficient_credits"
+        },
+        {
+            "name": "invalid key #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 400,
+                "body": "[{\"error\":{\"message\":\"bad key\",\"details\":[{\"reason\":\"API_KEY_INVALID\"}]}}]",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "invalid_api_key"
+        },
+        {
+            "name": "invalid key #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 400,
+                "body": "[{\"error\":{\"message\":\"bad key\",\"details\":[{\"reason\":\"API_KEY_INVALID\"}]}}]",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "invalid_api_key"
+        },
+        {
+            "name": "invalid key #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 400,
+                "body": "[{\"error\":{\"message\":\"bad key\",\"details\":[{\"reason\":\"API_KEY_INVALID\"}]}}]",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "invalid_api_key"
+        },
+        {
+            "name": "unauthorized #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 401,
+                "body": "{\"error\":{\"message\":\"no\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "invalid_api_key"
+        },
+        {
+            "name": "unauthorized #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 401,
+                "body": "{\"error\":{\"message\":\"no\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "invalid_api_key"
+        },
+        {
+            "name": "unauthorized #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 401,
+                "body": "{\"error\":{\"message\":\"no\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "invalid_api_key"
+        },
+        {
+            "name": "bad request #0",
+            "text": "{\"transactions\":[{\"ref\":\"a\",\"text\":\"MERCADONA 1234 / Valencia\",\"amount\":-23.5}]}",
+            "response": {
+                "status": 400,
+                "body": "{\"error\":{\"message\":\"bad\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"transactions\\\":[{\\\"ref\\\":\\\"a\\\",\\\"text\\\":\\\"MERCADONA 1234 \\/ Valencia\\\",\\\"amount\\\":-23.5}]}\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "request"
+        },
+        {
+            "name": "bad request #1",
+            "text": "Café, crème brûlée — 😀 \\ \"quoted\" <tag> & more",
+            "response": {
+                "status": 400,
+                "body": "{\"error\":{\"message\":\"bad\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"Caf\\u00e9, cr\\u00e8me br\\u00fbl\\u00e9e \\u2014 \\ud83d\\ude00 \\\\ \\\"quoted\\\" <tag> & more\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "request"
+        },
+        {
+            "name": "bad request #2",
+            "text": "multi\nline\ttext",
+            "response": {
+                "status": 400,
+                "body": "{\"error\":{\"message\":\"bad\"}}",
+                "headers": {}
+            },
+            "sent": [
+                {
+                    "url": "https://gemini.test/v1beta/interactions",
+                    "key": "fixture-key",
+                    "body": "{\"model\":\"gemini-flash-latest\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"multi\\nline\\ttext\"}]}],\"store\":false,\"system_instruction\":\"You categorize a personal-finance app user's bank transactions. You are given a\\nJSON object with:\\n  - \\\"transactions\\\": the transactions to categorize. Each has a \\\"ref\\\" (echo it back\\n    verbatim), a \\\"text\\\" (the bank description), an \\\"amount\\\", a \\\"direction\\\"\\n    (outflow = money spent, inflow = money received) and optional \\\"creditor_name\\\"\\n    \\/ \\\"debtor_name\\\" counterparties.\\n  - \\\"categories\\\": the user's existing LEAF categories. Each has an \\\"index\\\", a \\\"path\\\"\\n    (parent > child), a \\\"type\\\" and a \\\"direction\\\". You may ONLY choose from these.\\n\\nFor each transaction you can confidently place, return one result:\\n  - \\\"ref\\\": echo the transaction's \\\"ref\\\".\\n  - \\\"category_index\\\": the \\\"index\\\" of the best-fitting category. An outflow MUST map\\n    to a spending category, an inflow to an income category. If no category fits,\\n    OMIT this field (do not guess).\\n  - \\\"confidence\\\": 0.0\\u20131.0, how sure you are of this category for THIS transaction.\\n  - \\\"merchant_unambiguous\\\": true only if the counterparty\\/merchant reliably maps to\\n    this ONE category for every future transaction (e.g. \\\"Netflix\\\" \\u2192 Subscriptions,\\n    \\\"Mercadona\\\" \\u2192 Groceries). false when the right category depends on the specific\\n    purchase (e.g. \\\"Amazon\\\", \\\"PayPal\\\", a generic bank transfer, an ATM withdrawal).\\n\\nLet \\\"confidence\\\" honestly reflect your certainty \\u2014 the app filters out low-confidence\\nresults itself. Never invent a category that is not in the provided list.\",\"response_format\":{\"type\":\"text\",\"mime_type\":\"application\\/json\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"results\":{\"items\":{\"properties\":{\"ref\":{\"type\":\"string\"},\"category_index\":{\"type\":\"integer\"},\"confidence\":{\"type\":\"number\"},\"merchant_unambiguous\":{\"type\":\"boolean\"}},\"type\":\"object\",\"required\":[\"ref\",\"confidence\",\"merchant_unambiguous\"],\"additionalProperties\":false},\"type\":\"array\"}},\"type\":\"object\",\"required\":[\"results\"]}}}"
+                }
+            ],
+            "error": "request"
+        }
+    ]
+}

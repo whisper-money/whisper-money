@@ -8,7 +8,7 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, achievements, budgets, cashflow, category_monthly_breakdown, converted_amounts,
+    account_balances, accounts, achievements, ai, budgets, cashflow, category_monthly_breakdown, converted_amounts,
     dashboard, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
     monthly_summaries, onboarding, pages, planning, saved_filters, savings_goals, settings, transaction_sync,
     transactions, uncategorized_prompt,
@@ -348,14 +348,22 @@ pub fn routes(route: &mut Router) {
         });
     });
 
-    // `['auth', 'verified']`, outside `app`'s onboarding gate: the onboarding imports and
-    // categorizes through them.
+    // `['auth', 'verified']`, outside `app`'s onboarding gate: the onboarding imports,
+    // categorizes and asks for the AI consent through them.
     route
         .middleware(authenticate)
         .middleware(ensure_email_is_verified)
         .group(|route| {
             route.post("/transactions", transactions::store);
             route.patch("/transactions/bulk", transactions::bulk::update);
+            // `block-shared` on the consent and its backfill: consent means nothing when everybody
+            // holds the credentials, and every categorization is a paid model call.
+            route.middleware(block_shared).group(|route| {
+                route.post("/ai/consent", ai::consent::store);
+                route.post("/ai/consent/dismiss", ai::consent::dismiss);
+                route.delete("/ai/consent", ai::consent::destroy);
+                route.get("/ai/categorization/{job_id}/status", ai::categorization::status);
+            });
             route.middleware(hide_deleted_transactions).group(|route| {
                 route.patch("/transactions/{transaction}", transactions::update);
                 route.delete("/transactions/{transaction}", transactions::destroy);

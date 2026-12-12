@@ -137,10 +137,10 @@ async fn reset_starts_a_test_from_a_clean_slate(app: Application) -> laravel::Re
 #[laravel::test]
 async fn config_overrides_the_keys_the_rust_code_reads(app: Application) {
     app.post("/_test/config")
-        .json(json!({ "app.name": "Parity", "mail.drip_emails_enabled": false }))
+        .json(json!({ "app.name": "Parity", "mail.mailers.ses.transport": "log" }))
         .await
         .assert_ok()
-        .assert_json(json!({ "applied": ["app.name"], "ignored": ["mail.drip_emails_enabled"] }));
+        .assert_json(json!({ "applied": ["app.name"], "ignored": ["mail.mailers.ses.transport"] }));
 
     app.get("/privacy").await.assert_inertia().equals("name", "Parity");
 }

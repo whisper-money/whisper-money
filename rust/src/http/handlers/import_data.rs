@@ -4,12 +4,12 @@
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::config::ai_import_mapping::AiImportMapping;
 use crate::http::middleware::shared_collections::{
     listed_automation_rules, listed_banks, listed_categories, listed_labels,
 };
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, User};
+use crate::services::ai::gate;
 
 /// The user's accounts with their banks, categories, own banks, labels and automation rules.
 // @parity route:GET /api/import/data
@@ -39,10 +39,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 // @parity route:POST /api/import/column-suggestions partial
 // @parity form-request:App\Http\Requests\Api\SuggestImportColumnsRequest partial
 pub async fn column_suggestions(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
-    let config = AiImportMapping::current().await?;
-    let allowed =
-        config.enabled && config.typesafe_enabled && (config.free_users_enabled || user.has_pro_plan().await?);
-    if !allowed {
+    if !gate::import_mapping_allows(&user).await? {
         return Err(laravel::abort_with(403, "This action is unauthorized."));
     }
 

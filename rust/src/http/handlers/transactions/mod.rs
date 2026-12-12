@@ -23,7 +23,7 @@ use crate::enums::RuleOrigin;
 use crate::features;
 use crate::http::handlers::accounts;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, AiConsent, AutomationRule, Bank, Category, Label, Transaction, User};
+use crate::models::{Account, AutomationRule, Bank, Category, Label, Transaction, User};
 use crate::services::forecast::recurring;
 use crate::services::transaction_filters::ListQuery;
 use crate::services::transaction_totals::{self, summarize};
@@ -35,7 +35,7 @@ use crate::services::transaction_totals::{self, summarize};
 /// panel, deferred once per visit.
 ///
 /// Partial: the panel never sends the unclassified charges to the AI (`ClassifyRecurringChargesJob`),
-/// as PHP answers a user `AiCategorizationGate` turns away, until the gate is ported (TODO(D5)).
+/// as PHP answers a user `AiCategorizationGate` turns away, until that job is ported (TODO(D5)).
 // @parity route:GET /transactions partial
 // @parity inertia:transactions/index partial
 pub async fn index(request: Request) -> laravel::Result<Page> {
@@ -69,11 +69,7 @@ pub async fn index(request: Request) -> laravel::Result<Page> {
     transactions["data"] = Value::Array(rows);
 
     let currency = user.currency_code.clone();
-    let has_ai_consent = user
-        .ai_consents()
-        .filter(AiConsent::active(AiConsent::SCOPE_FINANCE, AiConsent::DEFAULT_VERSION))
-        .exists()
-        .await?;
+    let has_ai_consent = user.has_active_ai_consent().await?;
     let lists = Lists::of(&user).await?;
     let automation_rules = AutomationRule::query()
         .filter(AutomationRule::user_id.eq(user.id) & AutomationRule::not_deleted())

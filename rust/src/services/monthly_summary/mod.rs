@@ -19,7 +19,7 @@ pub use readiness::{has_data_for, has_history_before};
 use serde_json::{Value, json};
 
 use crate::http::middleware::current_language;
-use crate::models::{AiConsent, MonthlySummary, User};
+use crate::models::{MonthlySummary, User};
 
 /// A payload figure as PHP's `(int)` reads it: `0` for `null` and anything without a number.
 #[must_use]
@@ -82,10 +82,7 @@ pub async fn analysis_eligible(user: &User) -> laravel::Result<bool> {
         return Ok(false);
     }
 
-    user.ai_consents()
-        .filter(AiConsent::active(AiConsent::SCOPE_FINANCE, AiConsent::DEFAULT_VERSION))
-        .exists()
-        .await
+    user.has_active_ai_consent().await
 }
 
 /// The dashboard notice: the newest summary sent, unless it was put away, with its headline

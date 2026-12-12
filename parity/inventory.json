@@ -606,8 +606,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/ai.rs:17"
         },
         {
             "id": "command:ai:suggest-rules",
@@ -1004,8 +1004,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/ai.rs:46"
         },
         {
             "id": "command:email:connection-expiring",
@@ -1793,8 +1793,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:15"
         },
         {
             "id": "config:ai_categorization.group_batch_size",
@@ -1803,8 +1803,8 @@
             "signature": {
                 "files": 4
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:44"
         },
         {
             "id": "config:ai_categorization.jev_ratio",
@@ -1813,8 +1813,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:26"
         },
         {
             "id": "config:ai_categorization.jev_unambiguous_threshold",
@@ -1823,8 +1823,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:29"
         },
         {
             "id": "config:ai_categorization.label_confidence",
@@ -1833,8 +1833,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:33"
         },
         {
             "id": "config:ai_categorization.model",
@@ -1843,8 +1843,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:22"
         },
         {
             "id": "config:ai_categorization.pricing",
@@ -1863,8 +1863,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:19"
         },
         {
             "id": "config:ai_categorization.queue",
@@ -1873,8 +1873,8 @@
             "signature": {
                 "files": 6
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:48"
         },
         {
             "id": "config:ai_categorization.recurring_kind_confidence",
@@ -1883,8 +1883,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:40"
         },
         {
             "id": "config:ai_categorization.retry_delay",
@@ -1893,8 +1893,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:52"
         },
         {
             "id": "config:ai_categorization.rule_confidence",
@@ -1903,8 +1903,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:37"
         },
         {
             "id": "config:ai_categorization.upsell_sample_rate",
@@ -2103,8 +2103,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:91"
         },
         {
             "id": "config:ai_suggestions.eligibility_min_transactions",
@@ -7888,7 +7888,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:128"
+            "rust_ref": "rust/src/jobs.rs:129"
         },
         {
             "id": "job:App\\Jobs\\AssignHistoricalTransactionsToBudget",
@@ -7904,7 +7904,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:378"
+            "rust_ref": "rust/src/jobs.rs:379"
         },
         {
             "id": "job:App\\Jobs\\CategorizeImportedTransactionsJob",
@@ -7951,8 +7951,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/jobs/ai.rs:56"
         },
         {
             "id": "job:App\\Jobs\\ClassifyRecurringChargesJob",
@@ -8014,8 +8014,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/drip.rs:119"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendAnnualRenewalEmailJob",
@@ -8127,7 +8127,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/drip.rs:124"
+            "rust_ref": "rust/src/jobs/drip.rs:160"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendMonthlySummaryReminderEmailJob",
@@ -8144,7 +8144,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:210"
+            "rust_ref": "rust/src/jobs/drip.rs:246"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendOnboardingReminderEmailJob",
@@ -8326,7 +8326,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:35"
+            "rust_ref": "rust/src/jobs.rs:36"
         },
         {
             "id": "job:App\\Jobs\\GenerateHistoricalRealEstateBalancesJob",
@@ -8346,7 +8346,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:65"
+            "rust_ref": "rust/src/jobs.rs:66"
         },
         {
             "id": "job:App\\Jobs\\GenerateRuleSuggestionsJob",
@@ -8376,7 +8376,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:661"
+            "rust_ref": "rust/src/jobs.rs:662"
         },
         {
             "id": "job:App\\Jobs\\ProcessFullImportJob",
@@ -8391,7 +8391,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:503"
+            "rust_ref": "rust/src/jobs.rs:504"
         },
         {
             "id": "job:App\\Jobs\\ReEvaluateTransactionRulesJob",
@@ -8409,7 +8409,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:244"
+            "rust_ref": "rust/src/jobs.rs:245"
         },
         {
             "id": "job:App\\Jobs\\ReassignTransactionsToBudgets",
@@ -8425,7 +8425,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:96"
+            "rust_ref": "rust/src/jobs.rs:97"
         },
         {
             "id": "job:App\\Jobs\\RebuildCatchAllBudgetPeriods",
@@ -8442,7 +8442,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:420"
+            "rust_ref": "rust/src/jobs.rs:421"
         },
         {
             "id": "job:App\\Jobs\\RecalculateHistoricalBalancesJob",
@@ -8590,7 +8590,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:580"
+            "rust_ref": "rust/src/jobs.rs:581"
         },
         {
             "id": "job:App\\Jobs\\WarmMonthlySummaryCardsJob",
@@ -8606,7 +8606,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:265"
+            "rust_ref": "rust/src/jobs/drip.rs:301"
         },
         {
             "id": "listener:App\\Listeners\\ApplyAutomationRules@handle",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:677"
+            "rust_ref": "rust/src/models/user.rs:730"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -9070,8 +9070,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/drip.rs:266"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\AnnualRenewalEmail",
@@ -12982,8 +12982,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ai/consent.rs:32"
         },
         {
             "id": "route:DELETE /api/accounts/{account}/balances/{accountBalance}",
@@ -14008,8 +14008,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ai/categorization.rs:11"
         },
         {
             "id": "route:GET /ai/rule-suggestions",
@@ -18636,8 +18636,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ai/consent.rs:12"
         },
         {
             "id": "route:POST /ai/consent/dismiss",
@@ -18659,8 +18659,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ai/consent.rs:24"
         },
         {
             "id": "route:POST /ai/rule-suggestions/accept",
@@ -21511,7 +21511,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:28"
+            "rust_ref": "rust/src/console.rs:32"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",
@@ -21622,8 +21622,8 @@
                 "without_overlapping": false,
                 "on_one_server": false
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console.rs:29"
         },
         {
             "id": "schedule:email:connection-expiring",
@@ -21679,7 +21679,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:32"
+            "rust_ref": "rust/src/console.rs:36"
         },
         {
             "id": "schedule:email:payment-failed-reminders",
