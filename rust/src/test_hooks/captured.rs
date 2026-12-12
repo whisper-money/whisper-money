@@ -24,8 +24,9 @@ use crate::events::{
 };
 use crate::jobs::{
     ApplySingleAutomationRuleJob, AssignHistoricalTransactionsToBudget, GenerateHistoricalLoanBalancesJob,
-    GenerateHistoricalRealEstateBalancesJob, ProcessFullImportJob, ReEvaluateTransactionRulesJob,
-    ReassignTransactionsToBudgets, RebuildCatchAllBudgetPeriods, UndoImportJob,
+    GenerateHistoricalRealEstateBalancesJob, MatchTransactionToForecast, MatchTransactionsToForecast,
+    ProcessFullImportJob, ReEvaluateTransactionRulesJob, ReassignTransactionsToBudgets, RebuildCatchAllBudgetPeriods,
+    UndoImportJob,
 };
 use crate::listeners::{
     AssignTransactionToBudget, reassign_updated_transaction_to_budget, unassign_transaction_from_budget,
@@ -95,6 +96,8 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<ReEvaluateTransactionRulesJob>(fake),
         jobs_of::<AssignHistoricalTransactionsToBudget>(fake),
         jobs_of::<RebuildCatchAllBudgetPeriods>(fake),
+        jobs_of::<MatchTransactionsToForecast>(fake),
+        listener_job_of::<MatchTransactionToForecast>(fake, "App\\Listeners\\MatchTransactionToForecast"),
         listener_jobs_of::<AssignTransactionToBudget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
         listener_jobs_of::<reassign_updated_transaction_to_budget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
         listener_jobs_of::<unassign_transaction_from_budget>(fake, "App\\Listeners\\UnassignTransactionFromBudget"),
@@ -228,6 +231,22 @@ where
                 "connection": pushed.connection(),
                 "queue": pushed.queue(),
                 "payload": { "class": php_listener, "method": "handle", "data": [payload(&**pushed.job())] },
+            })
+        })
+        .collect()
+}
+
+/// A job that stands in for the queued half of a PHP listener, under the class PHP's
+/// `Queue::fake()` records the listener by: `CallQueuedListener`.
+fn listener_job_of<J: Job + Serialize>(fake: &QueueFake, php_listener: &str) -> Vec<Value> {
+    fake.pushed::<J>()
+        .into_iter()
+        .map(|pushed| {
+            json!({
+                "class": "Illuminate\\Events\\CallQueuedListener",
+                "connection": pushed.connection(),
+                "queue": pushed.queue(),
+                "payload": { "class": php_listener, "method": "handle", "data": [payload(pushed.job())] },
             })
         })
         .collect()

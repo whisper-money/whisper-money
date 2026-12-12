@@ -7888,7 +7888,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:124"
+            "rust_ref": "rust/src/jobs.rs:126"
         },
         {
             "id": "job:App\\Jobs\\AssignHistoricalTransactionsToBudget",
@@ -7904,7 +7904,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:374"
+            "rust_ref": "rust/src/jobs.rs:376"
         },
         {
             "id": "job:App\\Jobs\\CategorizeImportedTransactionsJob",
@@ -8326,7 +8326,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:31"
+            "rust_ref": "rust/src/jobs.rs:33"
         },
         {
             "id": "job:App\\Jobs\\GenerateHistoricalRealEstateBalancesJob",
@@ -8346,7 +8346,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:61"
+            "rust_ref": "rust/src/jobs.rs:63"
         },
         {
             "id": "job:App\\Jobs\\GenerateRuleSuggestionsJob",
@@ -8375,8 +8375,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs.rs:659"
         },
         {
             "id": "job:App\\Jobs\\ProcessFullImportJob",
@@ -8391,7 +8391,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:499"
+            "rust_ref": "rust/src/jobs.rs:501"
         },
         {
             "id": "job:App\\Jobs\\ReEvaluateTransactionRulesJob",
@@ -8409,7 +8409,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:240"
+            "rust_ref": "rust/src/jobs.rs:242"
         },
         {
             "id": "job:App\\Jobs\\ReassignTransactionsToBudgets",
@@ -8425,7 +8425,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:92"
+            "rust_ref": "rust/src/jobs.rs:94"
         },
         {
             "id": "job:App\\Jobs\\RebuildCatchAllBudgetPeriods",
@@ -8442,7 +8442,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:416"
+            "rust_ref": "rust/src/jobs.rs:418"
         },
         {
             "id": "job:App\\Jobs\\RecalculateHistoricalBalancesJob",
@@ -8590,7 +8590,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:576"
+            "rust_ref": "rust/src/jobs.rs:578"
         },
         {
             "id": "job:App\\Jobs\\WarmMonthlySummaryCardsJob",
@@ -8618,7 +8618,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:139"
+            "rust_ref": "rust/src/listeners.rs:174"
         },
         {
             "id": "listener:App\\Listeners\\AssignTransactionToBudget@handle",
@@ -8631,7 +8631,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:58"
+            "rust_ref": "rust/src/listeners.rs:60"
         },
         {
             "id": "listener:App\\Listeners\\CategorizeTransactionWithAi@handle",
@@ -8643,7 +8643,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:160"
+            "rust_ref": "rust/src/listeners.rs:195"
         },
         {
             "id": "listener:App\\Listeners\\DropOverlongRecipientNames@handle",
@@ -8703,8 +8703,8 @@
                     "App\\Events\\TransactionUpdated"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:116"
+            "rust_status": "done",
+            "rust_ref": "rust/src/listeners.rs:131"
         },
         {
             "id": "listener:App\\Listeners\\PersistCheckoutAttributionFromStripe@handle",
@@ -8824,7 +8824,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:97"
+            "rust_ref": "rust/src/listeners.rs:99"
         },
         {
             "id": "listener:App\\Listeners\\UnmatchTransactionFromForecast@handle",
@@ -8835,8 +8835,8 @@
                     "App\\Events\\TransactionDeleted"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/listeners.rs:131"
+            "rust_status": "done",
+            "rust_ref": "rust/src/listeners.rs:166"
         },
         {
             "id": "listener:App\\Listeners\\UpdateLastLoggedInAt@handle",
@@ -8848,7 +8848,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:19"
+            "rust_ref": "rust/src/listeners.rs:21"
         },
         {
             "id": "listener:closure:Illuminate\\Auth\\Events\\Registered@app/Providers/FortifyServiceProvider.php",
@@ -8860,7 +8860,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:47"
+            "rust_ref": "rust/src/listeners.rs:49"
         },
         {
             "id": "listener:closure:eloquent.created: App\\Models\\User@app/Models/User.php",

@@ -14,8 +14,9 @@ use serde_json::{Value, json};
 use super::categories::CategoryIds;
 use crate::enums::{CategorySource, ImportChunkKind, TransactionSource};
 use crate::events::TransactionCreated;
-use crate::jobs::ReassignTransactionsToBudgets;
+use crate::jobs::{MatchTransactionsToForecast, ReassignTransactionsToBudgets};
 use crate::models::{Account, AccountBalance, Import, ImportChunk, Transaction};
+use crate::services::forecast::audience;
 use crate::services::imports::accounts::AccountMap;
 use crate::services::transaction_duplicates;
 
@@ -24,10 +25,8 @@ use crate::services::transaction_duplicates;
 ///
 /// Each row is created on its own and dispatches `TransactionCreated`, so the automation rules
 /// meet it as they meet a hand-made one; a row categorized by the file is marked as categorized
-/// by hand. Budgets are reassigned once per chunk, without notifications.
-///
-/// Partial: the chunk's forecast matching (`MatchTransactionsToForecast`, for an owner with the
-/// `Forecast` flag) waits for the forecast's port (TODO(C7–C10)).
+/// by hand. Budgets are reassigned once per chunk, without notifications, and the chunk's rows are
+/// matched to the forecast in one job for an owner the forecast is for.
 pub async fn write_transactions(
     import: &mut Import,
     accounts: &AccountMap,
@@ -54,6 +53,8 @@ struct TransactionWriter {
     per_account: Vec<Value>,
     external_ids: HashMap<Uuid, HashSet<String>>,
     duplicate_keys: HashMap<Uuid, HashSet<String>>,
+    /// Whether the owner's rows are matched to the forecast, asked once per run.
+    matches_forecast: Option<bool>,
 }
 
 impl TransactionWriter {
@@ -100,11 +101,21 @@ impl TransactionWriter {
 
         if !created_ids.is_empty() {
             ReassignTransactionsToBudgets {
-                transaction_ids: created_ids,
+                transaction_ids: created_ids.clone(),
                 notify: false,
             }
             .dispatch()
             .await?;
+
+            // Both wait for the chunk's commit (PHP's `afterCommit()`): the rows only exist then.
+            // Boxed: asking the flag store would otherwise grow every import future on the stack.
+            if Box::pin(self.matches_forecast(import)).await? {
+                MatchTransactionsToForecast {
+                    transaction_ids: created_ids,
+                }
+                .dispatch()
+                .await?;
+            }
         }
 
         chunk.delete().await?;
@@ -112,6 +123,16 @@ impl TransactionWriter {
         import
             .record_stats(json!({ "transactions": self.totals, "per_account": self.per_account }))
             .await
+    }
+
+    async fn matches_forecast(&mut self, import: &Import) -> laravel::Result<bool> {
+        if let Some(matches) = self.matches_forecast {
+            return Ok(matches);
+        }
+        let matches = audience::matches_transactions_of_owner(import.user_id).await?;
+        self.matches_forecast = Some(matches);
+
+        Ok(matches)
     }
 
     async fn write_row(

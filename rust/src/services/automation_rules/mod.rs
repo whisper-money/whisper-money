@@ -219,6 +219,17 @@ impl<'a> RuleInput<'a> {
     }
 }
 
+/// Whether a recognition rule in the format of `rules_json` matches the transaction, reading only
+/// the relations it has loaded: `ruleMatches(new AutomationRule(['rules_json' => …]))`, as the
+/// forecast matcher asks it.
+#[must_use]
+pub fn conditions_hold(rules_json: &serde_json::Value, transaction: &Transaction) -> bool {
+    json_logic::holds(
+        &json_logic::normalize(rules_json.into()),
+        &transaction_data(transaction),
+    )
+}
+
 fn transaction_data(transaction: &Transaction) -> Php {
     RuleInput::of(transaction).data()
 }

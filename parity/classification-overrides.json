@@ -3299,5 +3299,195 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "services::connected_apps::tests::does_not_verify_a_client_that_could_send_the_code_anywhere_else"
+    },
+    "tests/Feature/Events/TransactionListenerRegistrationTest.php::it registers each forecast matching listener exactly once": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_registers_each_forecast_matching_listener_exactly_once_created"
+    },
+    "tests/Feature/Events/TransactionListenerRegistrationTest.php::it registers each transaction listener exactly once": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_registers_each_transaction_listener_exactly_once_created_dispatches_budget_assignment_once"
+    },
+    "tests/Feature/Events/TransactionListenerRegistrationTest.php::it registers the forecast unmatching listener on delete, in line": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_registers_the_forecast_unmatching_listener_on_delete_in_line"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it breaks a tie in date by the closer amount": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_breaks_a_tie_in_date_by_the_closer_amount"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it drops a pairing the user made once the transaction moves to an account the line does not touch": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_drops_a_pairing_the_user_made_once_the_transaction_moves_to_an_account_the_line_does_not_touch"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it drops the match when an edit takes the payment out of the window": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_drops_the_match_when_an_edit_takes_the_payment_out_of_the_window"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it ignores lines of other accounts, other users and archived lines": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_ignores_lines_of_other_accounts_other_users_and_archived_lines"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it keeps one match per transaction when matched again": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_keeps_one_match_per_transaction_when_matched_again"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it leaves a payment beyond the amount tolerance unmatched": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_a_payment_beyond_the_amount_tolerance_unmatched"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it leaves a payment outside the date window unmatched": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_a_payment_outside_the_date_window_unmatched"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it leaves a payment the recognition rule rejects unmatched": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_a_payment_the_recognition_rule_rejects_unmatched"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it leaves an ambiguous payment for the user when two occurrences are equally close": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_an_ambiguous_payment_for_the_user_when_two_occurrences_are_equally_close"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it lets an occurrence take a single payment, the next one finding no free occurrence": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_lets_an_occurrence_take_a_single_payment_the_next_one_finding_no_free_occurrence"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it matches a one-off line once": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_matches_a_one_off_line_once"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it matches an occurrence an override moved, under its scheduled date": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_matches_an_occurrence_an_override_moved_under_its_scheduled_date"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it matches both legs of a transfer, the receiving one by amount and date": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_matches_both_legs_of_a_transfer_the_receiving_one_by_amount_and_date"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it matches the part of a split payment that pays the line, the deleted original paying nothing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_matches_the_part_of_a_split_payment_that_pays_the_line_the_deleted_original_paying_nothing"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it moves a second payment on to the next free occurrence its window reaches": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_moves_a_second_payment_on_to_the_next_free_occurrence_its_window_reaches"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it never replaces a pairing the user made": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_never_replaces_a_pairing_the_user_made"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it pairs a payment with its occurrence and stores the deviation": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_pairs_a_payment_with_its_occurrence_and_stores_the_deviation"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it pairs a salary paid early with the next month across the month boundary": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_pairs_a_salary_paid_early_with_the_next_month_across_the_month_boundary"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it picks the closest occurrence when two lines fit": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_picks_the_closest_occurrence_when_two_lines_fit"
+    },
+    "tests/Feature/Forecast/ForecastMatcherTest.php::it removes the match on unmatch": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_removes_the_match_on_unmatch"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag off > it does not resolve the flag for a user without forecast lines": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_off_it_does_not_resolve_the_flag_for_a_user_without_forecast_lines"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag off > it matches nothing in the bulk job": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_off_it_matches_nothing_in_the_bulk_job"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag off > it queues no bulk matching for an import": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_off_it_queues_no_bulk_matching_for_an_import"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag off > it queues nothing and stores nothing as transactions are booked, edited and deleted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_off_it_queues_nothing_and_stores_nothing_as_transactions_are_booked_edited_and_deleted"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it drops the match when the transaction is deleted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_on_it_drops_the_match_when_the_transaction_is_deleted"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it matches a batch, leaving what already has a match alone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_on_it_matches_a_batch_leaving_what_already_has_a_match_alone"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it matches a transaction when it is booked": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_on_it_matches_a_transaction_when_it_is_booked"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it matches again when an edit changes what the match reads": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_on_it_matches_again_when_an_edit_changes_what_the_match_reads"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it matches the rows a full import writes in one job per chunk, not per row": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_on_it_matches_the_rows_a_full_import_writes_in_one_job_per_chunk_not_per_row"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it queues nothing for a user without forecast lines": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_on_it_queues_nothing_for_a_user_without_forecast_lines"
+    },
+    "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it queues nothing for an edit outside what a match reads": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_the_forecast_flag_on_it_queues_nothing_for_an_edit_outside_what_a_match_reads"
+    },
+    "tests/Feature/Forecast/ForecastSnapshotServiceTest.php::it freezes one snapshot per space the owner holds accounts in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_freezes_one_snapshot_per_space_the_owner_holds_accounts_in"
+    },
+    "tests/Feature/Forecast/ForecastSnapshotServiceTest.php::it freezes the occurrences and estimated rest of the month as it opens": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_freezes_the_occurrences_and_estimated_rest_of_the_month_as_it_opens"
+    },
+    "tests/Feature/Forecast/ForecastSnapshotServiceTest.php::it is idempotent: a frozen month is never rewritten": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_is_idempotent_a_frozen_month_is_never_rewritten"
+    },
+    "tests/Feature/Forecast/ForecastSnapshotServiceTest.php::it opens the month on the owner's clock, not the server's": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_opens_the_month_on_the_owners_clock_not_the_servers"
     }
 }
