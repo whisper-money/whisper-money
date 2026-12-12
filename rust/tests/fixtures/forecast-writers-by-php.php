@@ -45,7 +45,6 @@ use App\Services\Forecast\ForecastStartOver;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 require __DIR__.'/forecast-scenarios.php';
@@ -205,7 +204,7 @@ for ($index = 0; $index < 60; $index++) {
                 $line = [
                     'account' => $account->id, 'name' => $name, 'amount' => $amount, 'frequency' => $frequency->value,
                     'anchor' => $randomDay($today, 60), 'endsOn' => $maybe(20) ? $randomDay($today, 200) : null,
-                    'category' => $maybe(30) ? \Illuminate\Support\Facades\DB::table('categories')->where('user_id', $user->id)->orderBy('id')->pluck('id')->whenEmpty(fn ($ids) => $ids->push(null))->pipe(fn ($ids) => $ids->values()[mt_rand(0, $ids->count() - 1)]) : null,
+                    'category' => $maybe(30) ? DB::table('categories')->where('user_id', $user->id)->orderBy('id')->pluck('id')->whenEmpty(fn ($ids) => $ids->push(null))->pipe(fn ($ids) => $ids->values()[mt_rand(0, $ids->count() - 1)]) : null,
                     'destination' => $destination?->id, 'external' => $maybe(15), 'source' => $pick(ForecastItemSource::cases())->value,
                     'fingerprint' => $maybe(30) ? 'fp'.mt_rand(1, 99) : null, 'tolerance' => $maybe(40) ? mt_rand(0, 5000) : null,
                     'rules' => $maybe(20) ? ForecastMatchRules::forName($pick($payees)) : null,
@@ -247,7 +246,7 @@ for ($index = 0; $index < 60; $index++) {
                     $candidates[] = [
                         'kind' => $pick(ForecastSuggestionKind::cases())->value, 'account' => $account->id, 'currency' => $account->currency_code,
                         'name' => $pick($payees), 'fingerprint' => $maybe(75) ? mb_strtolower($pick(['alquiler', 'netflix', 'iberdrola', 'movement '.mt_rand(1, 9)])) : null,
-                        'category' => $maybe(30) ? \Illuminate\Support\Facades\DB::table('categories')->where('user_id', $user->id)->orderBy('id')->pluck('id')->whenEmpty(fn ($ids) => $ids->push(null))->pipe(fn ($ids) => $ids->values()[mt_rand(0, $ids->count() - 1)]) : null,
+                        'category' => $maybe(30) ? DB::table('categories')->where('user_id', $user->id)->orderBy('id')->pluck('id')->whenEmpty(fn ($ids) => $ids->push(null))->pipe(fn ($ids) => $ids->values()[mt_rand(0, $ids->count() - 1)]) : null,
                         'frequency' => $frequency->value, 'amount' => ($maybe(80) ? -1 : 1) * mt_rand(1, 2000) * 100, 'tolerance' => mt_rand(0, 4000),
                         'anchorDay' => mt_rand(1, 31), 'nextDate' => $randomDay($today, 50), 'lastChargedOn' => $randomDay($today, 90),
                         'confidence' => ForecastConfidence::High->value, 'transactions' => $ids,
