@@ -74,10 +74,59 @@ pub fn month_ends(start: Date, end: Date) -> Vec<Date> {
     month_starts(start, end).map(Date::last_of_month).collect()
 }
 
-/// `isoFormat('MMM D')` in one of the app's languages, as Carbon writes it: `Sep 3`, `sep. 3`,
-/// `sept. 3`. Any other language is written in English.
+/// Carbon's `isoFormat('MMMM')` in one of the app's languages: `February`, `febrero`, `février`.
+/// Any other language is written in English.
 #[must_use]
-pub fn short_month_day(day: Date, language: &str) -> String {
+pub fn month_name(day: Date, language: &str) -> &'static str {
+    const EN: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    const ES: [&str; 12] = [
+        "enero",
+        "febrero",
+        "marzo",
+        "abril",
+        "mayo",
+        "junio",
+        "julio",
+        "agosto",
+        "septiembre",
+        "octubre",
+        "noviembre",
+        "diciembre",
+    ];
+    const FR: [&str; 12] = [
+        "janvier",
+        "février",
+        "mars",
+        "avril",
+        "mai",
+        "juin",
+        "juillet",
+        "août",
+        "septembre",
+        "octobre",
+        "novembre",
+        "décembre",
+    ];
+
+    in_language(day, language, &EN, &ES, &FR)
+}
+
+/// Carbon's `isoFormat('MMM')` in one of the app's languages: `Feb`, `feb.`, `févr.`.
+#[must_use]
+pub fn short_month_name(day: Date, language: &str) -> &'static str {
     const EN: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
@@ -87,17 +136,42 @@ pub fn short_month_day(day: Date, language: &str) -> String {
     const FR: [&str; 12] = [
         "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.",
     ];
-    let months = match language {
-        "es" => &ES,
-        "fr" => &FR,
-        _ => &EN,
+
+    in_language(day, language, &EN, &ES, &FR)
+}
+
+/// `isoFormat('MMMM YYYY')`: `February 2026`, `febrero 2026`.
+#[must_use]
+pub fn month_and_year(day: Date, language: &str) -> String {
+    format!("{} {}", month_name(day, language), day.year())
+}
+
+/// `isoFormat('MMM D')`: `Sep 3`, `sep. 3`, `sept. 3`.
+#[must_use]
+pub fn short_month_day(day: Date, language: &str) -> String {
+    format!("{} {}", short_month_name(day, language), day.day())
+}
+
+/// `isoFormat('MMM YY')`: `Feb 26`, `feb. 26`.
+#[must_use]
+pub fn short_month_and_year(day: Date, language: &str) -> String {
+    format!("{} {:02}", short_month_name(day, language), day.year().rem_euclid(100))
+}
+
+fn in_language(
+    day: Date,
+    language: &str,
+    en: &'static [&'static str; 12],
+    es: &'static [&'static str; 12],
+    fr: &'static [&'static str; 12],
+) -> &'static str {
+    let names = match language {
+        "es" => es,
+        "fr" => fr,
+        _ => en,
     };
 
-    format!(
-        "{} {}",
-        months[usize::try_from(day.month() - 1).unwrap_or_default()],
-        day.day()
-    )
+    names[usize::try_from(day.month() - 1).unwrap_or_default()]
 }
 
 #[cfg(test)]

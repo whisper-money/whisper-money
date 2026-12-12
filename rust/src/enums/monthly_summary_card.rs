@@ -24,9 +24,33 @@ impl MonthlySummaryCard {
         Self::SpendingSplit,
     ];
 
+    /// The value the PHP enum stores and the card routes carry.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Streak => "streak",
+            Self::SavingsRate => "savings_rate",
+            Self::SavingsGoal => "savings_goal",
+            Self::NetWorth => "net_worth",
+            Self::SpendingSplit => "spending_split",
+        }
+    }
+
     /// Whether the card can be drawn from a single month, with nothing to compare against.
     #[must_use]
     pub const fn works_without_history(self) -> bool {
         matches!(self, Self::SavingsRate | Self::SpendingSplit)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MonthlySummaryCard;
+
+    #[test]
+    fn the_route_name_is_the_stored_value() {
+        for card in MonthlySummaryCard::ALL {
+            assert_eq!(serde_json::to_value(card).unwrap(), card.as_str());
+        }
     }
 }

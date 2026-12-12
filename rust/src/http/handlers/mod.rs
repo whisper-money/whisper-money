@@ -12,6 +12,7 @@ pub mod exchange_rate;
 pub mod full_imports;
 pub mod import_configs;
 pub mod import_data;
+pub mod monthly_summaries;
 pub mod onboarding;
 pub mod pages;
 pub mod planning;

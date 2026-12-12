@@ -9,8 +9,9 @@ use crate::http::handlers::auth::{
 };
 use crate::http::handlers::{
     account_balances, accounts, achievements, budgets, cashflow, category_monthly_breakdown, converted_amounts,
-    dashboard, email_unsubscribe, exchange_rate, full_imports, import_configs, import_data, onboarding, pages,
-    planning, saved_filters, savings_goals, settings, transaction_sync, transactions, uncategorized_prompt,
+    dashboard, email_unsubscribe, exchange_rate, full_imports, import_configs, import_data, monthly_summaries,
+    onboarding, pages, planning, saved_filters, savings_goals, settings, transaction_sync, transactions,
+    uncategorized_prompt,
 };
 use crate::http::middleware::{
     authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
@@ -182,6 +183,14 @@ pub fn routes(route: &mut Router) {
     route.middleware(app()).group(|route| {
         route.get("/dashboard", dashboard::show);
         route.get("/cashflow", cashflow::show);
+        route.get("/summaries", monthly_summaries::index);
+        route.get("/summaries/{monthly_summary}", monthly_summaries::show);
+        route.post("/summaries/{monthly_summary}/share", monthly_summaries::share::store);
+        route.delete("/summaries/{monthly_summary}/share", monthly_summaries::share::destroy);
+        route.post(
+            "/summaries/{monthly_summary}/dismiss",
+            monthly_summaries::dismissal::store,
+        );
         route
             .post("/dashboard/setup/dismiss", dashboard::setup_dismissal::store)
             .middleware(block_shared);

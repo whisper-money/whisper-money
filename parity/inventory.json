@@ -7344,8 +7344,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/monthly_summaries/mod.rs:24"
         },
         {
             "id": "inertia:monthly-summaries/show",
@@ -7363,8 +7363,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/monthly_summaries/mod.rs:39"
         },
         {
             "id": "inertia:notifications/index",
@@ -13596,8 +13596,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/monthly_summaries/share.rs:24"
         },
         {
             "id": "route:DELETE /transactions/{transaction}",
@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:35"
+            "rust_ref": "rust/src/routes/web.rs:36"
         },
         {
             "id": "route:GET /progress",
@@ -16988,8 +16988,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/monthly_summaries/mod.rs:24"
         },
         {
             "id": "route:GET /summaries/{summary}",
@@ -17012,8 +17012,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/monthly_summaries/mod.rs:39"
         },
         {
             "id": "route:GET /summaries/{summary}/card/{card}/{format}/{theme}",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:37"
+            "rust_ref": "rust/src/routes/web.rs:38"
         },
         {
             "id": "route:GET /transactions",
@@ -20960,8 +20960,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/monthly_summaries/dismissal.rs:12"
         },
         {
             "id": "route:POST /summaries/{summary}/share",
@@ -20984,8 +20984,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/monthly_summaries/share.rs:12"
         },
         {
             "id": "route:POST /transactions",

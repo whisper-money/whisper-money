@@ -1,463 +1,250 @@
-//! Numbers and amounts written in a reader's region, as PHP's `intl` writes them
-//! (`App\Support\Figures` and `Money::formatIn()` for whole amounts).
+//! Numbers and amounts as ICU writes them in a locale: `Money::formatIn()` and `App\Support\Figures`,
+//! for the monthly summary's sentences and the shareable cards alike.
 //!
-//! There is no ICU here, so the region's symbols come from a table generated from PHP's own
-//! `intl`, checked against it for every value a shared card can print. A region the table doesn't
-//! know is written as `en-US`.
+//! Rust has no ICU, so the separators, group sizes, digits and currency affixes of every locale the
+//! app formats in come from `number_formats.json`, which `scripts/number-formats.php` reads off the
+//! PHP app's own formatter. Rounding follows ICU's: half to even, on the shortest decimal that
+//! reads back as the same float.
 
-use crate::support::money::to_major;
+use std::collections::HashMap;
+use std::sync::OnceLock;
 
-/// A whole number, grouped as the region groups it (`Figures::count()`).
-#[must_use]
-pub fn count(value: i64, locale: &str) -> String {
-    let symbols = Symbols::of(locale);
-    let sign = if value < 0 { "-" } else { "" };
+use serde::Deserialize;
 
-    format!("{sign}{}", symbols.grouped(value.unsigned_abs(), false))
+use crate::currencies;
+use crate::support::money;
+
+#[derive(Deserialize)]
+struct Table {
+    locales: HashMap<String, Locale>,
 }
 
-/// A whole percentage, with the narrow space Spanish and French put before the sign
-/// (`Figures::percent($value, $locale, decimals: 0)`).
+#[derive(Deserialize)]
+struct Locale {
+    number: NumberSymbols,
+    money: MoneySymbols,
+}
+
+/// How the digits of one style are laid out.
+#[derive(Deserialize)]
+struct Layout {
+    group: String,
+    decimal: String,
+    primary: usize,
+    secondary: usize,
+    zero: char,
+    groups_four_digits: bool,
+}
+
+#[derive(Deserialize)]
+struct NumberSymbols {
+    #[serde(flatten)]
+    layout: Layout,
+    minus: String,
+}
+
+#[derive(Deserialize)]
+struct MoneySymbols {
+    #[serde(flatten)]
+    layout: Layout,
+    /// Per currency: the positive prefix and suffix, then the negative ones.
+    affixes: HashMap<String, [String; 4]>,
+}
+
+fn table() -> &'static Table {
+    static TABLE: OnceLock<Table> = OnceLock::new();
+
+    TABLE.get_or_init(|| {
+        serde_json::from_str(include_str!("number_formats.json")).expect("number_formats.json is valid")
+    })
+}
+
+/// An amount in minor units as the locale writes it in its currency: `Money::formatIn()`, with
+/// `decimals` overriding the currency's own scale. An unknown locale or currency falls back to
+/// [`money::format`], as PHP does when ICU refuses.
 #[must_use]
-#[allow(clippy::cast_possible_truncation, reason = "a percentage, rounded to a whole")]
-pub fn whole_percent(value: f64, locale: &str) -> String {
+pub fn money_in(amount: i64, currency: &str, locale: &str, decimals: Option<u8>) -> String {
+    let currency_code = currency.to_ascii_uppercase();
+    let Some((symbols, affixes)) = table()
+        .locales
+        .get(locale)
+        .and_then(|entry| Some((&entry.money, entry.money.affixes.get(&currency_code)?)))
+    else {
+        return money::format(amount, currency);
+    };
+    let decimals = decimals.unwrap_or_else(|| currencies::decimals_of(currency));
+    let (negative, body) = digits(money::to_major(amount, currency), decimals, &symbols.layout);
+    let [prefix, suffix, negative_prefix, negative_suffix] = affixes;
+
+    if negative {
+        format!("{negative_prefix}{body}{negative_suffix}")
+    } else {
+        format!("{prefix}{body}{suffix}")
+    }
+}
+
+/// A plain number with exactly `decimals` decimals, as the locale writes it.
+#[must_use]
+pub fn number(value: f64, locale: &str, decimals: u8) -> String {
+    let Some(entry) = table().locales.get(locale) else {
+        return money::number_format(value, decimals);
+    };
+    let symbols = &entry.number;
+    let (negative, body) = digits(value, decimals, &symbols.layout);
+
+    if negative {
+        format!("{}{body}", symbols.minus)
+    } else {
+        body
+    }
+}
+
+/// A percentage as the reader's locale writes it, `+` in front when `signed`: `Figures::percent()`.
+/// Spanish and French put a narrow space before the sign.
+#[must_use]
+pub fn percent(value: f64, locale: &str, signed: bool, decimals: u8) -> String {
+    let written = number(value, locale, decimals);
+    let sign = if signed && written.starts_with(char::is_numeric) {
+        "+"
+    } else {
+        ""
+    };
     let separator = if matches!(locale.get(..2), Some("es" | "fr")) {
         "\u{202F}"
     } else {
         ""
     };
 
-    format!("{}{separator}%", count(value.round_ties_even() as i64, locale))
+    format!("{sign}{written}{separator}%")
 }
 
-/// A non-negative amount in minor units as a whole sum of money in the region's style, every space
-/// narrowed to U+202F (`Money::formatIn($minor, $currency, $locale, decimals: 0)`).
+/// A whole number with the locale's thousands separator: `Figures::count()`.
 #[must_use]
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "a non-negative amount, rounded to a whole"
-)]
-pub fn whole_money(minor: i64, currency: &str, locale: &str) -> String {
-    let symbols = Symbols::of(locale);
-    let major = to_major(minor, currency).round_ties_even().max(0.0) as u64;
-    let (prefix, suffix) = CURRENCIES
-        .iter()
-        .find(|(code, money, ..)| *code == symbols.locale && *money == currency)
-        .map_or(("", currency), |(_, _, prefix, suffix)| (*prefix, *suffix));
-
-    format!("{prefix}{}{suffix}", symbols.grouped(major, true))
+#[allow(clippy::cast_precision_loss, reason = "counts fit an f64")]
+pub fn count(value: i64, locale: &str) -> String {
+    number(value as f64, locale, 0)
 }
 
-struct Symbols {
-    locale: &'static str,
-    zero: char,
-    group: &'static str,
-    indian: bool,
-    minimum_grouping: usize,
+/// Whether the value is negative, and its digits laid out. ICU keeps the sign of a negative value
+/// that rounds to zero (`-0.0%`).
+fn digits(value: f64, decimals: u8, layout: &Layout) -> (bool, String) {
+    let (integer, fraction) = round_half_even(value.abs(), usize::from(decimals));
+    let negative = value < 0.0;
+
+    let mut body = group(&integer, layout);
+    if !fraction.is_empty() {
+        body.push_str(&layout.decimal);
+        body.push_str(&fraction);
+    }
+    let offset = u32::from(layout.zero) - u32::from('0');
+    let body = body
+        .chars()
+        .map(|character| match character {
+            '0'..='9' => char::from_u32(u32::from(character) + offset).unwrap_or(character),
+            other => other,
+        })
+        .collect();
+
+    (negative, body)
 }
 
-impl Symbols {
-    fn of(locale: &str) -> Self {
-        let (locale, zero, group, indian, minimum_grouping) = NUMBERS
-            .iter()
-            .find(|row| row.0 == locale)
-            .or_else(|| NUMBERS.iter().find(|row| row.0 == "en-US"))
-            .copied()
-            .unwrap_or(("en-US", '0', ",", false, 1));
-
-        Self {
-            locale,
-            zero,
-            group,
-            indian,
-            minimum_grouping,
-        }
+fn group(integer: &str, layout: &Layout) -> String {
+    if integer.len() <= layout.primary || (integer.len() == 4 && !layout.groups_four_digits) {
+        return integer.to_owned();
     }
 
-    fn grouped(&self, value: u64, for_money: bool) -> String {
-        let digits = value.to_string();
-        let group = if for_money && self.group.chars().all(char::is_whitespace) {
-            "\u{202F}"
-        } else {
-            self.group
-        };
-        let mut parts = Vec::new();
-        if digits.len() < 4 || (digits.len() == 4 && self.minimum_grouping == 2) {
-            parts.push(digits.as_str());
-        } else {
-            let (mut rest, last) = digits.split_at(digits.len() - 3);
-            parts.push(last);
-            let size = if self.indian { 2 } else { 3 };
-            while !rest.is_empty() {
-                let (head, tail) = rest.split_at(rest.len().saturating_sub(size));
-                parts.push(tail);
-                rest = head;
+    let (head, tail) = integer.split_at(integer.len() - layout.primary);
+    let mut groups = vec![tail];
+    let mut rest = head;
+    while rest.len() > layout.secondary {
+        let (left, right) = rest.split_at(rest.len() - layout.secondary);
+        groups.push(right);
+        rest = left;
+    }
+    groups.push(rest);
+    groups.reverse();
+
+    groups.join(&layout.group)
+}
+
+/// The integer and fraction digits of `value` rounded half to even at `decimals`, taken from the
+/// shortest decimal that reads back as the same float, as ICU rounds a double.
+fn round_half_even(value: f64, decimals: usize) -> (String, String) {
+    let shortest = format!("{value}");
+    let (integer, fraction) = shortest.split_once('.').unwrap_or((&shortest, ""));
+    let mut digits: Vec<u8> = integer
+        .bytes()
+        .chain(fraction.bytes().chain(std::iter::repeat(b'0')).take(decimals))
+        .collect();
+    let rest = fraction.get(decimals..).unwrap_or("");
+
+    let round_up = match rest.bytes().next() {
+        Some(b'6'..=b'9') => true,
+        Some(b'5') => {
+            rest.bytes().skip(1).any(|digit| digit != b'0') || digits.last().is_some_and(|last| (last - b'0') % 2 == 1)
+        }
+        _ => false,
+    };
+    if round_up {
+        let mut index = digits.len();
+        loop {
+            if index == 0 {
+                digits.insert(0, b'1');
+                break;
             }
-            parts.reverse();
+            index -= 1;
+            if digits[index] == b'9' {
+                digits[index] = b'0';
+            } else {
+                digits[index] += 1;
+                break;
+            }
         }
-
-        parts
-            .join(group)
-            .chars()
-            .map(|character| match character.to_digit(10) {
-                Some(digit) => char::from_u32(u32::from(self.zero) + digit).unwrap_or(character),
-                None => character,
-            })
-            .collect()
     }
+
+    let split = digits.len() - decimals;
+    let integer = String::from_utf8_lossy(&digits[..split])
+        .trim_start_matches('0')
+        .to_owned();
+    let integer = if integer.is_empty() { "0".to_owned() } else { integer };
+
+    (integer, String::from_utf8_lossy(&digits[split..]).into_owned())
 }
 
-// Generated from PHP's intl (ICU 78.2): locale, zero digit, group separator, Indian grouping, minimum grouping digits.
-#[rustfmt::skip]
-static NUMBERS: [(&str, char, &str, bool, usize); 43] = [
-    ("ar-KW", '٠', "٬", false, 1),
-    ("ar-SA", '٠', "٬", false, 1),
-    ("cs-CZ", '0', "\u{A0}", false, 1),
-    ("da-DK", '0', ".", false, 1),
-    ("de-CH", '0', "'", false, 1),
-    ("de-DE", '0', ".", false, 1),
-    ("en-AU", '0', ",", false, 1),
-    ("en-CA", '0', ",", false, 1),
-    ("en-GB", '0', ",", false, 1),
-    ("en-GH", '0', ",", false, 1),
-    ("en-IE", '0', ",", false, 1),
-    ("en-IN", '0', ",", true, 1),
-    ("en-NG", '0', ",", false, 1),
-    ("en-NZ", '0', ",", false, 1),
-    ("en-PK", '0', ",", false, 1),
-    ("en-SG", '0', ",", false, 1),
-    ("en-US", '0', ",", false, 1),
-    ("es-419", '0', ",", false, 1),
-    ("es-AR", '0', ".", false, 1),
-    ("es-BO", '0', ".", false, 1),
-    ("es-CL", '0', ".", false, 1),
-    ("es-CO", '0', ".", false, 1),
-    ("es-DO", '0', ",", false, 1),
-    ("es-ES", '0', ".", false, 1),
-    ("es-GT", '0', ",", false, 1),
-    ("es-HN", '0', ",", false, 1),
-    ("es-MX", '0', ",", false, 1),
-    ("es-PE", '0', ",", false, 1),
-    ("es-PY", '0', ".", false, 1),
-    ("es-UY", '0', ".", false, 1),
-    ("es-VE", '0', ".", false, 1),
-    ("fr-CA", '0', "\u{A0}", false, 1),
-    ("fr-FR", '0', "\u{202F}", false, 1),
-    ("it-IT", '0', ".", false, 1),
-    ("ja-JP", '0', ",", false, 1),
-    ("nl-NL", '0', ".", false, 1),
-    ("pt-BR", '0', ".", false, 1),
-    ("pt-PT", '0', "\u{A0}", false, 1),
-    ("sr-RS", '0', ".", false, 1),
-    ("sv-SE", '0', "\u{A0}", false, 1),
-    ("th-TH", '0', ",", false, 1),
-    ("zh-CN", '0', ",", false, 1),
-    ("zh-HK", '0', ",", false, 1),
-];
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-// Generated likewise: the text around a whole amount, after PHP's `\s` to U+202F replacement.
-#[rustfmt::skip]
-static CURRENCIES: [(&str, &str, &str, &str); 301] = [
-    ("ar-KW", "USD", "\u{200F}", "\u{202F}US$"),
-    ("ar-KW", "EUR", "\u{200F}", "\u{202F}€"),
-    ("ar-KW", "MXN", "\u{200F}", "\u{202F}MX$"),
-    ("ar-KW", "COP", "\u{200F}", "\u{202F}COP"),
-    ("ar-KW", "ARS", "\u{200F}", "\u{202F}ARS"),
-    ("ar-KW", "PEN", "\u{200F}", "\u{202F}PEN"),
-    ("ar-KW", "CLP", "\u{200F}", "\u{202F}CLP"),
-    ("ar-SA", "USD", "\u{200F}", "\u{202F}US$"),
-    ("ar-SA", "EUR", "\u{200F}", "\u{202F}€"),
-    ("ar-SA", "MXN", "\u{200F}", "\u{202F}MX$"),
-    ("ar-SA", "COP", "\u{200F}", "\u{202F}COP"),
-    ("ar-SA", "ARS", "\u{200F}", "\u{202F}ARS"),
-    ("ar-SA", "PEN", "\u{200F}", "\u{202F}PEN"),
-    ("ar-SA", "CLP", "\u{200F}", "\u{202F}CLP"),
-    ("cs-CZ", "USD", "", "\u{202F}US$"),
-    ("cs-CZ", "EUR", "", "\u{202F}€"),
-    ("cs-CZ", "MXN", "", "\u{202F}MX$"),
-    ("cs-CZ", "COP", "", "\u{202F}COP"),
-    ("cs-CZ", "ARS", "", "\u{202F}ARS"),
-    ("cs-CZ", "PEN", "", "\u{202F}PEN"),
-    ("cs-CZ", "CLP", "", "\u{202F}CLP"),
-    ("da-DK", "USD", "", "\u{202F}US$"),
-    ("da-DK", "EUR", "", "\u{202F}€"),
-    ("da-DK", "MXN", "", "\u{202F}MX$"),
-    ("da-DK", "COP", "", "\u{202F}COP"),
-    ("da-DK", "ARS", "", "\u{202F}ARS"),
-    ("da-DK", "PEN", "", "\u{202F}PEN"),
-    ("da-DK", "CLP", "", "\u{202F}CLP"),
-    ("de-CH", "USD", "$\u{202F}", ""),
-    ("de-CH", "EUR", "EUR\u{202F}", ""),
-    ("de-CH", "MXN", "MX$\u{202F}", ""),
-    ("de-CH", "COP", "COP\u{202F}", ""),
-    ("de-CH", "ARS", "ARS\u{202F}", ""),
-    ("de-CH", "PEN", "PEN\u{202F}", ""),
-    ("de-CH", "CLP", "CLP\u{202F}", ""),
-    ("de-DE", "USD", "", "\u{202F}$"),
-    ("de-DE", "EUR", "", "\u{202F}€"),
-    ("de-DE", "MXN", "", "\u{202F}MX$"),
-    ("de-DE", "COP", "", "\u{202F}COP"),
-    ("de-DE", "ARS", "", "\u{202F}ARS"),
-    ("de-DE", "PEN", "", "\u{202F}PEN"),
-    ("de-DE", "CLP", "", "\u{202F}CLP"),
-    ("en-AU", "USD", "USD\u{202F}", ""),
-    ("en-AU", "EUR", "EUR\u{202F}", ""),
-    ("en-AU", "MXN", "MXN\u{202F}", ""),
-    ("en-AU", "COP", "COP\u{202F}", ""),
-    ("en-AU", "ARS", "ARS\u{202F}", ""),
-    ("en-AU", "PEN", "PEN\u{202F}", ""),
-    ("en-AU", "CLP", "CLP\u{202F}", ""),
-    ("en-CA", "USD", "US$", ""),
-    ("en-CA", "EUR", "€", ""),
-    ("en-CA", "MXN", "MX$", ""),
-    ("en-CA", "COP", "COP\u{202F}", ""),
-    ("en-CA", "ARS", "ARS\u{202F}", ""),
-    ("en-CA", "PEN", "PEN\u{202F}", ""),
-    ("en-CA", "CLP", "CLP\u{202F}", ""),
-    ("en-GB", "USD", "US$", ""),
-    ("en-GB", "EUR", "€", ""),
-    ("en-GB", "MXN", "MX$", ""),
-    ("en-GB", "COP", "COP\u{202F}", ""),
-    ("en-GB", "ARS", "ARS\u{202F}", ""),
-    ("en-GB", "PEN", "PEN\u{202F}", ""),
-    ("en-GB", "CLP", "CLP\u{202F}", ""),
-    ("en-GH", "USD", "US$", ""),
-    ("en-GH", "EUR", "€", ""),
-    ("en-GH", "MXN", "MX$", ""),
-    ("en-GH", "COP", "COP\u{202F}", ""),
-    ("en-GH", "ARS", "ARS\u{202F}", ""),
-    ("en-GH", "PEN", "PEN\u{202F}", ""),
-    ("en-GH", "CLP", "CLP\u{202F}", ""),
-    ("en-IE", "USD", "US$", ""),
-    ("en-IE", "EUR", "€", ""),
-    ("en-IE", "MXN", "MX$", ""),
-    ("en-IE", "COP", "COP\u{202F}", ""),
-    ("en-IE", "ARS", "ARS\u{202F}", ""),
-    ("en-IE", "PEN", "PEN\u{202F}", ""),
-    ("en-IE", "CLP", "CLP\u{202F}", ""),
-    ("en-IN", "USD", "$", ""),
-    ("en-IN", "EUR", "€", ""),
-    ("en-IN", "MXN", "MX$", ""),
-    ("en-IN", "COP", "COP\u{202F}", ""),
-    ("en-IN", "ARS", "ARS\u{202F}", ""),
-    ("en-IN", "PEN", "PEN\u{202F}", ""),
-    ("en-IN", "CLP", "CLP\u{202F}", ""),
-    ("en-NG", "USD", "US$", ""),
-    ("en-NG", "EUR", "€", ""),
-    ("en-NG", "MXN", "MX$", ""),
-    ("en-NG", "COP", "COP\u{202F}", ""),
-    ("en-NG", "ARS", "ARS\u{202F}", ""),
-    ("en-NG", "PEN", "PEN\u{202F}", ""),
-    ("en-NG", "CLP", "CLP\u{202F}", ""),
-    ("en-NZ", "USD", "US$", ""),
-    ("en-NZ", "EUR", "€", ""),
-    ("en-NZ", "MXN", "MX$", ""),
-    ("en-NZ", "COP", "COP\u{202F}", ""),
-    ("en-NZ", "ARS", "ARS\u{202F}", ""),
-    ("en-NZ", "PEN", "PEN\u{202F}", ""),
-    ("en-NZ", "CLP", "CLP\u{202F}", ""),
-    ("en-PK", "USD", "US$", ""),
-    ("en-PK", "EUR", "€", ""),
-    ("en-PK", "MXN", "MX$", ""),
-    ("en-PK", "COP", "COP\u{202F}", ""),
-    ("en-PK", "ARS", "ARS\u{202F}", ""),
-    ("en-PK", "PEN", "PEN\u{202F}", ""),
-    ("en-PK", "CLP", "CLP\u{202F}", ""),
-    ("en-SG", "USD", "US$", ""),
-    ("en-SG", "EUR", "€", ""),
-    ("en-SG", "MXN", "MX$", ""),
-    ("en-SG", "COP", "COP\u{202F}", ""),
-    ("en-SG", "ARS", "ARS\u{202F}", ""),
-    ("en-SG", "PEN", "PEN\u{202F}", ""),
-    ("en-SG", "CLP", "CLP\u{202F}", ""),
-    ("en-US", "USD", "$", ""),
-    ("en-US", "EUR", "€", ""),
-    ("en-US", "MXN", "MX$", ""),
-    ("en-US", "COP", "COP\u{202F}", ""),
-    ("en-US", "ARS", "ARS\u{202F}", ""),
-    ("en-US", "PEN", "PEN\u{202F}", ""),
-    ("en-US", "CLP", "CLP\u{202F}", ""),
-    ("es-419", "USD", "USD\u{202F}", ""),
-    ("es-419", "EUR", "EUR\u{202F}", ""),
-    ("es-419", "MXN", "MXN\u{202F}", ""),
-    ("es-419", "COP", "COP\u{202F}", ""),
-    ("es-419", "ARS", "ARS\u{202F}", ""),
-    ("es-419", "PEN", "PEN\u{202F}", ""),
-    ("es-419", "CLP", "CLP\u{202F}", ""),
-    ("es-AR", "USD", "US$\u{202F}", ""),
-    ("es-AR", "EUR", "EUR\u{202F}", ""),
-    ("es-AR", "MXN", "MXN\u{202F}", ""),
-    ("es-AR", "COP", "COP\u{202F}", ""),
-    ("es-AR", "ARS", "$\u{202F}", ""),
-    ("es-AR", "PEN", "PEN\u{202F}", ""),
-    ("es-AR", "CLP", "CLP\u{202F}", ""),
-    ("es-BO", "USD", "USD\u{202F}", ""),
-    ("es-BO", "EUR", "EUR\u{202F}", ""),
-    ("es-BO", "MXN", "MXN\u{202F}", ""),
-    ("es-BO", "COP", "COP\u{202F}", ""),
-    ("es-BO", "ARS", "ARS\u{202F}", ""),
-    ("es-BO", "PEN", "PEN\u{202F}", ""),
-    ("es-BO", "CLP", "CLP\u{202F}", ""),
-    ("es-CL", "USD", "US$", ""),
-    ("es-CL", "EUR", "EUR\u{202F}", ""),
-    ("es-CL", "MXN", "MXN\u{202F}", ""),
-    ("es-CL", "COP", "COP\u{202F}", ""),
-    ("es-CL", "ARS", "ARS\u{202F}", ""),
-    ("es-CL", "PEN", "PEN\u{202F}", ""),
-    ("es-CL", "CLP", "$", ""),
-    ("es-CO", "USD", "US$\u{202F}", ""),
-    ("es-CO", "EUR", "EUR\u{202F}", ""),
-    ("es-CO", "MXN", "MXN\u{202F}", ""),
-    ("es-CO", "COP", "$\u{202F}", ""),
-    ("es-CO", "ARS", "ARS\u{202F}", ""),
-    ("es-CO", "PEN", "PEN\u{202F}", ""),
-    ("es-CO", "CLP", "CLP\u{202F}", ""),
-    ("es-DO", "USD", "US$", ""),
-    ("es-DO", "EUR", "EUR\u{202F}", ""),
-    ("es-DO", "MXN", "MXN\u{202F}", ""),
-    ("es-DO", "COP", "COP\u{202F}", ""),
-    ("es-DO", "ARS", "ARS\u{202F}", ""),
-    ("es-DO", "PEN", "PEN\u{202F}", ""),
-    ("es-DO", "CLP", "CLP\u{202F}", ""),
-    ("es-ES", "USD", "", "\u{202F}US$"),
-    ("es-ES", "EUR", "", "\u{202F}€"),
-    ("es-ES", "MXN", "", "\u{202F}MXN"),
-    ("es-ES", "COP", "", "\u{202F}COP"),
-    ("es-ES", "ARS", "", "\u{202F}ARS"),
-    ("es-ES", "PEN", "", "\u{202F}PEN"),
-    ("es-ES", "CLP", "", "\u{202F}CLP"),
-    ("es-GT", "USD", "USD\u{202F}", ""),
-    ("es-GT", "EUR", "EUR\u{202F}", ""),
-    ("es-GT", "MXN", "MXN\u{202F}", ""),
-    ("es-GT", "COP", "COP\u{202F}", ""),
-    ("es-GT", "ARS", "ARS\u{202F}", ""),
-    ("es-GT", "PEN", "PEN\u{202F}", ""),
-    ("es-GT", "CLP", "CLP\u{202F}", ""),
-    ("es-HN", "USD", "USD\u{202F}", ""),
-    ("es-HN", "EUR", "EUR\u{202F}", ""),
-    ("es-HN", "MXN", "MXN\u{202F}", ""),
-    ("es-HN", "COP", "COP\u{202F}", ""),
-    ("es-HN", "ARS", "ARS\u{202F}", ""),
-    ("es-HN", "PEN", "PEN\u{202F}", ""),
-    ("es-HN", "CLP", "CLP\u{202F}", ""),
-    ("es-MX", "USD", "USD\u{202F}", ""),
-    ("es-MX", "EUR", "EUR\u{202F}", ""),
-    ("es-MX", "MXN", "$", ""),
-    ("es-MX", "COP", "COP\u{202F}", ""),
-    ("es-MX", "ARS", "ARS\u{202F}", ""),
-    ("es-MX", "PEN", "PEN\u{202F}", ""),
-    ("es-MX", "CLP", "CLP\u{202F}", ""),
-    ("es-PE", "USD", "USD\u{202F}", ""),
-    ("es-PE", "EUR", "EUR\u{202F}", ""),
-    ("es-PE", "MXN", "MXN\u{202F}", ""),
-    ("es-PE", "COP", "COP\u{202F}", ""),
-    ("es-PE", "ARS", "ARS\u{202F}", ""),
-    ("es-PE", "PEN", "S/\u{202F}", ""),
-    ("es-PE", "CLP", "CLP\u{202F}", ""),
-    ("es-PY", "USD", "USD\u{202F}", ""),
-    ("es-PY", "EUR", "EUR\u{202F}", ""),
-    ("es-PY", "MXN", "MXN\u{202F}", ""),
-    ("es-PY", "COP", "COP\u{202F}", ""),
-    ("es-PY", "ARS", "ARS\u{202F}", ""),
-    ("es-PY", "PEN", "PEN\u{202F}", ""),
-    ("es-PY", "CLP", "CLP\u{202F}", ""),
-    ("es-UY", "USD", "US$\u{202F}", ""),
-    ("es-UY", "EUR", "EUR\u{202F}", ""),
-    ("es-UY", "MXN", "MXN\u{202F}", ""),
-    ("es-UY", "COP", "COP\u{202F}", ""),
-    ("es-UY", "ARS", "ARS\u{202F}", ""),
-    ("es-UY", "PEN", "PEN\u{202F}", ""),
-    ("es-UY", "CLP", "CLP\u{202F}", ""),
-    ("es-VE", "USD", "USD\u{202F}", ""),
-    ("es-VE", "EUR", "EUR\u{202F}", ""),
-    ("es-VE", "MXN", "MXN\u{202F}", ""),
-    ("es-VE", "COP", "COP\u{202F}", ""),
-    ("es-VE", "ARS", "ARS\u{202F}", ""),
-    ("es-VE", "PEN", "PEN\u{202F}", ""),
-    ("es-VE", "CLP", "CLP\u{202F}", ""),
-    ("fr-CA", "USD", "", "\u{202F}$\u{202F}US"),
-    ("fr-CA", "EUR", "", "\u{202F}€"),
-    ("fr-CA", "MXN", "", "\u{202F}MXN"),
-    ("fr-CA", "COP", "", "\u{202F}COP"),
-    ("fr-CA", "ARS", "", "\u{202F}ARS"),
-    ("fr-CA", "PEN", "", "\u{202F}PEN"),
-    ("fr-CA", "CLP", "", "\u{202F}CLP"),
-    ("fr-FR", "USD", "", "\u{202F}$US"),
-    ("fr-FR", "EUR", "", "\u{202F}€"),
-    ("fr-FR", "MXN", "", "\u{202F}$MX"),
-    ("fr-FR", "COP", "", "\u{202F}$CO"),
-    ("fr-FR", "ARS", "", "\u{202F}$AR"),
-    ("fr-FR", "PEN", "", "\u{202F}PEN"),
-    ("fr-FR", "CLP", "", "\u{202F}$CL"),
-    ("it-IT", "USD", "", "\u{202F}USD"),
-    ("it-IT", "EUR", "", "\u{202F}€"),
-    ("it-IT", "MXN", "", "\u{202F}MXN"),
-    ("it-IT", "COP", "", "\u{202F}COP"),
-    ("it-IT", "ARS", "", "\u{202F}ARS"),
-    ("it-IT", "PEN", "", "\u{202F}PEN"),
-    ("it-IT", "CLP", "", "\u{202F}CLP"),
-    ("ja-JP", "USD", "$", ""),
-    ("ja-JP", "EUR", "€", ""),
-    ("ja-JP", "MXN", "MX$", ""),
-    ("ja-JP", "COP", "COP\u{202F}", ""),
-    ("ja-JP", "ARS", "ARS\u{202F}", ""),
-    ("ja-JP", "PEN", "PEN\u{202F}", ""),
-    ("ja-JP", "CLP", "CLP\u{202F}", ""),
-    ("nl-NL", "USD", "US$\u{202F}", ""),
-    ("nl-NL", "EUR", "€\u{202F}", ""),
-    ("nl-NL", "MXN", "MX$\u{202F}", ""),
-    ("nl-NL", "COP", "COP\u{202F}", ""),
-    ("nl-NL", "ARS", "ARS\u{202F}", ""),
-    ("nl-NL", "PEN", "PEN\u{202F}", ""),
-    ("nl-NL", "CLP", "CLP\u{202F}", ""),
-    ("pt-BR", "USD", "US$\u{202F}", ""),
-    ("pt-BR", "EUR", "€\u{202F}", ""),
-    ("pt-BR", "MXN", "MX$\u{202F}", ""),
-    ("pt-BR", "COP", "COP\u{202F}", ""),
-    ("pt-BR", "ARS", "ARS\u{202F}", ""),
-    ("pt-BR", "PEN", "PEN\u{202F}", ""),
-    ("pt-BR", "CLP", "CLP\u{202F}", ""),
-    ("pt-PT", "USD", "", "\u{202F}US$"),
-    ("pt-PT", "EUR", "", "\u{202F}€"),
-    ("pt-PT", "MXN", "", "\u{202F}MX$"),
-    ("pt-PT", "COP", "", "\u{202F}COP"),
-    ("pt-PT", "ARS", "", "\u{202F}ARS"),
-    ("pt-PT", "PEN", "", "\u{202F}PEN"),
-    ("pt-PT", "CLP", "", "\u{202F}CLP"),
-    ("sr-RS", "USD", "", "\u{202F}US$"),
-    ("sr-RS", "EUR", "", "\u{202F}€"),
-    ("sr-RS", "MXN", "", "\u{202F}MX$"),
-    ("sr-RS", "COP", "", "\u{202F}COP"),
-    ("sr-RS", "ARS", "", "\u{202F}ARS"),
-    ("sr-RS", "PEN", "", "\u{202F}PEN"),
-    ("sr-RS", "CLP", "", "\u{202F}CLP"),
-    ("sv-SE", "USD", "", "\u{202F}US$"),
-    ("sv-SE", "EUR", "", "\u{202F}€"),
-    ("sv-SE", "MXN", "", "\u{202F}MX$"),
-    ("sv-SE", "COP", "", "\u{202F}COP"),
-    ("sv-SE", "ARS", "", "\u{202F}ARS"),
-    ("sv-SE", "PEN", "", "\u{202F}PEN"),
-    ("sv-SE", "CLP", "", "\u{202F}CLP"),
-    ("th-TH", "USD", "US$", ""),
-    ("th-TH", "EUR", "€", ""),
-    ("th-TH", "MXN", "MX$", ""),
-    ("th-TH", "COP", "COP\u{202F}", ""),
-    ("th-TH", "ARS", "ARS\u{202F}", ""),
-    ("th-TH", "PEN", "PEN\u{202F}", ""),
-    ("th-TH", "CLP", "CLP\u{202F}", ""),
-    ("zh-CN", "USD", "US$", ""),
-    ("zh-CN", "EUR", "€", ""),
-    ("zh-CN", "MXN", "MX$", ""),
-    ("zh-CN", "COP", "COP\u{202F}", ""),
-    ("zh-CN", "ARS", "ARS\u{202F}", ""),
-    ("zh-CN", "PEN", "PEN\u{202F}", ""),
-    ("zh-CN", "CLP", "CLP\u{202F}", ""),
-    ("zh-HK", "USD", "US$", ""),
-    ("zh-HK", "EUR", "€", ""),
-    ("zh-HK", "MXN", "MX$", ""),
-    ("zh-HK", "COP", "COP\u{202F}", ""),
-    ("zh-HK", "ARS", "ARS\u{202F}", ""),
-    ("zh-HK", "PEN", "PEN\u{202F}", ""),
-    ("zh-HK", "CLP", "CLP\u{202F}", ""),
-];
+    #[test]
+    fn amounts_read_as_each_region_writes_them() {
+        assert_eq!(money_in(123_456, "EUR", "en-US", None), "€1,234.56");
+        assert_eq!(money_in(123_456, "EUR", "es-ES", None), "1.234,56\u{202F}€");
+        assert_eq!(money_in(-123_456, "USD", "es-ES", None), "-1.234,56\u{202F}US$");
+        assert_eq!(money_in(12_345_678, "INR", "en-IN", None), "₹1,23,456.78");
+        assert_eq!(money_in(500_000, "EUR", "es-ES", Some(0)), "5.000\u{202F}€");
+        assert_eq!(money_in(1_500, "JPY", "en-US", None), "¥1,500");
+    }
+
+    #[test]
+    fn percentages_round_half_to_even_on_the_shortest_decimal() {
+        assert_eq!(percent(35.5, "en", false, 1), "35.5%");
+        assert_eq!(percent(35.5, "es", false, 1), "35,5\u{202F}%");
+        assert_eq!(percent(12.25, "en", false, 1), "12.2%");
+        assert_eq!(percent(2.675, "en", false, 2), "2.68%");
+        assert_eq!(percent(18.4, "es", true, 1), "+18,4\u{202F}%");
+        assert_eq!(percent(-3.0, "en", false, 0), "-3%");
+        assert_eq!(percent(12.5, "es-ES", false, 1), "12,5\u{202F}%");
+        assert_eq!(percent(12.5, "en-US", true, 0), "+12%");
+        assert_eq!(percent(-0.04, "en", false, 1), "-0.0%");
+        assert_eq!(percent(-0.04, "es", false, 1), "-0,0\u{202F}%");
+        assert_eq!(percent(-0.4, "en", true, 0), "-0%");
+        assert_eq!(money_in(-1, "EUR", "en-US", Some(0)), "-€0");
+        assert_eq!(percent(99.96, "en", false, 1), "100.0%");
+    }
+
+    #[test]
+    fn counts_carry_the_thousands_separator() {
+        assert_eq!(count(1_234_567, "en"), "1,234,567");
+        assert_eq!(count(12, "fr"), "12");
+    }
+}

@@ -4,8 +4,7 @@
 //! `ValidatesAutoTagAccount`, `NamesSavingsGoalAttributes`).
 //!
 //! Partial: Laravel's own rule messages are English (the Rust port has no `lang/*/validation.php`);
-//! the app's messages and the field names are translated. Amounts in the bound messages are
-//! formatted for English and dot-grouped European locales only (`Money::formatIn` uses ICU).
+//! the app's messages and the field names are translated.
 //!
 //! Checked by hand rather than through `Valid<T>`: which rules apply depends on the goal's kind,
 //! some messages are the app's own in the user's language, and the amount bounds are stated in
@@ -19,13 +18,13 @@ use laravel::time::civil::Date;
 use laravel::validation::InvalidInput;
 use serde_json::{Map, Value};
 
-use crate::currencies;
 use crate::enums::{AccountType, MonthlyTargetType, SavingsGoalKind};
 use crate::http::handlers::translate;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Label, SavingsGoal, User};
 use crate::rules::{laravel_uuid, php_int};
 use crate::services::savings_goals::{GoalChanges, MonthlyTarget};
+use crate::support::figures::money_in;
 
 /// The fields a goal form names in its messages (`NamesSavingsGoalAttributes::attributes`).
 fn attribute(field: &str) -> String {
@@ -153,7 +152,7 @@ impl<'a> Form<'a> {
         if let Some((template, limit)) = bound {
             let message = translate(template).replace(":attribute", &attribute(field)).replace(
                 ":amount",
-                &money(limit, &self.user.currency_code, &self.user.formatting_locale()),
+                &money_in(limit, &self.user.currency_code, &self.user.formatting_locale(), None),
             );
             self.fail(field, message);
             return None;
@@ -459,53 +458,4 @@ fn strict_day(text: &str) -> Option<Date> {
         });
 
     shaped.then(|| text.parse().ok()).flatten()
-}
-
-/// An amount in the reader's money (`Money::formatIn`): `€1,000.00` for English, `1.000,00 €` for
-/// the dot-grouped European locales, with narrow no-break spaces.
-fn money(minor: i64, currency: &str, locale: &str) -> String {
-    let decimals = usize::from(currencies::decimals_of(currency));
-    let factor = 10_i64.pow(u32::try_from(decimals).unwrap_or(0));
-    let english = locale.starts_with("en");
-    let (group, point) = if english { (',', '.') } else { ('.', ',') };
-
-    let whole = (minor.abs() / factor).to_string();
-    let mut grouped = String::new();
-    for (index, digit) in whole.chars().enumerate() {
-        if index > 0 && (whole.len() - index).is_multiple_of(3) {
-            grouped.push(group);
-        }
-        grouped.push(digit);
-    }
-    if decimals > 0 {
-        grouped.push(point);
-        grouped.push_str(&format!("{:0decimals$}", minor.abs() % factor));
-    }
-    let sign = if minor < 0 { "-" } else { "" };
-    let symbol = match currency.to_ascii_uppercase().as_str() {
-        "EUR" => "€".to_owned(),
-        "USD" if english => "$".to_owned(),
-        "GBP" => "£".to_owned(),
-        code => code.to_owned(),
-    };
-
-    if english {
-        let gap = if symbol.chars().count() > 1 { "\u{202F}" } else { "" };
-        format!("{sign}{symbol}{gap}{grouped}")
-    } else {
-        format!("{sign}{grouped}\u{202F}{symbol}")
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::money;
-
-    #[test]
-    fn amounts_read_in_the_users_money() {
-        assert_eq!(money(100_000_000_000, "EUR", "en"), "€1,000,000,000.00");
-        assert_eq!(money(1, "EUR", "es-ES"), "0,01\u{202F}€");
-        assert_eq!(money(100_000_000_000, "EUR", "es-ES"), "1.000.000.000,00\u{202F}€");
-        assert_eq!(money(0, "USD", "en-US"), "$0.00");
-    }
 }

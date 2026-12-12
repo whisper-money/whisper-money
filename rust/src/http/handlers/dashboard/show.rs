@@ -10,6 +10,7 @@ use crate::features;
 use crate::models::User;
 use crate::services::dashboards::{self, setup, widgets};
 use crate::services::label_spending;
+use crate::services::monthly_summary;
 use crate::services::savings_goals::monthly;
 
 /// The deferred group every card's figures arrive in.
@@ -22,9 +23,8 @@ pub struct Selection {
 
 /// The page and every prop PHP sends, deferred or lazy as PHP's are.
 ///
-/// Partial: `monthlySummary` is always null (the monthly summaries, C5), and behind the Forecast
-/// flag `forecastAlert` is always null (the forecast alerts, C7–C10). The shell's user collections
-/// are shared props (A10b).
+/// Partial: behind the Forecast flag `forecastAlert` is always null (the forecast alerts, C7–C10).
+/// The shell's user collections are shared props (A10b).
 // @parity route:GET /dashboard partial
 // @parity inertia:dashboard partial
 pub async fn show(
@@ -57,7 +57,7 @@ pub async fn show(
                 deferred(async move || widgets::widget_definitions(&user).await)
             },
             spendingWindow => dashboards::date_strings(dashboards::last_thirty_days(&user)),
-            monthlySummary => deferred(async move || Ok::<_, laravel::Error>(Value::Null)),
+            monthlySummary => { let user = owner(); deferred(async move || monthly_summary::dashboard_notice(&user).await) },
             setupChecklist => { let user = owner(); deferred(async move || setup::setup_checklist(&user).await) },
             firstDashboardState => {
                 let (user, requested) = (owner(), asked());

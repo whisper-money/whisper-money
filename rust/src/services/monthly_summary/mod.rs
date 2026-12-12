@@ -1,19 +1,23 @@
 //! `App\Services\MonthlySummary`: the frozen report of a closed month.
 //!
-//! Ported: `SummaryBuilder`, `CardPicker` and the part of `Readiness` the builder reads.
-//! Left for the next parts of C5: `ReportPresenter`, `EmailPresenter`, the card presenter and
-//! renderer, `Summaries` (freezing and the cards it warms), the rest of `Readiness` (the send
-//! command's checks), `AchievementsSection` (C6) and `AnalysisWriter` (AI, D5).
+//! Ported: `SummaryBuilder`, `CardPicker`, `ReportPresenter`, `AchievementsSection`, the part of
+//! `Readiness` the builder reads, and `AnalysisWriter::eligible`. Left for the next part of C5:
+//! `EmailPresenter`, the card presenter and renderer, `Summaries` (freezing and the cards it
+//! warms) and the rest of `Readiness` (the send command's checks). The rest of `AnalysisWriter` is
+//! AI work (D5).
 
+pub mod achievements;
 pub mod builder;
 pub mod card_picker;
+pub mod report;
 
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use crate::models::Transaction;
+use crate::http::middleware::current_language;
 use crate::models::concerns::SoftDeletes;
+use crate::models::{AiConsent, MonthlySummary, Transaction, User};
 
 /// Whether the user has a transaction dated inside the month (`Readiness::hasDataFor`).
 ///
@@ -77,4 +81,44 @@ pub fn as_bool(value: &Value) -> bool {
         Value::Array(items) => !items.is_empty(),
         Value::Object(map) => !map.is_empty(),
     }
+}
+
+/// Whether the reader gets the Pro sections of the report, the analysis among them: the plan that
+/// carries AI suggestions, and a consent to them (`AnalysisWriter::eligible`).
+///
+/// # Errors
+///
+/// Fails when the subscription or the consents can't be read.
+pub async fn analysis_eligible(user: &User) -> laravel::Result<bool> {
+    if !user.has_pro_plan().await? {
+        return Ok(false);
+    }
+
+    user.ai_consents()
+        .filter(AiConsent::active(AiConsent::SCOPE_FINANCE, AiConsent::DEFAULT_VERSION))
+        .exists()
+        .await
+}
+
+/// The dashboard notice: the newest summary sent, unless it was put away, with its headline
+/// (`DashboardController::latestSummary`). An older month never takes its place: "your February
+/// summary" in April reads as a bug.
+///
+/// # Errors
+///
+/// Fails when the summaries can't be read.
+pub async fn dashboard_notice(user: &User) -> laravel::Result<Value> {
+    let summary = MonthlySummary::sent_to(user).first().await?;
+    let Some(summary) = summary.filter(|summary| summary.dismissed_at.is_none()) else {
+        return Ok(Value::Null);
+    };
+    let language = current_language();
+    let money_locale = user.formatting_locale();
+    let report = report::Report::new(&summary, &language, &money_locale);
+
+    Ok(json!({
+        "id": summary.id,
+        "monthLabel": report.month_in_sentence(),
+        "headline": report.headline(),
+    }))
 }

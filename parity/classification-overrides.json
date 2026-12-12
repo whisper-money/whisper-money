@@ -2369,5 +2369,95 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "writes_the_amount_on_a_money_medal_by_default"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it lists the months that have been sent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_history_lists_the_months_that_were_sent"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it leaves out a month that has not been sent yet": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_history_lists_the_months_that_were_sent"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it shows one month with its figures and every card it can produce": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_report_shows_the_month_with_its_figures_and_every_card"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it titles the month, because the label is read as one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_report_titles_the_month_because_the_label_is_read_as_one"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it will not show one reader another reader's month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "one_reader_never_sees_another_readers_month"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it offers the newest summary on the dashboard": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_dashboard_offers_the_newest_summary_and_only_that_one"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it does not run its queries on the first paint": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_dashboard_offers_the_newest_summary_and_only_that_one"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it shows one notice at most, for the newest month, however many are waiting": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_dashboard_offers_the_newest_summary_and_only_that_one"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it puts the notice away for good once dismissed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_notice_goes_away_for_good_once_dismissed"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it will not let one reader dismiss another reader's notice": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_notice_goes_away_for_good_once_dismissed"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it does not fall back to an older month once the newest is dismissed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_dismissed_month_is_not_replaced_by_an_older_one"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php::it offers the next month again after the previous one was dismissed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_next_month_is_offered_after_the_previous_one_was_dismissed"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryAchievementsTest.php::it remembers the medals the reported month earned, and only those": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_report_remembers_only_the_medals_its_month_earned"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryAchievementsTest.php::it suggests the three nearest medals, nearest first, each with the distance left": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_report_suggests_the_three_nearest_medals_nearest_first"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryAchievementsTest.php::it drops the block when the month earned nothing and every next medal is already within reach": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_medals_block_is_dropped_when_there_is_nothing_to_say"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryAchievementsTest.php::it hands the screen both halves of the block": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_report_hands_the_screen_both_halves_of_the_medals_block"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it keeps the same token when the owner asks twice": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_owner_mints_and_revokes_the_public_link"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it lets the owner mint and revoke the link from the app": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_owner_mints_and_revokes_the_public_link"
     }
 }

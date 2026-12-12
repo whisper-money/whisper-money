@@ -12,11 +12,12 @@ use serde_json::Value;
 
 use super::catalog::{Definition, Figure, Rarity, TRACKS};
 use super::medal::{Metal, pictogram};
-use super::progress::{milestone, month_and_year};
+use super::progress::milestone;
 use crate::enums::{CardFormat, CardTheme};
 use crate::locale::Translations;
 use crate::mail::markdown::escape as e;
 use crate::services::cards::{self, Page};
+use crate::support::dates::month_and_year;
 use crate::support::figures;
 use crate::support::money::{php_float_string, php_round};
 
@@ -294,9 +295,9 @@ impl Card<'_> {
             Figure::Money => milestone["currency"]
                 .as_str()
                 .filter(|_| self.amount)
-                .map(|currency| figures::whole_money(value, currency, locale)),
+                .map(|currency| figures::money_in(value.max(0), currency, locale, Some(0))),
             #[allow(clippy::cast_precision_loss, reason = "a catalog threshold")]
-            Figure::Percent => Some(figures::whole_percent(value as f64, locale)),
+            Figure::Percent => Some(figures::percent(value as f64, locale, false, 0)),
             Figure::Months => Some(count(":count month|:count months")),
             Figure::Weeks => Some(count(":count week|:count weeks")),
             Figure::Days => Some(count(":count day|:count days")),
