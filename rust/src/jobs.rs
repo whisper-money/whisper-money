@@ -21,6 +21,8 @@ use crate::queue::middleware::WithoutOverlapping;
 use crate::services::automation_rules::applier::{self, apply_rule_actions_to_transactions};
 use crate::services::automation_rules::{AutomationRuleService, EagerLoads};
 use crate::services::budget_transactions::BudgetTransactions;
+use crate::services::forecast;
+use crate::services::forecast::matcher::ForecastMatcher;
 use crate::services::historical_balances::{self, BalanceLine};
 use crate::services::imports::{self, undoer};
 use crate::services::transaction_filters::{Checker, Source, re_evaluation_filters};
@@ -646,4 +648,87 @@ pub fn failure_reason(error: &laravel::Error) -> String {
     };
 
     format!("RuntimeException: {message}")
+}
+
+/// Pairs a batch of transactions with the forecast occurrences they paid: the bulk counterpart of
+/// [`MatchTransactionToForecast`], for the rows a full import writes
+/// (`App\Jobs\MatchTransactionsToForecast`). Transactions that already have a pairing are left
+/// alone, so a retry changes nothing twice, and owners without the `Forecast` flag or without a
+/// forecast line are skipped.
+// @parity job:App\Jobs\MatchTransactionsToForecast
+#[derive(Queueable, Serialize)]
+pub struct MatchTransactionsToForecast {
+    pub transaction_ids: Vec<Uuid>,
+}
+
+#[job(tries = 3, backoff = 10.seconds())]
+impl MatchTransactionsToForecast {
+    async fn handle(self) -> laravel::Result<()> {
+        let owner_ids: Vec<Uuid> = Transaction::query()
+            .filter(Transaction::id.is_in(self.transaction_ids.clone()) & Transaction::not_deleted())
+            .pluck(Transaction::user_id)
+            .await?;
+        let owners = User::query()
+            .filter(User::id.is_in(owner_ids) & User::not_deleted())
+            .get()
+            .await?;
+        let mut audience = Vec::new();
+        for owner in &owners {
+            if forecast::audience::matches_transactions_of(owner).await? {
+                audience.push(owner.id);
+            }
+        }
+        if audience.is_empty() {
+            return Ok(());
+        }
+
+        // In id order, as PHP's `chunkById()`: which of two payments takes a contested occurrence
+        // depends on it.
+        let mut ids = self.transaction_ids;
+        ids.sort_unstable();
+        ids.dedup();
+        let mut matcher = ForecastMatcher::default();
+        for ids in ids.chunks(200) {
+            let transactions = forecast::matcher::transactions_to_match(ids, &audience).await?;
+            matcher.match_unmatched(&transactions).await?;
+        }
+
+        Ok(())
+    }
+}
+
+impl PortOf for MatchTransactionsToForecast {
+    const PHP_CLASS: &'static str = "App\\Jobs\\MatchTransactionsToForecast";
+}
+
+/// The queued half of `App\Listeners\MatchTransactionToForecast`: pairs a new or edited
+/// transaction with the forecast occurrence it paid. Queued by
+/// [`crate::listeners::match_transaction_to_forecast`] only for the forecast's audience, as PHP's
+/// `shouldQueue()` decides, and recorded by the queue fakes as PHP's `CallQueuedListener`, so it
+/// has no `PortOf` of its own: its parity marker is the listener's. Without `tries` or `backoff`,
+/// as PHP's listener.
+#[derive(Queueable, Serialize)]
+pub struct MatchTransactionToForecast {
+    pub transaction_id: Uuid,
+}
+
+#[job]
+impl MatchTransactionToForecast {
+    async fn handle(self) -> laravel::Result<()> {
+        let Some(transaction) = Transaction::query()
+            .filter(Transaction::id.eq(self.transaction_id))
+            .first()
+            .await?
+        else {
+            return Ok(());
+        };
+        // Checked again: the flag or the lines may have changed while queued.
+        if !forecast::audience::matches_transaction(&transaction).await? {
+            return Ok(());
+        }
+
+        ForecastMatcher::default().rematch(transaction.id).await?;
+
+        Ok(())
+    }
 }

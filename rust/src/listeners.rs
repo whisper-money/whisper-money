@@ -7,11 +7,13 @@ use crate::actions::default_categories::create_default_categories;
 use crate::enums::CategorySource;
 use crate::events::{Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated};
 use crate::http::middleware::current_language;
+use crate::jobs::MatchTransactionToForecast;
 use crate::models::Transaction;
 use crate::models::concerns::SoftDeletes;
 use crate::notifications::VerifyEmailNotification;
 use crate::services::automation_rules::AutomationRuleService;
 use crate::services::budget_transactions::BudgetTransactions;
+use crate::services::forecast::{audience, matcher};
 
 /// Records when the user last signed in, without firing model events:
 /// `App\Listeners\UpdateLastLoggedInAt`.
@@ -107,30 +109,63 @@ pub async fn unassign_transaction_from_budget(event: Event<TransactionDeleted>) 
     Ok(())
 }
 
-/// Matches a created or edited transaction to the forecast line it pays:
-/// `App\Listeners\MatchTransactionToForecast`.
-///
-/// TODO(C7–C10): a no-op until `ForecastMatcher` and `ForecastAudience` are ported; then a
-/// queued listener that skips an import's creation and an edit of none of the matched columns.
-// @parity listener:App\Listeners\MatchTransactionToForecast@handle partial
+/// What a forecast match reads: the amount, date and account, and the fields a recognition rule
+/// can test (`MatchTransactionToForecast::MATCHED_ON`).
+const MATCHED_ON: [&str; 8] = [
+    "amount",
+    "transaction_date",
+    "account_id",
+    "description",
+    "category_id",
+    "notes",
+    "creditor_name",
+    "debtor_name",
+];
+
+/// Matches a created transaction to the forecast line it pays, on the queue:
+/// `App\Listeners\MatchTransactionToForecast`. Nothing is queued for a row a full import writes
+/// (the import matches its rows in bulk), nor for a user without the `Forecast` flag or a forecast
+/// line. PHP's `shouldQueue()` asks the database, which a queued listener's hook can't here: this
+/// listener asks it, then queues [`MatchTransactionToForecast`].
+// @parity listener:App\Listeners\MatchTransactionToForecast@handle
 #[listener]
-pub async fn match_transaction_to_forecast(_event: Event<TransactionCreated>) -> laravel::Result<()> {
+pub async fn match_transaction_to_forecast(event: Event<TransactionCreated>) -> laravel::Result<()> {
+    if event.transaction.import_id.is_some() {
+        return Ok(());
+    }
+
+    queue_forecast_match(&event.transaction).await
+}
+
+/// [`match_transaction_to_forecast`] for an edit, queued only when the edit changed what a match
+/// reads.
+#[listener]
+pub async fn rematch_updated_transaction_to_forecast(event: Event<TransactionUpdated>) -> laravel::Result<()> {
+    if !event.was_changed(&MATCHED_ON) {
+        return Ok(());
+    }
+
+    queue_forecast_match(&event.transaction).await
+}
+
+async fn queue_forecast_match(transaction: &Transaction) -> laravel::Result<()> {
+    if audience::matches_transaction(transaction).await? {
+        MatchTransactionToForecast {
+            transaction_id: transaction.id,
+        }
+        .dispatch()
+        .await?;
+    }
+
     Ok(())
 }
 
-/// [`match_transaction_to_forecast`] for an edit. TODO(C7–C10), as there.
+/// Drops a deleted transaction's forecast match, in line and whatever the flag, so a match never
+/// outlives its transaction: `App\Listeners\UnmatchTransactionFromForecast`.
+// @parity listener:App\Listeners\UnmatchTransactionFromForecast@handle
 #[listener]
-pub async fn rematch_updated_transaction_to_forecast(_event: Event<TransactionUpdated>) -> laravel::Result<()> {
-    Ok(())
-}
-
-/// Drops a deleted transaction's forecast match: `App\Listeners\UnmatchTransactionFromForecast`.
-///
-/// TODO(C7–C10): a no-op until `ForecastMatcher` is ported.
-// @parity listener:App\Listeners\UnmatchTransactionFromForecast@handle partial
-#[listener]
-pub async fn unmatch_transaction_from_forecast(_event: Event<TransactionDeleted>) -> laravel::Result<()> {
-    Ok(())
+pub async fn unmatch_transaction_from_forecast(event: Event<TransactionDeleted>) -> laravel::Result<()> {
+    matcher::unmatch(event.transaction.id).await
 }
 
 /// Runs the user's automation rules on a new transaction, unless a person categorized it on the

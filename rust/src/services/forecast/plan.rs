@@ -27,6 +27,21 @@ const QUIET_DAYS: i64 = 90;
 /// Complete months a balance trend is fitted over.
 const TREND_MONTHS: i32 = 12;
 
+/// The spaces the user holds live accounts in (`ForecastAccounts::spaceIds()`).
+///
+/// # Errors
+///
+/// Fails when the accounts can't be read.
+pub async fn space_ids(user_id: Uuid) -> laravel::Result<Vec<Uuid>> {
+    let ids: Vec<Option<Uuid>> = Account::query()
+        .filter(Account::user_id.eq(user_id) & Account::space_id.is_not_null() & Account::not_deleted())
+        .distinct()
+        .pluck(Account::space_id)
+        .await?;
+
+    Ok(ids.into_iter().flatten().collect())
+}
+
 /// The user's saved forecast settings of the space's accounts, by account id.
 ///
 /// # Errors

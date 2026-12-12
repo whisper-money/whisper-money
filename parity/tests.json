@@ -24675,9 +24675,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_registers_each_forecast_matching_listener_exactly_once_created"
     },
     {
         "id": "tests/Feature/Events/TransactionListenerRegistrationTest.php::it registers each transaction listener exactly once",
@@ -24686,9 +24687,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_registers_each_transaction_listener_exactly_once_created_dispatches_budget_assignment_once"
     },
     {
         "id": "tests/Feature/Events/TransactionListenerRegistrationTest.php::it registers the forecast unmatching listener on delete, in line",
@@ -24696,9 +24698,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_registers_the_forecast_unmatching_listener_on_delete_in_line"
     },
     {
         "id": "tests/Feature/ExchangeRateEndpointTest.php::it answers with no amount when the day has no rate for that currency",
@@ -26828,9 +26831,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_breaks_a_tie_in_date_by_the_closer_amount"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it drops a pairing the user made once the transaction moves to an account the line does not touch",
@@ -26838,9 +26842,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_drops_a_pairing_the_user_made_once_the_transaction_moves_to_an_account_the_line_does_not_touch"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it drops the match when an edit takes the payment out of the window",
@@ -26848,9 +26853,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_drops_the_match_when_an_edit_takes_the_payment_out_of_the_window"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it ignores lines of other accounts, other users and archived lines",
@@ -26858,9 +26864,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_ignores_lines_of_other_accounts_other_users_and_archived_lines"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it keeps one match per transaction when matched again",
@@ -26868,9 +26875,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_keeps_one_match_per_transaction_when_matched_again"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it leaves a payment beyond the amount tolerance unmatched",
@@ -26878,9 +26886,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_a_payment_beyond_the_amount_tolerance_unmatched"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it leaves a payment outside the date window unmatched",
@@ -26888,9 +26897,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_a_payment_outside_the_date_window_unmatched"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it leaves a payment the recognition rule rejects unmatched",
@@ -26898,9 +26908,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_a_payment_the_recognition_rule_rejects_unmatched"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it leaves an ambiguous payment for the user when two occurrences are equally close",
@@ -26908,9 +26919,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_an_ambiguous_payment_for_the_user_when_two_occurrences_are_equally_close"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it lets an occurrence take a single payment, the next one finding no free occurrence",
@@ -26918,9 +26930,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_lets_an_occurrence_take_a_single_payment_the_next_one_finding_no_free_occurrence"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it matches a one-off line once",
@@ -26928,9 +26941,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_matches_a_one_off_line_once"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it matches an occurrence an override moved, under its scheduled date",
@@ -26938,9 +26952,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_matches_an_occurrence_an_override_moved_under_its_scheduled_date"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it matches both legs of a transfer, the receiving one by amount and date",
@@ -26948,9 +26963,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_matches_both_legs_of_a_transfer_the_receiving_one_by_amount_and_date"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it matches the part of a split payment that pays the line, the deleted original paying nothing",
@@ -26958,9 +26974,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_matches_the_part_of_a_split_payment_that_pays_the_line_the_deleted_original_paying_nothing"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it moves a second payment on to the next free occurrence its window reaches",
@@ -26968,9 +26985,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_moves_a_second_payment_on_to_the_next_free_occurrence_its_window_reaches"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it never replaces a pairing the user made",
@@ -26978,9 +26996,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_never_replaces_a_pairing_the_user_made"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it pairs a payment with its occurrence and stores the deviation",
@@ -26988,9 +27007,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_pairs_a_payment_with_its_occurrence_and_stores_the_deviation"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it pairs a salary paid early with the next month across the month boundary",
@@ -26998,9 +27018,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_pairs_a_salary_paid_early_with_the_next_month_across_the_month_boundary"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it picks the closest occurrence when two lines fit",
@@ -27008,9 +27029,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_picks_the_closest_occurrence_when_two_lines_fit"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatcherTest.php::it removes the match on unmatch",
@@ -27018,9 +27040,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_removes_the_match_on_unmatch"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag off > it does not resolve the flag for a user without forecast lines",
@@ -27028,9 +27051,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_off_it_does_not_resolve_the_flag_for_a_user_without_forecast_lines"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag off > it matches nothing in the bulk job",
@@ -27038,9 +27062,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_off_it_matches_nothing_in_the_bulk_job"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag off > it queues no bulk matching for an import",
@@ -27049,9 +27074,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_off_it_queues_no_bulk_matching_for_an_import"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag off > it queues nothing and stores nothing as transactions are booked, edited and deleted",
@@ -27060,9 +27086,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_off_it_queues_nothing_and_stores_nothing_as_transactions_are_booked_edited_and_deleted"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it drops the match when the transaction is deleted",
@@ -27070,9 +27097,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_on_it_drops_the_match_when_the_transaction_is_deleted"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it matches a batch, leaving what already has a match alone",
@@ -27080,9 +27108,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_on_it_matches_a_batch_leaving_what_already_has_a_match_alone"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it matches a transaction when it is booked",
@@ -27090,9 +27119,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_on_it_matches_a_transaction_when_it_is_booked"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it matches again when an edit changes what the match reads",
@@ -27100,9 +27130,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_on_it_matches_again_when_an_edit_changes_what_the_match_reads"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it matches the rows a full import writes in one job per chunk, not per row",
@@ -27111,9 +27142,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_on_it_matches_the_rows_a_full_import_writes_in_one_job_per_chunk_not_per_row"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it queues nothing for a user without forecast lines",
@@ -27122,9 +27154,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_on_it_queues_nothing_for_a_user_without_forecast_lines"
     },
     {
         "id": "tests/Feature/Forecast/ForecastMatchingFlowTest.php::with the Forecast flag on > it queues nothing for an edit outside what a match reads",
@@ -27133,9 +27166,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_the_forecast_flag_on_it_queues_nothing_for_an_edit_outside_what_a_match_reads"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it allows one override and one version per date of a line",
@@ -28346,9 +28380,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_freezes_one_snapshot_per_space_the_owner_holds_accounts_in"
     },
     {
         "id": "tests/Feature/Forecast/ForecastSnapshotServiceTest.php::it freezes the occurrences and estimated rest of the month as it opens",
@@ -28357,9 +28392,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_freezes_the_occurrences_and_estimated_rest_of_the_month_as_it_opens"
     },
     {
         "id": "tests/Feature/Forecast/ForecastSnapshotServiceTest.php::it is idempotent: a frozen month is never rewritten",
@@ -28368,9 +28404,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_is_idempotent_a_frozen_month_is_never_rewritten"
     },
     {
         "id": "tests/Feature/Forecast/ForecastSnapshotServiceTest.php::it opens the month on the owner's clock, not the server's",
@@ -28379,9 +28416,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_opens_the_month_on_the_owners_clock_not_the_servers"
     },
     {
         "id": "tests/Feature/Forecast/ForecastSpikeAnswersTest.php::it leaves a one-off out of the estimate, once",
