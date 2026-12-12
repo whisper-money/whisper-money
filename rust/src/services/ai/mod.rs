@@ -11,3 +11,4 @@ pub mod jev;
 pub mod matcher;
 pub mod override_handler;
 pub mod rule_learner;
+pub mod rule_suggestions;

@@ -58,6 +58,11 @@ fn categorization_provider(env: &laravel::config::Env) -> Option<String> {
         .or_else(|| env.get::<String>("AI_PROVIDER"))
 }
 
+fn suggestions_provider(env: &laravel::config::Env) -> Option<String> {
+    env.get::<String>("AI_SUGGESTIONS_PROVIDER")
+        .or_else(|| env.get::<String>("AI_PROVIDER"))
+}
+
 impl AiCategorization {
     /// `ai_categorization.enabled`, with a PHP test's override when the test hooks are on.
     ///
@@ -82,8 +87,8 @@ impl AiCategorization {
     }
 }
 
-/// `config/ai_suggestions.php`, so far its consent version and the token thresholds the rules
-/// learned from corrections use; the rule suggestion settings come with them.
+/// `config/ai_suggestions.php`: the consent version, and how rule suggestions are drafted.
+/// `auto_select_confidence` and `min_match_count`, which the review screen reads, come with it.
 #[derive(Clone, Debug, Section)]
 pub struct AiSuggestions {
     /// `ai_suggestions.consent_version`: the version of the consent copy. Bumping it retires every
@@ -101,6 +106,40 @@ pub struct AiSuggestions {
     // @parity config:ai_suggestions.overbroad_fraction
     #[env("AI_SUGGESTIONS_OVERBROAD_FRACTION", default = 0.4)]
     pub overbroad_fraction: f64,
+    /// `ai_suggestions.provider`: the laravel/ai provider the suggestions are drafted by.
+    /// `AI_PROVIDER` is the shared fallback.
+    // @parity config:ai_suggestions.provider
+    #[env(with = suggestions_provider, default = "gemini")]
+    pub provider: String,
+    // @parity config:ai_suggestions.model
+    #[env("AI_SUGGESTIONS_MODEL", default = "gemini-flash-latest")]
+    pub model: String,
+    /// `ai_suggestions.min_group_count`: how many transactions a group, and a suggested rule's
+    /// matches, need at least.
+    // @parity config:ai_suggestions.min_group_count
+    #[env("AI_SUGGESTIONS_MIN_GROUP_COUNT", default = 2)]
+    pub min_group_count: i64,
+    /// `ai_suggestions.max_groups_sent`: the largest groups sent to the model, at most.
+    // @parity config:ai_suggestions.max_groups_sent
+    #[env("AI_SUGGESTIONS_MAX_GROUPS", default = 500)]
+    pub max_groups_sent: i64,
+    /// `ai_suggestions.group_batch_size`: the groups sent in one prompt.
+    // @parity config:ai_suggestions.group_batch_size
+    #[env("AI_SUGGESTIONS_GROUP_BATCH_SIZE", default = 50)]
+    pub group_batch_size: i64,
+    /// `ai_suggestions.confidence_floor`: a suggestion the model is less sure of is dropped.
+    // @parity config:ai_suggestions.confidence_floor
+    #[env("AI_SUGGESTIONS_CONFIDENCE_FLOOR", default = 0.3)]
+    pub confidence_floor: f64,
+    /// `ai_suggestions.eligibility_min_transactions`: the transactions a user needs before
+    /// suggestions are offered.
+    // @parity config:ai_suggestions.eligibility_min_transactions
+    #[env("AI_SUGGESTIONS_MIN_TRANSACTIONS", default = 40)]
+    pub eligibility_min_transactions: i64,
+    /// `ai_suggestions.throttle_days`: how long a completed run holds off the next one.
+    // @parity config:ai_suggestions.throttle_days
+    #[env("AI_SUGGESTIONS_THROTTLE_DAYS", default = 30)]
+    pub throttle_days: i64,
 }
 
 impl AiSuggestions {

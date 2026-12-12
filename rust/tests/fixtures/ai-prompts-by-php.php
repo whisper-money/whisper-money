@@ -85,7 +85,7 @@ foreach ($answers as $name => $answer) {
             $response = $agent->prompt($text, provider: Lab::Gemini, model: 'gemini-flash-latest');
             $outcome = ['structured' => (object) ($response->structured ?? []), 'answer' => $response->text];
         } catch (Throwable $error) {
-            $outcome = ['error' => $errorKind($error)];
+            $outcome = ['error' => $errorKind($error), 'message' => $error->getMessage()];
         }
 
         $sent = Http::recorded()->slice($before)->map(fn (array $pair): array => [

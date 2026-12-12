@@ -2,8 +2,8 @@
 //! transactions a candidate rule condition would catch, the measure that keeps a learned or
 //! suggested rule from filing too much at once.
 //!
-//! Partial: only the counts the rules learned from corrections read (`total`, `countMatchingAll`);
-//! the rest comes with the rule suggestions (D5c).
+//! Partial: the OR-ed conditions of a suggestion group's live preview (`countMatchingAny`,
+//! `matchingAny`) come with the rule suggestion review (D5c, part 1b).
 
 use laravel::db::{self, Condition};
 use laravel::str::Uuid;
@@ -27,7 +27,29 @@ pub enum Operator {
     Contains,
 }
 
+impl Operator {
+    /// The operator as a rule suggestion stores it.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Equals => "equals",
+            Self::Contains => "contains",
+        }
+    }
+}
+
 impl Field {
+    /// `ALLOWED_FIELDS`: the field a column name names, `None` for any other.
+    #[must_use]
+    pub fn parse(column: &str) -> Option<Self> {
+        match column {
+            "description" => Some(Self::Description),
+            "creditor_name" => Some(Self::CreditorName),
+            "debtor_name" => Some(Self::DebtorName),
+            _ => None,
+        }
+    }
+
     /// The column, which is also the variable a rule reads it as.
     #[must_use]
     pub fn column(self) -> &'static str {
@@ -64,6 +86,43 @@ pub struct TokenCondition {
 /// Fails when the transactions can't be counted.
 pub async fn total(user_id: Uuid) -> laravel::Result<u64> {
     Transaction::query().filter(uncategorized(user_id)).count().await
+}
+
+/// How many of the user's uncategorized transactions match one condition, none when its token is
+/// blank: `countMatching()`.
+///
+/// # Errors
+///
+/// Fails when the transactions can't be counted.
+pub async fn count_matching(user_id: Uuid, condition: &TokenCondition) -> laravel::Result<u64> {
+    if php_str::trim(&condition.token).is_empty() {
+        return Ok(0);
+    }
+
+    Transaction::query()
+        .filter(uncategorized(user_id) & matches(condition))
+        .count()
+        .await
+}
+
+/// The user's uncategorized transactions matching one condition, the most recent first, at most
+/// `limit` of them; none when its token is blank: `matching()`.
+///
+/// # Errors
+///
+/// Fails when the transactions can't be read.
+pub async fn matching(user_id: Uuid, condition: &TokenCondition, limit: u64) -> laravel::Result<Vec<Transaction>> {
+    if php_str::trim(&condition.token).is_empty() {
+        return Ok(Vec::new());
+    }
+
+    Transaction::query()
+        .filter(uncategorized(user_id) & matches(condition))
+        .order_by(Transaction::transaction_date.desc())
+        .order_by(Transaction::id.desc())
+        .limit(limit)
+        .get()
+        .await
 }
 
 /// How many of the user's uncategorized transactions match every condition, a blank token's left

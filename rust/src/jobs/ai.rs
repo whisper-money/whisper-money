@@ -15,11 +15,11 @@ use super::ProgressStatus;
 use crate::config::ai::AiCategorization;
 use crate::enums::ImportAiStatus;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Import, Transaction, User};
+use crate::models::{Import, SuggestionRun, Transaction, User};
 use crate::parity::PortOf;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique_pending, release_unique_lock};
 use crate::services::ai::categorization::{self, BackfillProgress, ProgressSink};
-use crate::services::ai::gate;
+use crate::services::ai::{gate, rule_suggestions};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than a full run.
 const UNIQUE_FOR: Duration = Duration::from_secs(1800);
@@ -395,4 +395,29 @@ pub async fn should_categorize(transaction: &Transaction) -> laravel::Result<Opt
     }
 
     Ok(Some(user))
+}
+
+/// Drafts the rule suggestions of a pending run, which can wait on a slow model.
+// @parity job:App\Jobs\GenerateRuleSuggestionsJob
+#[derive(Queueable, Serialize)]
+pub struct GenerateRuleSuggestionsJob {
+    pub run: SuggestionRun,
+}
+
+// The `default` worker's `--tries=3`, which PHP's job leaves the count to.
+#[job(tries = 3, timeout = 120.seconds(), fail_when_missing_models)]
+impl GenerateRuleSuggestionsJob {
+    async fn handle(self) -> laravel::Result<()> {
+        rule_suggestions::run(self.run).await?;
+
+        Ok(())
+    }
+
+    async fn failed(self, error: &laravel::Error) -> laravel::Result<()> {
+        rule_suggestions::fail_unfinished(&self.run, error).await
+    }
+}
+
+impl PortOf for GenerateRuleSuggestionsJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\GenerateRuleSuggestionsJob";
 }
