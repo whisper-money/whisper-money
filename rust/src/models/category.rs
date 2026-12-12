@@ -246,8 +246,6 @@ impl Category {
 // @parity policy:App\Policies\CategoryPolicy
 concerns::handles_user_ownership!(CategoryPolicy for Category);
 
-/// `Database\Factories\CategoryFactory`. The name carries a unique number so it never matches one
-/// a test gives by hand for the same user, which the active-name unique index would reject.
 /// Why a category can't go under a parent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Misplacement {
@@ -257,6 +255,8 @@ pub enum Misplacement {
     TooDeep,
 }
 
+/// `Database\Factories\CategoryFactory`. The name carries a unique number so it never matches one
+/// a test gives by hand for the same user, which the active-name unique index would reject.
 #[factory(Category)]
 pub struct CategoryFactory;
 

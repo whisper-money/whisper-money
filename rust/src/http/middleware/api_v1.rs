@@ -391,6 +391,9 @@ fn route_not_found(path: &str) -> laravel::Error {
     .into_error()
 }
 
+/// PHP's default `post_max_size`.
+const MAX_JSON_BODY: usize = 8 * 1024 * 1024;
+
 /// A JSON body as PHP's `(array) json_decode($content, true)` reads it, which is what
 /// `$request->all()` sees: an object as sent, a list keyed by position, a scalar as field `0`, and
 /// nothing at all for `null` or a body that isn't JSON. Before the idempotency key, which reads
@@ -405,9 +408,9 @@ pub async fn read_json_bodies_as_php(request: Request, next: Next) -> laravel::R
     }
 
     let (mut parts, body) = request.into_http().into_parts();
-    let bytes = to_bytes(body, usize::MAX)
+    let bytes = to_bytes(body, MAX_JSON_BODY)
         .await
-        .map_err(|error| laravel::Error::new(StatusCode::BAD_REQUEST, error))?;
+        .map_err(|error| laravel::Error::new(StatusCode::PAYLOAD_TOO_LARGE, error))?;
     let body = match php_json_fields(&bytes) {
         None => bytes,
         Some(fields) => {
