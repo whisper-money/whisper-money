@@ -15,7 +15,7 @@ use serde::{Serialize, Serializer};
 use crate::enums::{ForecastEstimateBasis, ForecastEstimateKind, ForecastFrequency};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Category, ForecastMatch, Transaction};
-use crate::services::forecast::calendar::{horizon_end, month_key, month_start};
+use crate::services::forecast::calendar::{horizon_end, month_from_key, month_key, month_start};
 use crate::services::forecast::estimates::CategoryEstimate;
 use crate::services::forecast::history;
 use crate::services::forecast::occurrences::{ExpandableItem, Occurrence, expand};
@@ -221,10 +221,6 @@ fn projected_ids(plan: &ForecastPlan) -> HashSet<Uuid> {
         .collect()
 }
 
-fn first_day(month: &str) -> Date {
-    format!("{month}-01").parse().expect("a month key")
-}
-
 #[allow(
     clippy::too_many_lines,
     reason = "one pass over the lines, then one over the estimates, as PHP's"
@@ -244,7 +240,7 @@ async fn assemble(
         .iter()
         .map(|line| (line.item.id.to_string(), side_of(line)))
         .collect();
-    let from = month_start(first_day(current_month), 0);
+    let from = month_start(month_from_key(current_month), 0);
     let until = horizon_end(from, shown_count);
     let occurrences = expand(items.iter().map(|line| &line.expandable), from, until);
     let amounts = amounts_by_item(&occurrences, &sides);
@@ -312,7 +308,7 @@ async fn assemble(
             .last()
             .is_some_and(|version| version.amount > 0);
         let key = group_key(item.category_id, &parents);
-        group(if is_income { &mut income } else { &mut expenses }, &key)
+        position_or_push(if is_income { &mut income } else { &mut expenses }, &key)
             .items
             .push(row);
     }
@@ -329,13 +325,8 @@ async fn assemble(
                 }
 
                 let mut row = estimate_line(&account_estimates, months);
-                let parts = group(section, &key);
-                if per_account_estimates {
-                    row.account_id = Some(account_id);
-                    parts.estimates.push(row);
-                } else {
-                    parts.estimate = Some(row);
-                }
+                row.account_id = per_account_estimates.then_some(account_id);
+                position_or_push(section, &key).estimates.push(row);
             }
         }
     }
@@ -356,21 +347,11 @@ async fn assemble(
     })
 }
 
-/// A group's lines and estimates as they are gathered.
+/// A group's lines and estimates as they are gathered: one estimate per account.
 #[derive(Default)]
 struct GroupParts {
     items: Vec<LineRow>,
-    estimate: Option<EstimateLine>,
     estimates: Vec<EstimateLine>,
-}
-
-fn group<'a>(groups: &'a mut Vec<(String, GroupParts)>, key: &str) -> &'a mut GroupParts {
-    let index = groups.iter().position(|(seen, _)| seen == key).unwrap_or_else(|| {
-        groups.push((key.to_owned(), GroupParts::default()));
-        groups.len() - 1
-    });
-
-    &mut groups[index].1
 }
 
 /// An enum's stored value, as PHP's `->value`.
@@ -470,7 +451,7 @@ async fn matched_this_month(
     sides: &HashMap<String, Uuid>,
     month: &str,
 ) -> laravel::Result<HashMap<String, i64>> {
-    let start = first_day(month);
+    let start = month_from_key(month);
     let matches = ForecastMatch::query()
         .filter(
             ForecastMatch::forecast_item_id.is_in(items.iter().map(|line| line.item.id).collect::<Vec<_>>())
@@ -701,7 +682,7 @@ fn group_rows(
                     }
                 } else {
                     GroupEstimates::One {
-                        estimate: parts.estimate,
+                        estimate: parts.estimates.pop(),
                     }
                 },
                 totals: None,

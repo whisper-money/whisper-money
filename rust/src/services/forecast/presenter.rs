@@ -19,7 +19,7 @@ use crate::services::forecast::accounts::is_projection_only;
 use crate::services::forecast::alerts;
 use crate::services::forecast::all_accounts;
 use crate::services::forecast::calendar::{horizon_end, month_key};
-use crate::services::forecast::context::ForecastContext;
+use crate::services::forecast::context::{ForecastContext, PAST_MONTHS, extend, lowest_point, period_end};
 use crate::services::forecast::past;
 use crate::services::forecast::plan::{self, ForecastPlan};
 use crate::services::forecast::projector::ProjectedMonth;
@@ -33,11 +33,14 @@ pub const ALL_ACCOUNTS: &str = "all";
 /// projection-only ones, together.
 pub const MY_ACCOUNTS: &str = "mine";
 
-/// The `scope` of the view of a single account.
-const ONE_ACCOUNT: &str = "account";
-
-/// Months of real history the chart shows before today's.
-pub const PAST_MONTHS: i32 = 2;
+/// Which accounts the page shows: one, the day-to-day money together, or all of them together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Scope {
+    Account,
+    Mine,
+    All,
+}
 
 /// The page's `forecast` and `projectionInput` props.
 #[derive(Clone, Debug, PartialEq)]
@@ -98,7 +101,7 @@ pub async fn present(
     });
 
     if included.is_empty() {
-        if scope == ONE_ACCOUNT && account.is_some() {
+        if scope == Scope::Account && account.is_some() {
             return Err(laravel::abort(404));
         }
         extend(&mut forecast, json!({ "account": null, "accounts": [] }));
@@ -112,8 +115,8 @@ pub async fn present(
     let first_id = included[0].id;
     let context = ForecastContext::build(user, space_id, today, included.clone(), horizon, is_pro).await?;
 
-    if scope != ONE_ACCOUNT {
-        let shown = if scope == MY_ACCOUNTS {
+    if scope != Scope::Account {
+        let shown = if scope == Scope::Mine {
             context.narrowed_to(spending)
         } else {
             context.clone()
@@ -147,7 +150,7 @@ pub async fn present(
         &mut alert_json,
         json!({
             "causes": context.causes(selected.id, alert.month.as_deref()),
-            "transfer": context.transfer_suggestion(&selected, visible),
+            "transfer": context.transfer_suggestion(&selected),
         }),
     );
     let past = past::for_accounts(user.id, space_id, &[&selected], today, PAST_MONTHS)
@@ -184,25 +187,18 @@ pub async fn present(
     })
 }
 
-/// Adds `more`'s keys to `object`, as PHP's spread does.
-pub fn extend(object: &mut Value, more: Value) {
-    if let (Value::Object(object), Value::Object(more)) = (object, more) {
-        object.extend(more);
-    }
-}
-
 /// Which view the page shows. Asked for, `all`, `mine` (`all` in its place when no account is
 /// day-to-day money) or one account. By default the day-to-day money: the only such account,
 /// "Available money" when it leaves projection-only accounts out, else every account together;
 /// the first account when all of them are projection only.
-fn scope_of(account: Option<&str>, spending_count: usize, has_projection_only: bool) -> &'static str {
+fn scope_of(account: Option<&str>, spending_count: usize, has_projection_only: bool) -> Scope {
     match account {
-        Some(MY_ACCOUNTS) if spending_count > 0 => MY_ACCOUNTS,
-        Some(MY_ACCOUNTS | ALL_ACCOUNTS) => ALL_ACCOUNTS,
-        Some(_) => ONE_ACCOUNT,
-        None if spending_count <= 1 => ONE_ACCOUNT,
-        None if has_projection_only => MY_ACCOUNTS,
-        None => ALL_ACCOUNTS,
+        Some(MY_ACCOUNTS) if spending_count > 0 => Scope::Mine,
+        Some(MY_ACCOUNTS | ALL_ACCOUNTS) => Scope::All,
+        Some(_) => Scope::Account,
+        None if spending_count <= 1 => Scope::Account,
+        None if has_projection_only => Scope::Mine,
+        None => Scope::All,
     }
 }
 
@@ -263,27 +259,14 @@ fn month_columns(context: &ForecastContext, account_id: Uuid) -> Vec<MonthColumn
 fn kpis(months: &[ProjectedMonth], balance_today: i64) -> Value {
     let expenses: i64 = months.iter().map(|month| month.expenses).sum();
     let estimated: i64 = months.iter().map(|month| month.estimated).sum();
-    let mut kpis = json!({
+    let kpis = json!({
         "balanceToday": balance_today,
+        "end": period_end(months),
+        "lowest": lowest_point(months),
         "concreteShare": (expenses > 0).then(|| crate::support::money::php_round(100.0 * (expenses - estimated) as f64 / expenses as f64) as i64),
     });
-    extend(&mut kpis, end_and_lowest(months));
 
     kpis
-}
-
-/// The last month's close and its range, and the lowest point (the first of equals).
-pub fn end_and_lowest(months: &[ProjectedMonth]) -> Value {
-    let last = months.last().expect("at least the month in progress");
-    let lowest = months
-        .iter()
-        .min_by_key(|month| month.min)
-        .expect("at least the month in progress");
-
-    json!({
-        "end": { "month": last.month, "close": last.close, "band": last.band },
-        "lowest": { "month": lowest.month, "min": lowest.min, "minDate": lowest.min_date },
-    })
 }
 
 /// The engine's input over the months shown, in the shape `resources/js/lib/forecast/project.ts`

@@ -24,6 +24,16 @@ pub fn horizon_end(start: Date, horizon_months: i32) -> Date {
     month_start(start, horizon_months - 1).last_of_month()
 }
 
+/// The first day of a `Y-m` key's month.
+///
+/// # Panics
+///
+/// When `key` is not a `Y-m` key.
+#[must_use]
+pub fn month_from_key(key: &str) -> Date {
+    format!("{key}-01").parse().expect("a month key")
+}
+
 /// The `Y-m` key of a date.
 #[must_use]
 pub fn month_key(date: Date) -> String {

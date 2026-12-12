@@ -8,12 +8,13 @@ use std::sync::Arc;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use serde::Serialize;
+use serde_json::{Value, json};
 
 use crate::enums::{AccountType, ForecastFrequency};
 use crate::models::{Account, User};
 use crate::services::forecast::accounts::{is_liquid, is_projection_only};
 use crate::services::forecast::alerts::{self, AlertSummary};
-use crate::services::forecast::calendar::month_key;
+use crate::services::forecast::calendar::{month_from_key, month_key};
 use crate::services::forecast::plan::{self, ForecastPlan};
 use crate::services::forecast::projector::{AccountProjection, ProjectedMonth, ProjectionAccount, project};
 use crate::services::forecast::trend::BalanceTrend;
@@ -21,6 +22,9 @@ use crate::support::money;
 
 /// The months a user without Pro sees past the month in progress (`ForecastEditWindow::FREE_MONTHS`).
 pub const FREE_MONTHS: i32 = 1;
+
+/// Months of real history the chart shows before today's.
+pub const PAST_MONTHS: i32 = 2;
 
 /// The charges named as the cause of a problem month.
 const CAUSE_LIMIT: usize = 2;
@@ -236,7 +240,8 @@ impl ForecastContext {
     /// What to move into `account` so its months shown stay above its threshold, and from which
     /// account in the same currency, liquid, that can give it over the months it is short until the
     /// last one shown and stay above its own; the one with the most room, the first on a tie.
-    pub fn transfer_suggestion(&self, account: &Account, months: &[ProjectedMonth]) -> Option<TransferSuggestion> {
+    pub fn transfer_suggestion(&self, account: &Account) -> Option<TransferSuggestion> {
+        let months = self.visible_months(account.id);
         let threshold = self.threshold(account.id)?;
         let short: Vec<&ProjectedMonth> = months.iter().filter(|month| month.min < threshold).collect();
         let first = short.first()?.month.clone();
@@ -260,11 +265,10 @@ impl ForecastContext {
             }
         }
 
-        let first_day: Date = format!("{first}-01").parse().expect("a month key");
         lender.map(|(from_account_id, _)| TransferSuggestion {
             from_account_id,
             amount,
-            date: self.today.max(first_day),
+            date: self.today.max(month_from_key(&first)),
             month: first,
         })
     }
@@ -289,4 +293,36 @@ fn headroom(months: &[ProjectedMonth], first: &str, last: &str, threshold: i64) 
         .map(|month| month.min)
         .min()
         .map_or(0, |min| min - threshold)
+}
+
+/// Adds `more`'s keys to `object`, as PHP's spread does.
+pub fn extend(object: &mut Value, more: Value) {
+    if let (Value::Object(object), Value::Object(more)) = (object, more) {
+        object.extend(more);
+    }
+}
+
+/// The last month's close and its range.
+///
+/// # Panics
+///
+/// Without months: the month in progress is always there.
+pub fn period_end(months: &[ProjectedMonth]) -> Value {
+    let last = months.last().expect("at least the month in progress");
+
+    json!({ "month": last.month, "close": last.close, "band": last.band })
+}
+
+/// The lowest point, the first of equals.
+///
+/// # Panics
+///
+/// Without months: the month in progress is always there.
+pub fn lowest_point(months: &[ProjectedMonth]) -> Value {
+    let lowest = months
+        .iter()
+        .min_by_key(|month| month.min)
+        .expect("at least the month in progress");
+
+    json!({ "month": lowest.month, "min": lowest.min, "minDate": lowest.min_date })
 }

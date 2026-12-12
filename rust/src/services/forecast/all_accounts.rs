@@ -7,6 +7,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use laravel::str::Uuid;
+use laravel::time::civil::Date;
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -15,15 +16,15 @@ use crate::models::Account;
 use crate::services::exchange_rates::ExchangeRates;
 use crate::services::forecast::alerts;
 use crate::services::forecast::calendar::horizon_end;
-use crate::services::forecast::context::{AccountSummary, ForecastContext};
+use crate::services::forecast::context::{AccountSummary, ForecastContext, PAST_MONTHS, extend, period_end};
 use crate::services::forecast::past::{self, PastMonth};
-use crate::services::forecast::presenter::{PAST_MONTHS, end_and_lowest, extend};
 use crate::services::forecast::projector::{ProjectedMonth, ProjectionAccount, ProjectionInput, project};
 use crate::services::forecast::rows::{self, GroupCurrent, GroupEstimates, GroupRow, LineRow, MonthMap};
 
 const LEVEL_SPLIT: &str = "split";
 const LEVEL_SHORT: &str = "short";
 const LEVEL_OK: &str = "ok";
+const LEVEL_SOFT: &str = "soft";
 
 /// An account next to the total, with its own projection.
 #[derive(Serialize)]
@@ -34,16 +35,24 @@ struct AccountForecast<'a> {
 }
 
 /// Amounts converted into the user's currency at today's rate.
-struct Converter<'a> {
-    context: &'a ForecastContext,
+struct Converter {
+    user_currency: String,
+    today: Date,
     rates: ExchangeRates,
 }
 
-impl Converter<'_> {
+impl Converter {
     async fn convert(&mut self, currency: &str, amount: i64) -> laravel::Result<i64> {
         self.rates
-            .convert(currency, &self.context.user_currency, amount, self.context.today)
+            .convert(currency, &self.user_currency, amount, self.today)
             .await
+    }
+
+    async fn convert_optional(&mut self, currency: &str, amount: Option<i64>) -> laravel::Result<Option<i64>> {
+        match amount {
+            Some(amount) => Ok(Some(self.convert(currency, amount).await?)),
+            None => Ok(None),
+        }
     }
 }
 
@@ -54,17 +63,17 @@ impl Converter<'_> {
 /// Fails when the rates, the history or the plan's rows can't be read.
 pub async fn present(context: &ForecastContext) -> laravel::Result<Value> {
     let mut converter = Converter {
-        context,
+        user_currency: context.user_currency.clone(),
+        today: context.today,
         rates: ExchangeRates::default(),
     };
     let unconverted = unconverted(context, &mut converter.rates).await?;
-    let currencies: Vec<(Uuid, String)> = context
+    let currencies: HashMap<Uuid, String> = context
         .included
         .iter()
         .filter(|account| !unconverted.contains(&account.currency_code))
         .map(|account| (account.id, account.currency_code.clone()))
         .collect();
-    let currencies: HashMap<Uuid, String> = currencies.into_iter().collect();
     let converted = converted(&context.plan.input, &currencies, &mut converter).await?;
     let mut total = project(&converted).total;
     total.truncate(context.visible_count);
@@ -74,15 +83,14 @@ pub async fn present(context: &ForecastContext) -> laravel::Result<Value> {
         i32::try_from(context.visible_count).expect("a few months"),
     );
 
-    let mut kpis = json!({
+    let kpis = json!({
         "balanceToday": converted.accounts.iter().map(|account| account.opening_balance).sum::<i64>(),
         "accountCount": converted.accounts.len(),
         "saved": total.iter().map(|month| month.income).sum::<i64>() - total.iter().map(|month| month.expenses).sum::<i64>(),
         "growth": total.iter().map(|month| month.growth).sum::<i64>(),
         "moved": moved(&converted, context, until),
+        "end": period_end(&total),
     });
-    let end = end_and_lowest(&total);
-    extend(&mut kpis, json!({ "end": end["end"] }));
 
     let mut plan = serde_json::to_value(plan(context, &currencies, &months, &mut converter).await?)?;
     extend(
@@ -136,52 +144,42 @@ async fn unconverted(context: &ForecastContext, rates: &mut ExchangeRates) -> la
 async fn converted(
     input: &ProjectionInput,
     currencies: &HashMap<Uuid, String>,
-    converter: &mut Converter<'_>,
+    converter: &mut Converter,
 ) -> laravel::Result<ProjectionInput> {
-    let currency_of = |id: Option<&str>| {
-        id.and_then(|id| id.parse().ok())
-            .and_then(|id: Uuid| currencies.get(&id))
-    };
-    let counted = |id: Option<&str>| currency_of(id).is_some();
-    let user_currency = converter.context.user_currency.clone();
+    let currency_of = |id: &str| id.parse().ok().and_then(|id: Uuid| currencies.get(&id)).cloned();
 
     let mut accounts = Vec::new();
-    for account in input.accounts.iter().filter(|account| counted(Some(&account.id))) {
-        let currency = currency_of(Some(&account.id))
-            .cloned()
-            .unwrap_or_else(|| user_currency.clone());
+    for account in &input.accounts {
+        let Some(currency) = currency_of(&account.id) else {
+            continue;
+        };
         accounts.push(ProjectionAccount {
             id: account.id.clone(),
             opening_balance: converter.convert(&currency, account.opening_balance).await?,
             annual_rate_bps: account.annual_rate_bps,
-            minimum_balance: convert_optional(converter, &currency, account.minimum_balance).await?,
-            trend_slope: convert_optional(converter, &currency, account.trend_slope).await?,
-            trend_band: convert_optional(converter, &currency, account.trend_band).await?,
+            minimum_balance: converter.convert_optional(&currency, account.minimum_balance).await?,
+            trend_slope: converter.convert_optional(&currency, account.trend_slope).await?,
+            trend_band: converter.convert_optional(&currency, account.trend_band).await?,
         });
     }
 
     let mut occurrences = Vec::new();
-    for occurrence in input.occurrences.iter().filter(|occurrence| {
-        counted(Some(&occurrence.account_id)) || counted(occurrence.destination_account_id.as_deref())
-    }) {
-        let currency = currency_of(Some(&occurrence.account_id))
-            .or_else(|| currency_of(occurrence.destination_account_id.as_deref()))
-            .cloned()
-            .unwrap_or_else(|| user_currency.clone());
+    for occurrence in &input.occurrences {
+        let currency = currency_of(&occurrence.account_id)
+            .or_else(|| occurrence.destination_account_id.as_deref().and_then(currency_of));
+        let Some(currency) = currency else {
+            continue;
+        };
         let mut occurrence = occurrence.clone();
         occurrence.amount = converter.convert(&currency, occurrence.amount).await?;
         occurrences.push(occurrence);
     }
 
     let mut estimates = Vec::new();
-    for estimate in input
-        .estimates
-        .iter()
-        .filter(|estimate| counted(Some(&estimate.account_id)))
-    {
-        let currency = currency_of(Some(&estimate.account_id))
-            .cloned()
-            .unwrap_or_else(|| user_currency.clone());
+    for estimate in &input.estimates {
+        let Some(currency) = currency_of(&estimate.account_id) else {
+            continue;
+        };
         let mut estimate = estimate.clone();
         estimate.amount = converter.convert(&currency, estimate.amount).await?;
         estimates.push(estimate);
@@ -196,24 +194,13 @@ async fn converted(
     })
 }
 
-async fn convert_optional(
-    converter: &mut Converter<'_>,
-    currency: &str,
-    amount: Option<i64>,
-) -> laravel::Result<Option<i64>> {
-    match amount {
-        Some(amount) => Ok(Some(converter.convert(currency, amount).await?)),
-        None => Ok(None),
-    }
-}
-
 /// The real months before today's, every account counted added up in the user's currency. A
 /// month's close is `None` unless every account's history reaches it; a total's lowest point is not
 /// the sum of the accounts' lowest points, so it is left out.
 async fn past_months(
     context: &ForecastContext,
     currencies: &HashMap<Uuid, String>,
-    converter: &mut Converter<'_>,
+    converter: &mut Converter,
 ) -> laravel::Result<Vec<PastMonth>> {
     let counted: Vec<&Account> = context
         .included
@@ -260,7 +247,7 @@ async fn past_months(
 async fn alert(
     context: &ForecastContext,
     currencies: &HashMap<Uuid, String>,
-    converter: &mut Converter<'_>,
+    converter: &mut Converter,
 ) -> laravel::Result<Value> {
     let mut strong: Option<(&Account, i64)> = None;
     for account in &context.included {
@@ -280,7 +267,7 @@ async fn alert(
         let soft_months: BTreeSet<&String> = context.alerts.values().flat_map(|alert| &alert.soft_months).collect();
 
         return Ok(json!({
-            "level": if soft_months.is_empty() { LEVEL_OK } else { "soft" },
+            "level": if soft_months.is_empty() { LEVEL_OK } else { LEVEL_SOFT },
             "accountId": null,
             "month": null,
             "min": null,
@@ -300,7 +287,7 @@ async fn alert(
         "min": alert.min,
         "minDate": alert.min_date,
         "softMonths": [],
-        "transfer": if covered { context.transfer_suggestion(strong, context.visible_months(strong.id)) } else { None },
+        "transfer": if covered { context.transfer_suggestion(strong) } else { None },
     }))
 }
 
@@ -309,7 +296,7 @@ async fn alert(
 async fn others_cover(
     context: &ForecastContext,
     currencies: &HashMap<Uuid, String>,
-    converter: &mut Converter<'_>,
+    converter: &mut Converter,
 ) -> laravel::Result<bool> {
     for index in 0..context.visible_count {
         let mut room = 0;
@@ -381,31 +368,13 @@ async fn plan(
     context: &ForecastContext,
     currencies: &HashMap<Uuid, String>,
     months: &[String],
-    converter: &mut Converter<'_>,
+    converter: &mut Converter,
 ) -> laravel::Result<AllAccountsPlan> {
     let rows = rows::build_all(context.user_id, &context.plan, months).await?;
     let included: HashSet<Uuid> = context.included.iter().map(|account| account.id).collect();
 
-    let mut sections = Vec::new();
-    for groups in [rows.income, rows.expenses] {
-        let mut shown = Vec::new();
-        for mut group in groups {
-            group.items.retain(|row| included.contains(&row.account_id));
-            if let GroupEstimates::PerAccount { estimates } = &mut group.estimates {
-                estimates.retain(|row| row.account_id.is_some_and(|id| included.contains(&id)));
-            }
-            let has_estimates =
-                matches!(&group.estimates, GroupEstimates::PerAccount { estimates } if !estimates.is_empty());
-            if group.items.is_empty() && !has_estimates {
-                continue;
-            }
-            with_totals(&mut group, currencies, converter).await?;
-            shown.push(group);
-        }
-        sections.push(shown);
-    }
-    let expenses = sections.pop().unwrap_or_default();
-    let income = sections.pop().unwrap_or_default();
+    let income = scoped_groups(rows.income, &included, currencies, converter).await?;
+    let expenses = scoped_groups(rows.expenses, &included, currencies, converter).await?;
 
     Ok(AllAccountsPlan {
         income,
@@ -426,11 +395,36 @@ async fn plan(
     })
 }
 
+/// The groups with only the lines and estimates of the view's accounts, each with its totals.
+async fn scoped_groups(
+    groups: Vec<GroupRow>,
+    included: &HashSet<Uuid>,
+    currencies: &HashMap<Uuid, String>,
+    converter: &mut Converter,
+) -> laravel::Result<Vec<GroupRow>> {
+    let mut shown = Vec::new();
+    for mut group in groups {
+        group.items.retain(|row| included.contains(&row.account_id));
+        if let GroupEstimates::PerAccount { estimates } = &mut group.estimates {
+            estimates.retain(|row| row.account_id.is_some_and(|id| included.contains(&id)));
+        }
+        let has_estimates =
+            matches!(&group.estimates, GroupEstimates::PerAccount { estimates } if !estimates.is_empty());
+        if group.items.is_empty() && !has_estimates {
+            continue;
+        }
+        with_totals(&mut group, currencies, converter).await?;
+        shown.push(group);
+    }
+
+    Ok(shown)
+}
+
 /// A group's totals by month in the user's currency, and what this month really moved of it.
 async fn with_totals(
     group: &mut GroupRow,
     currencies: &HashMap<Uuid, String>,
-    converter: &mut Converter<'_>,
+    converter: &mut Converter,
 ) -> laravel::Result<()> {
     let mut totals = MonthMap::default();
     let mut real = 0;

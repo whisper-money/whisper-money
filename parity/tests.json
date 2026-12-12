@@ -27571,9 +27571,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_keeps_a_category_set_to_zero_for_only_one_month_showing_that_month_as_zero"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it keeps a category set to zero when money already moved on it this month",
@@ -27581,9 +27582,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_keeps_a_category_set_to_zero_when_money_already_moved_on_it_this_month"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it keeps a category set to zero while it has lines of its own",
@@ -27591,9 +27593,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_keeps_a_category_set_to_zero_while_it_has_lines_of_its_own"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it keeps the category in the all-accounts view while another account still estimates it",
@@ -27601,9 +27604,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_keeps_the_category_in_the_all_accounts_view_while_another_account_still_estimates_it"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it removes \"Other income\" once the user set it to zero",
@@ -27611,9 +27615,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_removes_other_income_once_the_user_set_it_to_zero"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it removes a category the user set to zero in every month shown",
@@ -27621,9 +27626,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_removes_a_category_the_user_set_to_zero_in_every_month_shown"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPlanRowsTest.php::it removes a spend category the user set to zero",
@@ -27631,9 +27637,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_plan_rows_removes_a_spend_category_the_user_set_to_zero"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPoliciesTest.php::it hides a forecast row from another member of the same shared space",
