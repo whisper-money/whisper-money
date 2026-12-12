@@ -2283,8 +2283,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/accounts.rs:21"
         },
         {
             "id": "config:app.review.email",
