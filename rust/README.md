@@ -210,8 +210,9 @@ the PHP app, and the framework's batch tables differ from PHP's, so there are no
 ports the command, as `src/console.rs` shows: `in_timezone(schedule.command("…"), "0 4 * * *",
 MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework evaluates schedules in UTC
 only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
-guards as `when` filters. `budgets:generate-periods` (hourly, without overlapping for 60 minutes) and
-`achievements:sweep` (04:30 Madrid) are ported; the others aren't yet:
+guards as `when` filters. `budgets:generate-periods` (hourly, without overlapping for 60 minutes),
+`achievements:sweep` (04:30 Madrid) and `email:monthly-summary` (hourly) are ported; the others
+aren't yet:
 
 | Entry (`routes/console.php`) | When (PHP) | Ports with |
 | --- | --- | --- |
@@ -235,7 +236,6 @@ guards as `when` filters. `budgets:generate-periods` (hourly, without overlappin
 | `banking:health --email` | 09:30 Madrid | D2–D4 |
 | `stats:daily-report` | 09:00 Madrid | E9 |
 | `stats:ai-cohort-report` | 1st of the month, 09:00 Madrid | E9 |
-| `email:monthly-summary` | hourly | C5 |
 | `newsletters:send-scheduled` | every minute, without overlapping | E4 |
 | `model:prune` (`Import`) | 04:45 Madrid | D1 |
 | `model:prune` (`ApiRequest`) | 04:50 Madrid | D7 |

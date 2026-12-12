@@ -2,6 +2,7 @@
 
 use laravel::time::tz::{Offset, TimeZone};
 
+use super::timezone_aliases::BACKWARD_COMPATIBLE;
 use super::timezone_countries::TIMEZONE_COUNTRIES;
 
 /// The zone PHP's `new DateTimeZone($name)` would build, or `None` where it throws. Besides IANA
@@ -19,6 +20,13 @@ pub fn is_identifier(name: &str) -> bool {
     TIMEZONE_COUNTRIES
         .binary_search_by(|(identifier, _)| identifier.cmp(&name))
         .is_ok()
+}
+
+/// Whether `name` is one of PHP's `timezone_identifiers_list()`: an [`is_identifier`] that isn't a
+/// backward-compatible alias such as `US/Eastern`.
+#[must_use]
+pub fn is_canonical_identifier(name: &str) -> bool {
+    is_identifier(name) && BACKWARD_COMPATIBLE.binary_search(&name).is_err()
 }
 
 /// The two-letter country a timezone sits in (`Asia/Kolkata` is `IN`), or `None` for a zone with

@@ -788,6 +788,19 @@ async fn try_warm(
     cards::shoot(pages).await
 }
 
+/// Throws away every card drawn for `summary`, once its figures have changed (`forget()`).
+///
+/// # Errors
+///
+/// Fails when the disk can't be written.
+pub async fn forget(summary: &MonthlySummary) -> laravel::Result<()> {
+    storage::disk(DISK)?
+        .delete_directory(&directory(&summary.id.to_string()))
+        .await?;
+
+    Ok(())
+}
+
 /// Throws away the cards of this reader's earlier months in the same space; an old report draws
 /// them again on the spot (`forgetBefore()`).
 ///

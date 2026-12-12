@@ -9,6 +9,7 @@ pub mod money;
 pub mod php_cache;
 pub mod rate_limiter;
 pub mod timezone;
+mod timezone_aliases;
 mod timezone_countries;
 pub mod vite;
 

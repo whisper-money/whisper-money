@@ -4,6 +4,7 @@
 
 pub mod achievements;
 pub mod budgets;
+pub mod monthly_summary;
 
 use laravel::schedule::{self, Schedule, Task};
 use laravel::time::ToSpan;
@@ -25,6 +26,10 @@ fn schedule(schedule: &mut Schedule) {
 
     // @parity schedule:achievements:sweep
     in_timezone(schedule.command("achievements:sweep"), "30 4 * * *", MADRID);
+
+    // Hourly, because the send hour is each reader's own: a pass picks whoever it is now 9am for.
+    // @parity schedule:email:monthly-summary
+    schedule.command("email:monthly-summary").hourly();
 }
 
 /// Runs `task` when `expression`, a five-field cron expression, matches the time in `timezone`, as
