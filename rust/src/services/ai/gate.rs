@@ -1,6 +1,6 @@
 //! Who the AI may work for: `AiCategorizationGate` and `AiImportMappingGate`.
 
-use crate::config::ai::AiCategorization;
+use crate::config::ai::{AiCategorization, TypeSafe};
 use crate::config::ai_import_mapping::AiImportMapping;
 use crate::models::User;
 
@@ -23,5 +23,5 @@ pub async fn categorization_allows(user: &User) -> laravel::Result<bool> {
 pub async fn import_mapping_allows(user: &User) -> laravel::Result<bool> {
     let config = AiImportMapping::current().await?;
 
-    Ok(config.enabled && config.typesafe_enabled && (config.free_users_enabled || user.has_pro_plan().await?))
+    Ok(config.enabled && TypeSafe::enabled().await? && (config.free_users_enabled || user.has_pro_plan().await?))
 }

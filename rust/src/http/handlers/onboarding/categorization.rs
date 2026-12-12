@@ -4,15 +4,17 @@
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::jobs::ai::CategorizeOnboardingTransactionsJob;
 use crate::models::User;
+use crate::services::ai::gate;
 
-/// Answers whether the batch was queued.
-///
-/// Partial: `CategorizeOnboardingTransactionsJob`, the AI categorizer it runs and the
-/// `AiCategorizationGate` that decides it aren't ported, so nothing is queued and the answer is
-/// PHP's for a user the gate turns away (the onboarding ignores it either way). TODO(D5): queue the
-/// job on the `ai` queue for a user the gate lets through, and answer `true` then.
-// @parity route:POST /onboarding/categorize partial
-pub async fn store(Authenticated(_user): Authenticated<User>) -> Json<Value> {
-    Json(json!({ "queued": false }))
+/// Queues the batch for a user the gate lets through, answering whether it did.
+// @parity route:POST /onboarding/categorize
+pub async fn store(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
+    let queued = gate::categorization_allows(&user).await?;
+    if queued {
+        CategorizeOnboardingTransactionsJob::dispatch_for(user).await?;
+    }
+
+    Ok(Json(json!({ "queued": queued })))
 }

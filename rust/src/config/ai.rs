@@ -126,3 +126,39 @@ pub struct AiProviders {
     #[env("GEMINI_URL", default = "https://generativelanguage.googleapis.com/v1beta/")]
     pub gemini_url: String,
 }
+
+/// `services.typesafe`: TypeSafe AI's Jev, the other categorization backend, which gets the share
+/// of transactions `ai_categorization.jev_ratio` sets once there is a key.
+#[derive(Clone, Debug, Section)]
+pub struct TypeSafe {
+    // @parity config:services.typesafe.key
+    #[env("TYPESAFE_API_KEY")]
+    pub key: Option<String>,
+    // @parity config:services.typesafe.model
+    #[env("TYPESAFE_MODEL", default = "jev-latest")]
+    pub model: String,
+    /// `services.typesafe.concurrency`: requests in flight at once. Jev allows 40 a second and
+    /// answers in ~0.3s, so 20 keeps a large batch under the limit.
+    // @parity config:services.typesafe.concurrency
+    #[env("TYPESAFE_CONCURRENCY", default = 20)]
+    pub concurrency: i64,
+}
+
+impl TypeSafe {
+    /// `services.typesafe.enabled`: TypeSafe AI is reachable only with a key. With a PHP test's
+    /// override when the test hooks are on.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    // @parity config:services.typesafe.enabled
+    pub async fn enabled() -> laravel::Result<bool> {
+        let has_key = laravel::config()
+            .section::<Self>()
+            .key
+            .as_deref()
+            .is_some_and(|key| !key.trim().is_empty());
+
+        parity::config("services.typesafe.enabled", || has_key).await
+    }
+}

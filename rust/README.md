@@ -136,8 +136,12 @@ of its rules gave is learned as a rule (`src/services/ai/override_handler.rs` an
 on `PATCH /transactions/{transaction}` and `PATCH /transactions/bulk`).
 `tests/ai_rule_learning_parity.rs` replays the random users' labels, rule runs and corrections
 `tests/fixtures/ai-rule-learning-by-php.php` put through PHP, and compares the rules, transactions
-and corrections each step leaves. The categorization itself,
-rule suggestions, import mapping and summaries come in the following D5 parts.
+and corrections each step leaves. The categorization itself (`src/services/ai/categorization.rs`,
+Gemini's agent or TypeSafe's Jev in `jev.rs` by `AI_CATEGORIZATION_JEV_RATIO`, over the leaf
+categories `catalog.rs` lists) runs on a new transaction, after an import, at the end of
+onboarding, in the consent backfill, on `ai:categorize-backfill` and in the retry a transient
+failure schedules; `tests/ai_categorization.rs` fakes both providers.
+Rule suggestions, import mapping and summaries come in the following D5 parts.
 
 ## Queue and scheduler
 

@@ -1,4 +1,6 @@
-//! The AI categorization jobs (`App\Jobs\Categorize*TransactionsJob`).
+//! The AI categorization jobs (`App\Jobs\Categorize*TransactionsJob`,
+//! `RetryTransientAiCategorizationJob`) and the queued half of the listener that categorizes a new
+//! transaction.
 
 use std::time::Duration;
 
@@ -7,12 +9,16 @@ use laravel::queue::{IntoMiddleware, JobId, Queueable, job};
 use laravel::str::Uuid;
 use laravel::time::ToSpan;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 use super::ProgressStatus;
 use crate::config::ai::AiCategorization;
-use crate::models::User;
+use crate::enums::ImportAiStatus;
+use crate::models::concerns::SoftDeletes;
+use crate::models::{Import, Transaction, User};
 use crate::parity::PortOf;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique_pending, release_unique_lock};
+use crate::services::ai::categorization::{self, BackfillProgress, ProgressSink};
 use crate::services::ai::gate;
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than a full run.
@@ -49,10 +55,7 @@ impl CategorizationProgress {
 /// (`ShouldBeUnique`): a second "Enable AI" click would bill the model again for the same rows. One
 /// attempt: a rerun would reset the progress and bill again.
 ///
-/// Partial: the categorization itself (`AiCategorizer::backfill()`) comes with D5b. A user the gate
-/// turns away gets PHP's "done, nothing processed"; for anyone else the run fails, and the client
-/// stops polling on a failed status.
-// @parity job:App\Jobs\CategorizeUncategorizedTransactionsJob partial
+// @parity job:App\Jobs\CategorizeUncategorizedTransactionsJob
 #[derive(Queueable, Serialize)]
 pub struct CategorizeUncategorizedTransactionsJob {
     pub user: User,
@@ -73,9 +76,10 @@ impl CategorizeUncategorizedTransactionsJob {
                 .await;
         }
 
-        Err(laravel::Error::msg(
-            "AI categorization isn't ported to Rust yet (D5b): the backfill can't run.",
-        ))
+        let mut sink = CacheProgress(&self);
+        let reached = categorization::backfill(&self.user, &mut sink, None).await?;
+
+        self.progress(ProgressStatus::Done, reached.into()).await
     }
 
     async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
@@ -116,6 +120,275 @@ impl CategorizeUncategorizedTransactionsJob {
     }
 }
 
+/// A backfill's progress, written where the job's client polls it.
+struct CacheProgress<'a>(&'a CategorizeUncategorizedTransactionsJob);
+
+impl ProgressSink for CacheProgress<'_> {
+    async fn report(&mut self, progress: BackfillProgress) -> laravel::Result<()> {
+        self.0.progress(ProgressStatus::Processing, progress.into()).await
+    }
+}
+
+impl From<BackfillProgress> for CategorizationProgress {
+    fn from(progress: BackfillProgress) -> Self {
+        Self {
+            status: ProgressStatus::Pending,
+            processed: progress.processed,
+            total: progress.total,
+            applied: progress.applied,
+        }
+    }
+}
+
 impl PortOf for CategorizeUncategorizedTransactionsJob {
     const PHP_CLASS: &'static str = "App\\Jobs\\CategorizeUncategorizedTransactionsJob";
+}
+
+/// Categorizes what a full import left uncategorized, in one batch once every category from the
+/// file exists, recording the progress on the import's stats. One run per import at a time, one
+/// attempt.
+// @parity job:App\Jobs\CategorizeImportedTransactionsJob
+#[derive(Queueable, Serialize)]
+pub struct CategorizeImportedTransactionsJob {
+    pub import: Import,
+}
+
+#[job(queue = "ai", tries = 1, timeout = 600.seconds())]
+impl CategorizeImportedTransactionsJob {
+    fn middleware(&self) -> impl IntoMiddleware {
+        ReleaseUniqueLock::new::<Self>(self.import.id)
+    }
+
+    async fn handle(self) -> laravel::Result<()> {
+        let Some(mut import) = self.import.fresh().await? else {
+            return Ok(());
+        };
+        // Checked again at run time: the plan or the consent may have lapsed while the job waited,
+        // or the import been undone.
+        let user = User::find(import.user_id).await?;
+        let allowed = match &user {
+            Some(user) if import.undone_at.is_none() => gate::categorization_allows(user).await?,
+            _ => false,
+        };
+        let Some(user) = user.filter(|_| allowed) else {
+            return import
+                .record_stats(json!({ "ai": { "status": ImportAiStatus::Unavailable } }))
+                .await;
+        };
+
+        let import_id = import.id;
+        let reached = categorization::backfill(&user, &mut ImportProgress(&mut import), Some(import_id)).await?;
+        let uncategorized = Transaction::query()
+            .filter(
+                Transaction::import_id.eq(import.id) & Transaction::category_id.is_null() & Transaction::not_deleted(),
+            )
+            .count()
+            .await?;
+
+        import
+            .record_stats(json!({
+                "ai": {
+                    "status": ImportAiStatus::Done,
+                    "processed": reached.processed,
+                    "total": reached.total,
+                    "applied": reached.applied,
+                },
+                "uncategorized": uncategorized,
+            }))
+            .await
+    }
+
+    async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
+        if let Some(mut import) = self.import.fresh().await? {
+            import
+                .record_stats(json!({ "ai": { "status": ImportAiStatus::Failed } }))
+                .await?;
+        }
+
+        release_unique_lock::<Self>(self.import.id).await
+    }
+}
+
+impl CategorizeImportedTransactionsJob {
+    /// Queues the job on `ai_categorization.queue`, unless a run for the same import is still
+    /// queued or running.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lock can't be read or the job can't be queued.
+    pub async fn dispatch_for(import: Import) -> laravel::Result<Option<JobId>> {
+        let queue = AiCategorization::queue().await?;
+        let unique_id = import.id;
+
+        dispatch_unique_pending(Self { import }.dispatch().on_queue(queue), unique_id, UNIQUE_FOR).await
+    }
+}
+
+/// An import's AI progress, on its stats.
+struct ImportProgress<'a>(&'a mut Import);
+
+impl ProgressSink for ImportProgress<'_> {
+    async fn report(&mut self, progress: BackfillProgress) -> laravel::Result<()> {
+        self.0
+            .record_stats(json!({
+                "ai": {
+                    "status": ImportAiStatus::Running,
+                    "processed": progress.processed,
+                    "total": progress.total,
+                    "applied": progress.applied,
+                },
+            }))
+            .await
+    }
+}
+
+impl PortOf for CategorizeImportedTransactionsJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\CategorizeImportedTransactionsJob";
+}
+
+/// Categorizes, in one batch, whatever the rules drafted during onboarding left uncategorized, when
+/// the user leaves that step: one model request for the import rather than one per transaction.
+// @parity job:App\Jobs\CategorizeOnboardingTransactionsJob
+#[derive(Queueable, Serialize)]
+pub struct CategorizeOnboardingTransactionsJob {
+    pub user: User,
+}
+
+#[job(queue = "ai", timeout = 300.seconds())]
+impl CategorizeOnboardingTransactionsJob {
+    async fn handle(self) -> laravel::Result<()> {
+        if gate::categorization_allows(&self.user).await? {
+            categorization::backfill(&self.user, &mut (), None).await?;
+        }
+
+        Ok(())
+    }
+}
+
+impl CategorizeOnboardingTransactionsJob {
+    /// Queues the job on `ai_categorization.queue`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the job can't be queued.
+    pub async fn dispatch_for(user: User) -> laravel::Result<JobId> {
+        let queue = AiCategorization::queue().await?;
+
+        Self { user }.dispatch().on_queue(queue).await
+    }
+}
+
+impl PortOf for CategorizeOnboardingTransactionsJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\CategorizeOnboardingTransactionsJob";
+}
+
+/// Categorizes a user's pending transactions again, `ai_categorization.retry_delay` minutes after
+/// the provider turned a chunk away as down or busy. One run per user at a time, one attempt.
+// @parity job:App\Jobs\RetryTransientAiCategorizationJob
+#[derive(Queueable, Serialize)]
+pub struct RetryTransientAiCategorizationJob {
+    pub user: User,
+}
+
+#[job(queue = "ai", tries = 1, timeout = 300.seconds())]
+impl RetryTransientAiCategorizationJob {
+    fn middleware(&self) -> impl IntoMiddleware {
+        ReleaseUniqueLock::new::<Self>(self.user.id)
+    }
+
+    async fn handle(self) -> laravel::Result<()> {
+        if gate::categorization_allows(&self.user).await? {
+            categorization::backfill(&self.user, &mut (), None).await?;
+        }
+
+        Ok(())
+    }
+
+    async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
+        release_unique_lock::<Self>(self.user.id).await
+    }
+}
+
+impl RetryTransientAiCategorizationJob {
+    /// Queues the retry on `ai_categorization.queue`, delayed by `ai_categorization.retry_delay`
+    /// minutes, unless one for the same user is still queued or running.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lock can't be read or the job can't be queued.
+    pub async fn dispatch_for(user: User) -> laravel::Result<Option<JobId>> {
+        let queue = AiCategorization::queue().await?;
+        let delay = laravel::config().section::<AiCategorization>().retry_delay;
+        let unique_id = user.id;
+
+        dispatch_unique_pending(
+            Self { user }.dispatch().on_queue(queue).delay(delay.minutes()),
+            unique_id,
+            UNIQUE_FOR,
+        )
+        .await
+    }
+}
+
+impl PortOf for RetryTransientAiCategorizationJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\RetryTransientAiCategorizationJob";
+}
+
+/// The queued half of `App\Listeners\CategorizeTransactionWithAi`: categorizes one transaction
+/// created outside an import. Queued by [`crate::listeners::categorize_transaction_with_ai`] and
+/// recorded by the queue fakes as PHP's `CallQueuedListener`, so it has no `PortOf` of its own: its
+/// parity marker is the listener's.
+#[derive(Queueable, Serialize)]
+pub struct CategorizeTransactionWithAi {
+    pub transaction_id: Uuid,
+}
+
+#[job(queue = "ai")]
+impl CategorizeTransactionWithAi {
+    async fn handle(self) -> laravel::Result<()> {
+        // Checked again at run time: eligibility or the category may have changed while it waited.
+        let Some(transaction) = Transaction::find(self.transaction_id).await? else {
+            return Ok(());
+        };
+        if let Some(user) = should_categorize(&transaction).await? {
+            categorization::run(&user, vec![transaction]).await?;
+        }
+
+        Ok(())
+    }
+}
+
+impl CategorizeTransactionWithAi {
+    /// Queues the job on `ai_categorization.queue`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the job can't be queued.
+    pub async fn dispatch_for(transaction_id: Uuid) -> laravel::Result<JobId> {
+        let queue = AiCategorization::queue().await?;
+
+        Self { transaction_id }.dispatch().on_queue(queue).await
+    }
+}
+
+/// `CategorizeTransactionWithAi::shouldCategorize()`: the transaction's owner, when it is
+/// uncategorized, not an import's (which is categorized in one batch once every category from the
+/// file exists), and its owner is onboarded (the onboarding categorizes its import in one batch
+/// when the user leaves the AI step) and let through the gate.
+///
+/// # Errors
+///
+/// Fails when the owner or the gate can't be read.
+pub async fn should_categorize(transaction: &Transaction) -> laravel::Result<Option<User>> {
+    if transaction.category_id.is_some() || transaction.import_id.is_some() {
+        return Ok(None);
+    }
+    let Some(user) = User::find(transaction.user_id).await? else {
+        return Ok(None);
+    };
+    if !user.is_onboarded() || !gate::categorization_allows(&user).await? {
+        return Ok(None);
+    }
+
+    Ok(Some(user))
 }
