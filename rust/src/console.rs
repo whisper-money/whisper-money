@@ -6,6 +6,7 @@ pub mod achievements;
 pub mod ai;
 pub mod budgets;
 pub mod forecast;
+pub mod forecast_backtest;
 pub mod monthly_summary;
 
 use laravel::schedule::{self, Schedule, Task};

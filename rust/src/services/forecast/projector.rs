@@ -258,6 +258,16 @@ impl MonthAccumulator {
     }
 }
 
+/// The band put around an estimate of `amount` on its own: what a month's accumulator reports
+/// after `addEstimate()` and nothing else.
+#[must_use]
+pub fn band_of_estimate(kind: ForecastEstimateKind, amount: i64) -> i64 {
+    let mut month = MonthAccumulator::new("");
+    month.add_estimate(kind, amount);
+
+    month.estimate_band()
+}
+
 type FlowsByDate = HashMap<Date, Flow>;
 
 /// Each account's projected months and their total.

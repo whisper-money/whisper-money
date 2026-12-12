@@ -1253,8 +1253,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/console/forecast_backtest.rs:19"
         },
         {
             "id": "command:forecast:refresh",
@@ -21511,7 +21511,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:39"
+            "rust_ref": "rust/src/console.rs:40"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",
@@ -21623,7 +21623,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:36"
+            "rust_ref": "rust/src/console.rs:37"
         },
         {
             "id": "schedule:email:connection-expiring",
@@ -21679,7 +21679,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:43"
+            "rust_ref": "rust/src/console.rs:44"
         },
         {
             "id": "schedule:email:payment-failed-reminders",
@@ -21777,7 +21777,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:30"
+            "rust_ref": "rust/src/console.rs:31"
         },
         {
             "id": "schedule:loans:generate-balances",
