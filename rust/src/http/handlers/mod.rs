@@ -82,3 +82,8 @@ pub fn required_errors(fields: &[&str]) -> laravel::validation::InvalidInput {
     }
     errors
 }
+
+/// A path segment as one of an enum's values, or a 404 (`tryFrom()` then `abort_if`).
+pub(crate) fn enum_segment<T: serde::de::DeserializeOwned>(value: &str) -> laravel::Result<T> {
+    serde_json::from_value(serde_json::Value::from(value)).map_err(|_| laravel::abort(404))
+}

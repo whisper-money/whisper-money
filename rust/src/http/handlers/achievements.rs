@@ -1,18 +1,18 @@
 //! `App\Http\Controllers\AchievementController`: the progress screen, every medal a reader has
 //! earned and every one still to come, and each earned medal as a picture to share.
 
-use laravel::http::header::{self, HeaderValue};
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
-use laravel::storage;
 
 use crate::enums::{CardFormat, CardTheme};
+use crate::http::handlers::enum_segment;
 use crate::http::middleware::current_language;
 use crate::models::{Achievement, User};
 use crate::rules::php_boolean;
 use crate::services::achievements::card::{self, Card};
 use crate::services::achievements::catalog;
 use crate::services::achievements::progress;
+use crate::services::cards;
 
 // @parity route:GET /progress
 // @parity inertia:achievements/index
@@ -38,8 +38,8 @@ pub async fn card(
 ) -> laravel::Result<Response> {
     let Query(CardQuery { amount, preview }) = query;
     let definition = catalog::find(&medal).ok_or_else(|| laravel::abort(404))?;
-    let theme = parse::<CardTheme>(&theme)?;
-    let format = parse::<CardFormat>(&format)?;
+    let theme = enum_segment::<CardTheme>(&theme)?;
+    let format = enum_segment::<CardFormat>(&format)?;
     if !format.is_shareable() {
         return Err(laravel::abort(404));
     }
@@ -70,32 +70,11 @@ pub async fn card(
         }
     };
 
-    let mut response = storage::disk(card::DISK)?.get(&path).await?.into_response();
-    let headers = response.headers_mut();
-    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
-    if preview.as_deref().is_some_and(php_boolean) {
-        // Written as Symfony normalises it. Minutes, not days: long enough that changing your mind redraws nothing, short enough
-        // that the browser doesn't hold a picture of somebody's money all day.
-        let name = path.rsplit('/').next().unwrap_or(&path);
-        headers.insert(
-            header::CONTENT_DISPOSITION,
-            HeaderValue::try_from(format!("inline; filename={name}"))?,
-        );
-        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("max-age=300, private"));
-    } else {
-        let name = card.filename();
-        headers.insert(
-            header::CONTENT_DISPOSITION,
-            HeaderValue::try_from(format!("attachment; filename={name}"))?,
-        );
-        // Symfony's default for a response that sets no cache headers of its own.
-        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache, private"));
-    }
-
-    Ok(response)
-}
-
-/// A path segment as one of an enum's values, or a 404 (`tryFrom()` then `abort_if`).
-fn parse<T: serde::de::DeserializeOwned>(value: &str) -> laravel::Result<T> {
-    serde_json::from_value(serde_json::Value::from(value)).map_err(|_| laravel::abort(404))
+    cards::png_response(
+        card::DISK,
+        &path,
+        &card.filename(),
+        preview.as_deref().is_some_and(php_boolean),
+    )
+    .await
 }

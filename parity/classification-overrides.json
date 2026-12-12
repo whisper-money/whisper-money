@@ -3179,5 +3179,100 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "recurring_charge_detail_takes_a_refund_linked_to_the_charge_off_what_it_cost"
+    },
+    "tests/Feature/MonthlySummary/CardRenderTest.php::it draws every card the month can show in a single browser run": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_card_the_month_can_show_is_drawn_in_one_browser_run"
+    },
+    "tests/Feature/MonthlySummary/CardRenderTest.php::it keeps the theme and the language in the name of the file it caches": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_card_the_month_can_show_is_drawn_in_one_browser_run"
+    },
+    "tests/Feature/MonthlySummary/CardRenderTest.php::it draws a second set for a second language rather than reusing the first": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_second_language_draws_a_second_set"
+    },
+    "tests/Feature/MonthlySummary/CardRenderTest.php::it writes the card in the language the app is speaking": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_card_is_written_in_the_language_it_is_drawn_for"
+    },
+    "tests/Feature/MonthlySummary/CardRenderTest.php::it flips the spending split's shades so the biggest slice is visible on a dark card": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_spending_split_flips_its_shades_on_a_dark_card"
+    },
+    "tests/Feature/MonthlySummary/CardRenderTest.php::it gives chromium a writable home": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "chromium_gets_a_writable_home"
+    },
+    "tests/Feature/MonthlySummary/CardRenderTest.php::it leaves an already rendered card alone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_already_drawn_card_is_left_alone"
+    },
+    "tests/Feature/MonthlySummary/CardRenderTest.php::it throws away the cards of the months before": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_earlier_months_cards_are_thrown_away"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it has no public URL until the owner makes one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "there_is_no_public_page_until_the_owner_makes_one"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it serves the card and a way back, and asks not to be indexed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_public_page_serves_the_card_and_a_way_back_and_asks_not_to_be_indexed"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it shows no amount, no name and no breakdown": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_public_page_serves_the_card_and_a_way_back_and_asks_not_to_be_indexed"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it stops resolving once the link is revoked": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_public_page_stops_resolving_once_the_link_is_revoked"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it will not let one reader touch another reader's summary": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "one_reader_never_gets_another_readers_card"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it paints the card inside the screen and saves it on download": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_card_is_painted_inside_the_screen_and_saved_on_download"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it offers both themes of the same card, each under its own name": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_card_is_painted_inside_the_screen_and_saved_on_download"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it refuses a card format, theme or kind it does not have": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_shape_skin_or_kind_the_month_does_not_have_is_refused"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it refuses a card the month has no figures for": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_shape_skin_or_kind_the_month_does_not_have_is_refused"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it draws the card in the owner's language, whatever the visitor reads in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_card_is_drawn_in_the_owners_language_whatever_the_visitor_reads_in"
+    },
+    "tests/Feature/MonthlySummary/SharedCardPageTest.php::it refuses a shape no screen offers": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_shape_skin_or_kind_the_month_does_not_have_is_refused"
     }
 }
