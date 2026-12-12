@@ -116,6 +116,24 @@ For the cutover: the rows of `exchange_rates` carry over, the API answers cached
 `currency-rates:*` don't (each app has its own cache), so the first lookups of a day missing from
 the table fetch it again.
 
+## AI
+
+laravel/ai has no Rust equivalent, so `src/services/ai/client.rs` is a thin client over
+`laravel::http::client` that sends what an agent's `prompt()` sends through laravel/ai's Gemini
+driver: `POST {GEMINI_URL}/interactions` with `x-goog-api-key: {GEMINI_API_KEY}`, the agent's
+instructions, the user message and its JSON schema, encoded byte for byte as PHP's `json_encode`
+writes them (`src/support/php_json.rs`), the agent's timeout (60 seconds by default), one more try
+after a `Retry-After` of ten seconds or less on a 429 or an overloaded answer, and laravel/ai's
+error classes (`AiError`, whose `is_transient()` is its `FailoverableException`). Only Gemini, the
+provider every feature defaults to, is spoken: another `*_PROVIDER` fails without a request.
+
+No test reaches a real provider. `tests/ai_client.rs` replays `tests/fixtures/ai-prompts-by-php.json`,
+which `tests/fixtures/ai-prompts-by-php.php` generates by prompting an agent through PHP against
+`Http::fake()` answers: the bytes each side sends and what each reads from the answers must match.
+The gates (`src/services/ai/gate.rs`) and the AI consent (`User::record_ai_consent` and friends,
+`POST|DELETE /ai/consent`) decide who the AI works for; the categorization itself, rule
+suggestions, import mapping and summaries come in the following D5 parts.
+
 ## Queue and scheduler
 
 The queue and the cache run on the PHP app's tables, so production can switch from one backend to
@@ -211,8 +229,8 @@ ports the command, as `src/console.rs` shows: `in_timezone(schedule.command("…
 MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework evaluates schedules in UTC
 only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
 guards as `when` filters. `budgets:generate-periods` (hourly, without overlapping for 60 minutes),
-`achievements:sweep` (04:30 Madrid) and `email:monthly-summary` (hourly) are ported; the others
-aren't yet:
+`achievements:sweep` (04:30 Madrid), `email:ai-consent-follow-up` (10:15 Madrid) and
+`email:monthly-summary` (hourly) are ported; the others aren't yet:
 
 | Entry (`routes/console.php`) | When (PHP) | Ports with |
 | --- | --- | --- |
@@ -226,7 +244,6 @@ aren't yet:
 | `real-estate:apply-revaluation` | 1st of the month, 00:00 | E6 |
 | `loans:generate-balances` | 1st of the month, 00:00 | E6 |
 | `email:paywall-follow-up` | 10:00 Madrid | E2 |
-| `email:ai-consent-follow-up` | 10:15 Madrid | E2 |
 | `email:inactive-no-bank` | 09:45 Madrid | E2 |
 | `email:inactive-banked` | 09:47 Madrid | E2 |
 | `email:connection-expiring` | 09:50 Madrid | E2 |
@@ -235,7 +252,7 @@ aren't yet:
 | `email:user-emails-report` | 1st of the month, 09:05 Madrid | E2 |
 | `banking:health --email` | 09:30 Madrid | D2–D4 |
 | `stats:daily-report` | 09:00 Madrid | E9 |
-| `stats:ai-cohort-report` | 1st of the month, 09:00 Madrid | E9 |
+| `stats:ai-cohort-report` | 1st of the month, 09:00 Madrid | D5 |
 | `newsletters:send-scheduled` | every minute, without overlapping | E4 |
 | `model:prune` (`Import`) | 04:45 Madrid | D1 |
 | `model:prune` (`ApiRequest`) | 04:50 Madrid | D7 |

@@ -22,7 +22,11 @@ use crate::events::{
     TwoFactorAuthenticationDisabled, TwoFactorAuthenticationEnabled, TwoFactorAuthenticationFailed,
     ValidTwoFactorAuthenticationCodeProvided, Verified,
 };
-use crate::jobs::drip::{SendMonthlySummaryEmailJob, SendMonthlySummaryReminderEmailJob, WarmMonthlySummaryCardsJob};
+use crate::jobs::ai::CategorizeUncategorizedTransactionsJob;
+use crate::jobs::drip::{
+    SendAiConsentFollowUpEmailJob, SendMonthlySummaryEmailJob, SendMonthlySummaryReminderEmailJob,
+    WarmMonthlySummaryCardsJob,
+};
 use crate::jobs::{
     ApplySingleAutomationRuleJob, AssignHistoricalTransactionsToBudget, GenerateHistoricalLoanBalancesJob,
     GenerateHistoricalRealEstateBalancesJob, MatchTransactionToForecast, MatchTransactionsToForecast,
@@ -32,7 +36,7 @@ use crate::jobs::{
 use crate::listeners::{
     AssignTransactionToBudget, reassign_updated_transaction_to_budget, unassign_transaction_from_budget,
 };
-use crate::mail::drip::{MonthlySummaryEmail, MonthlySummaryReminderEmail};
+use crate::mail::drip::{AiConsentFollowUpEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail};
 use crate::mail::{BudgetNotificationEmail, OnboardingImportLinkEmail};
 use crate::models::User;
 use crate::notifications::{
@@ -73,6 +77,7 @@ fn mail(fake: &MailFake) -> Vec<Value> {
         mail_of::<BudgetNotificationEmail>(fake),
         mail_of::<MonthlySummaryEmail>(fake),
         mail_of::<MonthlySummaryReminderEmail>(fake),
+        mail_of::<AiConsentFollowUpEmail>(fake),
     ]
     .concat()
 }
@@ -104,6 +109,8 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<MatchTransactionsToForecast>(fake),
         listener_job_of::<MatchTransactionToForecast>(fake, "App\\Listeners\\MatchTransactionToForecast"),
         jobs_of::<SendMonthlySummaryEmailJob>(fake),
+        jobs_of::<SendAiConsentFollowUpEmailJob>(fake),
+        jobs_of::<CategorizeUncategorizedTransactionsJob>(fake),
         jobs_of::<SendMonthlySummaryReminderEmailJob>(fake),
         jobs_of::<WarmMonthlySummaryCardsJob>(fake),
         listener_jobs_of::<AssignTransactionToBudget>(fake, "App\\Listeners\\AssignTransactionToBudget"),

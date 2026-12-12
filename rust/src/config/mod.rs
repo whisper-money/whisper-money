@@ -1,5 +1,6 @@
 pub mod accounts;
 pub mod achievements;
+pub mod ai;
 pub mod ai_import_mapping;
 pub mod ai_monthly_summary;
 pub mod assets;

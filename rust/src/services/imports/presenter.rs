@@ -151,8 +151,6 @@ async fn imported_counts(import_id: Uuid, created_ids: &[Uuid]) -> laravel::Resu
 /// the AI picks up what stays uncategorized, and the column layout each source was last imported
 /// with.
 ///
-/// Partial: `aiAvailable` is `false` until `AiCategorizationGate` is ported (TODO(D5)), as PHP
-/// answers for a user the gate turns away.
 pub async fn context(user: &mut User) -> laravel::Result<Value> {
     let space_id = user.active_space().await?.id;
     let categories = Category::query()

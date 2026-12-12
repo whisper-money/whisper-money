@@ -4,8 +4,8 @@
 //! far (`setting`, `currentSpace`, `ownedSpaces`, `personalSpace`, `memberSpaces`, `accounts`,
 //! `banks`, `bankingConnections`, `transactions`, `categories`, `automationRules`,
 //! `suggestionRuns`, `labels`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
-//! `achievements`, Cashier's `subscriptions`, `aiConsents`, `integrationRequests`,
-//! `integrationRequestVotes`, `mailLogs`, `freePlanSurveyResponses`,
+//! `achievements`, Cashier's `subscriptions`, `aiConsents` (with the consent helpers),
+//! `integrationRequests`, `integrationRequestVotes`, `mailLogs`, `freePlanSurveyResponses`,
 //! `cancellationSurveyResponses`, `budgets`, `savingsGoals`), the
 //! personal-space provisioning on create, and the helpers that only read the user, its settings
 //! and its spaces.
@@ -16,9 +16,6 @@
 //!   `canEscapeToFreePlan`, `paywallGate`, `pausedSubscription` (only whether there is one is
 //!   ported, in the `subscribed` gate), `isOnFreePlan`, `cannotUseStripe`, `offeredPlans`,
 //!   `canUseFeature`, `paysLatamPrice`, the past-due and canceled subscription helpers, `taxRates`;
-//! - AI consent (D5): `hasActiveAiConsent` (read with the default consent version, inside
-//!   `has_paid_features_to_give_up`), `recordAiConsent`, `revokeAiConsent`,
-//!   `hasDismissedAiConsentPrompt`, `dismissAiConsentPrompt`;
 //! - imports (D1b): `fullImportWindowEndsAt`, `imports` (`addsTransactionsByHand` is a query of
 //!   A10's `shared_queries`);
 //! - mail (E2/E3): `hasReceivedEmail`, `hasReceivedNudgeSince`, `sendEmailVerificationNotification`;
@@ -549,13 +546,69 @@ impl User {
             return Ok(true);
         }
 
-        let has_active_ai_consent = self
-            .ai_consents()
-            .filter(AiConsent::active(AiConsent::SCOPE_FINANCE, AiConsent::DEFAULT_VERSION))
-            .exists()
-            .await?;
+        Ok(self.has_active_ai_consent().await? && self.subscriptions().exists().await?)
+    }
 
-        Ok(has_active_ai_consent && self.subscriptions().exists().await?)
+    /// Whether the user consents to the current version of the AI consent copy:
+    /// `hasActiveAiConsent()`, for the finance scope (the only one there is).
+    ///
+    /// # Errors
+    ///
+    /// Fails when the consents can't be read.
+    pub async fn has_active_ai_consent(&self) -> laravel::Result<bool> {
+        self.ai_consents()
+            .filter(AiConsent::active(AiConsent::SCOPE_FINANCE).await?)
+            .exists()
+            .await
+    }
+
+    /// Records the user's consent to the current copy, once: `recordAiConsent()`, which
+    /// `firstOrCreate`s on scope, version and an unset `revoked_at`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the consents can't be read or written.
+    pub async fn record_ai_consent(&self) -> laravel::Result<AiConsent> {
+        AiConsent::first_or_create(
+            AiConsent::user_id.eq(self.id) & AiConsent::active(AiConsent::SCOPE_FINANCE).await?,
+            create!(AiConsent {
+                accepted_at: laravel::now().timestamp(),
+                ..
+            }),
+        )
+        .await
+    }
+
+    /// Revokes every active consent: `revokeAiConsent()`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the consents can't be written.
+    pub async fn revoke_ai_consent(&self) -> laravel::Result<()> {
+        let active = AiConsent::user_id.eq(self.id) & AiConsent::active(AiConsent::SCOPE_FINANCE).await?;
+        update!(AiConsent::query().filter(active) {
+            revoked_at: Some(laravel::now().timestamp()),
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    /// Puts the AI consent prompt away for good, keeping the first time it was:
+    /// `dismissAiConsentPrompt()`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the user can't be written.
+    pub async fn dismiss_ai_consent_prompt(&mut self) -> laravel::Result<()> {
+        if self.ai_consent_prompt_dismissed_at.is_none() {
+            update!(self {
+                ai_consent_prompt_dismissed_at: Some(laravel::now().timestamp())
+            })
+            .await?;
+        }
+
+        Ok(())
     }
 
     /// Whether the paywall holds off for now: it asks only once there is data to pay for, and the

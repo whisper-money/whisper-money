@@ -1,6 +1,7 @@
 pub mod account_metrics;
 pub mod account_user_currency;
 pub mod achievements;
+pub mod ai;
 pub mod automation_rules;
 pub mod balance_evolution;
 pub mod balance_lookup;

@@ -18,6 +18,7 @@ use crate::http::middleware::shared_queries;
 use crate::locale::{self, TranslationFile, Translations};
 use crate::models::{User, UserSetting};
 use crate::services::achievements::{catalog, challenges};
+use crate::services::ai::gate;
 use crate::services::user_collection_versions::CollectionVersions;
 use crate::{currencies, features, parity, pricing};
 
@@ -60,15 +61,18 @@ impl inertia::Middleware for HandleInertiaRequests {
     }
 
     /// A guest gets every prop as PHP shares it. For a logged-in user, the props that read the
-    /// subscription (Cashier), the full-import windows, notifications, the second offer, the
-    /// trial banner and the AI import gate still answer as for a user without any of those, until
-    /// their domains are ported.
+    /// subscription (Cashier), the full-import windows, notifications, the second offer and the
+    /// trial banner still answer as for a user without any of those, until their domains are ported.
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user = current_user(request).await?;
         let session = request.session()?;
         let accounts = Accounts::current().await?;
         let subscriptions = Subscriptions::current().await?;
         let services = Services::current().await?;
+        let ai_import_mapping_enabled = match &user {
+            Some(user) => gate::import_mapping_allows(user).await?,
+            None => false,
+        };
         let config = laravel::config();
         let language = current_language();
 
@@ -116,7 +120,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             secondOfferBacklog => Value::Null,
             trialEndingBanner => Value::Null,
             aiCategorizationUpsellRate => services.ai_categorization_upsell_rate,
-            aiImportMappingEnabled => false,
+            aiImportMappingEnabled => ai_import_mapping_enabled,
             pricing => pricing(user.as_ref(), &subscriptions),
             chartColorScheme => chart_settings.as_ref().map_or(DEFAULT_CHART_COLOR_SCHEME, |settings| settings.chart_color_scheme.as_str()),
             includeLoansInNetWorthChart => chart_settings.as_ref().is_some_and(|settings| settings.include_loans_in_net_worth_chart),

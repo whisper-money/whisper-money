@@ -3914,5 +3914,125 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_forgets_the_count_once_the_review_is_answered"
+    },
+    "tests/Feature/Ai/AiCategorizationGateTest.php::it allows an enabled, pro, consented user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_categorization_gate_lets_an_enabled_pro_consenting_user_through"
+    },
+    "tests/Feature/Ai/AiCategorizationGateTest.php::it denies a non-pro user when subscriptions are enforced": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_categorization_gate_turns_away_a_user_without_the_paid_plan"
+    },
+    "tests/Feature/Ai/AiCategorizationGateTest.php::it denies a user without active AI consent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_categorization_gate_lets_an_enabled_pro_consenting_user_through"
+    },
+    "tests/Feature/Ai/AiCategorizationGateTest.php::it denies when the master kill switch is off": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_categorization_gate_is_shut_by_the_kill_switch"
+    },
+    "tests/Feature/Ai/AiImportMappingGateTest.php::it allows a free user while free users are let in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_import_mapping_gate_needs_no_consent"
+    },
+    "tests/Feature/Ai/AiImportMappingGateTest.php::it allows a pro user without AI consent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_import_mapping_gate_needs_no_consent"
+    },
+    "tests/Feature/Ai/AiImportMappingGateTest.php::it denies a free user once free users are left out": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_import_mapping_gate_can_leave_free_users_out"
+    },
+    "tests/Feature/Ai/AiImportMappingGateTest.php::it denies everyone when the master switch is off": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_import_mapping_gate_is_shut_by_its_kill_switch"
+    },
+    "tests/Feature/Ai/AiImportMappingGateTest.php::it denies everyone without a TypeSafe key": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_import_mapping_gate_needs_a_typesafe_key"
+    },
+    "tests/Feature/AiConsentTest.php::it dismisses the consent prompt idempotently": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_dismisses_the_consent_prompt_idempotently"
+    },
+    "tests/Feature/AiConsentTest.php::it does not duplicate consent rows for the same version": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_does_not_duplicate_consent_rows_for_the_same_version"
+    },
+    "tests/Feature/AiConsentTest.php::it records a consent and reports it as active": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_records_a_consent_and_reports_it_as_active"
+    },
+    "tests/Feature/AiConsentTest.php::it revokes an active consent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_revokes_an_active_consent"
+    },
+    "tests/Feature/AiConsentTest.php::it treats consent from a previous version as inactive": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_treats_consent_from_a_previous_version_as_inactive"
+    },
+    "tests/Feature/Console/DeleteAiConsentCommandTest.php::deletes all AI consent records for a user by email": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "delete_consent_removes_every_record_of_the_user"
+    },
+    "tests/Feature/Console/DeleteAiConsentCommandTest.php::fails when the user does not exist": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "delete_consent_fails_for_an_unknown_user"
+    },
+    "tests/Feature/Console/DeleteAiConsentCommandTest.php::reports when the user has no consent on record": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "delete_consent_reports_a_user_without_any"
+    },
+    "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it does not queue the follow-up outside the two-days-after-a-deliberate-opt-in window": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_out_consents_outside_two_days_after_a_deliberate_opt_in"
+    },
+    "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it does not resend if the user already received it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_is_not_sent_again_to_a_reader_who_already_got_it"
+    },
+    "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it does nothing when drip emails are disabled": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_does_nothing_when_drip_emails_are_off"
+    },
+    "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it queues the follow-up for a post-onboarding consent accepted two days ago": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_queues_the_follow_up_for_a_post_onboarding_consent_two_days_old"
+    },
+    "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it renders the email in the user locale": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_renders_in_the_readers_language_with_its_link_and_unsubscribe"
+    },
+    "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it sends the email once and records a mail log": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_sends_the_email_once_and_logs_it"
+    },
+    "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it skips revoked consent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_skips_a_revoked_consent"
     }
 }

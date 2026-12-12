@@ -57,6 +57,12 @@ impl MarkdownMail {
         self.block(&format!("# {}", escape(title)), &format!("# {title}"))
     }
 
+    /// `## {{ $title }}`.
+    #[must_use]
+    pub fn subheading(self, title: &str) -> Self {
+        self.block(&format!("## {}", escape(title)), &format!("## {title}"))
+    }
+
     /// A paragraph: `{{ $line }}`.
     #[must_use]
     pub fn line(self, line: &str) -> Self {

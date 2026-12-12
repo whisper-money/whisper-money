@@ -7,6 +7,7 @@ pub mod email;
 pub mod figures;
 pub mod money;
 pub mod php_cache;
+pub mod php_json;
 pub mod rate_limiter;
 pub mod timezone;
 mod timezone_aliases;

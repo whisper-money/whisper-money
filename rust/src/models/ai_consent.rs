@@ -1,8 +1,10 @@
-use laravel::db::Condition;
+use laravel::db::{self, Condition};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 
+use crate::config::ai::AiSuggestions;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{User, php_date};
 
@@ -31,15 +33,22 @@ pub struct AiConsent {
 impl AiConsent {
     pub const SCOPE_FINANCE: &str = "finance";
 
-    /// The PHP default of `ai_suggestions.consent_version`.
-    pub const DEFAULT_VERSION: &str = "1";
+    /// Unrevoked consents to the current version of `scope`'s text (`ai_suggestions.consent_version`):
+    /// `scopeActive`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a PHP test's override of the version doesn't deserialize.
+    pub async fn active(scope: &str) -> laravel::Result<Condition> {
+        let version = AiSuggestions::consent_version().await?;
 
-    /// Unrevoked consents to `version` of `scope`'s text: `scopeActive`. PHP reads the version from
-    /// `ai_suggestions.consent_version`.
-    // TODO(D5): read `ai_suggestions.consent_version` from the config (`AI_SUGGESTIONS_CONSENT_VERSION`).
+        Ok(Self::scope.eq(scope) & Self::version.eq(version) & Self::revoked_at.is_null())
+    }
+
+    /// Consents accepted on `day`, in the app's timezone (UTC): `whereDate('accepted_at', $day)`.
     #[must_use]
-    pub fn active(scope: &str, version: &str) -> Condition {
-        Self::scope.eq(scope) & Self::version.eq(version) & Self::revoked_at.is_null()
+    pub fn accepted_on(day: Date) -> Condition {
+        db::raw!("date(ai_consents.accepted_at) = {day}").into()
     }
 }
 
@@ -52,7 +61,7 @@ impl AiConsentFactory {
         create!(AiConsent {
             user: User::factory(),
             scope: AiConsent::SCOPE_FINANCE,
-            version: AiConsent::DEFAULT_VERSION,
+            version: laravel::config().section::<AiSuggestions>().consent_version.clone(),
             accepted_at: laravel::now().timestamp(),
         })
     }

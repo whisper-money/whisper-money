@@ -9,7 +9,7 @@ use std::fmt::Display;
 use std::time::Duration;
 
 use laravel::cache;
-use laravel::queue::{self, Attempt, Job, JobId, Middleware, Next};
+use laravel::queue::{self, Attempt, Job, JobId, Middleware, Next, PendingDispatch};
 use laravel::rate_limit::{self, Limit};
 
 use crate::parity::PortOf;
@@ -151,6 +151,20 @@ pub async fn dispatch_unique<J: Job + PortOf>(
     unique_id: impl Display,
     unique_for: Duration,
 ) -> laravel::Result<Option<JobId>> {
+    dispatch_unique_pending(queue::dispatch(job), unique_id, unique_for).await
+}
+
+/// [`dispatch_unique`] for a dispatch already pointed somewhere, such as a queue named by the config
+/// (`viaQueue()`).
+///
+/// # Errors
+///
+/// As [`dispatch_unique`].
+pub async fn dispatch_unique_pending<J: Job + PortOf>(
+    dispatch: PendingDispatch<J>,
+    unique_id: impl Display,
+    unique_for: Duration,
+) -> laravel::Result<Option<JobId>> {
     let lifetime = if unique_for.is_zero() {
         DEFAULT_LOCK_LIFETIME
     } else {
@@ -161,7 +175,7 @@ pub async fn dispatch_unique<J: Job + PortOf>(
         return Ok(None);
     }
 
-    match queue::dispatch(job).await {
+    match dispatch.await {
         Ok(id) => Ok(Some(id)),
         Err(error) => {
             lock.force_release().await?;

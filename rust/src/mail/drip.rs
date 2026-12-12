@@ -1,5 +1,5 @@
 //! The drip emails (`App\Mail\Drip`): what `DripMail` gives each of them (the sender, the UTM
-//! parameters on every link) and the monthly summary's two.
+//! parameters on every link), the AI consent follow-up and the monthly summary's two.
 //!
 //! PHP queues a drip mail on `emails` with `$tries = 5` and a `RateLimited('emails')` middleware;
 //! here the framework's delivery job sends it, as [`super::OnboardingImportLinkEmail`] describes,
@@ -12,7 +12,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::markdown::{self, ButtonColor, MarkdownMail};
-use super::one_click_unsubscribe;
+use super::{MarketingUnsubscribe, one_click_unsubscribe};
 use crate::config::ai_monthly_summary::AiMonthlySummary;
 use crate::config::mail::DripFrom;
 use crate::http::handlers::email_unsubscribe;
@@ -258,4 +258,59 @@ impl Mailable for MonthlySummaryReminderEmail {
 
 impl PortOf for MonthlySummaryReminderEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\Drip\\MonthlySummaryReminderEmail";
+}
+
+/// Two days after a deliberate opt-in, what the AI has been doing since
+/// (`App\Mail\Drip\AiConsentFollowUpEmail`). Marketing: it carries the one-click unsubscribe.
+// @parity mailable:App\Mail\Drip\AiConsentFollowUpEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct AiConsentFollowUpEmail {
+    pub user: User,
+    #[serde(skip)]
+    unsubscribe: MarketingUnsubscribe,
+}
+
+impl AiConsentFollowUpEmail {
+    /// # Errors
+    ///
+    /// Fails when the unsubscribe link can't be signed (no `APP_KEY`).
+    pub fn new(user: User) -> laravel::Result<Self> {
+        let unsubscribe = MarketingUnsubscribe::for_user(user.id, None)?;
+
+        Ok(Self { user, unsubscribe })
+    }
+}
+
+impl Mailable for AiConsentFollowUpEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let body = MarkdownMail::new()
+            .heading(&lines.line_with("Your AI assistant is hard at work, :name", &[("name", &self.user.name)]))
+            .line(&lines.get("A couple of days ago you turned on AI-powered insights in Whisper Money. We wanted to check in and show you what it has been doing for you behind the scenes."))
+            .subheading(&lines.get("Your transactions, categorised automatically"))
+            .line(&lines.get("Instead of sorting every transaction by hand, our AI suggests a category for each one — so your spending breakdown stays accurate and up to date with almost no effort from you."))
+            .button(
+                &lines.get("See your categorised transactions"),
+                &laravel::url::to("/transactions?category_source=ai"),
+                ButtonColor::Primary,
+            )
+            .subheading(&lines.get("Private by design, always"))
+            .line(&lines.get("Turning on AI never changes who owns your data — you do. We only use it to help you understand your own finances, and you can revoke this consent at any time from your settings."))
+            .line(&lines.get("If you have any questions, **just reply to this email**. We personally read every message."))
+            .lines(&[
+                lines.get("Best,"),
+                lines.get("Víctor & Álvaro"),
+                lines.get("Founders of Whisper Money"),
+            ]);
+        let body = self.unsubscribe.footer(body, &lines);
+        let message = self
+            .unsubscribe
+            .headers(message(lines.get("Putting AI to work on your finances")));
+
+        Ok(body.into_message(message, &lines))
+    }
+}
+
+impl PortOf for AiConsentFollowUpEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\AiConsentFollowUpEmail";
 }

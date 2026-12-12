@@ -6176,9 +6176,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_categorization_gate_lets_an_enabled_pro_consenting_user_through"
     },
     {
         "id": "tests/Feature/Ai/AiCategorizationGateTest.php::it denies a non-pro user when subscriptions are enforced",
@@ -6187,9 +6188,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_categorization_gate_turns_away_a_user_without_the_paid_plan"
     },
     {
         "id": "tests/Feature/Ai/AiCategorizationGateTest.php::it denies a user without active AI consent",
@@ -6197,9 +6199,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_categorization_gate_lets_an_enabled_pro_consenting_user_through"
     },
     {
         "id": "tests/Feature/Ai/AiCategorizationGateTest.php::it denies when the master kill switch is off",
@@ -6208,9 +6211,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_categorization_gate_is_shut_by_the_kill_switch"
     },
     {
         "id": "tests/Feature/Ai/AiImportMappingGateTest.php::it allows a free user while free users are let in",
@@ -6219,9 +6223,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_import_mapping_gate_needs_no_consent"
     },
     {
         "id": "tests/Feature/Ai/AiImportMappingGateTest.php::it allows a pro user without AI consent",
@@ -6230,9 +6235,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_import_mapping_gate_needs_no_consent"
     },
     {
         "id": "tests/Feature/Ai/AiImportMappingGateTest.php::it denies a free user once free users are left out",
@@ -6241,9 +6247,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_import_mapping_gate_can_leave_free_users_out"
     },
     {
         "id": "tests/Feature/Ai/AiImportMappingGateTest.php::it denies everyone when the master switch is off",
@@ -6252,9 +6259,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_import_mapping_gate_is_shut_by_its_kill_switch"
     },
     {
         "id": "tests/Feature/Ai/AiImportMappingGateTest.php::it denies everyone without a TypeSafe key",
@@ -6263,9 +6271,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_import_mapping_gate_needs_a_typesafe_key"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it appends a new merchant to the existing ai rule for the same category",
@@ -7877,9 +7886,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_dismisses_the_consent_prompt_idempotently"
     },
     {
         "id": "tests/Feature/AiConsentTest.php::it dismisses the prompt without granting consent",
@@ -7895,9 +7905,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_duplicate_consent_rows_for_the_same_version"
     },
     {
         "id": "tests/Feature/AiConsentTest.php::it does not start the AI backfill while the user is still onboarding",
@@ -7923,9 +7934,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_records_a_consent_and_reports_it_as_active"
     },
     {
         "id": "tests/Feature/AiConsentTest.php::it revokes an active consent",
@@ -7933,9 +7945,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_revokes_an_active_consent"
     },
     {
         "id": "tests/Feature/AiConsentTest.php::it still starts the AI backfill for a user who has finished onboarding",
@@ -7953,9 +7966,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_treats_consent_from_a_previous_version_as_inactive"
     },
     {
         "id": "tests/Feature/Api/ImportColumnSuggestionTest.php::account > it accepts an account of the user",
@@ -18112,9 +18126,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "delete_consent_removes_every_record_of_the_user"
     },
     {
         "id": "tests/Feature/Console/DeleteAiConsentCommandTest.php::fails when the user does not exist",
@@ -18123,9 +18138,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "delete_consent_fails_for_an_unknown_user"
     },
     {
         "id": "tests/Feature/Console/DeleteAiConsentCommandTest.php::reports when the user has no consent on record",
@@ -18134,9 +18150,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "delete_consent_reports_a_user_without_any"
     },
     {
         "id": "tests/Feature/Console/DeleteManualAccountDataCommandTest.php::cancels when not confirmed",
@@ -51472,9 +51489,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_out_consents_outside_two_days_after_a_deliberate_opt_in"
     },
     {
         "id": "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it does not resend if the user already received it",
@@ -51484,9 +51502,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_is_not_sent_again_to_a_reader_who_already_got_it"
     },
     {
         "id": "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it does nothing when drip emails are disabled",
@@ -51498,9 +51517,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_nothing_when_drip_emails_are_off"
     },
     {
         "id": "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it queues the follow-up for a post-onboarding consent accepted two days ago",
@@ -51511,9 +51531,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_queues_the_follow_up_for_a_post_onboarding_consent_two_days_old"
     },
     {
         "id": "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it renders the email in the user locale",
@@ -51522,9 +51543,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_renders_in_the_readers_language_with_its_link_and_unsubscribe"
     },
     {
         "id": "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it sends the email once and records a mail log",
@@ -51534,9 +51556,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_the_email_once_and_logs_it"
     },
     {
         "id": "tests/Feature/SendAiConsentFollowUpEmailsCommandTest.php::it skips revoked consent",
@@ -51547,9 +51570,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_skips_a_revoked_consent"
     },
     {
         "id": "tests/Feature/SendDailyStatsReportCommandTest.php::posts yesterday user counts and stripe stats to discord",
