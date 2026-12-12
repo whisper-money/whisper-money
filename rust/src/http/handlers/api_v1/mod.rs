@@ -1,6 +1,8 @@
 //! The public API's handlers, `App\Http\Controllers\Api\V1`, with the resources they answer with
 //! (`App\Http\Resources\V1`) and the shared lookups of the base `Api\V1\Controller`.
 
+pub mod accounts;
+pub mod balances;
 pub mod categories;
 pub mod cursor;
 pub mod input;

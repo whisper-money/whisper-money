@@ -125,7 +125,7 @@ pub async fn store(
     user.authorize(AccountPolicy::update, &account).await?;
 
     let date = parse_day(&form.balance_date).or_abort(422)?;
-    let balance = record(&account, date, form.balance, form.invested_amount).await?;
+    let (balance, _) = record(&account, date, form.balance, form.invested_amount).await?;
 
     Ok((StatusCode::CREATED, Json(json!({ "data": balance }))).into_response())
 }
@@ -218,7 +218,7 @@ pub async fn update_current(
     user.authorize(AccountPolicy::update, &account).await?;
 
     let today = account.owner_today().await?;
-    let balance = record(&account, today, form.balance, form.invested_amount).await?;
+    let (balance, _) = record(&account, today, form.balance, form.invested_amount).await?;
 
     Ok(Json(json!({ "data": balance })))
 }
@@ -241,13 +241,14 @@ pub async fn destroy(
 
 /// The user's own figure for the day, replacing the one there: `AccountBalance::updateOrCreate`.
 /// An invested amount left out leaves the stored one alone, where a `null` clears it. No longer
-/// `derived`, so the backwards balance walk stops recalculating the day.
-async fn record(
+/// `derived`, so the backwards balance walk stops recalculating the day. Says whether the day was
+/// new (`wasRecentlyCreated`).
+pub(crate) async fn record(
     account: &Account,
     date: Date,
     balance: i64,
     invested_amount: Sometimes<Option<i64>>,
-) -> laravel::Result<AccountBalance> {
+) -> laravel::Result<(AccountBalance, bool)> {
     let existing = account
         .balances()
         .filter(AccountBalance::balance_date.eq(date))
@@ -255,14 +256,15 @@ async fn record(
         .await?;
 
     let Some(mut existing) = existing else {
-        return create!(AccountBalance {
+        let created = create!(AccountBalance {
             account_id: account.id,
             balance_date: date,
             balance: balance,
             derived: false,
             invested_amount: invested_amount.present().copied().flatten(),
         })
-        .await;
+        .await?;
+        return Ok((created, true));
     };
 
     let mut changes = existing.update().balance(balance).derived(false);
@@ -271,7 +273,7 @@ async fn record(
     }
     changes.await?;
 
-    Ok(existing)
+    Ok((existing, false))
 }
 
 /// `RefusesCreditCardBalance`: a credit card has a limit instead of a balance, so a balance

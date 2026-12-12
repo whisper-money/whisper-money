@@ -3,7 +3,7 @@
 use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 
-use crate::http::handlers::api_v1::{categories, labels, spaces};
+use crate::http::handlers::api_v1::{accounts, balances, categories, labels, spaces};
 use crate::http::middleware::{
     authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
     reject_malformed_api_ids, throttle_api_requests_by_ip, throttle_api_v1,
@@ -12,6 +12,18 @@ use crate::http::middleware::{
 /// The route names PHP gives the endpoints, which the usage metric records: `(method, uri, name)`.
 const ENDPOINTS: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/spaces", "api.v1.spaces.index"),
+    ("GET", "/api/v1/accounts", "api.v1.accounts.index"),
+    ("GET", "/api/v1/accounts/{account}", "api.v1.accounts.show"),
+    (
+        "GET",
+        "/api/v1/accounts/{account}/balances",
+        "api.v1.accounts.balances.index",
+    ),
+    (
+        "POST",
+        "/api/v1/accounts/{account}/balances",
+        "api.v1.accounts.balances.store",
+    ),
     ("GET", "/api/v1/categories", "api.v1.categories.index"),
     ("POST", "/api/v1/categories", "api.v1.categories.store"),
     ("GET", "/api/v1/categories/{category}", "api.v1.categories.show"),
@@ -49,6 +61,11 @@ pub fn group() -> MiddlewareGroup {
 pub fn routes(route: &mut Router) {
     route.prefix("/v1").middleware(group()).group(|route| {
         route.get("/spaces", spaces::index);
+
+        route.get("/accounts", accounts::index);
+        route.get("/accounts/{account}", accounts::show);
+        route.get("/accounts/{account}/balances", balances::index);
+        route.post("/accounts/{account}/balances", balances::store);
 
         route.get("/categories", categories::index);
         route.post("/categories", categories::store);

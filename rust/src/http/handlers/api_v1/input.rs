@@ -138,6 +138,18 @@ fn percent_decode(text: &str) -> String {
     String::from_utf8_lossy(&decoded).into_owned()
 }
 
+/// PHP's `(int)` of a value the `integer` rule let through.
+#[must_use]
+pub fn int_value(value: &Value) -> i64 {
+    match value {
+        Value::Bool(flag) => i64::from(*flag),
+        Value::Number(number) => number
+            .as_i64()
+            .unwrap_or_else(|| number.as_f64().unwrap_or_default() as i64),
+        _ => crate::rules::php_int(&php_string(value)).unwrap_or_default(),
+    }
+}
+
 /// PHP's `(string)` of a scalar.
 #[must_use]
 pub fn php_string(value: &Value) -> String {
