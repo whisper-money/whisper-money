@@ -1,7 +1,11 @@
 //! `App\Http\Controllers\ForecastController`: the cash-flow forecast page, behind the Forecast
 //! flag.
 
+pub mod account_settings;
+pub mod estimates;
+pub mod items;
 pub mod recurring_charges;
+pub mod scope;
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;

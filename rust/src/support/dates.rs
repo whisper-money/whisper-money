@@ -174,6 +174,15 @@ fn in_language(
     names[usize::try_from(day.month() - 1).unwrap_or_default()]
 }
 
+/// `now()` as MySQL stores a `timestamp` column: in whole seconds.
+///
+/// # Errors
+///
+/// Fails when the time can't be represented.
+pub fn now_seconds() -> laravel::Result<Timestamp> {
+    Ok(Timestamp::from_second(laravel::now().timestamp().as_second())?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

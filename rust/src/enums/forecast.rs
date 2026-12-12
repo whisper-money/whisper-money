@@ -124,6 +124,17 @@ pub enum ForecastItemKind {
     OneOff,
 }
 
+impl ForecastItemKind {
+    /// The kind a frequency gives a line.
+    #[must_use]
+    pub const fn for_frequency(frequency: ForecastFrequency) -> Self {
+        match frequency {
+            ForecastFrequency::Once => Self::OneOff,
+            _ => Self::Recurring,
+        }
+    }
+}
+
 /// Where a forecast line came from. Stored in `forecast_items.source`.
 // @parity enum:App\Enums\ForecastItemSource
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]

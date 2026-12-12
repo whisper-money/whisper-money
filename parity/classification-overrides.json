@@ -3729,5 +3729,50 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "walks_forward_with_starting_after_through_ties_on_the_sort_key"
+    },
+    "tests/Feature/Forecast/ForecastDriftTest.php::it reads a transfer from its sending leg": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_reads_a_transfer_from_its_sending_leg"
+    },
+    "tests/Feature/Forecast/ForecastDriftTest.php::it stops suggesting once the user updated the amount": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_stops_suggesting_once_the_user_updated_the_amount"
+    },
+    "tests/Feature/Forecast/ForecastDriftTest.php::it suggests nothing after a single deviating payment": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_suggests_nothing_after_a_single_deviating_payment"
+    },
+    "tests/Feature/Forecast/ForecastDriftTest.php::it suggests nothing for deviations within tolerance or in opposite directions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_suggests_nothing_for_deviations_within_tolerance_or_in_opposite_directions"
+    },
+    "tests/Feature/Forecast/ForecastDriftTest.php::it suggests updating a line after two payments in a row beyond its tolerance": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_suggests_updating_a_line_after_two_payments_in_a_row_beyond_its_tolerance"
+    },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it reads a stored line into the expander with its versions and overrides": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_reads_a_stored_line_into_the_expander_with_its_versions_and_overrides"
+    },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it treats a transfer out of the app as spend of its account": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_treats_a_transfer_out_of_the_app_as_spend_of_its_account"
+    },
+    "tests/Feature/Forecast/ForecastPoliciesTest.php::it hides a forecast row from another member of the same shared space": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_hides_a_forecast_row_from_another_member_of_the_same_shared_space"
+    },
+    "tests/Feature/Forecast/ForecastPoliciesTest.php::it lets the owner view, update and delete their forecast rows": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_lets_the_owner_view_update_and_delete_their_forecast_rows"
     }
 }

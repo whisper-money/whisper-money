@@ -39,3 +39,23 @@ pub fn month_from_key(key: &str) -> Date {
 pub fn month_key(date: Date) -> String {
     format!("{:04}-{:02}", date.year(), date.month())
 }
+
+/// The date on day `day` of `date`'s month, clamped to a short month (`onDay()`).
+#[must_use]
+pub fn on_day(date: Date, day: i8) -> Date {
+    let last = date.last_of_month().day();
+
+    Date::new(date.year(), date.month(), day.min(last)).unwrap_or(date)
+}
+
+/// The day before `date` (`previousDay()`).
+#[must_use]
+pub fn previous_day(date: Date) -> Date {
+    date.saturating_sub(1.day())
+}
+
+/// The day after `date` (`nextDay()`).
+#[must_use]
+pub fn next_day(date: Date) -> Date {
+    date.saturating_add(1.day())
+}

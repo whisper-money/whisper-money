@@ -9,6 +9,7 @@
 
 use std::collections::HashMap;
 
+use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +55,30 @@ pub struct ExpandableItem {
 }
 
 impl ExpandableItem {
+    /// The stored line with its versions and overrides loaded, as the expander reads it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the line can't be read, or is gone (a `404`).
+    pub async fn load(item_id: Uuid) -> laravel::Result<Self> {
+        let item = ForecastItem::query()
+            .filter(ForecastItem::id.eq(item_id))
+            .with((ForecastItem::versions_by_date(), ForecastItem::overrides))
+            .first()
+            .await?
+            .ok_or_else(|| laravel::abort(404))?;
+
+        Ok(Self::from_model(&item))
+    }
+
+    /// The bare schedule: every occurrence on the date the schedule gives it.
+    #[must_use]
+    pub fn without_overrides(mut self) -> Self {
+        self.overrides.clear();
+
+        self
+    }
+
     /// The line with its loaded versions and overrides, as `ExpandableItem::fromModel()` reads it.
     /// A transfer out of the app has no destination here, so it moves only the source account.
     #[must_use]
