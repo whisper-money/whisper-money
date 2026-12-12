@@ -21,7 +21,12 @@ use crate::services::category_spending::CategoryTree;
 /// # Errors
 ///
 /// Fails when the transactions can't be read.
-pub async fn estimable_transactions(user_id: Uuid, space_id: Uuid, from: Date, to: Date) -> laravel::Result<Vec<Transaction>> {
+pub async fn estimable_transactions(
+    user_id: Uuid,
+    space_id: Uuid,
+    from: Date,
+    to: Date,
+) -> laravel::Result<Vec<Transaction>> {
     let projected_match = ForecastMatch::query().filter(
         col("forecast_matches.transaction_id").eq(col("transactions.id"))
             & ForecastMatch::forecast_item.exists_where(
@@ -58,9 +63,7 @@ pub async fn estimable_transactions(user_id: Uuid, space_id: Uuid, from: Date, t
 pub async fn first_transaction_dates(user_id: Uuid, account_ids: &[Uuid]) -> laravel::Result<HashMap<Uuid, Date>> {
     let rows: Vec<(Uuid, Option<Date>)> = db::table("transactions")
         .filter(
-            col("user_id").eq(user_id)
-                & col("account_id").is_in(account_ids.to_vec())
-                & col("deleted_at").is_null(),
+            col("user_id").eq(user_id) & col("account_id").is_in(account_ids.to_vec()) & col("deleted_at").is_null(),
         )
         .group_by(["account_id"])
         .select((col("account_id"), db::raw!("min(transaction_date)")))

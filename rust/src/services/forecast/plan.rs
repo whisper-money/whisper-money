@@ -74,7 +74,11 @@ async fn live(user_id: Uuid, space_id: Uuid) -> laravel::Result<Vec<Account>> {
 /// # Errors
 ///
 /// Fails when the accounts can't be read.
-pub async fn included(user_id: Uuid, space_id: Uuid, settings: &HashMap<Uuid, ForecastAccountSetting>) -> laravel::Result<Vec<Account>> {
+pub async fn included(
+    user_id: Uuid,
+    space_id: Uuid,
+    settings: &HashMap<Uuid, ForecastAccountSetting>,
+) -> laravel::Result<Vec<Account>> {
     Ok(live(user_id, space_id)
         .await?
         .into_iter()
@@ -225,8 +229,16 @@ pub async fn build(
         .iter()
         .map(|line| (line.item.id.to_string(), line.item.category_id))
         .collect();
-    let category_estimates =
-        estimates::estimate(user, space_id, &included, start, horizon_months, &occurrences, &item_categories).await?;
+    let category_estimates = estimates::estimate(
+        user,
+        space_id,
+        &included,
+        start,
+        horizon_months,
+        &occurrences,
+        &item_categories,
+    )
+    .await?;
     let selected: Vec<Account> = included
         .iter()
         .filter(|account| account_ids.is_none_or(|ids| ids.contains(&account.id)))
@@ -239,11 +251,14 @@ pub async fn build(
         .into_iter()
         .filter(|estimate| selected_ids.contains(&estimate.account_id))
         .collect();
-    let transfer_estimates: Vec<TransferEstimate> = transfers::estimate(user.id, space_id, &included, start, horizon_months)
-        .await?
-        .into_iter()
-        .filter(|estimate| selected_ids.contains(&estimate.from_account_id) || selected_ids.contains(&estimate.to_account_id))
-        .collect();
+    let transfer_estimates: Vec<TransferEstimate> =
+        transfers::estimate(user.id, space_id, &included, start, horizon_months)
+            .await?
+            .into_iter()
+            .filter(|estimate| {
+                selected_ids.contains(&estimate.from_account_id) || selected_ids.contains(&estimate.to_account_id)
+            })
+            .collect();
     let touches_selection = |occurrence: &Occurrence| {
         selected_strings.contains(&occurrence.account_id)
             || occurrence
@@ -261,7 +276,10 @@ pub async fn build(
         input: ProjectionInput {
             accounts: projection_accounts(&selected, &settings, start, &trends).await?,
             occurrences,
-            estimates: category_estimates.iter().map(CategoryEstimate::to_monthly_estimate).collect(),
+            estimates: category_estimates
+                .iter()
+                .map(CategoryEstimate::to_monthly_estimate)
+                .collect(),
             start_date: start,
             horizon_months,
         },

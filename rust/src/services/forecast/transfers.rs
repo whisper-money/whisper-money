@@ -101,7 +101,10 @@ fn closest_counterpart<'a>(
 }
 
 fn can_pair(transaction: &Transaction) -> bool {
-    !matches!(transaction.category_type(), Some(CategoryType::Expense | CategoryType::Income))
+    !matches!(
+        transaction.category_type(),
+        Some(CategoryType::Expense | CategoryType::Income)
+    )
 }
 
 fn has_transfer_category(transaction: &Transaction) -> bool {
@@ -213,7 +216,11 @@ pub async fn estimate(
     let mut estimates = Vec::new();
 
     for ((mut from, mut to), mut by_month_and_day) in moves {
-        let first = first_dates.get(&from).copied().unwrap_or(start).max(first_dates.get(&to).copied().unwrap_or(start));
+        let first = first_dates
+            .get(&from)
+            .copied()
+            .unwrap_or(start)
+            .max(first_dates.get(&to).copied().unwrap_or(start));
         let past_months = past_months_since(start, first);
         let mut median = median(&by_month_and_day, &past_months);
 
@@ -279,7 +286,8 @@ async fn moves_by_pair(
     included: &[Account],
     start: Date,
 ) -> laravel::Result<Vec<((Uuid, Uuid), ByMonthAndDay)>> {
-    let transactions = history::estimable_transactions(user_id, space_id, month_start(start, -MEDIAN_MONTHS), start).await?;
+    let transactions =
+        history::estimable_transactions(user_id, space_id, month_start(start, -MEDIAN_MONTHS), start).await?;
     let legs = pair(&transactions);
     let included: HashSet<Uuid> = included.iter().map(|account| account.id).collect();
     let mut moves: Vec<((Uuid, Uuid), ByMonthAndDay)> = Vec::new();
@@ -300,8 +308,16 @@ async fn moves_by_pair(
             moves.len() - 1
         });
         let date = transaction.transaction_date;
-        let amount = if forward { -transaction.amount } else { transaction.amount };
-        timing::add(moves[position].1.entry(month_key(date)).or_default(), date.day(), amount);
+        let amount = if forward {
+            -transaction.amount
+        } else {
+            transaction.amount
+        };
+        timing::add(
+            moves[position].1.entry(month_key(date)).or_default(),
+            date.day(),
+            amount,
+        );
     }
 
     Ok(moves)

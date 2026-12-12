@@ -119,14 +119,23 @@ impl EstimateRow {
         }
     }
 
-    #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss, reason = "PHP floors a float")]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        reason = "PHP floors a float"
+    )]
     fn budget_amount(&self) -> Option<i64> {
-        self.budget.map(|budget| (budget.limit as f64 * budget.share).floor() as i64)
+        self.budget
+            .map(|budget| (budget.limit as f64 * budget.share).floor() as i64)
     }
 
     /// The month's figure before any adjustment: the median, or this account's share of the budget
     /// less the concrete lines of the month, never below zero.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss, reason = "PHP floors a float")]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        reason = "PHP floors a float"
+    )]
     fn amount_for(&self, concrete_spend: i64) -> i64 {
         self.budget.map_or(self.median, |budget| {
             ((budget.limit - concrete_spend).max(0) as f64 * budget.share).floor() as i64
@@ -152,12 +161,19 @@ pub async fn estimate(
     item_categories: &HashMap<String, Option<Uuid>>,
 ) -> laravel::Result<Vec<CategoryEstimate>> {
     let parents = history::parent_categories(user.id).await?;
-    let months: Vec<String> = (0..horizon_months).map(|offset| month_key(month_start(start, offset))).collect();
+    let months: Vec<String> = (0..horizon_months)
+        .map(|offset| month_key(month_start(start, offset)))
+        .collect();
     let account_ids: Vec<Uuid> = accounts.iter().map(|account| account.id).collect();
     let first_dates = history::first_transaction_dates(user.id, &account_ids).await?;
     let past_months: HashMap<Uuid, Vec<String>> = accounts
         .iter()
-        .map(|account| (account.id, past_months_since(start, first_dates.get(&account.id).copied().unwrap_or(start))))
+        .map(|account| {
+            (
+                account.id,
+                past_months_since(start, first_dates.get(&account.id).copied().unwrap_or(start)),
+            )
+        })
         .collect();
     let flows = flows_by_bucket(user.id, space_id, accounts, start, &parents).await?;
     let eligible: Vec<&Account> = accounts
@@ -212,10 +228,18 @@ pub async fn estimate(
                         category_id: parent,
                         month: month.clone(),
                         amount,
-                        basis: if adjustment.is_some() { ForecastEstimateBasis::Adjustment } else { row.basis() },
+                        basis: if adjustment.is_some() {
+                            ForecastEstimateBasis::Adjustment
+                        } else {
+                            row.basis()
+                        },
                         planned: Some(planned),
                         spent,
-                        budget_amount: if adjustment.is_some() { None } else { row.budget_amount() },
+                        budget_amount: if adjustment.is_some() {
+                            None
+                        } else {
+                            row.budget_amount()
+                        },
                         kind,
                         day,
                         profile: profile.clone(),
@@ -256,14 +280,17 @@ async fn flows_by_bucket(
     start: Date,
     parents: &HashMap<Uuid, Uuid>,
 ) -> laravel::Result<HashMap<Uuid, AccountFlows>> {
-    let transactions = history::estimable_transactions(user_id, space_id, month_start(start, -MEDIAN_MONTHS), start).await?;
+    let transactions =
+        history::estimable_transactions(user_id, space_id, month_start(start, -MEDIAN_MONTHS), start).await?;
     let legs = pair(&transactions);
     let included: HashMap<Uuid, &Account> = accounts.iter().map(|account| (account.id, account)).collect();
     let mut flows: HashMap<Uuid, AccountFlows> = HashMap::new();
 
     for transaction in &transactions {
         let Some(kind) = side_of(transaction) else { continue };
-        let Some(account) = included.get(&transaction.account_id) else { continue };
+        let Some(account) = included.get(&transaction.account_id) else {
+            continue;
+        };
         if legs.get(&transaction.id).is_some_and(|leg| leg.is_internal()) {
             continue;
         }
@@ -279,7 +306,11 @@ async fn flows_by_bucket(
                 account_flows.len() - 1
             });
         let date = transaction.transaction_date;
-        let signed = if kind == ForecastEstimateKind::Income { share } else { -share };
+        let signed = if kind == ForecastEstimateKind::Income {
+            share
+        } else {
+            -share
+        };
         timing::add(
             account_flows[position].1.entry(month_key(date)).or_default(),
             date.day(),
@@ -299,7 +330,10 @@ fn month_totals(by_month_and_day: &ByMonthAndDay) -> HashMap<&str, i64> {
 }
 
 fn past_total(by_month: &HashMap<&str, i64>, past_months: &[String]) -> i64 {
-    past_months.iter().map(|month| by_month.get(month.as_str()).copied().unwrap_or(0)).sum()
+    past_months
+        .iter()
+        .map(|month| by_month.get(month.as_str()).copied().unwrap_or(0))
+        .sum()
 }
 
 /// Each fitting budget's limit and split over the accounts in the user's currency, by the spend
@@ -453,7 +487,10 @@ async fn adjustments(
     let mut by_bucket: HashMap<Uuid, Vec<(Bucket, Vec<ForecastEstimateAdjustment>)>> = HashMap::new();
 
     for adjustment in adjustments {
-        let bucket = (adjustment.kind, adjustment.category_id.and_then(|id| parents.get(&id).copied()));
+        let bucket = (
+            adjustment.kind,
+            adjustment.category_id.and_then(|id| parents.get(&id).copied()),
+        );
         let account = by_bucket.entry(adjustment.account_id).or_default();
         match account.iter_mut().find(|(seen, _)| *seen == bucket) {
             Some((_, list)) => list.push(adjustment),
@@ -504,9 +541,15 @@ fn rows(
     let mut rows: Vec<(Bucket, EstimateRow)> = Vec::new();
 
     for bucket in buckets {
-        let by_month_and_day = flows.iter().find(|(seen, _)| *seen == bucket).map_or(&empty, |(_, flows)| flows);
+        let by_month_and_day = flows
+            .iter()
+            .find(|(seen, _)| *seen == bucket)
+            .map_or(&empty, |(_, flows)| flows);
         let by_month = month_totals(by_month_and_day);
-        let budget = budgeted.iter().find(|(seen, _)| *seen == bucket).map(|(_, budget)| *budget);
+        let budget = budgeted
+            .iter()
+            .find(|(seen, _)| *seen == bucket)
+            .map(|(_, budget)| *budget);
         let row = EstimateRow {
             median: median_of(
                 past_months
@@ -522,9 +565,7 @@ fn rows(
                 .map(|(month, days)| (month.clone(), days.clone()))
                 .collect(),
         };
-        let folds = budget.is_none()
-            && row.median < small_row
-            && !adjustments.iter().any(|(seen, _)| *seen == bucket);
+        let folds = budget.is_none() && row.median < small_row && !adjustments.iter().any(|(seen, _)| *seen == bucket);
         let target = if folds { (bucket.0, None) } else { bucket };
 
         match rows.iter().position(|(seen, _)| *seen == target) {
@@ -540,7 +581,10 @@ fn rows(
 }
 
 /// The latest-starting adjustment that covers part of the month.
-fn adjustment_covering<'a>(adjustments: &'a [ForecastEstimateAdjustment], month: &str) -> Option<&'a ForecastEstimateAdjustment> {
+fn adjustment_covering<'a>(
+    adjustments: &'a [ForecastEstimateAdjustment],
+    month: &str,
+) -> Option<&'a ForecastEstimateAdjustment> {
     let first: Date = format!("{month}-01").parse().expect("a Y-m month");
     let last = first.last_of_month();
 

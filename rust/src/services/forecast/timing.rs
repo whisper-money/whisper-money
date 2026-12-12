@@ -32,8 +32,14 @@ pub fn income_day(by_month_and_day: &ByMonthAndDay, past_months: &[String]) -> O
         .iter()
         .filter_map(|month| {
             let days = by_month_and_day.get(month)?;
-            let max = days.iter().filter(|(_, amount)| *amount > 0).map(|(_, amount)| *amount).max()?;
-            days.iter().find(|(_, amount)| *amount == max).map(|(day, _)| i64::from(*day))
+            let max = days
+                .iter()
+                .filter(|(_, amount)| *amount > 0)
+                .map(|(_, amount)| *amount)
+                .max()?;
+            days.iter()
+                .find(|(_, amount)| *amount == max)
+                .map(|(day, _)| i64::from(*day))
         })
         .collect();
     if paydays.is_empty() {
