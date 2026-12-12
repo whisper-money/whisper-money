@@ -180,10 +180,19 @@ async fn it_keeps_going_when_a_step_fails(app: Application) -> laravel::Result<(
 
 #[laravel::test]
 async fn it_is_scheduled_hourly_with_a_lock_that_expires_within_the_hour(app: Application) -> laravel::Result<()> {
-    app.command("schedule:list")
-        .await
-        .assert_successful()
-        .assert_output_contains("forecast:refresh          0 * * * *");
+    let listed = app.command("schedule:list").await;
+    listed.assert_successful();
+    // The command column is as wide as the longest command, so compare the line without padding.
+    let line = listed
+        .output()
+        .lines()
+        .find(|line| line.contains("forecast:refresh"))
+        .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "));
+    assert!(
+        line.as_deref()
+            .is_some_and(|line| line.contains("forecast:refresh 0 * * * *")),
+        "forecast:refresh isn't scheduled hourly: {line:?}"
+    );
 
     Ok(())
 }
