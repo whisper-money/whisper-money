@@ -15,11 +15,10 @@ use laravel::lottery::Lottery;
 use laravel::model::update;
 use laravel::numeric::Decimal;
 use laravel::str::Uuid;
-use serde_json::{Value, json};
+use serde_json::Value;
 
+use super::backend::{Backend, BackendError};
 use super::catalog::CategoryCatalog;
-use super::client::{self, AiError, Prompt};
-use super::jev;
 use super::rule_learner::RuleLearner;
 use crate::config::ai::{AiCategorization, TypeSafe};
 use crate::enums::CategorySource;
@@ -27,10 +26,7 @@ use crate::events::TransactionUpdated;
 use crate::jobs::ai::RetryTransientAiCategorizationJob;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Transaction, User};
-use crate::support::{money, php_value};
-
-/// `TransactionCategorizationAgent::instructions()`.
-pub const INSTRUCTIONS: &str = include_str!("prompts/transaction_categorization.txt");
+use crate::support::php_value;
 
 /// `App\Services\Ai\CategorizationOutcome`: the category the model chose for a transaction (resolved
 /// to a real id), how sure it was, whether the merchant is safe to turn into a rule, and whether the
@@ -42,114 +38,6 @@ pub struct CategorizationOutcome {
     pub confidence: f64,
     pub merchant_unambiguous: bool,
     pub applied: bool,
-}
-
-/// Why a backend got no answer for a chunk.
-#[derive(Debug)]
-pub enum BackendError {
-    /// Some requests failed transiently after their last try: the answers that did come back
-    /// (`TransientCategorizationException`). Never tried again in place, as those were billed.
-    Transient { message: String, results: Vec<Value> },
-    /// Any other failure: a provider down or busy (laravel/ai's `FailoverableException` and
-    /// `ConnectionException`) or a bug.
-    Failed(laravel::Error),
-}
-
-impl BackendError {
-    /// Whether the chunk's transactions are worth a deferred retry rather than a report.
-    fn is_transient(&self) -> bool {
-        match self {
-            Self::Transient { .. } => true,
-            Self::Failed(error) => error.downcast_ref::<AiError>().is_some_and(AiError::is_transient),
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Backend {
-    Gemini,
-    Jev,
-}
-
-impl Backend {
-    /// The raw answers for the transactions of `chunk` the model placed.
-    async fn categorize(self, chunk: &[Transaction], catalog: &CategoryCatalog) -> Result<Vec<Value>, BackendError> {
-        match self {
-            Self::Gemini => gemini(chunk, catalog).await.map_err(BackendError::Failed),
-            Self::Jev => jev::categorize(chunk, catalog).await,
-        }
-    }
-
-    /// What the transactions it categorizes record as `ai_model`.
-    fn model(self) -> String {
-        match self {
-            Self::Gemini => laravel::config().section::<AiCategorization>().model.clone(),
-            Self::Jev => jev::model(),
-        }
-    }
-}
-
-/// `TransactionCategorizationAgent::schema()`, as laravel/ai's `ObjectSchema` writes it.
-#[must_use]
-pub fn schema() -> Value {
-    json!({
-        "additionalProperties": false,
-        "properties": {
-            "results": {
-                "items": {
-                    "properties": {
-                        "ref": { "type": "string" },
-                        "category_index": { "type": "integer" },
-                        "confidence": { "type": "number" },
-                        "merchant_unambiguous": { "type": "boolean" },
-                    },
-                    "type": "object",
-                    "required": ["ref", "confidence", "merchant_unambiguous"],
-                    "additionalProperties": false,
-                },
-                "type": "array",
-            },
-        },
-        "type": "object",
-        "required": ["results"],
-    })
-}
-
-/// `GeminiCategorizationBackend::categorize()`: the whole chunk in one structured prompt to the
-/// configured provider.
-async fn gemini(chunk: &[Transaction], catalog: &CategoryCatalog) -> laravel::Result<Vec<Value>> {
-    let transactions: Vec<Value> = chunk
-        .iter()
-        .map(|transaction| {
-            json!({
-                "ref": transaction.id,
-                "text": transaction.description,
-                "amount": money::to_major(transaction.amount, &transaction.currency_code),
-                "direction": if transaction.amount < 0 { "outflow" } else { "inflow" },
-                "creditor_name": transaction.creditor_name,
-                "debtor_name": transaction.debtor_name,
-            })
-        })
-        .collect();
-    // `JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES`: as serde writes it.
-    let text = serde_json::to_string(&json!({ "transactions": transactions, "categories": catalog.options() }))?;
-    let config = laravel::config().section::<AiCategorization>().clone();
-    let schema = schema();
-    let answer = client::send(&Prompt {
-        instructions: INSTRUCTIONS,
-        schema: Some(&schema),
-        text: &text,
-        provider: &config.provider,
-        model: &config.model,
-        timeout_seconds: client::DEFAULT_TIMEOUT_SECONDS,
-    })
-    .await?;
-
-    Ok(match answer.structured.get("results") {
-        Some(Value::Array(results)) => results.clone(),
-        Some(Value::Object(results)) => results.values().cloned().collect(),
-        _ => Vec::new(),
-    })
 }
 
 /// `CategorizeTransactions::forTransactions()`: records the model's suggestion on each transaction
@@ -194,11 +82,11 @@ async fn routes(transactions: Vec<Transaction>) -> laravel::Result<Vec<(Backend,
     } else {
         0.0
     };
-    let odds = odds(ratio.min(1.0));
-    let (jev, gemini): (Vec<Transaction>, Vec<Transaction>) =
-        transactions.into_iter().partition(|_| ratio > 0.0 && odds.draw());
+    let lottery = lottery(ratio.min(1.0));
+    let (to_jev, to_gemini): (Vec<Transaction>, Vec<Transaction>) =
+        transactions.into_iter().partition(|_| ratio > 0.0 && lottery.draw());
 
-    Ok([(Backend::Jev, jev), (Backend::Gemini, gemini)]
+    Ok([(Backend::Jev, to_jev), (Backend::Gemini, to_gemini)]
         .into_iter()
         .filter(|(_, routed)| !routed.is_empty())
         .collect())
@@ -210,7 +98,7 @@ async fn routes(transactions: Vec<Transaction>) -> laravel::Result<Vec<(Backend,
     clippy::cast_sign_loss,
     reason = "a chance between 0 and 1, scaled"
 )]
-fn odds(chance: f64) -> Lottery {
+fn lottery(chance: f64) -> Lottery {
     const OUT_OF: u32 = 1_000_000;
 
     Lottery::odds((chance.max(0.0) * f64::from(OUT_OF)).round() as u32, OUT_OF)
@@ -283,26 +171,20 @@ async fn record(
     let before = transaction.clone();
     let ai_confidence =
         Decimal::from_str(&confidence.to_string()).map_err(|error| laravel::Error::msg(error.to_string()))?;
-    let now = laravel::now().timestamp();
-    if applied {
-        update!(transaction {
-            ai_suggested_category_id: Some(category_id),
-            ai_confidence: Some(ai_confidence),
-            ai_suggested_category_at: Some(now),
-            ai_model: Some(model.to_owned()),
-            category_id: Some(category_id),
-            category_source: Some(CategorySource::Ai),
-        })
-        .await?;
+    let (category_id_after, category_source_after) = if applied {
+        (Some(category_id), Some(CategorySource::Ai))
     } else {
-        update!(transaction {
-            ai_suggested_category_id: Some(category_id),
-            ai_confidence: Some(ai_confidence),
-            ai_suggested_category_at: Some(now),
-            ai_model: Some(model.to_owned()),
-        })
-        .await?;
-    }
+        (transaction.category_id, transaction.category_source)
+    };
+    update!(transaction {
+        ai_suggested_category_id: Some(category_id),
+        ai_confidence: Some(ai_confidence),
+        ai_suggested_category_at: Some(laravel::now().timestamp()),
+        ai_model: Some(model.to_owned()),
+        category_id: category_id_after,
+        category_source: category_source_after,
+    })
+    .await?;
 
     let changed = changed_columns(&before, transaction);
     if !changed.is_empty() {
@@ -356,25 +238,17 @@ async fn resolve(
     for chunk in transactions.chunks(batch_size) {
         match resolve_chunk_with_retry(chunk, catalog, backend).await {
             Ok(answered) => results.extend(answered),
-            Err(error) if error.is_transient() => {
-                let message = match error {
-                    BackendError::Transient {
-                        message,
-                        results: answered,
-                    } => {
-                        results.extend(answered);
-                        message
-                    }
-                    BackendError::Failed(error) => error.to_string(),
-                };
-                tracing::warn!(
-                    exception = message,
-                    "AI categorization chunk dropped: provider transient failure."
-                );
-                RetryTransientAiCategorizationJob::dispatch_for(user.clone()).await?;
-            }
-            Err(BackendError::Failed(error)) => laravel::report(error),
-            Err(BackendError::Transient { .. }) => unreachable!("a transient failure is handled above"),
+            Err(error) => match error.into_transient() {
+                Ok((message, answered)) => {
+                    results.extend(answered);
+                    tracing::warn!(
+                        exception = message,
+                        "AI categorization chunk dropped: provider transient failure."
+                    );
+                    RetryTransientAiCategorizationJob::dispatch_for(user.clone()).await?;
+                }
+                Err(error) => laravel::report(error),
+            },
         }
     }
 

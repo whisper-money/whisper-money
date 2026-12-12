@@ -14,7 +14,8 @@ use app::jobs::ai::{
 use app::models::concerns::SoftDeletes;
 use app::models::{Account, AutomationRule, Category, Import, Transaction, User};
 use app::services::ai::catalog::CategoryCatalog;
-use app::services::ai::categorization::{self, INSTRUCTIONS};
+use app::services::ai::categorization;
+use app::services::ai::gemini::{self, INSTRUCTIONS};
 use laravel::http::client::{self as http, Request};
 use laravel::lottery::Lottery;
 use laravel::model::{create, update};
@@ -312,13 +313,13 @@ async fn it_prompts_the_configured_categorization_provider_and_model(_app: Appli
         let sent = prompted(request);
         body["model"] == "gemini-flash-latest"
             && body["system_instruction"] == INSTRUCTIONS
-            && body["response_format"]["schema"] == categorization::schema()
+            && body["response_format"]["schema"] == gemini::schema()
             && sent.len() == 1
             && sent[0]
                 == json!({
                     "ref": transaction.id,
                     "text": "mercadona compra",
-                    "amount": -43.0,
+                    "amount": -43,
                     "direction": "outflow",
                     "creditor_name": "mercadona",
                     "debtor_name": null,
@@ -337,7 +338,7 @@ async fn the_agent_is_prompted_as_php_prompts_it(_app: Application) -> laravel::
     assert_eq!(INSTRUCTIONS, fixture["instructions"]);
     assert_eq!(
         serde_json::to_string(&sent["response_format"]["schema"])?,
-        serde_json::to_string(&categorization::schema())?
+        serde_json::to_string(&gemini::schema())?
     );
 
     Ok(())
@@ -475,7 +476,7 @@ async fn jev_is_sent_one_request_per_transaction_with_criteria_limited_to_its_di
             && body["state"]
                 == json!({
                     "text": "mercadona compra",
-                    "amount": -43.0,
+                    "amount": -43,
                     "direction": "outflow",
                     "creditor_name": "mercadona",
                     "debtor_name": null,

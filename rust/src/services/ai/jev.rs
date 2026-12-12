@@ -16,17 +16,17 @@ use laravel::stream::{self, StreamExt};
 use laravel::time::ToSpan;
 use serde_json::{Map, Value, json};
 
+use super::backend::BackendError;
 use super::catalog::CategoryCatalog;
-use super::categorization::BackendError;
 use crate::config::ai::{AiCategorization, TypeSafe};
 use crate::enums::CategoryCashflowDirection;
 use crate::models::Transaction;
 use crate::support::{money, php_json, php_value};
 
-pub const ENDPOINT: &str = "https://api.typesafe.ai/v1/systemone";
+const ENDPOINT: &str = "https://api.typesafe.ai/v1/systemone";
 
 /// How many tries a request gets, the first included.
-pub const MAX_ATTEMPTS: u32 = 3;
+const MAX_ATTEMPTS: u32 = 3;
 
 /// The seconds a request waits for its answer.
 const TIMEOUT_SECONDS: i64 = 30;
@@ -41,11 +41,7 @@ pub fn model() -> String {
 }
 
 /// One authenticated request to Jev, its body written as PHP's `json_encode` writes it.
-///
-/// # Errors
-///
-/// Fails when Jev can't be reached in time.
-pub async fn post(body: &Value, timeout_seconds: i64) -> Result<Response, HttpError> {
+async fn post(body: &Value, timeout_seconds: i64) -> Result<Response, HttpError> {
     let key = laravel::config().section::<TypeSafe>().key.clone().unwrap_or_default();
 
     client::post(ENDPOINT)
@@ -56,16 +52,17 @@ pub async fn post(body: &Value, timeout_seconds: i64) -> Result<Response, HttpEr
         .await
 }
 
-/// `JevClient::isTransient()`: unreachable, rate-limited or any server error.
-#[must_use]
-pub fn is_transient(sent: &Result<Response, HttpError>) -> bool {
-    sent.as_ref().map_or(true, |response| {
-        response.status().as_u16() == 429 || response.server_error()
-    })
+/// `JevClient::isTransient()`: unreachable (a `ConnectionException`), rate-limited or any server
+/// error.
+fn is_transient(sent: &Result<Response, HttpError>) -> bool {
+    match sent {
+        Ok(response) => response.status().as_u16() == 429 || response.server_error(),
+        Err(error) => matches!(error, HttpError::Connection(_)),
+    }
 }
 
 /// `JevClient::backOff()`: a second per attempt made.
-pub async fn back_off(attempt: u32) {
+async fn back_off(attempt: u32) {
     laravel::task::sleep(i64::from(attempt).seconds()).await;
 }
 

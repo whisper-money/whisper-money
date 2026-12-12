@@ -254,14 +254,11 @@ pub struct CategorizeOnboardingTransactionsJob {
     pub user: User,
 }
 
-#[job(queue = "ai", timeout = 300.seconds())]
+// The `ai` worker's `--tries=3`, which PHP's job leaves the count to.
+#[job(queue = "ai", tries = 3, timeout = 300.seconds())]
 impl CategorizeOnboardingTransactionsJob {
     async fn handle(self) -> laravel::Result<()> {
-        if gate::categorization_allows(&self.user).await? {
-            categorization::backfill(&self.user, &mut (), None).await?;
-        }
-
-        Ok(())
+        backfill_if_allowed(&self.user).await
     }
 }
 
@@ -297,11 +294,7 @@ impl RetryTransientAiCategorizationJob {
     }
 
     async fn handle(self) -> laravel::Result<()> {
-        if gate::categorization_allows(&self.user).await? {
-            categorization::backfill(&self.user, &mut (), None).await?;
-        }
-
-        Ok(())
+        backfill_if_allowed(&self.user).await
     }
 
     async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
@@ -343,7 +336,8 @@ pub struct CategorizeTransactionWithAi {
     pub transaction_id: Uuid,
 }
 
-#[job(queue = "ai")]
+// The `ai` worker's `--tries=3`, which PHP's listener leaves the count to.
+#[job(queue = "ai", tries = 3)]
 impl CategorizeTransactionWithAi {
     async fn handle(self) -> laravel::Result<()> {
         // Checked again at run time: eligibility or the category may have changed while it waited.
@@ -369,6 +363,16 @@ impl CategorizeTransactionWithAi {
 
         Self { transaction_id }.dispatch().on_queue(queue).await
     }
+}
+
+/// Categorizes everything the user left uncategorized, when the gate still lets them through: it is
+/// checked at run time, as the plan or the consent may have lapsed while the job waited.
+async fn backfill_if_allowed(user: &User) -> laravel::Result<()> {
+    if gate::categorization_allows(user).await? {
+        categorization::backfill(user, &mut (), None).await?;
+    }
+
+    Ok(())
 }
 
 /// `CategorizeTransactionWithAi::shouldCategorize()`: the transaction's owner, when it is
