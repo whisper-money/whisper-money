@@ -47,7 +47,7 @@ pub async fn validate_store(user: &User, input: &ApiInput) -> laravel::Result<Ac
         .field("currency_code", &[Rule::Required, Rule::String, Rule::OneOf(&codes)])
         .field(
             "bank_id",
-            &[Rule::Nullable, Rule::Check(&exists_rule(lookups.bank_exists))],
+            &[Rule::Nullable, Rule::Exists(&exists_rule(lookups.bank_exists))],
         )
         .field("balance", &[Rule::Nullable, Rule::Integer]);
     let property_exists = exists_rule(lookups.property_exists);
@@ -58,7 +58,7 @@ pub async fn validate_store(user: &User, input: &ApiInput) -> laravel::Result<Ac
         &[
             Rule::Nullable,
             Rule::String,
-            Rule::Check(&property_exists),
+            Rule::Exists(&property_exists),
             Rule::Check(&property_linkable),
         ],
     );
@@ -103,7 +103,7 @@ pub async fn validate_update(user: &User, account: &Account, input: &ApiInput) -
         .field("currency_code", &[Rule::Sometimes, Rule::String, Rule::OneOf(&codes)])
         .field(
             "bank_id",
-            &[Rule::Nullable, Rule::Check(&exists_rule(lookups.bank_exists))],
+            &[Rule::Nullable, Rule::Exists(&exists_rule(lookups.bank_exists))],
         )
         .field(
             "ownership_percentage",
@@ -370,7 +370,7 @@ fn real_estate_rules(validator: &mut Validator<'_>, applies: bool, property_type
         .field_when(
             applies,
             "linked_loan_account_id",
-            &[Rule::Nullable, Rule::String, Rule::Check(&linked_loan)],
+            &[Rule::Nullable, Rule::String, Rule::Exists(&linked_loan)],
         );
 }
 

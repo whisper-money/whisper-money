@@ -122,7 +122,7 @@ struct CarriedLabel {
 }
 
 /// The live labels of these transactions, read with the very query PHP's eager load of
-/// `labels:id,name` runs. PHP shows them in the order the database hands them back, which follows
+/// `labels:id,name` runs, the pivot's timestamps included (`withTimestamps`). PHP shows them in the order the database hands them back, which follows
 /// the plan MySQL picks for that query: the same columns keep the same plan, so don't trim them
 /// or add an order.
 ///
@@ -147,6 +147,8 @@ async fn carried_labels(ids: &[Uuid]) -> laravel::Result<Vec<CarriedLabel>> {
             db::raw!("labels.name").alias("name"),
             db::raw!("label_transaction.transaction_id").alias("pivot_transaction_id"),
             db::raw!("label_transaction.label_id").alias("pivot_label_id"),
+            db::raw!("label_transaction.created_at").alias("pivot_created_at"),
+            db::raw!("label_transaction.updated_at").alias("pivot_updated_at"),
         ))
         .get::<CarriedLabel>()
         .await
