@@ -285,6 +285,13 @@ impl CategoryTree {
         Some(chain.get(index + 1).copied())
     }
 
+    /// The top of the chain above `category_id`: itself for a top-level category, else its
+    /// furthest ancestor, a deleted one ending the walk (`end(ancestorAndSelfIds())`).
+    #[must_use]
+    pub fn root_of(&self, category_id: Uuid) -> Uuid {
+        self.chain_from_root(category_id)[0]
+    }
+
     /// A two-level breakdown (`spendingBreakdown`): each top-level category with its rolled-up
     /// amount and the sub-categories under it, grand-children folded into their level-two
     /// ancestor, and what sits on a parent split across children as a "Direct" child. Drilled into
