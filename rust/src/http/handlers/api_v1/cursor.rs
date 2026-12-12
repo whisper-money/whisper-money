@@ -66,7 +66,6 @@ where
 }
 
 /// The page's answer: the rows shown, and whether more lie past them.
-#[must_use]
 pub fn answer(data: Vec<Value>, has_more: bool) -> Json<Value> {
     Json(json!({ "data": data, "has_more": has_more }))
 }

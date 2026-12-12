@@ -1,7 +1,7 @@
 //! `App\Services\AccountWriteService`: creating and editing an account, with its opening balance
 //! and the detail its type carries (see [`account_details`]).
 //!
-//! The MCP write tools, the service's other caller, aren't ported yet.
+//! Its callers are the settings forms and the public API; the MCP write tools aren't ported yet.
 
 use laravel::db;
 use laravel::model::{Fill, create};
@@ -22,8 +22,10 @@ pub struct NewAccount {
     pub r#type: AccountType,
     pub balance: Option<i64>,
     pub invested_amount: Option<i64>,
-    /// Only for a type without a balance: `None` when the request left it out.
-    pub credit_limit: Sometimes<Option<i64>>,
+    /// The space to open it in: the owner's current one when `None`.
+    pub space_id: Option<Uuid>,
+    /// Only for a credit card: its limit and statement dates.
+    pub credit_card: CreditCardChanges,
     /// Only for a real estate account.
     pub real_estate: Option<RealEstateDetailFields>,
     /// Only for a loan account.
@@ -32,24 +34,25 @@ pub struct NewAccount {
     pub linked_real_estate_account_id: Option<Uuid>,
 }
 
-/// The account's own columns an edit may change, already validated.
+/// The account's own columns an edit may change, already validated: only those sent change.
 #[derive(Fill)]
 #[fills(Account)]
 pub struct AccountChanges {
-    pub name: String,
+    pub name: Sometimes<String>,
     pub bank_id: Sometimes<Option<Uuid>>,
-    pub currency_code: String,
-    pub r#type: AccountType,
+    pub currency_code: Sometimes<String>,
+    pub r#type: Sometimes<AccountType>,
     pub ownership_percentage: Sometimes<i8>,
     pub ownership_applies_to_balance: Sometimes<bool>,
 }
 
-/// The detail a settings edit carries for the account's type, already validated. A settings edit
-/// never clears a detail field, so only what it sends filled in is here.
+/// The detail an edit carries for the account's type, already validated. A property or a loan
+/// never has a field cleared, so only what is sent filled in is here.
 pub enum DetailChanges {
     None,
     RealEstate(RealEstateDetailFields),
     Loan(LoanDetailFields),
+    CreditCard(CreditCardChanges),
 }
 
 /// Creates the account, its opening balance, the detail its type carries and the balance history
@@ -65,6 +68,7 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
     let account = db::transaction(async |_| {
         let account = create!(Account {
             user_id: user.id,
+            space_id: form.space_id,
             name: &form.name,
             bank_id: form.bank_id,
             currency_code: &form.currency_code,
@@ -99,11 +103,7 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
                 account_details::link_property(&account, form.linked_real_estate_account_id).await?;
             }
             AccountType::CreditCard => {
-                let changes = CreditCardChanges {
-                    credit_limit: form.credit_limit,
-                    ..CreditCardChanges::default()
-                };
-                account_details::sync_credit_card_detail(&account, changes).await?;
+                account_details::sync_credit_card_detail(&account, form.credit_card).await?;
             }
             _ => {}
         }
@@ -119,8 +119,7 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
 
 /// Writes the edit to the account's own columns and to the detail of its type: `update()`. Returns
 /// the loan terms still missing when a loan without a detail gets only some of them, which are
-/// then written nowhere. The form a settings edit sends a credit card carries nothing of its
-/// detail.
+/// then written nowhere.
 ///
 /// A new ownership share re-weighs the budget snapshots that already counted the account, as the
 /// PHP model's `updated` hook does (`Account::booted()`).
@@ -145,6 +144,10 @@ pub async fn update(
             Ok(Vec::new())
         }
         (AccountType::Loan, DetailChanges::Loan(fields)) => account_details::sync_loan_detail(account, fields).await,
+        (AccountType::CreditCard, DetailChanges::CreditCard(changes)) => {
+            account_details::sync_credit_card_detail(account, changes).await?;
+            Ok(Vec::new())
+        }
         _ => Ok(Vec::new()),
     }
 }

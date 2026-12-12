@@ -13,7 +13,9 @@ use crate::http::middleware::{
 const ENDPOINTS: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/spaces", "api.v1.spaces.index"),
     ("GET", "/api/v1/accounts", "api.v1.accounts.index"),
+    ("POST", "/api/v1/accounts", "api.v1.accounts.store"),
     ("GET", "/api/v1/accounts/{account}", "api.v1.accounts.show"),
+    ("PATCH", "/api/v1/accounts/{account}", "api.v1.accounts.update"),
     (
         "GET",
         "/api/v1/accounts/{account}/balances",
@@ -63,7 +65,9 @@ pub fn routes(route: &mut Router) {
         route.get("/spaces", spaces::index);
 
         route.get("/accounts", accounts::index);
+        route.post("/accounts", accounts::store);
         route.get("/accounts/{account}", accounts::show);
+        route.patch("/accounts/{account}", accounts::update);
         route.get("/accounts/{account}/balances", balances::index);
         route.post("/accounts/{account}/balances", balances::store);
 

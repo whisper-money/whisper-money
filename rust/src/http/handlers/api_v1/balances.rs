@@ -6,7 +6,7 @@ use laravel::validation::Sometimes;
 use serde_json::{Value, json};
 
 use super::cursor::{self, Direction, Order};
-use super::input::{ApiInput, Rule, Validator, int_value, php_string};
+use super::input::{self, ApiInput, Rule, Validator, int_value, php_string};
 use super::{owned, space_of};
 use crate::enums::AccountType;
 use crate::http::handlers::account_balances::record;
@@ -55,7 +55,7 @@ pub async fn store(
         .field("balance", &[Rule::Required, Rule::Integer])
         .field(
             "balance_date",
-            &[Rule::Sometimes, Rule::Check(&valid_date), Rule::Check(&storable_date)],
+            &[Rule::Sometimes, Rule::Check(&input::date), Rule::Check(&storable_date)],
         )
         .field("invested_amount", &[Rule::Sometimes, Rule::Nullable, Rule::Integer])
         .refuse_unknown_fields();
@@ -106,13 +106,6 @@ fn unwritable(account: &Account) -> Option<&'static str> {
     }
 
     (!account.r#type.has_balance()).then_some(AccountType::NO_BALANCE_MESSAGE)
-}
-
-/// Laravel's `date`: a day, as [`parse_day`] reads one.
-fn valid_date(value: &Value) -> Option<String> {
-    let readable = value.as_str().and_then(parse_day).is_some();
-
-    (!readable).then(|| "The :attribute field must be a valid date.".to_owned())
 }
 
 /// `App\Rules\StorableDate`: the year written, or else the one read, from 1900 to 9999. A value

@@ -9,8 +9,11 @@
 
 use indexmap::IndexMap;
 use laravel::prelude::*;
+use laravel::time::civil::Date;
 use laravel::validation::InvalidInput;
 use serde_json::Value;
+
+use crate::rules::{parse_day, strict_day};
 
 /// The request's input as PHP's `$request->all()` sees it: the body's fields, then the query
 /// string's, a body field winning over a query parameter of the same name.
@@ -173,7 +176,13 @@ pub enum Rule<'a> {
     Bail,
     String,
     Integer,
+    /// `numeric`: a number, or text `is_numeric` reads as one.
+    Numeric,
     Boolean,
+    /// `required_with:a,b`: required once any of these fields is filled. Implicit.
+    RequiredWith(&'a [&'a str]),
+    /// `max:n` with a fractional bound, on a `numeric` field.
+    MaxNumber(f64),
     /// `max:n`: characters of text, the value of a number (on an `integer` field), items of a list.
     Max(i64),
     /// `min:n`, sized as [`Rule::Max`].
@@ -186,7 +195,7 @@ pub enum Rule<'a> {
 
 impl Rule<'_> {
     const fn is_implicit(&self) -> bool {
-        matches!(self, Self::Required)
+        matches!(self, Self::Required | Self::RequiredWith(_))
     }
 }
 
@@ -216,7 +225,7 @@ impl<'a> Validator<'a> {
         let bail = rules.iter().any(|rule| matches!(rule, Rule::Bail));
         let sometimes = rules.iter().any(|rule| matches!(rule, Rule::Sometimes));
         let nullable = rules.iter().any(|rule| matches!(rule, Rule::Nullable));
-        let numeric = rules.iter().any(|rule| matches!(rule, Rule::Integer));
+        let numeric = rules.iter().any(|rule| matches!(rule, Rule::Integer | Rule::Numeric));
 
         if sometimes && !present {
             return self;
@@ -228,7 +237,11 @@ impl<'a> Validator<'a> {
                 continue;
             }
 
-            if let Some(message) = failure(rule, field, value, numeric) {
+            let message = match rule {
+                Rule::RequiredWith(others) => self.required_with(field, value, others),
+                _ => failure(rule, field, value, numeric),
+            };
+            if let Some(message) = message {
                 self.errors.entry(field.to_owned()).or_default().push(message);
                 if bail || implicit {
                     break;
@@ -236,6 +249,30 @@ impl<'a> Validator<'a> {
             }
         }
 
+        self
+    }
+
+    /// `validateRequiredWith`: empty while one of `others` is filled.
+    fn required_with(&self, field: &str, value: Option<&Value>, others: &[&str]) -> Option<String> {
+        let any_filled = others
+            .iter()
+            .any(|other| self.input.get(other).is_some_and(|value| !is_empty(value)));
+        if !any_filled || !value.is_none_or(is_empty) {
+            return None;
+        }
+        let values: Vec<String> = others.iter().map(|other| other.replace('_', " ")).collect();
+
+        Some(format!(
+            "The {} field is required when {} is present.",
+            field.replace('_', " "),
+            values.join(" / ")
+        ))
+    }
+
+    /// A field the endpoint takes without validating it here (`exclude`): it is not refused as
+    /// unknown, and not written either.
+    pub fn ignore(&mut self, field: &'a str) -> &mut Self {
+        self.known.push(field);
         self
     }
 
@@ -289,7 +326,14 @@ fn failure(rule: &Rule<'_>, field: &str, value: Option<&Value>, numeric: bool) -
 
     match rule {
         Rule::Required => is_empty(value).then(|| format!("The {attribute} field is required.")),
-        Rule::Sometimes | Rule::Nullable | Rule::Bail => None,
+        Rule::Sometimes | Rule::Nullable | Rule::Bail | Rule::RequiredWith(_) => None,
+        Rule::Numeric => php_numeric(value)
+            .is_none()
+            .then(|| format!("The {attribute} field must be a number.")),
+        Rule::MaxNumber(max) => {
+            let (size, _) = size(value, numeric);
+            (size > *max).then(|| format!("The {attribute} field must not be greater than {max}."))
+        }
         Rule::String => (!value.is_string()).then(|| format!("The {attribute} field must be a string.")),
         Rule::Integer => (!is_integer(value)).then(|| format!("The {attribute} field must be an integer.")),
         Rule::Boolean => (!is_boolean(value)).then(|| format!("The {attribute} field must be true or false.")),
@@ -329,6 +373,69 @@ pub(super) fn is_empty(value: &Value) -> bool {
     }
 }
 
+/// Laravel's `date`: a day, as [`parse_day`] reads one, for a [`Rule::Check`].
+///
+/// Partial: PHP's `date` takes anything `strtotime` reads (`tomorrow`, `10 September 2026`…),
+/// which is refused here.
+pub fn date(value: &Value) -> Option<String> {
+    let readable = value.as_str().and_then(parse_day).is_some();
+
+    (!readable).then(|| "The :attribute field must be a valid date.".to_owned())
+}
+
+/// `date_format:Y-m-d`, for a [`Rule::Check`].
+pub fn date_format(value: &Value) -> Option<String> {
+    let exact = value.as_str().and_then(strict_day).is_some();
+
+    (!exact).then(|| "The :attribute field must match the format Y-m-d.".to_owned())
+}
+
+/// The day `Carbon::parse` reads in a value, for the date comparisons: one written as a date,
+/// or a `Y-m-d` whose day or month overflows (`2026-02-30` is the 2nd of March).
+pub fn lenient_day(value: &Value) -> Option<Date> {
+    let text = value.as_str()?;
+
+    parse_day(text).or_else(|| overflowing_ymd(text))
+}
+
+/// `CarbonImmutable::createFromFormat('!Y-m-d', …)`: a four-digit year, then a month and a day
+/// of one or two digits each, either of which may overflow into the next.
+pub fn overflowing_ymd(text: &str) -> Option<Date> {
+    let mut parts = text.splitn(3, '-');
+    let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
+    let digits = |part: &str, lengths: std::ops::RangeInclusive<usize>| {
+        lengths.contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit())
+    };
+    if !(digits(year, 4..=4) && digits(month, 1..=2) && digits(day, 1..=2)) {
+        return None;
+    }
+
+    let months = month.parse::<i64>().ok()? - 1;
+    let days = day.parse::<i64>().ok()? - 1;
+    Date::new(year.parse().ok()?, 1, 1)
+        .ok()?
+        .checked_add(laravel::time::Span::new().months(months))
+        .ok()?
+        .checked_add(laravel::time::Span::new().days(days))
+        .ok()
+}
+
+/// `after_or_equal:<bound>` with the bound already read, for a [`Rule::Check`].
+pub fn on_or_after(bound: Date, written: &'static str) -> impl Fn(&Value) -> Option<String> {
+    move |value| {
+        let fits = lenient_day(value).is_some_and(|day| day >= bound);
+        (!fits).then(|| format!("The :attribute field must be a date after or equal to {written}."))
+    }
+}
+
+/// `before_or_equal:<bound>` with the bound already read, for a [`Rule::Check`].
+pub fn on_or_before(bound: Date, written: &'static str) -> impl Fn(&Value) -> Option<String> {
+    move |value| {
+        let fits = lenient_day(value).is_some_and(|day| day <= bound);
+        (!fits).then(|| format!("The :attribute field must be a date before or equal to {written}."))
+    }
+}
+
 /// `filter_var($value, FILTER_VALIDATE_INT) !== false`.
 fn is_integer(value: &Value) -> bool {
     match value {
@@ -350,7 +457,7 @@ fn is_boolean(value: &Value) -> bool {
 }
 
 /// The number `is_numeric` sees in a value: a JSON number or numeric text, not a boolean.
-fn php_numeric(value: &Value) -> Option<f64> {
+pub(super) fn php_numeric(value: &Value) -> Option<f64> {
     match value {
         Value::Number(number) => number.as_f64(),
         Value::String(text) => text.trim().parse::<f64>().ok().filter(|number| number.is_finite()),
