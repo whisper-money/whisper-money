@@ -180,7 +180,8 @@ fn normalized(value: &str) -> String {
 
 /// The history by account, direction and fingerprint, in the order given; zero amounts move nothing
 /// and are left out (`DescriptionFingerprint::groups()`).
-fn groups(transactions: &[Transaction]) -> Vec<(String, Vec<&Transaction>)> {
+/// Public because the recurring detector tests call it with the history they built.
+pub fn groups(transactions: &[Transaction]) -> Vec<(String, Vec<&Transaction>)> {
     let mut groups: Vec<(String, Vec<&Transaction>)> = Vec::new();
     let mut index: HashMap<(Uuid, bool, String), usize> = HashMap::new();
     for transaction in transactions.iter().filter(|transaction| transaction.amount != 0) {
@@ -248,12 +249,12 @@ fn currency_of(transaction: &Transaction) -> String {
     )
 }
 
-fn days_between(from: Date, to: Date) -> i64 {
+pub(crate) fn days_between(from: Date, to: Date) -> i64 {
     i64::from((to - from).get_days().abs())
 }
 
 /// The candidate the charges (oldest first) make (`CandidateBuilder::build()`).
-fn build(
+pub(crate) fn build(
     charges: &[&Transaction],
     frequency: ForecastFrequency,
     confidence: ForecastConfidence,

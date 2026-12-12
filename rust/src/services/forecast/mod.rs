@@ -20,6 +20,7 @@ pub mod past;
 pub mod plan;
 pub mod presenter;
 pub mod projector;
+pub mod recurring;
 pub mod rest_of_month;
 pub mod review;
 pub mod rows;
