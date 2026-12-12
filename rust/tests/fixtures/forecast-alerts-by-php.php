@@ -16,11 +16,11 @@
  *         > rust/tests/fixtures/forecast-alerts-by-php.json
  */
 
+use App\Enums\AccountType;
 use App\Enums\ForecastFrequency;
 use App\Enums\ForecastItemKind;
 use App\Features\Forecast;
 use App\Mail\ForecastAlertEmail;
-use App\Enums\AccountType;
 use App\Models\Account;
 use App\Models\AccountBalance;
 use App\Models\ForecastAccountSetting;
@@ -383,7 +383,7 @@ for ($index = 0; $index < RANDOM_SCENARIOS + 2; $index++) {
                 'alerts' => array_map($keyOf, $mail->alertIds),
                 'subject' => $inLocale($mail->locale ?? 'en', fn (): string => $mail->envelope()->subject),
                 'html' => $inLocale($mail->locale ?? 'en', fn (): string => $mail->render()),
-                            ];
+            ];
         })->all();
 
         $alerts = $alertRows($user);
