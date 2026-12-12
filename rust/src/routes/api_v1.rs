@@ -3,7 +3,7 @@
 use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 
-use crate::http::handlers::api_v1::{accounts, balances, categories, labels, spaces};
+use crate::http::handlers::api_v1::{accounts, balances, categories, labels, spaces, transactions};
 use crate::http::middleware::{
     authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
     reject_malformed_api_ids, throttle_api_requests_by_ip, throttle_api_v1,
@@ -25,6 +25,18 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
         "POST",
         "/api/v1/accounts/{account}/balances",
         "api.v1.accounts.balances.store",
+    ),
+    ("GET", "/api/v1/transactions", "api.v1.transactions.index"),
+    ("GET", "/api/v1/transactions/{transaction}", "api.v1.transactions.show"),
+    (
+        "DELETE",
+        "/api/v1/transactions/{transaction}",
+        "api.v1.transactions.destroy",
+    ),
+    (
+        "PUT",
+        "/api/v1/transactions/{transaction}/labels",
+        "api.v1.transactions.labels.update",
     ),
     ("GET", "/api/v1/categories", "api.v1.categories.index"),
     ("POST", "/api/v1/categories", "api.v1.categories.store"),
@@ -70,6 +82,11 @@ pub fn routes(route: &mut Router) {
         route.patch("/accounts/{account}", accounts::update);
         route.get("/accounts/{account}/balances", balances::index);
         route.post("/accounts/{account}/balances", balances::store);
+
+        route.get("/transactions", transactions::index);
+        route.get("/transactions/{transaction}", transactions::show);
+        route.delete("/transactions/{transaction}", transactions::destroy);
+        route.put("/transactions/{transaction}/labels", transactions::labels);
 
         route.get("/categories", categories::index);
         route.post("/categories", categories::store);

@@ -4164,5 +4164,10 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_never_stores_an_alert_for_a_projection_only_account_that_falls_below_zero"
+    },
+    "tests/Feature/Api/V1/TransactionsTest.php::labels > it replaces the labels of an imported transaction and reassigns its budgets silently": {
+        "class": "in-process",
+        "reason": "its Queue::assertPushed callback types the PHP job; ported to cargo test",
+        "rust_port": "replaces_the_labels_of_an_imported_transaction_and_reassigns_its_budgets_silently"
     }
 }
