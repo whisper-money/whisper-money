@@ -3669,5 +3669,65 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_goes_through_once_the_cooldown_has_passed"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it accepts the limit bounds and rejects anything outside them": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "accepts_the_limit_bounds_and_rejects_anything_outside_them"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it answers 400 for a cursor that does not exist or lies outside the scoped query": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "answers_400_for_a_cursor_that_does_not_exist_or_lies_outside_the_scoped_query"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it caps a page at the limit": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "caps_a_page_at_the_limit"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it keeps each backward page in the list order": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "keeps_each_backward_page_in_the_list_order"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it refuses both cursors at once": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "refuses_both_cursors_at_once"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it reports has_more only when another object exists past the page": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "reports_has_more_only_when_another_object_exists_past_the_page"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it requires the order to end on the primary key": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "http::handlers::api_v1::cursor::tests::requires_the_order_to_end_on_the_primary_key"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it returns an empty list when there is nothing to page": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "returns_an_empty_list_when_there_is_nothing_to_page"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it returns an empty page after the last object": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "returns_an_empty_page_after_the_last_object"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it returns the first page in the fixed order, 25 by default": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "returns_the_first_page_in_the_fixed_order_25_by_default"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it walks backward with ending_before through ties on the sort key": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "walks_backward_with_ending_before_through_ties_on_the_sort_key"
+    },
+    "tests/Feature/Api/V1/CursorPaginatorTest.php::it walks forward with starting_after through ties on the sort key": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "walks_forward_with_starting_after_through_ties_on_the_sort_key"
     }
 }
