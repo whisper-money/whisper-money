@@ -1,5 +1,7 @@
 //! Queued jobs.
 
+pub mod drip;
+
 use std::time::Duration;
 
 use laravel::model::{Relation, update};

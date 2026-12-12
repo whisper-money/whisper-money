@@ -1,15 +1,16 @@
 //! `App\Services\MonthlySummary`: the frozen report of a closed month.
 //!
-//! Ported: `SummaryBuilder`, `CardPicker`, `ReportPresenter`, `AchievementsSection`, the part of
-//! `Readiness` the builder reads, and `AnalysisWriter::eligible`. Left for the next part of C5:
-//! `EmailPresenter`, the card presenter and renderer, `Summaries` (freezing and the cards it
-//! warms) and the rest of `Readiness` (the send command's checks). The rest of `AnalysisWriter` is
-//! AI work (D5).
+//! Ported: `SummaryBuilder`, `CardPicker`, `ReportPresenter`, `AchievementsSection`, `EmailPresenter`
+//! ([`email`]), the card presenter and renderer ([`card`], with `Summaries::prepareCards` and
+//! `primaryCardUrl`), the part of `Readiness` the builder reads, and `AnalysisWriter::eligible`.
+//! Left for the next part of C5: `Summaries::freeze` and the rest of `Readiness` (the send
+//! command's checks). The rest of `AnalysisWriter` is AI work (D5).
 
 pub mod achievements;
 pub mod builder;
 pub mod card;
 pub mod card_picker;
+pub mod email;
 pub mod report;
 
 use laravel::str::Uuid;

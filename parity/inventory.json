@@ -2003,8 +2003,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_monthly_summary.rs:12"
         },
         {
             "id": "config:ai_monthly_summary.max_length",
@@ -2523,8 +2523,8 @@
             "signature": {
                 "files": 3
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/mail.rs:75"
         },
         {
             "id": "config:mail.drip_from.name",
@@ -2533,8 +2533,8 @@
             "signature": {
                 "files": 3
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/mail.rs:78"
         },
         {
             "id": "config:mail.email_verification_enabled",
@@ -7888,7 +7888,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:126"
+            "rust_ref": "rust/src/jobs.rs:128"
         },
         {
             "id": "job:App\\Jobs\\AssignHistoricalTransactionsToBudget",
@@ -7904,7 +7904,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:376"
+            "rust_ref": "rust/src/jobs.rs:378"
         },
         {
             "id": "job:App\\Jobs\\CategorizeImportedTransactionsJob",
@@ -8126,8 +8126,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/jobs/drip.rs:124"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendMonthlySummaryReminderEmailJob",
@@ -8143,8 +8143,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/drip.rs:210"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendOnboardingReminderEmailJob",
@@ -8326,7 +8326,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:33"
+            "rust_ref": "rust/src/jobs.rs:35"
         },
         {
             "id": "job:App\\Jobs\\GenerateHistoricalRealEstateBalancesJob",
@@ -8346,7 +8346,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:63"
+            "rust_ref": "rust/src/jobs.rs:65"
         },
         {
             "id": "job:App\\Jobs\\GenerateRuleSuggestionsJob",
@@ -8376,7 +8376,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:659"
+            "rust_ref": "rust/src/jobs.rs:661"
         },
         {
             "id": "job:App\\Jobs\\ProcessFullImportJob",
@@ -8391,7 +8391,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:501"
+            "rust_ref": "rust/src/jobs.rs:503"
         },
         {
             "id": "job:App\\Jobs\\ReEvaluateTransactionRulesJob",
@@ -8409,7 +8409,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:242"
+            "rust_ref": "rust/src/jobs.rs:244"
         },
         {
             "id": "job:App\\Jobs\\ReassignTransactionsToBudgets",
@@ -8425,7 +8425,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:94"
+            "rust_ref": "rust/src/jobs.rs:96"
         },
         {
             "id": "job:App\\Jobs\\RebuildCatchAllBudgetPeriods",
@@ -8442,7 +8442,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:418"
+            "rust_ref": "rust/src/jobs.rs:420"
         },
         {
             "id": "job:App\\Jobs\\RecalculateHistoricalBalancesJob",
@@ -8590,7 +8590,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:578"
+            "rust_ref": "rust/src/jobs.rs:580"
         },
         {
             "id": "job:App\\Jobs\\WarmMonthlySummaryCardsJob",
@@ -8605,8 +8605,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/drip.rs:265"
         },
         {
             "id": "listener:App\\Listeners\\ApplyAutomationRules@handle",
@@ -9040,7 +9040,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:93"
+            "rust_ref": "rust/src/mail/mod.rs:94"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\AchievementsEmail",
@@ -9215,8 +9215,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/drip.rs:51"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\MonthlySummaryReminderEmail",
@@ -9232,8 +9232,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/drip.rs:193"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\OnboardingReminderEmail",
@@ -9479,7 +9479,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:35"
+            "rust_ref": "rust/src/mail/mod.rs:36"
         },
         {
             "id": "mailable:App\\Mail\\UpdateEmail",
@@ -12352,7 +12352,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:171"
+            "rust_ref": "rust/src/notifications.rs:172"
         },
         {
             "id": "notification:App\\Notifications\\AchievementsWelcome",
@@ -12365,7 +12365,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:203"
+            "rust_ref": "rust/src/notifications.rs:204"
         },
         {
             "id": "notification:App\\Notifications\\ForecastAlertRaised",
@@ -12407,8 +12407,8 @@
                 ],
                 "contracts": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/notifications.rs:225"
         },
         {
             "id": "notification:App\\Notifications\\VerifyEmailNotification",
@@ -12419,7 +12419,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:90"
+            "rust_ref": "rust/src/notifications.rs:91"
         },
         {
             "id": "observer:App\\Models\\Account::updated",

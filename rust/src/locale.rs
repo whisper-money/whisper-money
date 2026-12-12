@@ -164,15 +164,42 @@ impl Translations {
     /// `__($key, $replace)`: the line with each `:name` replaced, and `:Name` and `:NAME` by the
     /// value capitalised and upper-cased, as Laravel's `makeReplacements()` does with `strtr`.
     pub fn line_with(&self, key: &str, replace: &[(&str, &str)]) -> String {
-        let mut pairs: Vec<(String, String)> = Vec::with_capacity(replace.len() * 3);
-        for (name, value) in replace {
-            pairs.push((format!(":{}", ucfirst(name)), ucfirst(value)));
-            pairs.push((format!(":{}", name.to_uppercase()), value.to_uppercase()));
-            pairs.push((format!(":{name}"), (*value).to_owned()));
-        }
-
-        strtr(&self.get(key), &pairs)
+        strtr(&self.get(key), &replacements(replace))
     }
+
+    /// `trans_choice($key, $number, $replace)` over a two-form line (`one|many`, either form
+    /// optionally led by an interval such as `{1}` or `[2,*]`, which isn't evaluated): the first
+    /// form for exactly one, the second otherwise, with `:count` the bare number unless `replace`
+    /// names it. Not for zero: French, where Laravel reads 0 as singular, would come out plural.
+    pub fn choice(&self, key: &str, number: i64, replace: &[(&str, &str)]) -> String {
+        let line = self.get(key);
+        let mut forms = line.split('|').map(|form| {
+            form.split_once('}')
+                .or_else(|| form.split_once(']'))
+                .map_or(form, |(_, text)| text)
+        });
+        let one = forms.next().unwrap_or_default();
+        let form = if number == 1 { one } else { forms.next().unwrap_or(one) };
+
+        let count = number.to_string();
+        let mut replace = replace.to_vec();
+        if !replace.iter().any(|(name, _)| *name == "count") {
+            replace.push(("count", &count));
+        }
+        strtr(form, &replacements(&replace))
+    }
+}
+
+/// Each `:name` with its value, and `:Name` and `:NAME` with it capitalised and upper-cased.
+fn replacements(replace: &[(&str, &str)]) -> Vec<(String, String)> {
+    let mut pairs: Vec<(String, String)> = Vec::with_capacity(replace.len() * 3);
+    for (name, value) in replace {
+        pairs.push((format!(":{}", ucfirst(name)), ucfirst(value)));
+        pairs.push((format!(":{}", name.to_uppercase()), value.to_uppercase()));
+        pairs.push((format!(":{name}"), (*value).to_owned()));
+    }
+
+    pairs
 }
 
 /// A language's translation file and when it last changed.

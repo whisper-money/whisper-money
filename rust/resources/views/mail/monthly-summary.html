@@ -1,0 +1,147 @@
+{# The PHP app's `mail.monthly-summary` view with its `mail.summary.*` partials (kpis, analysis,
+   share), rendered by `crate::mail::MonthlySummaryEmail`. Every sentence arrives translated and
+   every colour worked out: the template only lays them out. #}
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <title>{{ subject }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <style>
+        @media only screen and (max-width: 600px) {
+            .shell { width: 100% !important; }
+            .stack, .stack > tbody, .stack > tbody > tr, .stack > tbody > tr > td { display: block !important; width: 100% !important; }
+            .stack-gap { padding-top: 16px !important; }
+            .kpi-next { padding-left: 0 !important; border-left: 0 !important; border-top: 1px solid #e4e4e7 !important; }
+        }
+    </style>
+</head>
+<body style="margin:0;padding:0;background:#fafafa;-webkit-text-size-adjust:none;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fafafa;">
+<tr><td align="center" style="padding:24px 15px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+
+    <div style="display:none;font-size:1px;color:#fafafa;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">{{ preheader }}</div>
+
+    <table role="presentation" class="shell" cellpadding="0" cellspacing="0" border="0" width="570" style="width:570px;background:#ffffff;border:1px solid #e4e4e7;border-radius:4px;">
+
+        <tr><td style="padding:16px 32px;border-bottom:1px solid #e4e4e7;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+                <td align="left" style="font-size:13px;font-weight:600;color:#18181b;letter-spacing:-0.02em;">
+                    <img src="{{ app_url }}/images/whisper_money_e.png" width="18" height="18" alt="" style="vertical-align:-4px;margin-right:6px;">whisper.money
+                </td>
+                <td align="right" style="font-size:10px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;color:#a1a1aa;">{{ t.month_summary }}</td>
+            </tr></table>
+            {% if space_line is not none %}
+                <p style="margin:10px 0 0;font-size:11px;color:#a1a1aa;">{{ space_line }}</p>
+            {% endif %}
+        </td></tr>
+
+        <tr><td style="padding:32px;">
+
+            <h1 style="margin:0;font-size:25px;line-height:1.18;font-weight:700;letter-spacing:-0.02em;color:#18181b;">{{ headline }}</h1>
+            <p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#52525b;">{{ lede }}</p>
+
+            {% if not complete %}
+                <p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:#a1a1aa;">{{ incomplete_notice }}</p>
+            {% endif %}
+
+            {% if kpis %}
+<table role="presentation" class="stack" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:24px;border-top:1px solid #e4e4e7;border-bottom:1px solid #e4e4e7;"><tr>
+    {% for kpi in kpis %}
+        <td valign="top" width="{{ kpi_share }}%" class="{{ '' if loop.first else 'kpi-next' }}" style="padding:16px 12px 15px {{ '0' if loop.first else '16px' }};{{ '' if loop.first else 'border-left:1px solid #e4e4e7;' }}">
+            <p style="margin:0;font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;color:{{ kpi.colour }};">{{ kpi.value }}</p>
+            <p style="margin:3px 0 0;font-size:12px;font-weight:600;color:#18181b;">{{ kpi.label }}</p>
+            <p style="margin:2px 0 0;font-size:11px;color:#a1a1aa;">{{ kpi.sub }}</p>
+        </td>
+    {% endfor %}
+</tr></table>
+            {% endif %}
+
+            {% if analysis_shown %}
+{% if analysis_written %}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:24px;"><tr>
+        <td width="4" style="background:#18181b;font-size:0;line-height:0;">&nbsp;</td>
+        <td style="background:#fafafa;padding:18px 20px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                <td style="font-size:10px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;color:#a1a1aa;padding-right:9px;">{{ t.why }}</td>
+                <td><span style="display:inline-block;font-size:9px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;background:#18181b;color:#ffffff;padding:3px 6px;border-radius:3px;">Standard</span></td>
+            </tr></table>
+
+            <p style="margin:12px 0 0;font-size:14px;line-height:1.55;color:#52525b;">{{ analysis_teaser }}</p>
+            <p style="margin:12px 0 0;"><a href="{{ analysis_url }}" style="font-size:13px;font-weight:600;color:#18181b;text-decoration:none;border-bottom:1px solid #d4d4d8;">{{ t.read_analysis }}</a></p>
+
+            <p style="margin:13px 0 0;padding-top:11px;border-top:1px solid #e4e4e7;font-size:11px;line-height:1.5;color:#a1a1aa;">{{ t.written_by_model }}</p>
+        </td>
+    </tr></table>
+{% elif pro %}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:24px;"><tr>
+        <td width="4" style="background:#d4d4d8;font-size:0;line-height:0;">&nbsp;</td>
+        <td style="background:#fafafa;padding:18px 20px;">
+            <p style="margin:0;font-size:10px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;color:#a1a1aa;">{{ t.why }}</p>
+            <p style="margin:12px 0 0;font-size:14px;line-height:1.55;color:#52525b;">{{ t.could_not_write }}</p>
+        </td>
+    </tr></table>
+{% else %}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:24px;"><tr>
+        <td width="4" style="background:#d4d4d8;font-size:0;line-height:0;">&nbsp;</td>
+        <td style="background:#fafafa;padding:18px 20px;">
+            <p style="margin:0;font-size:10px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;color:#a1a1aa;">{{ t.why }}</p>
+            <p style="margin:12px 0 0;font-size:14px;line-height:1.55;color:#52525b;">{{ locked_pitch }}</p>
+
+            <div style="margin:15px 0 16px;">
+                <div style="height:9px;border-radius:2px;background:#e4e4e7;width:100%;font-size:0;line-height:0;">&nbsp;</div>
+                <div style="height:9px;border-radius:2px;background:#e4e4e7;width:94%;margin-top:8px;font-size:0;line-height:0;">&nbsp;</div>
+                <div style="height:9px;border-radius:2px;background:#e4e4e7;width:61%;margin-top:8px;font-size:0;line-height:0;">&nbsp;</div>
+            </div>
+
+            <a href="{{ locked_url }}" style="display:inline-block;background:#18181b;color:#ffffff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:4px;text-decoration:none;">{{ locked_action }}</a>
+        </td>
+    </tr></table>
+{% endif %}
+            {% endif %}
+
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:26px;"><tr>
+                <td align="center" style="background:#18181b;border-radius:4px;">
+                    <a href="{{ report_url }}" style="display:block;padding:13px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">{{ t.see_report }}</a>
+                </td>
+            </tr></table>
+            <p style="margin:10px 0 0;font-size:13px;line-height:1.5;color:#52525b;">{{ inside }}</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:26px;border:1px solid #e4e4e7;border-radius:4px;background:#fafafa;">
+    <tr><td style="padding:20px;">
+        <table role="presentation" class="stack" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+            {% if card_url is not none %}
+                <td valign="top" width="176" style="padding-right:18px;">
+                    <a href="{{ share_url }}"><img src="{{ card_url }}" width="176" alt="{{ card_alt }}" style="display:block;width:176px;max-width:176px;height:auto;border:1px solid #e4e4e7;border-radius:3px;"></a>
+                </td>
+            {% endif %}
+            <td valign="top" class="stack-gap">
+                <p style="margin:0;font-size:10px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;color:#a1a1aa;">{{ card_alt }}</p>
+                <p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#52525b;">{{ share_blurb }}</p>
+                <p style="margin:13px 0 0;"><a href="{{ share_url }}" style="display:inline-block;background:#18181b;color:#ffffff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:4px;text-decoration:none;">{{ t.get_card }}</a></p>
+            </td>
+        </tr></table>
+    </td></tr>
+</table>
+
+        </td></tr>
+    </table>
+
+    <table role="presentation" class="shell" cellpadding="0" cellspacing="0" border="0" width="570" style="width:570px;">
+        <tr><td align="center" style="padding:22px 0 0;">
+            <p style="margin:0 0 7px;font-size:11px;line-height:1.6;color:#a1a1aa;">{{ t.why_you_get_this }}</p>
+            <p style="margin:0 0 7px;font-size:11px;line-height:1.6;color:#a1a1aa;">
+                <a href="{{ preferences_url }}" style="color:#a1a1aa;text-decoration:underline;">{{ t.preferences }}</a> ·
+                <a href="{{ unsubscribe_url }}" style="color:#a1a1aa;text-decoration:underline;">{{ t.turn_off }}</a> ·
+                <a href="{{ history_url }}" style="color:#a1a1aa;text-decoration:underline;">{{ t.open_in_app }}</a>
+            </p>
+            <p style="margin:0;font-size:11px;line-height:1.6;color:#a1a1aa;">{{ t.privacy }}</p>
+        </td></tr>
+    </table>
+
+</td></tr>
+</table>
+</body>
+</html>
