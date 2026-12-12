@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 34.4,
-        "passing": 2043,
+        "percent": 35.3,
+        "passing": 2097,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 189,
-                "percent": 63
+                "passing": 190,
+                "percent": 63.3
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1813,
-                "percent": 33.5
+                "passing": 1866,
+                "percent": 34.5
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 34.4,
+        "percent": 35.1,
         "items": 1168,
-        "done": 377,
-        "partial": 49,
-        "missing": 742,
+        "done": 385,
+        "partial": 51,
+        "missing": 732,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -63,11 +63,11 @@
             },
             {
                 "kind": "enum",
-                "percent": 84.3,
+                "percent": 84.9,
                 "items": 83,
                 "done": 70,
-                "partial": 0,
-                "missing": 13
+                "partial": 1,
+                "missing": 12
             },
             {
                 "kind": "event",
@@ -95,11 +95,11 @@
             },
             {
                 "kind": "inertia",
-                "percent": 50,
+                "percent": 53.4,
                 "items": 59,
-                "done": 28,
+                "done": 30,
                 "partial": 3,
-                "missing": 28
+                "missing": 26
             },
             {
                 "kind": "job",
@@ -135,11 +135,11 @@
             },
             {
                 "kind": "middleware",
-                "percent": 41.7,
+                "percent": 43.8,
                 "items": 24,
                 "done": 9,
-                "partial": 2,
-                "missing": 13
+                "partial": 3,
+                "missing": 12
             },
             {
                 "kind": "notification",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 41.6,
+                "percent": 43.1,
                 "items": 386,
-                "done": 147,
+                "done": 153,
                 "partial": 27,
-                "missing": 212
+                "missing": 206
             },
             {
                 "kind": "schedule",
@@ -209,11 +209,11 @@
             },
             {
                 "domain": "Enums",
-                "percent": 83.3,
+                "percent": 83.9,
                 "items": 84,
                 "done": 70,
-                "partial": 0,
-                "missing": 14
+                "partial": 1,
+                "missing": 13
             },
             {
                 "domain": "Events",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 43.9,
+                "percent": 48.4,
                 "items": 156,
-                "done": 63,
+                "done": 70,
                 "partial": 11,
-                "missing": 82
+                "missing": 75
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -257,11 +257,11 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 38.3,
+                "percent": 39.4,
                 "items": 90,
-                "done": 28,
+                "done": 29,
                 "partial": 13,
-                "missing": 49
+                "missing": 48
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -601,11 +601,11 @@
             },
             {
                 "domain": "bootstrap",
-                "percent": 45.8,
+                "percent": 50,
                 "items": 12,
                 "done": 5,
-                "partial": 1,
-                "missing": 6
+                "partial": 2,
+                "missing": 5
             },
             {
                 "domain": "routes",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2043,
+        "tests": 2097,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 78,
+        "count": 88,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -697,12 +697,15 @@
             "tests/Feature/AdminIntegrationRequestTest.php": 2,
             "tests/Feature/AdminTest.php": 3,
             "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php": 2,
-            "tests/Feature/Api/V1/AccountsTest.php": 1,
+            "tests/Feature/Api/V1/AccountsTest.php": 4,
+            "tests/Feature/Api/V1/AutomationRulesTest.php": 1,
             "tests/Feature/Api/V1/BalancesTest.php": 3,
+            "tests/Feature/Api/V1/BudgetsTest.php": 1,
             "tests/Feature/Api/V1/CategoriesTest.php": 1,
+            "tests/Feature/Api/V1/CrossCuttingTest.php": 3,
             "tests/Feature/Api/V1/LabelsTest.php": 1,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 1,
-            "tests/Feature/Api/V1/TransactionsTest.php": 3,
+            "tests/Feature/Api/V1/TransactionsTest.php": 5,
             "tests/Feature/ComparisonPageTest.php": 2,
             "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php": 1,
             "tests/Feature/Dashboards/DashboardManagementTest.php": 1,
@@ -753,15 +756,25 @@
             "tests/Feature/AdminTest.php::the commands page is a 404 for anyone but the admin",
             "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it does not leak another user's categorization progress",
             "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it returns 404 from the status endpoint for an unknown job",
+            "tests/Feature/Api/V1/AccountsTest.php::list > it answers 404 for another member's account of a shared space",
+            "tests/Feature/Api/V1/AccountsTest.php::show > it answers 404 for an id that is not a uuid",
             "tests/Feature/Api/V1/AccountsTest.php::update > it answers 404 for an account of another user",
+            "tests/Feature/Api/V1/AccountsTest.php::update > it answers 404 for an account owned by another member of the space",
+            "tests/Feature/Api/V1/AutomationRulesTest.php::ownership > it answers 404 for another member's rule of a shared space, on read, write, preview and apply",
             "tests/Feature/Api/V1/BalancesTest.php::list > it answers 404 for an account of another user",
             "tests/Feature/Api/V1/BalancesTest.php::list > it answers 404 for the balances of another member's account of a shared space",
             "tests/Feature/Api/V1/BalancesTest.php::record > it answers 404 for an account of another user",
+            "tests/Feature/Api/V1/BudgetsTest.php::show > it 404s on someone else's budget and on an id that is not one",
             "tests/Feature/Api/V1/CategoriesTest.php::ownership > it answers 404 for another member's category of a shared space, on read and write",
+            "tests/Feature/Api/V1/CrossCuttingTest.php::CORS > it answers a preflight from any origin on the public API, without credentials",
+            "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers a wrong method with the JSON error shape",
+            "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers an unknown endpoint with the JSON error shape, even without an Accept header",
             "tests/Feature/Api/V1/LabelsTest.php::ownership > it answers 404 for another member's label of a shared space, on read and write",
             "tests/Feature/Api/V1/OpenApiSpecTest.php::it does not register the Scramble UI or its own spec route",
             "tests/Feature/Api/V1/TransactionsTest.php::delete > it answers 404 for a transaction of another user",
             "tests/Feature/Api/V1/TransactionsTest.php::labels > it answers 404 for a transaction of another user",
+            "tests/Feature/Api/V1/TransactionsTest.php::ownership > it answers 404 for another member's transaction of a shared space, on read and write",
+            "tests/Feature/Api/V1/TransactionsTest.php::show > it answers 404 for a transaction of another user, another space or no transaction at all",
             "tests/Feature/Api/V1/TransactionsTest.php::update > it answers 404 for a transaction of another user",
             "tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other",
             "tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language",
@@ -816,7 +829,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2711,
+        "count": 2688,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -862,7 +875,6 @@
             "tests/Feature/Api/ImportColumnSuggestionTest.php": 2,
             "tests/Feature/Api/V1/ApiReferenceTest.php": 4,
             "tests/Feature/Api/V1/BudgetsTest.php": 1,
-            "tests/Feature/Api/V1/CrossCuttingTest.php": 1,
             "tests/Feature/Api/V1/CursorPaginatorTest.php": 12,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 6,
             "tests/Feature/Api/V1/SavingsGoalsTest.php": 1,
@@ -1021,11 +1033,9 @@
             "tests/Feature/MonthlySavingsGoalsFlagCleanupTest.php": 1,
             "tests/Feature/MonthlySummary/AnalysisWriterTest.php": 4,
             "tests/Feature/MonthlySummary/CardRenderTest.php": 8,
-            "tests/Feature/MonthlySummary/MonthlySummaryAchievementsTest.php": 4,
             "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php": 33,
-            "tests/Feature/MonthlySummary/MonthlySummaryPagesTest.php": 12,
             "tests/Feature/MonthlySummary/NudgeCooldownTest.php": 4,
-            "tests/Feature/MonthlySummary/SharedCardPageTest.php": 13,
+            "tests/Feature/MonthlySummary/SharedCardPageTest.php": 11,
             "tests/Feature/MonthlySummary/SummaryBuilderTest.php": 1,
             "tests/Feature/NetWorthCalculatorDefaultsTest.php": 1,
             "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php": 3,
@@ -1091,7 +1101,6 @@
             "tests/Feature/PlanFeatureTest.php": 3,
             "tests/Feature/PopoverSafeAreaTest.php": 1,
             "tests/Feature/PostStripeEventToDiscordTest.php": 13,
-            "tests/Feature/PrefixedApiTokensTest.php": 4,
             "tests/Feature/PriceIncreaseEmailsTest.php": 1,
             "tests/Feature/PwaTest.php": 7,
             "tests/Feature/ReEvaluateTransactionRulesTest.php": 1,
