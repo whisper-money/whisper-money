@@ -315,7 +315,6 @@ pub(super) fn with_resource_relations(query: laravel::db::Builder<Transaction>) 
     query.with((Transaction::account, Transaction::category))
 }
 
-/// One transaction as [`resource`] shows it.
 /// These rows, in this order, as [`resource`] shows them.
 pub(super) async fn shown_all(ids: &[Uuid]) -> laravel::Result<Vec<Value>> {
     let rows = with_resource_relations(Transaction::query().filter(Transaction::id.is_in(ids.to_vec())))
@@ -326,6 +325,7 @@ pub(super) async fn shown_all(ids: &[Uuid]) -> laravel::Result<Vec<Value>> {
     Ok(rows_in_order(&rows, ids).map(|row| resource(row, &carried)).collect())
 }
 
+/// One transaction as [`resource`] shows it.
 pub(super) async fn shown(transaction: &Transaction) -> laravel::Result<Value> {
     Ok(resource(transaction, &carried_labels(&[transaction.id]).await?))
 }

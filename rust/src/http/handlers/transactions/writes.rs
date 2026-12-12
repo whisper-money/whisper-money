@@ -324,13 +324,12 @@ pub async fn update(
         .await?;
     }
 
-    let (before, after) = (
-        BalanceContribution::from(&original),
-        BalanceContribution::from(&transaction),
-    );
-    if is_true(form.update_balance.as_ref()) && before != after {
-        manual_balance::reverse_deleted(&before).await?;
-        manual_balance::apply_created(&after).await?;
+    if is_true(form.update_balance.as_ref()) {
+        manual_balance::reapply(
+            &BalanceContribution::from(&original),
+            &BalanceContribution::from(&transaction),
+        )
+        .await?;
     }
 
     Ok(Json(json!({

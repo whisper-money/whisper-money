@@ -1,6 +1,7 @@
 //! `TransactionController::split` and `mergeSplits` with `SplitTransactionRequest` and
-//! `MergeTransactionSplitsRequest`: splitting one of the caller's transactions into parts, each
-//! with its own amount, category and labels, and merging them back from any part.
+//! `MergeTransactionSplitsRequest`: the split of one of the caller's transactions as a
+//! sub-resource. `store` splits it into parts, each with its own amount, category and labels;
+//! `destroy` (`POST …/merge-splits`) merges them back from any part.
 
 use laravel::prelude::*;
 use laravel::str::Uuid;

@@ -7,7 +7,7 @@
 //! raw input and check it with [`Validator`], a small port of `Illuminate\Validation\Validator`
 //! for the rules they use.
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::validation::{InvalidInput, Sometimes};
@@ -419,61 +419,28 @@ impl<'a> Validator<'a> {
     /// in the order they are written, so call this after the plain fields.
     pub fn wildcard(&mut self, pattern: &str, rules: &[Rule<'_>]) -> &mut Self {
         let Some((head, _)) = pattern.split_once(".*") else {
-            return self.field_owned(pattern, rules);
+            self.attribute(pattern, self.input.get(pattern), &[], rules);
+            return self;
         };
         let Some(root) = self.input.get(head) else {
             return self;
         };
-        let mut data = serde_json::Map::new();
-        data.insert(head.to_owned(), root.clone());
-        let mut data = Value::Object(data);
-        if !pattern.ends_with('*') {
-            let segments: Vec<&str> = pattern.split('.').collect();
-            fill(&mut data, &segments);
-        }
-
+        let master = Value::Object([(head.to_owned(), root.clone())].into_iter().collect());
         let exact = wildcard_regex(pattern, true);
-        let leading = wildcard_regex(pattern, false);
-        let mut attributes: IndexMap<String, ()> = IndexMap::new();
-        let mut extracted: Vec<String> = Vec::new();
-        for (key, _) in dotted(&data) {
-            if exact.is_match(&key) {
-                attributes.insert(key.clone(), ());
-            }
-            if let Some(found) = leading.find(&key) {
-                extracted.push(found.as_str().to_owned());
-            }
-        }
-        for key in extracted {
-            if exact.is_match(&key) {
-                attributes.entry(key).or_insert(());
-            }
-        }
-
-        let master = Value::Object(
-            [(head.to_owned(), root.clone())]
-                .into_iter()
-                .collect::<serde_json::Map<String, Value>>(),
-        );
         let leaves: Vec<(String, Value)> = dotted(&master)
             .into_iter()
             .filter(|(key, _)| exact.is_match(key))
             .collect();
-        for attribute in attributes.keys() {
-            let value = value_at(&master, attribute);
+
+        for attribute in expanded_attributes(pattern, &master) {
             let siblings: Vec<&Value> = leaves
                 .iter()
-                .filter(|(key, _)| key != attribute)
+                .filter(|(key, _)| *key != attribute)
                 .map(|(_, value)| value)
                 .collect();
-            self.attribute(attribute, value, &siblings, rules);
+            self.attribute(&attribute, value_at(&master, &attribute), &siblings, rules);
         }
 
-        self
-    }
-
-    fn field_owned(&mut self, field: &str, rules: &[Rule<'_>]) -> &mut Self {
-        self.attribute(field, self.input.get(field), &[], rules);
         self
     }
 
@@ -483,7 +450,7 @@ impl<'a> Validator<'a> {
         let bail = rules.iter().any(|rule| matches!(rule, Rule::Bail));
         let sometimes = rules.iter().any(|rule| matches!(rule, Rule::Sometimes));
         let nullable = rules.iter().any(|rule| matches!(rule, Rule::Nullable));
-        let numeric = rules.iter().any(|rule| matches!(rule, Rule::Integer | Rule::Numeric));
+        let unit = Unit::of(rules);
 
         if sometimes && !present {
             return;
@@ -503,7 +470,7 @@ impl<'a> Validator<'a> {
                 Rule::Present => (!present).then(|| format!("The {shown} field must be present.")),
                 Rule::Distinct { ignore_case } => duplicated(value, siblings, *ignore_case)
                     .then(|| format!("The {shown} field has a duplicate value.")),
-                _ => failure(rule, &shown, value, numeric),
+                _ => failure(rule, &shown, value, unit),
             };
             if let Some(message) = message {
                 self.errors.entry(field.to_owned()).or_default().push(message);
@@ -622,7 +589,7 @@ fn displayable(field: &str) -> String {
 
 /// The message a rule fails a value with, or `None` when it passes. `attribute` is the field as
 /// [`displayable`] shows it.
-fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, numeric: bool) -> Option<String> {
+fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) -> Option<String> {
     let value = value.unwrap_or(&Value::Null);
 
     match rule {
@@ -639,14 +606,14 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, numeric: boo
             .is_none()
             .then(|| format!("The {attribute} field must be a number.")),
         Rule::MaxNumber(max) => {
-            let (size, _) = size(value, numeric);
+            let size = size(value, unit);
             (size > *max).then(|| format!("The {attribute} field must not be greater than {max}."))
         }
         Rule::String => (!value.is_string()).then(|| format!("The {attribute} field must be a string.")),
         Rule::Integer => (!is_integer(value)).then(|| format!("The {attribute} field must be an integer.")),
         Rule::Boolean => (!is_boolean(value)).then(|| format!("The {attribute} field must be true or false.")),
         Rule::Max(max) => {
-            let (size, unit) = size(value, numeric);
+            let size = size(value, unit);
             (size > *max as f64).then(|| match unit {
                 Unit::Characters => format!("The {attribute} field must not be greater than {max} characters."),
                 Unit::Number => format!("The {attribute} field must not be greater than {max}."),
@@ -654,7 +621,7 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, numeric: boo
             })
         }
         Rule::Min(min) => {
-            let (size, unit) = size(value, numeric);
+            let size = size(value, unit);
             (size < *min as f64).then(|| match unit {
                 Unit::Characters => format!("The {attribute} field must be at least {min} characters."),
                 Unit::Number => format!("The {attribute} field must be at least {min}."),
@@ -773,6 +740,33 @@ fn fill(target: &mut Value, segments: &[&str]) {
             *target = Value::Object(items);
         }
     }
+}
+
+/// The attributes a wildcard rule expands to over `master`, in Laravel's order
+/// (`explodeWildcardRules` over `initializeAndGatherData`): those the filled data holds, in
+/// order, then those only a nested value reached, which `extractValuesForWildcards` appends.
+fn expanded_attributes(pattern: &str, master: &Value) -> IndexSet<String> {
+    let mut data = master.clone();
+    if !pattern.ends_with('*') {
+        fill(&mut data, &pattern.split('.').collect::<Vec<_>>());
+    }
+    let (exact, leading) = (wildcard_regex(pattern, true), wildcard_regex(pattern, false));
+
+    let dotted = dotted(&data);
+    let mut attributes: IndexSet<String> = dotted
+        .iter()
+        .filter(|(key, _)| exact.is_match(key))
+        .map(|(key, _)| key.clone())
+        .collect();
+    for (key, _) in &dotted {
+        if let Some(found) = leading.find(key)
+            && exact.is_match(found.as_str())
+        {
+            attributes.insert(found.as_str().to_owned());
+        }
+    }
+
+    attributes
 }
 
 /// `Arr::dot`: every leaf under its dotted key, an empty list or object being a leaf.
@@ -982,28 +976,40 @@ pub(super) fn php_numeric(value: &Value) -> Option<f64> {
     }
 }
 
+/// `getAttributeType`: what a size rule's message counts, which the field's rules decide whatever
+/// its value is.
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Unit {
     Characters,
     Number,
     Items,
 }
 
-/// `getSize` and, for the message, `getAttributeType`: the type follows the rules first (an
-/// `integer` field reads as a number even when its value isn't one), then the value.
-fn size(value: &Value, numeric: bool) -> (f64, Unit) {
-    let size = match value {
-        _ if numeric && let Some(number) = php_numeric(value) => number,
+impl Unit {
+    fn of(rules: &[Rule<'_>]) -> Self {
+        if rules.iter().any(|rule| matches!(rule, Rule::Integer | Rule::Numeric)) {
+            Self::Number
+        } else if rules.iter().any(|rule| matches!(rule, Rule::Array)) {
+            Self::Items
+        } else {
+            Self::Characters
+        }
+    }
+}
+
+/// `getSize`: a number's value when the rules make it numeric, a list's items, else text's
+/// characters.
+fn size(value: &Value, unit: Unit) -> f64 {
+    match value {
+        _ if unit == Unit::Number
+            && let Some(number) = php_numeric(value) =>
+        {
+            number
+        }
         Value::Array(items) => items.len() as f64,
         Value::Object(fields) => fields.len() as f64,
         _ => php_string(value).chars().count() as f64,
-    };
-    let unit = match value {
-        _ if numeric => Unit::Number,
-        Value::Array(_) | Value::Object(_) => Unit::Items,
-        _ => Unit::Characters,
-    };
-
-    (size, unit)
+    }
 }
 
 #[cfg(test)]
@@ -1013,8 +1019,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_list_field_counts_items_in_its_message_even_for_text() {
+        assert_eq!(
+            failure(&Rule::Min(2), "splits", Some(&json!("x")), Unit::of(&[Rule::Array])).as_deref(),
+            Some("The splits field must have at least 2 items.")
+        );
+    }
+
+    #[test]
     fn the_size_message_follows_the_rules_before_the_value() {
-        let limit = |value: Value| failure(&Rule::Min(1), "limit", Some(&value), true);
+        let limit = |value: Value| failure(&Rule::Min(1), "limit", Some(&value), Unit::Number);
 
         assert_eq!(
             limit(Value::Null).as_deref(),
@@ -1026,7 +1040,7 @@ mod tests {
         );
         assert_eq!(limit(json!([])).as_deref(), Some("The limit field must be at least 1."));
         assert_eq!(
-            failure(&Rule::Min(2), "name", Some(&json!("a")), false).as_deref(),
+            failure(&Rule::Min(2), "name", Some(&json!("a")), Unit::Characters).as_deref(),
             Some("The name field must be at least 2 characters.")
         );
     }
@@ -1184,9 +1198,12 @@ mod tests {
 
     #[test]
     fn numeric_fields_are_sized_by_their_value() {
-        assert_eq!(failure(&Rule::Numeric, "area value", Some(&json!("12.5")), true), None);
         assert_eq!(
-            failure(&Rule::Numeric, "area value", Some(&json!(true)), true).as_deref(),
+            failure(&Rule::Numeric, "area value", Some(&json!("12.5")), Unit::Number),
+            None
+        );
+        assert_eq!(
+            failure(&Rule::Numeric, "area value", Some(&json!(true)), Unit::Number).as_deref(),
             Some("The area value field must be a number.")
         );
         assert_eq!(
@@ -1194,7 +1211,7 @@ mod tests {
                 &Rule::MaxNumber(99_999_999.99),
                 "area value",
                 Some(&json!(100_000_000)),
-                true
+                Unit::Number
             )
             .as_deref(),
             Some("The area value field must not be greater than 99999999.99.")

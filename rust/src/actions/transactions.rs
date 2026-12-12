@@ -148,10 +148,9 @@ pub async fn update(
         set!(ai_confidence, None::<Decimal>);
         set!(categorized_by_rule_id, None::<Uuid>);
     }
+    // An edit that changes nothing is no write, as `save()` of a clean model isn't.
     if edited {
         edit.await?;
-    } else {
-        drop(edit);
     }
 
     let changed = changed_columns(&original, &transaction);
@@ -164,15 +163,12 @@ pub async fn update(
         .await?;
     }
 
-    let moves_balance = changed
-        .iter()
-        .any(|column| matches!(*column, "amount" | "transaction_date" | "account_id" | "currency_code"));
-    let mut balance_updated = false;
-    if update_balance && moves_balance {
-        let reversed = manual_balance::reverse_deleted(&BalanceContribution::from(&original)).await?;
-        let applied = manual_balance::apply_created(&BalanceContribution::from(&transaction)).await?;
-        balance_updated = reversed || applied;
-    }
+    let balance_updated = update_balance
+        && manual_balance::reapply(
+            &BalanceContribution::from(&original),
+            &BalanceContribution::from(&transaction),
+        )
+        .await?;
 
     Ok((transaction, balance_updated))
 }

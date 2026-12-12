@@ -79,6 +79,23 @@ pub async fn reverse_deleted(transaction: &BalanceContribution) -> laravel::Resu
     Ok(true)
 }
 
+/// Moves an edited transaction's contribution: off the account, day and amount it had, onto the
+/// ones it has, when they differ. Returns whether either side moved a balance; each side no-ops on
+/// an account that doesn't own its balance, so moving a row onto one still unwinds the other.
+///
+/// # Errors
+///
+/// Fails when the account, the rates or the balances can't be read or written.
+pub async fn reapply(before: &BalanceContribution, after: &BalanceContribution) -> laravel::Result<bool> {
+    if before == after {
+        return Ok(false);
+    }
+    let reversed = reverse_deleted(before).await?;
+    let applied = apply_created(after).await?;
+
+    Ok(reversed || applied)
+}
+
 /// The account, when it owns its balance, and the amount as it holds it. A connected account's
 /// balance comes from the bank and a credit card has no balance, so neither is moved; nor is one
 /// when the day has no rate to convert the amount with, rather than shift it by an unconverted

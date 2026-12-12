@@ -237,3 +237,42 @@ async fn a_split_merged_back_answers_with_the_original_and_its_category(app: App
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_transaction_on_a_connected_account_moves_no_balance_and_refuses_an_archived_label(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory().connected() { user_id: user.id }).await?;
+    let archived =
+        create!(Label::factory() { user_id: user.id, name: "Old", archived_at: Some(laravel::now().timestamp()) })
+            .await?;
+    let bearer = writer(&user).await?;
+    let fields = json!({
+        "account_id": account.id, "description": "Lunch", "amount": -1_250, "transaction_date": "2026-01-05",
+        "update_balance": true,
+    });
+
+    let mut with_label = fields.clone();
+    with_label["label_ids"] = json!([archived.id]);
+    app.post("/api/v1/transactions")
+        .header("authorization", &bearer)
+        .json(with_label)
+        .await
+        .assert_status(422)
+        .assert_json_path(
+            "errors.label_ids.0",
+            json!("The label “Old” is archived, so it cannot be added. Unarchive it first to use it again."),
+        );
+
+    app.post("/api/v1/transactions")
+        .header("authorization", &bearer)
+        .json(fields)
+        .await
+        .assert_status(201)
+        .assert_json_path("data.currency", json!(account.currency_code))
+        .assert_json_path("data.source", json!("manually_created"))
+        .assert_json_path("balance_updated", json!(false));
+
+    Ok(())
+}
