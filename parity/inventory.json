@@ -3117,8 +3117,8 @@
                     "Mcp": "mcp"
                 }
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/enums/access_token_type.rs:6"
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/access_token_type.rs:7"
         },
         {
             "id": "enum:App\\Enums\\AccountType",
@@ -3218,8 +3218,8 @@
                     "Never": "never"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/api_token_expiry.rs:6"
         },
         {
             "id": "enum:App\\Enums\\BankingConnectionStatus",
@@ -4113,8 +4113,8 @@
                     "Api": "api:use"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/enums/oauth_scope.rs:8"
         },
         {
             "id": "enum:App\\Enums\\PaywallGate",
@@ -6178,8 +6178,8 @@
                     "password"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/access_tokens.rs:183"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\StoreAccountRequest",
@@ -7525,8 +7525,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/api_tokens.rs:54"
         },
         {
             "id": "inertia:settings/appearance",
@@ -7669,8 +7669,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:43"
         },
         {
             "id": "inertia:settings/notifications",
@@ -13378,8 +13378,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/api_tokens.rs:157"
         },
         {
             "id": "route:DELETE /settings/api/tokens/{token}",
@@ -13400,8 +13400,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/api_tokens.rs:114"
         },
         {
             "id": "route:DELETE /settings/automation-rules/{automationRule}",
@@ -13528,8 +13528,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:109"
         },
         {
             "id": "route:DELETE /settings/mcp/tokens/{token}",
@@ -13550,8 +13550,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:84"
         },
         {
             "id": "route:DELETE /settings/profile",
@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:37"
+            "rust_ref": "rust/src/routes/web.rs:38"
         },
         {
             "id": "route:GET /progress",
@@ -16413,8 +16413,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/api_tokens.rs:54"
         },
         {
             "id": "route:GET /settings/appearance",
@@ -16729,8 +16729,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:43"
         },
         {
             "id": "route:GET /settings/notifications",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:39"
+            "rust_ref": "rust/src/routes/web.rs:40"
         },
         {
             "id": "route:GET /transactions",
@@ -20390,8 +20390,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/api_tokens.rs:87"
         },
         {
             "id": "route:POST /settings/api/tokens/{token}/rotate",
@@ -20413,8 +20413,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/api_tokens.rs:125"
         },
         {
             "id": "route:POST /settings/automation-rules",
@@ -20825,8 +20825,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:70"
         },
         {
             "id": "route:POST /settings/mcp/tokens/{token}/rotate",
@@ -20848,8 +20848,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:94"
         },
         {
             "id": "route:POST /stripe/webhook",

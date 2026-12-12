@@ -95,6 +95,12 @@ impl PersonalAccessToken {
         self.ability_list().iter().any(|held| held == ability)
     }
 
+    /// Sanctum's `can()`: the ability itself, or the `*` wildcard, which grants every ability.
+    #[must_use]
+    pub fn can(&self, ability: &str) -> bool {
+        self.ability_list().iter().any(|held| held == ability || held == "*")
+    }
+
     #[must_use]
     pub fn is_expired(&self) -> bool {
         self.expires_at

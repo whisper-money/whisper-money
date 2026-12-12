@@ -19,7 +19,6 @@ use crate::enums::ApiCredential;
 use crate::http::api_v1::{ApiV1Error, TOO_MANY_ATTEMPTS};
 use crate::http::current_user;
 use crate::models::{ApiRequest, PersonalAccessToken, User};
-use crate::parity;
 use crate::support;
 use crate::support::rate_limiter::{self, Hit};
 
@@ -206,14 +205,12 @@ pub async fn ensure_api_access(request: Request, next: Next) -> laravel::Result<
     }
 
     if !user.has_pro_plan().await? {
-        let app_url: String = parity::config("app.url", || laravel::config().app.url.clone()).await?;
-
         return Err(ApiV1Error::new(
             StatusCode::FORBIDDEN,
             "plan_required",
             "A paid (Standard) plan is required to use the Whisper Money API.",
         )
-        .with("subscribe_url", format!("{}/subscribe", app_url.trim_end_matches('/')))
+        .with("subscribe_url", crate::http::app_url("/subscribe").await?)
         .into_error());
     }
 

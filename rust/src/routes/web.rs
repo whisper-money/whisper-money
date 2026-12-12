@@ -14,11 +14,12 @@ use crate::http::handlers::{
     transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
-    authenticate, block_shared, ensure_email_is_verified, ensure_forecast_is_active, ensure_onboarding_complete,
-    ensure_recurring_charges_are_active, ensure_user_is_subscribed, hide_deleted_accounts,
-    hide_deleted_automation_rules, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
-    hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated, require_password, throttle_api,
-    throttle_converted_amounts, throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
+    authenticate, bind_personal_access_token, block_demo, block_shared, deny_framing, ensure_email_is_verified,
+    ensure_forecast_is_active, ensure_onboarding_complete, ensure_recurring_charges_are_active,
+    ensure_user_is_subscribed, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_budgets,
+    hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions,
+    redirect_if_authenticated, require_password, throttle_api, throttle_converted_amounts,
+    throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
     throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
 };
 
@@ -145,6 +146,61 @@ pub fn routes(route: &mut Router) {
             route.post("/user/two-factor-recovery-codes", recovery_codes::store);
             route.get("/settings/two-factor", settings::two_factor::show);
         });
+
+        // Only `block_demo` on the AI Connector: the press account is meant to hand out MCP tokens,
+        // and the demo account is refused by the tools themselves anyway.
+        route
+            .get("/settings/mcp", settings::mcp_tokens::index)
+            .middleware(deny_framing);
+        route
+            .post("/settings/mcp/tokens", settings::mcp_tokens::store)
+            .middleware(throttle_password_confirmation)
+            .middleware(block_demo);
+        route
+            .post(
+                "/settings/mcp/tokens/{personal_access_token}/rotate",
+                settings::mcp_tokens::rotate,
+            )
+            .middleware(throttle_password_confirmation)
+            .middleware(bind_personal_access_token)
+            .middleware(block_demo);
+        route
+            .delete(
+                "/settings/mcp/tokens/{personal_access_token}",
+                settings::mcp_tokens::destroy,
+            )
+            .middleware(bind_personal_access_token)
+            .middleware(block_demo);
+        route
+            .delete("/settings/mcp/apps/{client}", settings::mcp_tokens::destroy_app)
+            .middleware(block_demo);
+
+        // `block_shared`: the API refuses both shared accounts, so neither may hold an API token.
+        route
+            .get("/settings/api", settings::api_tokens::index)
+            .middleware(deny_framing);
+        route
+            .post("/settings/api/tokens", settings::api_tokens::store)
+            .middleware(throttle_password_confirmation)
+            .middleware(block_shared);
+        route
+            .post(
+                "/settings/api/tokens/{personal_access_token}/rotate",
+                settings::api_tokens::rotate,
+            )
+            .middleware(throttle_password_confirmation)
+            .middleware(bind_personal_access_token)
+            .middleware(block_shared);
+        route
+            .delete(
+                "/settings/api/tokens/{personal_access_token}",
+                settings::api_tokens::destroy,
+            )
+            .middleware(bind_personal_access_token)
+            .middleware(block_shared);
+        route
+            .delete("/settings/api/apps/{client}", settings::api_tokens::destroy_app)
+            .middleware(block_shared);
 
         route.get("/settings/categories", settings::categories::index);
         route.post("/settings/categories", settings::categories::store);

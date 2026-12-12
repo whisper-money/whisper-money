@@ -1,8 +1,9 @@
+use crate::enums::OAuthScope;
+
 /// The surface a personal access token is issued for. Each surface owns an ability namespace
 /// (`api:*`, `mcp:*`) and a plaintext prefix, so a token of one surface is never accepted by the
 /// other and is recognisable at a glance.
-// @parity enum:App\Enums\AccessTokenType partial
-// Partial: `oauthScope()` waits for the OAuth server (D8).
+// @parity enum:App\Enums\AccessTokenType
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AccessTokenType {
     Api,
@@ -26,6 +27,15 @@ impl AccessTokenType {
     #[must_use]
     pub fn prefix(self) -> String {
         format!("{}{}_", Self::GENERIC_PREFIX, self.value())
+    }
+
+    /// The OAuth scope that opens this surface.
+    #[must_use]
+    pub const fn oauth_scope(self) -> OAuthScope {
+        match self {
+            Self::Api => OAuthScope::Api,
+            Self::Mcp => OAuthScope::Mcp,
+        }
     }
 
     /// Whether any of the abilities is in this surface's namespace.

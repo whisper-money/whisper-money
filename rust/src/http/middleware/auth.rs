@@ -1,7 +1,6 @@
 use laravel::http::middleware::Throttle;
 use laravel::http::{Method, Next, middleware};
 use laravel::prelude::*;
-use laravel::rate_limit::{self, Limit};
 use laravel::session::Session;
 use laravel::validation::InvalidInput;
 use serde_json::json;
@@ -13,6 +12,7 @@ use crate::http::current_user;
 use crate::http::handlers::translate;
 use crate::http::redirects::back;
 use crate::models::concerns::SoftDeletes;
+use crate::support::rate_limiter::{self, Hit};
 
 /// Lets only signed-in users through: Laravel's `auth` middleware with the PHP app's
 /// `redirectGuestsTo`. A guest gets a `401` when the request expects JSON, else a redirect to the
@@ -282,9 +282,7 @@ struct PasswordAttempt {
 /// The `password-confirmation` limiter: six password attempts a minute for each user on the forms
 /// that ask for the current password to confirm a change, sixty for the shared accounts. A request
 /// without a password is never counted, and one over the limit is an error on `password`.
-///
-/// Partial: PHP counts in a fixed one-minute window where the limiter refills a token bucket.
-// @parity middleware:alias:throttle partial
+/// Counted in PHP's fixed one-minute window.
 #[middleware]
 pub async fn throttle_password_confirmation(mut request: Request, next: Next) -> laravel::Result<Response> {
     request.load_input().await?;
@@ -302,8 +300,10 @@ pub async fn throttle_password_confirmation(mut request: Request, next: Next) ->
         6
     };
     let key = format!("password-confirmation|{}", user.id);
-    if let Err(too_many) = rate_limit::attempt(&key, Limit::per_minute(per_minute)).await? {
-        let seconds = too_many.retry_after().as_secs().max(1).to_string();
+    if let Hit::Throttled { retry_after, .. } =
+        rate_limiter::attempt(&key, per_minute, std::time::Duration::from_secs(60)).await?
+    {
+        let seconds = retry_after.to_string();
         let message = translate("Too many attempts. Try again in :seconds seconds.").replace(":seconds", &seconds);
 
         return Ok(back(&request)
