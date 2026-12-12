@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 40.4,
-        "passing": 2396,
+        "percent": 41,
+        "passing": 2434,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2121,
-                "percent": 39.2
+                "passing": 2159,
+                "percent": 39.9
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 37.5,
+        "percent": 37.7,
         "items": 1168,
-        "done": 414,
-        "partial": 49,
-        "missing": 705,
+        "done": 417,
+        "partial": 47,
+        "missing": 704,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -103,18 +103,18 @@
             },
             {
                 "kind": "job",
-                "percent": 18.9,
+                "percent": 21.1,
                 "items": 45,
-                "done": 8,
+                "done": 9,
                 "partial": 1,
-                "missing": 36
+                "missing": 35
             },
             {
                 "kind": "listener",
-                "percent": 39.6,
+                "percent": 43.8,
                 "items": 24,
-                "done": 8,
-                "partial": 3,
+                "done": 10,
+                "partial": 1,
                 "missing": 13
             },
             {
@@ -409,11 +409,11 @@
             },
             {
                 "domain": "Jobs",
-                "percent": 32.7,
+                "percent": 36.5,
                 "items": 26,
-                "done": 8,
+                "done": 9,
                 "partial": 1,
-                "missing": 17
+                "missing": 16
             },
             {
                 "domain": "Jobs/Drip",
@@ -425,10 +425,10 @@
             },
             {
                 "domain": "Listeners",
-                "percent": 32.5,
+                "percent": 37.5,
                 "items": 20,
-                "done": 5,
-                "partial": 3,
+                "done": 7,
+                "partial": 1,
                 "missing": 12
             },
             {
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2396,
+        "tests": 2434,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -803,7 +803,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2525,
+        "count": 2487,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -926,21 +926,17 @@
             "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php": 3,
             "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php": 9,
             "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php": 24,
-            "tests/Feature/Events/TransactionListenerRegistrationTest.php": 3,
             "tests/Feature/Forecast/ForecastAccountsByTypeTest.php": 1,
             "tests/Feature/Forecast/ForecastAlertsTest.php": 17,
             "tests/Feature/Forecast/ForecastBacktestCommandTest.php": 7,
             "tests/Feature/Forecast/ForecastDriftTest.php": 5,
             "tests/Feature/Forecast/ForecastEntryCardsTest.php": 2,
-            "tests/Feature/Forecast/ForecastMatcherTest.php": 20,
-            "tests/Feature/Forecast/ForecastMatchingFlowTest.php": 11,
             "tests/Feature/Forecast/ForecastModelsTest.php": 4,
             "tests/Feature/Forecast/ForecastPoliciesTest.php": 2,
             "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php": 2,
             "tests/Feature/Forecast/ForecastRecurringChargesTest.php": 1,
             "tests/Feature/Forecast/ForecastReviewTest.php": 2,
             "tests/Feature/Forecast/ForecastSalaryScenarioTest.php": 3,
-            "tests/Feature/Forecast/ForecastSnapshotServiceTest.php": 4,
             "tests/Feature/Forecast/ForecastSpikeAnswersTest.php": 3,
             "tests/Feature/Forecast/RefreshForecastsCommandTest.php": 6,
             "tests/Feature/Forecast/SpikeDetectorTest.php": 4,
