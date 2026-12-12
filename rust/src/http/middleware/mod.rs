@@ -1,3 +1,4 @@
+mod api_v1;
 mod appearance;
 mod auth;
 mod deleted_rows;
@@ -9,6 +10,10 @@ mod shared_accounts;
 pub(crate) mod shared_collections;
 mod shared_queries;
 
+pub use api_v1::{
+    ApiCaller, authenticate_api_request, ensure_api_access, handle_idempotency_key, match_php_api_responses,
+    record_api_request, required_ability, throttle_api_requests_by_ip, throttle_api_v1,
+};
 pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, handle_appearance};
 pub use auth::{
     CONFIRMED_AT, authenticate, ensure_email_is_verified, redirect_if_authenticated, require_password,

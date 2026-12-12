@@ -1,5 +1,6 @@
 //! Ports of the PHP app's `app/Enums`, stored and serialized with the same backing values.
 
+mod access_token_type;
 mod account_type;
 mod api_credential;
 mod automation;
@@ -23,6 +24,7 @@ mod suppression_reason;
 mod transaction_source;
 mod widget;
 
+pub use access_token_type::AccessTokenType;
 pub use account_type::AccountType;
 pub use api_credential::ApiCredential;
 pub use automation::{RuleOrigin, RuleSuggestionStatus, SuggestionRunStatus};

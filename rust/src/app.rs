@@ -7,10 +7,11 @@ use laravel::view::minijinja::Value;
 use laravel::view::minijinja::value::Rest;
 use laravel::{Application, inertia, model};
 
+use crate::config::proxies::Proxies;
 use crate::features::PennantStore;
 use crate::http::middleware::{
     APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, block_shared_account_hijacks,
-    handle_appearance, set_locale, track_last_active_at,
+    handle_appearance, match_php_api_responses, set_locale, track_last_active_at,
 };
 use crate::mail::transport;
 use crate::models::User;
@@ -79,6 +80,7 @@ pub fn configure() -> ApplicationBuilder {
             // Laravel answers a CSRF failure with 419 (`TokenMismatchException`), which the frontend
             // reads as an expired session (`session-expiry-recovery.ts`).
             errors.status::<TokenMismatch>(419);
+            crate::http::api_v1::register(errors);
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
@@ -93,7 +95,10 @@ pub fn configure() -> ApplicationBuilder {
             #[cfg(feature = "test-hooks")]
             routing.web(routes::test_hooks::routes);
         })
-        .with_middleware(|middleware, _| {
+        .with_middleware(|middleware, config| {
+            middleware.prepend(match_php_api_responses);
+            middleware.trust_proxies(&config.section::<Proxies>().trusted);
+
             // The frontend writes these itself and the root view reads them before any script runs.
             middleware.replace(EncryptCookies::except([
                 APPEARANCE_COOKIE,

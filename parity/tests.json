@@ -9909,9 +9909,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "with_test_routes::a_server_error_hides_its_internals"
     },
     {
         "id": "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it keeps the standard validation body for 422s",
@@ -49051,9 +49052,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "tokens_are_prefixed_by_their_surface_with_a_checksum_and_without_the_id"
     },
     {
         "id": "tests/Feature/PrefixedApiTokensTest.php::it refuses a token that carries both API and MCP abilities",
@@ -49061,9 +49063,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_token_cannot_carry_both_api_and_mcp_abilities"
     },
     {
         "id": "tests/Feature/PrefixedApiTokensTest.php::it resolves a prefixed token by hashing the whole string",
@@ -49071,9 +49074,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_prefixed_token_resolves_by_the_hash_of_the_whole_string"
     },
     {
         "id": "tests/Feature/PrefixedApiTokensTest.php::it still resolves a legacy id|secret token",
@@ -49081,9 +49085,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_legacy_id_and_secret_token_still_resolves"
     },
     {
         "id": "tests/Feature/PriceIncreaseEmailsTest.php::it has a Spanish translation for every line of the template and its subject",
