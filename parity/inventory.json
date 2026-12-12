@@ -4962,8 +4962,8 @@
                     "strategy"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:191"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\DeleteLabelRequest",
@@ -4972,8 +4972,8 @@
             "signature": {
                 "rules": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:131"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\DeleteTransactionRequest",
@@ -5176,8 +5176,8 @@
                     "type"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:54"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\StoreLabelRequest",
@@ -5189,8 +5189,8 @@
                     "name"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:46"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\StoreSavingsGoalRequest",
@@ -5316,8 +5316,8 @@
                     "type"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:110"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateLabelRequest",
@@ -5330,8 +5330,8 @@
                     "name"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:76"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateSavingsGoalRequest",
@@ -12315,7 +12315,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/routes/api_v1.rs:26"
+            "rust_ref": "rust/src/routes/api_v1.rs:36"
         },
         {
             "id": "middleware:group:web",
@@ -12582,7 +12582,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/category.rs:230"
+            "rust_ref": "rust/src/models/category.rs:247"
         },
         {
             "id": "policy:App\\Policies\\DashboardPolicy",
@@ -13088,8 +13088,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:191"
         },
         {
             "id": "route:DELETE /api/v1/labels/{label}",
@@ -13108,8 +13108,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:131"
         },
         {
             "id": "route:DELETE /api/v1/transactions/{transaction}",
@@ -15018,8 +15018,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:30"
         },
         {
             "id": "route:GET /api/v1/categories/{category}",
@@ -15038,8 +15038,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:38"
         },
         {
             "id": "route:GET /api/v1/labels",
@@ -15058,8 +15058,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:24"
         },
         {
             "id": "route:GET /api/v1/labels/{label}",
@@ -15078,8 +15078,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:32"
         },
         {
             "id": "route:GET /api/v1/openapi.json",
@@ -17804,8 +17804,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:110"
         },
         {
             "id": "route:PATCH /api/v1/labels/{label}",
@@ -17824,8 +17824,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:76"
         },
         {
             "id": "route:PATCH /api/v1/savings-goals/{savings_goal}",
@@ -19105,8 +19105,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:54"
         },
         {
             "id": "route:POST /api/v1/labels",
@@ -19125,8 +19125,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:46"
         },
         {
             "id": "route:POST /api/v1/savings-goals",
