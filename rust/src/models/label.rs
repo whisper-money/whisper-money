@@ -77,6 +77,24 @@ impl Label {
         Self::source.is_in([LabelSource::User, LabelSource::Estimate])
     }
 
+    /// The first archived label among `label_ids` that `carried` doesn't hold already: one a write
+    /// may not add (`ArchivedLabelGuard::newlyAddedArchived`). A deleted label is never one.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the labels can't be read.
+    pub async fn first_newly_archived(label_ids: &[Uuid], carried: &[Uuid]) -> laravel::Result<Option<Self>> {
+        let added: Vec<Uuid> = label_ids.iter().copied().filter(|id| !carried.contains(id)).collect();
+        if added.is_empty() {
+            return Ok(None);
+        }
+
+        Self::query()
+            .filter(Self::id.is_in(added) & Self::archived() & Self::not_deleted())
+            .first()
+            .await
+    }
+
     /// Why this archived label can't be added (`ArchivedLabelGuard::message`), in the request's
     /// language.
     #[must_use]
