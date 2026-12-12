@@ -15,7 +15,9 @@ pub struct Accounts {
     /// `app.demo.password`, public by design: the login page prefills it.
     #[env("DEMO_PASSWORD", default = "demo")]
     pub demo_password: String,
-    /// `app.press.email`.
+    /// `app.press.email`: the press login, and the account `email:monthly-summary-preview` builds
+    /// from by default. Read through [`Accounts::current`], where a PHP test may set it.
+    // @parity config:app.press.email
     #[env("PRESS_EMAIL", default = "prensa@whisper.money")]
     pub press_email: String,
     /// `app.admin_email`: the admins' addresses, comma-separated, trimmed and lowercased.
