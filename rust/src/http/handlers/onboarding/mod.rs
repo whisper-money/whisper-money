@@ -1,9 +1,5 @@
 //! `App\Http\Controllers\OnboardingController` and `OnboardingImportLinkController`: the flow every
 //! new user goes through after signing up, from the first question to the dashboard.
-//!
-//! The reveal, the summary and the target step (`/onboarding/reveal`, `/onboarding/summary`,
-//! `/onboarding/target`) aren't ported yet: they need `OnboardingRevealService`,
-//! `OnboardingSummaryService` and `BudgetService` (B12b).
 
 pub mod answers;
 pub mod categorization;
@@ -11,7 +7,10 @@ pub mod completion;
 pub mod currency;
 pub mod import_link;
 pub mod quick_expenses;
+pub mod reveal;
+pub mod summary;
 pub mod sync_status;
+pub mod target;
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;

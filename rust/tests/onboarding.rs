@@ -23,6 +23,24 @@ async fn a_guest_is_sent_to_register_from_an_onboarding_step(app: Application) -
     Ok(())
 }
 
+/// `OnboardingGuestAccessTest`'s "answers a guest with 401 on an onboarding JSON endpoint": the steps
+/// the screen reads as JSON get a JSON refusal rather than a redirect.
+#[laravel::test]
+async fn a_guest_is_answered_with_401_on_an_onboarding_json_endpoint(app: Application) -> laravel::Result<()> {
+    for path in ["/onboarding/reveal", "/onboarding/summary", "/onboarding/sync-status"] {
+        app.get(path)
+            .header("Accept", "application/json")
+            .await
+            .assert_unauthorized();
+    }
+    app.post("/onboarding/target")
+        .json(serde_json::json!({ "amount": 20000, "warn": true }))
+        .await
+        .assert_unauthorized();
+
+    Ok(())
+}
+
 /// `OnboardingImportLinkTest`'s "puts a signed link to that account in the email, and nothing about
 /// the user in it".
 #[laravel::test]

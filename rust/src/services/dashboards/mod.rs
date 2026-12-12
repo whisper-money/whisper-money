@@ -9,10 +9,10 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, Budget, User};
+use crate::models::{Account, User};
 use crate::services::credit_cards::CreditCardStatements;
 use crate::services::period::Period;
-use crate::services::{account_metrics, cashflow_aggregate, category_spending};
+use crate::services::{account_metrics, cashflow_aggregate, category_spending, onboarding_summary};
 use crate::support::dates::add_months_overflowing;
 
 pub mod setup;
@@ -135,7 +135,7 @@ pub async fn top_categories(user: &User) -> laravel::Result<Value> {
 ///
 /// Fails when the database can't be read.
 pub async fn spending_limit(user: &User) -> laravel::Result<Option<Value>> {
-    let Some(mut budget) = catch_all_budget(user).await? else {
+    let Some(mut budget) = onboarding_summary::catch_all(user).await? else {
         return Ok(None);
     };
     let Some(period) = budget.current_period().await? else {
@@ -188,18 +188,4 @@ pub fn last_thirty_days(user: &User) -> Period {
 /// `PeriodComparator::toDateStrings()`.
 pub fn date_strings(period: Period) -> Value {
     json!({ "from": period.from.date().to_string(), "to": period.to.date().to_string() })
-}
-
-/// The budget that absorbs everything not claimed by another one, the oldest when there are
-/// several (`OnboardingSummaryService::catchAll`).
-///
-/// # Errors
-///
-/// Fails when the budgets can't be read.
-pub async fn catch_all_budget(user: &User) -> laravel::Result<Option<Budget>> {
-    Budget::query()
-        .filter(Budget::user_id.eq(user.id) & Budget::active() & Budget::is_catch_all.eq(true))
-        .order_by(Budget::created_at)
-        .first()
-        .await
 }
