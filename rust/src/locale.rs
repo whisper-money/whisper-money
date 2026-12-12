@@ -167,10 +167,12 @@ impl Translations {
         strtr(&self.get(key), &replacements(replace))
     }
 
-    /// `trans_choice($key, $number, $replace)` over a two-form line (`one|many`, either form
-    /// optionally led by an interval such as `{1}` or `[2,*]`, which isn't evaluated): the first
-    /// form for exactly one, the second otherwise, with `:count` the bare number unless `replace`
-    /// names it. Not for zero: French, where Laravel reads 0 as singular, would come out plural.
+    /// `trans_choice($key, $number, $replace)`: a line of forms led by an interval, `{n}` or
+    /// `[from,to]` (`*` for no upper bound), gives the first form whose interval holds `number`.
+    /// Otherwise (no interval, or none that holds) it is a two-form line (`one|many`): the first
+    /// form for exactly one, the second otherwise. `:count` is the bare number unless `replace`
+    /// names it. Not for zero in a plain two-form line: French, where Laravel reads 0 as singular,
+    /// would come out plural.
     pub fn choice(&self, key: &str, number: i64, replace: &[(&str, &str)]) -> String {
         let line = self.get(key);
         let mut forms = line.split('|').map(|form| {
@@ -179,7 +181,8 @@ impl Translations {
                 .map_or(form, |(_, text)| text)
         });
         let one = forms.next().unwrap_or_default();
-        let form = if number == 1 { one } else { forms.next().unwrap_or(one) };
+        let by_interval = line.split('|').find_map(|form| interval_form(form, number));
+        let form = by_interval.unwrap_or(if number == 1 { one } else { forms.next().unwrap_or(one) });
 
         let count = number.to_string();
         let mut replace = replace.to_vec();
@@ -295,6 +298,22 @@ fn strtr(subject: &str, pairs: &[(String, String)]) -> String {
 #[must_use]
 pub fn translate(key: &str) -> String {
     Translations::of(&crate::http::middleware::current_language()).get(key)
+}
+
+/// The text of a form led by an interval that holds `number`.
+fn interval_form(form: &str, number: i64) -> Option<&str> {
+    let (selector, text) = form.split_once(['}', ']']).filter(|_| form.starts_with(['{', '[']))?;
+    let selector = &selector[1..];
+    let holds = if form.starts_with('{') {
+        selector.parse::<i64>().is_ok_and(|exact| exact == number)
+    } else {
+        selector.split_once(',').is_some_and(|(from, to)| {
+            from.trim().parse::<i64>().is_ok_and(|from| number >= from)
+                && (to.trim() == "*" || to.trim().parse::<i64>().is_ok_and(|to| number <= to))
+        })
+    };
+
+    holds.then_some(text)
 }
 
 #[cfg(test)]

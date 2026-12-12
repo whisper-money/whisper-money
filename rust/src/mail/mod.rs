@@ -11,18 +11,20 @@ pub mod views;
 
 use laravel::mail::{Mailable, Message};
 use laravel::str::Uuid;
+use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan, ZonedDateTime};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use self::markdown::MarkdownMail;
-use self::views::{BudgetNotice, NoticeLimit, NoticeTransaction};
+use self::views::{BudgetNotice, ForecastAlertNotice, NoticeLimit, NoticeTransaction};
 use crate::enums::BudgetNotificationType;
 use crate::http::handlers::email_unsubscribe;
 use crate::http::handlers::onboarding::import_link;
 use crate::locale::Translations;
 use crate::models::{Account, Budget, BudgetPeriod, Transaction, User};
 use crate::parity::PortOf;
-use crate::support::money;
+use crate::services::forecast::calendar;
+use crate::support::{dates, money};
 
 /// The link someone on a phone asked for, to finish importing their history from a computer:
 /// `App\Mail\OnboardingImportLinkEmail`. Signed when it is built, and good for
@@ -143,6 +145,67 @@ impl Mailable for BudgetNotificationEmail {
 
 impl PortOf for BudgetNotificationEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\BudgetNotificationEmail";
+}
+
+/// Told once per new strong forecast alert: one of the user's accounts could drop below zero, or
+/// below the minimum they want to keep, in a coming month. It names the month and how far off it
+/// is, and nothing else: no amount and no account (`App\Mail\ForecastAlertEmail`).
+///
+/// PHP queues the mailable itself and calls its `failed()` when delivery gives up for good, which
+/// has no counterpart on a queued Rust mailable: [`crate::jobs::SendForecastAlertEmail`] sends it
+/// from the queue instead, and hands the alerts back when it gives up.
+// @parity mailable:App\Mail\ForecastAlertEmail partial
+// Missing: being queued as the mailable itself (`SendQueuedMailable`): it is queued as a job.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ForecastAlertEmail {
+    /// The language the user reads the app in.
+    pub locale: String,
+    /// `Y-m`, the earliest month short.
+    pub month: String,
+    /// Whole months from the user's month in progress to it.
+    pub months_away: i64,
+    /// The balance stays above zero but under the wanted minimum.
+    pub below_minimum: bool,
+    pub alert_ids: Vec<Uuid>,
+}
+
+impl ForecastAlertEmail {
+    fn month_date(&self) -> Date {
+        calendar::month_from_key(&self.month)
+    }
+}
+
+impl Mailable for ForecastAlertEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(&self.locale);
+        let month = self.month_date();
+        let month_with_year = lines.line_with(
+            ":month :year",
+            &[
+                ("month", dates::month_name(month, &self.locale)),
+                ("year", &month.year().to_string()),
+            ],
+        );
+        let forecast_url = laravel::url::to("/forecast");
+        let notifications_url = laravel::url::to("/settings/notifications");
+        let notice = ForecastAlertNotice {
+            month_with_year: &month_with_year,
+            months_away: self.months_away,
+            below_minimum: self.below_minimum,
+            forecast_url: &forecast_url,
+            notifications_url: &notifications_url,
+        };
+        let subject = lines.line_with(
+            "One of your accounts could run short in :month",
+            &[("month", dates::month_name(month, &self.locale))],
+        );
+
+        Ok(views::forecast_alert(&lines, &notice).into_message(Message::new().subject(subject), &lines))
+    }
+}
+
+impl PortOf for ForecastAlertEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\ForecastAlertEmail";
 }
 
 /// `App\Mail\Concerns\MarketingUnsubscribe`: the signed link a marketing mail's footer points at,

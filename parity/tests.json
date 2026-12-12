@@ -25255,9 +25255,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_never_stores_an_alert_for_a_projection_only_account_that_falls_below_zero"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAccountsByTypeTest.php::a projection-only account that falls below zero > it never warns on its page, its tab or the all-accounts view",
@@ -25455,9 +25456,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_counts_only_the_month_in_progress_and_the_next_for_a_user_without_pro"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it does nothing for a user without the flag",
@@ -25469,9 +25471,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_nothing_for_a_user_without_the_flag"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it hands the alerts back when the email gives up, without ringing twice on the retry",
@@ -25483,9 +25486,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_hands_the_alerts_back_when_the_email_gives_up_without_ringing_twice_on_the_retry"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it is one of the hourly refresh steps",
@@ -25495,9 +25499,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_is_one_of_the_hourly_refresh_steps"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it neither emails nor rings for a soft alert",
@@ -25508,9 +25513,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_neither_emails_nor_rings_for_a_soft_alert"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it never raises an alert for a credit card without a wanted minimum, by the page's rule",
@@ -25522,9 +25528,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_never_raises_an_alert_for_a_credit_card_without_a_wanted_minimum_by_the_pages_rule"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it releases the claim when sending throws",
@@ -25536,9 +25543,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_releases_the_claim_when_sending_throws"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it reopens a problem that flickers back within a week without telling again",
@@ -25550,9 +25558,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reopens_a_problem_that_flickers_back_within_a_week_without_telling_again"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it resolves an alert that goes away, and tells again when it comes back",
@@ -25564,9 +25573,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_resolves_an_alert_that_goes_away_and_tells_again_when_it_comes_back"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it resolves the open alerts of a user who has no forecast line left",
@@ -25578,9 +25588,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_resolves_the_open_alerts_of_a_user_who_has_no_forecast_line_left"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it rings the bell but sends no email when the user turned the email off",
@@ -25592,9 +25603,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_rings_the_bell_but_sends_no_email_when_the_user_turned_the_email_off"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it says when the balance stays above zero but under the wanted minimum",
@@ -25606,9 +25618,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_says_when_the_balance_stays_above_zero_but_under_the_wanted_minimum"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it sends no email to an address that cannot receive it",
@@ -25620,9 +25633,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_no_email_to_an_address_that_cannot_receive_it"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it sends nothing again while the problem stays",
@@ -25634,9 +25648,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_nothing_again_while_the_problem_stays"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it stores a strong alert for each month short and tells about them once",
@@ -25648,9 +25663,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_stores_a_strong_alert_for_each_month_short_and_tells_about_them_once"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it tells about a month that turns short later, without repeating the others",
@@ -25662,9 +25678,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_tells_about_a_month_that_turns_short_later_without_repeating_the_others"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAlertsTest.php::it writes no amount and no account name in the email or the bell",
@@ -25676,9 +25693,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_writes_no_amount_and_no_account_name_in_the_email_or_the_bell"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAllAccountsTest.php::\"Available money\" > it is what the page opens on, without the projection-only accounts",
@@ -26741,9 +26759,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_follows_the_forecast_when_the_dip_changes"
     },
     {
         "id": "tests/Feature/Forecast/ForecastEntryCardsTest.php::stored alert details > it writes nothing when a refresh finds the same thing",
@@ -26753,9 +26772,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_writes_nothing_when_a_refresh_finds_the_same_thing"
     },
     {
         "id": "tests/Feature/Forecast/ForecastEntryCardsTest.php::the cashflow card > it is not sent at all without the flag",
@@ -29068,9 +29088,10 @@
         "reasons": [
             "artisan",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_nothing_for_users_without_the_flag_and_resolves_it_for_nobody"
     },
     {
         "id": "tests/Feature/Forecast/RefreshForecastsCommandTest.php::it freezes the month and matches recent transactions for users with the flag",
@@ -29080,9 +29101,10 @@
         "reasons": [
             "artisan",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_freezes_the_month_and_matches_recent_transactions_for_users_with_the_flag"
     },
     {
         "id": "tests/Feature/Forecast/RefreshForecastsCommandTest.php::it is safe to run again",
@@ -29092,9 +29114,10 @@
         "reasons": [
             "artisan",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_is_safe_to_run_again"
     },
     {
         "id": "tests/Feature/Forecast/RefreshForecastsCommandTest.php::it is scheduled hourly with a lock that expires within the hour",
@@ -29103,9 +29126,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_is_scheduled_hourly_with_a_lock_that_expires_within_the_hour"
     },
     {
         "id": "tests/Feature/Forecast/RefreshForecastsCommandTest.php::it keeps going when a step fails",
@@ -29116,9 +29140,10 @@
             "artisan",
             "mocks",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_keeps_going_when_a_step_fails"
     },
     {
         "id": "tests/Feature/Forecast/RefreshForecastsCommandTest.php::it leaves transactions older than the lookback alone",
@@ -29128,9 +29153,10 @@
         "reasons": [
             "artisan",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_transactions_older_than_the_lookback_alone"
     },
     {
         "id": "tests/Feature/Forecast/SpikeDetectorTest.php::it asks about a charge far above what its parent category usually sees",

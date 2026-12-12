@@ -149,7 +149,7 @@ pub async fn present(
     extend(
         &mut alert_json,
         json!({
-            "causes": context.causes(selected.id, alert.month.as_deref()),
+            "causes": crate::services::forecast::context::causes_of(&context.plan, selected.id, alert.month.as_deref()),
             "transfer": context.transfer_suggestion(&selected),
         }),
     );

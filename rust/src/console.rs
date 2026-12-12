@@ -5,6 +5,7 @@
 pub mod achievements;
 pub mod ai;
 pub mod budgets;
+pub mod forecast;
 pub mod monthly_summary;
 
 use laravel::schedule::{self, Schedule, Task};
@@ -22,6 +23,12 @@ fn schedule(schedule: &mut Schedule) {
 
     schedule
         .command("budgets:generate-periods")
+        .hourly()
+        .without_overlapping_for(60.minutes());
+
+    // @parity schedule:forecast:refresh
+    schedule
+        .command("forecast:refresh")
         .hourly()
         .without_overlapping_for(60.minutes());
 
