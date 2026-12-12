@@ -11,7 +11,6 @@
  *         > rust/tests/fixtures/forecast-backtest-by-php.json
  */
 
-use App\Models\Account;
 use App\Services\Forecast\Backtest\BacktestObservation;
 use App\Services\Forecast\Backtest\BacktestReport;
 use App\Services\Forecast\Backtest\BacktestSeries;
