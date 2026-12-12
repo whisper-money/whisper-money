@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 41,
-        "passing": 2434,
+        "percent": 41.6,
+        "passing": 2470,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2159,
-                "percent": 39.9
+                "passing": 2195,
+                "percent": 40.5
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 37.7,
+        "percent": 38.4,
         "items": 1168,
-        "done": 417,
-        "partial": 47,
-        "missing": 704,
+        "done": 425,
+        "partial": 48,
+        "missing": 695,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -55,11 +55,11 @@
             },
             {
                 "kind": "config",
-                "percent": 10.9,
+                "percent": 13.1,
                 "items": 137,
-                "done": 15,
+                "done": 18,
                 "partial": 0,
-                "missing": 122
+                "missing": 119
             },
             {
                 "kind": "enum",
@@ -103,11 +103,11 @@
             },
             {
                 "kind": "job",
-                "percent": 21.1,
+                "percent": 26.7,
                 "items": 45,
-                "done": 9,
-                "partial": 1,
-                "missing": 35
+                "done": 11,
+                "partial": 2,
+                "missing": 32
             },
             {
                 "kind": "listener",
@@ -119,11 +119,11 @@
             },
             {
                 "kind": "mailable",
-                "percent": 5.3,
+                "percent": 10.5,
                 "items": 38,
-                "done": 2,
+                "done": 4,
                 "partial": 0,
-                "missing": 36
+                "missing": 34
             },
             {
                 "kind": "mcp",
@@ -143,11 +143,11 @@
             },
             {
                 "kind": "notification",
-                "percent": 50,
+                "percent": 66.7,
                 "items": 6,
-                "done": 3,
+                "done": 4,
                 "partial": 0,
-                "missing": 3
+                "missing": 2
             },
             {
                 "kind": "observer",
@@ -409,19 +409,19 @@
             },
             {
                 "domain": "Jobs",
-                "percent": 36.5,
+                "percent": 40.4,
                 "items": 26,
-                "done": 9,
+                "done": 10,
                 "partial": 1,
-                "missing": 16
+                "missing": 15
             },
             {
                 "domain": "Jobs/Drip",
-                "percent": 0,
+                "percent": 7.5,
                 "items": 20,
-                "done": 0,
-                "partial": 0,
-                "missing": 20
+                "done": 1,
+                "partial": 1,
+                "missing": 18
             },
             {
                 "domain": "Listeners",
@@ -433,19 +433,19 @@
             },
             {
                 "domain": "Mail",
-                "percent": 20,
+                "percent": 30,
                 "items": 20,
-                "done": 4,
+                "done": 6,
                 "partial": 0,
-                "missing": 16
+                "missing": 14
             },
             {
                 "domain": "Mail/Drip",
-                "percent": 0,
+                "percent": 9.1,
                 "items": 22,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 22
+                "missing": 20
             },
             {
                 "domain": "Mcp/Resources",
@@ -481,11 +481,11 @@
             },
             {
                 "domain": "Notifications",
-                "percent": 42.9,
+                "percent": 57.1,
                 "items": 7,
-                "done": 3,
+                "done": 4,
                 "partial": 0,
-                "missing": 4
+                "missing": 3
             },
             {
                 "domain": "Policies",
@@ -553,11 +553,11 @@
             },
             {
                 "domain": "Services/MonthlySummary",
-                "percent": 0,
+                "percent": 16.7,
                 "items": 6,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 6
+                "missing": 5
             },
             {
                 "domain": "Services/Newsletter",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2434,
+        "tests": 2470,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -803,7 +803,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2487,
+        "count": 2451,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -968,7 +968,7 @@
             "tests/Feature/LoggingConfigTest.php": 1,
             "tests/Feature/Mail/BankHealthAlertEmailTest.php": 5,
             "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php": 3,
-            "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php": 4,
+            "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php": 1,
             "tests/Feature/MailSenderTest.php": 4,
             "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php": 6,
             "tests/Feature/MarketingEmailOptOutTest.php": 12,
@@ -991,8 +991,8 @@
             "tests/Feature/MonthlySavingsGoalTest.php": 12,
             "tests/Feature/MonthlySavingsGoalsFlagCleanupTest.php": 1,
             "tests/Feature/MonthlySummary/AnalysisWriterTest.php": 4,
-            "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php": 33,
-            "tests/Feature/MonthlySummary/NudgeCooldownTest.php": 4,
+            "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php": 2,
+            "tests/Feature/MonthlySummary/NudgeCooldownTest.php": 2,
             "tests/Feature/MonthlySummary/SummaryBuilderTest.php": 1,
             "tests/Feature/NetWorthCalculatorDefaultsTest.php": 1,
             "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php": 3,

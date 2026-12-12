@@ -3,11 +3,11 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **41.0 %** | 2,434 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **37.7 %** | 417 done and 47 partial of 1,168 items |
+| Behaviour parity | **41.6 %** | 2,470 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **38.4 %** | 425 done and 48 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 2,434 tests | 0 regressions, 0 waived |
+| Baseline | 2,470 tests | 0 regressions, 0 waived |
 | Vacuous | 72 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
@@ -15,7 +15,7 @@
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 191 | 63.7 % |
-| Feature | 5,414 | 2,159 | 39.9 % |
+| Feature | 5,414 | 2,195 | 40.5 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 84 | 42.6 % |
 
@@ -27,18 +27,18 @@
 | --- | --- | --- | --- | --- |
 | api-resource | 27 | 0 | 0 | 0.0 % |
 | command | 75 | 5 | 1 | 7.3 % |
-| config | 137 | 15 | 0 | 10.9 % |
+| config | 137 | 18 | 0 | 13.1 % |
 | enum | 83 | 72 | 1 | 87.3 % |
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
 | form-request | 151 | 58 | 11 | 42.1 % |
 | inertia | 59 | 34 | 2 | 59.3 % |
-| job | 45 | 9 | 1 | 21.1 % |
+| job | 45 | 11 | 2 | 26.7 % |
 | listener | 24 | 10 | 1 | 43.8 % |
-| mailable | 38 | 2 | 0 | 5.3 % |
+| mailable | 38 | 4 | 0 | 10.5 % |
 | mcp | 53 | 0 | 0 | 0.0 % |
 | middleware | 24 | 9 | 3 | 43.8 % |
-| notification | 6 | 3 | 0 | 50.0 % |
+| notification | 6 | 4 | 0 | 66.7 % |
 | observer | 5 | 2 | 1 | 50.0 % |
 | policy | 21 | 21 | 0 | 100.0 % |
 | route | 386 | 170 | 26 | 47.4 % |
@@ -78,16 +78,16 @@
 | Http/Requests/Settings | 24 | 20 | 2 | 87.5 % |
 | Http/Requests/Widgets | 5 | 0 | 0 | 0.0 % |
 | Http/Resources/V1 | 27 | 0 | 0 | 0.0 % |
-| Jobs | 26 | 9 | 1 | 36.5 % |
-| Jobs/Drip | 20 | 0 | 0 | 0.0 % |
+| Jobs | 26 | 10 | 1 | 40.4 % |
+| Jobs/Drip | 20 | 1 | 1 | 7.5 % |
 | Listeners | 20 | 7 | 1 | 37.5 % |
-| Mail | 20 | 4 | 0 | 20.0 % |
-| Mail/Drip | 22 | 0 | 0 | 0.0 % |
+| Mail | 20 | 6 | 0 | 30.0 % |
+| Mail/Drip | 22 | 2 | 0 | 9.1 % |
 | Mcp/Resources | 1 | 0 | 0 | 0.0 % |
 | Mcp/Tools | 52 | 0 | 0 | 0.0 % |
 | Models | 13 | 4 | 0 | 30.8 % |
 | Models/Concerns | 2 | 1 | 1 | 75.0 % |
-| Notifications | 7 | 3 | 0 | 42.9 % |
+| Notifications | 7 | 4 | 0 | 57.1 % |
 | Policies | 21 | 21 | 0 | 100.0 % |
 | Providers | 14 | 8 | 0 | 57.1 % |
 | Services | 8 | 2 | 0 | 25.0 % |
@@ -96,7 +96,7 @@
 | Services/Banking | 1 | 0 | 0 | 0.0 % |
 | Services/Browser | 1 | 1 | 0 | 100.0 % |
 | Services/Forecast | 1 | 0 | 0 | 0.0 % |
-| Services/MonthlySummary | 6 | 0 | 0 | 0.0 % |
+| Services/MonthlySummary | 6 | 1 | 0 | 16.7 % |
 | Services/Newsletter | 1 | 0 | 0 | 0.0 % |
 | Services/Subscriptions | 6 | 0 | 0 | 0.0 % |
 | Services/Widgets | 5 | 0 | 0 | 0.0 % |
@@ -210,7 +210,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,487)</summary>
+<details><summary>In-process tests without a Rust port (2,451)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -224,7 +224,6 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/SubscriptionCancellationFlowTest.php` | 39 |
 | `tests/Feature/SubscriptionPauseTest.php` | 39 |
 | `tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php` | 36 |
-| `tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php` | 33 |
 | `tests/Feature/Console/BankHealthCommandTest.php` | 30 |
 | `tests/Feature/OpenBanking/TransactionSyncServiceTest.php` | 29 |
 | `tests/Feature/Parity/RemoteHooksTest.php` | 28 |
@@ -236,6 +235,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Listeners/SendTrialEndingEmailTest.php` | 21 |
 | `tests/Feature/OpenBanking/EnableBankingProviderTest.php` | 21 |
 | `tests/Feature/Widgets/Gateway/ManifestValidatorTest.php` | 21 |
+| `tests/Feature/Ai/CategorizeTransactionsTest.php` | 20 |
 
 …and 317 more.
 
