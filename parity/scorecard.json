@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 33.8,
-        "passing": 2005,
+        "percent": 34.4,
+        "passing": 2043,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 180,
-                "percent": 60
+                "passing": 189,
+                "percent": 63
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 1784,
-                "percent": 33
+                "passing": 1813,
+                "percent": 33.5
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 34,
+        "percent": 34.4,
         "items": 1168,
-        "done": 373,
+        "done": 377,
         "partial": 49,
-        "missing": 746,
+        "missing": 742,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -87,11 +87,11 @@
             },
             {
                 "kind": "form-request",
-                "percent": 37.4,
+                "percent": 38.1,
                 "items": 151,
-                "done": 51,
+                "done": 52,
                 "partial": 11,
-                "missing": 89
+                "missing": 88
             },
             {
                 "kind": "inertia",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 40.8,
+                "percent": 41.6,
                 "items": 386,
-                "done": 144,
+                "done": 147,
                 "partial": 27,
-                "missing": 215
+                "missing": 212
             },
             {
                 "kind": "schedule",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 42,
+                "percent": 43.9,
                 "items": 156,
-                "done": 60,
+                "done": 63,
                 "partial": 11,
-                "missing": 85
+                "missing": 82
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -337,11 +337,11 @@
             },
             {
                 "domain": "Http/Requests",
-                "percent": 57.1,
+                "percent": 59.5,
                 "items": 42,
-                "done": 21,
+                "done": 22,
                 "partial": 6,
-                "missing": 15
+                "missing": 14
             },
             {
                 "domain": "Http/Requests/Ai",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2005,
+        "tests": 2043,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -816,7 +816,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2712,
+        "count": 2711,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -1039,7 +1039,6 @@
             "tests/Feature/Notifications/NotificationCenterTest.php": 12,
             "tests/Feature/OAuth/ApiOAuthTest.php": 3,
             "tests/Feature/Onboarding/OnboardingGateCopyTest.php": 2,
-            "tests/Feature/Onboarding/OnboardingGuestAccessTest.php": 1,
             "tests/Feature/OpenBanking/AuthorizationControllerTest.php": 44,
             "tests/Feature/OpenBanking/BalanceSyncResumePointTest.php": 5,
             "tests/Feature/OpenBanking/BalanceSyncServiceTest.php": 13,
