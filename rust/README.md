@@ -141,6 +141,9 @@ Gemini's agent or TypeSafe's Jev in `jev.rs` by `AI_CATEGORIZATION_JEV_RATIO`, o
 categories `catalog.rs` lists) runs on a new transaction, after an import, at the end of
 onboarding, in the consent backfill, on `ai:categorize-backfill` and in the retry a transient
 failure schedules; `tests/ai_categorization.rs` fakes both providers.
+`tests/ai_categorization_parity.rs` replays what `tests/fixtures/ai-categorization-by-php.php` put
+random users through in PHP, each request answered as PHP's fake answered the same bytes, and
+compares the outcomes, the retries, the requests and the rows each step leaves.
 Rule suggestions, import mapping and summaries come in the following D5 parts.
 
 ## Queue and scheduler

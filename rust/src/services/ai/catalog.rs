@@ -31,7 +31,9 @@ pub struct CategoryCatalog {
 }
 
 impl CategoryCatalog {
-    /// The user's categories no other category nests under, in the order the table keeps them.
+    /// The user's categories no other category nests under, in the order MySQL reads them, which
+    /// PHP leaves unordered too: the indexes the model answers with are positions in this list, so
+    /// both apps must see the same one (MySQL reads them along the user's unique name index).
     ///
     /// # Errors
     ///
@@ -39,7 +41,6 @@ impl CategoryCatalog {
     pub async fn for_user(user_id: Uuid) -> laravel::Result<Self> {
         let categories = Category::query()
             .filter(Category::user_id.eq(user_id) & Category::not_deleted())
-            .order_by(Category::id)
             .get()
             .await?;
         let by_id: HashMap<Uuid, &Category> = categories.iter().map(|category| (category.id, category)).collect();

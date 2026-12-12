@@ -6,7 +6,7 @@
 pub mod chromium;
 
 use laravel::db;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Inserts a scenario's rows as PHP left them. Rates are shared by every user: each scenario
 /// brings its own.
@@ -27,6 +27,23 @@ pub async fn replay(statements: &Value) -> laravel::Result<()> {
         .await?;
 
     Ok(())
+}
+
+/// `json_encode` writes a float without a fraction as an integer: `1.000` is `1`.
+pub fn whole_floats_as_integers(value: &mut Value) {
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(whole_floats_as_integers),
+        Value::Object(fields) => fields.values_mut().for_each(whole_floats_as_integers),
+        Value::Number(number) if number.is_f64() => {
+            let float = number.as_f64().unwrap_or_default();
+            if float.fract() == 0.0 {
+                #[allow(clippy::cast_possible_truncation, reason = "a confidence, at most 1")]
+                let whole = float as i64;
+                *value = json!(whole);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// The first place two values differ, as a path.

@@ -8474,7 +8474,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:288"
+            "rust_ref": "rust/src/jobs/ai.rs:285"
         },
         {
             "id": "job:App\\Jobs\\SendDailyBankTransactionsSyncedEmailJob",
