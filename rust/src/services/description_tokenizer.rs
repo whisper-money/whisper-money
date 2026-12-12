@@ -2,7 +2,7 @@
 //! counterparty. PHP reads `\s` as ASCII in its patterns without `/u` and as Unicode in those with
 //! it (`/u` turns on UCP), and so do these.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -126,6 +126,41 @@ pub fn stable_tokens(value: &str) -> Vec<String> {
         .into_iter()
         .filter(|token| !NOISE.contains(token.as_str()))
         .collect()
+}
+
+/// In how many descriptions each token appears, once per description: `documentFrequency()`.
+#[must_use]
+pub fn document_frequency<'a>(descriptions: impl IntoIterator<Item = &'a str>) -> HashMap<String, usize> {
+    let mut frequency = HashMap::new();
+    for description in descriptions {
+        let mut seen = HashSet::new();
+        for token in tokens(description) {
+            if seen.insert(token.clone()) {
+                *frequency.entry(token).or_insert(0) += 1;
+            }
+        }
+    }
+    frequency
+}
+
+/// The tokens of a description found in no more than `noise_threshold` descriptions of the corpus,
+/// deduplicated and sorted; all of its tokens when every one is that common:
+/// `distinctiveTokens()`.
+#[must_use]
+pub fn distinctive_tokens(value: &str, frequency: &HashMap<String, usize>, noise_threshold: f64) -> Vec<String> {
+    let all_tokens = tokens(value);
+    #[allow(clippy::cast_precision_loss)]
+    let mut distinctive: Vec<String> = all_tokens
+        .iter()
+        .filter(|token| frequency.get(*token).copied().unwrap_or(0) as f64 <= noise_threshold)
+        .cloned()
+        .collect();
+    if distinctive.is_empty() {
+        distinctive = all_tokens;
+    }
+    distinctive.sort();
+    distinctive.dedup();
+    distinctive
 }
 
 fn normalize(value: &str) -> String {

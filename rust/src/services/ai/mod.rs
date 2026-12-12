@@ -1,4 +1,9 @@
-//! The AI features (`App\Services\Ai`): the model client and the gates that decide who may use them.
+//! The AI features (`App\Services\Ai`): the model client, the gates that decide who may use them,
+//! and the rules learned from categorizations and their corrections.
 
+pub mod categorization;
 pub mod client;
 pub mod gate;
+pub mod matcher;
+pub mod override_handler;
+pub mod rule_learner;

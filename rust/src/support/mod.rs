@@ -8,6 +8,7 @@ pub mod figures;
 pub mod money;
 pub mod php_cache;
 pub mod php_json;
+pub mod php_str;
 pub mod rate_limiter;
 pub mod timezone;
 mod timezone_aliases;

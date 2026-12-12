@@ -25,6 +25,7 @@ use crate::http::handlers::transactions::categorize::uncategorized;
 use crate::http::handlers::{accounts, translate};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Bank, BankingConnection, Category, Transaction, User};
+use crate::support::php_str;
 use crate::support::timezone;
 
 /// Steps a deep link may land on directly via `?step=`.
@@ -227,7 +228,7 @@ fn account_name(account: &Value, fallback: &str) -> String {
         return if name.chars().any(char::is_lowercase) {
             name
         } else {
-            title_case(&name)
+            php_str::title(&name)
         };
     }
 
@@ -243,26 +244,6 @@ fn php_string(value: Option<&Value>) -> String {
         Some(Value::Bool(true)) => "1".to_owned(),
         _ => String::new(),
     }
-}
-
-/// `mb_convert_case($name, MB_CASE_TITLE)`: a letter after a cased one is lowered, any other is
-/// title-cased; an apostrophe doesn't break a word.
-fn title_case(name: &str) -> String {
-    let mut titled = String::with_capacity(name.len());
-    let mut in_word = false;
-    for character in name.chars() {
-        if in_word {
-            titled.extend(character.to_lowercase());
-        } else {
-            titled.extend(character.to_uppercase());
-        }
-        if character.is_alphabetic() {
-            in_word = true;
-        } else if !matches!(character, '\'' | '’') {
-            in_word = false;
-        }
-    }
-    titled
 }
 
 #[cfg(test)]

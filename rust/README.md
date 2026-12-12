@@ -131,8 +131,10 @@ No test reaches a real provider. `tests/ai_client.rs` replays `tests/fixtures/ai
 which `tests/fixtures/ai-prompts-by-php.php` generates by prompting an agent through PHP against
 `Http::fake()` answers: the bytes each side sends and what each reads from the answers must match.
 The gates (`src/services/ai/gate.rs`) and the AI consent (`User::record_ai_consent` and friends,
-`POST|DELETE /ai/consent`) decide who the AI works for; the categorization itself, rule
-suggestions, import mapping and summaries come in the following D5 parts.
+`POST|DELETE /ai/consent`) decide who the AI works for. A user correcting a category the AI or one
+of its rules gave is learned as a rule (`src/services/ai/override_handler.rs` and `rule_learner.rs`,
+on `PATCH /transactions/{transaction}` and `PATCH /transactions/bulk`); the categorization itself,
+rule suggestions, import mapping and summaries come in the following D5 parts.
 
 ## Queue and scheduler
 
