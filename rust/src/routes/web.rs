@@ -14,11 +14,12 @@ use crate::http::handlers::{
     transactions, uncategorized_prompt,
 };
 use crate::http::middleware::{
-    authenticate, block_shared, ensure_email_is_verified, ensure_onboarding_complete, ensure_user_is_subscribed,
-    hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_budgets, hide_deleted_categories,
-    hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated,
-    require_password, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions, throttle_login,
-    throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
+    authenticate, block_shared, ensure_email_is_verified, ensure_forecast_is_active, ensure_onboarding_complete,
+    ensure_recurring_charges_are_active, ensure_user_is_subscribed, hide_deleted_accounts,
+    hide_deleted_automation_rules, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
+    hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated, require_password, throttle_api,
+    throttle_converted_amounts, throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
+    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -36,6 +37,12 @@ pub fn routes(route: &mut Router) {
     route.get("/privacy", pages::privacy);
     // @parity route:GET /terms
     route.get("/terms", pages::terms);
+    // Answered at routing in PHP, before any gate: see `other_method`.
+    route.on(
+        &[Method::POST, Method::PUT, Method::PATCH, Method::DELETE],
+        "/forecast/recurring-charges/{key}",
+        forecast::recurring_charges::other_method,
+    );
 
     route.middleware(redirect_if_authenticated).group(|route| {
         route.get("/login", session::create);
@@ -183,7 +190,20 @@ pub fn routes(route: &mut Router) {
     route.middleware(app()).group(|route| {
         route.get("/dashboard", dashboard::show);
         route.get("/cashflow", cashflow::show);
-        route.get("/forecast", forecast::index);
+        route.middleware(ensure_forecast_is_active).group(|route| {
+            route.get("/forecast", forecast::index);
+        });
+        route.middleware(ensure_recurring_charges_are_active).group(|route| {
+            route.put(
+                "/forecast/recurring-charges/kinds",
+                forecast::recurring_charges::update_kind,
+            );
+            route.get("/forecast/recurring-charges/{key}", forecast::recurring_charges::show);
+            route.post(
+                "/forecast/recurring-charges/views",
+                forecast::recurring_charges::mark_seen,
+            );
+        });
         route.get("/summaries", monthly_summaries::index);
         route.get("/summaries/{monthly_summary}", monthly_summaries::show);
         route.post("/summaries/{monthly_summary}/share", monthly_summaries::share::store);

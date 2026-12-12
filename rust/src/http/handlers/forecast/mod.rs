@@ -1,10 +1,11 @@
 //! `App\Http\Controllers\ForecastController`: the cash-flow forecast page, behind the Forecast
 //! flag.
 
+pub mod recurring_charges;
+
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::features;
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Account, AccountPolicy, ForecastItem, ForecastReviewCompletion, User};
 use crate::rules::{laravel_uuid, php_int_cast};
@@ -57,9 +58,6 @@ pub async fn index(
     Authenticated(mut user): Authenticated<User>,
     Query(query): Query<ShowForecast>,
 ) -> laravel::Result<Page> {
-    if !user.features().active(features::forecast).await? {
-        return Err(laravel::abort(404));
-    }
     if let Some(account) = viewed_account(&query).await?
         && !user.can(AccountPolicy::view, &account).await?
     {

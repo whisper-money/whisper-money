@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓░░░░░░░░░░░░` 41.8 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓░░░░░░░░░░░░` 42.1 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
 | Behaviour parity | `▓▓▓▓▓▓▓░░░░░░░░░░░░░` 35.4 % | 2,102 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓▓▓░░░░░░░░░░░░░` 35.3 % | 389 done, 47 partial and 732 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Inventory | `▓▓▓▓▓▓▓░░░░░░░░░░░░░` 35.9 % | 396 done, 47 partial and 725 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -47,7 +47,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | enum | 83 | 70 | 0 | 13 | 84.3 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 0 | 100.0 % |
-| form-request | 151 | 53 | 11 | 87 | 38.7 % |
+| form-request | 151 | 57 | 11 | 83 | 41.4 % |
 | inertia | 59 | 32 | 2 | 25 | 55.9 % |
 | job | 45 | 8 | 1 | 36 | 18.9 % |
 | listener | 24 | 8 | 3 | 13 | 39.6 % |
@@ -57,7 +57,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | notification | 6 | 3 | 0 | 3 | 50.0 % |
 | observer | 5 | 2 | 1 | 2 | 50.0 % |
 | policy | 21 | 21 | 0 | 0 | 100.0 % |
-| route | 386 | 154 | 26 | 206 | 43.3 % |
+| route | 386 | 157 | 26 | 203 | 44.0 % |
 | schedule | 28 | 1 | 0 | 27 | 3.6 % |
 
 </details>
