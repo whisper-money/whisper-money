@@ -44,6 +44,11 @@ impl SystemWidget {
     }
 
     #[must_use]
+    pub fn from_value(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|widget| widget.as_str() == value)
+    }
+
+    #[must_use]
     pub const fn default_size(self) -> (WidgetWidth, WidgetHeight) {
         match self {
             Self::NetWorth | Self::AccountBalances | Self::TopCategories => (WidgetWidth::Full, WidgetHeight::Large),
@@ -155,4 +160,14 @@ pub enum WidgetFrame {
 pub enum WidgetOrigin {
     Web,
     Mcp,
+}
+
+impl WidgetOrigin {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Web => "web",
+            Self::Mcp => "mcp",
+        }
+    }
 }

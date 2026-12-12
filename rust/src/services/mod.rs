@@ -41,3 +41,4 @@ pub mod transaction_filters;
 pub mod transaction_splitter;
 pub mod transaction_totals;
 pub mod user_collection_versions;
+pub mod widgets;

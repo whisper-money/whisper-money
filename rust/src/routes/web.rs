@@ -288,6 +288,30 @@ pub fn routes(route: &mut Router) {
         route
             .post("/dashboard/setup/dismiss", dashboard::setup_dismissal::store)
             .middleware(block_shared);
+        // The user's own dashboards and the widgets placed on them. Writes are closed to the demo
+        // and press accounts, whose dashboards everybody shares.
+        route.middleware(block_shared).group(|route| {
+            route.post("/dashboards", dashboard::management::store);
+            route.patch("/dashboards/reorder", dashboard::management::reorder);
+            route.put("/dashboards/default", dashboard::management::update_default);
+            route.patch("/dashboards/{dashboard}", dashboard::management::update);
+            route.delete("/dashboards/{dashboard}", dashboard::management::destroy);
+            route.scope_bindings().group(|route| {
+                route.post("/dashboards/{dashboard}/widgets", dashboard::placements::store);
+                route.patch(
+                    "/dashboards/{dashboard}/widgets/reorder",
+                    dashboard::placements::reorder,
+                );
+                route.patch(
+                    "/dashboards/{dashboard}/widgets/{widget}",
+                    dashboard::placements::update,
+                );
+                route.delete(
+                    "/dashboards/{dashboard}/widgets/{widget}",
+                    dashboard::placements::destroy,
+                );
+            });
+        });
 
         route.get("/budgets", budgets::index);
         route.post("/budgets", budgets::store);

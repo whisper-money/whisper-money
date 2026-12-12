@@ -6,7 +6,9 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
-use crate::models::{Dashboard, DashboardPolicy, DashboardWidget, User, WidgetDefinition, WidgetRevision, php_date};
+use crate::models::{
+    Dashboard, DashboardPolicy, DashboardWidget, User, WidgetDefinition, WidgetRevision, php_date, php_json,
+};
 
 /// The `?dashboard=` value that opens the system dashboard, whatever the default is.
 const SYSTEM_DASHBOARD: &str = "system";
@@ -140,8 +142,9 @@ pub async fn user_widgets(user: &User, requested: Option<&str>) -> laravel::Resu
     ))
 }
 
+/// As PHP's page JSON writes it: an empty object, the state or a record in it, is `[]`.
 fn present_user_widget(widget: &WidgetDefinition) -> Value {
-    json!({
+    php_json::as_php_array(&json!({
         "id": widget.id,
         "name": widget.name,
         "revision": widget.revision,
@@ -156,7 +159,7 @@ fn present_user_widget(widget: &WidgetDefinition) -> Value {
             "restored_from": revision.restored_from,
             "created_at": revision.created_at.map(php_date::iso8601),
         })).collect::<Vec<_>>(),
-    })
+    }))
 }
 
 /// Every key the manifest declares with its stored value, or its default (`stateValues`). A record
