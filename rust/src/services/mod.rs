@@ -14,6 +14,7 @@ pub mod cashflow_analytics;
 pub mod cashflow_block;
 pub mod cashflow_budget_reserve;
 pub mod category_spending;
+pub mod connected_apps;
 pub mod credit_cards;
 pub mod currency_api;
 pub mod dashboards;

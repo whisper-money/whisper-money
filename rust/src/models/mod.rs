@@ -109,7 +109,7 @@ pub use label::{Label, LabelFactory, LabelPolicy};
 pub use loan_detail::{LoanDetail, LoanDetailFactory};
 pub use mcp_tool_call::{McpToolCall, McpToolCallFactory};
 pub use monthly_summary::{MonthlySummary, MonthlySummaryFactory, figure};
-pub use personal_access_token::PersonalAccessToken;
+pub use personal_access_token::{PersonalAccessToken, USER_MORPH_CLASS};
 pub use real_estate_detail::{RealEstateDetail, RealEstateDetailFactory, RealEstateDetailPolicy};
 pub use rule_suggestion::{RuleSuggestion, RuleSuggestionFactory, SuggestionRun, SuggestionRunFactory};
 pub use saved_filter::{SavedFilter, SavedFilterFactory};
