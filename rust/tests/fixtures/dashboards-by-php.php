@@ -24,9 +24,9 @@ use App\Models\User;
 use App\Models\WidgetDefinition;
 use App\Models\WidgetRevision;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\Concerns\InteractsWithAuthentication;
 use Illuminate\Foundation\Testing\Concerns\MakesHttpRequests;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -182,7 +182,7 @@ for ($index = 0; $index < 45; $index++) {
         $insert('dashboards', 'id', $dashboardIds),
         $insert('dashboard_widgets', 'dashboard_id', $dashboardIds),
     ]));
-    $sql[] = "UPDATE `users` SET `default_dashboard_id` = ".($user->default_dashboard_id === null ? 'NULL' : "'{$user->default_dashboard_id}'")." WHERE `id` = '{$user->id}'";
+    $sql[] = 'UPDATE `users` SET `default_dashboard_id` = '.($user->default_dashboard_id === null ? 'NULL' : "'{$user->default_dashboard_id}'")." WHERE `id` = '{$user->id}'";
 
     // Ids the steps create, labelled by the order they showed up in.
     $labels = [];
