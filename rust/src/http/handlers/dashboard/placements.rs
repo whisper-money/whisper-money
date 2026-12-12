@@ -18,7 +18,7 @@ use crate::services::widgets::definitions;
 /// The widget `StoreDashboardWidgetRequest` asks for, once valid: a system one or the user's own.
 enum Asked {
     System(SystemWidget),
-    Definition(WidgetDefinition),
+    Definition(Box<WidgetDefinition>),
 }
 
 impl Asked {
@@ -164,13 +164,13 @@ async fn validated_placement(
     }
 
     let asked = match definition.filter(|_| filled(definition)).and_then(Value::as_str) {
-        Some(id) => Asked::Definition(
+        Some(id) => Asked::Definition(Box::new(
             WidgetDefinition::query()
                 .filter(WidgetDefinition::id.eq(laravel_uuid(id).or_abort(404)?))
                 .first()
                 .await?
                 .or_abort(404)?,
-        ),
+        )),
         None => Asked::System(system_widget.or_abort(500)?),
     };
 
