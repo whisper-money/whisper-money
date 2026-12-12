@@ -2459,5 +2459,30 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_owner_mints_and_revokes_the_public_link"
+    },
+    "tests/Feature/PrefixedApiTokensTest.php::it issues tokens prefixed by the surface their abilities belong to, with a checksum and without the id": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "tokens_are_prefixed_by_their_surface_with_a_checksum_and_without_the_id"
+    },
+    "tests/Feature/PrefixedApiTokensTest.php::it refuses a token that carries both API and MCP abilities": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_token_cannot_carry_both_api_and_mcp_abilities"
+    },
+    "tests/Feature/PrefixedApiTokensTest.php::it resolves a prefixed token by hashing the whole string": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_prefixed_token_resolves_by_the_hash_of_the_whole_string"
+    },
+    "tests/Feature/PrefixedApiTokensTest.php::it still resolves a legacy id|secret token": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_legacy_id_and_secret_token_still_resolves"
+    },
+    "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it hides the internals of a server error": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "with_test_routes::a_server_error_hides_its_internals"
     }
 }

@@ -3117,8 +3117,8 @@
                     "Mcp": "mcp"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/enums/access_token_type.rs:6"
         },
         {
             "id": "enum:App\\Enums\\AccountType",
@@ -12314,8 +12314,8 @@
                     "Illuminate\\Routing\\Middleware\\SubstituteBindings"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/routes/api_v1.rs:23"
         },
         {
             "id": "middleware:group:web",
@@ -12339,7 +12339,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/app.rs:110"
+            "rust_ref": "rust/src/app.rs:113"
         },
         {
             "id": "notification:App\\Notifications\\AchievementUnlocked",
@@ -15158,8 +15158,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/spaces.rs:10"
         },
         {
             "id": "route:GET /api/v1/transactions",
@@ -17168,7 +17168,7 @@
                 "vendor": "laravel/framework"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/app.rs:88"
+            "rust_ref": "rust/src/app.rs:89"
         },
         {
             "id": "route:GET /user/confirm-password",

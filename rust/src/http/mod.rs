@@ -1,3 +1,4 @@
+pub mod api_v1;
 pub mod auth_entry_point;
 pub mod handlers;
 pub mod middleware;
