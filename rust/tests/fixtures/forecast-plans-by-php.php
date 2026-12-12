@@ -48,11 +48,11 @@ use App\Services\Forecast\Data\ProjectionAccount;
 use App\Services\Forecast\Data\TransferEstimate;
 use App\Services\Forecast\ForecastCalendar;
 use App\Services\Forecast\ForecastPlanBuilder;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 
 require __DIR__.'/../../../vendor/autoload.php';
 $app = require __DIR__.'/../../../bootstrap/app.php';
@@ -251,7 +251,7 @@ for ($index = 0; $index < 16; $index++) {
     }
     // The same user's money in another space never reaches this one's forecast.
     $otherSpace = Space::factory()->create(['owner_id' => $user->id]);
-    $otherSpace->members()->attach($user->id, ['id' => (string) Illuminate\Support\Str::uuid7(), 'role' => 'owner']);
+    $otherSpace->members()->attach($user->id, ['id' => (string) Str::uuid7(), 'role' => 'owner']);
     $elsewhere = Account::factory()->create(['user_id' => $user->id, 'space_id' => $otherSpace->id, 'currency_code' => $currency]);
     foreach (range(0, mt_rand(0, 6)) as $count) {
         Transaction::factory()->create([
