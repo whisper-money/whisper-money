@@ -28,9 +28,6 @@ pub mod transaction_sync;
 pub mod transactions;
 pub mod uncategorized_prompt;
 
-use crate::http::middleware::current_language;
-use crate::locale::Translations;
-
 /// A response the browser keeps no copy of (`Cache-Control: no-store, private`).
 pub fn private(response: laravel::http::Response) -> laravel::http::Response {
     response.with_header("Cache-Control", "no-store, private")
@@ -68,10 +65,7 @@ pub(crate) fn php_boolean(value: &serde_json::Value) -> bool {
     }
 }
 
-/// `__($key)` in the request's language.
-pub fn translate(key: &str) -> String {
-    Translations::of(&current_language()).get(key)
-}
+pub use crate::locale::translate;
 
 /// Laravel's `required` error on each of `fields`, for a check a controller runs after validation.
 #[must_use]

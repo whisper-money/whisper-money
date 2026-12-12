@@ -28149,12 +28149,13 @@
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the count of new suggestions > it counts the yearly ones only, and is forgotten once the review is answered",
         "file": "tests/Feature/Forecast/ForecastReviewTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_forgets_the_count_once_the_review_is_answered"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the count of new suggestions > it is worked out again in the weekly refresh",
@@ -28467,9 +28468,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_a_one_off_out_of_the_estimate_once"
     },
     {
         "id": "tests/Feature/Forecast/ForecastSpikeAnswersTest.php::it puts a charge back into the estimate when the answer changes to repeats",
@@ -28477,9 +28479,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_puts_a_charge_back_into_the_estimate_when_the_answer_changes_to_repeats"
     },
     {
         "id": "tests/Feature/Forecast/ForecastSpikeAnswersTest.php::it returns the yearly line a repeating charge would become, creating nothing",
@@ -28487,9 +28490,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_returns_the_yearly_line_a_repeating_charge_would_become_creating_nothing"
     },
     {
         "id": "tests/Feature/Forecast/ForecastStartOverTest.php::it deletes a bell row that names no alert when every alert was in this space",
@@ -28525,11 +28529,12 @@
         "id": "tests/Feature/Forecast/ForecastStartOverTest.php::it forgets the count of suggestions waiting for an answer",
         "file": "tests/Feature/Forecast/ForecastStartOverTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:clock"
+            "needs-hook:clock",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_forgets_the_count_of_suggestions_waiting_for_an_answer"
     },
     {
         "id": "tests/Feature/Forecast/ForecastStartOverTest.php::it is a 404 without the Forecast flag, and deletes nothing",
@@ -29116,9 +29121,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_asks_about_a_charge_far_above_what_its_parent_category_usually_sees"
     },
     {
         "id": "tests/Feature/Forecast/SpikeDetectorTest.php::it does not ask about what was already answered or planned",
@@ -29126,9 +29132,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_ask_about_what_was_already_answered_or_planned"
     },
     {
         "id": "tests/Feature/Forecast/SpikeDetectorTest.php::it does not judge a category without enough history, nor income or transfers",
@@ -29136,9 +29143,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_judge_a_category_without_enough_history_nor_income_or_transfers"
     },
     {
         "id": "tests/Feature/Forecast/SpikeDetectorTest.php::it needs the charge to be above three times the monthly median too",
@@ -29146,9 +29154,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_needs_the_charge_to_be_above_three_times_the_monthly_median_too"
     },
     {
         "id": "tests/Feature/Forecast/TransferEstimatorTest.php::it counts a transfer to a loan the forecast leaves out as money leaving, once",

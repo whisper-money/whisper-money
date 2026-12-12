@@ -1,6 +1,6 @@
 //! The forecast writers against PHP: the steps `fixtures/forecast-writers-by-php.php` took on
-//! random users' lines (typed lines, one occurrence or the following changed,
-//! reschedules, archives, drift suggestions accepted, the edit window), taken again
+//! random users' lines (typed and confirmed lines, one occurrence or the following changed,
+//! reschedules, archives, drift suggestions accepted, the edit window, start over), taken again
 //! here from the same rows at the same instants, each step's result and the user's forecast
 //! tables at the end compared, the lines the steps created labelled by order.
 
@@ -9,7 +9,8 @@ use std::collections::HashMap;
 use app::enums::ForecastFrequency;
 use app::models::{ForecastItem, User};
 use app::services::forecast::item_writer::{self, NewForecastLine};
-use app::services::forecast::{calendar, drift, edit_window};
+use app::services::forecast::suggestions::ForecastCandidate;
+use app::services::forecast::{calendar, drift, edit_window, line_writer, start_over};
 use laravel::db;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -69,6 +70,32 @@ impl Labels {
     }
 }
 
+fn candidate(value: &Value) -> ForecastCandidate {
+    ForecastCandidate {
+        kind: enumerated(&value["kind"]),
+        account_id: uuid(&value["account"]),
+        currency_code: value["currency"].as_str().expect("a currency").to_owned(),
+        name: value["name"].as_str().expect("a name").to_owned(),
+        fingerprint: value["fingerprint"].as_str().map(str::to_owned),
+        category_id: optional_uuid(&value["category"]),
+        frequency: enumerated(&value["frequency"]),
+        amount: value["amount"].as_i64().expect("an amount"),
+        amount_tolerance: value["tolerance"].as_i64().expect("a tolerance"),
+        anchor_day: i8::try_from(value["anchorDay"].as_i64().expect("a day")).expect("a day"),
+        next_date: date(&value["nextDate"]),
+        last_charged_on: date(&value["lastChargedOn"]),
+        confidence: enumerated(&value["confidence"]),
+        transaction_ids: value["transactions"]
+            .as_array()
+            .expect("charges")
+            .iter()
+            .map(uuid)
+            .collect(),
+        destination_account_id: optional_uuid(&value["destination"]),
+        destination_unknown: value["unknown"].as_bool().expect("a flag"),
+    }
+}
+
 fn new_line(line: &Value) -> NewForecastLine {
     NewForecastLine {
         account_id: uuid(&line["account"]),
@@ -125,6 +152,30 @@ async fn step(user: &User, space_id: Uuid, step: &Value, labels: &mut Labels) ->
             item_writer::archive(&mut item).await?;
             Value::Null
         }
+        "fromCandidates" => {
+            let candidates: Vec<ForecastCandidate> = step["candidates"]
+                .as_array()
+                .expect("candidates")
+                .iter()
+                .map(candidate)
+                .collect();
+            let made = line_writer::from_candidates(user, space_id, &candidates).await?;
+            labels.register(made.id)
+        }
+        "manual" => {
+            let month = i8::try_from(step["month"].as_i64().expect("a month")).expect("a month");
+            let made = line_writer::manual(
+                user,
+                space_id,
+                uuid(&step["account"]),
+                step["name"].as_str().expect("a name"),
+                step["amount"].as_i64().expect("an amount"),
+                month,
+                enumerated(&step["frequency"]),
+            )
+            .await?;
+            labels.register(made.id)
+        }
         "drift" => {
             let item = ForecastItem::find(labels.resolve(&step["item"]))
                 .await?
@@ -160,7 +211,10 @@ async fn step(user: &User, space_id: Uuid, step: &Value, labels: &mut Labels) ->
                 edit_window::allows_occurrence(user, item, day).await?,
             ])
         }
-        other => panic!("an op this port doesn't know: {other}"),
+        _ => {
+            start_over::start_over(user, space_id).await?;
+            Value::Null
+        }
     })
 }
 

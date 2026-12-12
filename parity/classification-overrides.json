@@ -3869,5 +3869,50 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_days_between_stay_quiet_without_reminding_twice"
+    },
+    "tests/Feature/Forecast/ForecastSpikeAnswersTest.php::it leaves a one-off out of the estimate, once": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_a_one_off_out_of_the_estimate_once"
+    },
+    "tests/Feature/Forecast/ForecastSpikeAnswersTest.php::it puts a charge back into the estimate when the answer changes to repeats": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_puts_a_charge_back_into_the_estimate_when_the_answer_changes_to_repeats"
+    },
+    "tests/Feature/Forecast/ForecastSpikeAnswersTest.php::it returns the yearly line a repeating charge would become, creating nothing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_returns_the_yearly_line_a_repeating_charge_would_become_creating_nothing"
+    },
+    "tests/Feature/Forecast/SpikeDetectorTest.php::it asks about a charge far above what its parent category usually sees": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_asks_about_a_charge_far_above_what_its_parent_category_usually_sees"
+    },
+    "tests/Feature/Forecast/SpikeDetectorTest.php::it does not ask about what was already answered or planned": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_does_not_ask_about_what_was_already_answered_or_planned"
+    },
+    "tests/Feature/Forecast/SpikeDetectorTest.php::it does not judge a category without enough history, nor income or transfers": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_does_not_judge_a_category_without_enough_history_nor_income_or_transfers"
+    },
+    "tests/Feature/Forecast/SpikeDetectorTest.php::it needs the charge to be above three times the monthly median too": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_needs_the_charge_to_be_above_three_times_the_monthly_median_too"
+    },
+    "tests/Feature/Forecast/ForecastStartOverTest.php::it forgets the count of suggestions waiting for an answer": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_forgets_the_count_of_suggestions_waiting_for_an_answer"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the count of new suggestions > it counts the yearly ones only, and is forgotten once the review is answered": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_forgets_the_count_once_the_review_is_answered"
     }
 }

@@ -2,6 +2,8 @@
 //! days. A month step lands on the anchor's day, or on the month's last day when it is shorter
 //! (jiff's `Date` + months clamps the same way).
 
+use std::cmp::Ordering;
+
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 
@@ -58,4 +60,17 @@ pub fn previous_day(date: Date) -> Date {
 #[must_use]
 pub fn next_day(date: Date) -> Date {
     date.saturating_add(1.day())
+}
+
+/// The first date in `month` from `today` on: today in the current month, else the first of the
+/// next time `month` comes (`nextDateIn()`).
+#[must_use]
+pub fn next_date_in(today: Date, month: i8) -> Date {
+    let year = match month.cmp(&today.month()) {
+        Ordering::Equal => return today,
+        Ordering::Greater => today.year(),
+        Ordering::Less => today.year() + 1,
+    };
+
+    Date::new(year, month, 1).unwrap_or(today)
 }

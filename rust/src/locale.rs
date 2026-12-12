@@ -291,6 +291,12 @@ fn strtr(subject: &str, pairs: &[(String, String)]) -> String {
     out
 }
 
+/// `__($key)` in the request's language.
+#[must_use]
+pub fn translate(key: &str) -> String {
+    Translations::of(&crate::http::middleware::current_language()).get(key)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
