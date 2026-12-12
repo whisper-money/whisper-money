@@ -23,10 +23,11 @@ use crate::enums::{BudgetPeriodType, ForecastEstimateBasis, ForecastEstimateKind
 use crate::models::concerns::{Archivable, BelongsToSpace, SoftDeletes};
 use crate::models::{Account, Budget, ForecastEstimateAdjustment, Transaction, User};
 use crate::services::forecast::calendar::{month_key, month_start};
+use crate::services::forecast::median_of;
 use crate::services::forecast::occurrences::Occurrence;
 use crate::services::forecast::projector::MonthlyEstimate;
 use crate::services::forecast::timing::{self, ByMonthAndDay};
-use crate::services::forecast::transfers::{median_of, pair};
+use crate::services::forecast::transfers::pair;
 use crate::services::forecast::{MEDIAN_MONTHS, history, past_months_since};
 use crate::support::money;
 
@@ -184,15 +185,16 @@ pub async fn estimate(
     let eligible_ids: HashSet<String> = eligible.iter().map(|account| account.id.to_string()).collect();
     let concrete = concrete_spend_by_parent(occurrences, item_categories, &parents, &eligible_ids);
     let adjustments = adjustments(user.id, space_id, &account_ids, &parents).await?;
-    let none = Vec::new();
+    let no_adjustments = Vec::new();
+    let no_flows = AccountFlows::new();
     let mut estimates = Vec::new();
 
     for account in accounts {
-        let account_adjustments = adjustments.get(&account.id).unwrap_or(&none);
+        let account_adjustments = adjustments.get(&account.id).unwrap_or(&no_adjustments);
         let account_past = &past_months[&account.id];
         let rows = rows(
             account,
-            flows.get(&account.id).unwrap_or(&none_flows()),
+            flows.get(&account.id).unwrap_or(&no_flows),
             &budget_shares,
             account_adjustments,
             account_past,
@@ -252,12 +254,15 @@ pub async fn estimate(
     Ok(estimates)
 }
 
+/// A budget that fits one parent category: its monthly limit and each eligible account's share.
+struct ParentBudget {
+    parent: Uuid,
+    limit: i64,
+    shares: HashMap<Uuid, f64>,
+}
+
 /// An account's money by row, in the order the rows were first seen.
 type AccountFlows = Vec<(Bucket, ByMonthAndDay)>;
-
-const fn none_flows() -> AccountFlows {
-    Vec::new()
-}
 
 /// Which side a transaction counts on, or `None` for a transfer, saving or investment
 /// (`EstimateCalculator::sideOf()`).
@@ -325,7 +330,7 @@ async fn flows_by_bucket(
 fn month_totals(by_month_and_day: &ByMonthAndDay) -> HashMap<&str, i64> {
     by_month_and_day
         .iter()
-        .map(|(month, days)| (month.as_str(), days.iter().map(|(_, amount)| amount).sum()))
+        .map(|(month, days)| (month.as_str(), timing::total(days)))
         .collect()
 }
 
@@ -346,7 +351,7 @@ async fn budget_shares(
     flows: &HashMap<Uuid, AccountFlows>,
     parents: &HashMap<Uuid, Uuid>,
     past_months: &HashMap<Uuid, Vec<String>>,
-) -> laravel::Result<Vec<(Uuid, i64, HashMap<Uuid, f64>)>> {
+) -> laravel::Result<Vec<ParentBudget>> {
     let Some(first) = eligible.first() else {
         return Ok(Vec::new());
     };
@@ -370,7 +375,7 @@ async fn budget_shares(
             let shares = weights(eligible, |account_id| spend_of(account_id, Some(Some(parent))))
                 .or_else(|| weights(eligible, |account_id| spend_of(account_id, None)))
                 .unwrap_or_else(|| HashMap::from([(first.id, 1.0)]));
-            (parent, limit, shares)
+            ParentBudget { parent, limit, shares }
         })
         .collect())
 }
@@ -506,19 +511,19 @@ async fn adjustments(
 fn rows(
     account: &Account,
     flows: &AccountFlows,
-    budget_shares: &[(Uuid, i64, HashMap<Uuid, f64>)],
+    budget_shares: &[ParentBudget],
     adjustments: &[(Bucket, Vec<ForecastEstimateAdjustment>)],
     past_months: &[String],
     start_month: &str,
 ) -> Vec<(Bucket, EstimateRow)> {
     let budgeted: Vec<(Bucket, BudgetShare)> = budget_shares
         .iter()
-        .filter_map(|(parent, limit, shares)| {
-            shares.get(&account.id).map(|share| {
+        .filter_map(|budget| {
+            budget.shares.get(&account.id).map(|share| {
                 (
-                    (ForecastEstimateKind::Expense, Some(*parent)),
+                    (ForecastEstimateKind::Expense, Some(budget.parent)),
                     BudgetShare {
-                        limit: *limit,
+                        limit: budget.limit,
                         share: *share,
                     },
                 )

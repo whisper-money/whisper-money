@@ -9,6 +9,11 @@ use std::collections::BTreeMap;
 /// month's days, whose order breaks ties.
 pub type DayAmounts = Vec<(i8, i64)>;
 
+/// What a month's days add up to.
+pub fn total(days: &DayAmounts) -> i64 {
+    days.iter().map(|(_, amount)| amount).sum()
+}
+
 /// Amounts by `Y-m` month, then day of the month.
 pub type ByMonthAndDay = BTreeMap<String, DayAmounts>;
 

@@ -14,7 +14,6 @@ use crate::services::forecast::calendar::{month_key, month_start};
 use crate::services::forecast::occurrences::Occurrence;
 use crate::services::forecast::timing::{self, ByMonthAndDay};
 use crate::services::forecast::{MEDIAN_MONTHS, history, past_months_since};
-use crate::support::money::php_round;
 
 /// One side of a transfer (`Data\TransferLeg`). Without a counterpart only this leg is in the app
 /// (its category says it is a transfer, a saving or an investment).
@@ -234,10 +233,7 @@ pub async fn estimate(
         }
 
         if median > 0 {
-            let moved = by_month_and_day
-                .get(&month_key(start))
-                .map_or(0, |days| days.iter().map(|(_, amount)| amount).sum::<i64>())
-                .max(0);
+            let moved = by_month_and_day.get(&month_key(start)).map_or(0, timing::total).max(0);
             let day = timing::income_day(&by_month_and_day, &past_months).unwrap_or(1);
             let name = |id: Uuid| names.get(&id).cloned().unwrap_or_default();
             let (from_name, to_name) = (name(from), name(to));
@@ -327,34 +323,8 @@ async fn moves_by_pair(
 fn median(by_month_and_day: &ByMonthAndDay, past_months: &[String]) -> i64 {
     let totals: Vec<i64> = past_months
         .iter()
-        .map(|month| {
-            by_month_and_day
-                .get(month)
-                .map_or(0, |days| days.iter().map(|(_, amount)| amount).sum())
-        })
+        .map(|month| by_month_and_day.get(month).map_or(0, timing::total))
         .collect();
 
-    median_of(totals)
-}
-
-/// Laravel's `Collection::median()` rounded half away from zero: the middle value, or the mean of
-/// the two middle ones; 0 for no values.
-#[must_use]
-#[allow(
-    clippy::cast_precision_loss,
-    clippy::cast_possible_truncation,
-    reason = "two minor-unit amounts averaged, as PHP does in floats"
-)]
-pub fn median_of(mut values: Vec<i64>) -> i64 {
-    if values.is_empty() {
-        return 0;
-    }
-
-    values.sort_unstable();
-    let middle = values.len() / 2;
-    if values.len() % 2 == 1 {
-        values[middle]
-    } else {
-        php_round((values[middle - 1] + values[middle]) as f64 / 2.0) as i64
-    }
+    super::median_of(totals)
 }

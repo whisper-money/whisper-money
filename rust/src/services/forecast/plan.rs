@@ -207,11 +207,16 @@ impl ForecastPlan {
 /// The plan of the user's forecast in one space from `start` (`ForecastPlanBuilder::build()`).
 /// Estimates are worked out over every included account, because a budget is split across them,
 /// and only then narrowed to `account_ids` (every included account when `None`). A transfer counts
-/// when either of its accounts is selected.
+/// when either of its accounts is selected. `horizon_months` is at least 1: the page asks for the
+/// month in progress plus 3, 6 or 12.
 ///
 /// # Errors
 ///
 /// Fails when anything the plan reads can't be read.
+///
+/// # Panics
+///
+/// When `horizon_months` is below 1.
 pub async fn build(
     user: &User,
     space_id: Uuid,
@@ -219,6 +224,7 @@ pub async fn build(
     horizon_months: i32,
     start: Date,
 ) -> laravel::Result<ForecastPlan> {
+    assert!(horizon_months >= 1, "a forecast spans at least one month");
     let settings = settings(user.id, space_id).await?;
     let included = included(user.id, space_id, &settings).await?;
     let included_ids: Vec<Uuid> = included.iter().map(|account| account.id).collect();

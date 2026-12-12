@@ -37,6 +37,7 @@ use App\Models\ForecastItemOverride;
 use App\Models\ForecastItemVersion;
 use App\Models\ForecastMatch;
 use App\Models\Label;
+use App\Models\Space;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Forecast\Data\BalanceTrend;
@@ -134,6 +135,7 @@ for ($index = 0; $index < 16; $index++) {
     $spaceId = $user->activeSpace()->id;
     $owned = ['user_id' => $user->id, 'space_id' => $spaceId];
 
+    $lowercased = fn (string $code): string => $maybe(15) ? strtolower($code) : $code;
     $accounts = [];
     foreach (range(0, mt_rand(1, 5)) as $position) {
         $type = $position === 0 ? AccountType::Checking : $pick(AccountType::cases());
@@ -141,7 +143,8 @@ for ($index = 0; $index < 16; $index++) {
             ...$owned,
             'type' => $type,
             'name' => $pick(['Daily', 'Payroll', 'Savings', 'Card', 'Broker', 'House', 'Loan', 'Pension']).' '.$position,
-            'currency_code' => $maybe(80) ? $currency : $pick($currencies),
+            // Some imports stored the code in lowercase; the forecast compares it case-insensitively.
+            'currency_code' => $lowercased($maybe(80) ? $currency : $pick($currencies)),
             'ownership_percentage' => $maybe(15) ? 50 : 100,
             'position' => mt_rand(0, 3),
             'archived_at' => $maybe(8) ? $day($starts[0], 90).' 10:00:00' : null,
@@ -240,7 +243,30 @@ for ($index = 0; $index < 16; $index++) {
         $transactions[] = $charge($live[0], $day($from, 30), -mt_rand(30_000, 90_000), $pick($ofType(CategoryType::Expense)));
     }
 
-    $label = Label::factory()->create($owned);
+    foreach ($accounts as $account) {
+        if ($account->archived_at !== null) {
+            $transactions[] = $charge($account, $account->archived_at->toDateString(), -mt_rand(1000, 90_000), $pick($ofType(CategoryType::Expense)));
+            $transactions[] = $charge($account, ForecastCalendar::addDays($account->archived_at->toDateString(), -1), -mt_rand(1000, 90_000), $pick($ofType(CategoryType::Expense)));
+        }
+    }
+    // The same user's money in another space never reaches this one's forecast.
+    $otherSpace = Space::factory()->create(['owner_id' => $user->id]);
+    $otherSpace->members()->attach($user->id, ['id' => (string) Illuminate\Support\Str::uuid7(), 'role' => 'owner']);
+    $elsewhere = Account::factory()->create(['user_id' => $user->id, 'space_id' => $otherSpace->id, 'currency_code' => $currency]);
+    foreach (range(0, mt_rand(0, 6)) as $count) {
+        Transaction::factory()->create([
+            'user_id' => $user->id,
+            'space_id' => $otherSpace->id,
+            'account_id' => $maybe(70) ? $elsewhere->id : $live[0]->id,
+            'category_id' => $pick($ofType(CategoryType::Expense))?->id,
+            'transaction_date' => $day($starts[0], 80),
+            'amount' => -mt_rand(1000, 90_000),
+            'currency_code' => $currency,
+            'notes' => null,
+        ]);
+    }
+
+    $label = Label::factory()->create([...$owned, 'deleted_at' => $maybe(30) ? now() : null]);
     foreach (range(0, mt_rand(0, 4)) as $count) {
         $budget = Budget::factory()->create([
             ...$owned,
@@ -250,7 +276,11 @@ for ($index = 0; $index < 16; $index++) {
             'archived_at' => $maybe(10) ? now() : null,
         ]);
         $expense = $ofType(CategoryType::Expense);
-        $budget->categories()->sync(collect($expense)->shuffle()->take(mt_rand(1, 3))->pluck('id')->all());
+        $tracked = collect($expense)->shuffle()->take(mt_rand(1, 3))->pluck('id')->all();
+        if ($maybe(25)) {
+            $tracked[] = Category::factory()->create([...$owned, 'type' => CategoryType::Expense, 'name' => 'Trashed '.mt_rand(), 'deleted_at' => now()])->id;
+        }
+        $budget->categories()->sync($tracked);
         if ($maybe(15)) {
             $budget->labels()->sync([$label->id]);
         }
@@ -304,14 +334,14 @@ for ($index = 0; $index < 16; $index++) {
         ]);
     }
 
-    $accountIds = array_map(fn (Account $account): string => $account->id, $accounts);
+    $accountIds = [...array_map(fn (Account $account): string => $account->id, $accounts), $elsewhere->id];
     $transactionIds = Transaction::withTrashed()->where('user_id', $user->id)->pluck('id')->all();
     $budgetIds = Budget::withTrashed()->where('user_id', $user->id)->pluck('id')->all();
     $itemIds = ForecastItem::withTrashed()->where('user_id', $user->id)->pluck('id')->all();
     $sql = array_values(array_filter([
         $insert('users', 'id', [$user->id]),
-        $insert('spaces', 'id', [$spaceId]),
-        $insert('space_user', 'space_id', [$spaceId]),
+        $insert('spaces', 'id', [$spaceId, $otherSpace->id]),
+        $insert('space_user', 'space_id', [$spaceId, $otherSpace->id]),
         $insert('accounts', 'id', $accountIds),
         $insert('account_balances', 'account_id', $accountIds),
         $insert('categories', 'user_id', [$user->id]),
@@ -336,7 +366,7 @@ for ($index = 0; $index < 16; $index++) {
     foreach ($starts as $start) {
         $horizon = mt_rand(1, 13);
         $plans[] = ['start' => $start, 'horizon' => $horizon, 'accountIds' => null, 'plan' => $plan($user, $spaceId, null, $start, $horizon)];
-        $one = [$pick($accountIds)];
+        $one = [$pick(array_map(fn (Account $account): string => $account->id, $accounts))];
         $plans[] = ['start' => $start, 'horizon' => $horizon, 'accountIds' => $one, 'plan' => $plan($user, $spaceId, $one, $start, $horizon)];
     }
 

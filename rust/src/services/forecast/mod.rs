@@ -32,3 +32,25 @@ fn past_months_since(start: Date, first: Date) -> Vec<String> {
         .filter(|month| *month >= first)
         .collect()
 }
+
+/// Laravel's `Collection::median()` rounded half away from zero: the middle value, or the mean of
+/// the two middle ones; 0 for no values.
+#[must_use]
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    reason = "two minor-unit amounts averaged, as PHP does in floats"
+)]
+pub fn median_of(mut values: Vec<i64>) -> i64 {
+    if values.is_empty() {
+        return 0;
+    }
+
+    values.sort_unstable();
+    let middle = values.len() / 2;
+    if values.len() % 2 == 1 {
+        values[middle]
+    } else {
+        crate::support::money::php_round((values[middle - 1] + values[middle]) as f64 / 2.0) as i64
+    }
+}
