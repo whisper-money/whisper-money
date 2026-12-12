@@ -16,6 +16,7 @@ use crate::enums::{ForecastEstimateBasis, ForecastEstimateKind, ForecastFrequenc
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Category, ForecastMatch, Transaction};
 use crate::services::forecast::calendar::{horizon_end, month_from_key, month_key, month_start};
+use crate::services::forecast::enum_value;
 use crate::services::forecast::estimates::CategoryEstimate;
 use crate::services::forecast::history;
 use crate::services::forecast::occurrences::{ExpandableItem, Occurrence, expand};
@@ -352,14 +353,6 @@ async fn assemble(
 struct GroupParts {
     items: Vec<LineRow>,
     estimates: Vec<EstimateLine>,
-}
-
-/// An enum's stored value, as PHP's `->value`.
-fn enum_value<T: Serialize>(value: &T) -> String {
-    serde_json::to_value(value)
-        .ok()
-        .and_then(|value| value.as_str().map(str::to_owned))
-        .unwrap_or_default()
 }
 
 /// The line up to `until`: versions and overrides after it are left out.

@@ -364,9 +364,34 @@ pub fn php_int(text: &str) -> Option<i64> {
     text.strip_prefix('+').unwrap_or(text).parse().ok()
 }
 
+/// A string as PHP's `(int)` cast reads it: its leading number, truncated; 0 without one. Unlike
+/// [`php_int`], it never rejects: `"06"`, `" 12abc"` and `"1.2e1"` all read as numbers.
+#[allow(clippy::cast_possible_truncation, reason = "PHP truncates the float, as `as` does")]
+pub fn php_int_cast(text: &str) -> i64 {
+    static LEADING_NUMBER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^[ \t\n\r\x0B\x0C]*[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?").expect("a pattern")
+    });
+
+    LEADING_NUMBER
+        .find(text)
+        .and_then(|number| number.as_str().trim_start().parse::<f64>().ok())
+        .map_or(0, |number| number as i64)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_a_query_value_as_php_casts_it_to_an_int() {
+        assert_eq!(php_int_cast("6"), 6);
+        assert_eq!(php_int_cast("06"), 6);
+        assert_eq!(php_int_cast(" 12abc"), 12);
+        assert_eq!(php_int_cast("3.9"), 3);
+        assert_eq!(php_int_cast("1.2e1"), 12);
+        assert_eq!(php_int_cast("abc"), 0);
+        assert_eq!(php_int_cast(""), 0);
+    }
 
     #[test]
     fn trimmed_input_trims_and_nulls_blank_strings_at_any_depth() {

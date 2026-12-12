@@ -20,7 +20,10 @@ pub use deleted_rows::{
     hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_budgets, hide_deleted_categories,
     hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions,
 };
-pub use gates::{deny_framing, ensure_onboarding_complete, ensure_user_is_subscribed};
+pub use gates::{
+    deny_framing, ensure_forecast_is_active, ensure_onboarding_complete, ensure_recurring_charges_are_active,
+    ensure_user_is_subscribed,
+};
 pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE};
 pub use language::{current_language, set_locale};
 pub use last_active::track_last_active_at;

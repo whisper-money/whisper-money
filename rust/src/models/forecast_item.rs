@@ -90,6 +90,18 @@ impl Archivable for ForecastItem {
 }
 
 impl ForecastItem {
+    /// Whether the user has a live forecast line in the space: not deleted, not archived.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lines can't be read.
+    pub async fn any_live(user_id: Uuid, space_id: Uuid) -> laravel::Result<bool> {
+        Self::query()
+            .filter(Self::user_id.eq(user_id) & Self::for_space(space_id) & Self::not_deleted() & Self::not_archived())
+            .exists()
+            .await
+    }
+
     /// Lines the projection draws: not archived, and not merely detected (`scopeProjecting`).
     #[must_use]
     pub fn projecting() -> Condition {

@@ -40,7 +40,10 @@ pub async fn for_accounts(
 ) -> laravel::Result<HashMap<Uuid, Vec<PastMonth>>> {
     let from = month_start(today, -complete_months);
     let ids: Vec<Uuid> = accounts.iter().map(|account| account.id).collect();
-    let flows = flows(&history::transactions(user_id, space_id, from, today).await?, &ids);
+    let flows = flows(
+        &history::transactions(user_id, space_id, from, today, None).await?,
+        &ids,
+    );
     let mut balances = BalanceLookup::for_accounts(&ids, from, today).await?;
     let mut by_account = HashMap::new();
 

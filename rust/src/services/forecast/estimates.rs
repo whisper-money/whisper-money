@@ -423,24 +423,69 @@ async fn monthly_budgets_by_parent(
     let mut targets: Vec<(Uuid, i64)> = Vec::new();
 
     for budget in &budgets {
-        let mut roots: Vec<Option<Uuid>> = Vec::new();
-        for category in budget.categories.iter() {
-            let root = parents.get(&category.id).copied();
-            if !roots.contains(&root) {
-                roots.push(root);
-            }
-        }
         let limit = budget.periods.iter().next().map(|period| period.allocated_amount);
 
-        if let ([Some(parent)], Some(limit)) = (roots.as_slice(), limit) {
-            match targets.iter_mut().find(|(seen, _)| seen == parent) {
+        if let (Some(parent), Some(limit)) = (sole_parent(budget, parents), limit) {
+            match targets.iter_mut().find(|(seen, _)| *seen == parent) {
                 Some((_, total)) => *total += limit,
-                None => targets.push((*parent, limit)),
+                None => targets.push((parent, limit)),
             }
         }
     }
 
     Ok(targets)
+}
+
+/// The names of the live budgets that are not catch-alls the forecast can't stand on: not
+/// monthly, tracking a label, or over categories under more than one parent
+/// (`ForecastBudgetTargets::unusableNames()`).
+///
+/// # Errors
+///
+/// Fails when the budgets can't be read.
+pub async fn unusable_budget_names(
+    user_id: Uuid,
+    space_id: Uuid,
+    parents: &HashMap<Uuid, Uuid>,
+) -> laravel::Result<Vec<String>> {
+    let budgets = Budget::query()
+        .filter(
+            Budget::user_id.eq(user_id)
+                & Budget::for_space(space_id)
+                & Budget::not_deleted()
+                & Budget::not_archived()
+                & Budget::is_catch_all.eq(false),
+        )
+        .with(Budget::categories)
+        .with(Budget::labels)
+        .get()
+        .await?;
+
+    Ok(budgets
+        .into_iter()
+        .filter(|budget| {
+            budget.period_type != BudgetPeriodType::Monthly
+                || budget.labels.iter().next().is_some()
+                || sole_parent(budget, parents).is_none()
+        })
+        .map(|budget| budget.name)
+        .collect())
+}
+
+/// The one top-level category every category of the budget sits under, if there is one.
+fn sole_parent(budget: &Budget, parents: &HashMap<Uuid, Uuid>) -> Option<Uuid> {
+    let mut roots: Vec<Option<Uuid>> = Vec::new();
+    for category in budget.categories.iter() {
+        let root = parents.get(&category.id).copied();
+        if !roots.contains(&root) {
+            roots.push(root);
+        }
+    }
+
+    match roots.as_slice() {
+        [root] => *root,
+        _ => None,
+    }
 }
 
 /// The spend of the lines of each parent by month, over the accounts a budget can cover.

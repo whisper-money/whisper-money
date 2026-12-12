@@ -2900,6 +2900,146 @@
         "reason": "ported to cargo test",
         "rust_port": "forecast_accounts_include_and_offer_the_accounts_by_position_then_by_name"
     },
+    "tests/Feature/Forecast/AnnualSuggesterTest.php::it suggests a yearly charge seen twice a year apart, always for review": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "annual_suggester_suggests_a_yearly_charge_seen_twice_a_year_apart_always_for_review"
+    },
+    "tests/Feature/Forecast/AnnualSuggesterTest.php::it suggests nothing without strict proof": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "annual_suggester_suggests_nothing_without_strict_proof"
+    },
+    "tests/Feature/Forecast/AnnualSuggesterTest.php::it does not suggest a yearly charge without a fingerprint": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "annual_suggester_does_not_suggest_a_yearly_charge_without_a_fingerprint"
+    },
+    "tests/Feature/Forecast/AnnualSuggesterTest.php::it does not suggest again a yearly charge the user dismissed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "annual_suggester_does_not_suggest_again_a_yearly_charge_the_user_dismissed"
+    },
+    "tests/Feature/Forecast/DescriptionFingerprintTest.php::it gives the same fingerprint to charges whose references and dates change": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "description_fingerprint_gives_the_same_fingerprint_to_charges_whose_references_and_dates_change"
+    },
+    "tests/Feature/Forecast/DescriptionFingerprintTest.php::it keeps accents, so a payee spelt with them stays itself": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "description_fingerprint_keeps_accents_so_a_payee_spelt_with_them_stays_itself"
+    },
+    "tests/Feature/Forecast/DescriptionFingerprintTest.php::it prefers the creditor name when the bank gives one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "description_fingerprint_prefers_the_creditor_name_when_the_bank_gives_one"
+    },
+    "tests/Feature/Forecast/DescriptionFingerprintTest.php::it says nothing stable when a description is only numbers and references": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "description_fingerprint_says_nothing_stable_when_a_description_is_only_numbers_and_references"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the review data > it shows the charges a yearly suggestion stands on": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_review_data_shows_the_charges_a_yearly_suggestion_stands_on"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the review data > it lists only the accounts the forecast includes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_review_data_lists_only_the_accounts_the_forecast_includes"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it lists each income category, then each expense, with next month's estimate and its basis": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "step_1_lists_each_income_category_then_each_expense_with_next_months_estimate_and_its_basis"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it puts \"Other income\" and \"Other spending\" last": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "step_1_puts_other_income_and_other_spending_last"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it lists the usual transfers apart and leaves them out of the totals": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "step_1_lists_the_usual_transfers_apart_and_leaves_them_out_of_the_totals"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it narrows to the account reviewed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "step_1_narrows_to_the_account_reviewed"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it reviews every included account when the one asked for is left out": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "step_1_reviews_every_included_account_when_the_one_asked_for_is_left_out"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it adds the totals up in the user's currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "step_1_adds_the_totals_up_in_the_users_currency"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it leaves a currency without a rate out of the totals, and says so": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "step_1_leaves_a_currency_without_a_rate_out_of_the_totals_and_says_so"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it shows a user without Pro next month too": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "step_1_shows_a_user_without_pro_next_month_too"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::step 1: how next month is estimated > it sends nothing to estimate without an account": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "step_1_sends_nothing_to_estimate_without_an_account"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it is not there for the test account, which has everything categorized": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_uncategorized_notice_is_not_there_for_the_test_account_which_has_everything_categorized"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it says how many transactions have no category and how much a month, above 20 %": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_uncategorized_notice_says_how_many_transactions_have_no_category_and_how_much_a_month_above_20_percent"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it is not there at exactly 20 %": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_uncategorized_notice_is_not_there_at_exactly_20_percent"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it is there just above 20 %": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_uncategorized_notice_is_there_just_above_20_percent"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it counts money in as well as money out": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_uncategorized_notice_counts_money_in_as_well_as_money_out"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it leaves transfers between the user's own accounts out": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_uncategorized_notice_leaves_transfers_between_the_users_own_accounts_out"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it reads only the last three complete months": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_uncategorized_notice_reads_only_the_last_three_complete_months"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it reads only the account reviewed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_uncategorized_notice_reads_only_the_account_reviewed"
+    },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the uncategorized notice > it converts to the user's currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_uncategorized_notice_converts_to_the_users_currency"
+    },
     "tests/Feature/Forecast/ForecastPlanRowsTest.php::it keeps a category set to zero for only one month, showing that month as zero": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -2934,5 +3074,85 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "forecast_plan_rows_removes_a_spend_category_the_user_set_to_zero"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it tells bimonthly and quarterly bills from monthly ones": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_tells_bimonthly_and_quarterly_bills_from_monthly_ones"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it proposes a transfer between two accounts once, from the account it leaves": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_proposes_a_transfer_between_two_accounts_once_from_the_account_it_leaves"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it finds a monthly bill whose references and dates change every month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_finds_a_monthly_bill_whose_references_and_dates_change_every_month"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it reads nothing from an account the user left out of the forecast": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_reads_nothing_from_an_account_the_user_left_out_of_the_forecast"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it needs at least three charges": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_needs_at_least_three_charges"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it reads a salary paid around the turn of the month as one schedule": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_reads_a_salary_paid_around_the_turn_of_the_month_as_one_schedule"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it keeps a tolerance of a tenth of the amount for a charge that never moved": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_keeps_a_tolerance_of_a_tenth_of_the_amount_for_a_charge_that_never_moved"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it ignores frequent shopping and subscriptions that stopped": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_ignores_frequent_shopping_and_subscriptions_that_stopped"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it does not group charges by amount when their description names a payee": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_does_not_group_charges_by_amount_when_their_description_names_a_payee"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it reads only the user's own transactions in the space": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_reads_only_the_users_own_transactions_in_the_space"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it continues after the occurrence an early charge paid": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_continues_after_the_occurrence_an_early_charge_paid"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it falls back to amount and day when a description says nothing stable": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_falls_back_to_amount_and_day_when_a_description_says_nothing_stable"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it flags a transfer whose other side is not in the app": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_flags_a_transfer_whose_other_side_is_not_in_the_app"
+    },
+    "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it lists the outgoing charges only, the most expensive a month first, at the median of their last three charges": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_recurring_charges_lists_the_outgoing_charges_only_the_most_expensive_a_month_first_at_the_median_of_their_last_three_charges"
+    },
+    "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it keeps lowering the forecast by what a past drop took off": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_recurring_charges_keeps_lowering_the_forecast_by_what_a_past_drop_took_off"
+    },
+    "tests/Feature/Forecast/RecurringChargeDetailTest.php::it takes a refund linked to the charge off what it cost": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_charge_detail_takes_a_refund_linked_to_the_charge_off_what_it_cost"
     }
 }
