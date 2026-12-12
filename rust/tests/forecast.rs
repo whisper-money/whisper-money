@@ -395,3 +395,76 @@ async fn a_forecast_row_whose_parent_is_trashed_has_no_owner(_app: Application) 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn it_reads_a_stored_line_into_the_expander_with_its_versions_and_overrides(
+    _app: Application,
+) -> laravel::Result<()> {
+    use app::services::forecast::occurrences::{ExpandableItem, expand};
+
+    let item = create!(ForecastItem::factory().frequency(ForecastFrequency::Monthly).amount(-1000) {
+        anchor_date: date(2027, 1, 10),
+        ends_on: Some(date(2027, 4, 10)),
+    })
+    .await?;
+    create!(ForecastItemVersion::factory() {
+        forecast_item_id: item.id,
+        effective_from: date(2027, 3, 1),
+        amount: -1500,
+    })
+    .await?;
+    create!(ForecastItemOverride::factory().skipped() {
+        forecast_item_id: item.id,
+        occurrence_date: date(2027, 2, 10),
+    })
+    .await?;
+
+    let stored = ForecastItem::query()
+        .filter(ForecastItem::id.eq(item.id))
+        .with((ForecastItem::versions_by_date(), ForecastItem::overrides))
+        .first()
+        .await?
+        .expect("the line");
+    let occurrences = expand(
+        &[ExpandableItem::from_model(&stored)],
+        date(2027, 1, 1),
+        date(2027, 12, 31),
+    );
+
+    assert_eq!(
+        occurrences
+            .iter()
+            .map(|occurrence| (
+                occurrence.date.to_string(),
+                occurrence.amount,
+                occurrence.account_id.clone()
+            ))
+            .collect::<Vec<_>>(),
+        [
+            ("2027-01-10".to_owned(), -1000, item.account_id.to_string()),
+            ("2027-03-10".to_owned(), -1500, item.account_id.to_string()),
+            ("2027-04-10".to_owned(), -1500, item.account_id.to_string()),
+        ]
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_treats_a_transfer_out_of_the_app_as_spend_of_its_account(_app: Application) -> laravel::Result<()> {
+    use app::services::forecast::occurrences::ExpandableItem;
+
+    let item = create!(ForecastItem::factory().amount(-20_000) { destination_external: true }).await?;
+
+    let stored = ForecastItem::query()
+        .filter(ForecastItem::id.eq(item.id))
+        .with((ForecastItem::versions_by_date(), ForecastItem::overrides))
+        .first()
+        .await?
+        .expect("the line");
+
+    assert!(item.is_transfer());
+    assert!(ExpandableItem::from_model(&stored).destination_account_id.is_none());
+
+    Ok(())
+}

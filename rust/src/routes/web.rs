@@ -248,6 +248,12 @@ pub fn routes(route: &mut Router) {
         route.get("/cashflow", cashflow::show);
         route.middleware(ensure_forecast_is_active).group(|route| {
             route.get("/forecast", forecast::index);
+            route.post("/forecast/items", forecast::items::store);
+            route.patch("/forecast/items/{forecast_item}", forecast::items::update);
+            route.delete("/forecast/items/{forecast_item}", forecast::items::destroy);
+            route.post("/forecast/items/{forecast_item}/drift", forecast::items::accept_drift);
+            route.post("/forecast/estimates", forecast::estimates::store);
+            route.patch("/forecast/accounts/{account}", forecast::account_settings::update);
         });
         route.middleware(ensure_recurring_charges_are_active).group(|route| {
             route.put(

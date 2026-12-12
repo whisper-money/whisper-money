@@ -187,7 +187,7 @@ $seedScenario = function () use ($pick, $maybe, $day, $insert, $currencies): arr
             $transactions[] = $charge($in, ForecastCalendar::addDays($date, mt_rand(0, 2)), $amount, null);
         }
         if (count($moving) > 1 && $maybe(60)) {
-            [$out, $in] = array_values(collect($moving)->shuffle()->take(2)->all());
+            [$out, $in] = array_values(collect($moving)->shuffle(mt_rand())->take(2)->all());
             $amount = $maybe(50) ? mt_rand(1, 20) * 5000 : mt_rand(1000, 90_000);
             $date = ForecastCalendar::onDay($month, mt_rand(1, 31));
             $transferCategory = $maybe(40) ? $pick([...$ofType(CategoryType::Transfer), ...$ofType(CategoryType::Savings), null]) : null;
@@ -234,7 +234,7 @@ $seedScenario = function () use ($pick, $maybe, $day, $insert, $currencies): arr
             'archived_at' => $maybe(10) ? now() : null,
         ]);
         $expense = $ofType(CategoryType::Expense);
-        $tracked = collect($expense)->shuffle()->take(mt_rand(1, 3))->pluck('id')->all();
+        $tracked = collect($expense)->shuffle(mt_rand())->take(mt_rand(1, 3))->pluck('id')->all();
         if ($maybe(25)) {
             $tracked[] = Category::factory()->create([...$owned, 'type' => CategoryType::Expense, 'name' => 'Trashed '.mt_rand(), 'deleted_at' => now()])->id;
         }
@@ -269,14 +269,14 @@ $seedScenario = function () use ($pick, $maybe, $day, $insert, $currencies): arr
             $scheduled = (string) ($frequency === ForecastFrequency::Once ? $item->anchor_date->toDateString() : $frequency->occurrence($item->anchor_date->toDateString(), mt_rand(0, 8)));
             ForecastItemOverride::query()->create(['forecast_item_id' => $item->id, 'occurrence_date' => $scheduled, 'amount' => $maybe(50) ? -mt_rand(1, 900) * 100 : null, 'moved_to' => $maybe(40) ? $day($scheduled, 20) : null, 'skipped' => $maybe(20)]);
         }
-        foreach (collect($transactions)->shuffle()->take(mt_rand(0, 3)) as $paid) {
+        foreach (collect($transactions)->shuffle(mt_rand())->take(mt_rand(0, 3)) as $paid) {
             if (ForecastMatch::query()->where('transaction_id', $paid->id)->exists()) {
                 continue;
             }
             ForecastMatch::factory()->create(['forecast_item_id' => $item->id, 'transaction_id' => $paid->id, 'occurrence_date' => $paid->transaction_date]);
         }
     }
-    foreach (collect($transactions)->shuffle()->take(mt_rand(0, 3)) as $oneOff) {
+    foreach (collect($transactions)->shuffle(mt_rand())->take(mt_rand(0, 3)) as $oneOff) {
         ForecastExcludedTransaction::factory()->create(['transaction_id' => $oneOff->id]);
     }
     foreach (range(0, mt_rand(0, 3)) as $count) {

@@ -147,6 +147,22 @@ impl RawInput {
         integer
     }
 
+    /// `required|numeric`: a number, or text PHP's `is_numeric()` reads as one.
+    pub fn numeric(&mut self, field: &str, value: Option<&Value>) -> Option<f64> {
+        let value = self.required(field, value)?;
+        let number = match value {
+            Value::Number(number) => number.as_f64(),
+            Value::String(text) => php_numeric(text),
+            _ => None,
+        };
+        if number.is_none() {
+            self.errors
+                .add(field, format!("The {} field must be a number.", attribute(field)));
+        }
+
+        number
+    }
+
     /// `required|date_format:Y-m-d`: a real day, written exactly so.
     pub fn day(&mut self, field: &str, value: Option<&Value>) -> Option<Date> {
         let value = self.required(field, value)?;
@@ -378,9 +394,62 @@ pub fn php_int_cast(text: &str) -> i64 {
         .map_or(0, |number| number as i64)
 }
 
+/// PHP's `is_numeric()` on a string, and its value: optional whitespace, a sign, digits with an
+/// optional fraction (`.5` and `5.` too) and an exponent, then optional whitespace. No hex, no
+/// underscores, no `inf` or `nan` (a huge exponent is a number, an infinite one).
+#[must_use]
+pub fn php_numeric(text: &str) -> Option<f64> {
+    const SPACE: [char; 6] = [' ', '\t', '\n', '\r', '\u{b}', '\u{c}'];
+    let body = text.trim_matches(SPACE);
+    let unsigned = body.strip_prefix(['+', '-']).unwrap_or(body);
+    let (mantissa, exponent) = match unsigned.find(['e', 'E']) {
+        Some(at) => (&unsigned[..at], Some(&unsigned[at + 1..])),
+        None => (unsigned, None),
+    };
+    let (whole, fraction) = mantissa
+        .split_once('.')
+        .map_or((mantissa, None), |(whole, fraction)| (whole, Some(fraction)));
+    let digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
+    let has_digits = !whole.is_empty() || fraction.is_some_and(|fraction| !fraction.is_empty());
+    let exponent_ok = exponent.is_none_or(|exponent| {
+        let exponent = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+        !exponent.is_empty() && digits(exponent)
+    });
+    if !has_digits || !digits(whole) || !fraction.is_none_or(digits) || !exponent_ok {
+        return None;
+    }
+
+    body.parse::<f64>().ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_what_php_calls_numeric() {
+        for (text, expected) in [
+            ("5", Some(5.0)),
+            ("-5.5", Some(-5.5)),
+            ("+.5", Some(0.5)),
+            (".5", Some(0.5)),
+            ("5.", Some(5.0)),
+            (" 12 ", Some(12.0)),
+            ("\t1e3\n", Some(1000.0)),
+            ("1E-2", Some(0.01)),
+            ("-1.5e+2", Some(-150.0)),
+            ("007", Some(7.0)),
+            ("1e999", Some(f64::INFINITY)),
+        ] {
+            assert_eq!(php_numeric(text), expected, "{text:?}");
+        }
+        for text in [
+            "", " ", ".", "-", "+.", "1e", "e5", "1e+", "1.2.3", "0x1A", "1_000", "inf", "-inf", "NaN", "Infinity",
+            "1 2", "--1", "+-1", "1,5", "1e5.5", "١٢", "5px",
+        ] {
+            assert_eq!(php_numeric(text), None, "{text:?}");
+        }
+    }
 
     #[test]
     fn reads_a_query_value_as_php_casts_it_to_an_int() {

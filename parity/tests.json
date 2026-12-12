@@ -26065,9 +26065,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reads_a_transfer_from_its_sending_leg"
     },
     {
         "id": "tests/Feature/Forecast/ForecastDriftTest.php::it stops suggesting once the user updated the amount",
@@ -26075,9 +26076,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_stops_suggesting_once_the_user_updated_the_amount"
     },
     {
         "id": "tests/Feature/Forecast/ForecastDriftTest.php::it suggests nothing after a single deviating payment",
@@ -26085,9 +26087,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_suggests_nothing_after_a_single_deviating_payment"
     },
     {
         "id": "tests/Feature/Forecast/ForecastDriftTest.php::it suggests nothing for deviations within tolerance or in opposite directions",
@@ -26095,9 +26098,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_suggests_nothing_for_deviations_within_tolerance_or_in_opposite_directions"
     },
     {
         "id": "tests/Feature/Forecast/ForecastDriftTest.php::it suggests updating a line after two payments in a row beyond its tolerance",
@@ -26105,9 +26109,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_suggests_updating_a_line_after_two_payments_in_a_row_beyond_its_tolerance"
     },
     {
         "id": "tests/Feature/Forecast/ForecastEditingTest.php::accepting a drift > it says there is nothing to update without a drift",
@@ -27264,9 +27269,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reads_a_stored_line_into_the_expander_with_its_versions_and_overrides"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it removes an account's forecast rows with it and frees transfers into it",
@@ -27296,9 +27302,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_treats_a_transfer_out_of_the_app_as_spend_of_its_account"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPageTest.php::it draws the real months before today only where the balance history reaches",
@@ -27703,9 +27710,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_hides_a_forecast_row_from_another_member_of_the_same_shared_space"
     },
     {
         "id": "tests/Feature/Forecast/ForecastPoliciesTest.php::it lets the owner view, update and delete their forecast rows",
@@ -27713,9 +27721,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_lets_the_owner_view_update_and_delete_their_forecast_rows"
     },
     {
         "id": "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it leaves the loan and the house out, and follows each investment along its trend",
