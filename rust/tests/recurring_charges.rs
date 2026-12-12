@@ -4,6 +4,7 @@
 use app::enums::{AccountType, RecurringChargeKind, RecurringChargeKindSource};
 use app::features;
 use app::models::{Account, ForecastRecurringKind, ForecastRecurringView, Transaction, User};
+use laravel::http::Method;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -210,6 +211,29 @@ async fn the_transactions_page_defers_the_panel_once(app: Application) -> larave
         .await
         .assert_inertia()
         .missing("recurringCharges");
+
+    Ok(())
+}
+
+/// PHP's route constraint keeps `{key}` to charge keys: another method on a route's path is a
+/// `405`, and a path no route takes a `404`, for guests too, before any middleware.
+#[laravel::test]
+async fn other_methods_are_refused_as_php_routes_them(app: Application) -> laravel::Result<()> {
+    let (user, key) = subscriber(&app).await?;
+
+    for (method, path, status) in [
+        (Method::GET, "/forecast/recurring-charges/kinds".to_owned(), 405),
+        (Method::POST, "/forecast/recurring-charges/kinds".to_owned(), 405),
+        (Method::GET, "/forecast/recurring-charges/views".to_owned(), 405),
+        (Method::DELETE, "/forecast/recurring-charges/views".to_owned(), 405),
+        (Method::PUT, format!("/forecast/recurring-charges/{key}"), 405),
+        (Method::POST, "/forecast/recurring-charges/drops".to_owned(), 404),
+    ] {
+        let response = app.request(method.clone(), &path).acting_as(&user).await;
+        assert_eq!(response.status().as_u16(), status, "{method} {path} as the user");
+        let response = app.request(method.clone(), &path).await;
+        assert_eq!(response.status().as_u16(), status, "{method} {path} as a guest");
+    }
 
     Ok(())
 }

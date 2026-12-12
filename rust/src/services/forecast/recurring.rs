@@ -328,10 +328,16 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
         .collect();
     let seen = seen_keys(user.id, space_id, &charges).await?;
 
+    let mut unreviewed = 0;
     let presented: Vec<Value> = charges
         .iter()
         .map(|charge| {
             let kind = kinds.get(&charge.key);
+            let is_new = !seen.contains(&charge.key);
+            let classified = kind.and_then(|kind| kind.kind);
+            if classified.is_none() || is_new {
+                unreviewed += 1;
+            }
             json!({
                 "key": charge.key,
                 "name": charge.name,
@@ -345,16 +351,12 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
                 "lastChargedOn": charge.last_charged_on,
                 "nextChargeOn": charge.next_charge_on,
                 "transactionIds": charge.transaction_ids,
-                "kind": kind.and_then(|kind| kind.kind),
+                "kind": classified,
                 "kindSource": kind.map(|kind| enum_value(&kind.source)),
-                "isNew": !seen.contains(&charge.key),
+                "isNew": is_new,
             })
         })
         .collect();
-    let unreviewed = presented
-        .iter()
-        .filter(|charge| charge["kind"].is_null() || charge["isNew"] == true)
-        .count();
 
     Ok(json!({
         "charges": presented,
@@ -424,24 +426,28 @@ pub async fn history_of(user: &User, charge: &RecurringCharge) -> laravel::Resul
         .get()
         .await?;
 
-    let mut months: Vec<(String, i64, i64)> = (0..HISTORY_WINDOW_MONTHS)
-        .map(|offset| (month_key(month_start(from, offset)), 0, 0))
+    let mut months: Vec<HistoryMonth> = (0..HISTORY_WINDOW_MONTHS)
+        .map(|offset| HistoryMonth {
+            month: month_key(month_start(from, offset)),
+            amount: 0,
+            count: 0,
+        })
         .collect();
     for transaction in &transactions {
-        let month = month_key(transaction.transaction_date);
-        if let Some((_, amount, count)) = months.iter_mut().find(|(seen, _, _)| *seen == month) {
-            *amount -= transaction.amount;
-            *count += 1;
+        let key = month_key(transaction.transaction_date);
+        if let Some(month) = months.iter_mut().find(|month| month.month == key) {
+            month.amount -= transaction.amount;
+            month.count += 1;
         }
     }
-    let total: i64 = months.iter().map(|(_, amount, _)| amount).sum();
+    let total: i64 = months.iter().map(|month| month.amount).sum();
     let average = months
         .iter()
-        .position(|(_, _, count)| *count > 0)
+        .position(|month| month.count > 0)
         .map_or(0, |first| average_of(total, months.len() - first));
 
     Ok(json!({
-        "months": months.iter().map(|(month, amount, count)| json!({ "month": month, "amount": amount, "count": count })).collect::<Vec<_>>(),
+        "months": months,
         "transactions": transactions.iter().map(|transaction| json!({
             "id": transaction.id,
             "date": transaction.transaction_date,
@@ -455,6 +461,14 @@ pub async fn history_of(user: &User, charge: &RecurringCharge) -> laravel::Resul
         "total": total,
         "average": average,
     }))
+}
+
+/// What a charge took in one calendar month (`Y-m`), and how many times.
+#[derive(serde::Serialize)]
+struct HistoryMonth {
+    month: String,
+    amount: i64,
+    count: i64,
 }
 
 #[allow(

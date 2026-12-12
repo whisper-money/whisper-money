@@ -37,6 +37,12 @@ pub fn routes(route: &mut Router) {
     route.get("/privacy", pages::privacy);
     // @parity route:GET /terms
     route.get("/terms", pages::terms);
+    // Answered at routing in PHP, before any gate: see `other_method`.
+    route.on(
+        &[Method::POST, Method::PUT, Method::PATCH, Method::DELETE],
+        "/forecast/recurring-charges/{key}",
+        forecast::recurring_charges::other_method,
+    );
 
     route.middleware(redirect_if_authenticated).group(|route| {
         route.get("/login", session::create);
@@ -198,11 +204,6 @@ pub fn routes(route: &mut Router) {
                 forecast::recurring_charges::mark_seen,
             );
         });
-        route.on(
-            &[Method::POST, Method::PUT, Method::PATCH, Method::DELETE],
-            "/forecast/recurring-charges/{key}",
-            forecast::recurring_charges::other_method,
-        );
         route.get("/summaries", monthly_summaries::index);
         route.get("/summaries/{monthly_summary}", monthly_summaries::show);
         route.post("/summaries/{monthly_summary}/share", monthly_summaries::share::store);

@@ -6,6 +6,7 @@
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidRequest, ValidatesRequest, ValidationRule};
 use serde_json::Value;
 
@@ -28,8 +29,7 @@ impl ValidationRule for ChargeKey {
 
 /// The charge with `key`, worked out again from the history: a 404 when the user doesn't pay it
 /// (any more) in their space (`RecurringChargeRequest::charge()`).
-async fn charge(user: &mut User, key: &str) -> laravel::Result<RecurringCharge> {
-    let space_id = user.active_space().await?.id;
+async fn charge(user: &User, space_id: Uuid, key: &str) -> laravel::Result<RecurringCharge> {
     recurring::find(user, space_id, key)
         .await?
         .ok_or_else(|| laravel::abort(404))
@@ -61,7 +61,8 @@ pub async fn show(
     if !is_charge_key(&key) {
         return Err(laravel::abort(404));
     }
-    let charge = charge(&mut user, &key).await?;
+    let space_id = user.active_space().await?.id;
+    let charge = charge(&user, space_id, &key).await?;
 
     Ok(Json(recurring::history_of(&user, &charge).await?))
 }
@@ -84,8 +85,8 @@ pub async fn update_kind(
     input: ValidRequest<UpdateRecurringChargeKind>,
 ) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
-    let charge = charge(&mut user, &form.key).await?;
     let space_id = user.active_space().await?.id;
+    let charge = charge(&user, space_id, &form.key).await?;
 
     let existing = ForecastRecurringKind::query()
         .filter(
@@ -162,20 +163,21 @@ pub async fn mark_seen(
 ) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
     let space_id = user.active_space().await?.id;
-    let seen_at = laravel::now();
-
-    let seen_at = seen_at.timestamp();
-    for key in form.keys {
-        db::table("forecast_recurring_views")
-            .insert_or_ignore(db::values! {
+    let seen_at = laravel::now().timestamp();
+    let rows: Vec<_> = form
+        .keys
+        .into_iter()
+        .map(|key| {
+            db::values! {
                 id: laravel::str::uuid7(),
                 user_id: user.id,
                 space_id: space_id,
                 charge_key: key,
                 seen_at: seen_at,
-            })
-            .await?;
-    }
+            }
+        })
+        .collect();
+    db::table("forecast_recurring_views").insert_or_ignore(rows).await?;
 
     Ok(back(&request))
 }

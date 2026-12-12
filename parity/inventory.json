@@ -5635,7 +5635,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:123"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:124"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\RecurringChargeRequest",
@@ -5796,7 +5796,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:71"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:72"
         },
         {
             "id": "form-request:App\\Http\\Requests\\IndexTransactionRequest",
@@ -19476,7 +19476,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:159"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:160"
         },
         {
             "id": "route:POST /forecast/review",
@@ -21426,7 +21426,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:82"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:83"
         },
         {
             "id": "route:PUT /savings-goals/{savingsGoal}/counting",
