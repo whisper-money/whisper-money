@@ -2,27 +2,29 @@
 //! system's and the user's own), removes them, orders them and sizes them. The `{widget}` binding
 //! is scoped to its `{dashboard}`, so a widget of another dashboard is a 404.
 
-use laravel::model::{create, update};
+use laravel::model::update;
 use laravel::prelude::*;
 use serde_json::Value;
 
-use super::input::{self, body};
+use super::form::{self, body, invalid};
 use super::management::authorize_update;
 use crate::enums::{SystemWidget, WidgetHeight, WidgetWidth};
 use crate::http::redirects::back;
 use crate::locale::translate;
 use crate::models::{Dashboard, DashboardPolicy, DashboardWidget, User, WidgetDefinition};
-use crate::rules::{RawInput, laravel_uuid};
+use crate::rules::{RawInput, filled, laravel_uuid};
 use crate::services::widgets::definitions;
 
+type Size = (WidgetWidth, WidgetHeight);
+
 /// The widget `StoreDashboardWidgetRequest` asks for, once valid: a system one or the user's own.
-enum Asked {
+enum RequestedWidget {
     System(SystemWidget),
     Definition(Box<WidgetDefinition>),
 }
 
-impl Asked {
-    fn allows_size(&self, (width, height): (WidgetWidth, WidgetHeight)) -> bool {
+impl RequestedWidget {
+    fn allows_size(&self, (width, height): Size) -> bool {
         match self {
             Self::System(widget) => widget.allows_size(width, height),
             Self::Definition(widget) => widget.allows_size(width, height),
@@ -30,27 +32,16 @@ impl Asked {
     }
 }
 
-/// `$request->filled()`, which is what `required` asks of a value.
-fn filled(value: Option<&Value>) -> bool {
-    match value {
-        None | Some(Value::Null) => false,
-        Some(Value::String(text)) => !text.trim().is_empty(),
-        Some(Value::Array(items)) => !items.is_empty(),
-        Some(Value::Object(entries)) => !entries.is_empty(),
-        Some(_) => true,
-    }
-}
-
-/// A size field: required when `required` says why (Laravel stops at that failure), then one of
-/// the enum's values when sent at all.
+/// A size field: required when `required_message` says why (Laravel stops at that failure), then
+/// one of the enum's values when sent at all.
 fn size_field<T>(
     input: &mut RawInput,
     field: &str,
     value: Option<&Value>,
-    required: Option<String>,
+    required_message: Option<String>,
     from_value: impl Fn(&str) -> Option<T>,
 ) -> Option<T> {
-    if let Some(message) = required.filter(|_| !filled(value)) {
+    if let Some(message) = required_message.filter(|_| !filled(value)) {
         input.reject(field, &message);
         return None;
     }
@@ -62,37 +53,26 @@ fn size_field<T>(
     parsed
 }
 
-/// `ValidatesWidgetSize`: the size asked for, which the widget must admit.
-fn check_size(
-    widget_size: Option<(WidgetWidth, WidgetHeight)>,
-    allows: impl FnOnce((WidgetWidth, WidgetHeight)) -> bool,
-) -> laravel::Result<()> {
-    if let Some(size) = widget_size
-        && !allows(size)
-    {
-        let mut input = RawInput::default();
-        input.reject("width", &translate("This widget is not available in that size."));
-        return Err(input.into_errors().into());
+/// `ValidatesWidgetSize`: a widget admits only some of the six sizes.
+fn admitted(allowed: bool) -> laravel::Result<()> {
+    if allowed {
+        Ok(())
+    } else {
+        Err(invalid(
+            "width",
+            &translate("This widget is not available in that size."),
+        ))
     }
-
-    Ok(())
 }
 
-/// `StoreDashboardWidgetRequest`: a system widget (`system_widget`) or one of the user's own
-/// (`widget_definition_id`), at a size it admits or, without one, at its default size. Each system
-/// widget once per dashboard, and no more than [`Dashboard::MAX_WIDGETS`].
-// @parity form-request:App\Http\Requests\Dashboards\StoreDashboardWidgetRequest
-async fn validated_placement(
-    user: &User,
-    dashboard: &Dashboard,
-    body: &Value,
-) -> laravel::Result<(Asked, Option<(WidgetWidth, WidgetHeight)>)> {
+/// `StoreDashboardWidgetRequest::rules()`: the system widget asked for, if any, and the size.
+async fn validated_shape(user: &User, body: &Value) -> laravel::Result<(Option<SystemWidget>, Option<Size>)> {
     let (system, definition) = (body.get("system_widget"), body.get("widget_definition_id"));
-    let (width, height) = (body.get("width"), body.get("height"));
+    let neither = !filled(system) && !filled(definition);
     let mut input = RawInput::default();
 
     let mut system_widget = None;
-    if !filled(system) && !filled(definition) {
+    if neither {
         input.reject(
             "system_widget",
             "The system widget field is required when widget definition id is not present.",
@@ -110,27 +90,23 @@ async fn validated_placement(
         }
     }
 
-    if !filled(system) && !filled(definition) {
+    if neither {
         input.reject(
             "widget_definition_id",
             "The widget definition id field is required when system widget is not present.",
         );
     } else if let Some(value) = definition {
         // Laravel skips `exists` on a field that already failed a rule.
-        if value.as_str().and_then(laravel_uuid).is_none() {
-            input.reject(
+        let id = value.as_str().filter(|id| laravel_uuid(id).is_some());
+        match id {
+            None => input.reject(
                 "widget_definition_id",
                 "The widget definition id field must be a valid UUID.",
-            );
-        } else if !input::exists(
-            "widget_definitions",
-            "user_id",
-            user.id,
-            value.as_str().unwrap_or_default(),
-        )
-        .await?
-        {
-            input.reject("widget_definition_id", "The selected widget definition id is invalid.");
+            ),
+            Some(id) if !form::exists("widget_definitions", "user_id", user.id, id).await? => {
+                input.reject("widget_definition_id", "The selected widget definition id is invalid.");
+            }
+            Some(_) => {}
         }
     }
 
@@ -140,56 +116,68 @@ async fn validated_placement(
     let width = size_field(
         &mut input,
         "width",
-        width,
+        body.get("width"),
         required_with("width", "height"),
         WidgetWidth::from_value,
     );
     let height = size_field(
         &mut input,
         "height",
-        height,
+        body.get("height"),
         required_with("height", "width"),
         WidgetHeight::from_value,
     );
     input.validated(Some(()))?;
 
+    Ok((system_widget, width.zip(height)))
+}
+
+/// `StoreDashboardWidgetRequest`: a system widget (`system_widget`) or one of the user's own
+/// (`widget_definition_id`), at a size it admits or, without one, at its default size. Each system
+/// widget once per dashboard, and no more than [`Dashboard::MAX_WIDGETS`].
+// @parity form-request:App\Http\Requests\Dashboards\StoreDashboardWidgetRequest
+async fn validated_placement(
+    user: &User,
+    dashboard: &Dashboard,
+    body: &Value,
+) -> laravel::Result<(RequestedWidget, Option<Size>)> {
+    let (system_widget, size) = validated_shape(user, body).await?;
+
+    // `after()`: each check only once the rules pass, and the first that fails is the answer.
     if definitions::widget_count(dashboard).await? >= Dashboard::MAX_WIDGETS {
-        let mut full = RawInput::default();
-        full.reject(
-            "dashboard",
-            &translate("A dashboard holds at most :count widgets.")
-                .replace(":count", &Dashboard::MAX_WIDGETS.to_string()),
-        );
-        return Err(full.into_errors().into());
+        let message = translate("A dashboard holds at most :count widgets.")
+            .replace(":count", &Dashboard::MAX_WIDGETS.to_string());
+        return Err(invalid("dashboard", &message));
     }
 
-    let asked = match definition.filter(|_| filled(definition)).and_then(Value::as_str) {
-        Some(id) => Asked::Definition(Box::new(
-            WidgetDefinition::query()
-                .filter(WidgetDefinition::id.eq(laravel_uuid(id).or_abort(404)?))
-                .first()
-                .await?
-                .or_abort(404)?,
-        )),
-        None => Asked::System(system_widget.or_abort(500)?),
+    let definition_id = body
+        .get("widget_definition_id")
+        .filter(|value| filled(Some(value)))
+        .and_then(Value::as_str)
+        .and_then(laravel_uuid);
+    let requested = match definition_id {
+        Some(id) => RequestedWidget::Definition(Box::new(WidgetDefinition::find(id).await?.or_abort(404)?)),
+        None => RequestedWidget::System(system_widget.or_abort(500)?),
     };
 
-    if let Asked::System(widget) = asked {
+    if let RequestedWidget::System(widget) = requested {
         let placed = DashboardWidget::query()
             .filter(DashboardWidget::dashboard_id.eq(dashboard.id) & DashboardWidget::system_widget.eq(widget))
             .exists()
             .await?;
         if placed {
-            let mut twice = RawInput::default();
-            twice.reject("system_widget", &translate("This widget is already on the dashboard."));
-            return Err(twice.into_errors().into());
+            return Err(invalid(
+                "system_widget",
+                &translate("This widget is already on the dashboard."),
+            ));
         }
     }
 
-    let size = width.zip(height);
-    check_size(size, |size| asked.allows_size(size))?;
+    if let Some(size) = size {
+        admitted(requested.allows_size(size))?;
+    }
 
-    Ok((asked, size))
+    Ok((requested, size))
 }
 
 /// Places a widget after the dashboard's others.
@@ -200,24 +188,17 @@ pub async fn store(
     request: Request,
 ) -> laravel::Result<Redirect> {
     authorize_update(&user, &dashboard).await?;
-    let (asked, size) = validated_placement(&user, &dashboard, &body(&request)?).await?;
+    let (requested, size) = validated_placement(&user, &dashboard, &body(&request)?).await?;
 
-    match asked {
-        Asked::Definition(widget) => {
+    match requested {
+        RequestedWidget::Definition(widget) => {
             if let Err(invalid) = definitions::place(&dashboard, &widget, size).await? {
                 return Err(invalid.into_validation("widget_definition_id").into());
             }
         }
-        Asked::System(widget) => {
-            let (width, height) = size.unwrap_or_else(|| widget.default_size());
-            create!(DashboardWidget {
-                dashboard_id: dashboard.id,
-                system_widget: widget,
-                width: width,
-                height: height,
-                position: definitions::next_position(&dashboard).await?,
-            })
-            .await?;
+        RequestedWidget::System(widget) => {
+            let size = size.unwrap_or_else(|| widget.default_size());
+            definitions::insert_placement(&dashboard, Some(widget), None, size).await?;
         }
     }
 
@@ -258,9 +239,7 @@ pub async fn update(
         widget.load(DashboardWidget::widget_definition).await?;
     }
     if widget.system_widget.is_some() || widget.widget_definition_id.is_some() {
-        check_size(Some((width, height)), |(width, height)| {
-            widget.allows_size(width, height)
-        })?;
+        admitted(widget.allows_size(width, height))?;
     }
 
     if (widget.width, widget.height) != (width, height) {
@@ -298,7 +277,7 @@ pub async fn reorder(
     request: Request,
 ) -> laravel::Result<Redirect> {
     authorize_update(&user, &dashboard).await?;
-    let ids = input::owned_ids(
+    let ids = form::owned_ids(
         &body(&request)?,
         Dashboard::MAX_WIDGETS,
         "dashboard_widgets",
@@ -307,14 +286,12 @@ pub async fn reorder(
     )
     .await?;
 
-    laravel::db::transaction(async |_| {
-        for (position, id) in ids.iter().enumerate() {
-            DashboardWidget::query()
-                .filter(DashboardWidget::id.eq(*id) & DashboardWidget::dashboard_id.eq(dashboard.id))
-                .update()
-                .position(u32::try_from(position)?)
-                .await?;
-        }
+    form::set_positions(ids, async |id, position| {
+        DashboardWidget::query()
+            .filter(DashboardWidget::id.eq(id) & DashboardWidget::dashboard_id.eq(dashboard.id))
+            .update()
+            .position(position)
+            .await?;
 
         Ok(())
     })

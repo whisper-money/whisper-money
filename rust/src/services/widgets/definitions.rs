@@ -4,7 +4,9 @@
 use laravel::model::create;
 
 use super::InvalidWidget;
-use crate::enums::{WidgetHeight, WidgetWidth};
+use laravel::str::Uuid;
+
+use crate::enums::{SystemWidget, WidgetHeight, WidgetWidth};
 use crate::models::{Dashboard, DashboardWidget, WidgetDefinition};
 
 /// Places `widget` on `dashboard` at `size`, or at its default one, after the dashboard's other
@@ -47,16 +49,31 @@ pub async fn place(
         )));
     }
 
-    let placement = create!(DashboardWidget {
+    insert_placement(dashboard, None, Some(widget.id), (width, height))
+        .await
+        .map(Ok)
+}
+
+/// A new row of `dashboard_widgets` for a system widget or a user one, after the dashboard's others.
+///
+/// # Errors
+///
+/// Fails when the database can't be written.
+pub async fn insert_placement(
+    dashboard: &Dashboard,
+    system_widget: Option<SystemWidget>,
+    widget_definition_id: Option<Uuid>,
+    (width, height): (WidgetWidth, WidgetHeight),
+) -> laravel::Result<DashboardWidget> {
+    create!(DashboardWidget {
         dashboard_id: dashboard.id,
-        widget_definition_id: widget.id,
+        system_widget: system_widget,
+        widget_definition_id: widget_definition_id,
         width: width,
         height: height,
         position: next_position(dashboard).await?,
     })
-    .await?;
-
-    Ok(Ok(placement))
+    .await
 }
 
 /// How many widgets `dashboard` holds.

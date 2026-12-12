@@ -6,7 +6,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 use serde_json::Value;
 
-use super::input::{self, body};
+use super::form::{self, body};
 use crate::enums::WidgetOrigin;
 use crate::http::redirects::back;
 use crate::models::{Dashboard, DashboardPolicy, User};
@@ -23,7 +23,7 @@ pub(super) fn unauthorized() -> laravel::Error {
 // @parity form-request:App\Http\Requests\Dashboards\UpdateDashboardRequest
 fn validated_name(body: &Value) -> laravel::Result<String> {
     let mut input = RawInput::default();
-    let name = input::dashboard_name(&mut input, body);
+    let name = form::dashboard_name(&mut input, body);
 
     Ok(input.validated(name)?)
 }
@@ -89,7 +89,7 @@ pub async fn reorder(Authenticated(user): Authenticated<User>, request: Request)
     if !user.can(DashboardPolicy::create, ()).await? {
         return Err(unauthorized());
     }
-    let ids = input::owned_ids(
+    let ids = form::owned_ids(
         &body(&request)?,
         Dashboard::MAX_PER_USER,
         "dashboards",
@@ -98,14 +98,12 @@ pub async fn reorder(Authenticated(user): Authenticated<User>, request: Request)
     )
     .await?;
 
-    laravel::db::transaction(async |_| {
-        for (position, id) in ids.iter().enumerate() {
-            Dashboard::query()
-                .filter(Dashboard::id.eq(*id) & Dashboard::user_id.eq(user.id))
-                .update()
-                .position(u32::try_from(position)?)
-                .await?;
-        }
+    form::set_positions(ids, async |id, position| {
+        Dashboard::query()
+            .filter(Dashboard::id.eq(id) & Dashboard::user_id.eq(user.id))
+            .update()
+            .position(position)
+            .await?;
 
         Ok(())
     })
@@ -130,7 +128,7 @@ pub async fn update_default(Authenticated(user): Authenticated<User>, request: R
             // Laravel skips `exists` on a field that already failed a rule.
             if !value.is_string() {
                 input.reject("dashboard_id", "The dashboard id field must be a string.");
-            } else if !input::exists("dashboards", "user_id", user.id, value.as_str().unwrap_or_default()).await? {
+            } else if !form::exists("dashboards", "user_id", user.id, value.as_str().unwrap_or_default()).await? {
                 input.reject("dashboard_id", "The selected dashboard id is invalid.");
             }
             Some(value.as_str().and_then(|id| id.parse().ok()))

@@ -284,6 +284,10 @@ for ($index = 0; $index < 45; $index++) {
                 $payload['system_widget'] = $pick(SystemWidget::cases())->value;
                 $payload['widget_definition_id'] = $definitions !== [] ? $pick($definitions) : $junk();
             }
+            // Blank fields next to the one that names the widget.
+            if ($maybe(10)) {
+                $payload[$pick(['system_widget', 'widget_definition_id', 'width', 'height'])] ??= $pick([null, '']);
+            }
             $payload += $aSize(false);
         } elseif ($roll <= 84) {
             [$method, $uri] = ['PATCH', "/dashboards/{$dashboard}/widgets/".$aWidget()];

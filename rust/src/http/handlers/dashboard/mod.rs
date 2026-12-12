@@ -3,7 +3,7 @@
 //! under `/api/dashboard`: the net worth, the balance evolutions and the spending figures.
 
 pub mod balance_evolution;
-mod input;
+mod form;
 pub mod management;
 pub mod net_worth;
 pub mod placements;

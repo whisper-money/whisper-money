@@ -5481,7 +5481,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:295"
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:274"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Dashboards\\ReorderDashboardsRequest",
@@ -5521,7 +5521,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:85"
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:139"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Dashboards\\UpdateDashboardRequest",
@@ -5546,7 +5546,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:230"
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:211"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Dashboards\\UpdateDefaultDashboardRequest",
@@ -5558,7 +5558,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:120"
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:118"
         },
         {
             "id": "form-request:App\\Http\\Requests\\DismissTrialBannerRequest",
@@ -13203,7 +13203,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:279"
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:258"
         },
         {
             "id": "route:DELETE /forecast/items/{item}",
@@ -17964,7 +17964,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:295"
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:274"
         },
         {
             "id": "route:PATCH /dashboards/{dashboard}/widgets/{widget}",
@@ -17989,7 +17989,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:230"
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:211"
         },
         {
             "id": "route:PATCH /forecast/accounts/{account}",
@@ -19329,7 +19329,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:197"
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:185"
         },
         {
             "id": "route:POST /email/verification-notification",
@@ -21401,7 +21401,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:120"
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:118"
         },
         {
             "id": "route:PUT /forecast/recurring-charges/kinds",

@@ -1,4 +1,5 @@
-//! The rules the dashboard and widget form requests share, read off the decoded body as Laravel
+//! The rules the dashboard and widget form requests share (`ValidatesDashboardName`, the reorders'
+//! ids, `Rule::exists`), read off the decoded body as Laravel
 //! reads it: a value of the wrong type fails the rule PHP's would, with PHP's message.
 
 use laravel::db;
@@ -6,7 +7,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::Value;
 
-use crate::rules::{RawInput, attribute, php_numeric, trimmed_input};
+use crate::rules::{RawInput, attribute, laravel_size, php_loosely_equal, trimmed_input};
 
 /// The body as the `web` group's middleware leave it: strings trimmed, blank ones null.
 ///
@@ -24,7 +25,7 @@ pub fn dashboard_name(input: &mut RawInput, body: &Value) -> Option<String> {
     if text.is_none() {
         input.reject("name", "The name field must be a string.");
     }
-    if size(value) > 60 {
+    if laravel_size(value) > 60 {
         input.reject("name", "The name field must not be greater than 60 characters.");
         return None;
     }
@@ -55,7 +56,7 @@ pub async fn owned_ids(body: &Value, max: usize, table: &str, column: &str, owne
             Vec::new()
         }
     };
-    if size(value) > max {
+    if laravel_size(value) > max {
         input.reject("ids", &format!("The ids field must not have more than {max} items."));
     }
 
@@ -64,7 +65,7 @@ pub async fn owned_ids(body: &Value, max: usize, table: &str, column: &str, owne
         let field = format!("ids.{key}");
         let duplicated = items
             .iter()
-            .any(|(other_key, other)| other_key != key && loosely_equal(item, other));
+            .any(|(other_key, other)| other_key != key && php_loosely_equal(item, other));
         if duplicated {
             input.reject(
                 &field,
@@ -102,48 +103,31 @@ pub async fn exists(table: &str, column: &str, owner: Uuid, id: &str) -> laravel
         .await
 }
 
-/// What Laravel's `max` measures: a list's items, else the length of the value as text.
-pub fn size(value: &Value) -> usize {
-    match value {
-        Value::Array(items) => items.len(),
-        Value::Object(entries) => entries.len(),
-        Value::String(text) => text.chars().count(),
-        Value::Number(number) => number.to_string().chars().count(),
-        Value::Bool(true) => 1,
-        Value::Bool(false) | Value::Null => 0,
-    }
-}
-
-/// PHP 8's `==`, which `distinct` compares with.
-pub fn loosely_equal(left: &Value, right: &Value) -> bool {
-    match (left, right) {
-        (Value::Bool(_), _) | (_, Value::Bool(_)) => truthy(left) == truthy(right),
-        (Value::Null, Value::Null) => true,
-        (Value::Null, Value::String(text)) | (Value::String(text), Value::Null) => text.is_empty(),
-        (Value::Null, other) | (other, Value::Null) => !truthy(other),
-        (Value::Number(left), Value::Number(right)) => left.as_f64() == right.as_f64(),
-        (Value::Number(number), Value::String(text)) | (Value::String(text), Value::Number(number)) => {
-            match php_numeric(text) {
-                Some(parsed) => number.as_f64() == Some(parsed),
-                None => number.to_string() == *text,
-            }
+/// Gives each row of `ids` the position of its place in the list, in one transaction: `place`
+/// writes one, scoped to the rows the list may name.
+///
+/// # Errors
+///
+/// Fails when the database can't be written.
+pub async fn set_positions<F, Fut>(ids: Vec<Uuid>, place: F) -> laravel::Result<()>
+where
+    F: Fn(Uuid, u32) -> Fut + Send + Sync,
+    Fut: Future<Output = laravel::Result<()>> + Send,
+{
+    db::transaction(async |_| {
+        for (position, id) in ids.iter().enumerate() {
+            place(*id, u32::try_from(position)?).await?;
         }
-        (Value::String(left), Value::String(right)) => match (php_numeric(left), php_numeric(right)) {
-            (Some(left), Some(right)) => left == right,
-            _ => left == right,
-        },
-        _ => left == right,
-    }
+
+        Ok(())
+    })
+    .await
 }
 
-/// PHP's `(bool)`.
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(boolean) => *boolean,
-        Value::Number(number) => number.as_f64().is_some_and(|number| number != 0.0),
-        Value::String(text) => !text.is_empty() && text != "0",
-        Value::Array(items) => !items.is_empty(),
-        Value::Object(entries) => !entries.is_empty(),
-    }
+/// A `422` with one message, as a check in a form request's `after()` adds it.
+pub fn invalid(field: &str, message: &str) -> laravel::Error {
+    let mut input = RawInput::default();
+    input.reject(field, message);
+
+    input.into_errors().into()
 }
