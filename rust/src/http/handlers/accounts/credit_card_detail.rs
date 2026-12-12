@@ -7,7 +7,7 @@ use laravel::validation::{
 };
 
 use super::owns_routed_account;
-use crate::actions::account_details::{self, CreditCardChanges};
+use crate::actions::account_details::{self, CreditCardChanges, CycleRefusal};
 use crate::enums::{AccountType, StatementFrequency};
 use crate::models::{Account, AccountPolicy, CreditCardDetail, User};
 
@@ -128,18 +128,15 @@ impl ValidationRule for PaymentDueAfterStatementClosing {
             return Ok(());
         };
 
-        if due_date < closing_date {
-            return Err(field.reject("The payment due date can't be before the statement closing date."));
-        }
-
-        let max_days_to_pay = self.frequency(field).max_days_to_pay();
-        if i64::from((due_date - closing_date).get_days()) > max_days_to_pay {
-            return Err(field.reject(
-                laravel::validation::Message::new(
-                    "The payment due date must be within :days days of the statement closing date.",
-                )
-                .with("days", max_days_to_pay.to_string()),
-            ));
+        match CycleRefusal::of(closing_date, due_date, self.frequency(field)) {
+            None => {}
+            Some(CycleRefusal::DueBeforeClosing) => return Err(field.reject(CycleRefusal::DUE_BEFORE_CLOSING)),
+            Some(CycleRefusal::DueTooLate { max_days_to_pay }) => {
+                return Err(field.reject(
+                    laravel::validation::Message::new(CycleRefusal::DUE_TOO_LATE)
+                        .with("days", max_days_to_pay.to_string()),
+                ));
+            }
         }
 
         Ok(())

@@ -2,21 +2,17 @@
 //! and `AccountBalanceRecorder`: an account's balance snapshots, one a day.
 
 use laravel::prelude::*;
-use laravel::validation::Sometimes;
 use serde_json::{Value, json};
 
 use super::cursor::{self, Direction, Order};
 use super::input::{self, ApiInput, Rule, Validator, int_value, php_day, php_string};
 use super::{owned, space_of};
+use crate::actions::account_balances::{self, Recorded};
 use crate::enums::AccountType;
-use crate::http::handlers::account_balances::record;
 use crate::models::{Account, AccountBalance, User};
 
 /// The most recent day first.
 const LATEST_FIRST: Order = &[("balance_date", Direction::Desc), ("id", Direction::Desc)];
-
-const MIN_YEAR: i64 = 1900;
-const MAX_YEAR: i64 = 9999;
 
 /// The account's balance snapshots, the most recent day first.
 // @parity route:GET /api/v1/accounts/{account}/balances
@@ -54,7 +50,11 @@ pub async fn store(
         .field("balance", &[Rule::Required, Rule::Integer])
         .field(
             "balance_date",
-            &[Rule::Sometimes, Rule::Check(&input::date), Rule::Check(&storable_date)],
+            &[
+                Rule::Sometimes,
+                Rule::Check(&input::date),
+                Rule::Check(&input::storable_date),
+            ],
         )
         .field("invested_amount", &[Rule::Sometimes, Rule::Nullable, Rule::Integer])
         .refuse_unknown_fields();
@@ -67,11 +67,9 @@ pub async fn store(
         Some(value) => php_day(&php_string(value)).or_abort(422)?,
         None => account.owner_today().await?,
     };
-    let invested_amount = match input.get("invested_amount") {
-        Some(value) if !value.is_null() => Sometimes::Present(Some(int_value(value))),
-        _ => Sometimes::Missing,
-    };
-    let (balance, created) = record(
+    // A null invested amount leaves the stored one alone.
+    let invested_amount = input.filled_as_some("invested_amount", |value| Some(int_value(value)));
+    let Recorded { balance, created } = account_balances::record(
         &account,
         date,
         int_value(input.get("balance").unwrap_or(&Value::Null)),
@@ -105,24 +103,4 @@ fn unwritable(account: &Account) -> Option<&'static str> {
     }
 
     (!account.r#type.has_balance()).then_some(AccountType::NO_BALANCE_MESSAGE)
-}
-
-/// `App\Rules\StorableDate`: the year written, or else the one read, from 1900 to 9999. A value
-/// that is no date at all is left to `date`.
-fn storable_date(value: &Value) -> Option<String> {
-    let text = value.as_str()?;
-    let digits: String = text.trim_start().chars().take_while(char::is_ascii_digit).collect();
-    let separated = text
-        .trim_start()
-        .chars()
-        .nth(digits.len())
-        .is_some_and(|separator| matches!(separator, '-' | '/' | '.'));
-    let year = if digits.len() >= 4 && separated {
-        digits.parse::<i64>().ok()
-    } else {
-        php_day(text).map(|day| i64::from(day.year()))
-    }?;
-
-    (!(MIN_YEAR..=MAX_YEAR).contains(&year))
-        .then(|| format!("The :attribute must be a date between {MIN_YEAR} and {MAX_YEAR}."))
 }

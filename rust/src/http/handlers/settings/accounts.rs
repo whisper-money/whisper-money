@@ -11,7 +11,7 @@ use laravel::numeric::Decimal;
 use laravel::time::civil::Date;
 use laravel::validation::{Field, RuleError, ValidationRule};
 
-use crate::actions::account_details::{CreditCardChanges, LoanDetailFields, RealEstateDetailFields};
+use crate::actions::account_details::{CreditCardChanges, LoanDetailFields, MAX_CREDIT_LIMIT, RealEstateDetailFields};
 use crate::actions::accounts::{self, AccountChanges, DetailChanges, NewAccount};
 use crate::currencies;
 use crate::enums::AccountType;
@@ -20,9 +20,6 @@ use crate::http::redirects::{back, previous_path};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountPolicy, Bank, RealEstateDetail, Transaction, User};
 use crate::rules::NotBefore1900;
-
-/// Far above any real card, low enough to stay clear of the column's range.
-const MAX_CREDIT_LIMIT: i64 = 1_000_000_000_000_000;
 
 /// `StoreAccountRequest`. A real estate or loan account's own fields are validated apart, once
 /// these pass: [`RealEstateDetailFields`] and [`LoanSettingsFields`].

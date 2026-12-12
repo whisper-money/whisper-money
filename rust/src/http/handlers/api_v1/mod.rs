@@ -1,6 +1,7 @@
 //! The public API's handlers, `App\Http\Controllers\Api\V1`, with the resources they answer with
 //! (`App\Http\Resources\V1`) and the shared lookups of the base `Api\V1\Controller`.
 
+pub mod account_input;
 pub mod accounts;
 pub mod balances;
 pub mod categories;
@@ -52,6 +53,12 @@ where
         .first()
         .await?
         .or_abort(404)
+}
+
+/// The strings a list of enum cases is stored and shown as, for `Rule::in`.
+#[must_use]
+pub fn enum_values<T: Serialize + Copy>(cases: &[T]) -> Vec<String> {
+    cases.iter().map(|&case| enum_value(case)).collect()
 }
 
 /// The string an enum is stored and shown as.

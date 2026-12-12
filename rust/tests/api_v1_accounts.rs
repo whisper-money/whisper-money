@@ -3,7 +3,7 @@
 //! app.
 
 use app::enums::{AccountType, StatementFrequency};
-use app::models::{Account, CreditCardDetail, LoanDetail, PersonalAccessToken, User};
+use app::models::{Account, CreditCardDetail, LoanDetail, PersonalAccessToken, RealEstateDetail, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::civil::date;
@@ -76,6 +76,8 @@ async fn a_due_date_past_the_cycle_is_refused_against_the_stored_frequency(app: 
     Ok(())
 }
 
+// The message says the rest of the call was saved, which holds for the MCP tool that shares it but
+// not here, where the edit is rolled back whole: a PHP bug the port keeps, reported on the PR.
 #[laravel::test]
 async fn a_partial_loan_rolls_back_the_rest_of_the_edit(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -122,6 +124,88 @@ async fn a_type_without_a_ledger_is_refused_on_a_connected_account(app: Applicat
             .is_some_and(|message| message.contains("A balance-only type like loan"))
     );
     assert_eq!(Account::find_or_fail(account.id).await?.r#type, AccountType::Checking);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_loan_becomes_the_mortgage_of_the_property_it_names(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let bearer = writer(&user).await?;
+    let property = create!(Account::factory().real_estate() { user_id: user.id }).await?;
+    create!(RealEstateDetail::factory() { account_id: property.id, linked_loan_account_id: None }).await?;
+
+    let response = app
+        .post("/api/v1/accounts")
+        .header("authorization", &bearer)
+        .json(json!({
+            "name": "Mortgage", "type": "loan", "currency_code": "EUR", "balance": 15_000_000,
+            "annual_interest_rate": 2.5, "loan_term_months": 360, "original_amount": 20_000_000,
+            "linked_real_estate_account_id": property.id,
+        }))
+        .await;
+
+    response.assert_status(201);
+    let loan = Account::query()
+        .filter(Account::user_id.eq(user.id) & Account::r#type.eq(AccountType::Loan))
+        .first()
+        .await?
+        .expect("the loan");
+    let detail = RealEstateDetail::query()
+        .filter(RealEstateDetail::account_id.eq(property.id))
+        .first()
+        .await?
+        .expect("the property's detail");
+    assert_eq!(detail.linked_loan_account_id, Some(loan.id));
+    assert!(
+        LoanDetail::query()
+            .filter(LoanDetail::account_id.eq(loan.id))
+            .exists()
+            .await?
+    );
+
+    // Taken now, the property can't be the mortgage of a second loan.
+    app.post("/api/v1/accounts")
+        .header("authorization", &bearer)
+        .json(json!({
+            "name": "Second", "type": "loan", "currency_code": "EUR",
+            "linked_real_estate_account_id": property.id,
+        }))
+        .await
+        .assert_status(422)
+        .assert_json_path(
+            "errors.linked_real_estate_account_id",
+            json!(["The selected property is already linked to a loan."]),
+        );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_connection_field_is_refused_once_with_where_connections_come_from(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let bearer = writer(&user).await?;
+
+    let response = app
+        .post("/api/v1/accounts")
+        .header("authorization", &bearer)
+        .json(json!({
+            "name": "Bank", "type": "checking", "currency_code": "EUR", "iban": "x",
+            "banking_connection_id": "x",
+        }))
+        .await;
+
+    response
+        .assert_status(422)
+        .assert_json_path("errors.iban", json!(["This endpoint does not take a iban field."]));
+    let refusals = response.json()["errors"]["banking_connection_id"].clone();
+    assert_eq!(refusals.as_array().map(Vec::len), Some(1));
+    assert!(
+        refusals[0]
+            .as_str()
+            .is_some_and(|message| message.starts_with("A bank-connected account cannot be created"))
+    );
+    assert!(!Account::query().filter(Account::user_id.eq(user.id)).exists().await?);
 
     Ok(())
 }

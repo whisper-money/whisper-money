@@ -151,6 +151,34 @@ fn sent_or_stored<T: Copy>(sent: &Sometimes<Option<T>>, stored: Option<T>) -> Op
     sent.present().copied().unwrap_or(stored)
 }
 
+/// The highest credit limit a card takes: far above any real card, low enough to stay clear of the
+/// column's range.
+pub const MAX_CREDIT_LIMIT: i64 = 1_000_000_000_000_000;
+
+/// Why a card's statement dates don't make a cycle: `PaymentDueAfterStatementClosing`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CycleRefusal {
+    DueBeforeClosing,
+    DueTooLate { max_days_to_pay: i64 },
+}
+
+impl CycleRefusal {
+    pub const DUE_BEFORE_CLOSING: &str = "The payment due date can't be before the statement closing date.";
+    pub const DUE_TOO_LATE: &str = "The payment due date must be within :days days of the statement closing date.";
+
+    /// A statement is charged on or after the day it closes, within the days its frequency allows.
+    #[must_use]
+    pub fn of(closing_date: Date, due_date: Date, frequency: StatementFrequency) -> Option<Self> {
+        if due_date < closing_date {
+            return Some(Self::DueBeforeClosing);
+        }
+
+        let max_days_to_pay = frequency.max_days_to_pay();
+        (i64::from((due_date - closing_date).get_days()) > max_days_to_pay)
+            .then_some(Self::DueTooLate { max_days_to_pay })
+    }
+}
+
 /// What a request carries of a credit card's detail: a field it leaves out keeps its stored value,
 /// a null clears it, except the frequency, which null leaves alone.
 #[derive(Default)]

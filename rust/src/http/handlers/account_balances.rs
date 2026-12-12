@@ -4,13 +4,13 @@
 use std::collections::BTreeMap;
 
 use laravel::db;
-use laravel::model::{create, row};
+use laravel::model::row;
 use laravel::pagination::Paginator;
 use laravel::prelude::*;
-use laravel::time::civil::Date;
 use laravel::validation::{Field, Rule, RuleError, Rules, Sometimes, ValidatesRequest, ValidationRule};
 use serde_json::json;
 
+use crate::actions::account_balances::{self, Recorded};
 use crate::enums::AccountType;
 use crate::models::{Account, AccountBalance, AccountPolicy, User};
 use crate::rules::{StorableDate, parse_day};
@@ -125,7 +125,7 @@ pub async fn store(
     user.authorize(AccountPolicy::update, &account).await?;
 
     let date = parse_day(&form.balance_date).or_abort(422)?;
-    let (balance, _) = record(&account, date, form.balance, form.invested_amount).await?;
+    let Recorded { balance, .. } = account_balances::record(&account, date, form.balance, form.invested_amount).await?;
 
     Ok((StatusCode::CREATED, Json(json!({ "data": balance }))).into_response())
 }
@@ -218,7 +218,8 @@ pub async fn update_current(
     user.authorize(AccountPolicy::update, &account).await?;
 
     let today = account.owner_today().await?;
-    let (balance, _) = record(&account, today, form.balance, form.invested_amount).await?;
+    let Recorded { balance, .. } =
+        account_balances::record(&account, today, form.balance, form.invested_amount).await?;
 
     Ok(Json(json!({ "data": balance })))
 }
@@ -237,43 +238,6 @@ pub async fn destroy(
     account_balance.delete().await?;
 
     Ok(StatusCode::NO_CONTENT)
-}
-
-/// The user's own figure for the day, replacing the one there: `AccountBalance::updateOrCreate`.
-/// An invested amount left out leaves the stored one alone, where a `null` clears it. No longer
-/// `derived`, so the backwards balance walk stops recalculating the day. Says whether the day was
-/// new (`wasRecentlyCreated`).
-pub(crate) async fn record(
-    account: &Account,
-    date: Date,
-    balance: i64,
-    invested_amount: Sometimes<Option<i64>>,
-) -> laravel::Result<(AccountBalance, bool)> {
-    let existing = account
-        .balances()
-        .filter(AccountBalance::balance_date.eq(date))
-        .first()
-        .await?;
-
-    let Some(mut existing) = existing else {
-        let created = create!(AccountBalance {
-            account_id: account.id,
-            balance_date: date,
-            balance: balance,
-            derived: false,
-            invested_amount: invested_amount.present().copied().flatten(),
-        })
-        .await?;
-        return Ok((created, true));
-    };
-
-    let mut changes = existing.update().balance(balance).derived(false);
-    if let Sometimes::Present(invested_amount) = invested_amount {
-        changes = changes.invested_amount(invested_amount);
-    }
-    changes.await?;
-
-    Ok((existing, false))
 }
 
 /// `RefusesCreditCardBalance`: a credit card has a limit instead of a balance, so a balance

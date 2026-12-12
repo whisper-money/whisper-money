@@ -10,7 +10,7 @@
 use indexmap::IndexMap;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
-use laravel::validation::InvalidInput;
+use laravel::validation::{InvalidInput, Sometimes};
 use serde_json::Value;
 
 use crate::rules::{parse_day, strict_day};
@@ -49,6 +49,31 @@ impl ApiInput {
         }
 
         Ok(Self { fields })
+    }
+
+    /// A field as sent, `null` included: what a write sets, or clears.
+    pub fn sent<T>(&self, field: &str, read: impl Fn(&Value) -> Option<T>) -> Sometimes<Option<T>> {
+        match self.get(field) {
+            None => Sometimes::Missing,
+            Some(Value::Null) => Sometimes::Present(None),
+            Some(value) => Sometimes::Present(read(value)),
+        }
+    }
+
+    /// A field sent with a value: one left out or sent as `null` is left alone.
+    pub fn filled<T>(&self, field: &str, read: impl Fn(&Value) -> Option<T>) -> Sometimes<T> {
+        self.get(field)
+            .filter(|value| !value.is_null())
+            .and_then(read)
+            .map_or(Sometimes::Missing, Sometimes::Present)
+    }
+
+    /// [`Self::filled`] for a nullable column, which a write then never clears.
+    pub fn filled_as_some<T>(&self, field: &str, read: impl Fn(&Value) -> Option<T>) -> Sometimes<Option<T>> {
+        match self.filled(field, read) {
+            Sometimes::Present(value) => Sometimes::Present(Some(value)),
+            Sometimes::Missing => Sometimes::Missing,
+        }
     }
 
     /// The query string alone (`$request->query()`), for a request whose body is never read.
@@ -151,6 +176,18 @@ pub fn int_value(value: &Value) -> i64 {
             .unwrap_or_else(|| number.as_f64().unwrap_or_default() as i64),
         _ => crate::rules::php_int(&php_string(value)).unwrap_or_default(),
     }
+}
+
+/// A text field's value.
+#[must_use]
+pub fn text_value(value: &Value) -> Option<String> {
+    value.as_str().map(str::to_owned)
+}
+
+/// An id field's value, when it is a uuid.
+#[must_use]
+pub fn uuid_value(value: &Value) -> Option<laravel::str::Uuid> {
+    value.as_str().and_then(crate::rules::laravel_uuid)
 }
 
 /// PHP's `(string)` of a scalar.
@@ -269,9 +306,13 @@ impl<'a> Validator<'a> {
         ))
     }
 
-    /// A field the endpoint takes without validating it here (`exclude`): it is not refused as
-    /// unknown, and not written either.
-    pub fn ignore(&mut self, field: &'a str) -> &mut Self {
+    /// Validates `field` when it applies (`exclude` otherwise): a field that doesn't is still
+    /// not refused as unknown, and isn't written either.
+    pub fn field_when(&mut self, applies: bool, field: &'a str, rules: &[Rule<'_>]) -> &mut Self {
+        if applies {
+            return self.field(field, rules);
+        }
+
         self.known.push(field);
         self
     }
@@ -285,6 +326,16 @@ impl<'a> Validator<'a> {
     /// `unknownFieldRefusals`: every field the endpoint doesn't take, `space` aside.
     pub fn refuse_unknown_fields(&mut self) -> &mut Self {
         for (field, message) in self.unknown_field_refusals() {
+            self.add(field, message);
+        }
+
+        self
+    }
+
+    /// Adds an `after` hook's refusals, merged by field beforehand so a later one replaced an
+    /// earlier: `AddsRefusals::addRefusals`.
+    pub fn add_refusals(&mut self, refusals: IndexMap<String, String>) -> &mut Self {
+        for (field, message) in refusals {
             self.add(field, message);
         }
 
@@ -390,6 +441,28 @@ pub fn date(value: &Value) -> Option<String> {
     let readable = value.as_str().and_then(php_day).is_some();
 
     (!readable).then(|| "The :attribute field must be a valid date.".to_owned())
+}
+
+/// `App\Rules\StorableDate`, for a [`Rule::Check`]: the year written, or else the one read, from
+/// 1900 to 9999. A value that is no date at all is left to [`date`].
+pub fn storable_date(value: &Value) -> Option<String> {
+    const MIN_YEAR: i64 = 1900;
+    const MAX_YEAR: i64 = 9999;
+
+    let text = value.as_str()?.trim_start();
+    let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
+    let separated = text
+        .chars()
+        .nth(digits.len())
+        .is_some_and(|separator| matches!(separator, '-' | '/' | '.'));
+    let year = if digits.len() >= 4 && separated {
+        digits.parse::<i64>().ok()
+    } else {
+        php_day(text).map(|day| i64::from(day.year()))
+    }?;
+
+    (!(MIN_YEAR..=MAX_YEAR).contains(&year))
+        .then(|| format!("The :attribute must be a date between {MIN_YEAR} and {MAX_YEAR}."))
 }
 
 /// `date_format:Y-m-d`, for a [`Rule::Check`].
