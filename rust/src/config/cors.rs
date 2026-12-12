@@ -34,3 +34,13 @@ fn cors() -> Cors {
         credentials: false,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_exposed_headers_are_written_as_configured() {
+        assert_eq!(EXPOSED_HEADERS.join(", "), EXPOSED_HEADERS_AS_CONFIGURED.to_lowercase());
+    }
+}

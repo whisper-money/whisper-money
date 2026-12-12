@@ -4,7 +4,6 @@
 use laravel::model::{create, model, update};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
-use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
 use crate::enums::AccessTokenType;
@@ -54,7 +53,7 @@ impl PersonalAccessToken {
             tokenable_type: USER_MORPH_CLASS,
             tokenable_id: user.id,
             name: name,
-            token: hash(&plain),
+            token: crate::support::sha256(&plain),
             abilities: Some(serde_json::json!(abilities)),
             expires_at: expires_at,
         })
@@ -71,7 +70,7 @@ impl PersonalAccessToken {
     /// Fails when the token can't be read.
     pub async fn find_token(plain: &str) -> laravel::Result<Option<Self>> {
         let Some((id, secret)) = plain.split_once('|') else {
-            return Self::first_where(Self::token.eq(hash(plain))).await;
+            return Self::first_where(Self::token.eq(crate::support::sha256(plain))).await;
         };
         let Ok(id) = id.parse::<u64>() else {
             return Ok(None);
@@ -79,7 +78,7 @@ impl PersonalAccessToken {
 
         let token = Self::find(id).await?;
 
-        Ok(token.filter(|token| bool::from(token.token.as_bytes().ct_eq(hash(secret).as_bytes()))))
+        Ok(token.filter(|token| bool::from(token.token.as_bytes().ct_eq(crate::support::sha256(secret).as_bytes()))))
     }
 
     /// The token's abilities, empty when the column is null.
@@ -130,9 +129,4 @@ impl PersonalAccessToken {
 
         Ok(())
     }
-}
-
-/// The SHA-256 hex digest Sanctum stores in place of a token.
-fn hash(plain: &str) -> String {
-    hex::encode(Sha256::digest(plain.as_bytes()))
 }

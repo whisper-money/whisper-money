@@ -2,6 +2,7 @@
 //! group and its error shape.
 
 use app::models::{ApiRequest, PersonalAccessToken, User};
+use laravel::http::Method;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -168,6 +169,106 @@ async fn an_unknown_endpoint_answers_the_json_error_shape(app: Application) -> l
         .await
         .assert_not_found()
         .assert_exact_json(json!({ "message": "The route api/v1/nope could not be found.", "code": "not_found" }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn another_method_lists_the_allowed_ones_as_symfony_does(app: Application) -> laravel::Result<()> {
+    app.delete("/api/v1/spaces")
+        .await
+        .assert_status(405)
+        .assert_header("allow", "GET, HEAD")
+        .assert_exact_json(json!({
+            "message": "The DELETE method is not supported for route api/v1/spaces. Supported methods: GET, HEAD.",
+            "code": "method_not_allowed",
+        }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_preflight_is_a_no_content_exposing_the_headers_as_configured(app: Application) -> laravel::Result<()> {
+    app.request(Method::OPTIONS, "/api/v1/spaces")
+        .header("origin", "https://spa.example")
+        .header("access-control-request-method", "POST")
+        .await
+        .assert_status(204)
+        .assert_header("access-control-allow-origin", "*")
+        .assert_header("access-control-max-age", "86400");
+
+    let user = User::factory().create().await?;
+    app.get("/api/v1/spaces")
+        .header("origin", "https://spa.example")
+        .header("authorization", bearer(&user, &["api:read"]).await?)
+        .await
+        .assert_ok()
+        .assert_header(
+            "access-control-expose-headers",
+            "X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After, Idempotent-Replayed",
+        );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_head_request_is_recorded_as_the_get_endpoint(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.request(Method::HEAD, "/api/v1/spaces")
+        .header("authorization", bearer(&user, &["api:read"]).await?)
+        .await
+        .assert_ok();
+
+    let recorded = ApiRequest::query().first().await?.unwrap();
+    assert_eq!(
+        (recorded.method.as_str(), recorded.endpoint.as_str()),
+        ("HEAD", "api.v1.spaces.index")
+    );
+
+    Ok(())
+}
+
+fn app_with_subscriptions() -> Application {
+    app::testing::configure()
+        .with_env("SUBSCRIPTIONS_ENABLED", "true")
+        .create()
+}
+
+#[laravel::test(app = app_with_subscriptions)]
+async fn a_user_without_the_plan_gets_the_subscribe_link_and_is_still_recorded(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let app_url = app.config().app.url.trim_end_matches('/').to_owned();
+
+    app.get("/api/v1/spaces")
+        .header("authorization", bearer(&user, &["api:read"]).await?)
+        .await
+        .assert_forbidden()
+        .assert_exact_json(json!({
+            "message": "A paid (Standard) plan is required to use the Whisper Money API.",
+            "code": "plan_required",
+            "subscribe_url": format!("{app_url}/subscribe"),
+        }));
+
+    assert_eq!(ApiRequest::query().first().await?.unwrap().status, 403);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_shared_demo_account_cannot_use_the_api(app: Application) -> laravel::Result<()> {
+    let demo = User::factory().create().email("demo@whisper.money").await?;
+
+    app.get("/api/v1/spaces")
+        .header("authorization", bearer(&demo, &["api:read"]).await?)
+        .await
+        .assert_forbidden()
+        .assert_exact_json(json!({
+            "message": "The API is not available on a shared account.",
+            "code": "shared_account",
+        }));
 
     Ok(())
 }

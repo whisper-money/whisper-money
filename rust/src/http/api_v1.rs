@@ -3,6 +3,7 @@
 use std::fmt;
 
 use laravel::errors::Errors;
+use laravel::http::HeaderMap;
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
@@ -94,15 +95,20 @@ pub fn register(errors: &mut Errors) {
             body.extend(error.extra.clone());
         }
 
-        let mut rendered = (status, Json(body)).into_response();
-        for (name, value) in response.headers() {
-            if name != "content-type" && name != "content-length" {
-                rendered.headers_mut().append(name.clone(), value.clone());
-            }
-        }
-
-        rendered
+        render(status, body, response.headers())
     });
+}
+
+/// An error body with the headers of the response it replaces, but its own content type.
+pub fn render(status: StatusCode, body: serde_json::Value, headers: &HeaderMap) -> Response {
+    let mut rendered = (status, Json(body)).into_response();
+    for (name, value) in headers {
+        if name != "content-type" && name != "content-length" {
+            rendered.headers_mut().append(name.clone(), value.clone());
+        }
+    }
+
+    rendered
 }
 
 /// Server errors never leak their message, a missing model gets the generic text where Laravel

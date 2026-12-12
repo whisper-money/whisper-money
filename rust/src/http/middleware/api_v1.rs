@@ -12,7 +12,6 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 use crate::config::accounts::Accounts;
 use crate::config::cors::EXPOSED_HEADERS_AS_CONFIGURED;
@@ -21,6 +20,7 @@ use crate::http::api_v1::{ApiV1Error, TOO_MANY_ATTEMPTS};
 use crate::http::current_user;
 use crate::models::{ApiRequest, PersonalAccessToken, User};
 use crate::parity;
+use crate::support;
 use crate::support::rate_limiter::{self, Hit};
 
 const READ_ABILITY: &str = "api:read";
@@ -68,16 +68,7 @@ pub async fn throttle_api_requests_by_ip(request: Request, next: Next) -> larave
 /// Partial: Passport OAuth access tokens (`api:use`) wait for the OAuth server (D8).
 #[middleware]
 pub async fn authenticate_api_request(mut request: Request, next: Next) -> laravel::Result<Response> {
-    let Some(plain) = request.bearer_token().map(str::to_owned) else {
-        return Err(ApiV1Error::unauthenticated("Unauthenticated."));
-    };
-    let Some(mut token) = PersonalAccessToken::find_token(&plain)
-        .await?
-        .filter(|token| !token.is_expired())
-    else {
-        return Err(ApiV1Error::unauthenticated("Unauthenticated."));
-    };
-    let Some(user) = token.owner().await? else {
+    let Some((mut token, user)) = personal_access_token(request.bearer_token()).await? else {
         return Err(ApiV1Error::unauthenticated("Unauthenticated."));
     };
 
@@ -91,6 +82,21 @@ pub async fn authenticate_api_request(mut request: Request, next: Next) -> larav
     });
 
     Authenticate::via::<ApiTokens>().handle(request, next).await
+}
+
+/// The live token the bearer names, with its owner.
+async fn personal_access_token(bearer: Option<&str>) -> laravel::Result<Option<(PersonalAccessToken, User)>> {
+    let Some(token) = bearer else {
+        return Ok(None);
+    };
+    let Some(token) = PersonalAccessToken::find_token(token)
+        .await?
+        .filter(|token| !token.is_expired())
+    else {
+        return Ok(None);
+    };
+
+    Ok(token.owner().await?.map(|user| (token, user)))
 }
 
 /// The personal-token ability a request with this method needs.
@@ -158,8 +164,10 @@ pub async fn record_api_request(request: Request, next: Next) -> laravel::Result
 #[middleware]
 pub async fn throttle_api_v1(request: Request, next: Next) -> laravel::Result<Response> {
     const LIMIT: u64 = 60;
-    let user = current_user(&request).await?;
-    let key = format!("api-v1:{}", user.map(|user| user.id.to_string()).unwrap_or_default());
+    let Some(user) = current_user(&request).await? else {
+        return Err(ApiV1Error::unauthenticated("Unauthenticated."));
+    };
+    let key = format!("api-v1:{}", user.id);
 
     match rate_limiter::attempt(&key, LIMIT, MINUTE).await? {
         Hit::Throttled { retry_after, reset_at } => Err(too_many_attempts()
@@ -249,10 +257,10 @@ pub async fn handle_idempotency_key(mut request: Request, next: Next) -> laravel
         .await?
         .map(|user: User| user.id.to_string())
         .unwrap_or_default();
-    let cache_key = format!("api-v1:idempotency:{user_id}:{}", sha256(key.as_bytes()));
+    let cache_key = format!("api-v1:idempotency:{user_id}:{}", support::sha256(key.as_bytes()));
     let mut signed = format!("{} {}\n", request.method(), request.uri()).into_bytes();
     signed.extend_from_slice(request.content().map(AsRef::as_ref).unwrap_or_default());
-    let fingerprint = sha256(&signed);
+    let fingerprint = support::sha256(&signed);
 
     let lock_name = format!("{cache_key}:lock");
     let lock = cache::lock(&lock_name, 30.seconds())?;
@@ -266,7 +274,10 @@ pub async fn handle_idempotency_key(mut request: Request, next: Next) -> laravel
     }
 
     let outcome = replay_or_store(&cache_key, &fingerprint, request, next).await;
-    lock.release().await?;
+    // The response is final by now: a lock that won't release expires on its own.
+    if let Err(error) = lock.release().await {
+        laravel::report(error);
+    }
 
     outcome
 }
@@ -277,7 +288,9 @@ async fn replay_or_store(
     request: Request,
     next: Next,
 ) -> laravel::Result<Response> {
-    // A value the other backend stored doesn't decode here, and counts as none...
+    // A value the other backend stored doesn't decode here and counts as none (`php_cache`). A
+    // cache that can't be read at all already failed the lock above, so this never runs a write
+    // twice because the cache is down.
     if let Some(stored) = cache::get::<StoredResponse>(cache_key).await.ok().flatten() {
         if stored.fingerprint != fingerprint {
             return Err(InvalidInput::new()
@@ -337,10 +350,6 @@ fn replay(stored: StoredResponse) -> Response {
     response
 }
 
-fn sha256(bytes: &[u8]) -> String {
-    hex::encode(Sha256::digest(bytes))
-}
-
 /// What the public API answers outside its routes as PHP answers it. A `405` lists the allowed
 /// methods in its message and `Allow` header, spaced as Symfony writes them (`GET, HEAD`); the
 /// router adds `Allow` (`GET,HEAD`) only after the error renderer ran. A CORS preflight is a `204`,
@@ -395,12 +404,7 @@ fn method_not_allowed(response: Response, method: &str, path: &str) -> Response 
         "code": "method_not_allowed",
     });
 
-    let mut rendered = (StatusCode::METHOD_NOT_ALLOWED, Json(body)).into_response();
-    for (name, value) in response.headers() {
-        if name != "content-type" && name != "content-length" {
-            rendered.headers_mut().append(name.clone(), value.clone());
-        }
-    }
+    let mut rendered = crate::http::api_v1::render(StatusCode::METHOD_NOT_ALLOWED, body, response.headers());
     if let Ok(allowed) = HeaderValue::from_str(&allowed) {
         rendered.headers_mut().insert("allow", allowed);
     }

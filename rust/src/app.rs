@@ -7,6 +7,7 @@ use laravel::view::minijinja::Value;
 use laravel::view::minijinja::value::Rest;
 use laravel::{Application, inertia, model};
 
+use crate::config::proxies::Proxies;
 use crate::features::PennantStore;
 use crate::http::middleware::{
     APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, block_shared_account_hijacks,
@@ -94,8 +95,9 @@ pub fn configure() -> ApplicationBuilder {
             #[cfg(feature = "test-hooks")]
             routing.web(routes::test_hooks::routes);
         })
-        .with_middleware(|middleware, _| {
+        .with_middleware(|middleware, config| {
             middleware.prepend(match_php_api_responses);
+            middleware.trust_proxies(&config.section::<Proxies>().trusted);
 
             // The frontend writes these itself and the root view reads them before any script runs.
             middleware.replace(EncryptCookies::except([

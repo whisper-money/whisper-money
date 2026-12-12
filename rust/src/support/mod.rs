@@ -11,3 +11,11 @@ pub mod rate_limiter;
 pub mod timezone;
 mod timezone_countries;
 pub mod vite;
+
+use sha2::{Digest, Sha256};
+
+/// PHP's `hash('sha256', $bytes)`: the lowercase hex digest.
+#[must_use]
+pub fn sha256(bytes: impl AsRef<[u8]>) -> String {
+    hex::encode(Sha256::digest(bytes))
+}

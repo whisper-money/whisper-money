@@ -12,14 +12,17 @@ use crate::http::middleware::{
 /// The route names PHP gives the endpoints, which the usage metric records: `(method, uri, name)`.
 const ENDPOINTS: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/spaces", "api.v1.spaces.index"),
+    #[cfg(feature = "test-hooks")]
     ("POST", "/api/v1/_test/echo", "api.v1._test.echo"),
+    #[cfg(feature = "test-hooks")]
     ("GET", "/api/v1/_test/space", "api.v1._test.space"),
+    #[cfg(feature = "test-hooks")]
     ("GET", "/api/v1/_test/boom", "api.v1._test.boom"),
 ];
 
 /// The `api-v1` middleware group, in PHP's order.
 // @parity middleware:group:api-v1 partial
-// Partial: OAuth bearer tokens (D8); the throttles count in a token bucket.
+// Partial: OAuth bearer tokens (D8).
 pub fn group() -> MiddlewareGroup {
     MiddlewareGroup::new()
         .with(throttle_api_requests_by_ip)
