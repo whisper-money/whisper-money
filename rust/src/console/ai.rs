@@ -1,17 +1,24 @@
-//! The AI commands: `CategorizeBackfillCommand`, `DeleteAiConsentCommand` and
-//! `SendAiConsentFollowUpEmailsCommand`.
+//! The AI commands: `CategorizeBackfillCommand`, `DeleteAiConsentCommand`,
+//! `SendAiConsentFollowUpEmailsCommand` and `SuggestRulesCommand`.
 
-use laravel::console::{Console, command};
+use std::collections::HashMap;
+
+use laravel::console::{Console, command, escape_markup};
+use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::time::ToSpan;
+use serde_json::Value;
 
 use crate::config::ai::AiCategorization;
 use crate::config::mail::DripEmails;
-use crate::enums::RuleOrigin;
+use crate::enums::{RuleOrigin, SuggestionRunStatus};
 use crate::jobs::drip::SendAiConsentFollowUpEmailJob;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{AiConsent, AutomationRule, Transaction, User};
+use crate::models::{AiConsent, AutomationRule, Category, RuleSuggestion, SuggestionRun, Transaction, User};
+use crate::services::ai::rule_suggestions::guard::{self, Target};
+use crate::services::ai::rule_suggestions::{self, aggregator, availability, generator};
 use crate::services::ai::{categorization, gate};
+use crate::support::{php_json, php_str, php_value};
 
 /// Consent given more than this many days after sign-up is a deliberate opt-in, after the
 /// onboarding: the audience of the follow-up.
@@ -25,14 +32,7 @@ pub async fn categorize_backfill(
     user: String,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let found = match User::first_where(User::email.eq(&user)).await? {
-        Some(found) => Some(found),
-        None => match user.parse::<Uuid>() {
-            Ok(id) => User::find(id).await?,
-            Err(_) => None,
-        },
-    };
-    let Some(user) = found else {
+    let Some(user) = user_by_email_or_id(&user).await? else {
         console.error("User not found.");
         return Ok(1);
     };
@@ -77,6 +77,227 @@ pub async fn categorize_backfill(
     ));
 
     Ok(0)
+}
+
+/// The user an argument names, by email first and then by id (`resolveUser()`).
+async fn user_by_email_or_id(identifier: &str) -> laravel::Result<Option<User>> {
+    if let Some(user) = User::first_where(User::email.eq(identifier)).await? {
+        return Ok(Some(user));
+    }
+
+    match identifier.parse::<Uuid>() {
+        Ok(id) => User::find(id).await,
+        Err(_) => Ok(None),
+    }
+}
+
+/// Generate AI rule suggestions for a user and print what each stage produces
+// @parity command:ai:suggest-rules
+#[command("ai:suggest-rules")]
+pub async fn suggest_rules(
+    /// User id or email
+    user: String,
+    /// Run through the real pipeline and store a SuggestionRun instead of a dry run
+    #[arg(long)]
+    persist: bool,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    let Some(user) = user_by_email_or_id(&user).await? else {
+        console.error("User not found.");
+        return Ok(1);
+    };
+
+    console.markup(format!(
+        "User: <fg=green>{}</> ({})",
+        escape_markup(&user.email),
+        user.id
+    ));
+    console.line(format!(
+        "Transactions: {}  ·  eligible: {}  ·  throttled: {}",
+        availability::transaction_count(user.id).await?,
+        yes_no(availability::is_eligible(user.id).await?),
+        yes_no(availability::is_throttled(user.id).await?),
+    ));
+    console.new_line();
+
+    if persist {
+        persisted_suggestions(&user, console).await
+    } else {
+        dry_run_suggestions(&user, console).await
+    }
+}
+
+const fn yes_no(flag: bool) -> &'static str {
+    if flag { "yes" } else { "no" }
+}
+
+async fn dry_run_suggestions(user: &User, console: &mut Console) -> laravel::Result<u8> {
+    let groups = aggregator::groups_for(user.id).await?;
+    if groups.is_empty() {
+        console.warn("No transaction groups to suggest from (need uncategorized, server-readable transactions).");
+        return Ok(0);
+    }
+
+    console.info(format!("{} transaction group(s) sent to the model", groups.len()));
+    console.table(
+        ["Key", "Field", "Count", "Direction", "Avg", "Samples"],
+        groups.iter().map(|group| {
+            let samples: Vec<&str> = group["samples"]
+                .as_array()
+                .map(|samples| samples.iter().filter_map(Value::as_str).collect())
+                .unwrap_or_default();
+            [
+                cell(&group["key"]),
+                cell(&group["field"]),
+                cell(&group["count"]),
+                cell(&group["direction"]),
+                cell(&group["avg_amount"]),
+                php_str::limit(&samples.join(" | "), 50, "..."),
+            ]
+        }),
+    );
+
+    let categories = aggregator::category_options(user.id).await?;
+    let paths: HashMap<&str, &str> = categories
+        .iter()
+        .filter_map(|category| Some((category["id"].as_str()?, category["path"].as_str()?)))
+        .collect();
+    let raw = match generator::generate(&groups, &categories).await {
+        Ok(raw) => raw,
+        Err(error) => {
+            console.error(format!("Model call failed: {error}"));
+            return Ok(1);
+        }
+    };
+    console.info(format!("{} raw suggestion(s) returned by the model", raw.len()));
+    console.table(
+        ["Group", "Field", "Op", "Token", "Category", "Confidence"],
+        raw.iter().map(|suggestion| {
+            [
+                cell(&suggestion["group_key"]),
+                cell(&suggestion["match_field"]),
+                cell(&suggestion["match_operator"]),
+                cell(&suggestion["match_token"]),
+                raw_category(suggestion, &paths),
+                cell(&suggestion["confidence"]),
+            ]
+        }),
+    );
+
+    let validated = guard::validate(user.id, &raw, &categories).await?;
+    console.info(format!("{} suggestion(s) survived the guards", validated.len()));
+    console.table(
+        ["Field", "Op", "Token", "Category", "Confidence", "Matches"],
+        validated.iter().map(|suggestion| {
+            let category = match &suggestion.target {
+                Target::Existing(category_id) => {
+                    let id = category_id.to_string();
+                    paths.get(id.as_str()).map_or(id, |path| (*path).to_owned())
+                }
+                Target::New { name, direction } => format!("NEW: {name} ({direction})"),
+            };
+            [
+                suggestion.field.column().to_owned(),
+                suggestion.operator.name().to_owned(),
+                suggestion.token.clone(),
+                category,
+                cell(&serde_json::json!(suggestion.confidence)),
+                suggestion.group_size.to_string(),
+            ]
+        }),
+    );
+
+    console.new_line();
+    console.markup("<fg=yellow>Dry run — nothing was saved. Use --persist to store a SuggestionRun.</>");
+
+    Ok(0)
+}
+
+async fn persisted_suggestions(user: &User, console: &mut Console) -> laravel::Result<u8> {
+    let run = create!(SuggestionRun {
+        user_id: user.id,
+        status: SuggestionRunStatus::Pending,
+    })
+    .await?;
+    let run = rule_suggestions::run(run).await?;
+    console.info(format!(
+        "Run {} finished with status: {}",
+        run.id,
+        serde_json::to_value(run.status)?.as_str().unwrap_or_default()
+    ));
+    if let Some(error) = run.error.as_deref().filter(|error| !error.is_empty()) {
+        console.error(error);
+        return Ok(1);
+    }
+
+    let suggestions = RuleSuggestion::query()
+        .filter(RuleSuggestion::suggestion_run_id.eq(run.id))
+        .get()
+        .await?;
+    if suggestions.is_empty() {
+        console.warn("No suggestions were produced.");
+        return Ok(0);
+    }
+
+    // A category deleted since leaves its cell blank, where PHP's `proposedCategory->name` throws.
+    let names: HashMap<Uuid, String> = Category::query()
+        .filter(Category::user_id.eq(user.id) & Category::not_deleted())
+        .get()
+        .await?
+        .into_iter()
+        .map(|category| (category.id, category.name))
+        .collect();
+    console.table(
+        ["Field", "Op", "Token", "Category", "Confidence", "Matches"],
+        suggestions.iter().map(|suggestion| {
+            let category = match (suggestion.proposed_category_id, &suggestion.new_category_name) {
+                (Some(category_id), _) => names.get(&category_id).cloned().unwrap_or_default(),
+                (None, Some(name)) => format!("NEW: {name}"),
+                (None, None) => "—".to_owned(),
+            };
+            [
+                suggestion.match_field.clone(),
+                suggestion.match_operator.clone(),
+                suggestion.match_token.clone(),
+                category,
+                // The model casts it to a float: `0.950` prints as `0.95`.
+                cell(&serde_json::json!(
+                    suggestion.confidence.to_string().parse::<f64>().unwrap_or_default()
+                )),
+                suggestion.group_size.to_string(),
+            ]
+        }),
+    );
+
+    Ok(0)
+}
+
+/// A value in a table cell, as PHP prints it (`-10.0` is `-10`).
+fn cell(value: &Value) -> String {
+    match value {
+        Value::Null => String::new(),
+        Value::String(text) => text.clone(),
+        other => php_json::encode(other),
+    }
+}
+
+/// `describeRawCategory()`: the path of the category the model named, or the id it gave, or the
+/// new category it proposed.
+fn raw_category(suggestion: &Value, paths: &HashMap<&str, &str>) -> String {
+    if let Some(id) = filled(&suggestion["category_id"]) {
+        return paths.get(id.as_str()).map_or(id, |path| (*path).to_owned());
+    }
+
+    filled(&suggestion["new_category_name"]).map_or_else(|| "—".to_owned(), |name| format!("NEW: {name}"))
+}
+
+/// Laravel's `filled()` on an answer's value, as the string PHP interpolates.
+fn filled(value: &Value) -> Option<String> {
+    match value {
+        Value::Null | Value::Array(_) | Value::Object(_) => None,
+        Value::String(text) if php_str::trim(text).is_empty() => None,
+        other => php_value::string(other),
+    }
 }
 
 async fn ai_rule_count(user_id: Uuid) -> laravel::Result<i64> {

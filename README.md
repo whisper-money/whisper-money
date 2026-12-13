@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░` 53.2 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░` 53.6 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
 | Behaviour parity | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 48.3 % | 2,869 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 47.6 % | 529 done, 55 partial and 584 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 48.5 % | 539 done, 55 partial and 574 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -42,14 +42,14 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Kind | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | api-resource | 27 | 0 | 0 | 27 | 0.0 % |
-| command | 75 | 10 | 3 | 62 | 15.3 % |
-| config | 137 | 41 | 0 | 96 | 29.9 % |
+| command | 75 | 11 | 3 | 61 | 16.7 % |
+| config | 137 | 49 | 0 | 88 | 35.8 % |
 | enum | 83 | 72 | 1 | 10 | 87.3 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 0 | 100.0 % |
 | form-request | 151 | 81 | 15 | 55 | 58.6 % |
 | inertia | 59 | 34 | 2 | 23 | 59.3 % |
-| job | 45 | 16 | 2 | 27 | 37.8 % |
+| job | 45 | 17 | 2 | 26 | 40.0 % |
 | listener | 24 | 11 | 0 | 13 | 45.8 % |
 | mailable | 38 | 5 | 1 | 32 | 14.5 % |
 | mcp | 53 | 0 | 0 | 53 | 0.0 % |
@@ -66,7 +66,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
-| Console/Commands | 98 | 20 | 3 | 75 | 21.9 % |
+| Console/Commands | 98 | 21 | 3 | 74 | 23.0 % |
 | Http/Controllers | 156 | 80 | 6 | 70 | 53.2 % |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
 | routes | 44 | 13 | 0 | 31 | 29.5 % |
@@ -75,7 +75,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Http/Resources/V1 | 27 | 0 | 0 | 27 | 0.0 % |
 | Http/Requests/Api | 45 | 19 | 7 | 19 | 50.0 % |
 | Mail/Drip | 22 | 3 | 0 | 19 | 13.6 % |
-| Services/Ai | 33 | 14 | 0 | 19 | 42.4 % |
+| Http/Controllers/Admin | 18 | 0 | 0 | 18 | 0.0 % |
 
 </details>
 <!-- parity-progress:end -->

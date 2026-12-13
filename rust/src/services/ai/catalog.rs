@@ -85,7 +85,8 @@ impl CategoryCatalog {
     }
 }
 
-fn path(category: &Category, by_id: &HashMap<Uuid, &Category>) -> String {
+/// A category's path from its top ancestor, `Parent > Child`, climbing at most `MAX_DEPTH` levels.
+pub(crate) fn path(category: &Category, by_id: &HashMap<Uuid, &Category>) -> String {
     let mut parts = vec![category.name.as_str()];
     let mut current = category;
     for _ in 0..MAX_DEPTH {

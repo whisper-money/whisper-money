@@ -592,7 +592,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/ai.rs:22"
+            "rust_ref": "rust/src/console/ai.rs:29"
         },
         {
             "id": "command:ai:delete-consent",
@@ -607,7 +607,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/ai.rs:97"
+            "rust_ref": "rust/src/console/ai.rs:318"
         },
         {
             "id": "command:ai:suggest-rules",
@@ -623,8 +623,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/ai.rs:96"
         },
         {
             "id": "command:api:docs",
@@ -1005,7 +1005,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/ai.rs:126"
+            "rust_ref": "rust/src/console/ai.rs:347"
         },
         {
             "id": "command:email:connection-expiring",
@@ -2093,8 +2093,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:132"
         },
         {
             "id": "config:ai_suggestions.consent_version",
@@ -2104,7 +2104,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:92"
+            "rust_ref": "rust/src/config/ai.rs:97"
         },
         {
             "id": "config:ai_suggestions.eligibility_min_transactions",
@@ -2113,8 +2113,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:137"
         },
         {
             "id": "config:ai_suggestions.group_batch_size",
@@ -2123,8 +2123,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:128"
         },
         {
             "id": "config:ai_suggestions.max_groups_sent",
@@ -2133,8 +2133,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:124"
         },
         {
             "id": "config:ai_suggestions.min_group_count",
@@ -2143,8 +2143,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:120"
         },
         {
             "id": "config:ai_suggestions.min_match_count",
@@ -2163,8 +2163,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:115"
         },
         {
             "id": "config:ai_suggestions.noise_token_fraction",
@@ -2174,7 +2174,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:97"
+            "rust_ref": "rust/src/config/ai.rs:102"
         },
         {
             "id": "config:ai_suggestions.overbroad_fraction",
@@ -2184,7 +2184,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:102"
+            "rust_ref": "rust/src/config/ai.rs:107"
         },
         {
             "id": "config:ai_suggestions.provider",
@@ -2193,8 +2193,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:112"
         },
         {
             "id": "config:ai_suggestions.report.excluded_emails",
@@ -2223,8 +2223,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:141"
         },
         {
             "id": "config:app.admin_email",
@@ -2784,7 +2784,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:143"
+            "rust_ref": "rust/src/config/ai.rs:182"
         },
         {
             "id": "config:services.typesafe.enabled",
@@ -2794,7 +2794,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:155"
+            "rust_ref": "rust/src/config/ai.rs:194"
         },
         {
             "id": "config:services.typesafe.key",
@@ -2804,7 +2804,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:135"
+            "rust_ref": "rust/src/config/ai.rs:174"
         },
         {
             "id": "config:services.typesafe.model",
@@ -2814,7 +2814,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:138"
+            "rust_ref": "rust/src/config/ai.rs:177"
         },
         {
             "id": "config:session.domain",
@@ -8360,8 +8360,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/ai.rs:402"
         },
         {
             "id": "job:App\\Jobs\\MatchTransactionsToForecast",

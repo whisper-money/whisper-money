@@ -4519,5 +4519,130 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "deleting_the_account_takes_its_dashboards_and_widgets"
+    },
+    "tests/Feature/Ai/GenerateRuleSuggestionsJobTest.php::it does not overwrite a run that already reached a terminal status": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_stuck_run_is_failed_when_its_job_dies_and_a_finished_one_is_left_alone"
+    },
+    "tests/Feature/Ai/GenerateRuleSuggestionsJobTest.php::it marks a stuck run as failed when the job dies outside the try/catch": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_stuck_run_is_failed_when_its_job_dies_and_a_finished_one_is_left_alone"
+    },
+    "tests/Feature/Ai/GenerateRuleSuggestionsTest.php::it keeps the counts on a run that found nothing worth suggesting": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_run_that_found_nothing_worth_suggesting_keeps_its_counts"
+    },
+    "tests/Feature/Ai/GenerateRuleSuggestionsTest.php::it saves what it grouped before the model is asked for anything": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_run_completes_with_its_suggestions_and_what_it_grouped"
+    },
+    "tests/Feature/Ai/RuleSuggestionAggregatorTest.php::it builds a closed category list with paths, direction and leaf flags": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_builds_a_closed_category_list_with_paths_direction_and_leaf_flags"
+    },
+    "tests/Feature/Ai/RuleSuggestionAggregatorTest.php::it groups by counterparty and description, filtering rare groups": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_groups_by_counterparty_and_description_filtering_rare_groups"
+    },
+    "tests/Feature/Ai/RuleSuggestionConsolidatorTest.php::it collapses a substring chain down to the broadest token": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_collapses_a_substring_chain_down_to_the_broadest_token"
+    },
+    "tests/Feature/Ai/RuleSuggestionConsolidatorTest.php::it drops a narrower token already covered by a broader one in the same category": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_drops_a_narrower_token_already_covered_by_a_broader_one_in_the_same_category"
+    },
+    "tests/Feature/Ai/RuleSuggestionConsolidatorTest.php::it groups new-category proposals by name and direction when pruning": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_groups_new_category_proposals_by_name_and_direction_when_pruning"
+    },
+    "tests/Feature/Ai/RuleSuggestionConsolidatorTest.php::it keeps overlapping tokens that differ in category, match field or operator": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_keeps_overlapping_tokens_that_differ_in_category_match_field_or_operator"
+    },
+    "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it keeps successful batches when one batch fails after retry": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_generator_keeps_successful_batches_when_one_fails_after_its_retry"
+    },
+    "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it rethrows when every batch fails": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_generator_fails_when_every_batch_fails"
+    },
+    "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it returns the structured suggestions produced by the model": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_generator_returns_the_structured_suggestions_produced_by_the_model"
+    },
+    "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it skips the model entirely when there are no groups": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_generator_skips_the_model_entirely_when_there_are_no_groups"
+    },
+    "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it splits groups into batches and merges their suggestions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_generator_splits_groups_into_batches_and_merges_their_suggestions"
+    },
+    "tests/Feature/Ai/RuleSuggestionGuardTest.php::it accepts a new-category proposal when no existing category is given": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_guard_accepts_a_new_category_proposal_when_no_existing_category_is_given"
+    },
+    "tests/Feature/Ai/RuleSuggestionGuardTest.php::it keeps a valid suggestion and computes group size + samples": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_guard_keeps_a_valid_suggestion_and_computes_group_size_and_samples"
+    },
+    "tests/Feature/Ai/RuleSuggestionGuardTest.php::it keeps only the highest-confidence suggestion per identical matcher": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_guard_keeps_only_the_most_confident_suggestion_per_identical_matcher"
+    },
+    "tests/Feature/Ai/RuleSuggestionGuardTest.php::it rejects a short substring token and keeps the same length matched whole": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_guard_rejects_a_short_substring_token_and_keeps_the_same_length_matched_whole"
+    },
+    "tests/Feature/Ai/RuleSuggestionGuardTest.php::it rejects a suggestion whose category direction conflicts with the group": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_guard_rejects_a_category_whose_direction_conflicts_with_the_group"
+    },
+    "tests/Feature/Ai/RuleSuggestionGuardTest.php::it rejects a token that only matches a single transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_guard_rejects_a_token_that_only_matches_a_single_transaction"
+    },
+    "tests/Feature/Ai/RuleSuggestionGuardTest.php::it rejects low-confidence, over-broad, absent-token and disallowed-field suggestions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_guard_rejects_low_confidence_overbroad_absent_token_and_disallowed_field_suggestions"
+    },
+    "tests/Feature/Ai/SuggestRulesCommandTest.php::it fails for an unknown user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_command_fails_for_an_unknown_user"
+    },
+    "tests/Feature/Ai/SuggestRulesCommandTest.php::it persists a run with --persist": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_command_persists_a_run_with_persist"
+    },
+    "tests/Feature/Ai/SuggestRulesCommandTest.php::it prints the pipeline output for a user (dry run)": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_command_prints_the_pipeline_output_on_a_dry_run"
     }
 }

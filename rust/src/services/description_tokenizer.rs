@@ -163,7 +163,10 @@ pub fn distinctive_tokens(value: &str, frequency: &HashMap<String, usize>, noise
     distinctive
 }
 
-fn normalize(value: &str) -> String {
+/// Lowercased, ASCII whitespace runs collapsed to one space and trimmed:
+/// `trim(preg_replace('/\s+/', ' ', mb_strtolower($value)))`.
+#[must_use]
+pub fn normalize(value: &str) -> String {
     WHITESPACE
         .replace_all(&value.to_lowercase(), " ")
         .trim_matches([' ', '\t', '\n', '\r', '\0', '\x0B'])

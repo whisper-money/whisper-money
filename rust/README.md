@@ -144,7 +144,16 @@ failure schedules; `tests/ai_categorization.rs` fakes both providers.
 `tests/ai_categorization_parity.rs` replays what `tests/fixtures/ai-categorization-by-php.php` put
 random users through in PHP, each request answered as PHP's fake answered the same bytes, and
 compares the outcomes, the retries, the requests and the rows each step leaves.
-Rule suggestions, import mapping and summaries come in the following D5 parts.
+Rule suggestions (`src/services/ai/rule_suggestions/`) fold a user's uncategorized transactions
+into merchant and description groups, ask the model for a rule per group in batches, and keep the
+suggestions whose token matches enough of those transactions without matching too many, in a
+category of the right direction (`GenerateRuleSuggestionsJob`, `ai:suggest-rules`). The aggregator
+reads PHP's unordered query, so the order of its groups and samples is MySQL's.
+`tests/ai_rule_suggestions_parity.rs` replays the availability, the groups and the whole runs
+`tests/fixtures/ai-rule-suggestions-by-php.php` put random users through, with every request
+answered as PHP's fake answered it, and compares the runs and suggestions they leave; a failed run
+keeps laravel/ai's message word for word. The review screen, import mapping and summaries come in
+the following D5 parts.
 
 ## Queue and scheduler
 

@@ -22,8 +22,8 @@ fn error_kind(error: &AiError) -> &'static str {
         AiError::RateLimited => "rate_limited",
         AiError::Overloaded(_) => "overloaded",
         AiError::InsufficientCredits => "insufficient_credits",
-        AiError::InvalidApiKey => "invalid_api_key",
-        AiError::Request(_) => "request",
+        AiError::InvalidApiKey(..) => "invalid_api_key",
+        AiError::Request(..) => "request",
         AiError::Response(_) => "response",
         AiError::UnsupportedProvider(_) => "unsupported_provider",
     }
@@ -74,10 +74,13 @@ async fn prompts_match_the_ones_php_sends(_app: Application) -> laravel::Result<
         }
         let outcome = match answer {
             Ok(answer) => json!({ "structured": answer.structured, "answer": answer.text }),
-            Err(error) => json!({ "error": error.downcast_ref::<AiError>().map(error_kind) }),
+            Err(error) => json!({
+                "error": error.downcast_ref::<AiError>().map(error_kind),
+                "message": error.to_string(),
+            }),
         };
         let expected = match case.get("error") {
-            Some(error) => json!({ "error": error }),
+            Some(error) => json!({ "error": error, "message": case["message"] }),
             None => json!({ "structured": case["structured"], "answer": case["answer"] }),
         };
         if outcome != expected {

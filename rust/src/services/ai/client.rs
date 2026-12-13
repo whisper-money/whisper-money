@@ -77,10 +77,10 @@ pub enum AiError {
     Overloaded(u16),
     /// 402, or a 429 for a spent quota: `InsufficientCreditsException`.
     InsufficientCredits,
-    /// `InvalidApiKeyException`.
-    InvalidApiKey,
-    /// Any other error status: the `RequestException` itself.
-    Request(u16),
+    /// `InvalidApiKeyException`, with the response's status and Guzzle's summary of its body.
+    InvalidApiKey(u16, Option<String>),
+    /// Any other error status: the `RequestException` itself, with Guzzle's summary of the body.
+    Request(u16, Option<String>),
     /// A 2xx whose body is an error or a failed interaction: `AiException`.
     Response(String),
     /// A provider this client doesn't speak.
@@ -99,15 +99,21 @@ impl AiError {
     }
 }
 
+/// laravel/ai's messages, word for word: the suggestions store them on a failed run. Gemini is the
+/// only provider spoken here.
 impl fmt::Display for AiError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Connection(message) => write!(formatter, "Gemini could not be reached: {message}"),
-            Self::RateLimited => formatter.write_str("Gemini rate limited the request"),
-            Self::Overloaded(status) => write!(formatter, "Gemini is overloaded (HTTP {status})"),
-            Self::InsufficientCredits => formatter.write_str("Gemini has no credits left"),
-            Self::InvalidApiKey => formatter.write_str("Gemini rejected the API key"),
-            Self::Request(status) => write!(formatter, "Gemini answered HTTP {status}"),
+            Self::Connection(_) => formatter.write_str("Could not connect to AI provider [gemini]."),
+            Self::RateLimited => formatter.write_str("Application rate limited by AI provider [gemini]."),
+            Self::Overloaded(_) => formatter.write_str("AI provider [gemini] is overloaded."),
+            Self::InsufficientCredits => formatter.write_str("AI provider [gemini] has insufficient credits or quota."),
+            Self::InvalidApiKey(status, summary) => write!(
+                formatter,
+                "Missing or invalid API key for AI provider [gemini]. {}",
+                RequestFailure(*status, summary.as_deref())
+            ),
+            Self::Request(status, summary) => RequestFailure(*status, summary.as_deref()).fmt(formatter),
             Self::Response(message) => write!(formatter, "Gemini Error: {message}"),
             Self::UnsupportedProvider(provider) => {
                 write!(formatter, "AI provider `{provider}` has no Rust client yet")
@@ -117,6 +123,49 @@ impl fmt::Display for AiError {
 }
 
 impl std::error::Error for AiError {}
+
+/// `RequestException::prepareMessage()`.
+struct RequestFailure<'a>(u16, Option<&'a str>);
+
+impl fmt::Display for RequestFailure<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "HTTP request returned status code {}", self.0)?;
+        match self.1 {
+            Some(summary) => write!(formatter, ":\n{summary}\n"),
+            None => Ok(()),
+        }
+    }
+}
+
+/// How many bytes of a failed response's body its exception quotes (`RequestException::$truncateAt`).
+const SUMMARY_BYTES: usize = 120;
+
+static NOT_PRINTABLE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\n\r\t]").expect("a pattern"));
+
+/// Guzzle's `Message::bodySummary()`: the body's first bytes, with a character cut in half dropped
+/// and `(truncated...)` marked; none for an empty body, or one with bytes that aren't printable
+/// UTF-8.
+fn body_summary(body: &[u8]) -> Option<String> {
+    if body.is_empty() {
+        return None;
+    }
+    let summary = if body.len() > SUMMARY_BYTES {
+        let head = &body[..SUMMARY_BYTES];
+        let head = match std::str::from_utf8(head) {
+            Ok(_) => head,
+            Err(error) if error.error_len().is_none() => &head[..error.valid_up_to()],
+            Err(_) => head,
+        };
+        let mut summary = String::from_utf8(head.to_vec()).ok()?;
+        summary.push_str(" (truncated...)");
+        summary
+    } else {
+        String::from_utf8(body.to_vec()).ok()?
+    };
+
+    (!NOT_PRINTABLE.is_match(&summary)).then_some(summary)
+}
 
 /// Sends `prompt` and reads the answer.
 ///
@@ -211,7 +260,7 @@ fn classify(response: &Response) -> Failure {
     let body: Value = response.json().unwrap_or(Value::Null);
 
     if is_invalid_api_key(status, error_of(&body)) {
-        return Failure::Final(AiError::InvalidApiKey);
+        return Failure::Final(AiError::InvalidApiKey(status, body_summary(response.bytes())));
     }
     if is_insufficient_credits(status, &body) {
         return Failure::Final(AiError::InsufficientCredits);
@@ -219,7 +268,7 @@ fn classify(response: &Response) -> Failure {
     let error = match status {
         429 => AiError::RateLimited,
         status if OVERLOADED_STATUSES.contains(&status) => AiError::Overloaded(status),
-        status => return Failure::Final(AiError::Request(status)),
+        status => return Failure::Final(AiError::Request(status, body_summary(response.bytes()))),
     };
 
     match retry_after(response) {
