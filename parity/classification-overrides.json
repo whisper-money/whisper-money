@@ -4645,12 +4645,11 @@
         "reason": "ported to cargo test",
         "rust_port": "the_command_prints_the_pipeline_output_on_a_dry_run"
     },
-<<<<<<< HEAD
     "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it keeps only the newest revisions": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "reverting_keeps_only_the_newest_revisions"
-=======
+    },
     "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it creates a rule and categorizes matching uncategorized transactions": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -4685,6 +4684,5 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_accepts_suggestions_and_applies_them_immediately_during_onboarding"
->>>>>>> 68ba7959 (feat(rust): review AI rule suggestions (D5, part c1b))
     }
 }

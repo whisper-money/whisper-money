@@ -6425,9 +6425,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_creates_a_proposed_new_category_before_applying_the_rule"
     },
     {
         "id": "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it creates a rule and categorizes matching uncategorized transactions",
@@ -6435,9 +6436,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_creates_a_rule_and_categorizes_matching_uncategorized_transactions"
     },
     {
         "id": "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it creates the rule but does not categorize when applyToExisting is false",
@@ -6445,9 +6447,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_creates_the_rule_but_does_not_categorize_when_apply_to_existing_is_false"
     },
     {
         "id": "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it lets the more specific rule win an overlapping transaction",
@@ -6455,9 +6458,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_lets_the_more_specific_rule_win_an_overlapping_transaction"
     },
     {
         "id": "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it merges values heading to the same category into one OR rule",
@@ -6465,9 +6469,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_merges_values_heading_to_the_same_category_into_one_or_rule"
     },
     {
         "id": "tests/Feature/Ai/CategorizationOverrideRouteTest.php::it records provenance when an automation rule categorizes a transaction",
@@ -7575,9 +7580,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_accepts_suggestions_and_applies_them_immediately_during_onboarding"
     },
     {
         "id": "tests/Feature/Ai/RuleSuggestionControllerTest.php::it blocks generation without consent",
@@ -7626,9 +7632,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_generates_persists_and_returns_suggestions_for_an_eligible_user"
     },
     {
         "id": "tests/Feature/Ai/RuleSuggestionControllerTest.php::it groups pending suggestions that share a category into one card",
