@@ -912,18 +912,26 @@ function forecastCategory(User $user, CategoryType $type, ?Category $parent = nu
 }
 
 /**
- * A recurring-charges history on 26 Nov 2026: a checking account paying a
- * gym (45.00) and Netflix (14.99, then 15.99) every month in "Leisure", a
- * home insurance (300.00) every quarter, and transferring 500 to savings
- * every month; it is also paid a salary.
+ * A recurring-charges history as seen today, laid out as it was on 26 Nov 2026,
+ * the day the tests that travel there were written for: a checking account
+ * paying a gym (45.00, 24 days before the day of the month today is) and
+ * Netflix (21 days before; 14.99, then 15.99 for the latest two months) every
+ * month in "Leisure", a home insurance (300.00, 14 days before) every quarter,
+ * and transferring 500 to savings every month (16 days before); it is also
+ * paid a salary (25 days before). Seven months of it, the latest within the
+ * last month; on 26 Nov 2026 that is May to November, on the 2nd, 5th, 12th, 10th
+ * and 1st.
  *
  * @return array{0: Account, 1: Category}
  */
 function recurringChargesHistory(User $user): array
 {
+    $today = now()->toImmutable()->startOfDay();
+    $monthsAgo = fn (int $months, int $daysBefore): string => $today->subMonthsNoOverflow($months)->subDays($daysBefore)->toDateString();
+
     $checking = Account::factory()->create(['user_id' => $user->id, 'name' => 'Checking', 'type' => AccountType::Checking, 'currency_code' => 'EUR']);
     $savings = Account::factory()->create(['user_id' => $user->id, 'name' => 'Savings', 'type' => AccountType::Savings, 'currency_code' => 'EUR']);
-    AccountBalance::factory()->create(['account_id' => $checking->id, 'balance_date' => '2026-11-25', 'balance' => 500000]);
+    AccountBalance::factory()->create(['account_id' => $checking->id, 'balance_date' => $monthsAgo(0, 1), 'balance' => 500000]);
 
     $leisure = forecastExpenseCategory($user, name: 'Leisure');
     $streaming = forecastExpenseCategory($user, $leisure, 'Streaming');
@@ -931,16 +939,16 @@ function recurringChargesHistory(User $user): array
     $salary = forecastIncomeCategory($user, name: 'Salary');
     $transfer = forecastCategory($user, CategoryType::Transfer, name: 'Transfer');
 
-    foreach (['2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] as $month) {
-        forecastCharge($checking, "{$month}-02", -4500, 'GYM', $leisure, ['creditor_name' => 'Basic Fit']);
-        forecastCharge($checking, "{$month}-05", $month < '2026-10' ? -1499 : -1599, 'NETFLIX.COM', $streaming, ['creditor_name' => 'Netflix']);
-        forecastCharge($checking, "{$month}-01", 250000, 'NOMINA', $salary, ['debtor_name' => 'ACME']);
-        forecastCharge($checking, "{$month}-10", -50000, 'TO SAVINGS', $transfer, ['creditor_name' => 'Me']);
-        forecastCharge($savings, "{$month}-10", 50000, 'FROM CHECKING', $transfer, ['debtor_name' => 'Me']);
+    foreach (range(6, 0) as $months) {
+        forecastCharge($checking, $monthsAgo($months, 24), -4500, 'GYM', $leisure, ['creditor_name' => 'Basic Fit']);
+        forecastCharge($checking, $monthsAgo($months, 21), $months >= 2 ? -1499 : -1599, 'NETFLIX.COM', $streaming, ['creditor_name' => 'Netflix']);
+        forecastCharge($checking, $monthsAgo($months, 25), 250000, 'NOMINA', $salary, ['debtor_name' => 'ACME']);
+        forecastCharge($checking, $monthsAgo($months, 16), -50000, 'TO SAVINGS', $transfer, ['creditor_name' => 'Me']);
+        forecastCharge($savings, $monthsAgo($months, 16), 50000, 'FROM CHECKING', $transfer, ['debtor_name' => 'Me']);
     }
 
-    foreach (['2026-02-12', '2026-05-12', '2026-08-12', '2026-11-12'] as $date) {
-        forecastCharge($checking, $date, -30000, 'MAPFRE HOGAR', $insurance, ['creditor_name' => 'Mapfre']);
+    foreach ([9, 6, 3, 0] as $months) {
+        forecastCharge($checking, $monthsAgo($months, 14), -30000, 'MAPFRE HOGAR', $insurance, ['creditor_name' => 'Mapfre']);
     }
 
     return [$checking, $leisure];
