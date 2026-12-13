@@ -3073,8 +3073,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/widgets.rs:14"
         },
         {
             "id": "config:widgets.gateway.max_rows",
@@ -3083,8 +3083,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/widgets.rs:18"
         },
         {
             "id": "config:widgets.renderer.concurrency",
@@ -6851,8 +6851,8 @@
                     "range.to"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:83"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Widgets\\RevertWidgetRequest",
@@ -6906,8 +6906,8 @@
                     "range.to"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:119"
         },
         {
             "id": "inertia:Accounts/Index",
@@ -15398,8 +15398,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:46"
         },
         {
             "id": "route:GET /design-system",
@@ -17321,8 +17321,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:30"
         },
         {
             "id": "route:GET /widgets/{widget}/data/{key}",
@@ -17345,8 +17345,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:83"
         },
         {
             "id": "route:GET|POST /unsubscribe/achievements/{user}",

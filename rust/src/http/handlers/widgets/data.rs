@@ -36,7 +36,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, request: Request) ->
     let mut data = data::data(&user, std::slice::from_ref(&widget), &variables, WidgetOrigin::Web).await?;
 
     Ok(Json(
-        json!({ "revision": widget.revision, "data": by_key(data.remove(0).1) }),
+        json!({ "revision": widget.revision, "data": by_key(data.remove(0)) }),
     ))
 }
 
@@ -53,14 +53,19 @@ pub async fn dashboard(Authenticated(user): Authenticated<User>, request: Reques
         .filter(DashboardWidget::dashboard_id.eq(dashboard.id) & DashboardWidget::widget_definition_id.is_not_null())
         .pluck(DashboardWidget::widget_definition_id)
         .await?;
-    let widgets = WidgetDefinition::query()
-        .filter(WidgetDefinition::id.is_in(placed.into_iter().flatten().collect::<Vec<_>>()))
-        .get()
-        .await?;
+    let placed: Vec<_> = placed.into_iter().flatten().collect();
+    let widgets = if placed.is_empty() {
+        Vec::new()
+    } else {
+        WidgetDefinition::query()
+            .filter(WidgetDefinition::id.is_in(placed))
+            .get()
+            .await?
+    };
     let data = data::data(&user, &widgets, &variables, WidgetOrigin::Web).await?;
 
     let mut answered = Map::new();
-    for (widget, (_, calls)) in widgets.iter().zip(data) {
+    for (widget, calls) in widgets.iter().zip(data) {
         answered.insert(
             widget.id.to_string(),
             json!({ "revision": widget.revision, "data": by_key(calls) }),
@@ -116,7 +121,7 @@ fn validated_range(input: &Value, user: &User) -> laravel::Result<DashboardVaria
     let range = range(&mut errors, input);
     errors.validated(Some(()))?;
 
-    Ok(range.unwrap_or_else(|| DashboardVariables::for_month_of(user.local_today())))
+    Ok(variables_or_month(range, user))
 }
 
 /// `LoadLazyWidgetDataRequest`: the range, and the params the widget passes as a JSON object.
@@ -129,10 +134,12 @@ fn validated_lazy(input: &Value, user: &User) -> laravel::Result<(DashboardVaria
     };
     let params = errors.validated(params)?;
 
-    Ok((
-        range.unwrap_or_else(|| DashboardVariables::for_month_of(user.local_today())),
-        params,
-    ))
+    Ok((variables_or_month(range, user), params))
+}
+
+/// The range the request sent, or the user's current month without one.
+fn variables_or_month(range: Option<DashboardVariables>, user: &User) -> DashboardVariables {
+    range.unwrap_or_else(|| DashboardVariables::for_month_of(user.local_today()))
 }
 
 /// `range: sometimes|array`, its `from` and `to` (`required_with:range|date_format:Y-m-d`, `to`
@@ -165,7 +172,7 @@ fn range(errors: &mut RawInput, input: &Value) -> Option<DashboardVariables> {
     if !valid {
         return None;
     }
-    if add_years_with_overflow(from, MAX_RANGE_YEARS) < to {
+    if add_years_with_overflow(from, MAX_RANGE_YEARS).is_some_and(|limit| limit < to) {
         errors.reject(
             "range.to",
             &format!("The range can span at most {MAX_RANGE_YEARS} years."),
@@ -224,10 +231,15 @@ fn overflowing_day(text: &str) -> Option<Date> {
         .ok()
 }
 
-/// Carbon's `addYears()`, which rolls February 29th over into March 1st on a common year.
-fn add_years_with_overflow(day: Date, years: i16) -> Date {
-    let year = day.year() + years;
-    Date::new(year, day.month(), day.day()).unwrap_or_else(|_| Date::new(year, 3, 1).expect("the first of March"))
+/// Carbon's `addYears()`, which rolls February 29th over into March 1st on a common year. `None`
+/// past the last year a `Date` holds, which no `Y-m-d` range reaches: PHP's limit is then out of
+/// reach too.
+fn add_years_with_overflow(day: Date, years: i16) -> Option<Date> {
+    let year = day.year().checked_add(years)?;
+
+    Date::new(year, day.month(), day.day())
+        .or_else(|_| Date::new(year, 3, 1))
+        .ok()
 }
 
 /// `params: sometimes|string|max:4000`, a JSON object of the endpoint's parameters.
@@ -243,7 +255,6 @@ fn params(errors: &mut RawInput, value: &Value) -> Option<Map<String, Value>> {
     let text = errors.text("params", value, MAX_PARAMS_LENGTH)?;
     match serde_json::from_str::<Value>(text) {
         Ok(Value::Object(entries)) if !is_php_list(&entries) => Some(entries),
-        Ok(Value::Object(entries)) if entries.is_empty() => Some(entries),
         Ok(Value::Array(items)) if items.is_empty() => Some(Map::new()),
         _ => {
             errors.reject(
