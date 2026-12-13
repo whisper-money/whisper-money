@@ -134,6 +134,8 @@ fn validate_new(
         .field("expense_type", &[Rule::Sometimes, Rule::OneOf(&EXPENSE_TYPES)])
         .field("is_catch_all", &[Rule::Sometimes, Rule::Boolean])
         .field("category_ids", &[Rule::Sometimes, Rule::Array, Rule::Max(100)])
+        .field("label_ids", &[Rule::Sometimes, Rule::Array, Rule::Max(100)])
+        // Laravel validates the items a wildcard reaches after every plain field.
         .items(
             "category_ids",
             &[
@@ -142,7 +144,6 @@ fn validate_new(
                 Rule::Exists(&category_is_owned),
             ],
         )
-        .field("label_ids", &[Rule::Sometimes, Rule::Array, Rule::Max(100)])
         .items(
             "label_ids",
             &[
