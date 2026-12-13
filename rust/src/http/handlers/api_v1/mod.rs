@@ -4,6 +4,7 @@
 pub mod account_input;
 pub mod accounts;
 pub mod balances;
+pub mod budgets;
 pub mod categories;
 pub mod cursor;
 pub mod input;
@@ -119,6 +120,43 @@ impl Owned {
 
         Ok(found.iter().map(|id| id.to_string().to_lowercase()).collect())
     }
+
+    /// `Rule::exists($table)->where('user_id', …)`: which of the ids sent in `value` (the items of
+    /// a list field too) name a row of the caller's of this kind, in any space and deleted ones
+    /// included, lowercased. One query for them all.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the rows can't be read.
+    pub async fn found_of_user(self, user: &User, value: Option<&Value>) -> laravel::Result<Vec<String>> {
+        let sent = sent_ids(value);
+        if sent.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let found = match self {
+            Self::Accounts => {
+                Account::query()
+                    .filter(Account::user_id.eq(user.id) & Account::id.is_in(sent))
+                    .pluck(Account::id)
+                    .await?
+            }
+            Self::Categories => {
+                Category::query()
+                    .filter(Category::user_id.eq(user.id) & Category::id.is_in(sent))
+                    .pluck(Category::id)
+                    .await?
+            }
+            Self::Labels => {
+                Label::query()
+                    .filter(Label::user_id.eq(user.id) & Label::id.is_in(sent))
+                    .pluck(Label::id)
+                    .await?
+            }
+        };
+
+        Ok(found.iter().map(|id| id.to_string().to_lowercase()).collect())
+    }
 }
 
 async fn owned_ids<M>(
@@ -158,8 +196,19 @@ pub fn sent_ids(value: Option<&Value>) -> Vec<laravel::str::Uuid> {
 
 /// `ChecksIdsInSpace::inSpace`: the field's value must be one of `found`.
 pub fn in_space<'a>(found: &'a [String], noun: &'a str) -> impl Fn(&Value) -> Option<String> + 'a {
+    found_among(found, move || {
+        format!("The :attribute is not {noun} of yours in this space.")
+    })
+}
+
+/// A lookup rule: the field's value must be one of `found` (lowercased ids), or fails with
+/// `message`.
+pub fn found_among<'a>(
+    found: &'a [String],
+    message: impl Fn() -> String + 'a,
+) -> impl Fn(&Value) -> Option<String> + 'a {
     move |value| {
         let fits = value.as_str().is_some_and(|id| found.contains(&id.to_lowercase()));
-        (!fits).then(|| format!("The :attribute is not {noun} of yours in this space."))
+        (!fits).then(&message)
     }
 }

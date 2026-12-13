@@ -163,3 +163,38 @@ async fn planning_reorder_numbers_budgets_and_goals_and_refuses_another_users(ap
 
     Ok(())
 }
+
+/// The edit writes only what differs, as `$budget->update()` of a model left clean saves nothing:
+/// a catch-all sent `fixed` stays variable and untouched, `updated_at` included, while a start day
+/// cleared is written.
+#[laravel::test]
+async fn budget_pages_edit_writes_only_what_changes(app: Application) -> laravel::Result<()> {
+    let user = planner().await?;
+    let long_ago: Timestamp = "2026-01-01T00:00:00Z".parse()?;
+    let catch_all = create!(Budget::factory().monthly() {
+        user_id: user.id,
+        is_catch_all: true,
+        updated_at: Some(long_ago),
+    })
+    .await?;
+
+    app.patch(format!("/budgets/{}", catch_all.id))
+        .acting_as(&user)
+        .json(json!({ "expense_type": "fixed", "name": catch_all.name.clone() }))
+        .await
+        .assert_redirect_to(show_url(catch_all.id));
+    let kept = Budget::find_or_fail(catch_all.id).await?;
+    assert_eq!(kept.updated_at, Some(long_ago));
+    assert_eq!(kept.expense_type, app::enums::BudgetExpenseType::Variable);
+
+    app.patch(format!("/budgets/{}", catch_all.id))
+        .acting_as(&user)
+        .json(json!({ "period_start_day": null }))
+        .await
+        .assert_redirect_to(show_url(catch_all.id));
+    let cleared = Budget::find_or_fail(catch_all.id).await?;
+    assert_eq!(cleared.period_start_day, None);
+    assert_ne!(cleared.updated_at, Some(long_ago));
+
+    Ok(())
+}

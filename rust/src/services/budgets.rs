@@ -1,8 +1,8 @@
 //! `App\Services\BudgetService`: creating, editing, archiving and deleting a budget, so every
 //! surface seeds periods, backfills history and moves the allocated amount the same way.
 //!
-//! Partial: `createRules()`, `updateRules()` and `trackingRefusals()` serve the MCP tools and
-//! `/api/v1/budgets` (D7/D9), which aren't ported yet.
+//! Partial: `createRules()`, `updateRules()` and `trackingRefusals()` serve the MCP tools too
+//! (D9), which aren't ported yet; `/api/v1/budgets` checks them in its handler.
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -115,28 +115,48 @@ pub async fn create(
 /// Fails when the database can't be read or written.
 pub async fn update(budget: &mut Budget, changes: BudgetChanges, allocated_amount: Option<i64>) -> laravel::Result<()> {
     db::transaction(async |_| {
+        // Only what differs, as Eloquent's dirty check: an edit changing nothing writes nothing,
+        // `updated_at` included.
+        let name = changes.name.filter(|name| *name != budget.name);
+        let period_type = changes.period_type.filter(|kind| *kind != budget.period_type);
+        let period_start_day = changes.period_start_day.filter(|day| *day != budget.period_start_day);
+        let rollover_type = changes.rollover_type.filter(|kind| *kind != budget.rollover_type);
         let is_catch_all = budget.is_catch_all;
-        let mut row = budget.update();
-        if let Some(name) = &changes.name {
-            row = row.name(name);
+        let expense_type = changes
+            .expense_type
+            .map(|kind| {
+                if is_catch_all {
+                    BudgetExpenseType::Variable
+                } else {
+                    kind
+                }
+            })
+            .filter(|kind| *kind != budget.expense_type);
+
+        if name.is_some()
+            || period_type.is_some()
+            || period_start_day.is_some()
+            || rollover_type.is_some()
+            || expense_type.is_some()
+        {
+            let mut row = budget.update();
+            if let Some(name) = &name {
+                row = row.name(name);
+            }
+            if let Some(period_type) = period_type {
+                row = row.period_type(period_type);
+            }
+            if let Some(period_start_day) = period_start_day {
+                row = row.period_start_day(period_start_day);
+            }
+            if let Some(rollover_type) = rollover_type {
+                row = row.rollover_type(rollover_type);
+            }
+            if let Some(expense_type) = expense_type {
+                row = row.expense_type(expense_type);
+            }
+            row.await?;
         }
-        if let Some(period_type) = changes.period_type {
-            row = row.period_type(period_type);
-        }
-        if let Some(period_start_day) = changes.period_start_day {
-            row = row.period_start_day(period_start_day);
-        }
-        if let Some(rollover_type) = changes.rollover_type {
-            row = row.rollover_type(rollover_type);
-        }
-        if let Some(expense_type) = changes.expense_type {
-            row = row.expense_type(if is_catch_all {
-                BudgetExpenseType::Variable
-            } else {
-                expense_type
-            });
-        }
-        row.await?;
 
         if let Some(allocated_amount) = allocated_amount {
             budget.load_missing(Budget::user).await?;

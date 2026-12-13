@@ -82,6 +82,7 @@ pub async fn store(
 }
 
 /// `AccountBalanceResource`.
+// @parity api-resource:App\Http\Resources\V1\AccountBalanceResource
 fn resource(balance: &AccountBalance) -> Value {
     json!({
         "id": balance.id,

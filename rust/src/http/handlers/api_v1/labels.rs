@@ -155,6 +155,7 @@ pub async fn destroy(
 }
 
 /// `LabelResource`.
+// @parity api-resource:App\Http\Resources\V1\LabelResource
 fn resource(label: &Label) -> Value {
     json!({
         "id": label.id,

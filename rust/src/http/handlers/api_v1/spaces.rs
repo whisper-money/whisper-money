@@ -16,6 +16,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 }
 
 /// `SpaceResource`.
+// @parity api-resource:App\Http\Resources\V1\SpaceResource
 fn resource(space: &Space, user: &User) -> Value {
     json!({
         "id": space.id,

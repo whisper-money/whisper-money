@@ -223,6 +223,7 @@ pub async fn destroy(
 }
 
 /// `CategoryResource`.
+// @parity api-resource:App\Http\Resources\V1\CategoryResource
 fn resource(category: &Category) -> Value {
     json!({
         "id": category.id,
