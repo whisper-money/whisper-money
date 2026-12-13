@@ -29,25 +29,25 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░` 55.8 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░` 56.2 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 50.2 % | 2,982 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 51.8 % | 576 done, 59 partial and 533 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 50.4 % | 2,997 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 52.4 % | 583 done, 59 partial and 526 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
 
 | Kind | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
-| api-resource | 27 | 8 | 0 | 19 | 29.6 % |
+| api-resource | 27 | 9 | 0 | 18 | 33.3 % |
 | command | 75 | 11 | 3 | 61 | 16.7 % |
 | config | 137 | 54 | 0 | 83 | 39.4 % |
 | enum | 83 | 72 | 1 | 10 | 87.3 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 0 | 100.0 % |
-| form-request | 151 | 91 | 17 | 43 | 65.9 % |
+| form-request | 151 | 93 | 17 | 41 | 67.2 % |
 | inertia | 59 | 34 | 2 | 23 | 59.3 % |
 | job | 45 | 17 | 2 | 26 | 40.0 % |
 | listener | 24 | 11 | 0 | 13 | 45.8 % |
@@ -57,7 +57,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | notification | 6 | 5 | 0 | 1 | 83.3 % |
 | observer | 5 | 2 | 1 | 2 | 50.0 % |
 | policy | 21 | 21 | 0 | 0 | 100.0 % |
-| route | 386 | 226 | 29 | 131 | 62.3 % |
+| route | 386 | 230 | 29 | 127 | 63.3 % |
 | schedule | 28 | 4 | 0 | 24 | 14.3 % |
 
 </details>
@@ -71,11 +71,11 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
 | routes | 44 | 13 | 0 | 31 | 29.5 % |
 | Http/Controllers/OpenBanking | 27 | 0 | 0 | 27 | 0.0 % |
-| Http/Controllers/Api | 90 | 52 | 19 | 19 | 68.3 % |
-| Http/Resources/V1 | 27 | 8 | 0 | 19 | 29.6 % |
 | Mail/Drip | 22 | 3 | 0 | 19 | 13.6 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 18 | 0.0 % |
+| Http/Resources/V1 | 27 | 9 | 0 | 18 | 33.3 % |
 | Jobs/Drip | 20 | 2 | 1 | 17 | 12.5 % |
+| Http/Controllers/Api | 90 | 56 | 19 | 15 | 72.8 % |
 
 </details>
 <!-- parity-progress:end -->
