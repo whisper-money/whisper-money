@@ -431,9 +431,15 @@ fn date_compare(
     }
 }
 
-/// `getDateTimeWithOptionalFormat('Y-m-d', …)`: `createFromFormat('!Y-m-d')`, or `Carbon::parse`.
+/// `getDateTimeWithOptionalFormat('Y-m-d', …)`: `createFromFormat('!Y-m-d')`, or `Carbon::parse`,
+/// which reads a number as a Unix timestamp (`100` is the 1st of January 1970).
 fn formatted_day(value: &Value) -> Option<Date> {
-    let text = value.as_str()?;
+    if let Some(seconds) = value.as_f64().filter(|_| !value.is_i64()) {
+        return lenient_day(&Value::from(seconds.floor() as i64));
+    }
+    let Some(text) = value.as_str() else {
+        return lenient_day(value);
+    };
 
     overflowing_ymd(text).or_else(|| lenient_day(value))
 }
