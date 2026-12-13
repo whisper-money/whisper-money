@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use serde_json::{Map, Value};
 
 use crate::models::{User, WidgetDefinition, WidgetDefinitionPolicy};
-use crate::rules::{RawInput, filled, php_numeric, trimmed_input};
+use crate::rules::{RawInput, trimmed_input};
 use crate::services::widgets::definitions;
 
 /// `StoreWidgetErrorRequest`: the error as the runtime's error boundary reports it, with the
@@ -13,11 +13,7 @@ use crate::services::widgets::definitions;
 // @parity form-request:App\Http\Requests\Widgets\StoreWidgetErrorRequest
 fn validated_error(body: &Value) -> laravel::Result<(u32, Map<String, Value>)> {
     let mut input = RawInput::default();
-    let revision = input.integer("revision", body.get("revision"));
-    // `min:1` runs even after `integer` fails, measuring the value as Laravel's `getSize()` does.
-    if filled(body.get("revision")) && body.get("revision").is_some_and(|value| numeric_size(value) < 1.0) {
-        input.reject("revision", "The revision field must be at least 1.");
-    }
+    let revision = super::revision(&mut input, body);
     let phase = input
         .required("phase", body.get("phase"))
         .and_then(|phase| input.one_of("phase", phase, &["load", "render"]).map(str::to_owned));
@@ -45,20 +41,6 @@ fn validated_error(body: &Value) -> laravel::Result<(u32, Map<String, Value>)> {
     })();
 
     Ok(input.validated(checked)?)
-}
-
-/// What `min` compares on a field with a numeric rule: the number, a list's count, else the length
-/// of the value as text.
-#[allow(clippy::cast_precision_loss, reason = "a count or a length, far below 2^52")]
-fn numeric_size(value: &Value) -> f64 {
-    match value {
-        Value::Number(number) => number.as_f64().unwrap_or_default(),
-        Value::String(text) => php_numeric(text).unwrap_or(text.chars().count() as f64),
-        Value::Bool(true) => 1.0,
-        Value::Bool(false) | Value::Null => 0.0,
-        Value::Array(items) => items.len() as f64,
-        Value::Object(entries) => entries.len() as f64,
-    }
 }
 
 /// `204` whether the error was kept or dropped as stale: the page has nothing to do either way.

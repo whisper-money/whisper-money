@@ -315,6 +315,7 @@ pub fn routes(route: &mut Router) {
             route
                 .post("/widgets/{widget}/errors", widgets::errors::store)
                 .middleware(throttle_widget_errors);
+            route.post("/widgets/{widget}/revert", widgets::revisions::revert);
             route
                 .patch("/widgets/{widget}/state", widgets::state::update)
                 .middleware(throttle_widget_state);

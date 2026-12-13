@@ -4644,5 +4644,10 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_command_prints_the_pipeline_output_on_a_dry_run"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it keeps only the newest revisions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "reverting_keeps_only_the_newest_revisions"
     }
 }

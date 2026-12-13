@@ -80,6 +80,19 @@ impl<'a> WidgetStateSchema<'a> {
             })
             .collect()
     }
+
+    /// The stored keys this schema still declares with a value it accepts: what a widget keeps when
+    /// its manifest changes (`keep()`).
+    #[must_use]
+    pub fn keep(&self, stored: Option<&Value>) -> Map<String, Value> {
+        stored
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+            .filter(|(key, entry)| self.error_for(key, &entry["value"]).is_none())
+            .map(|(key, entry)| (key.clone(), entry.clone()))
+            .collect()
+    }
 }
 
 fn kind(declaration: &Value) -> &str {
