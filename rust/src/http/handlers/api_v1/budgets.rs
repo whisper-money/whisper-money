@@ -12,17 +12,17 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use super::cursor::{self, NEWEST_FIRST};
-use super::enum_from;
 use super::input::{ApiInput, Rule, Validator, int_value, php_string};
+use super::{Owned, enum_from, found_among, sent_ids};
 use crate::enums::{BudgetPeriodType, RolloverType};
 use crate::http::handlers::php_boolean;
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Budget, BudgetPeriod, BudgetTransaction, Category, Label, User, php_date};
+use crate::models::{Budget, BudgetPeriod, BudgetTransaction, SavingsGoal, User, php_date};
 use crate::rules::laravel_uuid;
 use crate::services::budgets::{self, BudgetChanges, NewBudget};
 
-/// `Budget::MAX_ALLOCATED_AMOUNT`, `SavingsGoal::MAX_AMOUNT`.
-const MAX_ALLOCATED_AMOUNT: i64 = 100_000_000_000;
+/// `Budget::MAX_ALLOCATED_AMOUNT`, the same as a savings goal's.
+const MAX_ALLOCATED_AMOUNT: i64 = SavingsGoal::MAX_AMOUNT;
 
 const PERIOD_TYPES: [&str; 5] = ["monthly", "weekly", "biweekly", "yearly", "quarterly"];
 const ROLLOVER_TYPES: [&str; 2] = ["carry_over", "reset"];
@@ -65,8 +65,10 @@ pub async fn show(
 // @parity form-request:App\Http\Requests\Api\V1\StoreBudgetRequest
 pub async fn store(Authenticated(user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
-    let categories = owned_ids(&user, Tracked::Categories, input.get("category_ids")).await?;
-    let labels = owned_ids(&user, Tracked::Labels, input.get("label_ids")).await?;
+    let categories = Owned::Categories
+        .found_of_user(&user, input.get("category_ids"))
+        .await?;
+    let labels = Owned::Labels.found_of_user(&user, input.get("label_ids")).await?;
     let is_catch_all = input.get("is_catch_all").is_some_and(php_boolean);
     let refusals = tracking_refusals(&user, is_catch_all, &input).await?;
     let period_type = input
@@ -91,8 +93,8 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut request: Reques
             is_catch_all,
         },
         input.get("allocated_amount").map_or(0, int_value),
-        &tracked_ids(input.get("category_ids")),
-        &tracked_ids(input.get("label_ids")),
+        &sent_ids(input.get("category_ids")),
+        &sent_ids(input.get("label_ids")),
     )
     .await?;
 
@@ -108,8 +110,13 @@ fn validate_new(
     labels: &[String],
     refusals: IndexMap<String, String>,
 ) -> laravel::Result<()> {
-    let category_is_owned = Tracked::Categories.check(categories);
-    let label_is_owned = Tracked::Labels.check(labels);
+    // The request's own messages for `exists` (`messages()`).
+    let category_is_owned = found_among(categories, || {
+        "The :attribute is not one of your categories. A budget can only track your own categories.".to_owned()
+    });
+    let label_is_owned = found_among(labels, || {
+        "The :attribute is not one of your labels. A budget can only track your own labels.".to_owned()
+    });
     // The day's range depends on the period type, and is left unchecked for one that isn't.
     let mut start_day = vec![Rule::Sometimes, Rule::Nullable, Rule::Integer];
     if let Some(period_type) = period_type {
@@ -293,71 +300,11 @@ fn php_array_has_items(value: Option<&Value>) -> bool {
     }
 }
 
-/// A validated list of ids: each one names a row of the caller's.
-fn tracked_ids(value: Option<&Value>) -> Vec<Uuid> {
-    let items: Vec<&Value> = match value {
-        Some(Value::Array(items)) => items.iter().collect(),
-        Some(Value::Object(items)) => items.values().collect(),
-        _ => Vec::new(),
-    };
-
-    items
-        .into_iter()
-        .filter_map(|id| id.as_str().and_then(laravel_uuid))
-        .collect()
-}
-
-/// What a budget tracks, and so the table `StoreBudgetRequest::userOwned` looks its ids up in.
+/// What a budget tracks: the categories or labels its pivot table links.
 #[derive(Clone, Copy)]
 enum Tracked {
     Categories,
     Labels,
-}
-
-impl Tracked {
-    /// The `exists` rule with its lookup made: the id is one of `owned`. Its message is the
-    /// request's own (`messages()`).
-    fn check(self, owned: &[String]) -> impl Fn(&Value) -> Option<String> + '_ {
-        move |value| {
-            let fits = value.as_str().is_some_and(|id| owned.contains(&id.to_lowercase()));
-            (!fits).then(|| match self {
-                Self::Categories => {
-                    "The :attribute is not one of your categories. A budget can only track your own categories."
-                        .to_owned()
-                }
-                Self::Labels => {
-                    "The :attribute is not one of your labels. A budget can only track your own labels.".to_owned()
-                }
-            })
-        }
-    }
-}
-
-/// Which of the ids sent in `value` name a row of the caller's in the table, deleted ones and those
-/// of any space included (`Rule::exists($table)->where('user_id', …)`), lowercased. One query
-/// for them all.
-async fn owned_ids(user: &User, tracked: Tracked, value: Option<&Value>) -> laravel::Result<Vec<String>> {
-    let sent = super::sent_ids(value);
-    if sent.is_empty() {
-        return Ok(Vec::new());
-    }
-
-    let found = match tracked {
-        Tracked::Categories => {
-            Category::query()
-                .filter(Category::user_id.eq(user.id) & Category::id.is_in(sent))
-                .pluck(Category::id)
-                .await?
-        }
-        Tracked::Labels => {
-            Label::query()
-                .filter(Label::user_id.eq(user.id) & Label::id.is_in(sent))
-                .pluck(Label::id)
-                .await?
-        }
-    };
-
-    Ok(found.iter().map(|id| id.to_string().to_lowercase()).collect())
 }
 
 /// These budgets as `BudgetResource` shows them, in their order.
@@ -406,7 +353,8 @@ fn resource(
     })
 }
 
-/// A category or label a budget tracks, as the eager load of `categories:id,name` reads it.
+/// A category or label a budget tracks, as the eager load of `categories:id,name` reads it. The
+/// query also selects the pivot's other key, unread, so it is PHP's to the column.
 #[derive(FromRow)]
 struct TrackedRow {
     id: Uuid,
