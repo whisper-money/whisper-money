@@ -8,7 +8,7 @@ use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use super::input::{ApiInput, Rule, Validator, int_value};
-use super::transactions::shown_all;
+use super::transactions::{shown_all, shown_parts};
 use super::{Owned, in_space, owned, sent_ids, space_of};
 use crate::models::{Transaction, TransactionPolicy, User};
 use crate::rules::laravel_uuid;
@@ -78,7 +78,7 @@ pub async fn store(
     let created = transaction_splitter::split(&transaction, &parts).await?;
     let ids: Vec<Uuid> = created.iter().map(|part| part.id).collect();
 
-    Ok((StatusCode::CREATED, Json(json!({ "data": shown_all(&ids).await? }))).into_response())
+    Ok((StatusCode::CREATED, Json(json!({ "data": shown_parts(&ids).await? }))).into_response())
 }
 
 /// Puts the original back, from any one of its parts, and answers with it.

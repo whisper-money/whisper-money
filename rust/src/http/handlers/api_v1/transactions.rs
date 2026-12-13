@@ -244,18 +244,33 @@ struct CarriedLabel {
     pivot_label_id: Uuid,
 }
 
-/// The live labels of these transactions, read with the very query PHP's eager load of
-/// `labels:id,name` runs, the pivot's timestamps included (`withTimestamps`). PHP shows them in the order the database hands them back, which follows
-/// the plan MySQL picks for that query: the same columns keep the same plan, so don't trim them
-/// or add an order.
+/// Which columns of a label PHP reads, which decides the plan MySQL picks and so the order the
+/// labels come back in.
+#[derive(Clone, Copy)]
+enum LabelColumns {
+    /// The eager load of `labels:id,name`, for a list or a single transaction.
+    Shown,
+    /// `$transaction->load('labels')`, every column, as a split loads each part's labels.
+    Every,
+}
+
+/// The live labels of these transactions, read with the very query PHP runs for them, the
+/// pivot's timestamps included (`withTimestamps`). PHP shows them in the order the database hands
+/// them back, which follows the plan MySQL picks for that query: the same columns keep the same
+/// plan, so don't trim them or add an order.
 ///
 /// # Errors
 ///
 /// Fails when the labels can't be read.
-async fn carried_labels(ids: &[Uuid]) -> laravel::Result<Vec<CarriedLabel>> {
+async fn carried_labels(ids: &[Uuid], columns: LabelColumns) -> laravel::Result<Vec<CarriedLabel>> {
     if ids.is_empty() {
         return Ok(Vec::new());
     }
+
+    let label = match columns {
+        LabelColumns::Shown => db::raw!("labels.id as `id`, labels.name as `name`"),
+        LabelColumns::Every => db::raw!("labels.*"),
+    };
 
     db::table("labels")
         .join(
@@ -266,8 +281,7 @@ async fn carried_labels(ids: &[Uuid]) -> laravel::Result<Vec<CarriedLabel>> {
             db::col("label_transaction.transaction_id").is_in(ids.to_vec()) & db::col("labels.deleted_at").is_null(),
         )
         .select((
-            db::raw!("labels.id").alias("id"),
-            db::raw!("labels.name").alias("name"),
+            label,
             db::raw!("label_transaction.transaction_id").alias("pivot_transaction_id"),
             db::raw!("label_transaction.label_id").alias("pivot_label_id"),
             db::raw!("label_transaction.created_at").alias("pivot_created_at"),
@@ -320,14 +334,31 @@ pub(super) async fn shown_all(ids: &[Uuid]) -> laravel::Result<Vec<Value>> {
     let rows = with_resource_relations(Transaction::query().filter(Transaction::id.is_in(ids.to_vec())))
         .get()
         .await?;
-    let carried = carried_labels(ids).await?;
+    let carried = carried_labels(ids, LabelColumns::Shown).await?;
 
     Ok(rows_in_order(&rows, ids).map(|row| resource(row, &carried)).collect())
 }
 
+/// The parts of a split as PHP answers them: each part's labels loaded on their own
+/// (`$created->load('labels')`), every column of the label read.
+pub(super) async fn shown_parts(ids: &[Uuid]) -> laravel::Result<Vec<Value>> {
+    let rows = with_resource_relations(Transaction::query().filter(Transaction::id.is_in(ids.to_vec())))
+        .get()
+        .await?;
+    let mut shown = Vec::with_capacity(ids.len());
+    for row in rows_in_order(&rows, ids) {
+        shown.push(resource(row, &carried_labels(&[row.id], LabelColumns::Every).await?));
+    }
+
+    Ok(shown)
+}
+
 /// One transaction as [`resource`] shows it.
 pub(super) async fn shown(transaction: &Transaction) -> laravel::Result<Value> {
-    Ok(resource(transaction, &carried_labels(&[transaction.id]).await?))
+    Ok(resource(
+        transaction,
+        &carried_labels(&[transaction.id], LabelColumns::Shown).await?,
+    ))
 }
 
 fn rows_in_order<'a>(rows: &'a [Transaction], ids: &'a [Uuid]) -> impl Iterator<Item = &'a Transaction> {
