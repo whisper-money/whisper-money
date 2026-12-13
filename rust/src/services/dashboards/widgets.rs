@@ -4,7 +4,7 @@
 use laravel::model::ModelList;
 use laravel::prelude::*;
 use laravel::str::Uuid;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use crate::models::{
     Dashboard, DashboardPolicy, DashboardWidget, User, WidgetDefinition, WidgetRevision, php_date, php_json,
@@ -150,7 +150,7 @@ fn present_user_widget(widget: &WidgetDefinition) -> Value {
         "revision": widget.revision,
         "js": widget.compiled_js,
         "manifest": widget.manifest,
-        "state": state_values(widget),
+        "state": widget.state_values(),
         "last_error": widget.last_error,
         "last_error_at": widget.last_error_at.map(php_date::iso8601),
         "revisions": widget.revisions.iter().map(|revision| json!({
@@ -160,45 +160,6 @@ fn present_user_widget(widget: &WidgetDefinition) -> Value {
             "created_at": revision.created_at.map(php_date::iso8601),
         })).collect::<Vec<_>>(),
     }))
-}
-
-/// Every key the manifest declares with its stored value, or its default (`stateValues`). A record
-/// is always an object, even an empty one.
-fn state_values(widget: &WidgetDefinition) -> Value {
-    let mut values = Map::new();
-    let Some(declarations) = widget.manifest.get("state").and_then(Value::as_object) else {
-        return Value::Object(values);
-    };
-
-    for (key, declaration) in declarations {
-        let kind = declaration.get("type").and_then(Value::as_str).unwrap_or_default();
-        let stored = widget
-            .state
-            .as_ref()
-            .and_then(|state| state.get(key))
-            .map(|entry| entry["value"].clone());
-        let value = stored
-            .or_else(|| declaration.get("default").cloned())
-            .unwrap_or_else(|| match kind {
-                "string" => json!(""),
-                "number" => json!(0),
-                "boolean" => json!(false),
-                _ => json!([]),
-            });
-        let value = match (kind, value) {
-            ("record", Value::Array(items)) => Value::Object(
-                items
-                    .into_iter()
-                    .enumerate()
-                    .map(|(index, item)| (index.to_string(), item))
-                    .collect(),
-            ),
-            (_, value) => value,
-        };
-        values.insert(key.clone(), value);
-    }
-
-    Value::Object(values)
 }
 
 /// Every widget the user's agent wrote, for edit mode to place: names and sizes only.

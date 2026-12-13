@@ -2,10 +2,10 @@
 //! they are placed. Who may do what is the callers' job (`WidgetDefinitionPolicy`).
 
 use laravel::model::create;
+use laravel::str::Uuid;
+use serde_json::{Map, Value};
 
 use super::InvalidWidget;
-use laravel::str::Uuid;
-
 use crate::enums::{SystemWidget, WidgetHeight, WidgetWidth};
 use crate::models::{Dashboard, DashboardWidget, WidgetDefinition};
 
@@ -103,4 +103,31 @@ pub async fn next_position(dashboard: &Dashboard) -> laravel::Result<u32> {
         .await?;
 
     Ok(u32::try_from(last.unwrap_or(0) + 1)?)
+}
+
+/// Keeps the runtime error `widget` raised on the dashboard, unless it came from another revision
+/// than the current one (`recordError()`): whether it was kept.
+///
+/// # Errors
+///
+/// Fails when the database can't be written.
+pub async fn record_error(
+    widget: &WidgetDefinition,
+    revision: u32,
+    error: Map<String, Value>,
+) -> laravel::Result<bool> {
+    let mut last_error = Map::from_iter([("revision".to_owned(), Value::from(revision))]);
+    last_error.extend(error);
+    let now = laravel::now().timestamp();
+
+    // An Eloquent builder update, which stamps `updated_at` too.
+    let updated = WidgetDefinition::query()
+        .filter(WidgetDefinition::id.eq(widget.id) & WidgetDefinition::revision.eq(revision))
+        .update()
+        .last_error(Some(Value::Object(last_error)))
+        .last_error_at(Some(now))
+        .updated_at(Some(now))
+        .await?;
+
+    Ok(updated == 1)
 }

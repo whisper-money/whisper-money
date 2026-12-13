@@ -3,5 +3,6 @@
 
 pub mod definitions;
 mod invalid;
+pub mod state;
 
 pub use invalid::{InvalidWidget, WidgetProblem};

@@ -20,7 +20,7 @@ pub use auth::{
     CONFIRMED_AT, authenticate, ensure_email_is_verified, redirect_if_authenticated, require_password,
     seconds_since_confirmed, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions,
     throttle_login, throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export,
-    throttle_two_factor,
+    throttle_two_factor, throttle_widget_errors, throttle_widget_state,
 };
 pub use deleted_rows::{
     bind_personal_access_token, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_budgets,

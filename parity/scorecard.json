@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 48.3,
-        "passing": 2869,
+        "percent": 49.5,
+        "passing": 2938,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2590,
-                "percent": 47.8
+                "passing": 2659,
+                "percent": 49.1
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 47.6,
+        "percent": 49.4,
         "items": 1168,
-        "done": 529,
-        "partial": 55,
-        "missing": 584,
+        "done": 548,
+        "partial": 59,
+        "missing": 561,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -47,19 +47,19 @@
             },
             {
                 "kind": "command",
-                "percent": 15.3,
+                "percent": 16.7,
                 "items": 75,
-                "done": 10,
+                "done": 11,
                 "partial": 3,
-                "missing": 62
+                "missing": 61
             },
             {
                 "kind": "config",
-                "percent": 29.9,
+                "percent": 36.5,
                 "items": 137,
-                "done": 41,
+                "done": 50,
                 "partial": 0,
-                "missing": 96
+                "missing": 87
             },
             {
                 "kind": "enum",
@@ -87,11 +87,11 @@
             },
             {
                 "kind": "form-request",
-                "percent": 58.6,
+                "percent": 61.9,
                 "items": 151,
-                "done": 81,
-                "partial": 15,
-                "missing": 55
+                "done": 85,
+                "partial": 17,
+                "missing": 49
             },
             {
                 "kind": "inertia",
@@ -103,11 +103,11 @@
             },
             {
                 "kind": "job",
-                "percent": 37.8,
+                "percent": 40,
                 "items": 45,
-                "done": 16,
+                "done": 17,
                 "partial": 2,
-                "missing": 27
+                "missing": 26
             },
             {
                 "kind": "listener",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 58.4,
+                "percent": 59.7,
                 "items": 386,
-                "done": 212,
-                "partial": 27,
-                "missing": 147
+                "done": 216,
+                "partial": 29,
+                "missing": 141
             },
             {
                 "kind": "schedule",
@@ -201,11 +201,11 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 21.9,
+                "percent": 23,
                 "items": 98,
-                "done": 20,
+                "done": 21,
                 "partial": 3,
-                "missing": 75
+                "missing": 74
             },
             {
                 "domain": "Enums",
@@ -257,11 +257,11 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 59.4,
+                "percent": 62.8,
                 "items": 90,
-                "done": 45,
-                "partial": 17,
-                "missing": 28
+                "done": 47,
+                "partial": 19,
+                "missing": 24
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -321,11 +321,11 @@
             },
             {
                 "domain": "Http/Controllers/Widgets",
-                "percent": 0,
+                "percent": 33.3,
                 "items": 6,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 6
+                "missing": 4
             },
             {
                 "domain": "Http/Middleware",
@@ -353,11 +353,11 @@
             },
             {
                 "domain": "Http/Requests/Api",
-                "percent": 50,
+                "percent": 56.7,
                 "items": 45,
-                "done": 19,
-                "partial": 7,
-                "missing": 19
+                "done": 21,
+                "partial": 9,
+                "missing": 15
             },
             {
                 "domain": "Http/Requests/Dashboards",
@@ -393,11 +393,11 @@
             },
             {
                 "domain": "Http/Requests/Widgets",
-                "percent": 0,
+                "percent": 40,
                 "items": 5,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 5
+                "missing": 3
             },
             {
                 "domain": "Http/Resources/V1",
@@ -409,11 +409,11 @@
             },
             {
                 "domain": "Jobs",
-                "percent": 59.6,
+                "percent": 63.5,
                 "items": 26,
-                "done": 15,
+                "done": 16,
                 "partial": 1,
-                "missing": 10
+                "missing": 9
             },
             {
                 "domain": "Jobs/Drip",
@@ -497,11 +497,11 @@
             },
             {
                 "domain": "Providers",
-                "percent": 57.1,
+                "percent": 64.3,
                 "items": 14,
-                "done": 8,
+                "done": 9,
                 "partial": 0,
-                "missing": 6
+                "missing": 5
             },
             {
                 "domain": "Services",
@@ -521,11 +521,11 @@
             },
             {
                 "domain": "Services/Ai",
-                "percent": 42.4,
+                "percent": 66.7,
                 "items": 33,
-                "done": 14,
+                "done": 22,
                 "partial": 0,
-                "missing": 19
+                "missing": 11
             },
             {
                 "domain": "Services/Banking",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2869,
+        "tests": 2938,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 47,
+        "count": 45,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -711,8 +711,7 @@
             "tests/Feature/Parity/RustHooksTest.php": 6,
             "tests/Feature/RoadmapTest.php": 1,
             "tests/Feature/Widgets/LazyWidgetDataTest.php": 1,
-            "tests/Feature/Widgets/WidgetRoutesTest.php": 3,
-            "tests/Feature/Widgets/WidgetStateTest.php": 1
+            "tests/Feature/Widgets/WidgetRoutesTest.php": 2
         },
         "tests": [
             "tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()",
@@ -759,15 +758,13 @@
             "tests/Feature/RoadmapTest.php::the roadmap page is gone",
             "tests/Feature/Widgets/LazyWidgetDataTest.php::loading a lazy call > it does not exist for another user",
             "tests/Feature/Widgets/WidgetRoutesTest.php::placing and reverting from the web > it does not let a user revert another user's widget",
-            "tests/Feature/Widgets/WidgetRoutesTest.php::runtime errors > it does not let a user report errors on another user's widget",
-            "tests/Feature/Widgets/WidgetRoutesTest.php::widget data > it does not exist for another user",
-            "tests/Feature/Widgets/WidgetStateTest.php::writing it from the dashboard > it does not let another user read or write it"
+            "tests/Feature/Widgets/WidgetRoutesTest.php::widget data > it does not exist for another user"
         ]
     },
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2284,
+        "count": 2259,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -791,16 +788,10 @@
             "tests/Feature/Ai/CategoryOverrideHandlerTest.php": 1,
             "tests/Feature/Ai/ClassifyRecurringChargesTest.php": 5,
             "tests/Feature/Ai/EvaluateCategorizationCommandTest.php": 4,
-            "tests/Feature/Ai/GenerateRuleSuggestionsJobTest.php": 2,
-            "tests/Feature/Ai/GenerateRuleSuggestionsTest.php": 2,
             "tests/Feature/Ai/OpenAiCompatibleProviderTest.php": 1,
             "tests/Feature/Ai/ReportSummarizerTest.php": 9,
-            "tests/Feature/Ai/RuleSuggestionAggregatorTest.php": 2,
-            "tests/Feature/Ai/RuleSuggestionConsolidatorTest.php": 4,
             "tests/Feature/Ai/RuleSuggestionControllerTest.php": 2,
-            "tests/Feature/Ai/RuleSuggestionGeneratorTest.php": 8,
-            "tests/Feature/Ai/RuleSuggestionGuardTest.php": 7,
-            "tests/Feature/Ai/SuggestRulesCommandTest.php": 3,
+            "tests/Feature/Ai/RuleSuggestionGeneratorTest.php": 3,
             "tests/Feature/Api/ImportColumnSuggestionTest.php": 2,
             "tests/Feature/Api/V1/ApiReferenceTest.php": 4,
             "tests/Feature/Api/V1/BudgetsTest.php": 1,

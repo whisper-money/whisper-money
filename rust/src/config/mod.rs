@@ -16,3 +16,4 @@ pub mod queue;
 pub mod registration;
 pub mod services;
 pub mod subscriptions;
+pub mod widgets;

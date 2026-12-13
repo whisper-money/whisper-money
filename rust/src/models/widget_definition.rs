@@ -3,18 +3,16 @@ use laravel::db::{Condition, values};
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, factory, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::enums::{WidgetFrame, WidgetHeight, WidgetOrigin, WidgetWidth};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Dashboard, DashboardPolicy, DashboardWidget, User, WidgetRevision, php_date, php_json};
+use crate::services::widgets::state::WidgetStateSchema;
 
 /// A row of `widget_definitions`: a widget the user's agent wrote, a manifest (what data it reads
 /// and the sizes it admits) and TSX compiled to the ES module the dashboard loads. Its columns hold
 /// the current revision; [`WidgetRevision`] keeps them all.
-///
-/// TODO(C11): `stateValues` and `stateEntries`, which read the manifest through
-/// `WidgetStateSchema`.
 #[model]
 pub struct WidgetDefinition {
     pub id: Uuid,
@@ -65,6 +63,28 @@ impl WidgetDefinition {
                 )
                 .select_column(DashboardWidget::widget_definition_id),
         )
+    }
+
+    /// Every key its manifest declares with its stored value, or its default: `stateValues`.
+    #[must_use]
+    pub fn state_values(&self) -> Map<String, Value> {
+        WidgetStateSchema::of(&self.manifest).values(self.state.as_ref())
+    }
+
+    /// Every state key with its value and when it was last written (null while it holds the
+    /// default), as the agent and the endpoint answer it: `stateEntries`.
+    #[must_use]
+    pub fn state_entries(&self) -> Map<String, Value> {
+        self.state_values()
+            .into_iter()
+            .map(|(key, value)| {
+                let updated_at = self
+                    .state
+                    .as_ref()
+                    .map_or(Value::Null, |state| state[&key]["updated_at"].clone());
+                (key, json!({ "value": value, "updated_at": updated_at }))
+            })
+            .collect()
     }
 
     /// The size the manifest places it at by default.
