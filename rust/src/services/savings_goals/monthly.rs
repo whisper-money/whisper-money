@@ -6,7 +6,10 @@
 //! its month closed still moves that month; only the target is frozen, on the period. A month is
 //! judged once it is over, with no carry-over. A partial or archived month is shown, never judged.
 //!
-//! Partial: `SavingsGoalPresenter` (the API and MCP shapes, D7 and D9) is not ported.
+//! `SavingsGoalPresenter`'s API shape lives with `/api/v1/savings-goals`
+//! (`http::handlers::api_v1::savings_goals`).
+//!
+//! Partial: its MCP shape (D9) is not ported.
 
 use std::collections::{BTreeMap, HashMap};
 

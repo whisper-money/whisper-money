@@ -9,6 +9,7 @@ pub mod categories;
 pub mod cursor;
 pub mod input;
 pub mod labels;
+pub mod savings_goals;
 pub mod spaces;
 #[cfg(feature = "test-hooks")]
 pub mod test_routes;

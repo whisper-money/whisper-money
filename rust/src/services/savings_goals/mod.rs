@@ -237,6 +237,8 @@ pub async fn auto_tag_accounts(
 }
 
 /// Edits a goal (`update`). A monthly goal's new target applies to the month in progress only.
+/// Only what differs is written, the goal and its label alike, as Eloquent's dirty check does: an
+/// edit that changes nothing leaves `updated_at` alone.
 ///
 /// # Errors
 ///
@@ -248,19 +250,40 @@ pub async fn update(goal: &mut SavingsGoal, changes: GoalChanges) -> laravel::Re
             .monthly_target
             .clone()
             .filter(|_| monthly)
-            .map(MonthlyTarget::normalized);
-        let target_changed = target.as_ref().is_some_and(|target| {
-            goal.monthly_target_type != Some(target.kind)
-                || goal.monthly_target_amount != target.amount
-                || goal.monthly_target_rate != target.rate
-        });
+            .map(MonthlyTarget::normalized)
+            .filter(|target| {
+                goal.monthly_target_type != Some(target.kind)
+                    || goal.monthly_target_amount != target.amount
+                    || goal.monthly_target_rate != target.rate
+            });
+        let target_changed = target.is_some();
+        let name = changes.name.clone().filter(|name| *name != goal.name);
+        let (notify, target_amount, initial_amount, target_date) = if monthly {
+            let notify = changes
+                .notify_on_month_end_reminder
+                .filter(|notify| *notify != goal.notify_on_month_end_reminder);
+            (notify, None, None, None)
+        } else {
+            (
+                None,
+                changes.target_amount.filter(|amount| *amount != goal.target_amount),
+                changes.initial_amount.filter(|amount| *amount != goal.initial_amount),
+                changes.target_date.filter(|date| *date != goal.target_date),
+            )
+        };
 
-        let mut edit = goal.update();
-        if let Some(name) = &changes.name {
-            edit = edit.name(name.clone());
-        }
-        if monthly {
-            if let Some(notify) = changes.notify_on_month_end_reminder {
+        let dirty = name.is_some()
+            || notify.is_some()
+            || target.is_some()
+            || target_amount.is_some()
+            || initial_amount.is_some()
+            || target_date.is_some();
+        if dirty {
+            let mut edit = goal.update();
+            if let Some(name) = name {
+                edit = edit.name(name);
+            }
+            if let Some(notify) = notify {
                 edit = edit.notify_on_month_end_reminder(notify);
             }
             if let Some(target) = target {
@@ -269,26 +292,29 @@ pub async fn update(goal: &mut SavingsGoal, changes: GoalChanges) -> laravel::Re
                     .monthly_target_amount(target.amount)
                     .monthly_target_rate(target.rate);
             }
-        } else {
-            if let Some(amount) = changes.target_amount {
+            if let Some(amount) = target_amount {
                 edit = edit.target_amount(amount);
             }
-            if let Some(amount) = changes.initial_amount {
+            if let Some(amount) = initial_amount {
                 edit = edit.initial_amount(amount);
             }
-            if let Some(date) = changes.target_date {
+            if let Some(date) = target_date {
                 edit = edit.target_date(date);
             }
+            edit.await?;
         }
-        edit.await?;
 
         if let (Some(name), Some(label_id)) = (&changes.name, goal.label_id) {
-            Label::query()
-                .filter(Label::id.eq(label_id) & Label::not_deleted())
-                .update()
-                .name(name.clone())
-                .updated_at(Some(laravel::now().timestamp()))
-                .await?;
+            // Compared here rather than in SQL, whose collation ignores case.
+            let label = Label::first_where(Label::id.eq(label_id) & Label::not_deleted()).await?;
+            if label.is_some_and(|label| label.name != *name) {
+                Label::query()
+                    .filter(Label::id.eq(label_id))
+                    .update()
+                    .name(name.clone())
+                    .updated_at(Some(laravel::now().timestamp()))
+                    .await?;
+            }
         }
 
         if target_changed {

@@ -433,8 +433,8 @@
                     "updated_at"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:611"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\SpaceResource",
@@ -5210,8 +5210,8 @@
                     "target_date"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:68"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\StoreTransactionRequest",
@@ -5349,8 +5349,8 @@
                     "target_date"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:125"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateTransactionRequest",
@@ -12315,7 +12315,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/routes/api_v1.rs:85"
+            "rust_ref": "rust/src/routes/api_v1.rs:98"
         },
         {
             "id": "middleware:group:web",
@@ -15118,8 +15118,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:44"
         },
         {
             "id": "route:GET /api/v1/savings-goals/{savings_goal}",
@@ -15138,8 +15138,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:53"
         },
         {
             "id": "route:GET /api/v1/spaces",
@@ -17844,8 +17844,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:125"
         },
         {
             "id": "route:PATCH /api/v1/transactions/{transaction}",
@@ -19145,8 +19145,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:68"
         },
         {
             "id": "route:POST /api/v1/transactions",

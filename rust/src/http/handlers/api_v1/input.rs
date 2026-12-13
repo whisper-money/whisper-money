@@ -352,6 +352,14 @@ pub enum Rule<'a> {
     Boolean,
     /// `required_with:a,b`: required once any of these fields is filled. Implicit.
     RequiredWith(&'a [&'a str]),
+    /// `required_if:field,value`: required while that field loosely equals the value. Implicit.
+    RequiredIf(&'a str, &'a str),
+    /// `prohibited`: sent empty, or not at all.
+    Prohibited,
+    /// `gt:n` with a number, on a `numeric` field.
+    GreaterThan(i64),
+    /// `decimal:min,max`: a number written with that many decimals.
+    Decimal(u8, u8),
     /// `present`: sent, even empty. Implicit.
     Present,
     /// `array`: a list or an object.
@@ -378,7 +386,46 @@ pub enum Rule<'a> {
 
 impl Rule<'_> {
     const fn is_implicit(&self) -> bool {
-        matches!(self, Self::Required | Self::RequiredWith(_) | Self::Present)
+        matches!(
+            self,
+            Self::Required | Self::RequiredWith(_) | Self::RequiredIf(..) | Self::Present
+        )
+    }
+
+    /// The rule's name, as a request's `messages()` keys it (`field.rule`).
+    const fn name(&self) -> &'static str {
+        match self {
+            Self::Required => "required",
+            Self::Sometimes => "sometimes",
+            Self::Nullable => "nullable",
+            Self::Bail => "bail",
+            Self::String => "string",
+            Self::Integer => "integer",
+            Self::Numeric => "numeric",
+            Self::Boolean => "boolean",
+            Self::RequiredWith(_) => "required_with",
+            Self::RequiredIf(..) => "required_if",
+            Self::Prohibited => "prohibited",
+            Self::GreaterThan(_) => "gt",
+            Self::Decimal(..) => "decimal",
+            Self::Present => "present",
+            Self::Array => "array",
+            Self::Distinct { .. } => "distinct",
+            Self::MaxNumber(_) | Self::Max(_) => "max",
+            Self::Min(_) => "min",
+            Self::OneOf(_) => "in",
+            Self::Check(_) | Self::Exists(_) => "closure",
+        }
+    }
+
+    /// What a custom message's `:min` and `:max` stand for.
+    fn bound(&self) -> Option<String> {
+        match self {
+            // A rule has one bound, which its message calls `:min` or `:max`.
+            Self::Max(bound) | Self::Min(bound) | Self::GreaterThan(bound) => Some(bound.to_string()),
+            Self::MaxNumber(bound) => Some(bound.to_string()),
+            _ => None,
+        }
     }
 }
 
@@ -388,6 +435,7 @@ pub struct Validator<'a> {
     input: &'a ApiInput,
     known: Vec<&'a str>,
     errors: IndexMap<String, Vec<String>>,
+    messages: IndexMap<String, String>,
 }
 
 impl<'a> Validator<'a> {
@@ -397,7 +445,15 @@ impl<'a> Validator<'a> {
             input,
             known: vec!["space"],
             errors: IndexMap::new(),
+            messages: IndexMap::new(),
         }
+    }
+
+    /// A request's own message for a rule of a field (`messages()`, keyed `field.rule`), with
+    /// `:attribute`, `:input`, `:min` and `:max` replaced as Laravel replaces them.
+    pub fn message(&mut self, key: impl Into<String>, template: impl Into<String>) -> &mut Self {
+        self.messages.insert(key.into(), template.into());
+        self
     }
 
     /// Validates one field with its rules, as `Validator::validateAttribute` does for each.
@@ -467,18 +523,52 @@ impl<'a> Validator<'a> {
 
             let message = match rule {
                 Rule::RequiredWith(others) => self.required_with(field, value, others),
+                Rule::RequiredIf(other, expected) => self.required_if(field, value, other, expected),
                 Rule::Present => (!present).then(|| format!("The {shown} field must be present.")),
                 Rule::Distinct { ignore_case } => duplicated(value, siblings, *ignore_case)
                     .then(|| format!("The {shown} field has a duplicate value.")),
                 _ => failure(rule, &shown, value, unit),
             };
             if let Some(message) = message {
+                let message = self.custom(field, rule, value).unwrap_or(message);
                 self.errors.entry(field.to_owned()).or_default().push(message);
                 if bail || implicit {
                     break;
                 }
             }
         }
+    }
+
+    /// The request's own message for `rule` failing `field`, when it has one.
+    fn custom(&self, field: &str, rule: &Rule<'_>, value: Option<&Value>) -> Option<String> {
+        let template = self.messages.get(&format!("{field}.{}", rule.name()))?;
+        let input = value.map_or_else(String::new, php_string);
+        // In `makeReplacements`' order: the attribute, the input, then the rule's own.
+        let mut message = template
+            .replace(":attribute", &displayable(field))
+            .replace(":input", &input);
+        if let Some(bound) = rule.bound() {
+            message = message.replace(":min", &bound).replace(":max", &bound);
+        }
+
+        Some(message)
+    }
+
+    /// `validateRequiredIf`: empty while `other` loosely equals `expected`.
+    fn required_if(&self, field: &str, value: Option<&Value>, other: &str, expected: &str) -> Option<String> {
+        let applies = self
+            .input
+            .get(other)
+            .is_some_and(|sent| loosely_equal(sent, &Value::String(expected.to_owned())));
+        if !applies || !value.is_none_or(is_empty) {
+            return None;
+        }
+
+        Some(format!(
+            "The {} field is required when {} is {expected}.",
+            displayable(field),
+            displayable(other)
+        ))
     }
 
     /// `validateRequiredWith`: empty while one of `others` is filled.
@@ -598,8 +688,20 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) 
         | Rule::Nullable
         | Rule::Bail
         | Rule::RequiredWith(_)
+        | Rule::RequiredIf(..)
         | Rule::Present
         | Rule::Distinct { .. } => None,
+        Rule::Prohibited => (!is_empty(value)).then(|| format!("The {attribute} field is prohibited.")),
+        Rule::GreaterThan(bound) => {
+            let greater = php_numeric(value).is_some_and(|_| size(value, unit) > *bound as f64);
+            (!greater).then(|| format!("The {attribute} field must be greater than {bound}."))
+        }
+        Rule::Decimal(min, max) => {
+            let places = decimal_places(value).filter(|places| (*min..=*max).contains(places));
+            places
+                .is_none()
+                .then(|| format!("The {attribute} field must have {min}-{max} decimal places."))
+        }
         Rule::Array => (!matches!(value, Value::Array(_) | Value::Object(_)))
             .then(|| format!("The {attribute} field must be an array.")),
         Rule::Numeric => php_numeric(value)
@@ -947,6 +1049,27 @@ pub fn on_or_before(bound: Date, written: &'static str) -> impl Fn(&Value) -> Op
     }
 }
 
+/// `validateDecimal`: a number's decimal places as written, `^[+-]?\d*\.?(\d*)$`, so `1e1` has
+/// none to count. A JSON number is written as PHP's `(string)` writes the float or int it decodes
+/// to.
+fn decimal_places(value: &Value) -> Option<u8> {
+    php_numeric(value)?;
+    let written = match value {
+        Value::Number(number) => match number.as_f64() {
+            Some(float) if !number.is_i64() && !number.is_u64() && float.fract() == 0.0 && float.abs() < 1e15 => {
+                format!("{float:.0}")
+            }
+            _ => number.to_string(),
+        },
+        _ => php_string(value),
+    };
+    let unsigned = written.strip_prefix(['+', '-']).unwrap_or(&written);
+    let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+    let plain = whole.bytes().chain(fraction.bytes()).all(|byte| byte.is_ascii_digit());
+
+    plain.then(|| u8::try_from(fraction.len()).unwrap_or(u8::MAX))
+}
+
 /// `filter_var($value, FILTER_VALIDATE_INT) !== false`.
 fn is_integer(value: &Value) -> bool {
     match value {
@@ -1252,5 +1375,115 @@ mod tests {
         for refused in [json!("true"), json!(2), json!(null), json!("yes")] {
             assert!(!is_boolean(&refused), "{refused}");
         }
+    }
+
+    fn errors_of(input: serde_json::Value, validate: impl Fn(&mut Validator<'_>)) -> Vec<(String, String)> {
+        let input = ApiInput {
+            fields: input
+                .as_object()
+                .map(|fields| fields.clone().into_iter().collect())
+                .unwrap_or_default(),
+        };
+        let mut validator = Validator::new(&input);
+        validate(&mut validator);
+
+        validator
+            .errors
+            .iter()
+            .flat_map(|(field, messages)| messages.iter().map(move |message| (field.clone(), message.clone())))
+            .collect()
+    }
+
+    #[test]
+    fn prohibited_fails_a_filled_value_only() {
+        for (value, fails) in [
+            (json!(0), true),
+            (json!(false), true),
+            (json!(null), false),
+            (json!([]), false),
+        ] {
+            let errors = errors_of(json!({ "target_amount": value }), |validator| {
+                validator.field("target_amount", &[Rule::Prohibited]);
+            });
+            assert_eq!(!errors.is_empty(), fails, "{value}");
+        }
+        assert!(
+            errors_of(json!({}), |validator| {
+                validator.field("target_amount", &[Rule::Prohibited]);
+            })
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn required_if_applies_while_the_other_field_loosely_equals_the_value() {
+        let rules = [
+            Rule::Nullable,
+            Rule::RequiredIf("monthly_target_type", "amount"),
+            Rule::Integer,
+        ];
+        assert_eq!(
+            errors_of(
+                json!({ "monthly_target_type": "amount", "monthly_target_amount": null }),
+                |validator| {
+                    validator.field("monthly_target_amount", &rules);
+                }
+            ),
+            [(
+                "monthly_target_amount".to_owned(),
+                "The monthly target amount field is required when monthly target type is amount.".to_owned()
+            )]
+        );
+        assert!(
+            errors_of(json!({ "monthly_target_type": "income_rate" }), |validator| {
+                validator.field("monthly_target_amount", &rules);
+            })
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn greater_than_and_decimal_read_a_number_as_php_writes_it() {
+        let rate = |value: serde_json::Value| {
+            errors_of(json!({ "rate": value }), |validator| {
+                validator.field("rate", &[Rule::Numeric, Rule::GreaterThan(0), Rule::Decimal(0, 2)]);
+            })
+            .into_iter()
+            .map(|(_, message)| message)
+            .collect::<Vec<_>>()
+        };
+        assert!(rate(json!(15)).is_empty());
+        assert!(rate(json!(15.0)).is_empty());
+        assert!(rate(json!("12.50")).is_empty());
+        assert_eq!(rate(json!(10.555)), ["The rate field must have 0-2 decimal places."]);
+        assert_eq!(rate(json!("1e1")), ["The rate field must have 0-2 decimal places."]);
+        assert_eq!(rate(json!(0)), ["The rate field must be greater than 0."]);
+        assert_eq!(
+            rate(json!("x")),
+            [
+                "The rate field must be a number.",
+                "The rate field must be greater than 0.",
+                "The rate field must have 0-2 decimal places."
+            ]
+        );
+    }
+
+    #[test]
+    fn a_custom_message_replaces_the_rule_and_its_placeholders() {
+        let errors = errors_of(json!({ "target_amount": 0 }), |validator| {
+            validator
+                .message(
+                    "target_amount.min",
+                    ":attribute is in minor units: at least :min, not :input.",
+                )
+                .field("target_amount", &[Rule::Integer, Rule::Min(1)]);
+        });
+        assert_eq!(
+            errors,
+            [(
+                "target_amount".to_owned(),
+                "target amount is in minor units: at least 1, not 0.".to_owned()
+            )]
+        );
     }
 }

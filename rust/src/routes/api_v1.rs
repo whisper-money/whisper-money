@@ -4,7 +4,8 @@ use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 
 use crate::http::handlers::api_v1::{
-    accounts, balances, budgets, categories, labels, spaces, transaction_labels, transaction_splits, transactions,
+    accounts, balances, budgets, categories, labels, savings_goals, spaces, transaction_labels, transaction_splits,
+    transactions,
 };
 use crate::http::middleware::{
     authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
@@ -71,6 +72,18 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/budgets/{budget}", "api.v1.budgets.show"),
     ("PATCH", "/api/v1/budgets/{budget}", "api.v1.budgets.update"),
     ("DELETE", "/api/v1/budgets/{budget}", "api.v1.budgets.destroy"),
+    ("GET", "/api/v1/savings-goals", "api.v1.savings-goals.index"),
+    ("POST", "/api/v1/savings-goals", "api.v1.savings-goals.store"),
+    (
+        "GET",
+        "/api/v1/savings-goals/{savings_goal}",
+        "api.v1.savings-goals.show",
+    ),
+    (
+        "PATCH",
+        "/api/v1/savings-goals/{savings_goal}",
+        "api.v1.savings-goals.update",
+    ),
     #[cfg(feature = "test-hooks")]
     ("POST", "/api/v1/_test/echo", "api.v1._test.echo"),
     #[cfg(feature = "test-hooks")]
@@ -132,6 +145,10 @@ pub fn routes(route: &mut Router) {
         route.get("/budgets/{budget}", budgets::show);
         route.patch("/budgets/{budget}", budgets::update);
         route.delete("/budgets/{budget}", budgets::destroy);
+        route.get("/savings-goals", savings_goals::index);
+        route.post("/savings-goals", savings_goals::store);
+        route.get("/savings-goals/{savings_goal}", savings_goals::show);
+        route.patch("/savings-goals/{savings_goal}", savings_goals::update);
 
         #[cfg(feature = "test-hooks")]
         {
