@@ -4431,7 +4431,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/widget.rs:143"
+            "rust_ref": "rust/src/enums/widget.rs:148"
         },
         {
             "id": "enum:App\\Enums\\WidgetHeight",
@@ -4446,7 +4446,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/widget.rs:109"
+            "rust_ref": "rust/src/enums/widget.rs:114"
         },
         {
             "id": "enum:App\\Enums\\WidgetOrigin",
@@ -4460,7 +4460,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/widget.rs:153"
+            "rust_ref": "rust/src/enums/widget.rs:158"
         },
         {
             "id": "enum:App\\Enums\\WidgetWidth",
@@ -4475,7 +4475,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/widget.rs:78"
+            "rust_ref": "rust/src/enums/widget.rs:83"
         },
         {
             "id": "event:App\\Events\\TransactionCreated",
@@ -5480,8 +5480,8 @@
                     "ids.*"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:274"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Dashboards\\ReorderDashboardsRequest",
@@ -5493,8 +5493,8 @@
                     "ids.*"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:88"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Dashboards\\StoreDashboardRequest",
@@ -5505,8 +5505,8 @@
                     "name"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:24"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Dashboards\\StoreDashboardWidgetRequest",
@@ -5520,8 +5520,8 @@
                     "width"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:139"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Dashboards\\UpdateDashboardRequest",
@@ -5532,8 +5532,8 @@
                     "name"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:24"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Dashboards\\UpdateDashboardWidgetRequest",
@@ -5545,8 +5545,8 @@
                     "width"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:211"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Dashboards\\UpdateDefaultDashboardRequest",
@@ -5557,8 +5557,8 @@
                     "dashboard_id"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:118"
         },
         {
             "id": "form-request:App\\Http\\Requests\\DismissTrialBannerRequest",
@@ -13177,8 +13177,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:76"
         },
         {
             "id": "route:DELETE /dashboards/{dashboard}/widgets/{widget}",
@@ -13202,8 +13202,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:258"
         },
         {
             "id": "route:DELETE /forecast/items/{item}",
@@ -17913,8 +17913,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:88"
         },
         {
             "id": "route:PATCH /dashboards/{dashboard}",
@@ -17938,8 +17938,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:58"
         },
         {
             "id": "route:PATCH /dashboards/{dashboard}/widgets/reorder",
@@ -17963,8 +17963,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:274"
         },
         {
             "id": "route:PATCH /dashboards/{dashboard}/widgets/{widget}",
@@ -17988,8 +17988,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:211"
         },
         {
             "id": "route:PATCH /forecast/accounts/{account}",
@@ -19303,8 +19303,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:43"
         },
         {
             "id": "route:POST /dashboards/{dashboard}/widgets",
@@ -19328,8 +19328,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/placements.rs:185"
         },
         {
             "id": "route:POST /email/verification-notification",
@@ -21400,8 +21400,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/management.rs:118"
         },
         {
             "id": "route:PUT /forecast/recurring-charges/kinds",

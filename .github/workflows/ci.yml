@@ -485,6 +485,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Free Disk Space
+        # One debug binary per test file, built twice (with and without the test hooks), outgrows
+        # the runner's free disk: drop the preinstalled SDKs this job never uses.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - name: Install Toolchain
         # Reads the pinned version and components from rust/rust-toolchain.toml.
         run: rustup toolchain install && rustc --version

@@ -317,6 +317,67 @@ impl RawInput {
     }
 }
 
+/// What Laravel's `max` measures: a list's items, else the length of the value as text.
+#[must_use]
+pub fn laravel_size(value: &Value) -> usize {
+    match value {
+        Value::Array(items) => items.len(),
+        Value::Object(entries) => entries.len(),
+        Value::String(text) => text.chars().count(),
+        Value::Number(number) => number.to_string().chars().count(),
+        Value::Bool(true) => 1,
+        Value::Bool(false) | Value::Null => 0,
+    }
+}
+
+/// PHP 8's `==`, which `distinct` compares with.
+#[must_use]
+pub fn php_loosely_equal(left: &Value, right: &Value) -> bool {
+    match (left, right) {
+        (Value::Bool(_), _) | (_, Value::Bool(_)) => php_truthy(left) == php_truthy(right),
+        (Value::Null, Value::Null) => true,
+        (Value::Null, Value::String(text)) | (Value::String(text), Value::Null) => text.is_empty(),
+        (Value::Null, other) | (other, Value::Null) => !php_truthy(other),
+        (Value::Number(left), Value::Number(right)) => left.as_f64() == right.as_f64(),
+        (Value::Number(number), Value::String(text)) | (Value::String(text), Value::Number(number)) => {
+            match php_numeric(text) {
+                Some(parsed) => number.as_f64() == Some(parsed),
+                None => number.to_string() == *text,
+            }
+        }
+        (Value::String(left), Value::String(right)) => match (php_numeric(left), php_numeric(right)) {
+            (Some(left), Some(right)) => left == right,
+            _ => left == right,
+        },
+        _ => left == right,
+    }
+}
+
+/// PHP's `(bool)`.
+fn php_truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(boolean) => *boolean,
+        Value::Number(number) => number.as_f64().is_some_and(|number| number != 0.0),
+        Value::String(text) => !text.is_empty() && text != "0",
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(entries) => !entries.is_empty(),
+    }
+}
+
+/// `$request->filled()`, which is what `required` asks of a value: not missing, null, blank or an
+/// empty list.
+#[must_use]
+pub fn filled(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null) => false,
+        Some(Value::String(text)) => !text.trim().is_empty(),
+        Some(Value::Array(items)) => !items.is_empty(),
+        Some(Value::Object(entries)) => !entries.is_empty(),
+        Some(_) => true,
+    }
+}
+
 /// A decoded body as the `web` group's `TrimStrings` and `ConvertEmptyStringsToNull` leave it, all
 /// the way down: strings trimmed, blank ones `null`.
 #[must_use]

@@ -15,6 +15,7 @@ use crate::services::period::Period;
 use crate::services::{account_metrics, cashflow_aggregate, category_spending, onboarding_summary};
 use crate::support::dates::add_months_overflowing;
 
+pub mod custom;
 pub mod setup;
 pub mod widgets;
 

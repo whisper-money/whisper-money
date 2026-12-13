@@ -4514,5 +4514,10 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_backfill_categorizes_the_most_recent_transactions_first"
+    },
+    "tests/Feature/Dashboards/DashboardManagementTest.php::account deletion > it takes the user's dashboards and widgets with it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "deleting_the_account_takes_its_dashboards_and_widgets"
     }
 }
