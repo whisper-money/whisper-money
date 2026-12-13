@@ -1923,8 +1923,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_import_mapping.rs:24"
         },
         {
             "id": "config:ai_import_mapping.cache_ttl_days",
@@ -1933,8 +1933,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_import_mapping.rs:36"
         },
         {
             "id": "config:ai_import_mapping.enabled",
@@ -1944,7 +1944,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai_import_mapping.rs:11"
+            "rust_ref": "rust/src/config/ai_import_mapping.rs:12"
         },
         {
             "id": "config:ai_import_mapping.free_users_enabled",
@@ -1954,7 +1954,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai_import_mapping.rs:15"
+            "rust_ref": "rust/src/config/ai_import_mapping.rs:16"
         },
         {
             "id": "config:ai_import_mapping.min_confidence",
@@ -1963,8 +1963,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_import_mapping.rs:20"
         },
         {
             "id": "config:ai_import_mapping.report_every_minutes",
@@ -1973,8 +1973,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_import_mapping.rs:32"
         },
         {
             "id": "config:ai_import_mapping.timeout_seconds",
@@ -1983,8 +1983,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_import_mapping.rs:28"
         },
         {
             "id": "config:ai_monthly_summary.attempts",
@@ -2084,7 +2084,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:136"
+            "rust_ref": "rust/src/config/ai.rs:148"
         },
         {
             "id": "config:ai_suggestions.confidence_floor",
@@ -2094,7 +2094,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:132"
+            "rust_ref": "rust/src/config/ai.rs:144"
         },
         {
             "id": "config:ai_suggestions.consent_version",
@@ -2104,7 +2104,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:97"
+            "rust_ref": "rust/src/config/ai.rs:109"
         },
         {
             "id": "config:ai_suggestions.eligibility_min_transactions",
@@ -2114,7 +2114,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:146"
+            "rust_ref": "rust/src/config/ai.rs:158"
         },
         {
             "id": "config:ai_suggestions.group_batch_size",
@@ -2124,7 +2124,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:128"
+            "rust_ref": "rust/src/config/ai.rs:140"
         },
         {
             "id": "config:ai_suggestions.max_groups_sent",
@@ -2134,7 +2134,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:124"
+            "rust_ref": "rust/src/config/ai.rs:136"
         },
         {
             "id": "config:ai_suggestions.min_group_count",
@@ -2144,7 +2144,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:120"
+            "rust_ref": "rust/src/config/ai.rs:132"
         },
         {
             "id": "config:ai_suggestions.min_match_count",
@@ -2154,7 +2154,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:141"
+            "rust_ref": "rust/src/config/ai.rs:153"
         },
         {
             "id": "config:ai_suggestions.model",
@@ -2164,7 +2164,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:115"
+            "rust_ref": "rust/src/config/ai.rs:127"
         },
         {
             "id": "config:ai_suggestions.noise_token_fraction",
@@ -2174,7 +2174,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:102"
+            "rust_ref": "rust/src/config/ai.rs:114"
         },
         {
             "id": "config:ai_suggestions.overbroad_fraction",
@@ -2184,7 +2184,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:107"
+            "rust_ref": "rust/src/config/ai.rs:119"
         },
         {
             "id": "config:ai_suggestions.provider",
@@ -2194,7 +2194,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:112"
+            "rust_ref": "rust/src/config/ai.rs:124"
         },
         {
             "id": "config:ai_suggestions.report.excluded_emails",
@@ -2224,7 +2224,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:150"
+            "rust_ref": "rust/src/config/ai.rs:162"
         },
         {
             "id": "config:app.admin_email",
@@ -2784,7 +2784,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:234"
+            "rust_ref": "rust/src/config/ai.rs:246"
         },
         {
             "id": "config:services.typesafe.enabled",
@@ -2794,7 +2794,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:246"
+            "rust_ref": "rust/src/config/ai.rs:269"
         },
         {
             "id": "config:services.typesafe.key",
@@ -2804,7 +2804,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:226"
+            "rust_ref": "rust/src/config/ai.rs:238"
         },
         {
             "id": "config:services.typesafe.model",
@@ -2814,7 +2814,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:229"
+            "rust_ref": "rust/src/config/ai.rs:241"
         },
         {
             "id": "config:session.domain",
@@ -4820,8 +4820,8 @@
                     "kind"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/import_data.rs:41"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/import_data.rs:47"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\UpdateAccountImportConfigRequest",
@@ -7851,8 +7851,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:41"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:40"
         },
         {
             "id": "inertia:welcome",
@@ -7935,7 +7935,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:252"
+            "rust_ref": "rust/src/jobs/ai.rs:311"
         },
         {
             "id": "job:App\\Jobs\\CategorizeUncategorizedTransactionsJob",
@@ -7968,8 +7968,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/ai.rs:232"
         },
         {
             "id": "job:App\\Jobs\\DispatchNewsletterJob",
@@ -8361,7 +8361,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:402"
+            "rust_ref": "rust/src/jobs/ai.rs:461"
         },
         {
             "id": "job:App\\Jobs\\MatchTransactionsToForecast",
@@ -8474,7 +8474,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:285"
+            "rust_ref": "rust/src/jobs/ai.rs:344"
         },
         {
             "id": "job:App\\Jobs\\SendDailyBankTransactionsSyncedEmailJob",
@@ -14515,7 +14515,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/import_data.rs:16"
+            "rust_ref": "rust/src/http/handlers/import_data.rs:23"
         },
         {
             "id": "route:GET /api/saved-filters",
@@ -17080,8 +17080,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:41"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:40"
         },
         {
             "id": "route:GET /transactions/categorize",
@@ -18918,8 +18918,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/import_data.rs:41"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/import_data.rs:47"
         },
         {
             "id": "route:POST /api/saved-filters",

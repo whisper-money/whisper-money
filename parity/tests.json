@@ -7223,9 +7223,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_never_asks_again_about_a_charge_the_user_or_the_ai_already_classified"
     },
     {
         "id": "tests/Feature/Ai/ClassifyRecurringChargesTest.php::it runs on the AI queue, once per user and space at a time",
@@ -7235,9 +7236,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_runs_on_the_ai_queue_once_per_user_and_space_at_a_time"
     },
     {
         "id": "tests/Feature/Ai/ClassifyRecurringChargesTest.php::it sends nothing for a user the AI may not work for",
@@ -7248,9 +7250,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_nothing_for_a_user_the_ai_may_not_work_for"
     },
     {
         "id": "tests/Feature/Ai/ClassifyRecurringChargesTest.php::it stores nothing for a charge whose request failed, so the next visit tries it again",
@@ -7261,9 +7264,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_stores_nothing_for_a_charge_whose_request_failed_so_the_next_visit_tries_it_again"
     },
     {
         "id": "tests/Feature/Ai/ClassifyRecurringChargesTest.php::it stores what the AI says each charge is, leaving the ones it is not sure of unclassified",
@@ -7274,9 +7278,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_stores_what_the_ai_says_each_charge_is_leaving_the_ones_it_is_not_sure_of_unclassified"
     },
     {
         "id": "tests/Feature/Ai/EvaluateCategorizationCommandTest.php::it prices gemini by the full token counts its response reports, cached and thinking tokens included",
@@ -8135,9 +8140,10 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-hook:Sleep::fake"
+            "no-hook:Sleep::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_gives_the_user_facing_request_two_short_attempts_by_default"
     },
     {
         "id": "tests/Feature/Api/ImportColumnSuggestionTest.php::attempts and timeout > it sets the configured timeout on each attempt",
