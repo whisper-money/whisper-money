@@ -54,6 +54,8 @@ pub const CONFIG_KEYS: &[&str] = &[
     "subscriptions.latam_pricing",
     "subscriptions.second_offer",
     "subscriptions.second_offer_coupon.id",
+    "widgets.gateway.calls_per_minute",
+    "widgets.gateway.max_rows",
 ];
 
 /// A PHP config key's value as the Rust code should see it: a test's override (sent to

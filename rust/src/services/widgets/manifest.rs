@@ -14,6 +14,7 @@ use serde_json::{Map, Value};
 
 use super::endpoints::{self, CURSOR_PARAMETERS, Endpoint, ParameterKind};
 use super::state::{self, MAX_BYTES, default_of, value_error};
+use super::variables::{DashboardVariables, NAMES};
 use crate::rules::{self, laravel_size, php_loosely_equal};
 
 const WIDTHS: [&str; 3] = ["1/3", "1/2", "1/1"];
@@ -48,13 +49,8 @@ const RESERVED_KEYS: [&str; 15] = [
     "export",
 ];
 
-/// The dashboard variables a parameter may reference, `{{range.from}}`.
-const VARIABLES: [&str; 2] = ["range.from", "range.to"];
-
-// PHP's patterns, without `/u`: `\s` is ASCII whitespace, and `$` also matches before a final
-// newline.
-static VARIABLE_REFERENCE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\{\{[ \t\n\x0B\x0C\r]*([^{}]*?)[ \t\n\x0B\x0C\r]*\}\}").expect("a pattern"));
+// PHP's patterns, without `/u`: `$` also matches before a final newline, and `\s` is ASCII
+// whitespace.
 static IDENTIFIER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z_$][A-Za-z0-9_$]*\n?$").expect("a pattern"));
 static ENDPOINT_NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^([A-Za-z]+) (/[^ \t\n\x0B\x0C\r]*)\n?$").expect("a pattern"));
@@ -96,6 +92,20 @@ pub fn validate(manifest: &Value) -> Result<Value, ManifestErrors> {
     }
 
     Ok(Value::Object(validated))
+}
+
+/// One data call, checked as a manifest's would be (`validateCall()`): the params of a lazy call
+/// once the widget's overrides are merged over the manifest's, so it reads nothing a manifest
+/// could not declare.
+///
+/// # Errors
+///
+/// Every reason it can't be made, by field.
+pub fn validate_call(key: &str, call: &Value) -> Result<(), ManifestErrors> {
+    let mut errors = Errors::default();
+    check_call(key, call, &mut errors);
+
+    if errors.is_empty() { Ok(()) } else { Err(errors.0) }
 }
 
 #[derive(Default)]
@@ -574,10 +584,10 @@ fn check_variables(field: &str, value: &Value, errors: &mut Errors) {
         value => vec![value],
     };
     for item in values {
-        for reference in VARIABLE_REFERENCE.captures_iter(&php_string(item)) {
-            let variable = &reference[1];
-            if !VARIABLES.contains(&variable) {
-                let known: Vec<String> = VARIABLES.iter().map(|name| format!("{{{{{name}}}}}")).collect();
+        for variable in DashboardVariables::referenced_in(&php_string(item)) {
+            let variable = variable.as_str();
+            if !NAMES.contains(&variable) {
+                let known: Vec<String> = NAMES.iter().map(|name| format!("{{{{{name}}}}}")).collect();
                 errors.add(
                     field,
                     format!(

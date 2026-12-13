@@ -91,18 +91,33 @@ pub fn register(errors: &mut Errors) {
         }
 
         let status = response.status();
-        let mut body = json!({
-            "message": message(error, request, status),
-            "code": error
-                .downcast_ref::<ApiV1Error>()
-                .map_or_else(|| snake(&reason(status)), |error| error.code.to_owned()),
-        });
-        if let (Some(error), Some(body)) = (error.downcast_ref::<ApiV1Error>(), body.as_object_mut()) {
-            body.extend(error.extra.clone());
-        }
+        let body = body(error, status, message(error, request, status));
 
         render(status, body, response.headers())
     });
+}
+
+/// The body [`register`] gives `error` on a matched route: what the widget gateway answers for an
+/// endpoint it reads in process, without a request of its own.
+#[must_use]
+pub fn routed_error_body(error: &laravel::Error) -> Value {
+    let status = error.status();
+
+    body(error, status, routed_message(error, status))
+}
+
+fn body(error: &laravel::Error, status: StatusCode, message: String) -> Value {
+    let mut body = json!({
+        "message": message,
+        "code": error
+            .downcast_ref::<ApiV1Error>()
+            .map_or_else(|| snake(&reason(status)), |error| error.code.to_owned()),
+    });
+    if let (Some(error), Some(body)) = (error.downcast_ref::<ApiV1Error>(), body.as_object_mut()) {
+        body.extend(error.extra.clone());
+    }
+
+    body
 }
 
 /// The `422` body when the failing fields are `0`, `1`… in order, as a JSON list's items are
@@ -144,18 +159,24 @@ pub fn render(status: StatusCode, body: serde_json::Value, headers: &HeaderMap) 
 /// names its class, and a missing route is worded as Symfony words it. (A `405` is worded once the
 /// router has added its `Allow` header, by `match_php_api_responses`.)
 fn message(error: &laravel::Error, request: &Request, status: StatusCode) -> String {
-    let generic = reason(status);
-    let path = request.path().trim_start_matches('/');
+    if status == StatusCode::NOT_FOUND && error.downcast_ref::<ApiV1Error>().is_none() && !is_routed(request) {
+        return format!(
+            "The route {} could not be found.",
+            request.path().trim_start_matches('/')
+        );
+    }
 
+    routed_message(error, status)
+}
+
+fn routed_message(error: &laravel::Error, status: StatusCode) -> String {
     if let Some(error) = error.downcast_ref::<ApiV1Error>() {
         return error.message.clone();
     }
 
     match status.as_u16() {
-        500.. => generic,
-        404 if !is_routed(request) => format!("The route {path} could not be found."),
+        500.. | 404 | 403 | 401 => reason(status),
         429 => TOO_MANY_ATTEMPTS.to_owned(),
-        404 | 403 | 401 => generic,
         _ => error.to_string(),
     }
 }

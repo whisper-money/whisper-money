@@ -16,4 +16,13 @@ pub struct Widgets {
     // @parity config:widgets.compiler.timeout
     #[env("WIDGETS_COMPILE_TIMEOUT", default = 10)]
     pub compile_timeout: i64,
+    /// `widgets.gateway.calls_per_minute`: the internal API calls one user's widgets may make a
+    /// minute, apart from the public API's limit.
+    // @parity config:widgets.gateway.calls_per_minute
+    #[env("WIDGET_GATEWAY_CALLS_PER_MINUTE", default = 300)]
+    pub gateway_calls_per_minute: u32,
+    /// `widgets.gateway.max_rows`: the most rows a call with `paginate: "all"` reads.
+    // @parity config:widgets.gateway.max_rows
+    #[env("WIDGET_GATEWAY_MAX_ROWS", default = 10_000)]
+    pub gateway_max_rows: u32,
 }
