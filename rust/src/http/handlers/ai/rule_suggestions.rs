@@ -59,7 +59,7 @@ pub async fn preview(Authenticated(user): Authenticated<User>, request: Request)
     let input = read_trimmed_body(&request)?;
     let mut checks = RawInput::naming_fields_as_written();
     let conditions: Vec<(String, &Value)> = if list(&mut checks, "conditions", input.get("conditions")) {
-        entries(input.get("conditions"))
+        php_entries(input.get("conditions"))
             .into_iter()
             .map(|(key, condition)| (format!("conditions.{key}"), condition))
             .collect()
@@ -108,10 +108,10 @@ pub async fn accept(Authenticated(user): Authenticated<User>, request: Request) 
         .await?
         .ok_or_else(|| aborted(404))?;
 
-    let groups = entries(input.get("suggestions"));
+    let groups = php_entries(input.get("suggestions"));
     let referenced: Vec<Uuid> = groups
         .iter()
-        .flat_map(|(_, group)| entries(group.get("ids")))
+        .flat_map(|(_, group)| php_entries(group.get("ids")))
         .filter_map(|(_, id)| id.as_str().and_then(laravel_uuid))
         .collect();
     // Keyed as the table stores ids, lowercase: PHP's `keyBy('id')` misses an id sent in capitals,
@@ -160,7 +160,7 @@ fn aborted(status: u16) -> laravel::Error {
 
 /// A reviewed group as a rule to create, or `None` when none of its suggestions is still pending.
 fn accepted_group(group: &Value, pending: &HashMap<String, RuleSuggestion>) -> Option<AcceptedGroup> {
-    let rows: Vec<&RuleSuggestion> = entries(group.get("ids"))
+    let rows: Vec<&RuleSuggestion> = php_entries(group.get("ids"))
         .into_iter()
         .filter_map(|(_, id)| pending.get(id.as_str().unwrap_or_default()))
         .collect();
@@ -181,7 +181,7 @@ fn accepted_group(group: &Value, pending: &HashMap<String, RuleSuggestion>) -> O
             },
         },
     };
-    let conditions = parse_conditions(entries(group.get("values")).into_iter().map(|(_, value)| value))
+    let conditions = parse_conditions(php_entries(group.get("values")).into_iter().map(|(_, value)| value))
         .into_iter()
         .map(|condition| TokenCondition {
             token: php_str::trim(&condition.token).to_lowercase(),
@@ -211,7 +211,7 @@ fn read_trimmed_body(request: &Request) -> laravel::Result<Map<String, Value>> {
 async fn check_accepted(input: &Map<String, Value>, user: &User) -> laravel::Result<()> {
     let mut checks = RawInput::naming_fields_as_written();
     let groups = if list(&mut checks, "suggestions", input.get("suggestions")) {
-        entries(input.get("suggestions"))
+        php_entries(input.get("suggestions"))
     } else {
         Vec::new()
     };
@@ -221,7 +221,7 @@ async fn check_accepted(input: &Map<String, Value>, user: &User) -> laravel::Res
         list(&mut checks, &field(key, "ids"), group.get("ids"));
     }
     for (key, group) in &groups {
-        for (index, id) in entries(group.get("ids")) {
+        for (index, id) in php_entries(group.get("ids")) {
             if !id.as_str().is_some_and(|id| laravel_uuid(id).is_some()) {
                 let name = field(key, &format!("ids.{index}"));
                 checks.reject(&name, &format!("The {name} field must be a valid UUID."));
@@ -234,7 +234,7 @@ async fn check_accepted(input: &Map<String, Value>, user: &User) -> laravel::Res
     let conditions: Vec<(String, &Value)> = groups
         .iter()
         .flat_map(|(key, group)| {
-            entries(group.get("values"))
+            php_entries(group.get("values"))
                 .into_iter()
                 .map(move |(index, value)| (field(key, &format!("values.{index}")), value))
         })
@@ -267,7 +267,7 @@ async fn check_accepted(input: &Map<String, Value>, user: &User) -> laravel::Res
     // `(array) $this->input('suggestions', [])`: a scalar is a list of one.
     let cast = match non_null(input.get("suggestions")) {
         None => Vec::new(),
-        Some(Value::Array(_) | Value::Object(_)) => entries(input.get("suggestions")),
+        Some(Value::Array(_) | Value::Object(_)) => php_entries(input.get("suggestions")),
         Some(scalar) => vec![("0".to_owned(), scalar)],
     };
     for (key, group) in cast {
@@ -336,19 +336,6 @@ async fn user_owns_category(user: &User, id: &str) -> laravel::Result<bool> {
 
 fn non_null(value: Option<&Value>) -> Option<&Value> {
     value.filter(|value| !value.is_null())
-}
-
-/// A PHP array's entries: a list's or an object's, none for anything else.
-fn entries(value: Option<&Value>) -> Vec<(String, &Value)> {
-    match value {
-        Some(Value::Array(values)) => values
-            .iter()
-            .enumerate()
-            .map(|(index, value)| (index.to_string(), value))
-            .collect(),
-        Some(Value::Object(values)) => values.iter().map(|(key, value)| (key.clone(), value)).collect(),
-        _ => Vec::new(),
-    }
 }
 
 /// Match values, as the client sends them, as the matcher's conditions; one on a field it doesn't
@@ -481,7 +468,7 @@ fn suggestion_card(key: String, items: &[RuleSuggestion], group_size: u64) -> Va
 fn samples(items: &[RuleSuggestion]) -> Vec<Value> {
     let mut samples: Vec<Value> = Vec::new();
     for item in items {
-        for (_, sample) in entries(item.sample_descriptions.as_ref()) {
+        for (_, sample) in php_entries(item.sample_descriptions.as_ref()) {
             if !samples.iter().any(|kept| php_loosely_equal(kept, sample)) {
                 samples.push(sample.clone());
             }

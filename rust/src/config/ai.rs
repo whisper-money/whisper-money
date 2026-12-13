@@ -85,6 +85,18 @@ impl AiCategorization {
 
         parity::config("ai_categorization.queue", || queue).await
     }
+
+    /// `ai_categorization.recurring_kind_confidence`, with a PHP test's override when the test hooks
+    /// are on.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn recurring_kind_confidence() -> laravel::Result<f64> {
+        let confidence = laravel::config().section::<Self>().recurring_kind_confidence;
+
+        parity::config("ai_categorization.recurring_kind_confidence", || confidence).await
+    }
 }
 
 /// `config/ai_suggestions.php`: the consent version, how rule suggestions are drafted and how the
@@ -236,6 +248,17 @@ pub struct TypeSafe {
 }
 
 impl TypeSafe {
+    /// `services.typesafe.key`, with a PHP test's override when the test hooks are on.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn key() -> laravel::Result<Option<String>> {
+        let key = laravel::config().section::<Self>().key.clone();
+
+        parity::config("services.typesafe.key", || key).await
+    }
+
     /// `services.typesafe.enabled`: TypeSafe AI is reachable only with a key. With a PHP test's
     /// override when the test hooks are on.
     ///

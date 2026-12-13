@@ -1,5 +1,5 @@
 //! TypeSafe AI's Jev decision model: `JevClient`, the HTTP plumbing (endpoint, token, what counts
-//! as a transient failure, the backoff), and `JevCategorizationBackend`.
+//! as a transient failure, the backoff, the in-place retry), and `JevCategorizationBackend`.
 //!
 //! Jev takes one `state` per request, so each transaction is its own request, sent concurrently.
 //! Its choices are the categories of the transaction's direction (and the hidden ones), which keeps
@@ -42,7 +42,7 @@ pub fn model() -> String {
 
 /// One authenticated request to Jev, its body written as PHP's `json_encode` writes it.
 async fn post(body: &Value, timeout_seconds: i64) -> Result<Response, HttpError> {
-    let key = laravel::config().section::<TypeSafe>().key.clone().unwrap_or_default();
+    let key = TypeSafe::key().await.ok().flatten().unwrap_or_default();
 
     client::post(ENDPOINT)
         .token(key)
@@ -54,11 +54,47 @@ async fn post(body: &Value, timeout_seconds: i64) -> Result<Response, HttpError>
 
 /// `JevClient::isTransient()`: unreachable (a `ConnectionException`), rate-limited or any server
 /// error.
-fn is_transient(sent: &Result<Response, HttpError>) -> bool {
+pub fn is_transient(sent: &Result<Response, HttpError>) -> bool {
     match sent {
         Ok(response) => response.status().as_u16() == 429 || response.server_error(),
         Err(error) => matches!(error, HttpError::Connection(_)),
     }
+}
+
+/// `JevClient::send()`: one request, tried again in place while it fails transiently, `attempts`
+/// times at most (the first included): the response, failed or not, or `None` once every try failed
+/// transiently.
+///
+/// # Errors
+///
+/// Fails when the request can't be sent at all (an invalid body or URL).
+pub async fn send(body: &Value, timeout_seconds: i64, attempts: u32) -> Result<Option<Response>, HttpError> {
+    for attempt in 1.. {
+        let sent = post(body, timeout_seconds).await;
+        if !is_transient(&sent) {
+            return sent.map(Some);
+        }
+        if attempt >= attempts {
+            break;
+        }
+        back_off(attempt).await;
+    }
+
+    Ok(None)
+}
+
+/// `Http::pool()` over Jev: one request per body, `services.typesafe.concurrency` at a time, each
+/// tried once; what each got, in the bodies' order.
+pub async fn pool(bodies: Vec<Value>) -> Vec<Result<Response, HttpError>> {
+    let concurrency = usize::try_from(laravel::config().section::<TypeSafe>().concurrency)
+        .unwrap_or(1)
+        .max(1);
+
+    stream::iter(bodies)
+        .map(|body| async move { post(&body, TIMEOUT_SECONDS).await })
+        .buffered(concurrency)
+        .collect()
+        .await
 }
 
 /// `JevClient::backOff()`: a second per attempt made.
@@ -78,7 +114,7 @@ pub async fn categorize(chunk: &[Transaction], catalog: &CategoryCatalog) -> Res
     let mut results = Vec::new();
 
     for attempt in 1.. {
-        let (answered, lost) = send(&pending, catalog).await;
+        let (answered, lost) = send_each(&pending, catalog).await;
         results.extend(answered);
         if lost.is_empty() {
             break;
@@ -98,10 +134,10 @@ pub async fn categorize(chunk: &[Transaction], catalog: &CategoryCatalog) -> Res
 
 /// One request per transaction, `services.typesafe.concurrency` at a time: the answers, and the
 /// transactions lost to a transient failure.
-async fn send<'a>(transactions: &[&'a Transaction], catalog: &CategoryCatalog) -> (Vec<Value>, Vec<&'a Transaction>) {
-    let concurrency = usize::try_from(laravel::config().section::<TypeSafe>().concurrency)
-        .unwrap_or(1)
-        .max(1);
+async fn send_each<'a>(
+    transactions: &[&'a Transaction],
+    catalog: &CategoryCatalog,
+) -> (Vec<Value>, Vec<&'a Transaction>) {
     let threshold = laravel::config()
         .section::<AiCategorization>()
         .jev_unambiguous_threshold;
@@ -109,11 +145,7 @@ async fn send<'a>(transactions: &[&'a Transaction], catalog: &CategoryCatalog) -
         .iter()
         .map(|transaction| body(transaction, catalog))
         .collect();
-    let sent: Vec<Result<Response, HttpError>> = stream::iter(bodies)
-        .map(|body| async move { post(&body, TIMEOUT_SECONDS).await })
-        .buffered(concurrency)
-        .collect()
-        .await;
+    let sent = pool(bodies).await;
 
     let (mut results, mut lost) = (Vec::new(), Vec::new());
     for (transaction, sent) in transactions.iter().zip(sent) {

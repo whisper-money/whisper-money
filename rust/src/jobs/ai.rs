@@ -19,7 +19,7 @@ use crate::models::{Import, SuggestionRun, Transaction, User};
 use crate::parity::PortOf;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique_pending, release_unique_lock};
 use crate::services::ai::categorization::{self, BackfillProgress, ProgressSink};
-use crate::services::ai::{gate, rule_suggestions};
+use crate::services::ai::{gate, recurring_kinds, rule_suggestions};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than a full run.
 const UNIQUE_FOR: Duration = Duration::from_secs(1800);
@@ -222,6 +222,65 @@ impl CategorizeImportedTransactionsJob {
 
         dispatch_unique_pending(Self { import }.dispatch().on_queue(queue), unique_id, UNIQUE_FOR).await
     }
+}
+
+/// Has the AI tell subscriptions from fixed costs among the recurring charges of a space nobody
+/// classified yet. Queued when the transactions page sends its "Recurring charges" panel with such a
+/// charge in it; the next visit shows the result. One run per user and space at a time
+/// (`ShouldBeUnique`), and one attempt: a retry would bill Jev again for the charges it answered.
+// @parity job:App\Jobs\ClassifyRecurringChargesJob
+#[derive(Queueable, Serialize)]
+pub struct ClassifyRecurringChargesJob {
+    pub user: User,
+    #[serde(rename = "spaceId")]
+    pub space_id: Uuid,
+}
+
+#[job(queue = "ai", tries = 1, timeout = 120.seconds())]
+impl ClassifyRecurringChargesJob {
+    fn middleware(&self) -> impl IntoMiddleware {
+        ReleaseUniqueLock::new::<Self>(self.unique_id())
+    }
+
+    /// Checked again at run time: the plan or the AI consent may have lapsed while the job waited.
+    async fn handle(self) -> laravel::Result<()> {
+        if gate::categorization_allows(&self.user).await? {
+            recurring_kinds::classify(&self.user, self.space_id).await?;
+        }
+
+        Ok(())
+    }
+
+    async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
+        release_unique_lock::<Self>(self.unique_id()).await
+    }
+}
+
+impl ClassifyRecurringChargesJob {
+    /// The unique lock outlives a worker that died mid-run (`uniqueFor`).
+    const UNIQUE_FOR: Duration = Duration::from_secs(600);
+
+    fn unique_id(&self) -> String {
+        format!("{}:{}", self.user.id, self.space_id)
+    }
+
+    /// Queues the job on `ai_categorization.queue` (`viaQueue()`), unless a run for the same user
+    /// and space is still queued or running.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lock can't be read or the job can't be queued.
+    pub async fn dispatch_for(user: User, space_id: Uuid) -> laravel::Result<Option<JobId>> {
+        let queue = AiCategorization::queue().await?;
+        let job = Self { user, space_id };
+        let unique_id = job.unique_id();
+
+        dispatch_unique_pending(job.dispatch().on_queue(queue), unique_id, Self::UNIQUE_FOR).await
+    }
+}
+
+impl PortOf for ClassifyRecurringChargesJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\ClassifyRecurringChargesJob";
 }
 
 /// An import's AI progress, on its stats.
