@@ -2083,8 +2083,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:136"
         },
         {
             "id": "config:ai_suggestions.confidence_floor",
@@ -2114,7 +2114,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:137"
+            "rust_ref": "rust/src/config/ai.rs:146"
         },
         {
             "id": "config:ai_suggestions.group_batch_size",
@@ -2153,8 +2153,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:141"
         },
         {
             "id": "config:ai_suggestions.model",
@@ -2224,7 +2224,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:141"
+            "rust_ref": "rust/src/config/ai.rs:150"
         },
         {
             "id": "config:app.admin_email",
@@ -2784,7 +2784,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:182"
+            "rust_ref": "rust/src/config/ai.rs:234"
         },
         {
             "id": "config:services.typesafe.enabled",
@@ -2794,7 +2794,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:194"
+            "rust_ref": "rust/src/config/ai.rs:246"
         },
         {
             "id": "config:services.typesafe.key",
@@ -2804,7 +2804,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:174"
+            "rust_ref": "rust/src/config/ai.rs:226"
         },
         {
             "id": "config:services.typesafe.model",
@@ -2814,7 +2814,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:177"
+            "rust_ref": "rust/src/config/ai.rs:229"
         },
         {
             "id": "config:session.domain",
@@ -4573,8 +4573,8 @@
                     "suggestions.*.values.*.match_token"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ai/rule_suggestions.rs:100"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Ai\\PreviewRuleSuggestionRequest",
@@ -4588,8 +4588,8 @@
                     "conditions.*.match_token"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ai/rule_suggestions.rs:58"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\BulkUpdateTransactionRequest",
@@ -14031,8 +14031,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ai/rule_suggestions.rs:28"
         },
         {
             "id": "route:GET /api/accounts/{account}/balances",
@@ -18682,8 +18682,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ai/rule_suggestions.rs:100"
         },
         {
             "id": "route:POST /ai/rule-suggestions/generate",
@@ -18705,8 +18705,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ai/rule_suggestions.rs:35"
         },
         {
             "id": "route:POST /ai/rule-suggestions/preview",
@@ -18728,8 +18728,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/ai/rule_suggestions.rs:58"
         },
         {
             "id": "route:POST /api/accounts/{account}/balances",

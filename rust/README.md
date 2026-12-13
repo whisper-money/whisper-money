@@ -152,8 +152,18 @@ reads PHP's unordered query, so the order of its groups and samples is MySQL's.
 `tests/ai_rule_suggestions_parity.rs` replays the availability, the groups and the whole runs
 `tests/fixtures/ai-rule-suggestions-by-php.php` put random users through, with every request
 answered as PHP's fake answered it, and compares the runs and suggestions they leave; a failed run
-keeps laravel/ai's message word for word. The review screen, import mapping and summaries come in
-the following D5 parts.
+keeps laravel/ai's message word for word.
+
+The review (`/ai/rule-suggestions`: show, generate, preview, accept) groups a completed run's
+pending suggestions into one card per target category, previews what a card's values would file,
+and turns the accepted cards into one OR rule each, the narrower ones first, filing the matches
+right away while the user is onboarding. Its two form requests keep Laravel's messages, rule order
+and quirks (`exists` skipped once `string` failed, a scalar `suggestions` checked as a list of one),
+and an `abort()` answers with an empty message, as PHP's does.
+`tests/ai_rule_suggestion_review_parity.rs` makes the requests
+`tests/fixtures/ai-rule-suggestion-review-by-php.php` made of random users, malformed ones
+included, and compares every response and the rules, categories, transactions and suggestions they
+leave. Import mapping and summaries come in the following D5 parts.
 
 ## Queue and scheduler
 

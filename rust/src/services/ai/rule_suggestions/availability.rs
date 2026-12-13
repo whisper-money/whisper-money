@@ -21,17 +21,41 @@ pub async fn transaction_count(user_id: Uuid) -> laravel::Result<u64> {
         .await
 }
 
+/// `estimateCount()`: the estimates [`transaction_count`] leaves out, so a user who just typed
+/// some in is told why they don't count.
+///
+/// # Errors
+///
+/// Fails when the transactions can't be counted.
+pub async fn estimate_count(user_id: Uuid) -> laravel::Result<u64> {
+    Transaction::query()
+        .filter(Transaction::user_id.eq(user_id) & Transaction::not_deleted() & Transaction::estimates())
+        .count()
+        .await
+}
+
 /// `isEligible()`: whether the user has enough transactions for suggestions to be worth it.
 ///
 /// # Errors
 ///
 /// Fails when the transactions can't be counted.
 pub async fn is_eligible(user_id: Uuid) -> laravel::Result<bool> {
-    let minimum = laravel::config()
-        .section::<AiSuggestions>()
-        .eligibility_min_transactions;
+    let minimum = AiSuggestions::eligibility_min_transactions().await?;
 
     Ok(i64::try_from(transaction_count(user_id).await?)? >= minimum)
+}
+
+/// `latestRun()`: the user's latest run, whatever came of it.
+///
+/// # Errors
+///
+/// Fails when the runs can't be read.
+pub async fn latest_run(user_id: Uuid) -> laravel::Result<Option<SuggestionRun>> {
+    SuggestionRun::query()
+        .filter(SuggestionRun::user_id.eq(user_id))
+        .order_by(SuggestionRun::created_at.desc())
+        .first()
+        .await
 }
 
 /// `latestSuccessfulRun()`: the user's latest completed run.

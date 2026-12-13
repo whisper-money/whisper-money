@@ -3,7 +3,7 @@
 use laravel::time::Timestamp;
 use laravel::time::civil::{Date, DateTime};
 use laravel::validation::{Field, InvalidInput, Message, RuleError, ValidationRule};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 const MIN_YEAR: i16 = 1900;
 const MAX_YEAR: i16 = 9999;
@@ -95,16 +95,36 @@ pub fn php_boolean(value: &str) -> bool {
 #[derive(Default)]
 pub struct RawInput {
     errors: InvalidInput,
+    verbatim_names: bool,
 }
 
 impl RawInput {
+    /// Checks of fields named in full with their list keys (`suggestions.0.ids`), which Laravel's
+    /// messages write as is, as it writes every field a `*` rule expanded to.
+    #[must_use]
+    pub fn naming_fields_as_written() -> Self {
+        Self {
+            verbatim_names: true,
+            ..Self::default()
+        }
+    }
+
+    /// The field as a message names it.
+    fn name(&self, field: &str) -> String {
+        if self.verbatim_names {
+            field.to_owned()
+        } else {
+            attribute(field)
+        }
+    }
+
     /// `required|string|size:3`.
     pub fn currency_code<'a>(&mut self, field: &str, value: Option<&'a Value>) -> Option<&'a str> {
         let value = self.required(field, value)?;
         let code = value.as_str().map(str::trim);
         if code.is_none() {
             self.errors
-                .add(field, format!("The {} field must be a string.", attribute(field)));
+                .add(field, format!("The {} field must be a string.", self.name(field)));
         }
         // Without `bail`, Laravel still sizes a value that isn't a string: by its digits, or by
         // how many items a list holds.
@@ -118,7 +138,7 @@ impl RawInput {
         };
         if size != 3 {
             self.errors
-                .add(field, format!("The {} field must be 3 characters.", attribute(field)));
+                .add(field, format!("The {} field must be 3 characters.", self.name(field)));
             return None;
         }
 
@@ -141,7 +161,7 @@ impl RawInput {
         };
         if integer.is_none() {
             self.errors
-                .add(field, format!("The {} field must be an integer.", attribute(field)));
+                .add(field, format!("The {} field must be an integer.", self.name(field)));
         }
 
         integer
@@ -157,7 +177,7 @@ impl RawInput {
         };
         if number.is_none() {
             self.errors
-                .add(field, format!("The {} field must be a number.", attribute(field)));
+                .add(field, format!("The {} field must be a number.", self.name(field)));
         }
 
         number
@@ -170,7 +190,7 @@ impl RawInput {
         if day.is_none() {
             self.errors.add(
                 field,
-                format!("The {} field must match the format Y-m-d.", attribute(field)),
+                format!("The {} field must match the format Y-m-d.", self.name(field)),
             );
         }
 
@@ -182,12 +202,12 @@ impl RawInput {
     pub fn storable_date(&mut self, field: &str, value: &Value) -> Option<Date> {
         let Some(day) = value.as_str().and_then(parse_day) else {
             self.errors
-                .add(field, format!("The {} field must be a valid date.", attribute(field)));
+                .add(field, format!("The {} field must be a valid date.", self.name(field)));
             return None;
         };
         if !(MIN_YEAR..=MAX_YEAR).contains(&day.year()) {
             let message = crate::http::handlers::translate("The :attribute must be a date between :min and :max.")
-                .replace(":attribute", &attribute(field))
+                .replace(":attribute", &self.name(field))
                 .replace(":min", &MIN_YEAR.to_string())
                 .replace(":max", &MAX_YEAR.to_string());
             self.errors.add(field, message);
@@ -206,7 +226,7 @@ impl RawInput {
         let day = value.as_str().and_then(parse_day);
         if day.is_none() {
             self.errors
-                .add(field, format!("The {} field must be a valid date.", attribute(field)));
+                .add(field, format!("The {} field must be a valid date.", self.name(field)));
         }
 
         day
@@ -217,7 +237,7 @@ impl RawInput {
         if count > max {
             self.errors.add(
                 field,
-                format!("The {} field must not have more than {max} items.", attribute(field)),
+                format!("The {} field must not have more than {max} items.", self.name(field)),
             );
         }
     }
@@ -233,7 +253,7 @@ impl RawInput {
         });
         if present.is_none() {
             self.errors
-                .add(field, format!("The {} field is required.", attribute(field)));
+                .add(field, format!("The {} field is required.", self.name(field)));
         }
 
         present
@@ -243,7 +263,7 @@ impl RawInput {
     pub fn text<'a>(&mut self, field: &str, value: &'a Value, max: usize) -> Option<&'a str> {
         let Some(text) = value.as_str() else {
             self.errors
-                .add(field, format!("The {} field must be a string.", attribute(field)));
+                .add(field, format!("The {} field must be a string.", self.name(field)));
             return None;
         };
         if text.chars().count() > max {
@@ -251,7 +271,7 @@ impl RawInput {
                 field,
                 format!(
                     "The {} field must not be greater than {max} characters.",
-                    attribute(field)
+                    self.name(field)
                 ),
             );
             return None;
@@ -270,7 +290,7 @@ impl RawInput {
         };
         if boolean.is_none() {
             self.errors
-                .add(field, format!("The {} field must be true or false.", attribute(field)));
+                .add(field, format!("The {} field must be true or false.", self.name(field)));
         }
 
         boolean
@@ -281,7 +301,7 @@ impl RawInput {
         let choice = value.as_str().filter(|text| choices.contains(text));
         if choice.is_none() {
             self.errors
-                .add(field, format!("The selected {} is invalid.", attribute(field)));
+                .add(field, format!("The selected {} is invalid.", self.name(field)));
         }
 
         choice
@@ -376,6 +396,15 @@ pub fn filled(value: Option<&Value>) -> bool {
         Some(Value::Object(entries)) => !entries.is_empty(),
         Some(_) => true,
     }
+}
+
+/// [`trimmed_input`] over a decoded body's fields.
+#[must_use]
+pub fn trimmed_object(input: Map<String, Value>) -> Map<String, Value> {
+    input
+        .into_iter()
+        .map(|(field, value)| (field, trimmed_input(value)))
+        .collect()
 }
 
 /// A decoded body as the `web` group's `TrimStrings` and `ConvertEmptyStringsToNull` leave it, all

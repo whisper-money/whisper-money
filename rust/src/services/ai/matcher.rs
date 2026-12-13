@@ -1,9 +1,6 @@
 //! `App\Services\Ai\UncategorizedTransactionMatcher`: how many of a user's uncategorized
 //! transactions a candidate rule condition would catch, the measure that keeps a learned or
-//! suggested rule from filing too much at once.
-//!
-//! Partial: the OR-ed conditions of a suggestion group's live preview (`countMatchingAny`,
-//! `matchingAny`) come with the rule suggestion review (D5c, part 1b).
+//! suggested rule from filing too much at once, and what a reviewed suggestion would file.
 
 use laravel::db::{self, Condition};
 use laravel::str::Uuid;
@@ -28,6 +25,15 @@ pub enum Operator {
 }
 
 impl Operator {
+    /// The operators a client may send.
+    pub const NAMES: [&str; 2] = ["contains", "equals"];
+
+    /// How the matcher reads a stored or sent operator: `equals`, or else `contains`.
+    #[must_use]
+    pub fn parse(name: &str) -> Self {
+        if name == "equals" { Self::Equals } else { Self::Contains }
+    }
+
     /// The operator as a rule suggestion stores it.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -39,6 +45,9 @@ impl Operator {
 }
 
 impl Field {
+    /// `ALLOWED_FIELDS`: the columns a condition may read.
+    pub const NAMES: [&str; 3] = ["description", "creditor_name", "debtor_name"];
+
     /// `ALLOWED_FIELDS`: the field a column name names, `None` for any other.
     #[must_use]
     pub fn parse(column: &str) -> Option<Self> {
@@ -139,13 +148,67 @@ pub async fn count_matching_all(user_id: Uuid, conditions: &[TokenCondition]) ->
     Transaction::query().filter(matching).count().await
 }
 
+/// How many of the user's uncategorized transactions match any of the conditions, a blank token's
+/// left out; none when no condition is left: `countMatchingAny()`.
+///
+/// # Errors
+///
+/// Fails when the transactions can't be counted.
+pub async fn count_matching_any(user_id: Uuid, conditions: &[TokenCondition]) -> laravel::Result<u64> {
+    let Some(matching) = any_of(user_id, conditions) else {
+        return Ok(0);
+    };
+
+    Transaction::query().filter(matching).count().await
+}
+
+/// The user's uncategorized transactions matching any of the conditions, the most recent first, at
+/// most `limit` of them when given; none when no condition has a token: `matchingAny()`.
+///
+/// # Errors
+///
+/// Fails when the transactions can't be read.
+pub async fn matching_any(
+    user_id: Uuid,
+    conditions: &[TokenCondition],
+    limit: Option<u64>,
+) -> laravel::Result<Vec<Transaction>> {
+    let Some(matching) = any_of(user_id, conditions) else {
+        return Ok(Vec::new());
+    };
+
+    let mut query = Transaction::query()
+        .filter(matching)
+        .order_by(Transaction::transaction_date.desc())
+        .order_by(Transaction::id.desc());
+    if let Some(limit) = limit {
+        query = query.limit(limit);
+    }
+
+    query.get().await
+}
+
+/// The conditions whose token isn't blank.
+fn with_token(conditions: &[TokenCondition]) -> Vec<&TokenCondition> {
+    conditions
+        .iter()
+        .filter(|condition| !php_str::trim(&condition.token).is_empty())
+        .collect()
+}
+
+/// The user's uncategorized transactions matching any condition with a token, or `None` when no
+/// condition has one.
+fn any_of(user_id: Uuid, conditions: &[TokenCondition]) -> Option<Condition> {
+    let mut valid = with_token(conditions).into_iter();
+    let first = matches(valid.next()?);
+
+    Some(uncategorized(user_id) & valid.fold(first, |any, condition| any | matches(condition)))
+}
+
 /// The user's uncategorized transactions matching every condition with a token, or `None` when no
 /// condition has one.
 fn all_of(user_id: Uuid, conditions: &[TokenCondition]) -> Option<Condition> {
-    let valid: Vec<&TokenCondition> = conditions
-        .iter()
-        .filter(|condition| !php_str::trim(&condition.token).is_empty())
-        .collect();
+    let valid = with_token(conditions);
     if valid.is_empty() {
         return None;
     }
