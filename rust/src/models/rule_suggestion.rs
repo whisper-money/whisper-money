@@ -70,6 +70,12 @@ pub struct RuleSuggestion {
 }
 
 impl RuleSuggestion {
+    /// The confidence as PHP's `float` cast reads it.
+    #[must_use]
+    pub fn confidence_f64(&self) -> f64 {
+        self.confidence.to_f64().unwrap_or_default()
+    }
+
     /// Whether it proposes creating a brand-new category.
     #[must_use]
     pub const fn proposes_new_category(&self) -> bool {

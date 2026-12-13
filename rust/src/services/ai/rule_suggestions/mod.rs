@@ -4,6 +4,7 @@
 //! the run; [`availability`] says who may ask for a run and when.
 
 pub mod aggregator;
+pub mod apply;
 pub mod availability;
 pub mod consolidator;
 pub mod generator;

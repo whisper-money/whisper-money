@@ -87,8 +87,8 @@ impl AiCategorization {
     }
 }
 
-/// `config/ai_suggestions.php`: the consent version, and how rule suggestions are drafted.
-/// `auto_select_confidence` and `min_match_count`, which the review screen reads, come with it.
+/// `config/ai_suggestions.php`: the consent version, how rule suggestions are drafted and how the
+/// review screen shows them.
 #[derive(Clone, Debug, Section)]
 pub struct AiSuggestions {
     /// `ai_suggestions.consent_version`: the version of the consent copy. Bumping it retires every
@@ -131,6 +131,15 @@ pub struct AiSuggestions {
     // @parity config:ai_suggestions.confidence_floor
     #[env("AI_SUGGESTIONS_CONFIDENCE_FLOOR", default = 0.3)]
     pub confidence_floor: f64,
+    /// `ai_suggestions.auto_select_confidence`: a shown suggestion this sure is pre-selected.
+    // @parity config:ai_suggestions.auto_select_confidence
+    #[env("AI_SUGGESTIONS_AUTO_SELECT", default = 0.6)]
+    pub auto_select_confidence: f64,
+    /// `ai_suggestions.min_match_count`: a suggestion card whose rule would match fewer of the
+    /// user's uncategorized transactions is hidden.
+    // @parity config:ai_suggestions.min_match_count
+    #[env("AI_SUGGESTIONS_MIN_MATCH_COUNT", default = 10)]
+    pub min_match_count: i64,
     /// `ai_suggestions.eligibility_min_transactions`: the transactions a user needs before
     /// suggestions are offered.
     // @parity config:ai_suggestions.eligibility_min_transactions
@@ -149,9 +158,52 @@ impl AiSuggestions {
     ///
     /// Fails when an override doesn't deserialize.
     pub async fn consent_version() -> laravel::Result<String> {
-        let version = laravel::config().section::<Self>().consent_version.clone();
+        Self::overridable("ai_suggestions.consent_version", |config| {
+            config.consent_version.clone()
+        })
+        .await
+    }
 
-        parity::config("ai_suggestions.consent_version", || version).await
+    /// `ai_suggestions.eligibility_min_transactions`, with a PHP test's override.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn eligibility_min_transactions() -> laravel::Result<i64> {
+        Self::overridable("ai_suggestions.eligibility_min_transactions", |config| {
+            config.eligibility_min_transactions
+        })
+        .await
+    }
+
+    /// `ai_suggestions.min_match_count`, with a PHP test's override.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn min_match_count() -> laravel::Result<i64> {
+        Self::overridable("ai_suggestions.min_match_count", |config| config.min_match_count).await
+    }
+
+    /// `ai_suggestions.auto_select_confidence`, with a PHP test's override.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn auto_select_confidence() -> laravel::Result<f64> {
+        Self::overridable("ai_suggestions.auto_select_confidence", |config| {
+            config.auto_select_confidence
+        })
+        .await
+    }
+
+    async fn overridable<T: serde::de::DeserializeOwned>(
+        key: &'static str,
+        read: impl FnOnce(&Self) -> T,
+    ) -> laravel::Result<T> {
+        let value = read(laravel::config().section::<Self>());
+
+        parity::config(key, || value).await
     }
 }
 

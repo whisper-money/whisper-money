@@ -4649,5 +4649,40 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "reverting_keeps_only_the_newest_revisions"
+    },
+    "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it creates a rule and categorizes matching uncategorized transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_creates_a_rule_and_categorizes_matching_uncategorized_transactions"
+    },
+    "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it merges values heading to the same category into one OR rule": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_merges_values_heading_to_the_same_category_into_one_or_rule"
+    },
+    "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it creates a proposed new category before applying the rule": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_creates_a_proposed_new_category_before_applying_the_rule"
+    },
+    "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it creates the rule but does not categorize when applyToExisting is false": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_creates_the_rule_but_does_not_categorize_when_apply_to_existing_is_false"
+    },
+    "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it lets the more specific rule win an overlapping transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_lets_the_more_specific_rule_win_an_overlapping_transaction"
+    },
+    "tests/Feature/Ai/RuleSuggestionControllerTest.php::it generates, persists and returns suggestions for an eligible user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_generates_persists_and_returns_suggestions_for_an_eligible_user"
+    },
+    "tests/Feature/Ai/RuleSuggestionControllerTest.php::it accepts suggestions and applies them immediately during onboarding": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_accepts_suggestions_and_applies_them_immediately_during_onboarding"
     }
 }

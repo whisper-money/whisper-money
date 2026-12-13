@@ -392,13 +392,17 @@ pub fn routes(route: &mut Router) {
         .group(|route| {
             route.post("/transactions", transactions::store);
             route.patch("/transactions/bulk", transactions::bulk::update);
-            // `block-shared` on the consent and its backfill: consent means nothing when everybody
-            // holds the credentials, and every categorization is a paid model call.
+            // `block-shared` on the consent, its backfill and the rule suggestions: consent means
+            // nothing when everybody holds the credentials, and every model call is paid.
             route.middleware(block_shared).group(|route| {
                 route.post("/ai/consent", ai::consent::store);
                 route.post("/ai/consent/dismiss", ai::consent::dismiss);
                 route.delete("/ai/consent", ai::consent::destroy);
                 route.get("/ai/categorization/{job_id}/status", ai::categorization::status);
+                route.get("/ai/rule-suggestions", ai::rule_suggestions::show);
+                route.post("/ai/rule-suggestions/generate", ai::rule_suggestions::generate);
+                route.post("/ai/rule-suggestions/preview", ai::rule_suggestions::preview);
+                route.post("/ai/rule-suggestions/accept", ai::rule_suggestions::accept);
             });
             route.middleware(hide_deleted_transactions).group(|route| {
                 route.patch("/transactions/{transaction}", transactions::update);
