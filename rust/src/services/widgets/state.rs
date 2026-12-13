@@ -124,7 +124,7 @@ pub fn bytes(values: &Map<String, Value>) -> usize {
 
 /// A JSON array or object as a PHP array: its keys (an object's numeric ones read as integers, as
 /// `json_decode` does) and whether they run `0, 1, 2…` (`array_is_list()`).
-fn php_items(value: &Value) -> Option<(bool, Vec<(String, &Value)>)> {
+pub(crate) fn php_items(value: &Value) -> Option<(bool, Vec<(String, &Value)>)> {
     let items: Vec<(String, &Value)> = match value {
         Value::Array(items) => items
             .iter()
