@@ -24,6 +24,7 @@
 
 use App\Models\Account;
 use App\Models\AccountBalance;
+use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Dashboard;
 use App\Models\DashboardWidget;
@@ -89,9 +90,9 @@ $dump = function (): array {
     return $statements;
 };
 
-$served = ['GET /spaces', 'GET /accounts', 'GET /accounts/{account}', 'GET /accounts/{account}/balances', 'GET /transactions', 'GET /transactions/{transaction}', 'GET /categories', 'GET /categories/{category}', 'GET /labels', 'GET /labels/{label}'];
-$listable = ['GET /accounts', 'GET /accounts/{account}/balances', 'GET /transactions', 'GET /categories', 'GET /labels'];
-$notYet = ['GET /budgets', 'GET /achievements', 'GET /analytics/cashflow'];
+$served = ['GET /budgets', 'GET /budgets/{budget}', 'GET /spaces', 'GET /accounts', 'GET /accounts/{account}', 'GET /accounts/{account}/balances', 'GET /transactions', 'GET /transactions/{transaction}', 'GET /categories', 'GET /categories/{category}', 'GET /labels', 'GET /labels/{label}'];
+$listable = ['GET /budgets', 'GET /accounts', 'GET /accounts/{account}/balances', 'GET /transactions', 'GET /categories', 'GET /labels'];
+$notYet = ['GET /savings-goals', 'GET /achievements', 'GET /analytics/cashflow'];
 
 /** Some of the user's (or the stranger's) rows, by what the path parameter names. */
 $seed = function (User $user) use ($maybe): array {
@@ -104,6 +105,7 @@ $seed = function (User $user) use ($maybe): array {
     }
     $categories = Category::factory()->count(mt_rand(0, 3))->for($user)->create(['space_id' => $space?->id]);
     $labels = Label::factory()->count(mt_rand(0, 3))->for($user)->create(['space_id' => $space?->id]);
+    $budgets = Budget::factory()->count(mt_rand(0, 2))->for($user)->monthly()->create();
     $transactions = collect();
     if ($accounts->isNotEmpty()) {
         foreach (range(1, mt_rand(0, 12)) as $index) {
@@ -125,6 +127,7 @@ $seed = function (User $user) use ($maybe): array {
         'transaction' => $transactions->pluck('id')->all(),
         'category' => $categories->pluck('id')->all(),
         'label' => $labels->pluck('id')->all(),
+        'budget' => $budgets->pluck('id')->all(),
         'space' => [$space?->id],
     ];
 };
@@ -139,7 +142,7 @@ $call = function (array $own, array $theirs) use ($pick, $maybe, $served, $lista
         $params[$name] = $ids !== [] && $maybe(90) ? $pick($ids) : $pick([(string) Str::uuid(), 'not-a-uuid']);
     }
     $readAll = in_array($endpoint, $listable, true) && $maybe(25);
-    if ($endpoint !== 'GET /spaces' && ! str_starts_with($endpoint, 'GET /budgets') && ! str_starts_with($endpoint, 'GET /achievements') && $maybe(20)) {
+    if ($endpoint !== 'GET /spaces' && ! str_starts_with($endpoint, 'GET /budgets') && ! str_starts_with($endpoint, 'GET /achievements') && ! str_starts_with($endpoint, 'GET /savings-goals') && $maybe(20)) {
         $params['space'] = $maybe(80) ? $own['space'][0] : $pick([$theirs['space'][0], (string) Str::uuid()]);
     }
     if (in_array($endpoint, $listable, true) && ! $readAll && $maybe(30)) {
@@ -196,6 +199,8 @@ $scenarios = [];
 for ($index = 0; $index < 60; $index++) {
     DB::beginTransaction();
     Carbon::setTestNow('2026-06-15 10:00:00');
+    // Each scenario rolls back, so the unique names it used are free again.
+    fake()->unique(true);
 
     $plan = $pick(['pro', 'pro', 'pro', 'pro', 'pro', 'free', 'unpaid', 'demo']);
     $factory = User::factory()->onboarded();
