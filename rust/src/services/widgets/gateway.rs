@@ -95,14 +95,14 @@ async fn answer(user: &User, name: &str, params: &Value, read_all: bool) -> lara
             .into_error(),
         ));
     };
-    if let Some(throttled) = throttle(user).await? {
-        return Ok(throttled);
-    }
+    // A failure of the limiter is this call's alone, as PHP catches it with the call's own.
+    let answered = match throttle(user).await {
+        Ok(Some(throttled)) => Ok(throttled),
+        Ok(None) => call(endpoint, user, params, read_all).await,
+        Err(error) => Err(error),
+    };
 
-    Ok(match call(endpoint, user, params, read_all).await {
-        Ok(answer) => answer,
-        Err(error) => failure(&error),
-    })
+    Ok(answered.unwrap_or_else(|error| failure(&error)))
 }
 
 /// One call, or the error the API would answer it with.
@@ -137,8 +137,11 @@ async fn call(endpoint: &Endpoint, user: &User, params: &Value, read_all: bool) 
             page_query.insert("starting_after".to_owned(), json!(last));
         }
         let page = handle(endpoint, user, &path, &page_query).await?;
-        rows.extend(page["data"].as_array().cloned().unwrap_or_default());
-        if page["has_more"] != Value::Bool(true) || rows.len() > max_rows {
+        let page_rows = page["data"].as_array().cloned().unwrap_or_default();
+        // A page with no row, or whose last row has no id to go on from, ends the listing.
+        let continues = page_rows.last().is_some_and(|row| row["id"].is_string());
+        rows.extend(page_rows);
+        if page["has_more"] != Value::Bool(true) || !continues || rows.len() > max_rows {
             break;
         }
     }
@@ -312,20 +315,30 @@ fn failure(error: &laravel::Error) -> Answer {
     }
 }
 
-/// One `api_requests` row per call made. Never fails the dashboard: usage stats are not worth it.
+/// One `api_requests` row per call made, all or none, as PHP's single insert. Never fails the
+/// dashboard: usage stats are not worth it.
 async fn record(user: &User, calls: &[(String, u16)]) {
-    for (endpoint, status) in calls {
-        let recorded = create!(ApiRequest {
-            user_id: user.id,
-            method: "GET",
-            endpoint: route_name(endpoint),
-            credential: ApiCredential::Dashboard,
-            status: *status,
-        })
-        .await;
-        if let Err(error) = recorded {
-            laravel::report(error);
+    if calls.is_empty() {
+        return;
+    }
+    let recorded = laravel::db::transaction(async |_| {
+        // TODO(D7): an endpoint the port does not serve yet (`501`) is no call the API made.
+        for (endpoint, status) in calls.iter().filter(|(_, status)| *status != 501) {
+            create!(ApiRequest {
+                user_id: user.id,
+                method: "GET",
+                endpoint: route_name(endpoint),
+                credential: ApiCredential::Dashboard,
+                status: *status,
+            })
+            .await?;
         }
+
+        Ok(())
+    })
+    .await;
+    if let Err(error) = recorded {
+        laravel::report(error);
     }
 }
 
@@ -365,5 +378,49 @@ fn sorted(params: &Value) -> Value {
         }
         Value::Array(items) => Value::Array(items.iter().map(sorted).collect()),
         other => other.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The names PHP's route table gives every endpoint a widget may call.
+    #[test]
+    fn every_endpoint_is_recorded_under_its_api_route_name() {
+        let names: Vec<String> = endpoints::ENDPOINTS
+            .iter()
+            .map(|endpoint| route_name(endpoint.name))
+            .collect();
+
+        assert_eq!(
+            names,
+            [
+                "api.v1.spaces.index",
+                "api.v1.accounts.index",
+                "api.v1.accounts.show",
+                "api.v1.accounts.balances.index",
+                "api.v1.transactions.index",
+                "api.v1.transactions.show",
+                "api.v1.categories.index",
+                "api.v1.categories.show",
+                "api.v1.labels.index",
+                "api.v1.labels.show",
+                "api.v1.automation-rules.index",
+                "api.v1.automation-rules.show",
+                "api.v1.budgets.index",
+                "api.v1.budgets.show",
+                "api.v1.savings-goals.index",
+                "api.v1.savings-goals.show",
+                "api.v1.achievements.index",
+                "api.v1.analytics.cashflow",
+                "api.v1.analytics.net-worth",
+                "api.v1.analytics.spending-by-category",
+                "api.v1.analytics.spending-by-label",
+                "api.v1.analytics.credit-card-usage",
+                "api.v1.analytics.monthly-savings",
+                "api.v1.analytics.aggregate",
+            ]
+        );
     }
 }

@@ -2,7 +2,6 @@
 //! calls of their manifests, answered by the gateway as the user, with a line for the feature's
 //! metrics.
 
-use laravel::str::Uuid;
 use laravel::validation::InvalidInput;
 use serde_json::{Map, Value};
 
@@ -12,8 +11,8 @@ use super::variables::DashboardVariables;
 use crate::enums::WidgetOrigin;
 use crate::models::{User, WidgetDefinition};
 
-/// What each widget's calls answer, by widget then by key: every call but the lazy ones, which
-/// the widget loads on its own.
+/// What each widget's calls answer, in the order of `widgets`, by key: every call but the lazy
+/// ones, which the widget loads on its own.
 ///
 /// # Errors
 ///
@@ -23,16 +22,17 @@ pub async fn data(
     widgets: &[WidgetDefinition],
     variables: &DashboardVariables,
     origin: WidgetOrigin,
-) -> laravel::Result<Vec<(Uuid, Vec<(String, Answer)>)>> {
+) -> laravel::Result<Vec<Vec<(String, Answer)>>> {
+    // Keyed `{position}.{key}`, as PHP keys them `{id}.{key}`, so the gateway dedupes across widgets.
     let mut calls = Vec::new();
-    for widget in widgets {
+    for (position, widget) in widgets.iter().enumerate() {
         for (key, call) in widget.manifest["data"].as_object().into_iter().flatten() {
             if !is_lazy(call) {
-                calls.push((format!("{}.{key}", widget.id), call.clone()));
+                calls.push((format!("{position}.{key}"), call.clone()));
             }
         }
     }
-    let mut result: Vec<(Uuid, Vec<(String, Answer)>)> = widgets.iter().map(|widget| (widget.id, Vec::new())).collect();
+    let mut result: Vec<Vec<(String, Answer)>> = widgets.iter().map(|_| Vec::new()).collect();
     if calls.is_empty() {
         return Ok(result);
     }
@@ -40,10 +40,9 @@ pub async fn data(
     let answers = gateway::resolve(user, &calls, variables).await?;
     log_usage(origin, widgets.len(), &answers);
     for (qualified, answer) in answers {
-        let (id, key) = qualified.split_once('.').expect("a qualified key");
-        if let Some((_, data)) = result.iter_mut().find(|(widget, _)| widget.to_string() == id) {
-            data.push((key.to_owned(), answer));
-        }
+        let (position, key) = qualified.split_once('.').expect("a qualified key");
+        let position: usize = position.parse().expect("a widget's position");
+        result[position].push((key.to_owned(), answer));
     }
 
     Ok(result)
