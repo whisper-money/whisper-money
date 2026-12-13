@@ -918,8 +918,8 @@ function forecastCategory(User $user, CategoryType $type, ?Category $parent = nu
  * Netflix (21 days before; 14.99, then 15.99 for the latest two months) every
  * month in "Leisure", a home insurance (300.00, 14 days before) every quarter,
  * and transferring 500 to savings every month (16 days before); it is also
- * paid a salary (25 days before). Seven months of it, the latest one this
- * month; on 26 Nov 2026 that is May to November, on the 2nd, 5th, 12th, 10th
+ * paid a salary (25 days before). Seven months of it, the latest within the
+ * last month; on 26 Nov 2026 that is May to November, on the 2nd, 5th, 12th, 10th
  * and 1st.
  *
  * @return array{0: Account, 1: Category}
