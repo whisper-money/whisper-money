@@ -104,6 +104,7 @@ pub async fn update(
 
 /// `AccountResource`. A credit card carries its detail, the estimate of its next charge and what
 /// is in use of it, without the day-by-day series the app's chart reads.
+// @parity api-resource:App\Http\Resources\V1\AccountResource
 pub(super) async fn resource(account: &Account, user: &User) -> laravel::Result<Value> {
     let mut credit_card = CreditCardStatements::default().present_for(account, user).await?;
     if let Some(Value::Object(usage)) = credit_card.get_mut("credit_card_usage") {

@@ -4,7 +4,7 @@ use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 
 use crate::http::handlers::api_v1::{
-    accounts, balances, categories, labels, spaces, transaction_labels, transaction_splits, transactions,
+    accounts, balances, budgets, categories, labels, spaces, transaction_labels, transaction_splits, transactions,
 };
 use crate::http::middleware::{
     authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
@@ -66,6 +66,11 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/labels/{label}", "api.v1.labels.show"),
     ("PATCH", "/api/v1/labels/{label}", "api.v1.labels.update"),
     ("DELETE", "/api/v1/labels/{label}", "api.v1.labels.destroy"),
+    ("GET", "/api/v1/budgets", "api.v1.budgets.index"),
+    ("POST", "/api/v1/budgets", "api.v1.budgets.store"),
+    ("GET", "/api/v1/budgets/{budget}", "api.v1.budgets.show"),
+    ("PATCH", "/api/v1/budgets/{budget}", "api.v1.budgets.update"),
+    ("DELETE", "/api/v1/budgets/{budget}", "api.v1.budgets.destroy"),
     #[cfg(feature = "test-hooks")]
     ("POST", "/api/v1/_test/echo", "api.v1._test.echo"),
     #[cfg(feature = "test-hooks")]
@@ -121,6 +126,12 @@ pub fn routes(route: &mut Router) {
         route.get("/labels/{label}", labels::show);
         route.patch("/labels/{label}", labels::update);
         route.delete("/labels/{label}", labels::destroy);
+
+        route.get("/budgets", budgets::index);
+        route.post("/budgets", budgets::store);
+        route.get("/budgets/{budget}", budgets::show);
+        route.patch("/budgets/{budget}", budgets::update);
+        route.delete("/budgets/{budget}", budgets::destroy);
 
         #[cfg(feature = "test-hooks")]
         {

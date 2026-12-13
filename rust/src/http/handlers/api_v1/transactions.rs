@@ -292,6 +292,7 @@ async fn carried_labels(ids: &[Uuid], columns: LabelColumns) -> laravel::Result<
 }
 
 /// `TransactionResource`, with the labels [`carried_labels`] read.
+// @parity api-resource:App\Http\Resources\V1\TransactionResource
 fn resource(transaction: &Transaction, carried: &[CarriedLabel]) -> Value {
     let account = transaction
         .account
