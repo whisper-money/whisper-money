@@ -60472,9 +60472,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "reverting_keeps_only_the_newest_revisions"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it keeps the current revision when a change is invalid",
