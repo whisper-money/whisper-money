@@ -7,7 +7,7 @@
 //! raw input and check it with [`Validator`], a small port of `Illuminate\Validation\Validator`
 //! for the rules they use.
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::validation::{InvalidInput, Sometimes};
@@ -92,6 +92,48 @@ impl ApiInput {
     #[must_use]
     pub fn has(&self, field: &str) -> bool {
         self.fields.contains_key(field)
+    }
+
+    /// `Arr::flatten(data_get($request->all(), $path))`: every value a dotted path with wildcards
+    /// (`splits.*.label_ids.*`) reaches, lists flattened, as a list.
+    #[must_use]
+    pub fn reached(&self, path: &str) -> Value {
+        fn flatten(value: &Value, out: &mut Vec<Value>) {
+            match value {
+                Value::Array(items) => items.iter().for_each(|item| flatten(item, out)),
+                Value::Object(items) => items.values().for_each(|item| flatten(item, out)),
+                _ => out.push(value.clone()),
+            }
+        }
+        fn reach(value: &Value, segments: &[&str], out: &mut Vec<Value>) {
+            let Some((segment, rest)) = segments.split_first() else {
+                flatten(value, out);
+                return;
+            };
+            match (*segment, value) {
+                ("*", Value::Array(items)) => items.iter().for_each(|item| reach(item, rest, out)),
+                ("*", Value::Object(items)) => items.values().for_each(|item| reach(item, rest, out)),
+                (key, Value::Object(items)) => {
+                    if let Some(item) = items.get(key) {
+                        reach(item, rest, out);
+                    }
+                }
+                (key, Value::Array(items)) => {
+                    if let Some(item) = key.parse::<usize>().ok().and_then(|index| items.get(index)) {
+                        reach(item, rest, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        let mut segments = path.split('.');
+        let mut out = Vec::new();
+        if let Some(root) = segments.next().and_then(|head| self.get(head)) {
+            reach(root, &segments.collect::<Vec<_>>(), &mut out);
+        }
+
+        Value::Array(out)
     }
 
     /// The field's value when it holds text: what the PHP writers cast with `(string)`.
@@ -264,6 +306,12 @@ pub fn int_value(value: &Value) -> i64 {
     }
 }
 
+/// `filled($value) ? (string) $value : null`: what the writers keep of an optional text field.
+#[must_use]
+pub fn filled_text(value: Option<&Value>) -> Option<String> {
+    value.filter(|value| !is_empty(value)).map(php_string)
+}
+
 /// A text field's value.
 #[must_use]
 pub fn text_value(value: &Value) -> Option<String> {
@@ -308,8 +356,11 @@ pub enum Rule<'a> {
     Present,
     /// `array`: a list or an object.
     Array,
-    /// `distinct:ignore_case`, on a list's items: no other item equal to it, case aside.
-    Distinct,
+    /// `distinct`, on the items of a wildcard rule: no other item loosely equal to it, case aside
+    /// too when `ignore_case`.
+    Distinct {
+        ignore_case: bool,
+    },
     /// `max:n` with a fractional bound, on a `numeric` field.
     MaxNumber(f64),
     /// `max:n`: characters of text, the value of a number (on an `integer` field), items of a list.
@@ -357,29 +408,37 @@ impl<'a> Validator<'a> {
         self
     }
 
-    /// Validates each item of a list field (`label_ids.*`), keyed `label_ids.0`, `label_ids.1`…, as
-    /// Laravel expands a wildcard rule. Nothing when the field isn't a list. Laravel validates the
-    /// expanded items after every other field, so call this after them.
-    pub fn items(&mut self, field: &'a str, rules: &[Rule<'_>]) -> &mut Self {
-        let items: Vec<(String, Value)> = match self.input.get(field) {
-            Some(Value::Array(items)) => items
-                .iter()
-                .enumerate()
-                .map(|(index, item)| (index.to_string(), item.clone()))
-                .collect(),
-            Some(Value::Object(items)) => items.iter().map(|(key, item)| (key.clone(), item.clone())).collect(),
-            _ => return self,
-        };
-        let values: Vec<Value> = items.iter().map(|(_, item)| item.clone()).collect();
+    /// Validates each item of a list field (`label_ids.*`): [`Self::wildcard`].
+    pub fn items(&mut self, field: &str, rules: &[Rule<'_>]) -> &mut Self {
+        self.wildcard(&format!("{field}.*"), rules)
+    }
 
-        for (index, (key, item)) in items.iter().enumerate() {
-            let others: Vec<&Value> = values
+    /// Validates every attribute a wildcard rule (`splits.*.amount`) expands to, keyed
+    /// `splits.0.amount`…, as `ValidationRuleParser::explodeWildcardRules` finds them. Laravel
+    /// validates the expanded attributes after every plain field, one wildcard rule after another
+    /// in the order they are written, so call this after the plain fields.
+    pub fn wildcard(&mut self, pattern: &str, rules: &[Rule<'_>]) -> &mut Self {
+        let Some((head, _)) = pattern.split_once(".*") else {
+            self.attribute(pattern, self.input.get(pattern), &[], rules);
+            return self;
+        };
+        let Some(root) = self.input.get(head) else {
+            return self;
+        };
+        let master = Value::Object([(head.to_owned(), root.clone())].into_iter().collect());
+        let exact = wildcard_regex(pattern, true);
+        let leaves: Vec<(String, Value)> = dotted(&master)
+            .into_iter()
+            .filter(|(key, _)| exact.is_match(key))
+            .collect();
+
+        for attribute in expanded_attributes(pattern, &master) {
+            let siblings: Vec<&Value> = leaves
                 .iter()
-                .enumerate()
-                .filter(|(other, _)| *other != index)
+                .filter(|(key, _)| *key != attribute)
                 .map(|(_, value)| value)
                 .collect();
-            self.attribute(&format!("{field}.{key}"), Some(item), &others, rules);
+            self.attribute(&attribute, value_at(&master, &attribute), &siblings, rules);
         }
 
         self
@@ -391,7 +450,7 @@ impl<'a> Validator<'a> {
         let bail = rules.iter().any(|rule| matches!(rule, Rule::Bail));
         let sometimes = rules.iter().any(|rule| matches!(rule, Rule::Sometimes));
         let nullable = rules.iter().any(|rule| matches!(rule, Rule::Nullable));
-        let numeric = rules.iter().any(|rule| matches!(rule, Rule::Integer | Rule::Numeric));
+        let unit = Unit::of(rules);
 
         if sometimes && !present {
             return;
@@ -409,10 +468,9 @@ impl<'a> Validator<'a> {
             let message = match rule {
                 Rule::RequiredWith(others) => self.required_with(field, value, others),
                 Rule::Present => (!present).then(|| format!("The {shown} field must be present.")),
-                Rule::Distinct => {
-                    duplicated(value, siblings).then(|| format!("The {shown} field has a duplicate value."))
-                }
-                _ => failure(rule, &shown, value, numeric),
+                Rule::Distinct { ignore_case } => duplicated(value, siblings, *ignore_case)
+                    .then(|| format!("The {shown} field has a duplicate value.")),
+                _ => failure(rule, &shown, value, unit),
             };
             if let Some(message) = message {
                 self.errors.entry(field.to_owned()).or_default().push(message);
@@ -492,6 +550,12 @@ impl<'a> Validator<'a> {
             .collect()
     }
 
+    /// Whether nothing failed so far (`$validator->errors()->isEmpty()`).
+    #[must_use]
+    pub fn passes(&self) -> bool {
+        self.errors.is_empty()
+    }
+
     /// The `422` when anything failed.
     ///
     /// # Errors
@@ -525,26 +589,31 @@ fn displayable(field: &str) -> String {
 
 /// The message a rule fails a value with, or `None` when it passes. `attribute` is the field as
 /// [`displayable`] shows it.
-fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, numeric: bool) -> Option<String> {
+fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) -> Option<String> {
     let value = value.unwrap_or(&Value::Null);
 
     match rule {
         Rule::Required => is_empty(value).then(|| format!("The {attribute} field is required.")),
-        Rule::Sometimes | Rule::Nullable | Rule::Bail | Rule::RequiredWith(_) | Rule::Present | Rule::Distinct => None,
+        Rule::Sometimes
+        | Rule::Nullable
+        | Rule::Bail
+        | Rule::RequiredWith(_)
+        | Rule::Present
+        | Rule::Distinct { .. } => None,
         Rule::Array => (!matches!(value, Value::Array(_) | Value::Object(_)))
             .then(|| format!("The {attribute} field must be an array.")),
         Rule::Numeric => php_numeric(value)
             .is_none()
             .then(|| format!("The {attribute} field must be a number.")),
         Rule::MaxNumber(max) => {
-            let (size, _) = size(value, numeric);
+            let size = size(value, unit);
             (size > *max).then(|| format!("The {attribute} field must not be greater than {max}."))
         }
         Rule::String => (!value.is_string()).then(|| format!("The {attribute} field must be a string.")),
         Rule::Integer => (!is_integer(value)).then(|| format!("The {attribute} field must be an integer.")),
         Rule::Boolean => (!is_boolean(value)).then(|| format!("The {attribute} field must be true or false.")),
         Rule::Max(max) => {
-            let (size, unit) = size(value, numeric);
+            let size = size(value, unit);
             (size > *max as f64).then(|| match unit {
                 Unit::Characters => format!("The {attribute} field must not be greater than {max} characters."),
                 Unit::Number => format!("The {attribute} field must not be greater than {max}."),
@@ -552,7 +621,7 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, numeric: boo
             })
         }
         Rule::Min(min) => {
-            let (size, unit) = size(value, numeric);
+            let size = size(value, unit);
             (size < *min as f64).then(|| match unit {
                 Unit::Characters => format!("The {attribute} field must be at least {min} characters."),
                 Unit::Number => format!("The {attribute} field must be at least {min}."),
@@ -570,17 +639,181 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, numeric: boo
     }
 }
 
-/// `validateDistinct` with `ignore_case`: text equal to another item's case aside, any other value
-/// loosely equal to another item.
-fn duplicated(value: Option<&Value>, siblings: &[&Value]) -> bool {
+/// `validateDistinct`: `in_array` of the value among its siblings, loosely, text lowercased first
+/// when `ignore_case`.
+fn duplicated(value: Option<&Value>, siblings: &[&Value], ignore_case: bool) -> bool {
     let Some(value) = value else {
         return false;
     };
+    let folded = |value: &Value| match value {
+        Value::String(text) if ignore_case => Value::String(text.to_lowercase()),
+        _ => value.clone(),
+    };
+    let value = folded(value);
 
-    siblings.iter().any(|other| match value {
-        Value::String(text) => php_string(other).to_lowercase() == text.to_lowercase(),
-        _ => php_string(other) == php_string(value) && !matches!(value, Value::Array(_) | Value::Object(_)),
+    siblings.iter().any(|other| loosely_equal(&value, &folded(other)))
+}
+
+/// PHP 8's `==` between two input values: numbers and numeric text by their value, other text as
+/// it is written.
+fn loosely_equal(left: &Value, right: &Value) -> bool {
+    match (left, right) {
+        (Value::Null, other) | (other, Value::Null) => is_empty(other) || other == &Value::Bool(false),
+        (Value::Bool(flag), other) | (other, Value::Bool(flag)) => *flag == !is_falsy(other),
+        (Value::Array(_) | Value::Object(_), _) | (_, Value::Array(_) | Value::Object(_)) => left == right,
+        (Value::String(left), Value::String(right)) => match (php_numeric_text(left), php_numeric_text(right)) {
+            (Some(left), Some(right)) => left == right,
+            _ => left == right,
+        },
+        _ => match (php_numeric(left), php_numeric(right)) {
+            (Some(left), Some(right)) => left == right,
+            _ => php_string(left) == php_string(right),
+        },
+    }
+}
+
+/// PHP's `(bool)` of a value, negated.
+fn is_falsy(value: &Value) -> bool {
+    match value {
+        Value::Null => true,
+        Value::Bool(flag) => !flag,
+        Value::Number(number) => number.as_f64() == Some(0.0),
+        Value::String(text) => text.is_empty() || text == "0",
+        Value::Array(items) => items.is_empty(),
+        Value::Object(fields) => fields.is_empty(),
+    }
+}
+
+fn php_numeric_text(text: &str) -> Option<f64> {
+    php_numeric(&Value::String(text.to_owned()))
+}
+
+/// `data_set($data, $pattern, null, false)` as `ValidationData::initializeAttributeOnData` calls
+/// it: every item a wildcard reaches gets the pattern's next key, `null` when missing, and an item
+/// that isn't a list becomes one holding only that key.
+fn fill(target: &mut Value, segments: &[&str]) {
+    let Some((segment, rest)) = segments.split_first() else {
+        return;
+    };
+    if *segment == "*" {
+        if !matches!(target, Value::Array(_) | Value::Object(_)) {
+            *target = Value::Array(Vec::new());
+        }
+        if !rest.is_empty() {
+            match target {
+                Value::Array(items) => items.iter_mut().for_each(|item| fill(item, rest)),
+                Value::Object(items) => items.values_mut().for_each(|item| fill(item, rest)),
+                _ => {}
+            }
+        }
+        return;
+    }
+
+    if let Value::Array(items) = target {
+        *target = Value::Object(
+            std::mem::take(items)
+                .into_iter()
+                .enumerate()
+                .map(|(index, item)| (index.to_string(), item))
+                .collect(),
+        );
+    }
+    match target {
+        Value::Object(items) if rest.is_empty() => {
+            items.entry((*segment).to_owned()).or_insert(Value::Null);
+        }
+        Value::Object(items) => fill(
+            items
+                .entry((*segment).to_owned())
+                .or_insert_with(|| Value::Array(Vec::new())),
+            rest,
+        ),
+        _ => {
+            let mut inner = if rest.is_empty() {
+                Value::Null
+            } else {
+                Value::Array(Vec::new())
+            };
+            fill(&mut inner, rest);
+            let mut items = serde_json::Map::new();
+            items.insert((*segment).to_owned(), inner);
+            *target = Value::Object(items);
+        }
+    }
+}
+
+/// The attributes a wildcard rule expands to over `master`, in Laravel's order
+/// (`explodeWildcardRules` over `initializeAndGatherData`): those the filled data holds, in
+/// order, then those only a nested value reached, which `extractValuesForWildcards` appends.
+fn expanded_attributes(pattern: &str, master: &Value) -> IndexSet<String> {
+    let mut data = master.clone();
+    if !pattern.ends_with('*') {
+        fill(&mut data, &pattern.split('.').collect::<Vec<_>>());
+    }
+    let (exact, leading) = (wildcard_regex(pattern, true), wildcard_regex(pattern, false));
+
+    let dotted = dotted(&data);
+    let mut attributes: IndexSet<String> = dotted
+        .iter()
+        .filter(|(key, _)| exact.is_match(key))
+        .map(|(key, _)| key.clone())
+        .collect();
+    for (key, _) in &dotted {
+        if let Some(found) = leading.find(key)
+            && exact.is_match(found.as_str())
+        {
+            attributes.insert(found.as_str().to_owned());
+        }
+    }
+
+    attributes
+}
+
+/// `Arr::dot`: every leaf under its dotted key, an empty list or object being a leaf.
+fn dotted(value: &Value) -> Vec<(String, Value)> {
+    fn walk(prefix: &str, value: &Value, out: &mut Vec<(String, Value)>) {
+        let key = |child: &str| {
+            if prefix.is_empty() {
+                child.to_owned()
+            } else {
+                format!("{prefix}.{child}")
+            }
+        };
+        match value {
+            Value::Array(items) if !items.is_empty() => {
+                for (index, item) in items.iter().enumerate() {
+                    walk(&key(&index.to_string()), item, out);
+                }
+            }
+            Value::Object(items) if !items.is_empty() => {
+                for (child, item) in items {
+                    walk(&key(child), item, out);
+                }
+            }
+            _ => out.push((prefix.to_owned(), value.clone())),
+        }
+    }
+
+    let mut out = Vec::new();
+    walk("", value, &mut out);
+    out
+}
+
+/// `Arr::get` of a dotted key, `None` when it isn't there (`Arr::has`).
+fn value_at<'v>(value: &'v Value, key: &str) -> Option<&'v Value> {
+    key.split('.').try_fold(value, |value, segment| match value {
+        Value::Object(items) => items.get(segment),
+        Value::Array(items) => segment.parse::<usize>().ok().and_then(|index| items.get(index)),
+        _ => None,
     })
+}
+
+/// The regex a wildcard rule matches its attributes with, each `*` one key: the whole attribute
+/// when `exact`, else its start (`extractValuesForWildcards`).
+fn wildcard_regex(pattern: &str, exact: bool) -> regex::Regex {
+    let body = regex::escape(pattern).replace(r"\*", "[^.]+");
+
+    regex::Regex::new(&format!("^{body}{}", if exact { "$" } else { "" })).expect("a wildcard pattern is a valid regex")
 }
 
 /// `validateRequired`: `null`, blank text and an empty list fail; `0` and `false` pass.
@@ -743,28 +976,40 @@ pub(super) fn php_numeric(value: &Value) -> Option<f64> {
     }
 }
 
+/// `getAttributeType`: what a size rule's message counts, which the field's rules decide whatever
+/// its value is.
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Unit {
     Characters,
     Number,
     Items,
 }
 
-/// `getSize` and, for the message, `getAttributeType`: the type follows the rules first (an
-/// `integer` field reads as a number even when its value isn't one), then the value.
-fn size(value: &Value, numeric: bool) -> (f64, Unit) {
-    let size = match value {
-        _ if numeric && let Some(number) = php_numeric(value) => number,
+impl Unit {
+    fn of(rules: &[Rule<'_>]) -> Self {
+        if rules.iter().any(|rule| matches!(rule, Rule::Integer | Rule::Numeric)) {
+            Self::Number
+        } else if rules.iter().any(|rule| matches!(rule, Rule::Array)) {
+            Self::Items
+        } else {
+            Self::Characters
+        }
+    }
+}
+
+/// `getSize`: a number's value when the rules make it numeric, a list's items, else text's
+/// characters.
+fn size(value: &Value, unit: Unit) -> f64 {
+    match value {
+        _ if unit == Unit::Number
+            && let Some(number) = php_numeric(value) =>
+        {
+            number
+        }
         Value::Array(items) => items.len() as f64,
         Value::Object(fields) => fields.len() as f64,
         _ => php_string(value).chars().count() as f64,
-    };
-    let unit = match value {
-        _ if numeric => Unit::Number,
-        Value::Array(_) | Value::Object(_) => Unit::Items,
-        _ => Unit::Characters,
-    };
-
-    (size, unit)
+    }
 }
 
 #[cfg(test)]
@@ -774,8 +1019,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_list_field_counts_items_in_its_message_even_for_text() {
+        assert_eq!(
+            failure(&Rule::Min(2), "splits", Some(&json!("x")), Unit::of(&[Rule::Array])).as_deref(),
+            Some("The splits field must have at least 2 items.")
+        );
+    }
+
+    #[test]
     fn the_size_message_follows_the_rules_before_the_value() {
-        let limit = |value: Value| failure(&Rule::Min(1), "limit", Some(&value), true);
+        let limit = |value: Value| failure(&Rule::Min(1), "limit", Some(&value), Unit::Number);
 
         assert_eq!(
             limit(Value::Null).as_deref(),
@@ -787,7 +1040,7 @@ mod tests {
         );
         assert_eq!(limit(json!([])).as_deref(), Some("The limit field must be at least 1."));
         assert_eq!(
-            failure(&Rule::Min(2), "name", Some(&json!("a")), false).as_deref(),
+            failure(&Rule::Min(2), "name", Some(&json!("a")), Unit::Characters).as_deref(),
             Some("The name field must be at least 2 characters.")
         );
     }
@@ -817,6 +1070,50 @@ mod tests {
         assert_eq!(
             since_1900(&json!("nope")).as_deref(),
             Some("The :attribute field must be a date after or equal to 1900-01-01.")
+        );
+    }
+
+    #[test]
+    fn a_wildcard_rule_expands_and_orders_its_attributes_as_laravel_does() {
+        let input = ApiInput {
+            fields: [(
+                "splits".to_owned(),
+                json!([{ "amount": [1] }, { "amount": 5, "label_ids": ["a", "A", ["x"]] }, 7]),
+            )]
+            .into_iter()
+            .collect(),
+        };
+        let mut validator = Validator::new(&input);
+        validator
+            .wildcard("splits.*.amount", &[Rule::Required, Rule::Integer])
+            .wildcard(
+                "splits.*.label_ids.*",
+                &[Rule::String, Rule::Distinct { ignore_case: true }],
+            );
+
+        let errors: Vec<(&str, &str)> = validator
+            .errors
+            .iter()
+            .flat_map(|(field, messages)| messages.iter().map(move |message| (field.as_str(), message.as_str())))
+            .collect();
+        assert_eq!(
+            errors,
+            [
+                ("splits.2.amount", "The splits.2.amount field is required."),
+                ("splits.0.amount", "The splits.0.amount field must be an integer."),
+                (
+                    "splits.1.label_ids.0",
+                    "The splits.1.label_ids.0 field has a duplicate value."
+                ),
+                (
+                    "splits.1.label_ids.1",
+                    "The splits.1.label_ids.1 field has a duplicate value."
+                ),
+                (
+                    "splits.1.label_ids.2",
+                    "The splits.1.label_ids.2 field must be a string."
+                ),
+            ]
         );
     }
 
@@ -901,9 +1198,12 @@ mod tests {
 
     #[test]
     fn numeric_fields_are_sized_by_their_value() {
-        assert_eq!(failure(&Rule::Numeric, "area value", Some(&json!("12.5")), true), None);
         assert_eq!(
-            failure(&Rule::Numeric, "area value", Some(&json!(true)), true).as_deref(),
+            failure(&Rule::Numeric, "area value", Some(&json!("12.5")), Unit::Number),
+            None
+        );
+        assert_eq!(
+            failure(&Rule::Numeric, "area value", Some(&json!(true)), Unit::Number).as_deref(),
             Some("The area value field must be a number.")
         );
         assert_eq!(
@@ -911,7 +1211,7 @@ mod tests {
                 &Rule::MaxNumber(99_999_999.99),
                 "area value",
                 Some(&json!(100_000_000)),
-                true
+                Unit::Number
             )
             .as_deref(),
             Some("The area value field must not be greater than 99999999.99.")

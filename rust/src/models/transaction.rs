@@ -247,14 +247,15 @@ impl Transaction {
     /// Fails when a link can't be written, such as one that already exists.
     pub async fn attach_labels(&self, label_ids: impl IntoIterator<Item = Uuid>) -> laravel::Result<()> {
         let now = laravel::now().timestamp();
+        let label_ids: Vec<Uuid> = label_ids.into_iter().collect();
+        // Rising ids, as PHP's monotonic `uuid7` gives them inserted one by one: the labels read
+        // back without an order follow the links' ids.
+        let mut ids: Vec<Uuid> = label_ids.iter().map(|_| laravel::str::uuid7()).collect();
+        ids.sort();
         let links: Vec<_> = label_ids
             .into_iter()
-            .map(|label_id| {
-                (
-                    label_id,
-                    db::values! { id: laravel::str::uuid7(), created_at: now, updated_at: now },
-                )
-            })
+            .zip(ids)
+            .map(|(label_id, id)| (label_id, db::values! { id: id, created_at: now, updated_at: now }))
             .collect();
         if links.is_empty() {
             return Ok(());

@@ -12,6 +12,7 @@ pub mod spaces;
 #[cfg(feature = "test-hooks")]
 pub mod test_routes;
 pub mod transaction_labels;
+pub mod transaction_splits;
 pub mod transactions;
 
 use laravel::db::{Builder, col};

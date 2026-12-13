@@ -307,7 +307,7 @@ pub async fn update(
     if let Some(labels) = labels {
         transaction.sync_labels(labels).await?;
     }
-    let mut changed = changed_columns(&original, &transaction);
+    let mut changed = transactions::changed_columns(&original, &transaction);
     if changed.is_empty() && label_ids.is_some() {
         transaction
             .update()
@@ -324,13 +324,12 @@ pub async fn update(
         .await?;
     }
 
-    let (before, after) = (
-        BalanceContribution::from(&original),
-        BalanceContribution::from(&transaction),
-    );
-    if is_true(form.update_balance.as_ref()) && before != after {
-        manual_balance::reverse_deleted(&before).await?;
-        manual_balance::apply_created(&after).await?;
+    if is_true(form.update_balance.as_ref()) {
+        manual_balance::reapply(
+            &BalanceContribution::from(&original),
+            &BalanceContribution::from(&transaction),
+        )
+        .await?;
     }
 
     Ok(Json(json!({
@@ -453,37 +452,6 @@ pub(super) async fn with_labels(id: Uuid) -> laravel::Result<Value> {
         .or_abort(404)?;
 
     Ok(serde_json::to_value(transaction)?)
-}
-
-/// The columns an edit wrote, by name (`wasChanged()`).
-fn changed_columns(before: &Transaction, after: &Transaction) -> Vec<&'static str> {
-    let differs = [
-        ("category_id", before.category_id != after.category_id),
-        ("category_source", before.category_source != after.category_source),
-        ("ai_confidence", before.ai_confidence != after.ai_confidence),
-        (
-            "categorized_by_rule_id",
-            before.categorized_by_rule_id != after.categorized_by_rule_id,
-        ),
-        ("description", before.description != after.description),
-        ("notes", before.notes != after.notes),
-        ("creditor_name", before.creditor_name != after.creditor_name),
-        ("debtor_name", before.debtor_name != after.debtor_name),
-        ("transaction_date", before.transaction_date != after.transaction_date),
-        ("source_date", before.source_date != after.source_date),
-        ("account_id", before.account_id != after.account_id),
-        ("amount", before.amount != after.amount),
-        ("currency_code", before.currency_code != after.currency_code),
-    ];
-    let mut changed: Vec<&'static str> = differs
-        .into_iter()
-        .filter_map(|(column, differs)| differs.then_some(column))
-        .collect();
-    if !changed.is_empty() {
-        changed.push("updated_at");
-    }
-
-    changed
 }
 
 /// PHP's `$request->boolean()`.
