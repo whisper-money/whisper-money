@@ -14,7 +14,7 @@ use crate::http::middleware::shared_collections::{
 };
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountPolicy, User};
-use crate::rules::{php_entries, RawInput, laravel_size, laravel_uuid, trimmed_input};
+use crate::rules::{RawInput, laravel_size, laravel_uuid, php_entries, trimmed_input};
 use crate::services::ai::gate;
 use crate::services::ai::import_columns::{self, Column};
 
@@ -100,7 +100,9 @@ fn request_input(request: &Request) -> Map<String, Value> {
                 query.insert(key.into_owned(), value);
             }
             Some((field, _)) => {
-                let gathered = query.entry(field.to_owned()).or_insert_with(|| Value::Array(Vec::new()));
+                let gathered = query
+                    .entry(field.to_owned())
+                    .or_insert_with(|| Value::Array(Vec::new()));
                 if let Value::Array(values) = gathered {
                     values.push(value);
                 }

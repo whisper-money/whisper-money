@@ -14,7 +14,7 @@ use crate::config::ai::AiSuggestions;
 use crate::enums::{CategoryCashflowDirection, RuleSuggestionStatus, SuggestionRunStatus};
 use crate::jobs::ai::GenerateRuleSuggestionsJob;
 use crate::models::{RuleSuggestion, SuggestionRun, User, php_date};
-use crate::rules::{RawInput, filled, laravel_uuid, php_loosely_equal, trimmed_object};
+use crate::rules::{RawInput, filled, laravel_uuid, php_entries, php_loosely_equal, trimmed_object};
 use crate::services::ai::matcher::{self, Field, Operator, TokenCondition};
 use crate::services::ai::rule_suggestions::apply::{self, AcceptedGroup, CategoryTarget};
 use crate::services::ai::rule_suggestions::availability;
