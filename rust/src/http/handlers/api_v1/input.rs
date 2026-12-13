@@ -421,6 +421,7 @@ impl Rule<'_> {
     /// What a custom message's `:min` and `:max` stand for.
     fn bound(&self) -> Option<String> {
         match self {
+            // A rule has one bound, which its message calls `:min` or `:max`.
             Self::Max(bound) | Self::Min(bound) | Self::GreaterThan(bound) => Some(bound.to_string()),
             Self::MaxNumber(bound) => Some(bound.to_string()),
             _ => None,
@@ -542,12 +543,15 @@ impl<'a> Validator<'a> {
     fn custom(&self, field: &str, rule: &Rule<'_>, value: Option<&Value>) -> Option<String> {
         let template = self.messages.get(&format!("{field}.{}", rule.name()))?;
         let input = value.map_or_else(String::new, php_string);
-        let mut message = template.replace(":input", &input);
+        // In `makeReplacements`' order: the attribute, the input, then the rule's own.
+        let mut message = template
+            .replace(":attribute", &displayable(field))
+            .replace(":input", &input);
         if let Some(bound) = rule.bound() {
             message = message.replace(":min", &bound).replace(":max", &bound);
         }
 
-        Some(message.replace(":attribute", &displayable(field)))
+        Some(message)
     }
 
     /// `validateRequiredIf`: empty while `other` loosely equals `expected`.
@@ -1371,5 +1375,115 @@ mod tests {
         for refused in [json!("true"), json!(2), json!(null), json!("yes")] {
             assert!(!is_boolean(&refused), "{refused}");
         }
+    }
+
+    fn errors_of(input: serde_json::Value, validate: impl Fn(&mut Validator<'_>)) -> Vec<(String, String)> {
+        let input = ApiInput {
+            fields: input
+                .as_object()
+                .map(|fields| fields.clone().into_iter().collect())
+                .unwrap_or_default(),
+        };
+        let mut validator = Validator::new(&input);
+        validate(&mut validator);
+
+        validator
+            .errors
+            .iter()
+            .flat_map(|(field, messages)| messages.iter().map(move |message| (field.clone(), message.clone())))
+            .collect()
+    }
+
+    #[test]
+    fn prohibited_fails_a_filled_value_only() {
+        for (value, fails) in [
+            (json!(0), true),
+            (json!(false), true),
+            (json!(null), false),
+            (json!([]), false),
+        ] {
+            let errors = errors_of(json!({ "target_amount": value }), |validator| {
+                validator.field("target_amount", &[Rule::Prohibited]);
+            });
+            assert_eq!(!errors.is_empty(), fails, "{value}");
+        }
+        assert!(
+            errors_of(json!({}), |validator| {
+                validator.field("target_amount", &[Rule::Prohibited]);
+            })
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn required_if_applies_while_the_other_field_loosely_equals_the_value() {
+        let rules = [
+            Rule::Nullable,
+            Rule::RequiredIf("monthly_target_type", "amount"),
+            Rule::Integer,
+        ];
+        assert_eq!(
+            errors_of(
+                json!({ "monthly_target_type": "amount", "monthly_target_amount": null }),
+                |validator| {
+                    validator.field("monthly_target_amount", &rules);
+                }
+            ),
+            [(
+                "monthly_target_amount".to_owned(),
+                "The monthly target amount field is required when monthly target type is amount.".to_owned()
+            )]
+        );
+        assert!(
+            errors_of(json!({ "monthly_target_type": "income_rate" }), |validator| {
+                validator.field("monthly_target_amount", &rules);
+            })
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn greater_than_and_decimal_read_a_number_as_php_writes_it() {
+        let rate = |value: serde_json::Value| {
+            errors_of(json!({ "rate": value }), |validator| {
+                validator.field("rate", &[Rule::Numeric, Rule::GreaterThan(0), Rule::Decimal(0, 2)]);
+            })
+            .into_iter()
+            .map(|(_, message)| message)
+            .collect::<Vec<_>>()
+        };
+        assert!(rate(json!(15)).is_empty());
+        assert!(rate(json!(15.0)).is_empty());
+        assert!(rate(json!("12.50")).is_empty());
+        assert_eq!(rate(json!(10.555)), ["The rate field must have 0-2 decimal places."]);
+        assert_eq!(rate(json!("1e1")), ["The rate field must have 0-2 decimal places."]);
+        assert_eq!(rate(json!(0)), ["The rate field must be greater than 0."]);
+        assert_eq!(
+            rate(json!("x")),
+            [
+                "The rate field must be a number.",
+                "The rate field must be greater than 0.",
+                "The rate field must have 0-2 decimal places."
+            ]
+        );
+    }
+
+    #[test]
+    fn a_custom_message_replaces_the_rule_and_its_placeholders() {
+        let errors = errors_of(json!({ "target_amount": 0 }), |validator| {
+            validator
+                .message(
+                    "target_amount.min",
+                    ":attribute is in minor units: at least :min, not :input.",
+                )
+                .field("target_amount", &[Rule::Integer, Rule::Min(1)]);
+        });
+        assert_eq!(
+            errors,
+            [(
+                "target_amount".to_owned(),
+                "target amount is in minor units: at least 1, not 0.".to_owned()
+            )]
+        );
     }
 }

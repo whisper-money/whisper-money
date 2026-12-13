@@ -30,13 +30,14 @@ const TARGET_TYPES: [&str; 2] = ["amount", "income_rate"];
 /// The fields only one kind of goal takes (`SavingsGoalWriteRules::KIND_ONLY_FIELDS`): sent for
 /// the other kind, they are refused rather than dropped.
 const ONE_OFF_FIELDS: [&str; 3] = ["target_amount", "initial_amount", "target_date"];
-const MONTHLY_FIELDS: [&str; 5] = [
+const MONTHLY_FIELDS: [&str; 4] = [
     "monthly_target_type",
     "monthly_target_amount",
     "monthly_target_rate",
     "notify_on_month_end_reminder",
-    "auto_tag_account_id",
 ];
+/// Monthly too, but only a new goal takes it: an edit doesn't know the field.
+const AUTO_TAG: &str = "auto_tag_account_id";
 
 /// The caller's goals in the space, newest first, archived ones included.
 // @parity route:GET /api/v1/savings-goals
@@ -82,12 +83,8 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
     } else {
         None
     };
-    let accounts = match &space {
-        Some(space) => Owned::Accounts.found(&user, space, auto_tag).await?,
-        None => Vec::new(),
-    };
-    let account = match (&space, accounts.first()) {
-        (Some(space), Some(_)) => {
+    let account = match &space {
+        Some(space) => {
             Account::query()
                 .filter(
                     owned_in_space::<Account>(&user, space)
@@ -97,8 +94,12 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
                 .first()
                 .await?
         }
-        _ => None,
+        None => None,
     };
+    let accounts: Vec<String> = account
+        .iter()
+        .map(|account| account.id.to_string().to_lowercase())
+        .collect();
     let feed_refusal = match &account {
         Some(account) => feed_refusal(account).await?,
         None => None,
@@ -191,10 +192,6 @@ fn validate_new(
     let unique = |value: &Value| name_taken.then(|| name_unique_message(kind.is_some(), value));
     let in_space = in_space(accounts, Owned::Accounts.noun());
     let feedable = |_: &Value| feed_refusal.clone();
-    let after_today = date_compare(laravel::now().date(), "after today", |day, today| day > today);
-    let up_to_2100 = up_to_2100();
-    let monthly = kind == Some(SavingsGoalKind::Monthly);
-    let one_off = kind == Some(SavingsGoalKind::OneOff);
 
     let mut validator = Validator::new(input);
     if let Some(kind) = kind {
@@ -209,7 +206,7 @@ fn validate_new(
         .field("kind", &[Rule::Required, Rule::OneOf(&KINDS)]);
     match kind {
         Some(SavingsGoalKind::Monthly) => validator.field(
-            "auto_tag_account_id",
+            AUTO_TAG,
             &[
                 Rule::Nullable,
                 Rule::Bail,
@@ -218,40 +215,26 @@ fn validate_new(
                 Rule::Check(&feedable),
             ],
         ),
-        Some(SavingsGoalKind::OneOff) => validator.field("auto_tag_account_id", &[Rule::Prohibited]),
-        None => validator.field("auto_tag_account_id", &[Rule::Nullable, Rule::String]),
+        Some(SavingsGoalKind::OneOff) => validator.field(AUTO_TAG, &[Rule::Prohibited]),
+        None => validator.field(AUTO_TAG, &[Rule::Nullable, Rule::String]),
     };
-    if monthly {
-        for field in ONE_OFF_FIELDS {
-            validator.field(field, &[Rule::Prohibited]);
+    match kind {
+        Some(SavingsGoalKind::Monthly) => {
+            prohibit(&mut validator, &ONE_OFF_FIELDS);
+            monthly_target_rules(&mut validator, Rule::Required);
         }
-    } else {
-        validator
-            .field("target_amount", &amount_rules(Rule::Required, 1))
-            .field("initial_amount", &amount_rules(Rule::Nullable, 0))
-            .field(
-                "target_date",
-                &[
-                    Rule::Sometimes,
-                    Rule::Nullable,
-                    Rule::Check(&date_format),
-                    Rule::Check(&after_today),
-                    Rule::Check(&up_to_2100),
-                ],
-            );
-    }
-    if one_off {
-        for field in &MONTHLY_FIELDS[..4] {
-            validator.field(field, &[Rule::Prohibited]);
+        Some(SavingsGoalKind::OneOff) => {
+            one_off_target_rules(&mut validator, true);
+            prohibit(&mut validator, &MONTHLY_FIELDS);
         }
-    } else if monthly {
-        monthly_target_rules(&mut validator, Rule::Required);
-    } else {
-        validator
-            .field("monthly_target_type", &[Rule::OneOf(&TARGET_TYPES)])
-            .field("monthly_target_amount", &[Rule::Nullable, Rule::Integer])
-            .field("monthly_target_rate", &[Rule::Nullable, Rule::Numeric])
-            .field("notify_on_month_end_reminder", &[Rule::Boolean]);
+        None => {
+            one_off_target_rules(&mut validator, true);
+            validator
+                .field("monthly_target_type", &[Rule::OneOf(&TARGET_TYPES)])
+                .field("monthly_target_amount", &[Rule::Nullable, Rule::Integer])
+                .field("monthly_target_rate", &[Rule::Nullable, Rule::Numeric])
+                .field("notify_on_month_end_reminder", &[Rule::Boolean]);
+        }
     }
 
     let unknown = validator.unknown_field_refusals();
@@ -262,10 +245,6 @@ fn validate_new(
 /// refused in their place, saying how to switch.
 fn validate_edit(input: &ApiInput, goal: &SavingsGoal, user: &User, name_taken: bool) -> laravel::Result<()> {
     let unique = |value: &Value| name_taken.then(|| name_unique_message(true, value));
-    let from_1900 = date_compare(date(1900, 1, 1), "after or equal to 1900-01-01", |day, floor| {
-        day >= floor
-    });
-    let up_to_2100 = up_to_2100();
 
     let mut validator = Validator::new(input);
     other_kind_messages(&mut validator, goal.kind);
@@ -281,48 +260,14 @@ fn validate_edit(input: &ApiInput, goal: &SavingsGoal, user: &User, name_taken: 
         ],
     );
     if goal.is_monthly() {
-        for field in ONE_OFF_FIELDS {
-            validator.field(field, &[Rule::Prohibited]);
-        }
+        prohibit(&mut validator, &ONE_OFF_FIELDS);
         monthly_target_rules(
             &mut validator,
             Rule::RequiredWith(&["monthly_target_amount", "monthly_target_rate"]),
         );
     } else {
-        validator
-            .field(
-                "target_amount",
-                &[
-                    Rule::Sometimes,
-                    Rule::Required,
-                    Rule::Integer,
-                    Rule::Min(1),
-                    Rule::Max(SavingsGoal::MAX_AMOUNT),
-                ],
-            )
-            .field(
-                "initial_amount",
-                &[
-                    Rule::Sometimes,
-                    Rule::Required,
-                    Rule::Integer,
-                    Rule::Min(0),
-                    Rule::Max(SavingsGoal::MAX_AMOUNT),
-                ],
-            )
-            .field(
-                "target_date",
-                &[
-                    Rule::Sometimes,
-                    Rule::Nullable,
-                    Rule::Check(&date_format),
-                    Rule::Check(&from_1900),
-                    Rule::Check(&up_to_2100),
-                ],
-            );
-        for field in &MONTHLY_FIELDS[..4] {
-            validator.field(field, &[Rule::Prohibited]);
-        }
+        one_off_target_rules(&mut validator, false);
+        prohibit(&mut validator, &MONTHLY_FIELDS);
     }
 
     let mut refusals = validator.unknown_field_refusals();
@@ -364,14 +309,53 @@ fn monthly_target_rules<'a>(validator: &mut Validator<'a>, type_presence: Rule<'
         .field("notify_on_month_end_reminder", &[Rule::Sometimes, Rule::Boolean]);
 }
 
-/// A one-off amount's rules after `presence`: an integer of minor units from `min` up to the cap.
-fn amount_rules(presence: Rule<'static>, min: i64) -> [Rule<'static>; 4] {
-    [
-        presence,
-        Rule::Integer,
-        Rule::Min(min),
-        Rule::Max(SavingsGoal::MAX_AMOUNT),
-    ]
+/// `ValidatesOneOffSavingsTarget::oneOffTargetRules`: a new goal needs a total and a date ahead;
+/// an edit changes only what it sends, and keeps a passed date editable from 1900 on.
+fn one_off_target_rules(validator: &mut Validator<'_>, creating: bool) {
+    let after_today = date_compare(laravel::now().date(), "after today", |day, today| day > today);
+    let from_1900 = date_compare(date(1900, 1, 1), "after or equal to 1900-01-01", |day, floor| {
+        day >= floor
+    });
+    let up_to_2100 = date_compare(date(2100, 1, 1), "before or equal to 2100-01-01", |day, ceiling| {
+        day <= ceiling
+    });
+    let floor: &dyn Fn(&Value) -> Option<String> = if creating { &after_today } else { &from_1900 };
+    let (total, saved) = if creating {
+        ([Rule::Required, Rule::Required], [Rule::Nullable, Rule::Nullable])
+    } else {
+        ([Rule::Sometimes, Rule::Required], [Rule::Sometimes, Rule::Required])
+    };
+    let amount = |presence: [Rule<'static>; 2], min: i64| {
+        let [first, second] = presence;
+        [
+            first,
+            second,
+            Rule::Integer,
+            Rule::Min(min),
+            Rule::Max(SavingsGoal::MAX_AMOUNT),
+        ]
+    };
+
+    validator
+        .field("target_amount", &amount(total, 1))
+        .field("initial_amount", &amount(saved, 0))
+        .field(
+            "target_date",
+            &[
+                Rule::Sometimes,
+                Rule::Nullable,
+                Rule::Check(&date_format),
+                Rule::Check(floor),
+                Rule::Check(&up_to_2100),
+            ],
+        );
+}
+
+/// The fields of the other kind, refused when sent with a value (`prohibited`).
+fn prohibit(validator: &mut Validator<'_>, fields: &[&'static str]) {
+    for field in fields {
+        validator.field(field, &[Rule::Prohibited]);
+    }
 }
 
 /// The web forms' `unique` message worded for a program, which a new goal of no valid kind
@@ -393,7 +377,10 @@ fn other_kind_messages(validator: &mut Validator<'_>, kind: SavingsGoalKind) {
         SavingsGoalKind::Monthly => (&ONE_OFF_FIELDS, "one_off"),
         SavingsGoalKind::OneOff => (&MONTHLY_FIELDS, "monthly"),
     };
-    for field in fields {
+    for field in fields
+        .iter()
+        .chain((kind == SavingsGoalKind::OneOff).then_some(&AUTO_TAG))
+    {
         validator.message(
             format!("{field}.prohibited"),
             format!(
@@ -442,12 +429,6 @@ fn date_compare(
         let fine = formatted_day(value).is_some_and(|day| fits(day, bound));
         (!fine).then(|| format!("The :attribute field must be a date {written}."))
     }
-}
-
-fn up_to_2100() -> impl Fn(&Value) -> Option<String> {
-    date_compare(date(2100, 1, 1), "before or equal to 2100-01-01", |day, ceiling| {
-        day <= ceiling
-    })
 }
 
 /// `getDateTimeWithOptionalFormat('Y-m-d', …)`: `createFromFormat('!Y-m-d')`, or `Carbon::parse`.
@@ -545,9 +526,8 @@ async fn answer(user: &User, goal: SavingsGoal) -> laravel::Result<Json<Value>> 
 /// the months of the monthly ones each read in one batch (`SavingsGoalPresenter::many`).
 async fn shown(user: &User, mut goals: Vec<SavingsGoal>) -> laravel::Result<Vec<Value>> {
     goals.load(SavingsGoal::user).await?;
-    let (monthly, one_off): (Vec<&SavingsGoal>, Vec<&SavingsGoal>) = goals.iter().partition(|goal| goal.is_monthly());
-    let one_off: Vec<SavingsGoal> = one_off.into_iter().cloned().collect();
-    let monthly: Vec<SavingsGoal> = monthly.into_iter().cloned().collect();
+    let (monthly, one_off): (Vec<SavingsGoal>, Vec<SavingsGoal>) =
+        goals.iter().cloned().partition(SavingsGoal::is_monthly);
 
     let mut rows: HashMap<Uuid, Value> = HashMap::new();
     for row in SavingsGoal::with_stats(&one_off).await? {
@@ -565,9 +545,8 @@ async fn shown(user: &User, mut goals: Vec<SavingsGoal>) -> laravel::Result<Vec<
     }
     let mut stats = monthly::for_goals(&monthly).await?;
     for goal in &monthly {
-        let Some(stats) = stats.remove(&goal.id) else {
-            continue;
-        };
+        let stats = stats.remove(&goal.id).or_abort(500)?;
+        // Serialized as the model's `toArray()`, the rate as PHP writes a float.
         let attributes = serde_json::to_value(goal)?;
         rows.insert(
             goal.id,
