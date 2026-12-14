@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react';
 import { useEffect, useRef } from 'react';
 
 interface OverlayEntry {
@@ -44,7 +45,8 @@ const REFUSED_CLOSE_MS = 100;
  * (analytics): our entries are copies, not visits. They never throw: Safari
  * caps the size of a document's history state and refuses a write past it
  * (`QuotaExceededError`), and these run from effects and event handlers. Each
- * returns whether the write happened.
+ * returns whether the write happened, and leaves a breadcrumb when it did not.
+ * A replayed write that is refused is lost: a missing back step, not a crash.
  */
 function nativePush(...args: Parameters<History['pushState']>): boolean {
     return attemptWrite(() =>
@@ -63,7 +65,16 @@ function attemptWrite(write: () => void): boolean {
         write();
 
         return true;
-    } catch {
+    } catch (error) {
+        Sentry.addBreadcrumb({
+            category: 'history',
+            level: 'warning',
+            message: 'Back-closes history write refused',
+            data: {
+                error: error instanceof Error ? error.name : String(error),
+            },
+        });
+
         return false;
     }
 }
