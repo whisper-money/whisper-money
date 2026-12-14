@@ -52,7 +52,7 @@ function trialingUser(int $daysLeft, array $subscription = [], ?int $firstCharge
     $created->forceFill(['created_at' => $subscription['created_at'] ?? now()->subWeek()])->save();
 
     // Stripe's preview of the invoice the trial ends with, as the banner caches it.
-    Cache::put('trial-first-charge:'.$created->id, [
+    Cache::put('upcoming-charge:'.$created->id, [
         'invoice' => $firstCharge === null ? null : ['amount' => $firstCharge, 'currency' => 'eur'],
     ]);
 
