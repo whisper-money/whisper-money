@@ -467,7 +467,7 @@ class EnableBankingProvider implements BankingProviderInterface
                 ]);
 
                 if ($this->isRejectedAppCredentials($exception)) {
-                    throw new EnableBankingAppAuthenticationException($response->status(), $path, $exception);
+                    throw new EnableBankingAppAuthenticationException($response->status(), $this->operationOf($path), $path, $exception);
                 }
             });
     }
@@ -478,13 +478,26 @@ class EnableBankingProvider implements BankingProviderInterface
      *
      * Raised here, in the one place every call goes through, so no endpoint a
      * sync touches can leak it as a RequestException the job would blame on
-     * the user's credentials.
+     * the user's credentials. Being thrown from the client, it never reaches
+     * the `catch (RequestException)` ladders below: a new 401/403 case has to
+     * be named here, in `requiresReconnect` or `isPsuActionRequired`.
      */
     private function isRejectedAppCredentials(RequestException $e): bool
     {
         return in_array($e->response->status(), [401, 403], true)
             && ! $this->requiresReconnect($e)
             && ! $this->isPsuActionRequired($e);
+    }
+
+    /**
+     * The operation a redacted path names, in the vocabulary the classified
+     * exceptions already log: `transactions`, `balances`, `details`, `sessions`.
+     */
+    private function operationOf(?string $path): ?string
+    {
+        return collect(explode('/', (string) $path))
+            ->reject(fn (string $segment): bool => $segment === '' || $segment === '{id}')
+            ->last();
     }
 
     /**

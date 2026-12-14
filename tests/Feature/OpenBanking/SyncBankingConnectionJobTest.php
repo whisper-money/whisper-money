@@ -500,6 +500,7 @@ function syncWithRefusedBalances(int $status, array|Throwable $session): Banking
     $balanceSync = Mockery::mock(BalanceSyncService::class);
     $balanceSync->shouldReceive('sync')->once()->andThrow(new EnableBankingAppAuthenticationException(
         $status,
+        'balances',
         '/accounts/{id}/balances',
         new RequestException(new Illuminate\Http\Client\Response(new Response($status))),
     ));
@@ -1809,6 +1810,7 @@ test('an enablebanking connection refused for a reason the bank does not name is
     $transactionSync = Mockery::mock(TransactionSyncService::class);
     $transactionSync->shouldReceive('sync')->andThrow(new EnableBankingAppAuthenticationException(
         401,
+        'transactions',
         '/accounts/{id}/transactions',
         new RequestException(new Illuminate\Http\Client\Response(new Response(401))),
     ));

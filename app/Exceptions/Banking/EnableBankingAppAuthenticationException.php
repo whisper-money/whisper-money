@@ -20,16 +20,21 @@ use Illuminate\Http\Client\RequestException;
  * Unlike TransientBankingProviderException it is reported: nothing retries it
  * away, so it has to reach us. `bootstrap/app.php` throttles it, because every
  * connection hits it on every cycle while it lasts.
+ *
+ * Raised by elimination, so it is a strong guess rather than proof: the syncer
+ * asks for the session before letting it stand, and a session that answers as
+ * no longer authorized turns it into the user's expired consent after all.
  */
 class EnableBankingAppAuthenticationException extends Exception implements CarriesBankingOperation
 {
     public function __construct(
         public readonly int $statusCode,
         public readonly ?string $operation,
+        public readonly ?string $path,
         RequestException $previous,
     ) {
         parent::__construct(
-            "EnableBanking rejected our application's credentials with {$statusCode} on {$operation}.",
+            "EnableBanking rejected our application's credentials with {$statusCode} on {$path}.",
             0,
             $previous,
         );

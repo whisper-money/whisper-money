@@ -405,7 +405,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
 
     private function recordTemporaryError(BankingConnection $connection, \Throwable $e): void
     {
-        $isTransient = $this->isProviderSideFailure($e);
+        $isTransient = $this->isNotTheUsersToFix($e);
         $failures = $isTransient
             ? $connection->consecutive_sync_failures
             : $connection->consecutive_sync_failures + 1;
@@ -663,7 +663,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
 
     private function friendlyErrorMessage(\Throwable $e): string
     {
-        if ($this->isProviderSideFailure($e)) {
+        if ($this->isNotTheUsersToFix($e)) {
             return __('The bank provider is temporarily unavailable. We will try syncing again later.');
         }
 
@@ -833,7 +833,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
      * reported where a provider outage is not: telling every Enable Banking
      * user to reconnect over a key of ours would not bring a single one back.
      */
-    private function isProviderSideFailure(\Throwable $e): bool
+    private function isNotTheUsersToFix(\Throwable $e): bool
     {
         return $e instanceof TransientBankingProviderException
             || $e instanceof EnableBankingAppAuthenticationException;

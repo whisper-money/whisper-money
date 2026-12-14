@@ -101,6 +101,41 @@ test('our credentials refused on the balances call alone do not expire the conne
     Mail::assertNotQueued(BankingConnectionActionRequiredEmail::class);
 })->with('unnamed enable banking refusals');
 
+test('a transactions refusal on a session the bank no longer authorizes is the user\'s consent after all', function () {
+    // Raised by elimination, so the session decides: one that answers, and
+    // answers as no longer authorized, means our credentials are fine.
+    [$connection, , $thrown] = syncEnableBankingAgainst([
+        'api.enablebanking.com/accounts/ext-1/balances*' => Http::response(['balances' => []]),
+        'api.enablebanking.com/accounts/ext-1/transactions*' => Http::response(['code' => 403, 'message' => 'Forbidden', 'detail' => null], 403),
+        'api.enablebanking.com/sessions/*' => Http::response(['status' => 'REVOKED', 'accounts' => ['ext-1']]),
+    ]);
+
+    expect($thrown)->toBeNull()
+        ->and($connection->status)->toBe(BankingConnectionStatus::Expired)
+        ->and($connection->action_required_reason)->toBe(BankingConnectionActionReason::ConsentExpired);
+
+    Mail::assertQueued(BankingConnectionActionRequiredEmail::class, 1);
+});
+
+test('a non-final attempt refused with our credentials changes nothing on the connection yet', function () {
+    Mail::fake();
+
+    $connection = enableBankingConnectionWithAccounts(1);
+    app()->instance(BankingProviderInterface::class, enableBankingProviderForTest());
+    Http::fake(['api.enablebanking.com/*' => Http::response(['error' => 'UNAUTHORIZED'], 401)]);
+
+    expect(fn () => runSync(syncJobOnAttempt($connection, 1)))
+        ->toThrow(EnableBankingAppAuthenticationException::class);
+
+    $connection->refresh();
+
+    expect($connection->status)->toBe(BankingConnectionStatus::Active)
+        ->and($connection->consecutive_sync_failures)->toBe(0)
+        ->and($connection->action_required_reason)->toBeNull();
+
+    Mail::assertNotQueued(BankingConnectionActionRequiredEmail::class);
+});
+
 test('an expired session still asks the user to reconnect', function () {
     [$connection, , $thrown] = syncEnableBankingAgainst([
         'api.enablebanking.com/accounts/ext-1/balances*' => Http::response(['balances' => []]),
@@ -144,6 +179,7 @@ test('our credentials being refused is reported, once an hour however many conne
 
     $refusal = fn () => new EnableBankingAppAuthenticationException(
         401,
+        'transactions',
         '/accounts/{id}/transactions',
         new RequestException(new Illuminate\Http\Client\Response(new Response(401))),
     );
@@ -153,8 +189,18 @@ test('our credentials being refused is reported, once an hour however many conne
 
     expect($reported)->toBe(1);
 
+    // A different refusal is not hidden behind the first one's hour.
+    $handler->report(new EnableBankingAppAuthenticationException(
+        403,
+        'sessions',
+        '/sessions/{id}',
+        new RequestException(new Illuminate\Http\Client\Response(new Response(403))),
+    ));
+
+    expect($reported)->toBe(2);
+
     $this->travel(61)->minutes();
     $handler->report($refusal());
 
-    expect($reported)->toBe(2);
+    expect($reported)->toBe(3);
 });

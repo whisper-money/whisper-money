@@ -140,6 +140,11 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
                 $this->backfillHistoricalBalances($connection, $account, $owedBackfill && $balanceSynced);
             }
         } catch (\Throwable $e) {
+            // A transactions call refused the way our own credentials would be
+            // gets the same session check a balance call does, so a consent
+            // revoked at the bank without saying so still reaches the user.
+            $this->expireWhenSessionRefused($connection, $e);
+
             $this->logAbortedSync($connection, $e, [
                 'accounts_attempted' => $accountsAttempted,
                 'accounts_total' => $connection->accounts->count(),
@@ -478,8 +483,8 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
     }
 
     /**
-     * Expire the connection when a balance call was refused with an auth error
-     * and the session confirms the consent is gone.
+     * Expire the connection when a balance or transactions call was refused
+     * with an auth error and the session confirms the consent is gone.
      *
      * The provider already turns 401 EXPIRED_SESSION and CLOSED_SESSION into an
      * ExpiredBankingSessionException, and 403 PsuActionRequired into a transient

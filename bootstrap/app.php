@@ -119,7 +119,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Every Enable Banking connection hits it on every cycle while our
         // credentials are rejected: one event an hour says as much as hundreds.
-        $exceptions->throttle(fn (EnableBankingAppAuthenticationException $e): Limit => Limit::perHour(1));
+        // Keyed by status and endpoint, so one stray refusal does not hide a
+        // different one for the rest of the hour.
+        $exceptions->throttle(fn (EnableBankingAppAuthenticationException $e): Limit => Limit::perHour(1)
+            ->by("enablebanking-app-auth:{$e->statusCode}:{$e->operation}"));
 
         // `/api/v1` always answers JSON, through a single renderer (see
         // ErrorRenderer); validation keeps Laravel's standard 422 body.

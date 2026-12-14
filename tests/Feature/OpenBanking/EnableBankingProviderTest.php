@@ -218,13 +218,13 @@ test('non-ASPSP client errors stay reportable', function (string $path, Closure 
  * way, or the one that leaks is the one the job blames on the user.
  */
 dataset('enable banking sync calls', [
-    'getTransactions' => ['accounts/ext-123/transactions*', fn ($provider) => $provider->getTransactions('ext-123', now()->toDateString(), now()->toDateString())],
-    'getBalances' => ['accounts/ext-123/balances*', fn ($provider) => $provider->getBalances('ext-123')],
-    'getSession' => ['sessions/session-123', fn ($provider) => $provider->getSession('session-123')],
-    'getAccount' => ['accounts/ext-123/details', fn ($provider) => $provider->getAccount('ext-123')],
+    'getTransactions' => ['accounts/ext-123/transactions*', 'transactions', fn ($provider) => $provider->getTransactions('ext-123', now()->toDateString(), now()->toDateString())],
+    'getBalances' => ['accounts/ext-123/balances*', 'balances', fn ($provider) => $provider->getBalances('ext-123')],
+    'getSession' => ['sessions/session-123', 'sessions', fn ($provider) => $provider->getSession('session-123')],
+    'getAccount' => ['accounts/ext-123/details', 'details', fn ($provider) => $provider->getAccount('ext-123')],
 ]);
 
-test('a 401 or 403 that names no session or bank reason is our credentials being rejected', function (string $path, Closure $call, Closure $response, int $status) {
+test('a 401 or 403 that names no session or bank reason is our credentials being rejected', function (string $path, string $operation, Closure $call, Closure $response, int $status) {
     // Only the documented session codes mean "reconnect", and only the PSU code
     // means the bank wants the user. Anything else is our app JWT or key: not
     // the user's to fix, and not a RequestException the job would blame on them.
@@ -237,6 +237,7 @@ test('a 401 or 403 that names no session or bank reason is our credentials being
             ->not->toBeInstanceOf(RequestException::class)
             ->not->toBeInstanceOf(ShouldntReport::class)
             ->and($e->statusCode)->toBe($status)
+            ->and($e->operation)->toBe($operation)
             ->and($e->getPrevious())->toBeInstanceOf(RequestException::class);
 
         return;
