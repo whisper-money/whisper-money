@@ -31,7 +31,8 @@ class SendTrialEndingEmailJob extends SendDripEmailJob
     /**
      * Asked of Stripe when the job runs rather than read off the webhook: the
      * payload only carries the price's list amount, which a promotion code or
-     * tax makes wrong. Null leaves the figure out of the email.
+     * tax makes wrong. Fresh rather than the banner's cached figure, so a code
+     * applied in the last few hours counts. Null leaves the figure out.
      *
      * @return array{amount: int, currency: string}|null
      */
@@ -39,7 +40,7 @@ class SendTrialEndingEmailJob extends SendDripEmailJob
     {
         $subscription = $this->user->subscription('default');
 
-        return $subscription === null ? null : app(UpcomingCharge::class)->for($subscription);
+        return $subscription === null ? null : app(UpcomingCharge::class)->for($subscription, fresh: true);
     }
 
     /**

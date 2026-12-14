@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\UserMailLog;
+use App\Services\Subscriptions\UpcomingCharge;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -251,13 +252,13 @@ test('other Stripe events are ignored', function () {
 });
 
 /**
- * The user's trialling subscription, with Stripe's preview of the invoice the
- * trial ends with already cached as {@see UpcomingCharge} keeps it: null for a
- * preview that failed.
+ * The user's trialling subscription, with {@see UpcomingCharge} answering
+ * `$charge` when asked for a fresh figure: null for a preview that failed or
+ * nothing due.
  *
- * @param  array{amount: int, currency: string}|null  $invoice
+ * @param  array{amount: int, currency: string}|null  $charge
  */
-function trialWithUpcomingInvoice(User $user, ?array $invoice): Subscription
+function trialWithUpcomingCharge(User $user, ?array $charge): Subscription
 {
     $subscription = $user->subscriptions()->create([
         'type' => 'default',
@@ -267,7 +268,11 @@ function trialWithUpcomingInvoice(User $user, ?array $invoice): Subscription
         'trial_ends_at' => now()->addDays(3),
     ]);
 
-    Cache::put('trial-first-charge:'.$subscription->id, ['invoice' => $invoice]);
+    test()->mock(UpcomingCharge::class)
+        ->shouldReceive('for')
+        ->once()
+        ->withArgs(fn (Subscription $asked, bool $fresh) => $asked->is($subscription) && $fresh)
+        ->andReturn($charge);
 
     return $subscription;
 }
@@ -275,7 +280,7 @@ function trialWithUpcomingInvoice(User $user, ?array $invoice): Subscription
 test('the email quotes what Stripe will charge, discount included, not the payload list price', function () {
     $user = User::factory()->create(['stripe_id' => 'cus_123', 'timezone' => 'Europe/Madrid']);
     // blackfriday40 on the yearly plan: €53.94 listed, €32.36 due.
-    trialWithUpcomingInvoice($user, ['amount' => 3236, 'currency' => 'eur']);
+    trialWithUpcomingCharge($user, ['amount' => 3236, 'currency' => 'eur']);
 
     handleTrialWillEnd(trialWillEndPayload(['items' => ['data' => [['price' => [
         'unit_amount' => 5394,
@@ -292,9 +297,9 @@ test('the email quotes what Stripe will charge, discount included, not the paylo
         ->toContain('/settings/billing/portal');
 });
 
-test('the email still goes out, without a figure, when there is no amount to quote', function (?array $invoice) {
+test('the email still goes out, without a figure, when there is no amount to quote', function () {
     $user = User::factory()->create(['stripe_id' => 'cus_123']);
-    trialWithUpcomingInvoice($user, $invoice);
+    trialWithUpcomingCharge($user, null);
 
     handleTrialWillEnd(trialWillEndPayload());
 
@@ -303,10 +308,7 @@ test('the email still goes out, without a figure, when there is no amount to quo
     expect($body)
         ->toContain("that day we'll charge your plan to the card you signed up with")
         ->not->toContain('€');
-})->with([
-    'the preview failed' => [null],
-    'nothing is due (a 100% code)' => [['amount' => 0, 'currency' => 'eur']],
-]);
+});
 
 test('the email leaves the figure out when the subscription is not stored locally', function () {
     User::factory()->create(['stripe_id' => 'cus_123']);
@@ -320,7 +322,7 @@ test('the email leaves the figure out when the subscription is not stored locall
 
 test('the figure-less email reads in Spanish too', function () {
     $user = User::factory()->create(['stripe_id' => 'cus_123', 'locale' => 'es']);
-    trialWithUpcomingInvoice($user, null);
+    trialWithUpcomingCharge($user, null);
 
     handleTrialWillEnd(trialWillEndPayload());
 

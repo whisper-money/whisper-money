@@ -51,3 +51,13 @@ test('a failed preview is no charge, and is not asked again right away', functio
     expect($charge->for($subscription))->toBeNull()
         ->and($charge->for($subscription))->toBeNull();
 });
+
+test('a fresh figure skips the cached preview and refreshes it', function () {
+    Cache::put('upcoming-charge:4242', ['invoice' => ['amount' => 5394, 'currency' => 'eur']]);
+    $charge = app(UpcomingCharge::class);
+
+    expect($charge->for(subscriptionPreviewing(fn () => previewDue(3236)), fresh: true))
+        ->toBe(['amount' => 3236, 'currency' => 'eur'])
+        ->and($charge->for(subscriptionPreviewing(fn () => previewDue(1), times: 0)))
+        ->toBe(['amount' => 3236, 'currency' => 'eur']);
+});
