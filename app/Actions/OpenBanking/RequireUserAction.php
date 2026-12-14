@@ -19,7 +19,9 @@ use Illuminate\Support\Facades\Mail;
  * connections page read (see {@see BankingConnection::requiresUserAction()}).
  * An errored connection also leaves the scheduled rotation, by spending what
  * is left of its retry budget: retrying it would only fail again until the
- * user acts.
+ * user acts. The exception is a reason that keeps it in (see
+ * {@see BankingConnectionActionReason::leavesScheduledRotation()}): its budget
+ * is left alone, so the next scheduled sync still tries it.
  * The email goes out once per break: a connection already waiting on the user
  * keeps its reason current but is not emailed again, and it only can be once
  * a successful sync or a reconnect has cleared the reason. A manual retry or
@@ -64,7 +66,7 @@ class RequireUserAction
 
     /**
      * An expired connection is out of the rotation by its status; an errored
-     * one only once its retry budget is spent.
+     * one only once its retry budget is spent, unless its reason keeps it in.
      *
      * @param  array<string, mixed>  $attributes
      * @return array<string, int>
@@ -74,7 +76,7 @@ class RequireUserAction
         BankingConnectionActionReason $reason,
         array $attributes,
     ): array {
-        if ($reason->status() !== BankingConnectionStatus::Error) {
+        if ($reason->status() !== BankingConnectionStatus::Error || ! $reason->leavesScheduledRotation()) {
             return [];
         }
 

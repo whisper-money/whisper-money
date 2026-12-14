@@ -2,7 +2,7 @@ import { UUID } from './uuid';
 
 /** Why a connection stopped syncing until its owner acts. */
 export type BankingConnectionActionReason =
-    'consent_expired' | 'auth_failed' | 'sync_failing';
+    'consent_expired' | 'auth_failed' | 'sync_failing' | 'bank_rejecting';
 
 /** What the owner does about it: renew the consent, or paste new API credentials. */
 export type BankingConnectionUserAction = 'reconnect' | 'update_credentials';

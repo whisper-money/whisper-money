@@ -179,6 +179,7 @@ describe('BankConnectionIssueBanner', () => {
             'consent_expired',
             'auth_failed',
             'sync_failing',
+            'bank_rejecting',
         ] as const) {
             mocks.issues = [issue({ reason })];
 

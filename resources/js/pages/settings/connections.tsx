@@ -314,11 +314,12 @@ export default function ConnectionsPage({ connections }: Props) {
         }
 
         // A retry cannot renew a consent or win back access the bank
-        // withdrew: only reconnecting does. A sync that kept failing may still
-        // go through on a retry.
+        // withdrew: only reconnecting does. A sync that kept failing, or a bank
+        // that kept rejecting it, may still go through on a retry.
         const onlyReconnectHelps =
             connection.required_action === 'reconnect' &&
-            connection.action_reason !== 'sync_failing';
+            connection.action_reason !== 'sync_failing' &&
+            connection.action_reason !== 'bank_rejecting';
 
         return (
             (connection.status === 'active' && canSyncManually(connection)) ||

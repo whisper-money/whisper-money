@@ -384,7 +384,8 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
      * connection without moving the counter, and never reaches the user.
      *
      * Any other failure spends one retry, and the one that spends the last
-     * hands the connection to the user to fix.
+     * hands the connection to the user to fix. So does a bank that has kept
+     * rejecting the connection for over a day, without spending the budget.
      *
      * ponytail: a provider that is down forever is then retried forever. That
      * costs one job per cycle and shows up as a repeating warning; add a cap
@@ -419,7 +420,35 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        if ($this->bankKeepsRejecting($connection, $e)) {
+            $this->requireUserAction($connection, BankingConnectionActionReason::BankKeepsRejecting, $attributes);
+
+            return;
+        }
+
         $connection->update([...$attributes, 'status' => BankingConnectionStatus::Error]);
+    }
+
+    /**
+     * An Enable Banking connection whose bank has answered `ASPSP_ERROR` for
+     * over a day. Most of those clear within a cycle or two, which is why they
+     * are transient; one that outlives a day is the session we hold with that
+     * bank being stuck while its other customers sync fine, and only
+     * reconnecting replaces it. The connection stays in the scheduled syncs
+     * (see {@see BankingConnectionActionReason::leavesScheduledRotation()}), so
+     * a bank that recovers first brings it back on its own.
+     *
+     * A connection already waiting on the user keeps the reason it has: one
+     * parked for its credentials or out of retries stays parked, and one
+     * already flagged for this is not written again every cycle.
+     */
+    private function bankKeepsRejecting(BankingConnection $connection, \Throwable $e): bool
+    {
+        return $e instanceof TransientBankingProviderException
+            && $e->isBankConnectorFailure()
+            && $connection->isEnableBanking()
+            && $connection->broken_at?->lte(now()->subDay()) === true
+            && ! $connection->requiresUserAction();
     }
 
     /**

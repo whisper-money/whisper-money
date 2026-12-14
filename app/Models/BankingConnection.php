@@ -256,9 +256,10 @@ class BankingConnection extends Model
      * consent past its `valid_until` the sync has not flagged yet) and errored
      * ones out of their scheduled retry budget, which no scheduled sync picks
      * up again. `RequireUserAction` spends the budget of every connection it
-     * hands to the user, so this needs no other signal; an errored connection
-     * still inside the budget is one our retries are working on, and the user
-     * hears nothing about it.
+     * hands to the user, except for a reason that keeps it in the scheduled
+     * syncs (a bank that keeps rejecting it), which is read from the reason
+     * itself. Any other errored connection still inside the budget is one our
+     * retries are working on, and the user hears nothing about it.
      *
      * @param  Builder<BankingConnection>  $query
      * @return Builder<BankingConnection>
@@ -275,7 +276,10 @@ class BankingConnection extends Model
                 })
                 ->orWhere(function (Builder $query) {
                     $query->where('status', BankingConnectionStatus::Error)
-                        ->where('consecutive_sync_failures', '>=', SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES);
+                        ->where(function (Builder $query) {
+                            $query->where('consecutive_sync_failures', '>=', SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES)
+                                ->orWhereIn('action_required_reason', array_map(fn (BankingConnectionActionReason $reason): string => $reason->value, BankingConnectionActionReason::stayingInScheduledRotation()));
+                        });
                 });
         });
     }
@@ -288,7 +292,7 @@ class BankingConnection extends Model
     {
         return match ($this->status) {
             BankingConnectionStatus::Expired => true,
-            BankingConnectionStatus::Error => $this->retryBudgetSpent() || $this->consentRanOut(),
+            BankingConnectionStatus::Error => $this->retryBudgetSpent() || $this->consentRanOut() || $this->flaggedWhileRetrying(),
             BankingConnectionStatus::Active => $this->consentRanOut(),
             default => false,
         };
@@ -326,6 +330,15 @@ class BankingConnection extends Model
     public function userAction(): BankingConnectionUserAction
     {
         return BankingConnectionUserAction::for($this->provider);
+    }
+
+    /**
+     * Handed to the user for a reason that keeps the scheduled retries going,
+     * so it needs them with budget left.
+     */
+    private function flaggedWhileRetrying(): bool
+    {
+        return in_array($this->action_required_reason, BankingConnectionActionReason::stayingInScheduledRotation(), true);
     }
 
     private function retryBudgetSpent(): bool

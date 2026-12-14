@@ -63,9 +63,11 @@ class BankingConnectionFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'status' => $reason->status(),
             'action_required_reason' => $reason,
-            'consecutive_sync_failures' => $reason === BankingConnectionActionReason::AuthFailed
-                ? SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES + 1
-                : SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES,
+            'consecutive_sync_failures' => match (true) {
+                ! $reason->leavesScheduledRotation() => 0,
+                $reason === BankingConnectionActionReason::AuthFailed => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES + 1,
+                default => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES,
+            },
         ]);
     }
 

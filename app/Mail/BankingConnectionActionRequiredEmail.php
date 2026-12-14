@@ -93,6 +93,7 @@ class BankingConnectionActionRequiredEmail extends Mailable implements ShouldQue
             BankingConnectionActionReason::ConsentExpired => __('Your :provider connection has expired, so we cannot sync new transactions.', $provider),
             BankingConnectionActionReason::AuthFailed => __('We no longer have access to your :provider account, so we cannot sync new transactions.', $provider),
             BankingConnectionActionReason::SyncKeepsFailing => __('We have not been able to sync your :provider connection for a while, so we stopped trying on our own.', $provider),
+            BankingConnectionActionReason::BankKeepsRejecting => __(':provider has not accepted our syncs of your connection for over a day, so we cannot bring in new transactions.', $provider),
         };
     }
 
