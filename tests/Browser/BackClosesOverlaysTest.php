@@ -15,6 +15,10 @@ use function Pest\Laravel\actingAs;
 beforeEach(function () {
     config(['subscriptions.enabled' => false]);
 
+    // The recurring-charges history is built for this day: on a later one,
+    // the charges it books stop being due and leave the panel.
+    $this->travelTo('2026-11-26 12:00:00');
+
     $user = User::factory()->onboarded()->paywallSeen()->create(['currency_code' => 'EUR']);
     recurringChargesHistory($user);
 
