@@ -8,7 +8,7 @@ use App\Enums\BankingSyncLogStatus;
 use App\Enums\BankingSyncTrigger;
 use App\Enums\DripEmailType;
 use App\Enums\TransactionSource;
-use App\Exceptions\Banking\BankingRequestException;
+use App\Exceptions\Banking\EnableBankingAppAuthenticationException;
 use App\Exceptions\Banking\ExpiredBankingSessionException;
 use App\Exceptions\Banking\TransientBankingProviderException;
 use App\Jobs\SendDailyBankTransactionsSyncedEmailJob;
@@ -498,9 +498,11 @@ function syncWithRefusedBalances(int $status, array|Throwable $session): Banking
     $connection = enableBankingConnectionWithAccounts(1);
 
     $balanceSync = Mockery::mock(BalanceSyncService::class);
-    $balanceSync->shouldReceive('sync')->once()->andThrow(
-        new BankingRequestException(new Illuminate\Http\Client\Response(new Response($status)), 'balances')
-    );
+    $balanceSync->shouldReceive('sync')->once()->andThrow(new EnableBankingAppAuthenticationException(
+        $status,
+        '/accounts/{id}/balances',
+        new RequestException(new Illuminate\Http\Client\Response(new Response($status))),
+    ));
     $balanceSync->shouldReceive('calculateHistoricalBalances')->andReturnNull();
 
     $transactionSync = Mockery::mock(TransactionSyncService::class);
@@ -1784,7 +1786,7 @@ test('does not email the user when the provider is down', function () {
     Mail::assertNotQueued(BankingConnectionActionRequiredEmail::class);
 });
 
-test('an enablebanking connection whose access is rejected is handed to the user to reconnect', function () {
+test('an enablebanking connection refused for a reason the bank does not name is not handed to the user', function () {
     Mail::fake();
 
     $user = User::factory()->onboarded()->create();
@@ -1792,38 +1794,43 @@ test('an enablebanking connection whose access is rejected is handed to the user
         'user_id' => $user->id,
         'provider' => 'enablebanking',
         'last_synced_at' => now()->subDay(),
+        'consecutive_sync_failures' => 0,
     ]);
-    $account = Account::factory()->connected()->create([
+    Account::factory()->connected()->create([
         'user_id' => $user->id,
         'banking_connection_id' => $connection->id,
         'external_account_id' => 'ext-123',
     ]);
 
-    // A 401 reaches the permanent-error branch: the same notices as any other
-    // connection that needs its owner, with a reconnect rather than new credentials.
+    // The user's own refusals are classified before this point (expired
+    // session, PSU action), so what is left is our app credentials: a
+    // reconnect would not fix it, and with a broken key every user would get
+    // the email in one cycle.
     $transactionSync = Mockery::mock(TransactionSyncService::class);
-    $transactionSync->shouldReceive('sync')->andThrow(
-        new RequestException(new Illuminate\Http\Client\Response(new Response(401)))
-    );
+    $transactionSync->shouldReceive('sync')->andThrow(new EnableBankingAppAuthenticationException(
+        401,
+        '/accounts/{id}/transactions',
+        new RequestException(new Illuminate\Http\Client\Response(new Response(401))),
+    ));
 
     $balanceSync = Mockery::mock(BalanceSyncService::class);
+    $balanceSync->shouldReceive('sync')->andReturnNull();
+    $balanceSync->shouldReceive('calculateHistoricalBalances')->andReturnNull();
 
     $job = finalAttemptJobFor($connection);
-    $job->job->shouldReceive('fail')->once();
+    $job->job->shouldNotReceive('fail');
 
-    try {
-        runSync($job, $transactionSync, $balanceSync);
-    } catch (RequestException) {
-        // Expected
-    }
+    expect(fn () => runSync($job, $transactionSync, $balanceSync))
+        ->toThrow(EnableBankingAppAuthenticationException::class);
 
     $connection->refresh();
 
     expect($connection->status)->toBe(BankingConnectionStatus::Error)
-        ->and($connection->action_required_reason)->toBe(BankingConnectionActionReason::AuthFailed)
-        ->and($connection->userAction())->toBe(BankingConnectionUserAction::Reconnect);
+        ->and($connection->action_required_reason)->toBeNull()
+        ->and($connection->requiresUserAction())->toBeFalse()
+        ->and($connection->consecutive_sync_failures)->toBe(0);
 
-    Mail::assertQueued(BankingConnectionActionRequiredEmail::class, 1);
+    Mail::assertNotQueued(BankingConnectionActionRequiredEmail::class);
 });
 
 test('failed sync job marks active connection as error so onboarding can continue', function () {

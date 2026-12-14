@@ -8,6 +8,7 @@ use App\Enums\BankingConnectionStatus;
 use App\Enums\BankingSyncLogStatus;
 use App\Enums\BankingSyncTrigger;
 use App\Exceptions\Banking\CarriesBankingOperation;
+use App\Exceptions\Banking\EnableBankingAppAuthenticationException;
 use App\Exceptions\Banking\ExpiredBankingSessionException;
 use App\Exceptions\Banking\TransientBankingProviderException;
 use App\Models\BankingConnection;
@@ -404,7 +405,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
 
     private function recordTemporaryError(BankingConnection $connection, \Throwable $e): void
     {
-        $isTransient = $e instanceof TransientBankingProviderException;
+        $isTransient = $this->isProviderSideFailure($e);
         $failures = $isTransient
             ? $connection->consecutive_sync_failures
             : $connection->consecutive_sync_failures + 1;
@@ -662,7 +663,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
 
     private function friendlyErrorMessage(\Throwable $e): string
     {
-        if ($e instanceof TransientBankingProviderException) {
+        if ($this->isProviderSideFailure($e)) {
             return __('The bank provider is temporarily unavailable. We will try syncing again later.');
         }
 
@@ -821,6 +822,21 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
             'máximo de accesos',
             'màxim d’accessos',
         ], ignoreCase: true);
+    }
+
+    /**
+     * A failure on the provider's side or ours, which nothing the user does
+     * would fix: it keeps the connection in the scheduled rotation without
+     * spending its retries, and never reaches the user.
+     *
+     * Our own credentials being rejected belongs here too, even though it is
+     * reported where a provider outage is not: telling every Enable Banking
+     * user to reconnect over a key of ours would not bring a single one back.
+     */
+    private function isProviderSideFailure(\Throwable $e): bool
+    {
+        return $e instanceof TransientBankingProviderException
+            || $e instanceof EnableBankingAppAuthenticationException;
     }
 
     private function isAuthError(\Throwable $e): bool
