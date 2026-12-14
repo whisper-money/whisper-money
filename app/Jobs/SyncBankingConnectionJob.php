@@ -70,13 +70,6 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
     public const int MAX_SCHEDULED_RETRIES = 3;
 
     /**
-     * The code Enable Banking gives a failure inside the bank's own connector,
-     * which, once it persists, is what hands the connection to the user with
-     * {@see BankingConnectionActionReason::BankKeepsRejecting}.
-     */
-    private const string BANK_REJECTED_CODE = 'ASPSP_ERROR';
-
-    /**
      * Response headers logged verbatim on a failure, so that "the provider told
      * us to wait N" is distinguishable from "we defaulted to an hour".
      *
@@ -444,13 +437,18 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
      * reconnecting replaces it. The connection stays in the scheduled syncs
      * (see {@see BankingConnectionActionReason::leavesScheduledRotation()}), so
      * a bank that recovers first brings it back on its own.
+     *
+     * A connection already waiting on the user keeps the reason it has: one
+     * parked for its credentials or out of retries stays parked, and one
+     * already flagged for this is not written again every cycle.
      */
     private function bankKeepsRejecting(BankingConnection $connection, \Throwable $e): bool
     {
         return $e instanceof TransientBankingProviderException
-            && $e->providerCode === self::BANK_REJECTED_CODE
+            && $e->isBankConnectorFailure()
             && $connection->isEnableBanking()
-            && $connection->broken_at?->lte(now()->subDay()) === true;
+            && $connection->broken_at?->lte(now()->subDay()) === true
+            && ! $connection->requiresUserAction();
     }
 
     /**

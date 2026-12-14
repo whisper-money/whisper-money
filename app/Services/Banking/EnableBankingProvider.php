@@ -335,7 +335,7 @@ class EnableBankingProvider implements BankingProviderInterface
         $body = $this->errorBody($e);
 
         return $e->response->status() === 400
-            && ($body['error'] ?? null) === 'ASPSP_ERROR';
+            && ($body['error'] ?? null) === TransientBankingProviderException::BANK_CONNECTOR_FAILURE;
     }
 
     private function isTransientServerError(RequestException $e): bool

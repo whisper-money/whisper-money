@@ -12,6 +12,9 @@ use App\Services\Banking\BalanceSyncService;
 use App\Services\Banking\TransactionSyncService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+
+use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
     Mail::fake();
@@ -139,4 +142,30 @@ test('reconnecting clears the flag', function () {
 
     expect($connection->refresh()->action_required_reason)->toBeNull()
         ->and($connection->requiresUserAction())->toBeFalse();
+});
+
+test('a connection already parked for another reason keeps it', function () {
+    $connection = connectionBrokenSince(now()->subDays(2), [
+        'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES + 1,
+        'action_required_reason' => BankingConnectionActionReason::AuthFailed,
+    ]);
+
+    $connection = failFinalAttemptWith($connection, bankRejection());
+
+    expect($connection->action_required_reason)->toBe(BankingConnectionActionReason::AuthFailed)
+        ->and($connection->consecutive_sync_failures)->toBe(SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES + 1);
+    Mail::assertNothingQueued();
+});
+
+test('a manual retry the bank rejects again leaves the connection with its owner, without a second email', function () {
+    Queue::fake();
+    $connection = failFinalAttemptWith(connectionBrokenSince(now()->subDays(2)), bankRejection());
+
+    actingAs($connection->user)->post(route('settings.connections.sync', $connection));
+    $connection = failFinalAttemptWith($connection->refresh(), bankRejection());
+
+    expect($connection->status)->toBe(BankingConnectionStatus::Error)
+        ->and($connection->action_required_reason)->toBe(BankingConnectionActionReason::BankKeepsRejecting)
+        ->and($connection->requiresUserAction())->toBeTrue();
+    Mail::assertQueued(BankingConnectionActionRequiredEmail::class, 1);
 });
