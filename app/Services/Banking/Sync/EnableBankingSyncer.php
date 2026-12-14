@@ -7,6 +7,7 @@ use App\Enums\BankingSyncLogStatus;
 use App\Enums\BankingSyncTrigger;
 use App\Enums\TransactionSource;
 use App\Exceptions\Banking\CarriesBankingOperation;
+use App\Exceptions\Banking\EnableBankingAppAuthenticationException;
 use App\Exceptions\Banking\ExpiredBankingSessionException;
 use App\Exceptions\Banking\InaccessibleBankAccountException;
 use App\Exceptions\Banking\TransientBankingProviderException;
@@ -139,6 +140,11 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
                 $this->backfillHistoricalBalances($connection, $account, $owedBackfill && $balanceSynced);
             }
         } catch (\Throwable $e) {
+            // A transactions call refused the way our own credentials would be
+            // gets the same session check a balance call does, so a consent
+            // revoked at the bank without saying so still reaches the user.
+            $this->expireWhenSessionRefused($connection, $e);
+
             $this->logAbortedSync($connection, $e, [
                 'accounts_attempted' => $accountsAttempted,
                 'accounts_total' => $connection->accounts->count(),
@@ -477,8 +483,8 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
     }
 
     /**
-     * Expire the connection when a balance call was refused with an auth error
-     * and the session confirms the consent is gone.
+     * Expire the connection when a balance or transactions call was refused
+     * with an auth error and the session confirms the consent is gone.
      *
      * The provider already turns 401 EXPIRED_SESSION and CLOSED_SESSION into an
      * ExpiredBankingSessionException, and 403 PsuActionRequired into a transient
@@ -489,10 +495,15 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
      * decides, and only a session read back as no longer AUTHORIZED expires the
      * connection. One that is still authorized, or could not be read, leaves the
      * refusal a warning; the silent-run streak catches it if it persists.
+     *
+     * Those refusals arrive as EnableBankingAppAuthenticationException, which
+     * is the provider's best guess that our credentials were rejected. The
+     * session lookup settles it: with our credentials broken it fails too, and
+     * one that answers was refused on the user's side after all.
      */
     private function expireWhenSessionRefused(BankingConnection $connection, \Throwable $e): void
     {
-        if (! $e instanceof RequestException || ! in_array($e->response->status(), [401, 403], true)) {
+        if (! $e instanceof EnableBankingAppAuthenticationException) {
             return;
         }
 
@@ -503,7 +514,7 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
         }
 
         throw new ExpiredBankingSessionException(
-            "EnableBanking refused the account balances with {$e->response->status()} and the session is {$status}.",
+            "EnableBanking refused the account {$e->operation} with {$e->statusCode} and the session is {$status}.",
             previous: $e,
         );
     }
