@@ -168,9 +168,9 @@ it('reconnects an expired connection from settings', function () {
     $page = visit('/settings/connections');
 
     $page->assertSee('Banco de Sabadell')
-        ->assertSee('Expired')
+        ->assertSee('Action required')
         ->click('Reconnect')
-        ->assertDontSee('Expired');
+        ->assertDontSee('Action required');
 
     $connection->refresh();
 

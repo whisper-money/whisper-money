@@ -1,7 +1,7 @@
 <?php
 
 use App\Enums\AccountType;
-use App\Enums\BankingConnectionStatus;
+use App\Enums\BankingConnectionActionReason;
 use App\Models\Account;
 use App\Models\Bank;
 use App\Models\BankingConnection;
@@ -38,12 +38,11 @@ it('redirects free users to subscribe when reconnecting a bank connection', func
     config(['subscriptions.enabled' => true]);
 
     $user = User::factory()->onboarded()->create();
-    BankingConnection::factory()->error()->create([
+    BankingConnection::factory()->requiringUserAction(BankingConnectionActionReason::AuthFailed)->create([
         'user_id' => $user->id,
         'provider' => 'enablebanking',
         'aspsp_name' => 'CaixaBank',
         'aspsp_country' => 'ES',
-        'status' => BankingConnectionStatus::Error,
         'error_message' => 'Authentication failed. Your credentials may have expired or been revoked.',
     ]);
 
