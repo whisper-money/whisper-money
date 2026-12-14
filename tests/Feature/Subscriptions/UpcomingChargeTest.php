@@ -29,7 +29,7 @@ function previewDue(int $amount, string $currency = 'eur'): Invoice
 }
 
 beforeEach(function () {
-    Cache::forget('trial-first-charge:4242');
+    Cache::forget('upcoming-charge:4242');
 });
 
 test('it quotes the amount due on the upcoming invoice, and asks Stripe once', function () {
