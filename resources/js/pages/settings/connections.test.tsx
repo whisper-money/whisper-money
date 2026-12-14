@@ -206,39 +206,42 @@ describe('ConnectionsPage', () => {
     });
 
     describe('a connection that needs the user', () => {
-        it.each(['consent_expired', 'auth_failed', 'sync_failing'] as const)(
-            'reads the same whatever the reason (%s)',
-            (reason) => {
-                render(
-                    <ConnectionsPage
-                        connections={[
-                            makeConnection({
-                                ...needsReconnect(reason),
-                                error_message:
-                                    'Authentication failed. Your credentials may have expired or been revoked.',
-                            }),
-                        ]}
-                    />,
-                );
+        it.each([
+            'consent_expired',
+            'auth_failed',
+            'sync_failing',
+            'bank_rejecting',
+        ] as const)('reads the same whatever the reason (%s)', (reason) => {
+            render(
+                <ConnectionsPage
+                    connections={[
+                        makeConnection({
+                            ...needsReconnect(reason),
+                            error_message:
+                                'Authentication failed. Your credentials may have expired or been revoked.',
+                        }),
+                    ]}
+                />,
+            );
 
-                expect(
-                    screen.getByText('This connection stopped syncing.'),
-                ).toBeInTheDocument();
-                expect(screen.getByText('Action required')).toBeInTheDocument();
-                expect(
-                    screen.getByRole('button', { name: /reconnect/i }),
-                ).toBeInTheDocument();
-                // The raw provider message is never what the user reads.
-                expect(
-                    screen.queryByText(/Authentication failed/),
-                ).not.toBeInTheDocument();
-            },
-        );
+            expect(
+                screen.getByText('This connection stopped syncing.'),
+            ).toBeInTheDocument();
+            expect(screen.getByText('Action required')).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: /reconnect/i }),
+            ).toBeInTheDocument();
+            // The raw provider message is never what the user reads.
+            expect(
+                screen.queryByText(/Authentication failed/),
+            ).not.toBeInTheDocument();
+        });
 
         it.each([
             ['consent_expired', false],
             ['auth_failed', false],
             ['sync_failing', true],
+            ['bank_rejecting', true],
         ] as const)(
             'offers a retry beside the reconnect only where it may help (%s)',
             (reason, offersRetry) => {

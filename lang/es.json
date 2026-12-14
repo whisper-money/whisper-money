@@ -2,6 +2,7 @@
     ":count merchants charged you the same amount in each of the last three months.": ":count comercios te cobraron lo mismo en cada uno de los últimos tres meses.",
     "1 row": "1 fila",
     ":amount over budget": ":amount sobre el presupuesto",
+    ":provider has rejected every sync of your connection for over a day, so we cannot bring in new transactions.": ":provider lleva más de un día rechazando cada sincronización de tu conexión, así que no podemos traer transacciones nuevas.",
     ":bank · syncing daily": ":bank · se sincroniza a diario",
     ":bank · syncing from the bank": ":bank · se sincroniza con el banco",
     ":category is now :amount": ":category queda en :amount",
