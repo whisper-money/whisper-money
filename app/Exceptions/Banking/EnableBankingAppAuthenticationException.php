@@ -30,7 +30,7 @@ class EnableBankingAppAuthenticationException extends Exception implements Carri
     public function __construct(
         public readonly int $statusCode,
         public readonly ?string $operation,
-        public readonly ?string $path,
+        ?string $path,
         RequestException $previous,
     ) {
         parent::__construct(
