@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
 use App\Features\Forecast;
 use App\Jobs\SyncBankingConnectionJob;
@@ -179,13 +178,15 @@ test('bank connection issues list expired and stuck connections with a way to re
         'user_id' => $user->id,
         'aspsp_name' => 'BBVA',
     ]);
-    $outOfRetries = BankingConnection::factory()->requiringUserAction(BankingConnectionActionReason::AuthFailed)->create([
+    $outOfRetries = BankingConnection::factory()->error()->create([
         'user_id' => $user->id,
         'aspsp_name' => 'ING',
         'valid_until' => now()->addMonth(),
+        'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES + 1,
     ]);
-    $apiKeyFailed = BankingConnection::factory()->kraken()->requiringUserAction()->create([
+    $apiKeyFailed = BankingConnection::factory()->kraken()->error()->create([
         'user_id' => $user->id,
+        'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES,
     ]);
 
     $response = actingAs($user)->withoutVite()->get(route('dashboard'));
@@ -252,7 +253,9 @@ test('bank connection issues leave out healthy, recovering, unfinished and disco
 test('bank connection issues never include another user\'s connections', function () {
     $user = User::factory()->onboarded()->create();
     BankingConnection::factory()->expired()->create();
-    BankingConnection::factory()->requiringUserAction()->create();
+    BankingConnection::factory()->error()->create([
+        'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES + 1,
+    ]);
 
     $response = actingAs($user)->withoutVite()->get(route('dashboard'));
 

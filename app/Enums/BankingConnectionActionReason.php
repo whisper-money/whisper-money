@@ -10,6 +10,10 @@ namespace App\Enums;
  * the app-wide banner, the reconnect reminders and the notice on the
  * connections page); what the user is asked to do depends on the provider,
  * see {@see BankingConnectionUserAction}.
+ *
+ * Adding a case: `status()` and the mailable's copy fail loudly until they
+ * cover it; the TypeScript union in `resources/js/types/banking.ts` does not,
+ * so update it too.
  */
 enum BankingConnectionActionReason: string
 {

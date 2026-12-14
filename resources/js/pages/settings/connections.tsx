@@ -31,6 +31,7 @@ import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import {
+    actionRequiredDescription,
     canSyncManually,
     isExpiringSoon,
     isFirstSyncRunning,
@@ -129,15 +130,7 @@ function ActionRequiredNotice({
                 {__('This connection stopped syncing.')}
             </AlertTitle>
             <AlertDescription>
-                <p>
-                    {connection.required_action === 'update_credentials'
-                        ? __(
-                              'Your balances and transactions are not updating. Update its credentials to resume automatic syncing.',
-                          )
-                        : __(
-                              'Your balances and transactions are not updating. Reconnect to resume automatic syncing.',
-                          )}
-                </p>
+                <p>{actionRequiredDescription(connection.required_action)}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-3">
                     {children}
                     <a
@@ -320,11 +313,16 @@ export default function ConnectionsPage({ connections }: Props) {
             return false;
         }
 
-        // A retry cannot renew a consent: only reconnecting does.
+        // A retry cannot renew a consent or win back access the bank
+        // withdrew: only reconnecting does. A sync that kept failing may still
+        // go through on a retry.
+        const onlyReconnectHelps =
+            connection.required_action === 'reconnect' &&
+            connection.action_reason !== 'sync_failing';
+
         return (
             (connection.status === 'active' && canSyncManually(connection)) ||
-            (connection.status === 'error' &&
-                connection.required_action !== 'reconnect')
+            (connection.status === 'error' && !onlyReconnectHelps)
         );
     }
 

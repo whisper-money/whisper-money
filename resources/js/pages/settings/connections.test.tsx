@@ -232,10 +232,25 @@ describe('ConnectionsPage', () => {
                 expect(
                     screen.queryByText(/Authentication failed/),
                 ).not.toBeInTheDocument();
-                // Retrying cannot renew a consent.
+            },
+        );
+
+        it.each([
+            ['consent_expired', false],
+            ['auth_failed', false],
+            ['sync_failing', true],
+        ] as const)(
+            'offers a retry beside the reconnect only where it may help (%s)',
+            (reason, offersRetry) => {
+                render(
+                    <ConnectionsPage
+                        connections={[makeConnection(needsReconnect(reason))]}
+                    />,
+                );
+
                 expect(
-                    screen.queryByRole('menuitem', { name: /retry/i }),
-                ).not.toBeInTheDocument();
+                    screen.queryByRole('menuitem', { name: /retry/i }) !== null,
+                ).toBe(offersRetry);
             },
         );
 

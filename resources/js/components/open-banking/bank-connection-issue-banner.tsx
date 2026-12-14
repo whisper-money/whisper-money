@@ -1,6 +1,7 @@
 import { usePwaReconnectGate } from '@/components/open-banking/pwa-bank-redirect-notice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { actionRequiredDescription } from '@/lib/banking-connections';
 import { joinNames } from '@/lib/join-names';
 import { leavePage } from '@/lib/leave-page';
 import { captureEvent } from '@/lib/posthog';
@@ -58,18 +59,14 @@ function bannerCallToAction(
 ): { description: string; button: string } {
     if (reconnectUrl) {
         return {
-            description: __(
-                'Your balances and transactions are not updating. Reconnect to resume automatic syncing.',
-            ),
+            description: actionRequiredDescription('reconnect'),
             button: __('Reconnect'),
         };
     }
 
     if (single?.action === 'update_credentials') {
         return {
-            description: __(
-                'Your balances and transactions are not updating. Update its credentials to resume automatic syncing.',
-            ),
+            description: actionRequiredDescription(single.action),
             button: __('Update credentials'),
         };
     }

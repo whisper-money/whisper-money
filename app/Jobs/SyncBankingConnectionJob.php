@@ -187,6 +187,8 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
                 'error_message' => null,
                 'rate_limited_until' => $rateLimitedUntil,
                 'consecutive_sync_failures' => 0,
+                // Syncing again is what ends a break: the next one emails anew.
+                'action_required_reason' => null,
             ]);
 
             $this->logSyncAttempt($connection, BankingSyncLogStatus::Success, $startTime, metadata: $metadata ?: null);

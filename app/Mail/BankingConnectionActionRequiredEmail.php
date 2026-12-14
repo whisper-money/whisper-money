@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Actions\OpenBanking\RequireUserAction;
 use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionUserAction;
 use App\Models\BankingConnection;
@@ -16,7 +17,7 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * The email a connection sends its owner once, when it comes to need them
- * (see {@see \App\Actions\OpenBanking\RequireUserAction}). One mail for every
+ * (see {@see RequireUserAction}). One mail for every
  * reason: what happened varies with the reason, what to do with the provider.
  */
 class BankingConnectionActionRequiredEmail extends Mailable implements ShouldQueue
@@ -90,7 +91,7 @@ class BankingConnectionActionRequiredEmail extends Mailable implements ShouldQue
 
         return match ($this->reason) {
             BankingConnectionActionReason::ConsentExpired => __('Your :provider connection has expired, so we cannot sync new transactions.', $provider),
-            BankingConnectionActionReason::AuthFailed => __(':provider rejected our access to your account, so we cannot sync new transactions.', $provider),
+            BankingConnectionActionReason::AuthFailed => __('We no longer have access to your :provider account, so we cannot sync new transactions.', $provider),
             BankingConnectionActionReason::SyncKeepsFailing => __('We have not been able to sync your :provider connection for a while, so we stopped trying on our own.', $provider),
         };
     }

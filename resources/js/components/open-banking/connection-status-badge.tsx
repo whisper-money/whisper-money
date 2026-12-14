@@ -34,6 +34,8 @@ const statusConfig: Record<
         variant: 'outline',
         className: 'dark:text-muted-foreground',
     },
+    // An error the scheduled retries are still working on is ours to fix, not
+    // the user's: no alarm. One that needs the user is badged above.
     error: { label: 'Retrying', variant: 'secondary' },
 };
 
@@ -48,12 +50,6 @@ export function ConnectionStatusBadge({
     // learns one signal rather than one per failure mode.
     if (connection.requires_action) {
         return <Badge variant="warning">{__('Action required')}</Badge>;
-    }
-
-    // An error the scheduled retries are still working on is ours to fix, not
-    // the user's: no alarm.
-    if (status === 'error') {
-        return <Badge variant="secondary">{__('Retrying')}</Badge>;
     }
 
     if (isWaitingForBank(connection)) {

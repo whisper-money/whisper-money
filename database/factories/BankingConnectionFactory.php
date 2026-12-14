@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Actions\OpenBanking\RequireUserAction;
 use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
 use App\Enums\BankingProvider;
@@ -57,7 +56,7 @@ class BankingConnectionFactory extends Factory
 
     /**
      * A connection that stopped syncing until its owner acts, the way
-     * {@see RequireUserAction} leaves it.
+     * `App\Actions\OpenBanking\RequireUserAction` leaves it.
      */
     public function requiringUserAction(BankingConnectionActionReason $reason = BankingConnectionActionReason::SyncKeepsFailing): static
     {

@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Banking\BalanceSyncService;
 use App\Services\Banking\TransactionSyncService;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -108,6 +109,39 @@ test('a connection that synced again is emailed when it breaks again', function 
     Mail::assertQueued(BankingConnectionActionRequiredEmail::class, 2);
 });
 
+test('a manual retry that fails again does not email a second time', function () {
+    Queue::fake();
+    $connection = BankingConnection::factory()->kraken()->create();
+    app(RequireUserAction::class)->handle($connection, BankingConnectionActionReason::AuthFailed);
+
+    actingAs($connection->user)->post(route('settings.connections.sync', $connection))->assertSessionHas('success');
+    expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Active);
+    app(RequireUserAction::class)->handle($connection->refresh(), BankingConnectionActionReason::AuthFailed);
+
+    Mail::assertQueued(BankingConnectionActionRequiredEmail::class, 1);
+    expect($connection->refresh()->requiresUserAction())->toBeTrue();
+});
+
+test('a connection handed to the user leaves the scheduled rotation', function (BankingConnectionActionReason $reason) {
+    $connection = BankingConnection::factory()->create(['consecutive_sync_failures' => 0, 'valid_until' => now()->addMonth()]);
+
+    app(RequireUserAction::class)->handle($connection, $reason);
+
+    expect(BankingConnection::query()->eligibleForScheduledSync()->whereKey($connection->id)->exists())->toBeFalse()
+        ->and(BankingConnection::query()->requiringUserAction()->whereKey($connection->id)->exists())->toBeTrue();
+})->with(BankingConnectionActionReason::cases());
+
+test('a connection that broke before reasons were recorded reads its reason off its state', function (array $attributes, BankingConnectionActionReason $reason) {
+    $connection = BankingConnection::factory()->create([...$attributes, 'action_required_reason' => null]);
+
+    expect($connection->actionRequiredReason())->toBe($reason);
+})->with([
+    'expired' => [['status' => BankingConnectionStatus::Expired, 'valid_until' => now()->subDay()], BankingConnectionActionReason::ConsentExpired],
+    'consent ran out unflagged' => [['status' => BankingConnectionStatus::Active, 'valid_until' => now()->subDay()], BankingConnectionActionReason::ConsentExpired],
+    'parked by an auth failure' => [['status' => BankingConnectionStatus::Error, 'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES + 1, 'valid_until' => now()->addMonth()], BankingConnectionActionReason::AuthFailed],
+    'out of retries' => [['status' => BankingConnectionStatus::Error, 'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES, 'valid_until' => now()->addMonth()], BankingConnectionActionReason::SyncKeepsFailing],
+]);
+
 test('the state is set even when the owner cannot receive email', function () {
     $connection = BankingConnection::factory()->create();
     SuppressedEmailAddress::suppress($connection->user->email, SuppressionReason::Bounce);
@@ -146,8 +180,8 @@ test('the predicate and the query agree on which connections need the user', fun
     'active api key, no consent' => [['provider' => 'kraken', 'status' => BankingConnectionStatus::Active, 'valid_until' => null], false],
     'expired' => [['status' => BankingConnectionStatus::Expired, 'valid_until' => now()->subDay()], true],
     'error, retries left' => [['status' => BankingConnectionStatus::Error, 'consecutive_sync_failures' => 1, 'valid_until' => now()->addMonth()], false],
-    'error, out of retries but unflagged' => [['status' => BankingConnectionStatus::Error, 'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES, 'valid_until' => now()->addMonth()], false],
-    'error, flagged' => [['status' => BankingConnectionStatus::Error, 'action_required_reason' => BankingConnectionActionReason::AuthFailed, 'valid_until' => now()->addMonth()], true],
+    'error, out of retries' => [['status' => BankingConnectionStatus::Error, 'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES, 'valid_until' => now()->addMonth()], true],
+    'error, reason left from a break the user retried by hand' => [['status' => BankingConnectionStatus::Error, 'consecutive_sync_failures' => 1, 'action_required_reason' => BankingConnectionActionReason::AuthFailed, 'valid_until' => now()->addMonth()], false],
     'error, consent ran out' => [['status' => BankingConnectionStatus::Error, 'valid_until' => now()->subDay()], true],
     'pending, reason left over' => [['status' => BankingConnectionStatus::Pending, 'action_required_reason' => BankingConnectionActionReason::ConsentExpired, 'valid_until' => now()->subDay()], false],
     'revoked' => [['status' => BankingConnectionStatus::Revoked, 'valid_until' => now()->subDay()], false],

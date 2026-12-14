@@ -4871,7 +4871,6 @@
     "1 movement is of a type we don't know yet, so it's left out. If what you hold doesn't match Criptan, tell us.": "1 movimiento es de un tipo que aún no conocemos, así que se deja fuera. Si lo que tienes no coincide con Criptan, avísanos.",
     ":count movements are of a type we don't know yet, so they're left out. If what you hold doesn't match Criptan, tell us.": ":count movimientos son de un tipo que aún no conocemos, así que se dejan fuera. Si lo que tienes no coincide con Criptan, avísanos.",
     "Your :provider connection has expired, so we cannot sync new transactions.": "Tu conexión con :provider ha dejado de ser válida, así que no podemos sincronizar nuevos movimientos.",
-    ":provider rejected our access to your account, so we cannot sync new transactions.": ":provider ha rechazado nuestro acceso a tu cuenta, así que no podemos sincronizar nuevos movimientos.",
     "We have not been able to sync your :provider connection for a while, so we stopped trying on our own.": "Hace tiempo que no conseguimos sincronizar tu conexión con :provider, así que hemos dejado de intentarlo por nuestra cuenta.",
     "Reconnect it to resume automatic syncing.": "Vuelve a conectarla para reanudar la sincronización automática.",
     "Action required": "Acción necesaria",
@@ -4879,5 +4878,6 @@
     "This connection stopped syncing.": "Esta conexión ha dejado de sincronizarse.",
     "Your balances and transactions are not updating. Update its credentials to resume automatic syncing.": "Tus saldos y movimientos no se están actualizando. Actualiza sus credenciales para reanudar la sincronización automática.",
     "Update credentials": "Actualizar credenciales",
-    "The last sync did not go through. We will retry automatically.": "La última sincronización no se completó. Lo volveremos a intentar automáticamente."
+    "The last sync did not go through. We will retry automatically.": "La última sincronización no se completó. Lo volveremos a intentar automáticamente.",
+    "We no longer have access to your :provider account, so we cannot sync new transactions.": "Ya no tenemos acceso a tu cuenta de :provider, así que no podemos sincronizar nuevos movimientos."
 }

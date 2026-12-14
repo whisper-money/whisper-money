@@ -41,31 +41,26 @@ interface BankingConnectionSyncer
 
     /** Whether the connection's consent can expire (consent-based providers). */
     public function expires(): bool;
-
-    /** Whether a permanent auth failure should notify the user (API-key providers). */
-    public function notifiesOnAuthFailure(): bool;
 }
 ```
 
-`AbstractBankingConnectionSyncer` provides defaults for the **common case** — an
-API-key integration that never expires and emails the user when its credentials
-stop working:
+`AbstractBankingConnectionSyncer` provides the default for the **common case**, an
+API-key integration that never expires:
 
 ```php
 public function expires(): bool { return false; }
-public function notifiesOnAuthFailure(): bool { return true; }
 ```
 
-So most providers only implement `sync()`. Override a flag only when your
-provider differs:
+So most providers only implement `sync()`. Override `expires()` only for a
+consent-based provider (EnableBanking).
 
-| Provider kind | `expires()` | `notifiesOnAuthFailure()` | Example |
-| --- | --- | --- | --- |
-| API-key (user supplies a key/token) | `false` (default) | `true` (default) | Binance, Coinbase, Bitpanda, Indexa Capital, Wise, Interactive Brokers |
-| Consent-based (OAuth, expires) | **`true`** | **`false`** | EnableBanking |
-
-This matches `BankingProvider::usesApiKey()` (everything except EnableBanking).
-EnableBanking is the only provider that overrides both flags.
+You do not decide how the user is told about a broken connection: every path
+that gives up on one (an expired consent, a 401/403, a sync that spent its retry
+budget) goes through `App\Actions\OpenBanking\RequireUserAction`, which sends one
+email per break and leaves the state the banner, the reconnect reminders and the
+connections page read. What the user is asked to do follows
+`BankingProvider::usesApiKey()`: update credentials for an API-key provider,
+reconnect for everything else.
 
 ---
 
@@ -157,8 +152,7 @@ Notes:
   `[]` if there's nothing useful. See `WiseSyncer` for a transaction-count example.
 - **`$isFirstSync`** is `true` on the very first sync or a forced full sync. Use
   it to backfill history once (see `BinanceSyncer`/`CoinbaseSyncer`).
-- Override `expires()` / `notifiesOnAuthFailure()` here if your provider is not
-  the default API-key shape (see the table above).
+- Override `expires()` here if your provider's consent expires (see above).
 
 ### Step 4 — Register the provider (enum case + factory arm)
 
