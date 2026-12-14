@@ -514,7 +514,7 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
         }
 
         throw new ExpiredBankingSessionException(
-            "EnableBanking refused the account balances with {$e->statusCode} and the session is {$status}.",
+            "EnableBanking refused the account {$e->operation} with {$e->statusCode} and the session is {$status}.",
             previous: $e,
         );
     }
