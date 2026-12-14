@@ -382,34 +382,36 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * The connections that stopped syncing until the user reconnects them, for
-     * the app-wide banner. An Enable Banking connection carries the URL that
-     * restarts its consent at the bank; one through an API-key provider is fixed
-     * by updating its credentials on the connections page, so it carries none.
+     * The connections that stopped syncing until the user acts, for the
+     * app-wide banner (see {@see BankingConnection::requiresUserAction()}). An
+     * Enable Banking connection carries the URL that restarts its consent at
+     * the bank; one through an API-key provider is fixed by updating its
+     * credentials on the connections page, so it carries none.
      *
      * Connections through a provider the user's plan does not include are left
      * out (a lapsed subscription, or the bank aggregator on the latam price):
      * the plan neither syncs nor reconnects them, so the warning would only
      * lead to a paywall the user never asked about.
      *
-     * @return list<array{id: string, aspsp_name: string, provider: string, reason: 'expired'|'error', reconnect_url: string|null}>
+     * @return list<array{id: string, aspsp_name: string, provider: string, reason: string, action: string, reconnect_url: string|null}>
      */
     private function bankConnectionIssuesFor(User $user): array
     {
         return $user->bankingConnections()
-            ->needingReconnect()
+            ->requiringUserAction()
             ->whereNotIn('provider', array_values(array_filter(
                 BankingProvider::cases(),
                 fn (BankingProvider $provider): bool => ! $user->canUseFeature($provider->planFeature()),
             )))
             ->orderBy('aspsp_name')
             ->limit(self::BANK_CONNECTION_ISSUES_LIMIT)
-            ->get(['id', 'aspsp_name', 'provider', 'status', 'valid_until'])
+            ->get(['id', 'aspsp_name', 'provider', 'status', 'valid_until', 'action_required_reason'])
             ->map(fn (BankingConnection $connection): array => [
                 'id' => $connection->id,
                 'aspsp_name' => $connection->aspsp_name,
                 'provider' => $connection->provider->value,
-                'reason' => $connection->isExpired() ? 'expired' : 'error',
+                'reason' => $connection->actionRequiredReason()?->value,
+                'action' => $connection->userAction()->value,
                 'reconnect_url' => $connection->isEnableBanking()
                     ? route('open-banking.reconnect', $connection)
                     : null,

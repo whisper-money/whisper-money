@@ -8,7 +8,7 @@ use App\Exceptions\Banking\TransientBankingProviderException;
 use App\Exceptions\Banking\WrongTransactionsPeriodException;
 use App\Jobs\SyncAllBankingConnectionsJob;
 use App\Jobs\SyncBankingConnectionJob;
-use App\Mail\BankingConnectionExpiredEmail;
+use App\Mail\BankingConnectionActionRequiredEmail;
 use App\Models\Account;
 use App\Models\BankingConnection;
 use App\Models\BankingSyncLog;
@@ -267,7 +267,7 @@ test('expired session marks the connection expired and emails the user instead o
     expect($log->status)->toBe(BankingSyncLogStatus::Skipped);
     expect($log->metadata)->toMatchArray(['trigger' => 'scheduled', 'reason' => 'expired']);
 
-    Mail::assertQueued(BankingConnectionExpiredEmail::class, function (BankingConnectionExpiredEmail $mail) use ($user, $connection) {
+    Mail::assertQueued(BankingConnectionActionRequiredEmail::class, function (BankingConnectionActionRequiredEmail $mail) use ($user, $connection) {
         return $mail->user->is($user)
             && $mail->bankingConnection->is($connection);
     });
@@ -475,7 +475,7 @@ test('skipped sync creates a skipped log entry and emails user for newly expired
     expect($log->status)->toBe(BankingSyncLogStatus::Skipped);
     expect($log->metadata)->toMatchArray(['trigger' => 'scheduled', 'reason' => 'expired']);
 
-    Mail::assertQueued(BankingConnectionExpiredEmail::class, function (BankingConnectionExpiredEmail $mail) use ($user, $connection) {
+    Mail::assertQueued(BankingConnectionActionRequiredEmail::class, function (BankingConnectionActionRequiredEmail $mail) use ($user, $connection) {
         return $mail->user->is($user)
             && $mail->bankingConnection->is($connection);
     });

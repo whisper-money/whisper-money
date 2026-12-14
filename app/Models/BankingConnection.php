@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Actions\OpenBanking\RequireUserAction;
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
+use App\Enums\BankingConnectionUserAction;
 use App\Enums\BankingProvider;
 use App\Enums\PlanFeature;
 use App\Jobs\SyncBankingConnectionJob;
@@ -26,6 +29,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * @property bool $can_sync_manually
  * @property bool $is_beta
  * @property Carbon|null $next_sync_attempt_at
+ * @property bool $requires_action
+ * @property string|null $action_reason
+ * @property string|null $required_action
  * @property string|null $aspsp_name
  * @property string|null $aspsp_country
  * @property BankingProvider $provider
@@ -37,6 +43,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * @property Carbon|null $rate_limited_until
  * @property int $consecutive_sync_failures
  * @property Carbon|null $broken_at
+ * @property BankingConnectionActionReason|null $action_required_reason
  * @property array<int, array<string, mixed>>|null $pending_accounts_data
  */
 class BankingConnection extends Model
@@ -70,6 +77,7 @@ class BankingConnection extends Model
         'rate_limited_until',
         'consecutive_sync_failures',
         'broken_at',
+        'action_required_reason',
         'pending_accounts_data',
         'api_token',
         'api_secret',
@@ -85,6 +93,9 @@ class BankingConnection extends Model
         'session_id',
         // Superseded by `isBeta()`; kept only until the column is dropped.
         'aspsp_beta',
+        // Read through `actionRequiredReason()`, which also covers a lapsed
+        // consent the sync has not flagged yet.
+        'action_required_reason',
     ];
 
     /**
@@ -121,9 +132,13 @@ class BankingConnection extends Model
      * (Pending): they have been without a sync since then either way.
      *
      * An Error is stamped on the first failed cycle, although the reminders
-     * only pick it up once its retries run out (see {@see scopeNeedingReconnect()}):
+     * only pick it up once it needs the user (see {@see scopeRequiringUserAction()}):
      * the date in the email is when transactions stopped arriving, which is
      * what the user cares about.
+     *
+     * A connection that syncs again also stops needing its owner: the reason
+     * is cleared with the stamp, which is what lets the next break notify
+     * again (see {@see RequireUserAction}).
      */
     protected static function booted(): void
     {
@@ -136,6 +151,7 @@ class BankingConnection extends Model
                 $connection->broken_at ??= now();
             } elseif ($connection->isActive()) {
                 $connection->broken_at = null;
+                $connection->action_required_reason = null;
             }
         });
     }
@@ -160,6 +176,7 @@ class BankingConnection extends Model
             'bank_transactions_email_cutoff_at' => 'datetime',
             'rate_limited_until' => 'datetime',
             'broken_at' => 'datetime',
+            'action_required_reason' => BankingConnectionActionReason::class,
             'pending_accounts_data' => 'array',
             'api_token' => 'encrypted',
             'api_secret' => 'encrypted',
@@ -240,30 +257,76 @@ class BankingConnection extends Model
     }
 
     /**
-     * Connections that stopped syncing for good until the user acts: expired
-     * ones (flagged, or an Enable Banking consent past its `valid_until` the
-     * sync has not flagged yet) and errored ones out of their scheduled retry
-     * budget, which no scheduled sync picks up again. An errored connection
-     * still inside the budget is left out: the next cycle may well recover it.
+     * Connections that stopped syncing until the user acts, the query twin of
+     * {@see requiresUserAction()}: expired ones, errored ones the sync job
+     * flagged through {@see RequireUserAction}, and Enable Banking ones whose
+     * consent is past its `valid_until` before the sync has flagged them. An
+     * errored connection with no reason is one our retries are still working
+     * on, and the user hears nothing about it.
      *
      * @param  Builder<BankingConnection>  $query
      * @return Builder<BankingConnection>
      */
-    public function scopeNeedingReconnect(Builder $query): Builder
+    public function scopeRequiringUserAction(Builder $query): Builder
     {
         return $query->where(function (Builder $query) {
             $query->where('status', BankingConnectionStatus::Expired)
+                ->orWhere(function (Builder $query) {
+                    $query->where('status', BankingConnectionStatus::Error)
+                        ->whereNotNull('action_required_reason');
+                })
                 ->orWhere(function (Builder $query) {
                     $query->where('provider', BankingProvider::EnableBanking)
                         ->whereIn('status', [BankingConnectionStatus::Active, BankingConnectionStatus::Error])
                         ->whereNotNull('valid_until')
                         ->where('valid_until', '<=', now());
-                })
-                ->orWhere(function (Builder $query) {
-                    $query->where('status', BankingConnectionStatus::Error)
-                        ->where('consecutive_sync_failures', '>=', SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES);
                 });
         });
+    }
+
+    /**
+     * Whether the connection stopped syncing until its owner reconnects it or
+     * updates its credentials. Must agree with {@see scopeRequiringUserAction()}.
+     */
+    public function requiresUserAction(): bool
+    {
+        return match ($this->status) {
+            BankingConnectionStatus::Expired => true,
+            BankingConnectionStatus::Error => $this->action_required_reason !== null || $this->consentRanOut(),
+            BankingConnectionStatus::Active => $this->consentRanOut(),
+            default => false,
+        };
+    }
+
+    /**
+     * Why the connection needs its owner, or null when it does not. A lapsed
+     * consent the sync has not flagged yet has no stored reason, and is one.
+     */
+    public function actionRequiredReason(): ?BankingConnectionActionReason
+    {
+        if (! $this->requiresUserAction()) {
+            return null;
+        }
+
+        return $this->action_required_reason ?? BankingConnectionActionReason::ConsentExpired;
+    }
+
+    /**
+     * What the user does to bring this connection back when it needs them.
+     */
+    public function userAction(): BankingConnectionUserAction
+    {
+        return BankingConnectionUserAction::for($this->provider);
+    }
+
+    /**
+     * An Enable Banking consent at or past its `valid_until`.
+     */
+    private function consentRanOut(): bool
+    {
+        return $this->isEnableBanking()
+            && $this->valid_until !== null
+            && ! $this->valid_until->isFuture();
     }
 
     /**
@@ -287,7 +350,7 @@ class BankingConnection extends Model
 
     /**
      * Connections the reconnect reminders are about: broken until the user acts
-     * (see {@see scopeNeedingReconnect()}), not replaced by a fresh connection
+     * (see {@see scopeRequiringUserAction()}), not replaced by a fresh connection
      * to the same bank, and owned by someone who reads their mail. The shared
      * demo and press accounts are left out, and the subquery's own global scope
      * leaves out deleted users.
@@ -297,7 +360,7 @@ class BankingConnection extends Model
      */
     public function scopeAwaitingReconnectReminder(Builder $query): Builder
     {
-        return $query->needingReconnect()
+        return $query->requiringUserAction()
             ->withoutActiveReplacement()
             ->whereNotNull('broken_at')
             ->whereIn('user_id', User::query()->excludingSharedAccounts()->select('id'));

@@ -73,11 +73,6 @@ class EnableBankingSyncer extends AbstractBankingConnectionSyncer
         return true;
     }
 
-    public function notifiesOnAuthFailure(): bool
-    {
-        return false;
-    }
-
     public function sync(BankingConnection $connection, bool $isFirstSync): array
     {
         $transactionsPerBank = [];

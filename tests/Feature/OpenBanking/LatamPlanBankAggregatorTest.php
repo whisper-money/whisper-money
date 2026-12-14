@@ -223,9 +223,8 @@ test('the frontend is told when banks are locked behind the standard plan', func
 test('a latam subscriber is not asked to reconnect banks their plan does not sync', function () {
     $user = userPaying('price_latam_monthly');
     BankingConnection::factory()->expired()->create(['user_id' => $user->id]);
-    $kraken = BankingConnection::factory()->kraken()->error()->create([
+    $kraken = BankingConnection::factory()->kraken()->requiringUserAction()->create([
         'user_id' => $user->id,
-        'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES,
     ]);
 
     $this->actingAs($user)->withoutVite()->get(route('dashboard'))

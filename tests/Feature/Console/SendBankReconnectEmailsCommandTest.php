@@ -101,9 +101,8 @@ describe('email:bank-reconnect', function () {
     it('reminds about an errored connection that ran out of retries', function () {
         Bus::fake();
 
-        BankingConnection::factory()->error()->create([
+        BankingConnection::factory()->requiringUserAction()->create([
             'broken_at' => now()->subDays(3),
-            'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES,
         ]);
 
         $this->artisan('email:bank-reconnect')->assertSuccessful();
