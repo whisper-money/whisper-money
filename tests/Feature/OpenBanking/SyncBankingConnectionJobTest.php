@@ -1,7 +1,9 @@
 <?php
 
 use App\Contracts\BankingProviderInterface;
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
+use App\Enums\BankingConnectionUserAction;
 use App\Enums\BankingSyncLogStatus;
 use App\Enums\BankingSyncTrigger;
 use App\Enums\DripEmailType;
@@ -12,8 +14,7 @@ use App\Exceptions\Banking\TransientBankingProviderException;
 use App\Jobs\SendDailyBankTransactionsSyncedEmailJob;
 use App\Jobs\SyncBankingConnectionJob;
 use App\Jobs\SyncBinanceHistoricalBalancesJob;
-use App\Mail\BankingConnectionAuthFailedEmail;
-use App\Mail\BankingConnectionExpiredEmail;
+use App\Mail\BankingConnectionActionRequiredEmail;
 use App\Mail\BankTransactionsSyncedEmail;
 use App\Models\Account;
 use App\Models\AccountBalance;
@@ -521,7 +522,7 @@ test('a balance call refused with an auth error expires a consent the session no
     expect($connection->status)->toBe(BankingConnectionStatus::Expired)
         ->and($connection->broken_at)->not->toBeNull();
 
-    Mail::assertQueued(BankingConnectionExpiredEmail::class);
+    Mail::assertQueued(BankingConnectionActionRequiredEmail::class);
 })->with([
     'unauthorized' => [401],
     'forbidden' => [403],
@@ -533,7 +534,7 @@ test('a balance call refused with an auth error stays a warning while the sessio
     expect($connection->status)->toBe(BankingConnectionStatus::Active)
         ->and($connection->last_synced_at->isToday())->toBeTrue();
 
-    Mail::assertNotQueued(BankingConnectionExpiredEmail::class);
+    Mail::assertNotQueued(BankingConnectionActionRequiredEmail::class);
 })->with([
     'unauthorized' => [401],
     'forbidden' => [403],
@@ -608,7 +609,7 @@ test('a consent that served nothing for two days of scheduled runs is expired', 
         ->and($connection->broken_at)->not->toBeNull()
         ->and(BankingConnection::query()->awaitingReconnectReminder()->whereKey($connection->id)->exists())->toBeTrue();
 
-    Mail::assertQueued(BankingConnectionExpiredEmail::class);
+    Mail::assertQueued(BankingConnectionActionRequiredEmail::class);
 });
 
 test('an unlinked account does not hide a consent that serves nothing', function () {
@@ -637,7 +638,7 @@ test('a run that served nothing is recorded as such and kept while the streak is
         ->and($log->status)->toBe(BankingSyncLogStatus::Success)
         ->and($log->metadata['served_nothing'])->toBeTrue();
 
-    Mail::assertNotQueued(BankingConnectionExpiredEmail::class);
+    Mail::assertNotQueued(BankingConnectionActionRequiredEmail::class);
 });
 
 test('a quiet account whose balances still work is not expired', function () {
@@ -653,7 +654,7 @@ test('a quiet account whose balances still work is not expired', function () {
     expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Active)
         ->and($log->metadata['served_nothing'])->toBeFalse();
 
-    Mail::assertNotQueued(BankingConnectionExpiredEmail::class);
+    Mail::assertNotQueued(BankingConnectionActionRequiredEmail::class);
 });
 
 test('only an unbroken streak of scheduled runs expires the consent', function (Closure $seed) {
@@ -666,7 +667,7 @@ test('only an unbroken streak of scheduled runs expires the consent', function (
 
     expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Active);
 
-    Mail::assertNotQueued(BankingConnectionExpiredEmail::class);
+    Mail::assertNotQueued(BankingConnectionActionRequiredEmail::class);
 })->with([
     'manual runs do not count' => [fn (BankingConnection $connection) => seedSilentRuns($connection, 7, BankingSyncTrigger::Manual)],
     'a run that got data breaks the streak' => [function (BankingConnection $connection): void {
@@ -1740,13 +1741,18 @@ test('a rejected api key fails the job on its first attempt and emails the user'
         ->and($connection->error_message)->toContain('Authentication failed')
         ->and($connection->consecutive_sync_failures)->toBe(SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES + 1);
 
-    Mail::assertQueued(BankingConnectionAuthFailedEmail::class, function ($mail) use ($connection) {
+    expect($connection->action_required_reason)->toBe(BankingConnectionActionReason::AuthFailed)
+        ->and($connection->requiresUserAction())->toBeTrue()
+        ->and($connection->userAction())->toBe(BankingConnectionUserAction::UpdateCredentials);
+
+    Mail::assertQueued(BankingConnectionActionRequiredEmail::class, function ($mail) use ($connection) {
         return $mail->hasTo($connection->user->email)
-            && $mail->bankingConnection->id === $connection->id;
+            && $mail->bankingConnection->id === $connection->id
+            && $mail->reason === BankingConnectionActionReason::AuthFailed;
     });
 })->with('api key auth failures');
 
-test('does not send auth failed email for non-auth errors', function () {
+test('does not email the user when the provider is down', function () {
     Mail::fake();
 
     $user = User::factory()->onboarded()->create();
@@ -1775,10 +1781,10 @@ test('does not send auth failed email for non-auth errors', function () {
         // Expected
     }
 
-    Mail::assertNotQueued(BankingConnectionAuthFailedEmail::class);
+    Mail::assertNotQueued(BankingConnectionActionRequiredEmail::class);
 });
 
-test('does not send auth failed email for enablebanking connections', function () {
+test('an enablebanking connection whose access is rejected is handed to the user to reconnect', function () {
     Mail::fake();
 
     $user = User::factory()->onboarded()->create();
@@ -1793,8 +1799,8 @@ test('does not send auth failed email for enablebanking connections', function (
         'external_account_id' => 'ext-123',
     ]);
 
-    // A 401 reaches the permanent-error branch, but EnableBanking does not
-    // notify on auth failure (BankingConnectionSyncer::notifiesOnAuthFailure).
+    // A 401 reaches the permanent-error branch: the same notices as any other
+    // connection that needs its owner, with a reconnect rather than new credentials.
     $transactionSync = Mockery::mock(TransactionSyncService::class);
     $transactionSync->shouldReceive('sync')->andThrow(
         new RequestException(new Illuminate\Http\Client\Response(new Response(401)))
@@ -1811,8 +1817,13 @@ test('does not send auth failed email for enablebanking connections', function (
         // Expected
     }
 
-    expect($connection->refresh()->status)->toBe(BankingConnectionStatus::Error);
-    Mail::assertNotQueued(BankingConnectionAuthFailedEmail::class);
+    $connection->refresh();
+
+    expect($connection->status)->toBe(BankingConnectionStatus::Error)
+        ->and($connection->action_required_reason)->toBe(BankingConnectionActionReason::AuthFailed)
+        ->and($connection->userAction())->toBe(BankingConnectionUserAction::Reconnect);
+
+    Mail::assertQueued(BankingConnectionActionRequiredEmail::class, 1);
 });
 
 test('failed sync job marks active connection as error so onboarding can continue', function () {

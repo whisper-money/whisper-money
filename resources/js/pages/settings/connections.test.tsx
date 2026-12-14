@@ -114,6 +114,17 @@ function makeConnection(
     };
 }
 
+function needsReconnect(
+    reason: NonNullable<BankingConnection['action_reason']>,
+): Partial<BankingConnection> {
+    return {
+        status: reason === 'consent_expired' ? 'expired' : 'error',
+        requires_action: true,
+        action_reason: reason,
+        required_action: 'reconnect',
+    };
+}
+
 describe('ConnectionsPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -178,12 +189,12 @@ describe('ConnectionsPage', () => {
                     makeConnection({
                         id: 'connection-1',
                         aspsp_name: 'First Bank',
-                        status: 'expired',
+                        ...needsReconnect('consent_expired'),
                     }),
                     makeConnection({
                         id: 'connection-2',
                         aspsp_name: 'Second Bank',
-                        status: 'expired',
+                        ...needsReconnect('consent_expired'),
                     }),
                 ]}
             />,
@@ -192,6 +203,139 @@ describe('ConnectionsPage', () => {
         expect(
             screen.getAllByRole('button', { name: /reconnect/i }),
         ).toHaveLength(2);
+    });
+
+    describe('a connection that needs the user', () => {
+        it.each(['consent_expired', 'auth_failed', 'sync_failing'] as const)(
+            'reads the same whatever the reason (%s)',
+            (reason) => {
+                render(
+                    <ConnectionsPage
+                        connections={[
+                            makeConnection({
+                                ...needsReconnect(reason),
+                                error_message:
+                                    'Authentication failed. Your credentials may have expired or been revoked.',
+                            }),
+                        ]}
+                    />,
+                );
+
+                expect(
+                    screen.getByText('This connection stopped syncing.'),
+                ).toBeInTheDocument();
+                expect(screen.getByText('Action required')).toBeInTheDocument();
+                expect(
+                    screen.getByRole('button', { name: /reconnect/i }),
+                ).toBeInTheDocument();
+                // The raw provider message is never what the user reads.
+                expect(
+                    screen.queryByText(/Authentication failed/),
+                ).not.toBeInTheDocument();
+            },
+        );
+
+        it.each([
+            ['consent_expired', false],
+            ['auth_failed', false],
+            ['sync_failing', true],
+        ] as const)(
+            'offers a retry beside the reconnect only where it may help (%s)',
+            (reason, offersRetry) => {
+                render(
+                    <ConnectionsPage
+                        connections={[makeConnection(needsReconnect(reason))]}
+                    />,
+                );
+
+                expect(
+                    screen.queryByRole('menuitem', { name: /retry/i }) !== null,
+                ).toBe(offersRetry);
+            },
+        );
+
+        it('asks an API-key provider for new credentials instead of a reconnect', () => {
+            render(
+                <ConnectionsPage
+                    connections={[
+                        makeConnection({
+                            provider: 'kraken',
+                            aspsp_name: 'Kraken',
+                            status: 'error',
+                            requires_action: true,
+                            action_reason: 'sync_failing',
+                            required_action: 'update_credentials',
+                        }),
+                    ]}
+                />,
+            );
+
+            expect(
+                screen.getByText(/Update its credentials to resume/),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: /update credentials/i }),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('menuitem', { name: /update credentials/i }),
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByRole('button', { name: /reconnect/i }),
+            ).not.toBeInTheDocument();
+        });
+
+        it('does not trust an error message the backend did not flag', () => {
+            render(
+                <ConnectionsPage
+                    connections={[
+                        makeConnection({
+                            provider: 'kraken',
+                            aspsp_name: 'Kraken',
+                            status: 'error',
+                            error_message:
+                                'Authentication failed. Your credentials may have expired or been revoked.',
+                            requires_action: false,
+                        }),
+                    ]}
+                />,
+            );
+
+            expect(
+                screen.queryByText('This connection stopped syncing.'),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole('menuitem', { name: /update credentials/i }),
+            ).not.toBeInTheDocument();
+        });
+    });
+
+    it('shows a failure our retries are still working on as a quiet status, not an error', () => {
+        render(
+            <ConnectionsPage
+                connections={[
+                    makeConnection({
+                        status: 'error',
+                        error_message:
+                            'The bank provider is temporarily unavailable. We will try syncing again later.',
+                        requires_action: false,
+                    }),
+                ]}
+            />,
+        );
+
+        expect(
+            screen.getByText(
+                'The last sync did not go through. We will retry automatically.',
+            ),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Retrying')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(/temporarily unavailable/),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: /reconnect/i }),
+        ).not.toBeInTheDocument();
     });
 
     it('offers a reconnect for a re-authorization abandoned at the bank', () => {
@@ -350,9 +494,6 @@ describe('ConnectionsPage', () => {
 
         expect(
             screen.getByRole('menuitem', { name: /retry/i }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole('button', { name: /retry/i }),
         ).toBeInTheDocument();
     });
 

@@ -194,18 +194,21 @@ test('bank connection issues list expired and stuck connections with a way to re
     $response->assertInertia(fn (Assert $page) => $page
         ->has('bankConnectionIssues', 4)
         ->where('bankConnectionIssues.0.id', $flaggedExpired->id)
-        ->where('bankConnectionIssues.0.reason', 'expired')
+        ->where('bankConnectionIssues.0.reason', 'consent_expired')
+        ->where('bankConnectionIssues.0.action', 'reconnect')
         ->where('bankConnectionIssues.1.id', $outOfRetries->id)
-        ->where('bankConnectionIssues.1.reason', 'error')
+        ->where('bankConnectionIssues.1.reason', 'auth_failed')
+        ->where('bankConnectionIssues.1.action', 'reconnect')
         ->where('bankConnectionIssues.1.reconnect_url', route('open-banking.reconnect', $outOfRetries))
         ->where('bankConnectionIssues.2.id', $apiKeyFailed->id)
         ->where('bankConnectionIssues.2.aspsp_name', 'Kraken')
         ->where('bankConnectionIssues.2.provider', 'kraken')
-        ->where('bankConnectionIssues.2.reason', 'error')
+        ->where('bankConnectionIssues.2.reason', 'sync_failing')
+        ->where('bankConnectionIssues.2.action', 'update_credentials')
         ->where('bankConnectionIssues.2.reconnect_url', null)
         ->where('bankConnectionIssues.3.id', $consentLapsed->id)
         ->where('bankConnectionIssues.3.aspsp_name', 'Santander')
-        ->where('bankConnectionIssues.3.reason', 'expired')
+        ->where('bankConnectionIssues.3.reason', 'consent_expired')
         ->where('bankConnectionIssues.3.reconnect_url', route('open-banking.reconnect', $consentLapsed))
     );
 });
@@ -220,7 +223,7 @@ test('an errored bank connection whose consent has also lapsed reads as expired'
     actingAs($user)->withoutVite()->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('bankConnectionIssues', 1)
-            ->where('bankConnectionIssues.0.reason', 'expired')
+            ->where('bankConnectionIssues.0.reason', 'consent_expired')
         );
 });
 

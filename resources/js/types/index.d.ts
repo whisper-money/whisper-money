@@ -2,6 +2,10 @@ import { InertiaLinkProps } from '@inertiajs/react';
 import { LucideIcon } from 'lucide-react';
 import { ReactNode } from 'react';
 import { CurrencyCode, CurrencyOption } from './account';
+import {
+    BankingConnectionActionReason,
+    BankingConnectionUserAction,
+} from './banking';
 import { PricingConfig } from './pricing';
 import { UUID } from './uuid';
 
@@ -80,13 +84,13 @@ export interface Features {
     forecast: boolean;
 }
 
-/** A bank connection that stopped syncing until the user reconnects it. */
+/** A bank connection that stopped syncing until the user acts. */
 export interface BankConnectionIssue {
     id: UUID;
     aspsp_name: string;
     provider: string;
-    /** `error`: a failure the scheduled sync gave up retrying. */
-    reason: 'expired' | 'error';
+    reason: BankingConnectionActionReason;
+    action: BankingConnectionUserAction;
     /** The bank's consent flow; null for API-key providers, fixed on the connections page. */
     reconnect_url: string | null;
 }

@@ -2,8 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
 use App\Enums\BankingProvider;
+use App\Jobs\SyncBankingConnectionJob;
 use App\Models\BankingConnection;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -47,7 +49,23 @@ class BankingConnectionFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'status' => BankingConnectionStatus::Expired,
+            'action_required_reason' => BankingConnectionActionReason::ConsentExpired,
             'valid_until' => now()->subDay(),
+        ]);
+    }
+
+    /**
+     * A connection that stopped syncing until its owner acts, the way
+     * `App\Actions\OpenBanking\RequireUserAction` leaves it.
+     */
+    public function requiringUserAction(BankingConnectionActionReason $reason = BankingConnectionActionReason::SyncKeepsFailing): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => $reason->status(),
+            'action_required_reason' => $reason,
+            'consecutive_sync_failures' => $reason === BankingConnectionActionReason::AuthFailed
+                ? SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES + 1
+                : SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES,
         ]);
     }
 

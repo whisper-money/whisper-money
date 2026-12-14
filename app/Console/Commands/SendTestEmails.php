@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
 use App\Enums\BankingProvider;
 use App\Enums\DunningStep;
+use App\Mail\BankingConnectionActionRequiredEmail;
 use App\Mail\Drip\AnnualRenewalEmail;
 use App\Mail\Drip\BankReconnectEmail;
 use App\Mail\Drip\FeedbackEmail;
@@ -68,6 +70,8 @@ class SendTestEmails extends Command
             'Payment Failed Email (last notice)' => new PaymentFailedEmail($user, $this->sampleFailedInvoice($user), DunningStep::FinalNotice),
             'Payment Action Required Email' => new PaymentActionRequiredEmail($user, $this->sampleFailedInvoice($user, paymentIntentId: 'pi_test'), DunningStep::First),
             'Payment Action Required Email (last notice)' => new PaymentActionRequiredEmail($user, $this->sampleFailedInvoice($user, paymentIntentId: 'pi_test'), DunningStep::FinalNotice),
+            'Banking Connection Action Required Email (expired consent)' => new BankingConnectionActionRequiredEmail($user, $this->sampleBrokenConnection($user, BankingProvider::EnableBanking, BankingConnectionStatus::Expired), BankingConnectionActionReason::ConsentExpired),
+            'Banking Connection Action Required Email (credentials)' => new BankingConnectionActionRequiredEmail($user, $this->sampleBrokenConnection($user, BankingProvider::IndexaCapital, BankingConnectionStatus::Error), BankingConnectionActionReason::AuthFailed),
             'Bank Reconnect Email (one bank)' => new BankReconnectEmail($user, new Collection([
                 $this->sampleBrokenConnection($user, BankingProvider::EnableBanking, BankingConnectionStatus::Expired),
             ])),

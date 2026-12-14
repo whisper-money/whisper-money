@@ -8,8 +8,7 @@ const statusConfig: Record<
     BankingConnection['status'],
     {
         label: string;
-        variant:
-            'secondary' | 'destructive' | 'outline' | 'success' | 'warning';
+        variant: 'secondary' | 'outline' | 'success' | 'warning';
         className?: string;
     }
 > = {
@@ -35,7 +34,9 @@ const statusConfig: Record<
         variant: 'outline',
         className: 'dark:text-muted-foreground',
     },
-    error: { label: 'Error', variant: 'destructive' },
+    // An error the scheduled retries are still working on is ours to fix, not
+    // the user's: no alarm. One that needs the user is badged above.
+    error: { label: 'Retrying', variant: 'secondary' },
 };
 
 export function ConnectionStatusBadge({
@@ -44,6 +45,12 @@ export function ConnectionStatusBadge({
     connection: BankingConnection;
 }) {
     const { status, last_synced_at: lastSyncedAt } = connection;
+
+    // Every reason a connection needs its owner reads the same, so the user
+    // learns one signal rather than one per failure mode.
+    if (connection.requires_action) {
+        return <Badge variant="warning">{__('Action required')}</Badge>;
+    }
 
     if (isWaitingForBank(connection)) {
         return <Badge variant="warning">{__('Waiting for the bank')}</Badge>;
