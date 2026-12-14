@@ -6,6 +6,7 @@ use App\Enums\DripEmailType;
 use App\Mail\Drip\SubscriptionResumingEmail;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Subscriptions\UpcomingCharge;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Mailable;
 
@@ -15,8 +16,6 @@ class SendSubscriptionResumingEmailJob extends SendDripEmailJob
         User $user,
         public Subscription $subscription,
         public CarbonImmutable $resumesAt,
-        public int $amountInCents,
-        public string $currency,
     ) {
         parent::__construct($user);
     }
@@ -28,7 +27,19 @@ class SendSubscriptionResumingEmailJob extends SendDripEmailJob
 
     protected function buildMail(): Mailable
     {
-        return new SubscriptionResumingEmail($this->user, $this->resumesAt, $this->amountInCents, $this->currency);
+        return new SubscriptionResumingEmail($this->user, $this->resumesAt, $this->charge());
+    }
+
+    /**
+     * Asked of Stripe when the job runs rather than taken from the plan's list
+     * price, so a promotion code, a coupon or tax is quoted as charged. Null
+     * leaves the figure out.
+     *
+     * @return array{amount: int, currency: string}|null
+     */
+    private function charge(): ?array
+    {
+        return app(UpcomingCharge::class)->for($this->subscription, fresh: true);
     }
 
     /**

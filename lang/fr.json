@@ -2887,6 +2887,7 @@
     "Your plan will not pause. It renews as usual.": "Votre forfait ne sera pas mis en pause. Il se renouvelle comme d'habitude.",
     "Your plan resumes on :date, :name": "Votre forfait reprend le :date, :name",
     "Hi! It's Víctor and Álvaro, the founders of Whisper Money. You paused your plan, and the pause ends on :date. That day Standard comes back on its own, and we'll charge :amount to your card.": "Bonjour ! Ici Víctor et Álvaro, les fondateurs de Whisper Money. Vous avez mis votre forfait en pause, et la pause se termine le :date. Ce jour-là, Standard revient tout seul et nous prélèverons :amount sur votre carte.",
+    "Hi! It's Víctor and Álvaro, the founders of Whisper Money. You paused your plan, and the pause ends on :date. That day Standard comes back on its own, and we'll charge your plan to your card.": "Bonjour ! Ici Víctor et Álvaro, les fondateurs de Whisper Money. Vous avez mis votre forfait en pause, et la pause se termine le :date. Ce jour-là, Standard revient tout seul et nous prélèverons votre forfait sur votre carte.",
     "Bank sync picks up where it left off, and everything you set up is still there.": "La synchronisation bancaire reprend là où elle s'était arrêtée, et tout ce que vous avez configuré est toujours là.",
     "If you would rather not carry on, you can cancel from your billing page before :date and nothing will be charged.": "Si vous préférez ne pas continuer, vous pouvez annuler depuis votre page de facturation avant le :date et rien ne sera prélevé.",
     "Manage my plan": "Gérer mon forfait",
