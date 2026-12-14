@@ -5,6 +5,7 @@ namespace App\Jobs\Drip;
 use App\Enums\DripEmailType;
 use App\Mail\Drip\TrialEndingEmail;
 use App\Models\User;
+use App\Services\Subscriptions\UpcomingCharge;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Mailable;
 
@@ -13,8 +14,6 @@ class SendTrialEndingEmailJob extends SendDripEmailJob
     public function __construct(
         User $user,
         public CarbonImmutable $trialEndsAt,
-        public int $amountInCents,
-        public string $currency,
     ) {
         parent::__construct($user);
     }
@@ -26,7 +25,21 @@ class SendTrialEndingEmailJob extends SendDripEmailJob
 
     protected function buildMail(): Mailable
     {
-        return new TrialEndingEmail($this->user, $this->trialEndsAt, $this->amountInCents, $this->currency);
+        return new TrialEndingEmail($this->user, $this->trialEndsAt, $this->firstCharge());
+    }
+
+    /**
+     * Asked of Stripe when the job runs rather than read off the webhook: the
+     * payload only carries the price's list amount, which a promotion code or
+     * tax makes wrong. Null leaves the figure out of the email.
+     *
+     * @return array{amount: int, currency: string}|null
+     */
+    private function firstCharge(): ?array
+    {
+        $subscription = $this->user->subscription('default');
+
+        return $subscription === null ? null : app(UpcomingCharge::class)->for($subscription);
     }
 
     /**

@@ -250,21 +250,82 @@ test('other Stripe events are ignored', function () {
     Mail::assertNothingQueued();
 });
 
-test('the email states the amount from the payload, not a hardcoded price', function () {
+/**
+ * The user's trialling subscription, with Stripe's preview of the invoice the
+ * trial ends with already cached as {@see UpcomingCharge} keeps it: null for a
+ * preview that failed.
+ *
+ * @param  array{amount: int, currency: string}|null  $invoice
+ */
+function trialWithUpcomingInvoice(User $user, ?array $invoice): Subscription
+{
+    $subscription = $user->subscriptions()->create([
+        'type' => 'default',
+        'stripe_id' => 'sub_123',
+        'stripe_status' => 'trialing',
+        'stripe_price' => 'price_trial_test',
+        'trial_ends_at' => now()->addDays(3),
+    ]);
+
+    Cache::put('trial-first-charge:'.$subscription->id, ['invoice' => $invoice]);
+
+    return $subscription;
+}
+
+test('the email quotes what Stripe will charge, discount included, not the payload list price', function () {
     $user = User::factory()->create(['stripe_id' => 'cus_123', 'timezone' => 'Europe/Madrid']);
+    // blackfriday40 on the yearly plan: €53.94 listed, €32.36 due.
+    trialWithUpcomingInvoice($user, ['amount' => 3236, 'currency' => 'eur']);
 
     handleTrialWillEnd(trialWillEndPayload(['items' => ['data' => [['price' => [
-        'unit_amount' => 899,
+        'unit_amount' => 5394,
         'currency' => 'eur',
     ]]]]]));
 
-    Mail::assertQueued(TrialEndingEmail::class, function (TrialEndingEmail $mail) use ($user) {
-        $body = $mail->render();
+    $mail = Mail::queued(TrialEndingEmail::class)->first();
+    $body = $mail->render();
 
-        return str_contains($body, '€8.99')
-            && str_contains($body, $mail->trialEndsAt->setTimezone($user->timezone)->isoFormat('LL'))
-            && str_contains($body, '/settings/billing/portal');
-    });
+    expect($body)
+        ->toContain("we'll charge €32.36 to the card you signed up with")
+        ->not->toContain('€53.94')
+        ->toContain($mail->trialEndsAt->setTimezone($user->timezone)->isoFormat('LL'))
+        ->toContain('/settings/billing/portal');
+});
+
+test('the email still goes out, without a figure, when there is no amount to quote', function (?array $invoice) {
+    $user = User::factory()->create(['stripe_id' => 'cus_123']);
+    trialWithUpcomingInvoice($user, $invoice);
+
+    handleTrialWillEnd(trialWillEndPayload());
+
+    $body = Mail::queued(TrialEndingEmail::class)->first()->render();
+
+    expect($body)
+        ->toContain("that day we'll charge your plan to the card you signed up with")
+        ->not->toContain('€');
+})->with([
+    'the preview failed' => [null],
+    'nothing is due (a 100% code)' => [['amount' => 0, 'currency' => 'eur']],
+]);
+
+test('the email leaves the figure out when the subscription is not stored locally', function () {
+    User::factory()->create(['stripe_id' => 'cus_123']);
+
+    handleTrialWillEnd(trialWillEndPayload());
+
+    expect(Mail::queued(TrialEndingEmail::class)->first()->render())
+        ->toContain("that day we'll charge your plan")
+        ->not->toContain('€');
+});
+
+test('the figure-less email reads in Spanish too', function () {
+    $user = User::factory()->create(['stripe_id' => 'cus_123', 'locale' => 'es']);
+    trialWithUpcomingInvoice($user, null);
+
+    handleTrialWillEnd(trialWillEndPayload());
+
+    expect(Mail::queued(TrialEndingEmail::class)->first()->render())
+        ->toContain('ese día cobraremos tu plan a la tarjeta con la que te registraste');
 });
 
 test('the email states the trial end date in the reader timezone', function () {
@@ -304,7 +365,7 @@ test('a failed dispatch hands the event back so Stripe can redeliver it', functi
 
 test('the email is titled by the trial end date and says what keeping or canceling means', function () {
     $user = User::factory()->create(['stripe_id' => 'cus_123', 'timezone' => 'Europe/Madrid']);
-    $mail = new TrialEndingEmail($user, now()->addDays(3)->toImmutable(), 899, 'eur');
+    $mail = new TrialEndingEmail($user, now()->addDays(3)->toImmutable(), ['amount' => 899, 'currency' => 'eur']);
     $date = $mail->trialEndsAt->setTimezone('Europe/Madrid')->isoFormat('LL');
 
     $mail->assertHasSubject("Your free trial ends on {$date}");
@@ -332,7 +393,7 @@ test('the email shows what the bank synced during the trial, leaving out a 0%', 
         ->for($user)->for(Account::factory()->for($user))
         ->create(['category_id' => $category?->id]);
 
-    $body = (new TrialEndingEmail($user, now()->addDays(3)->toImmutable(), 899, 'eur'))->render();
+    $body = (new TrialEndingEmail($user, now()->addDays(3)->toImmutable(), ['amount' => 899, 'currency' => 'eur']))->render();
 
     expect($body)->toContain('In your trial so far')->toContain('4 transactions synced from your bank');
     expect(str_contains($body, '100% of them sorted into a category'))->toBe($showsShare);

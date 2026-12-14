@@ -2772,6 +2772,8 @@
     "Standard stops on :date and you won't be charged. Your transactions stay yours.": "Standard s'arrête le :date et vous ne serez pas prélevé. Vos transactions restent à vous.",
     "Manage plan": "Gérer l'abonnement",
     "Your free trial ends on :date": "Votre essai gratuit se termine le :date",
+    "Hi! It's Víctor and Álvaro, the founders of Whisper Money. A quick heads-up so nothing catches you by surprise: your free trial ends on :date, and we'll charge :amount to the card you signed up with.": "Bonjour ! C'est Víctor et Álvaro, les fondateurs de Whisper Money. Un petit mot pour que rien ne vous prenne par surprise : votre essai gratuit se termine le :date et nous prélèverons :amount sur la carte utilisée lors de votre inscription.",
+    "Hi! It's Víctor and Álvaro, the founders of Whisper Money. A quick heads-up so nothing catches you by surprise: your free trial ends on :date, and that day we'll charge your plan to the card you signed up with.": "Bonjour ! C'est Víctor et Álvaro, les fondateurs de Whisper Money. Un petit mot pour que rien ne vous prenne par surprise : votre essai gratuit se termine le :date et ce jour-là nous prélèverons votre abonnement sur la carte utilisée lors de votre inscription.",
     "Your free trial ends on :date, :name": "Votre essai gratuit se termine le :date, :name",
     "In your trial so far": "Pendant votre essai jusqu'ici",
     ":count transactions synced from your bank": ":count transactions synchronisées depuis votre banque",

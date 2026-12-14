@@ -18,7 +18,8 @@ use Throwable;
  *
  * The first charge after a trial is where our involuntary churn comes from,
  * almost always an insufficient-funds decline, so the email states the date and
- * the exact amount and links to the billing portal.
+ * the amount Stripe will actually charge (asked of Stripe when the job runs,
+ * not read off this payload's list price) and links to the billing portal.
  */
 class SendTrialEndingEmail
 {
@@ -60,8 +61,8 @@ class SendTrialEndingEmail
 
     /**
      * Turn the subscription object into the email to send, or null when this
-     * subscription is not one to warn about: missing the fields we quote to
-     * the user, or not a customer we know.
+     * subscription is not one to warn about: missing the trial end, or not a
+     * customer we know.
      *
      * A trial already set to cancel gets an email of its own: no charge is
      * coming, so instead of the amount it says what stops on the day and how
@@ -84,15 +85,7 @@ class SendTrialEndingEmail
             return new SendTrialEndingCanceledEmailJob($user, $trialEndsAt);
         }
 
-        $price = $object['items']['data'][0]['price'] ?? $object['plan'] ?? [];
-        $amount = (int) ($price['unit_amount'] ?? $price['amount'] ?? 0);
-
-        return $amount <= 0 ? null : new SendTrialEndingEmailJob(
-            $user,
-            $trialEndsAt,
-            $amount,
-            (string) ($price['currency'] ?? 'eur'),
-        );
+        return new SendTrialEndingEmailJob($user, $trialEndsAt);
     }
 
     private function customer(mixed $customerId): ?User
