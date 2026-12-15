@@ -130,11 +130,17 @@ export function MobileBulkActionsBar({
                     <Button
                         type="button"
                         disabled={isUpdating}
-                        className="h-11 gap-2 rounded-xl bg-primary-foreground px-3.5 font-semibold text-primary shadow-none hover:bg-primary-foreground/90 focus-visible:ring-primary-foreground/30"
+                        // With "My share" in the bar too, a labelled Category
+                        // would squeeze the count to "3 movimie…" at 390px.
+                        aria-label={onShareChange ? __('Category') : undefined}
+                        className={cn(
+                            'h-11 gap-2 rounded-xl bg-primary-foreground font-semibold text-primary shadow-none hover:bg-primary-foreground/90 focus-visible:ring-primary-foreground/30',
+                            onShareChange ? 'w-11 px-0' : 'px-3.5',
+                        )}
                         data-testid="bulk-category-trigger"
                     >
                         <LayoutGrid />
-                        {__('Category')}
+                        {!onShareChange && __('Category')}
                     </Button>
                 }
             />

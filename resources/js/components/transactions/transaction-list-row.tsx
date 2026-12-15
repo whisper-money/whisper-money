@@ -215,6 +215,11 @@ export function TransactionListRow({
                     <CategoryName
                         category={category}
                         isCategorizing={isCategorizing}
+                        // The share's chip and total must stay whole, so the
+                        // category gives up room with the account.
+                        className={
+                            share.shared ? 'min-w-8 shrink truncate' : undefined
+                        }
                     />
                     {transaction.account && (
                         <>
@@ -282,13 +287,15 @@ export function TransactionListRow({
 function CategoryName({
     category,
     isCategorizing,
+    className,
 }: {
     category: Category | null;
     isCategorizing?: boolean;
+    className?: string;
 }) {
     if (isCategorizing) {
         return (
-            <span className="shrink-0 animate-pulse">
+            <span className={cn('shrink-0 animate-pulse', className)}>
                 {__('Categorizing…')}
             </span>
         );
@@ -296,13 +303,15 @@ function CategoryName({
 
     if (!category) {
         return (
-            <span className="shrink-0 font-medium text-warning">
+            <span
+                className={cn('shrink-0 font-medium text-warning', className)}
+            >
                 {__('Uncategorized')}
             </span>
         );
     }
 
-    return <span className="shrink-0">{category.name}</span>;
+    return <span className={cn('shrink-0', className)}>{category.name}</span>;
 }
 
 /**
