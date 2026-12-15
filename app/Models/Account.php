@@ -157,9 +157,8 @@ class Account extends Model
      */
     public function shareOfAmount(int $amount): int
     {
-        // Defaults to full ownership so a model built without the column (a
-        // partial select, a fresh factory instance) reads at face value
-        // instead of silently zeroing every amount.
+        // A model built without the column (a partial select, a fresh factory
+        // instance) reads at face value: OwnershipShare takes null as 100 %.
         return OwnershipShare::of($amount, $this->ownership_percentage);
     }
 

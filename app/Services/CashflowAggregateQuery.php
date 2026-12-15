@@ -137,10 +137,9 @@ class CashflowAggregateQuery
             $group->row_date,
         );
 
-        // The override as a string, straight from the decimal column; the
-        // account's share as the PHP path reads it, so a trashed account
-        // still counts in full there and here.
-        return OwnershipShare::of($converted, $group->row_share === null ? $account?->ownership_percentage : (float) $group->row_share);
+        // The account's share as the row-by-row path reads it, so a trashed
+        // account (missing here) counts in full in both.
+        return OwnershipShare::of($converted, OwnershipShare::effective($group->row_share, $account?->ownership_percentage));
     }
 
     /**

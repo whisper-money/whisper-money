@@ -15,6 +15,17 @@ use App\Models\Transaction;
 final class OwnershipShare
 {
     /**
+     * The share that applies to a transaction, in percent: its own override
+     * when it has one, else its account's, else all of it. The PHP twin of
+     * {@see Transaction::EFFECTIVE_SHARE_SQL}. The override may come straight
+     * from the decimal column as a string.
+     */
+    public static function effective(float|int|string|null $override, float|int|null $accountShare): float
+    {
+        return (float) ($override ?? $accountShare ?? 100);
+    }
+
+    /**
      * The share of $amount a $percentage (0-100, at most two decimals) owns.
      * Null reads as full ownership.
      */
