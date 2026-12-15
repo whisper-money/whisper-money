@@ -22,7 +22,7 @@ My share sets a different share on that transaction only. The account and the re
 ## When to use it
 
 - **You paid for other people.** Dinner for four went on your card, but only a quarter of it was yours: set 25%.
-- **You paid for something you will get back.** The train ticket you bought for your brother, who is paying you back: set 0%. It does not count as your spending.
+- **You paid for something you will get back.** The train ticket you bought for your brother, who is paying you back: set 0%. It does not count as your spending. When he pays you, set that transfer to 0% too, or it counts as income.
 - **One expense on the shared account was all yours.** The account is at 50%, but that purchase was for you: set 100%.
 
 ## Setting your share
@@ -34,6 +34,8 @@ The **My share of this transaction** dialog asks **How much of it is yours?**, a
 - With **Or the amount**: if you paid €84 and €30 of it is yours, type 30 and the percentage becomes 35.71%.
 
 Underneath you see what **Counts for you**, the total, and what **Doesn't count**. Save when it adds up.
+
+Saving sets the share on the transaction even if you did not change it. If you only wanted to look, press **Cancel**.
 
 0% is a valid share: the transaction is not yours at all and does not count in your figures.
 
@@ -47,7 +49,7 @@ The same row appears when you edit a transaction on a computer.
 
 ## For many transactions at once
 
-Select the rows and press **My share** in the [bulk actions](/documentation/transactions#bulk-actions) bar. On a computer the **S** key opens it too.
+Select the rows and press **My share** in the [bulk actions](/documentation/transactions#bulk-actions) bar, on a computer or on your phone. On a computer, with rows selected, the **S** key opens it too.
 
 Pick **100%**, **50%** or **33%**, or **Other share** to type the percentage. **Use each account's** removes the transaction's own share from every selected row, and each one goes back to its account's.
 
@@ -66,7 +68,7 @@ Hover the mark to see which one it is.
 
 ## Going back to the account's share
 
-In the dialog, **Use the account's** removes the transaction's own share and it follows its account again. It is disabled when the transaction already does.
+In the dialog, **Use the account's** removes the transaction's own share and it follows its account again. It is disabled when the transaction already does. On your phone it sits in the same My share panel and, like the rest, is saved with **Save Changes**.
 
 Typing the account's percentage by hand is not the same: the transaction keeps a share of its own and will not follow the account if you change the account's share later.
 
@@ -88,7 +90,7 @@ The balance never changes. The transaction keeps showing the real amount and the
 ## Common mistakes
 
 - **Splitting to keep part of a payment.** [Splitting](/documentation/transactions/split) shares a payment out between categories, and every part is still yours. If a part is not yours, use My share.
-- **Letting the payback count as income.** If you set dinner to 25% and your friends send you their part by transfer, that payment counts as your income. Set it to 0%.
+- **Letting the payback count as income.** If you set dinner to 25% and your friends send you their part by transfer, that transfer counts as your income. Every transaction carries its own share, so set the transfer to 0% too.
 - **Setting the account's share one transaction at a time.** If everything on an account is shared the same way, set the share on the account and keep My share for the exceptions.
 
 ## FAQ

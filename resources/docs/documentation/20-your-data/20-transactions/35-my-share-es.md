@@ -22,7 +22,7 @@ Mi parte pone otra parte solo en esa transacción. La cuenta y el resto de sus t
 ## Cuándo usarlo
 
 - **Pagaste algo para otros.** La cena de cuatro salió de tu tarjeta, pero solo un cuarto era tuyo: pon 25 %.
-- **Adelantaste dinero que te devuelven.** El billete de tren que compraste para tu hermano y que te va a pagar: pon 0 %. No cuenta como gasto tuyo.
+- **Adelantaste dinero que te devuelven.** El billete de tren que compraste para tu hermano y que te va a pagar: pon 0 %. No cuenta como gasto tuyo. Cuando te lo pague, pon también a 0 % esa transferencia, o contará como ingreso.
 - **Un gasto de la cuenta compartida que era solo tuyo.** La cuenta va al 50 %, pero esa compra fue para ti: pon 100 %.
 
 ## Poner tu parte
@@ -34,6 +34,8 @@ El diálogo **Mi parte de esta transacción** pregunta **¿Qué parte es tuya?**
 - Con **O el importe**: si pagaste 84 € y te tocan 30 €, escribe 30 y el porcentaje pasa a 35,71 %.
 
 Debajo ves lo que **Cuenta para ti**, el total y lo que **No cuenta**. Guarda cuando cuadre.
+
+Guardar fija la parte en la transacción aunque no la hayas cambiado. Si solo querías mirarla, pulsa **Cancelar**.
 
 0 % es una parte válida: la transacción no es tuya en absoluto y no cuenta en tus cifras.
 
@@ -47,7 +49,7 @@ La misma fila aparece al editar una transacción en el ordenador.
 
 ## Para muchas transacciones a la vez
 
-Selecciona las filas y pulsa **Mi parte** en la barra de [acciones masivas](/documentation/transactions#acciones-masivas). En el ordenador también se abre con la tecla **S**.
+Selecciona las filas y pulsa **Mi parte** en la barra de [acciones masivas](/documentation/transactions#acciones-masivas), en el ordenador o en el móvil. En el ordenador, con filas seleccionadas, también se abre con la tecla **S**.
 
 Elige **100 %**, **50 %** o **33 %**, o **Otro** para escribir el porcentaje. **Usar la de cada cuenta** quita la parte propia de todas las seleccionadas, y cada una vuelve a la de su cuenta.
 
@@ -66,7 +68,7 @@ Pasa el ratón por encima de la marca para ver cuál de las dos es.
 
 ## Volver a la parte de la cuenta
 
-En el diálogo, **Usar la de la cuenta** quita la parte propia y la transacción vuelve a seguir a su cuenta. Está desactivado cuando ya la sigue.
+En el diálogo, **Usar la de la cuenta** quita la parte propia y la transacción vuelve a seguir a su cuenta. Está desactivado cuando ya la sigue. En el móvil está en el mismo panel de Mi parte y, como lo demás, se guarda con **Guardar Cambios**.
 
 Poner a mano el mismo porcentaje que tiene la cuenta no es lo mismo: la transacción se queda con su propia parte y no seguirá a la cuenta si cambias la parte de la cuenta más adelante.
 
@@ -88,7 +90,7 @@ Lo que nunca cambia es el saldo. La transacción sigue mostrando el importe real
 ## Errores habituales
 
 - **Dividir para quedarte con una parte.** [Dividir](/documentation/transactions/split) reparte un pago entre categorías, y todas las partes siguen siendo tuyas. Si una parte no es tuya, usa Mi parte.
-- **Dejar que la devolución cuente como ingreso.** Si pones la cena al 25 % y tus amigos te devuelven su parte por transferencia, esa entrada cuenta como un ingreso tuyo. Ponla a 0 %.
+- **Dejar que la devolución cuente como ingreso.** Si pones la cena al 25 % y tus amigos te devuelven su parte por transferencia, esa transferencia cuenta como un ingreso tuyo. Cada transacción lleva su propia parte, así que pon también la transferencia a 0 %.
 - **Poner la parte de la cuenta transacción a transacción.** Si todo lo de una cuenta se comparte igual, pon la parte en la cuenta y deja Mi parte para las excepciones.
 
 ## Preguntas frecuentes

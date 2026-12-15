@@ -187,8 +187,12 @@ const SHARED_ACCOUNT = 'Joint Checking';
  * A share on the joint account and one of its transactions set apart from it, so
  * the list has a row that follows the account (dashed mark) next to one with a
  * share of its own (filled mark). The per-transaction share is behind a flag
- * that resolves false, like splits and goals. Written through the query builder,
- * so no model event re-weighs budgets that none of these shots looks at.
+ * that resolves false, like splits and goals.
+ *
+ * Seeded by the two shots that need it and undone after each by
+ * clearTransactionShare(): a 50% account changes the dashboard, cashflow and
+ * budget figures every other shot shows. Written through the query builder, so
+ * no model event re-weighs budgets on the way in or out.
  */
 function seedTransactionShare() {
     return artisan([
@@ -199,16 +203,28 @@ function seedTransactionShare() {
 
          $account = $user->accounts()->where('name', '${SHARED_ACCOUNT}')->firstOrFail();
          App\\Models\\Account::whereKey($account->id)->update(['ownership_percentage' => 50]);
-
-         // The second row in the list's own order, so the one above it
-         // still shows the account's share and the two marks sit side by side.
          App\\Models\\Transaction::query()->whereBelongsTo($account)->update(['ownership_percentage' => null]);
-         $second = App\\Models\\Transaction::query()
+
+         // The second row in the list's own order, so the one above it still
+         // shows the account's share and the two marks sit side by side.
+         $rowWithOwnShare = App\\Models\\Transaction::query()
              ->whereBelongsTo($account)
              ->sortedForList()
              ->skip(1)
              ->firstOrFail();
-         App\\Models\\Transaction::whereKey($second->id)->update(['ownership_percentage' => 25]);`,
+         App\\Models\\Transaction::whereKey($rowWithOwnShare->id)->update(['ownership_percentage' => 25]);`,
+    ]);
+}
+
+/** Hands the joint account back whole, as demo:reset left it. */
+function clearTransactionShare() {
+    return artisan([
+        'tinker',
+        '--execute',
+        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
+         $account = $user->accounts()->where('name', '${SHARED_ACCOUNT}')->firstOrFail();
+         App\\Models\\Account::whereKey($account->id)->update(['ownership_percentage' => 100]);
+         App\\Models\\Transaction::query()->whereBelongsTo($account)->update(['ownership_percentage' => null]);`,
     ]);
 }
 
@@ -680,16 +696,13 @@ function moneyProExport() {
 }
 
 /**
- * Each shot leaves the app on the screen it wants and returns what to capture:
- * the elements to frame, or a rectangle when the element's own box is not what
- * should be in the picture.
- */
-/**
  * The transactions of the joint account, in the desktop table: narrower than
  * 1280px it turns into the compact list, and only the table has a row menu.
- * Resolves to the rows that are transactions, not the date headings between them.
+ * Seeds the shares first; see seedTransactionShare(). Resolves to the rows
+ * that are transactions, not the date headings between them.
  */
 async function openSharedAccount(page, features) {
+    seedTransactionShare();
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(
         `${BASE_URL}/transactions?account_ids[]=${features.sharedAccount}`,
@@ -705,6 +718,17 @@ async function openSharedAccount(page, features) {
     return rows;
 }
 
+/** What a shot changed that the shots after it must not see. */
+const AFTER_SHOT = {
+    'transaction-share-dialog': clearTransactionShare,
+    'transaction-share-list': clearTransactionShare,
+};
+
+/**
+ * Each shot leaves the app on the screen it wants and returns what to capture:
+ * the elements to frame, or a rectangle when the element's own box is not what
+ * should be in the picture.
+ */
 const SHOTS = {
     'transaction-filters': async (page) => {
         await openTransactions(page);
@@ -1636,9 +1660,6 @@ async function main() {
         log('seeding a savings goal and a split');
         seedFeatures();
 
-        log('seeding a shared account and a transaction share');
-        seedTransactionShare();
-
         log('seeding a monthly savings goal');
         seedMonthlyGoal();
         // Opens and closes the goal's months. It runs for every user in the
@@ -1689,6 +1710,8 @@ async function main() {
             } catch (error) {
                 failures.push(`${name} (${theme}): ${error.message}`);
                 log(`${theme.padEnd(5)} FAILED ${name}: ${error.message}`);
+            } finally {
+                AFTER_SHOT[name]?.();
             }
         }
 
