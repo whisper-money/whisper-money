@@ -1,6 +1,8 @@
+import { effectiveSharePercentage } from '@/lib/transaction-share';
 import { canSplit, isSplitPart } from '@/lib/transaction-splits';
 import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
+import { type LucideIcon, Users } from 'lucide-react';
 
 export interface TransactionRowAction {
     id: string;
@@ -9,6 +11,9 @@ export interface TransactionRowAction {
     variant?: 'destructive';
     /** Draw a separator above this item. */
     separated?: boolean;
+    icon?: LucideIcon;
+    /** A percentage shown muted at the end of the item. */
+    percentage?: number;
 }
 
 /** What each row action calls, handed down by the page that owns the dialogs. */
@@ -20,6 +25,8 @@ export interface TransactionRowActionHandlers {
     onDelete: (transaction: ServerTransaction) => void;
     onSplit: (transaction: ServerTransaction) => void;
     onUnsplit: (transaction: ServerTransaction) => void;
+    /** Set only behind the `TransactionShare` flag: without it, no "My share…". */
+    onShare?: (transaction: ServerTransaction) => void;
 }
 
 interface TransactionRowActionsOptions extends TransactionRowActionHandlers {
@@ -39,6 +46,7 @@ export function getTransactionRowActions({
     onDelete,
     onSplit,
     onUnsplit,
+    onShare,
 }: TransactionRowActionsOptions): TransactionRowAction[] {
     const actions: TransactionRowAction[] = [
         {
@@ -62,6 +70,16 @@ export function getTransactionRowActions({
             id: 'split',
             label: __('Split'),
             onSelect: () => onSplit(transaction),
+        });
+    }
+
+    if (onShare) {
+        actions.push({
+            id: 'share',
+            label: __('My share…'),
+            onSelect: () => onShare(transaction),
+            icon: Users,
+            percentage: effectiveSharePercentage(transaction),
         });
     }
 

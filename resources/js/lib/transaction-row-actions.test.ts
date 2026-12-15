@@ -91,4 +91,35 @@ describe('getTransactionRowActions', () => {
 
         expect(ids).not.toContain('split');
     });
+
+    it('offers "My share…" right after splitting, with the share that applies', () => {
+        const shared: ServerTransaction[] = [];
+        const source = transaction({ ownership_percentage: 25 });
+        const actions = getTransactionRowActions({
+            ...handlers,
+            transaction: source,
+            onShare: (selected) => shared.push(selected),
+        });
+
+        expect(actions.map((action) => action.id).slice(0, 4)).toEqual([
+            'edit',
+            'duplicate',
+            'split',
+            'share',
+        ]);
+
+        const share = actions.find((action) => action.id === 'share');
+        expect(share?.percentage).toBe(25);
+        share?.onSelect();
+        expect(shared).toEqual([source]);
+    });
+
+    it('offers no "My share…" without its handler (the flag off)', () => {
+        const ids = getTransactionRowActions({
+            transaction: transaction(),
+            ...handlers,
+        }).map((action) => action.id);
+
+        expect(ids).not.toContain('share');
+    });
 });

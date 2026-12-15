@@ -2,6 +2,7 @@ import { AutomateCategorizationDialog } from '@/components/automation-rules/auto
 import { PostSaveApplyRulePrompt } from '@/components/automation-rules/post-save-apply-rule-prompt';
 import { EditTransactionDialog } from '@/components/transactions/edit-transaction-dialog';
 import { SplitTransactionDialog } from '@/components/transactions/split-transaction-dialog';
+import { TransactionShareDialog } from '@/components/transactions/transaction-share-dialog';
 import { UnsplitTransactionDialog } from '@/components/transactions/unsplit-transaction-dialog';
 import { type TransactionRowEditing } from '@/hooks/use-transaction-row-editing';
 import { reloadPage } from '@/lib/leave-page';
@@ -24,8 +25,8 @@ interface TransactionRowDialogsProps {
 }
 
 /**
- * The dialogs a row action opens: edit, duplicate, split, merge back and
- * automate. Delete is not here, as it shares its confirmation with the bulk
+ * The dialogs a row action opens: edit, duplicate, split, merge back, my
+ * share and automate. Delete is not here, as it shares its confirmation with the bulk
  * delete of each table.
  */
 export function TransactionRowDialogs({
@@ -97,6 +98,17 @@ export function TransactionRowDialogs({
                 mode="create"
                 duplicateFrom={editing.duplicateTransaction}
             />
+
+            {editing.canShare && (
+                <TransactionShareDialog
+                    transaction={editing.shareTransaction}
+                    accounts={accounts}
+                    onOpenChange={(open) =>
+                        !open && editing.setShareTransaction(null)
+                    }
+                    onSaved={editing.updateTransaction}
+                />
+            )}
 
             <AutomateCategorizationDialog
                 open={editing.automateDialogOpen}
