@@ -357,7 +357,7 @@ class ForecastBacktester
 
             $parent = $transaction->category_id === null ? '' : ($parents[$transaction->category_id] ?? '');
             $month = ForecastCalendar::monthKey($transaction->transaction_date->toDateString());
-            $share = $transaction->account->shareOfAmount($transaction->amount);
+            $share = $transaction->ownerShareOf($transaction->amount);
             $flows[$transaction->account_id][$kind->value][$parent][$month] = ($flows[$transaction->account_id][$kind->value][$parent][$month] ?? 0) + ($kind === ForecastEstimateKind::Income ? $share : -$share);
         }
 

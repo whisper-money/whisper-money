@@ -119,7 +119,7 @@ class SpikeDetector
      */
     private function spend(Transaction $transaction): int
     {
-        return -$transaction->account->shareOfAmount($transaction->amount);
+        return -$transaction->ownerShareOf($transaction->amount);
     }
 
     /**

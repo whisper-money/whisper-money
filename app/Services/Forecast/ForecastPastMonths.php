@@ -81,7 +81,7 @@ class ForecastPastMonths
 
             if ($kind !== null) {
                 $month = ForecastCalendar::monthKey($transaction->transaction_date->toDateString());
-                $share = $transaction->account->shareOfAmount($transaction->amount);
+                $share = $transaction->ownerShareOf($transaction->amount);
                 $flows[$transaction->account_id][$month][$kind] = ($flows[$transaction->account_id][$month][$kind] ?? 0) + ($kind === 'income' ? $share : -$share);
             }
         }

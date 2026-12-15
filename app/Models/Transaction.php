@@ -13,10 +13,12 @@ use App\Events\TransactionCreated;
 use App\Events\TransactionDeleted;
 use App\Events\TransactionUpdated;
 use App\Models\Concerns\BelongsToSpace;
+use App\Services\BudgetTransactionService;
 use App\Services\CashflowBlockQuery;
 use App\Services\CategoryTree;
 use App\Services\CurrencyOptions;
 use App\Services\PeriodComparator;
+use App\Support\OwnershipShare;
 use Carbon\Carbon;
 use Carbon\Exceptions\InvalidFormatException;
 use Database\Factories\TransactionFactory;
@@ -143,6 +145,16 @@ class Transaction extends Model
             }
 
             $transaction->source_date = $transaction->getOriginal('transaction_date');
+        });
+
+        // Budget amounts are snapshots taken when the transaction is assigned,
+        // so a new share of it only reaches them if something rewrites them.
+        // Hooked here rather than in the controller so every save is covered;
+        // the bulk edit's mass update fires no event and reweighs itself.
+        static::updated(function (Transaction $transaction): void {
+            if ($transaction->wasChanged('ownership_percentage')) {
+                app(BudgetTransactionService::class)->reweighTransactionSnapshots([$transaction->id]);
+            }
         });
     }
 
@@ -477,30 +489,42 @@ class Transaction extends Model
      */
     protected function effectiveOwnershipPercentage(): Attribute
     {
-        return Attribute::get(fn (): float => (float) ($this->ownership_percentage ?? $this->account->ownership_percentage ?? 100));
+        return Attribute::get(fn (): float => OwnershipShare::effective($this->ownership_percentage, $this->account?->ownership_percentage));
     }
 
     /**
-     * The owner's share of an amount held by this transaction's account, for
-     * the row-by-row PHP paths. Falls back to the full amount when the account
-     * is not loaded, so a partial select never silently zeroes the figure.
+     * The owner's share of an amount this transaction holds, for the row-by-row
+     * PHP paths: weighed by the transaction's own share when it has one,
+     * otherwise by its account's. Falls back to the full amount when neither
+     * is known, so a partial select never silently zeroes the figure.
+     *
+     * Balances never read this: they stay on the account's share, see
+     * {@see Account::shareOfAmount()}.
      */
     public function ownerShareOf(int $amount): int
     {
-        return $this->account?->shareOfAmount($amount) ?? $amount;
+        return OwnershipShare::of($amount, $this->effective_ownership_percentage);
     }
 
     /**
-     * A transaction amount reduced to the owner's share of its account, for
-     * SQL-side aggregates. Rounds per row, matching {@see Account::shareOfAmount()}
-     * (MySQL and PHP both round half away from zero).
+     * The owner's share of a transaction, in percent, in SQL: the
+     * transaction's own override, else its account's share. The SQL twin of
+     * {@see self::effectiveOwnershipPercentage()}.
      * Only valid on queries that ran {@see self::scopeJoinOwningAccount()}.
      */
-    public const OWNED_AMOUNT_SQL = 'round(transactions.amount * accounts.ownership_percentage / 100)';
+    public const EFFECTIVE_SHARE_SQL = 'coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100)';
+
+    /**
+     * A transaction amount reduced to the owner's share of it, for SQL-side
+     * aggregates. Rounds per row, matching {@see self::ownerShareOf()} (MySQL's
+     * decimal arithmetic and {@see OwnershipShare} both round half away from
+     * zero). Only valid on queries that ran {@see self::scopeJoinOwningAccount()}.
+     */
+    public const OWNED_AMOUNT_SQL = 'round(transactions.amount * '.self::EFFECTIVE_SHARE_SQL.' / 100)';
 
     /**
      * Join the owning account so aggregates can weigh each amount by the
-     * account's ownership percentage. Pair it with {@see self::ownedAmount()}.
+     * owner's share of it ({@see self::EFFECTIVE_SHARE_SQL}). Pair it with {@see self::ownedAmount()}.
      *
      * `account_id` is NOT NULL and the join deliberately ignores the account's
      * soft-delete scope, so the row set is exactly what it was before the
