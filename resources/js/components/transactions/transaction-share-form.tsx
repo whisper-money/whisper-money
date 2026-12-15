@@ -112,7 +112,8 @@ export function TransactionShareForm({
                                 key={preset}
                                 type="button"
                                 variant={selected ? 'default' : 'outline'}
-                                className="h-10 font-mono"
+                                // A thumb's 44px on a phone.
+                                className="h-11 font-mono md:h-10"
                                 aria-pressed={selected}
                                 disabled={disabled}
                                 onClick={() => form.setPercentage(preset)}
@@ -125,39 +126,7 @@ export function TransactionShareForm({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor={`${id}-percentage`}>
-                        {__('Percentage')}
-                    </Label>
-                    <div className="relative">
-                        <Input
-                            id={`${id}-percentage`}
-                            inputMode="decimal"
-                            className="pr-8 font-mono"
-                            value={form.text}
-                            aria-invalid={form.percentage === null}
-                            aria-describedby={`${id}-percentage-error`}
-                            disabled={disabled}
-                            onChange={(event) =>
-                                form.setText(event.target.value)
-                            }
-                        />
-                        <span
-                            aria-hidden
-                            className="pointer-events-none absolute inset-y-0 right-3 flex items-center font-mono text-sm text-muted-foreground"
-                        >
-                            %
-                        </span>
-                    </div>
-                    <InputError
-                        id={`${id}-percentage-error`}
-                        message={
-                            form.percentage === null
-                                ? __('Enter a share from 0 to 100.')
-                                : undefined
-                        }
-                    />
-                </div>
+                <SharePercentageField form={form} disabled={disabled} />
                 <div className="flex flex-col gap-2">
                     <Label htmlFor={`${id}-amount`}>
                         {__('Or the amount')}
@@ -226,6 +195,52 @@ export function TransactionShareForm({
                     "Your spending, budgets and reports count only your share; the account's balance doesn't change.",
                 )}
             </p>
+        </div>
+    );
+}
+
+/**
+ * The share as a percentage, typed: "35,71" in the reader's locale, with an
+ * error while it reads as nothing the server would take.
+ */
+export function SharePercentageField({
+    form,
+    disabled = false,
+}: {
+    form: TransactionShareFormState;
+    disabled?: boolean;
+}) {
+    const id = useId();
+
+    return (
+        <div className="flex flex-col gap-2">
+            <Label htmlFor={`${id}-percentage`}>{__('Percentage')}</Label>
+            <div className="relative">
+                <Input
+                    id={`${id}-percentage`}
+                    inputMode="decimal"
+                    className="pr-8 font-mono"
+                    value={form.text}
+                    aria-invalid={form.percentage === null}
+                    aria-describedby={`${id}-percentage-error`}
+                    disabled={disabled}
+                    onChange={(event) => form.setText(event.target.value)}
+                />
+                <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 right-3 flex items-center font-mono text-sm text-muted-foreground"
+                >
+                    %
+                </span>
+            </div>
+            <InputError
+                id={`${id}-percentage-error`}
+                message={
+                    form.percentage === null
+                        ? __('Enter a share from 0 to 100.')
+                        : undefined
+                }
+            />
         </div>
     );
 }

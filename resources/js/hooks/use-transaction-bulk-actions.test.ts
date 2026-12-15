@@ -64,6 +64,7 @@ function transaction(
 }
 
 interface Options {
+    canShare?: boolean;
     matchingFilters?: Record<string, unknown>;
     onServerChanged?: () => void;
     announceOutcome?: boolean;
@@ -74,7 +75,7 @@ interface Options {
 function renderBulk(
     initialRows: ServerTransaction[],
     selected: string[],
-    options: Options = {},
+    { canShare = false, ...options }: Options = {},
 ) {
     return renderHook(() => {
         const [rows, setRows] = useState(initialRows);
@@ -95,6 +96,7 @@ function renderBulk(
                 deleteTransaction,
                 setDeleteTransaction,
                 isReEvaluating: false,
+                canShare,
             },
             ...options,
         });
@@ -353,5 +355,92 @@ describe('useTransactionBulkActions', () => {
         });
         expect(result.current.rows.map((row) => row.id)).toEqual(['b']);
         expect(onBalanceUpdated).not.toHaveBeenCalled();
+    });
+
+    describe('my share', () => {
+        it('is offered only behind the TransactionShare flag', () => {
+            const off = renderBulk([transaction('a')], ['a']);
+            const on = renderBulk([transaction('a')], ['a'], {
+                canShare: true,
+            });
+
+            expect(off.result.current.bulk.barProps.onShareChange).toBe(
+                undefined,
+            );
+            expect(
+                on.result.current.bulk.barProps.onShareChange,
+            ).toBeInstanceOf(Function);
+        });
+
+        it('sets the share of the ticked rows and shows it on them', async () => {
+            const { result } = renderBulk(
+                [transaction('a'), transaction('b'), transaction('c')],
+                ['a', 'b'],
+                { canShare: true },
+            );
+
+            await act(() => result.current.bulk.barProps.onShareChange!(50));
+
+            expect(sync.updateMany).toHaveBeenCalledWith(['a', 'b'], {
+                ownership_percentage: 50,
+            });
+            const byId = Object.fromEntries(
+                result.current.rows.map((row) => [row.id, row]),
+            );
+            expect(byId.a.ownership_percentage).toBe(50);
+            expect(byId.a.effective_ownership_percentage).toBe(50);
+            expect(byId.c.ownership_percentage).toBeUndefined();
+            expect(result.current.rowSelection).toEqual({});
+        });
+
+        it("hands each row back to its own account's share", async () => {
+            const halfAccount = {
+                ...CONNECTED,
+                ownership_percentage: 50,
+            } as unknown as Account;
+            const { result } = renderBulk(
+                [
+                    transaction('a', {
+                        ownership_percentage: 25,
+                        account: halfAccount,
+                    }),
+                    transaction('b', {
+                        ownership_percentage: 25,
+                        account_id: 'manual',
+                    }),
+                ],
+                ['a', 'b'],
+                { canShare: true },
+            );
+
+            await act(() => result.current.bulk.barProps.onShareChange!(null));
+
+            expect(sync.updateMany).toHaveBeenCalledWith(['a', 'b'], {
+                ownership_percentage: null,
+            });
+            const [a, b] = result.current.rows;
+            expect(a.ownership_percentage).toBeNull();
+            expect(a.effective_ownership_percentage).toBe(50);
+            expect(b.effective_ownership_percentage).toBe(100);
+        });
+
+        it('reaches every row matching the filters through the server', async () => {
+            const onServerChanged = vi.fn();
+            const { result } = renderBulk([transaction('a')], ['a'], {
+                canShare: true,
+                matchingFilters: { search: 'x' },
+                onServerChanged,
+            });
+
+            act(() => result.current.bulk.barProps.onSelectAll!());
+            await act(() => result.current.bulk.barProps.onShareChange!(33));
+
+            expect(patch).toHaveBeenCalledWith('/transactions/bulk', {
+                filters: { search: 'x' },
+                ownership_percentage: 33,
+            });
+            expect(sync.updateMany).not.toHaveBeenCalled();
+            expect(onServerChanged).toHaveBeenCalled();
+        });
     });
 });

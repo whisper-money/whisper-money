@@ -63,6 +63,8 @@ export interface TransactionListRowOptions {
      * or nothing.
      */
     markOf?: (transaction: ServerTransaction) => React.ReactNode;
+    /** Show each row's share (the `TransactionShare` flag). */
+    showShare?: boolean;
 }
 
 interface ResponsiveTransactionTableProps {
@@ -356,6 +358,7 @@ function TransactionListRowItem({
                     statementPayment={listRow.statementPayments?.get(
                         transaction.id,
                     )}
+                    showShare={listRow.showShare}
                     {...(selectionMode.isMobile && {
                         ...longPress.handlers,
                         className: '[-webkit-touch-callout:none]',

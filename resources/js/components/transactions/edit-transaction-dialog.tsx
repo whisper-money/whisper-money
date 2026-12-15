@@ -5,6 +5,10 @@ import { Shortcut } from '@/components/shortcuts/shortcut';
 import { ShortcutKbd } from '@/components/shortcuts/shortcut-kbd';
 import { CategorySelect } from '@/components/transactions/category-select';
 import { TransactionRowDropdownMenuContent } from '@/components/transactions/transaction-row-dropdown-menu';
+import {
+    TransactionSharePanel,
+    TransactionShareRow,
+} from '@/components/transactions/transaction-share-panel';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Badge } from '@/components/ui/badge';
@@ -43,6 +47,7 @@ import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { ownsBalanceUpdates } from '@/hooks/use-owns-balance-updates';
 import { useShortcutHint } from '@/hooks/use-shortcut';
+import { useTransactionShareDraft } from '@/hooks/use-transaction-share-draft';
 import { fetchJson } from '@/lib/fetch-json';
 import { recordManualCategorization } from '@/lib/manual-categorization';
 import { captureEvent } from '@/lib/posthog';
@@ -288,6 +293,11 @@ export function EditTransactionDialog({
     const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
     const [notes, setNotes] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const share = useTransactionShareDraft({
+        transaction: mode === 'edit' ? transaction : null,
+        accounts,
+        open,
+    });
     const [updateAccountBalance, setUpdateAccountBalance] = useState(() => {
         if (typeof window !== 'undefined') {
             const stored = readStoredValue(STORAGE_KEY_UPDATE_BALANCE);
@@ -769,10 +779,12 @@ export function EditTransactionDialog({
                     transaction_date?: string;
                     account_id?: string;
                     currency_code?: string;
+                    ownership_percentage?: number | null;
                 } = {
                     category_id: selectedCategoryId,
                     notes: trimmedNotes || null,
                     label_ids: selectedLabelIds,
+                    ...share.changes(),
                 };
 
                 const editedAccount = accounts.find(
@@ -825,7 +837,7 @@ export function EditTransactionDialog({
                 );
 
                 const updatedTransaction: ServerTransaction = {
-                    ...transaction,
+                    ...share.applyTo(transaction),
                     category_id: selectedCategoryId,
                     category: updatedCategory,
                     description:
@@ -1394,6 +1406,14 @@ export function EditTransactionDialog({
                 // tabbable element, and landing on it opened the dialog with
                 // it ringed as if selected. Focus the dialog itself instead;
                 // Tab still reaches the row.
+                // Esc steps back from the share view to the form, as its
+                // Back does, rather than dropping the whole edit.
+                onEscapeKeyDown={(event) => {
+                    if (share.isViewOpen) {
+                        event.preventDefault();
+                        share.closeView();
+                    }
+                }}
                 onOpenAutoFocus={(event) => {
                     if (splitRow && !canEditAllFields) {
                         event.preventDefault();
@@ -1401,306 +1421,342 @@ export function EditTransactionDialog({
                     }
                 }}
             >
-                <DialogHeader>
-                    <DialogTitle>
-                        {mode === 'create'
-                            ? __('Add Transaction')
-                            : __('Edit Transaction')}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {mode === 'create'
-                            ? __('Create a new transaction.')
-                            : editDescription}
-                    </DialogDescription>
-                </DialogHeader>
+                {share.isViewOpen && transaction ? (
+                    <TransactionSharePanel
+                        transaction={transaction}
+                        percentage={share.percentage}
+                        accountShare={share.accountShare}
+                        accountName={accountName}
+                        onApply={share.apply}
+                        onBack={share.closeView}
+                    />
+                ) : (
+                    <>
+                        <DialogHeader>
+                            <DialogTitle>
+                                {mode === 'create'
+                                    ? __('Add Transaction')
+                                    : __('Edit Transaction')}
+                            </DialogTitle>
+                            <DialogDescription>
+                                {mode === 'create'
+                                    ? __('Create a new transaction.')
+                                    : editDescription}
+                            </DialogDescription>
+                        </DialogHeader>
 
-                {/* Registered in here so they land on the dialog's layer:
+                        {/* Registered in here so they land on the dialog's layer:
                     the page's shortcuts sleep while it is open. */}
-                <Shortcut
-                    id="transaction-dialog.save"
-                    onTrigger={() => formRef.current?.requestSubmit()}
-                    enabled={!isSubmitting}
-                />
-                <Shortcut
-                    id="transaction-dialog.add-note"
-                    onTrigger={openNotes}
-                    enabled={!isMinimal && !isSubmitting}
-                />
+                        <Shortcut
+                            id="transaction-dialog.save"
+                            onTrigger={() => formRef.current?.requestSubmit()}
+                            enabled={!isSubmitting}
+                        />
+                        <Shortcut
+                            id="transaction-dialog.add-note"
+                            onTrigger={openNotes}
+                            enabled={!isMinimal && !isSubmitting}
+                        />
 
-                <form ref={formRef} onSubmit={handleSubmit}>
-                    <div className="space-y-4 py-4">
-                        {canEditAllFields ? (
-                            <>
-                                <div className="space-y-2">
-                                    <FormLabel htmlFor="amount">
-                                        {__('Amount')}
-                                    </FormLabel>
-                                    {/* Side by side is too tight for the
+                        <form ref={formRef} onSubmit={handleSubmit}>
+                            <div className="space-y-4 py-4">
+                                {canEditAllFields ? (
+                                    <>
+                                        <div className="space-y-2">
+                                            <FormLabel htmlFor="amount">
+                                                {__('Amount')}
+                                            </FormLabel>
+                                            {/* Side by side is too tight for the
                                         number on a phone: the toggle, the
                                         currency picker and the amount cannot
                                         share 390px without clipping it, so
                                         they stack until there is room. */}
-                                    <div className="flex flex-col items-stretch gap-3 sm:flex-row">
-                                        <ToggleGroup
-                                            type="single"
-                                            variant="outline"
-                                            className="w-full sm:w-fit"
-                                            value={transactionType}
-                                            onValueChange={(value) => {
-                                                if (value) {
-                                                    setTransactionType(
-                                                        value as
-                                                            | 'expense'
-                                                            | 'income',
-                                                    );
-                                                }
-                                            }}
-                                            disabled={isSubmitting}
-                                        >
-                                            <ToggleGroupItem
-                                                value="expense"
-                                                className="h-11 flex-1 px-4"
-                                                data-testid="transaction-type-expense"
-                                            >
-                                                {__('Expense')}
-                                            </ToggleGroupItem>
-                                            <ToggleGroupItem
-                                                value="income"
-                                                className="h-11 flex-1 px-4"
-                                                data-testid="transaction-type-income"
-                                            >
-                                                {__('Income')}
-                                            </ToggleGroupItem>
-                                        </ToggleGroup>
-                                        <div className="flex-1">
-                                            <AmountInput
-                                                id="amount"
-                                                ref={amountInputRef}
-                                                value={unsignedAmount}
-                                                // A typed minus sign still parses negative even
-                                                // without allowNegative; the toggle owns the sign.
-                                                onChange={(cents) =>
-                                                    setUnsignedAmount(
-                                                        Math.abs(cents),
-                                                    )
-                                                }
-                                                currencyCode={currencyCode}
-                                                currencySlot={currencyPicker}
-                                                disabled={isSubmitting}
-                                                required
-                                                className="h-11 text-right text-xl font-semibold tabular-nums md:text-xl"
-                                            />
-                                        </div>
-                                    </div>
-                                    {formattedConvertedAmount && (
-                                        <p
-                                            className="text-sm text-muted-foreground"
-                                            data-testid="converted-amount"
-                                        >
-                                            {__(
-                                                '≈ :amount in the account currency',
-                                                {
-                                                    amount: formattedConvertedAmount,
-                                                },
+                                            <div className="flex flex-col items-stretch gap-3 sm:flex-row">
+                                                <ToggleGroup
+                                                    type="single"
+                                                    variant="outline"
+                                                    className="w-full sm:w-fit"
+                                                    value={transactionType}
+                                                    onValueChange={(value) => {
+                                                        if (value) {
+                                                            setTransactionType(
+                                                                value as
+                                                                    | 'expense'
+                                                                    | 'income',
+                                                            );
+                                                        }
+                                                    }}
+                                                    disabled={isSubmitting}
+                                                >
+                                                    <ToggleGroupItem
+                                                        value="expense"
+                                                        className="h-11 flex-1 px-4"
+                                                        data-testid="transaction-type-expense"
+                                                    >
+                                                        {__('Expense')}
+                                                    </ToggleGroupItem>
+                                                    <ToggleGroupItem
+                                                        value="income"
+                                                        className="h-11 flex-1 px-4"
+                                                        data-testid="transaction-type-income"
+                                                    >
+                                                        {__('Income')}
+                                                    </ToggleGroupItem>
+                                                </ToggleGroup>
+                                                <div className="flex-1">
+                                                    <AmountInput
+                                                        id="amount"
+                                                        ref={amountInputRef}
+                                                        value={unsignedAmount}
+                                                        // A typed minus sign still parses negative even
+                                                        // without allowNegative; the toggle owns the sign.
+                                                        onChange={(cents) =>
+                                                            setUnsignedAmount(
+                                                                Math.abs(cents),
+                                                            )
+                                                        }
+                                                        currencyCode={
+                                                            currencyCode
+                                                        }
+                                                        currencySlot={
+                                                            currencyPicker
+                                                        }
+                                                        disabled={isSubmitting}
+                                                        required
+                                                        className="h-11 text-right text-xl font-semibold tabular-nums md:text-xl"
+                                                    />
+                                                </div>
+                                            </div>
+                                            {formattedConvertedAmount && (
+                                                <p
+                                                    className="text-sm text-muted-foreground"
+                                                    data-testid="converted-amount"
+                                                >
+                                                    {__(
+                                                        '≈ :amount in the account currency',
+                                                        {
+                                                            amount: formattedConvertedAmount,
+                                                        },
+                                                    )}
+                                                </p>
                                             )}
-                                        </p>
-                                    )}
-                                    {!isMinimal && balanceControl}
-                                </div>
+                                            {!isMinimal && balanceControl}
+                                        </div>
 
-                                {splitRow}
+                                        {splitRow}
 
-                                {descriptionField}
+                                        {descriptionField}
 
-                                {isMinimal ? (
-                                    <>
-                                        {chipsRow}
-                                        {showDateField && dateField}
+                                        {isMinimal ? (
+                                            <>
+                                                {chipsRow}
+                                                {showDateField && dateField}
+                                            </>
+                                        ) : (
+                                            <div className="grid gap-4 sm:grid-cols-2">
+                                                {dateField}
+                                                {accountField}
+                                            </div>
+                                        )}
                                     </>
                                 ) : (
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        {dateField}
-                                        {accountField}
-                                    </div>
-                                )}
-                            </>
-                        ) : (
-                            transaction && (
-                                <>
-                                    <div className="space-y-2">
-                                        {/* The concept is the one thing that
+                                    transaction && (
+                                        <>
+                                            <div className="space-y-2">
+                                                {/* The concept is the one thing that
                                             identifies the transaction, so it
                                             gets the full width and wraps -
                                             bank descriptions are long and an
                                             ellipsis hid the useful half. */}
-                                        <div
-                                            className="font-medium break-words"
-                                            data-testid="transaction-header-description"
-                                        >
-                                            {description}
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            {headerCategory ? (
-                                                <CategoryIcon
-                                                    category={headerCategory}
-                                                    className="p-1.5"
-                                                />
-                                            ) : (
-                                                <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                                    <HelpCircle className="size-3.5 text-zinc-500" />
-                                                </div>
-                                            )}
-                                            <div className="min-w-0 flex-1 text-sm text-muted-foreground">
-                                                {formatTransactionDate(
-                                                    transaction.transaction_date,
-                                                    locale,
-                                                )}
-                                                {accountName
-                                                    ? ` · ${accountName}`
-                                                    : ''}
-                                            </div>
-                                            <AmountDisplay
-                                                amountInCents={
-                                                    transaction.amount
-                                                }
-                                                currencyCode={
-                                                    transaction.currency_code
-                                                }
-                                                className="shrink-0 tabular-nums"
-                                                size="2xl"
-                                                weight="semibold"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <div className="rounded-md border">
-                                            {detailRows.map((row) => (
                                                 <div
-                                                    key={row.label}
-                                                    className="flex items-center justify-between gap-4 border-b px-3 py-2.5 text-sm"
+                                                    className="font-medium break-words"
+                                                    data-testid="transaction-header-description"
                                                 >
-                                                    <span className="text-muted-foreground">
-                                                        {row.label}
-                                                    </span>
-                                                    <span className="truncate text-right">
-                                                        {row.value}
-                                                    </span>
+                                                    {description}
                                                 </div>
-                                            ))}
-                                            <div className="flex items-center justify-between gap-4 px-3 py-2.5 text-sm">
-                                                <span className="text-muted-foreground">
-                                                    {__('Source')}
-                                                </span>
-                                                <Badge variant="secondary">
-                                                    <SourceIcon />
-                                                    {sourceLabel}
-                                                </Badge>
+                                                <div className="flex items-center gap-2">
+                                                    {headerCategory ? (
+                                                        <CategoryIcon
+                                                            category={
+                                                                headerCategory
+                                                            }
+                                                            className="p-1.5"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                                            <HelpCircle className="size-3.5 text-zinc-500" />
+                                                        </div>
+                                                    )}
+                                                    <div className="min-w-0 flex-1 text-sm text-muted-foreground">
+                                                        {formatTransactionDate(
+                                                            transaction.transaction_date,
+                                                            locale,
+                                                        )}
+                                                        {accountName
+                                                            ? ` · ${accountName}`
+                                                            : ''}
+                                                    </div>
+                                                    <AmountDisplay
+                                                        amountInCents={
+                                                            transaction.amount
+                                                        }
+                                                        currencyCode={
+                                                            transaction.currency_code
+                                                        }
+                                                        className="shrink-0 tabular-nums"
+                                                        size="2xl"
+                                                        weight="semibold"
+                                                    />
+                                                </div>
                                             </div>
-                                        </div>
-                                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                            <Lock className="size-3" />
-                                            {__(
-                                                'These details cannot be edited.',
-                                            )}
-                                        </p>
-                                    </div>
 
-                                    {splitRow}
+                                            <div className="space-y-2">
+                                                <div className="rounded-md border">
+                                                    {detailRows.map((row) => (
+                                                        <div
+                                                            key={row.label}
+                                                            className="flex items-center justify-between gap-4 border-b px-3 py-2.5 text-sm"
+                                                        >
+                                                            <span className="text-muted-foreground">
+                                                                {row.label}
+                                                            </span>
+                                                            <span className="truncate text-right">
+                                                                {row.value}
+                                                            </span>
+                                                        </div>
+                                                    ))}
+                                                    <div className="flex items-center justify-between gap-4 px-3 py-2.5 text-sm">
+                                                        <span className="text-muted-foreground">
+                                                            {__('Source')}
+                                                        </span>
+                                                        <Badge variant="secondary">
+                                                            <SourceIcon />
+                                                            {sourceLabel}
+                                                        </Badge>
+                                                    </div>
+                                                </div>
+                                                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                    <Lock className="size-3" />
+                                                    {__(
+                                                        'These details cannot be edited.',
+                                                    )}
+                                                </p>
+                                            </div>
 
-                                    {canEditDate && dateField}
+                                            {splitRow}
 
-                                    {canEditDescription && descriptionField}
-                                </>
-                            )
-                        )}
+                                            {canEditDate && dateField}
 
-                        {!isMinimal && organizeFields}
+                                            {canEditDescription &&
+                                                descriptionField}
+                                        </>
+                                    )
+                                )}
 
-                        {!isMinimal && notesField}
+                                {!isMinimal && organizeFields}
 
-                        {mode === 'create' && moreOptionsTrigger}
-                    </div>
+                                {share.enabled && (
+                                    <TransactionShareRow
+                                        percentage={share.percentage}
+                                        accountShare={share.accountShare}
+                                        disabled={isSubmitting}
+                                        onOpen={share.openView}
+                                    />
+                                )}
 
-                    {/* One row on every width in edit mode: the dialog's X,
+                                {!isMinimal && notesField}
+
+                                {mode === 'create' && moreOptionsTrigger}
+                            </div>
+
+                            {/* One row on every width in edit mode: the dialog's X,
                         Esc and tapping outside already close it, so there is
                         no Cancel to stack. */}
-                    <DialogFooter className={cn(mode === 'edit' && 'flex-row')}>
-                        {mode === 'edit' && onDelete && transaction && (
-                            <Tooltip>
-                                <TooltipTrigger asChild>
+                            <DialogFooter
+                                className={cn(mode === 'edit' && 'flex-row')}
+                            >
+                                {mode === 'edit' && onDelete && transaction && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="icon"
+                                                onClick={() => {
+                                                    onOpenChange(false);
+                                                    onDelete(transaction);
+                                                }}
+                                                disabled={isSubmitting}
+                                                aria-label={__('Delete')}
+                                                className="shrink-0"
+                                            >
+                                                <Trash2 className="text-destructive" />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            {__('Delete')}
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
+                                {mode === 'create' && (
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        size="icon"
-                                        onClick={() => {
-                                            onOpenChange(false);
-                                            onDelete(transaction);
-                                        }}
+                                        onClick={() => save(true)}
                                         disabled={isSubmitting}
-                                        aria-label={__('Delete')}
-                                        className="shrink-0"
+                                        data-testid="submit-and-add-another"
                                     >
-                                        <Trash2 className="text-destructive" />
+                                        {__('Save and add another')}
                                     </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>{__('Delete')}</TooltipContent>
-                            </Tooltip>
+                                )}
+                                <Button
+                                    type="submit"
+                                    disabled={isSubmitting}
+                                    data-testid="submit-transaction"
+                                    className={cn(
+                                        mode === 'edit' &&
+                                            'flex-1 sm:flex-none',
+                                    )}
+                                    aria-keyshortcuts={
+                                        saveShortcut?.ariaKeyShortcuts
+                                    }
+                                >
+                                    {isSubmitting
+                                        ? __('Saving...')
+                                        : mode === 'create'
+                                          ? __('Create Transaction')
+                                          : __('Save Changes')}
+                                    {!isSubmitting && (
+                                        <ShortcutKbd id="transaction-dialog.save" />
+                                    )}
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                        {rowMenuActions.length > 0 && (
+                            // Beside the dialog's X, and last in the DOM so it never
+                            // takes the focus the dialog opens with. The table's row
+                            // menu already offers all this from md up.
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        disabled={isSubmitting}
+                                        aria-label={__('More actions')}
+                                        data-testid="transaction-more-actions"
+                                        className="absolute top-2.5 right-11 size-7 opacity-70 hover:opacity-100 md:hidden"
+                                    >
+                                        <MoreHorizontal />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <TransactionRowDropdownMenuContent
+                                    align="end"
+                                    actions={rowMenuActions}
+                                />
+                            </DropdownMenu>
                         )}
-                        {mode === 'create' && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => save(true)}
-                                disabled={isSubmitting}
-                                data-testid="submit-and-add-another"
-                            >
-                                {__('Save and add another')}
-                            </Button>
-                        )}
-                        <Button
-                            type="submit"
-                            disabled={isSubmitting}
-                            data-testid="submit-transaction"
-                            className={cn(
-                                mode === 'edit' && 'flex-1 sm:flex-none',
-                            )}
-                            aria-keyshortcuts={saveShortcut?.ariaKeyShortcuts}
-                        >
-                            {isSubmitting
-                                ? __('Saving...')
-                                : mode === 'create'
-                                  ? __('Create Transaction')
-                                  : __('Save Changes')}
-                            {!isSubmitting && (
-                                <ShortcutKbd id="transaction-dialog.save" />
-                            )}
-                        </Button>
-                    </DialogFooter>
-                </form>
-                {rowMenuActions.length > 0 && (
-                    // Beside the dialog's X, and last in the DOM so it never
-                    // takes the focus the dialog opens with. The table's row
-                    // menu already offers all this from md up.
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                disabled={isSubmitting}
-                                aria-label={__('More actions')}
-                                data-testid="transaction-more-actions"
-                                className="absolute top-2.5 right-11 size-7 opacity-70 hover:opacity-100 md:hidden"
-                            >
-                                <MoreHorizontal />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <TransactionRowDropdownMenuContent
-                            align="end"
-                            actions={rowMenuActions}
-                        />
-                    </DropdownMenu>
+                    </>
                 )}
             </DialogContent>
         </Dialog>

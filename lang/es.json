@@ -4897,5 +4897,14 @@
     "Your share could not be saved.": "No se ha podido guardar tu parte.",
     "Your share, set on this transaction: :share": "Tu parte, cambiada en esta transacción: :share",
     "Your share, from the account's: :share": "Tu parte, heredada de la cuenta: :share",
-    "Enter a share from 0 to 100.": "Introduce una parte de 0 a 100."
+    "Enter a share from 0 to 100.": "Introduce una parte de 0 a 100.",
+    "My share": "Mi parte",
+    "Same as the account": "Como la cuenta",
+    "Changed on this transaction": "Cambiada en esta transacción",
+    "Other share": "Otro",
+    "Use each account's": "Usar la de cada cuenta",
+    "My share of every matching transaction": "Mi parte de todos los movimientos que coinciden",
+    "My share of 1 transaction": "Mi parte de 1 movimiento",
+    "My share of :count transactions": "Mi parte de :count movimientos",
+    "Set my share": "Cambiar mi parte"
 }

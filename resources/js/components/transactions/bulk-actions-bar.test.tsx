@@ -6,6 +6,10 @@ import { type ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BulkActionsBar } from './bulk-actions-bar';
 
+vi.mock('@/hooks/use-locale', () => ({
+    useLocale: () => 'en-US',
+}));
+
 const categories = [
     {
         id: 'category-1',
@@ -390,5 +394,71 @@ describe('BulkActionsBar on the phone', () => {
         // Drops "all matching filters" too, not just the loaded rows.
         expect(selectionMode.clear).toHaveBeenCalledOnce();
         expect(selectionMode.toggleAllVisible).not.toHaveBeenCalled();
+    });
+});
+
+describe('BulkActionsBar: my share', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('is not offered without a share handler (the flag is off)', () => {
+        renderBar();
+
+        expect(screen.queryByTestId('bulk-share-trigger')).toBeNull();
+    });
+
+    it('opens the share presets on S and applies one', async () => {
+        const onShareChange = vi.fn();
+        renderBar({ onShareChange });
+
+        press('s');
+        const menu = await screen.findByTestId('bulk-share-menu');
+        expect(menu).toHaveTextContent('My share of 3 transactions');
+        fireEvent.click(screen.getByRole('button', { name: /^50\s?%$/ }));
+
+        expect(onShareChange).toHaveBeenCalledWith(50);
+    });
+
+    it("hands every row back to its account's share", async () => {
+        const onShareChange = vi.fn();
+        renderBar({ onShareChange });
+
+        fireEvent.click(screen.getByTestId('bulk-share-trigger'));
+        fireEvent.click(
+            await screen.findByRole('button', { name: "Use each account's" }),
+        );
+
+        expect(onShareChange).toHaveBeenCalledWith(null);
+    });
+
+    it('takes any other percentage behind "Other"', async () => {
+        const onShareChange = vi.fn();
+        renderBar({ onShareChange });
+
+        fireEvent.click(screen.getByTestId('bulk-share-trigger'));
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'Other share' }),
+        );
+        fireEvent.change(screen.getByLabelText('Percentage'), {
+            target: { value: '40,5' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onShareChange).toHaveBeenCalledWith(40.5);
+    });
+
+    it('opens as a drawer from the phone bar', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: false }));
+        const onShareChange = vi.fn();
+        renderBar({ onShareChange, selectionMode: mobileSelection() });
+
+        fireEvent.click(screen.getByRole('button', { name: 'My share' }));
+
+        const drawer = await screen.findByRole('dialog', { name: 'My share' });
+        expect(drawer).toHaveAccessibleDescription('3 transactions selected');
+        fireEvent.click(screen.getByRole('button', { name: /^33\s?%$/ }));
+
+        expect(onShareChange).toHaveBeenCalledWith(33);
     });
 });

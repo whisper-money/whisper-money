@@ -10,6 +10,9 @@ import { type ServerTransaction } from '@/types/transaction';
 /** The shares the share dialog offers in one click. */
 export const SHARE_PRESETS = [100, 50, 33, 25] as const;
 
+/** The bulk picker's presets: the same minus the last, whose slot is "Other". */
+export const BULK_SHARE_PRESETS = SHARE_PRESETS.slice(0, 3);
+
 /** Rounds to the two decimals the server accepts. */
 function toTwoDecimals(value: number): number {
     return Math.round(value * 100) / 100;
@@ -68,6 +71,38 @@ export function isSharedTransaction(transaction: ServerTransaction): boolean {
         hasShareOverride(transaction) ||
         effectiveSharePercentage(transaction) < 100
     );
+}
+
+/** How a row reads once its share is taken into account. */
+export interface RowShare {
+    /** Whether it reads as a share: the user's part, its chip and the total. */
+    shared: boolean;
+    percentage: number;
+    overridden: boolean;
+    /** The amount to show: the user's part when shared, else all of it. */
+    amount: number;
+}
+
+/**
+ * How a row reads in a list: its full amount, or, when `showShare` is on (the
+ * `TransactionShare` flag) and the row counts only partly or carries a share
+ * of its own, the user's part.
+ */
+export function rowShare(
+    transaction: ServerTransaction,
+    showShare: boolean,
+): RowShare {
+    const shared = showShare && isSharedTransaction(transaction);
+    const percentage = effectiveSharePercentage(transaction);
+
+    return {
+        shared,
+        percentage,
+        overridden: hasShareOverride(transaction),
+        amount: shared
+            ? shareOfAmount(transaction.amount, percentage)
+            : transaction.amount,
+    };
 }
 
 /** The part of `amount` (minor units, sign kept) that `percentage` makes yours. */

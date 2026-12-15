@@ -7,13 +7,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
-import {
-    effectiveSharePercentage,
-    formatSharePercentage,
-    hasShareOverride,
-    isSharedTransaction,
-    shareOfAmount,
-} from '@/lib/transaction-share';
+import { formatSharePercentage, rowShare } from '@/lib/transaction-share';
 import { cn } from '@/lib/utils';
 import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
@@ -31,9 +25,11 @@ import { Users } from 'lucide-react';
 export function TransactionShareChip({
     percentage,
     overridden,
+    className,
 }: {
     percentage: number;
     overridden: boolean;
+    className?: string;
 }) {
     const locale = useLocale();
     const share = formatSharePercentage(percentage, locale);
@@ -50,6 +46,7 @@ export function TransactionShareChip({
                         'h-5 rounded-full px-1.5 font-mono text-[11px] font-normal',
                         !overridden &&
                             'border-dashed border-muted-foreground/70 text-muted-foreground',
+                        className,
                     )}
                     data-testid="transaction-share-chip"
                     data-share-source={overridden ? 'transaction' : 'account'}
@@ -64,6 +61,31 @@ export function TransactionShareChip({
     );
 }
 
+/** "of 84,00 €": the full amount under the user's part of it. */
+export function TransactionShareTotal({
+    amount,
+    currencyCode,
+    className,
+}: {
+    /** The transaction's full amount in minor units; its sign is dropped. */
+    amount: number;
+    currencyCode: string;
+    className?: string;
+}) {
+    const { formatAmount } = useFormatAmount();
+
+    return (
+        <span
+            className={cn('font-mono text-xs text-muted-foreground', className)}
+            data-testid="transaction-share-total"
+        >
+            {__('of :total', {
+                total: formatAmount(Math.abs(amount), currencyCode),
+            })}
+        </span>
+    );
+}
+
 /**
  * The Amount cell: the full amount, or, for a row that counts only partly
  * (or carries its own share), the user's part with the total under it.
@@ -75,23 +97,20 @@ export function TransactionAmount({
     transaction: ServerTransaction;
     showShare: boolean;
 }) {
-    const { formatAmount } = useFormatAmount();
     const { amount, currency_code: currencyCode } = transaction;
-    const shared = showShare && isSharedTransaction(transaction);
-    const percentage = effectiveSharePercentage(transaction);
-    const shown = shared ? shareOfAmount(amount, percentage) : amount;
+    const share = rowShare(transaction, showShare);
 
     const amountDisplay = (
         <AmountDisplay
-            amountInCents={shown}
+            amountInCents={share.amount}
             currencyCode={currencyCode}
             variant="positive-highlight"
-            highlightPositive={shown >= 0}
+            highlightPositive={share.amount >= 0}
             monospace
         />
     );
 
-    if (!shared) {
+    if (!share.shared) {
         return <div className="pl-4 text-right">{amountDisplay}</div>;
     }
 
@@ -99,16 +118,16 @@ export function TransactionAmount({
         <div className="flex flex-col items-end gap-0.5 pl-4 text-right">
             <div className="flex items-center gap-2">
                 <TransactionShareChip
-                    percentage={percentage}
-                    overridden={hasShareOverride(transaction)}
+                    percentage={share.percentage}
+                    overridden={share.overridden}
                 />
                 {amountDisplay}
             </div>
-            <span className="pr-1 font-mono text-xs text-muted-foreground">
-                {__('of :total', {
-                    total: formatAmount(Math.abs(amount), currencyCode),
-                })}
-            </span>
+            <TransactionShareTotal
+                amount={amount}
+                currencyCode={currencyCode}
+                className="pr-1"
+            />
         </div>
     );
 }

@@ -74,6 +74,8 @@ vi.mock('@/services/transaction-sync', () => ({
     },
 }));
 
+const features = vi.hoisted(() => ({ transactionShare: false }));
+
 vi.mock('@inertiajs/react', () => ({
     router: {
         visit: vi.fn(),
@@ -82,6 +84,7 @@ vi.mock('@inertiajs/react', () => ({
     },
     usePage: () => ({
         props: {
+            features,
             auth: { user: { currency_code: 'EUR' } },
             currencies: {
                 profile: [{ code: 'EUR', name: 'Euro' }],
@@ -595,6 +598,152 @@ describe('EditTransactionDialog', () => {
         updated_at: '2026-05-27T00:00:00Z',
         label_ids: [],
     };
+
+    describe('my share', () => {
+        const jointAccount = {
+            ...checkingAccount,
+            name: 'Joint',
+            ownership_percentage: 50,
+        };
+
+        function renderShareDialog(onSuccess = vi.fn()) {
+            render(
+                <EditTransactionDialog
+                    transaction={manualTransaction}
+                    categories={[]}
+                    accounts={[jointAccount]}
+                    banks={[]}
+                    labels={[]}
+                    open
+                    onOpenChange={vi.fn()}
+                    onSuccess={onSuccess}
+                    mode="edit"
+                />,
+            );
+
+            return onSuccess;
+        }
+
+        beforeEach(() => {
+            features.transactionShare = true;
+            vi.mocked(transactionSyncService.update).mockResolvedValue(
+                {} as never,
+            );
+        });
+
+        afterEach(() => {
+            features.transactionShare = false;
+        });
+
+        it('is not offered without the TransactionShare flag', () => {
+            features.transactionShare = false;
+            renderShareDialog();
+
+            expect(screen.queryByTestId('transaction-share-row')).toBeNull();
+        });
+
+        it("says the share follows the account's, and sends none when it is left alone", async () => {
+            renderShareDialog();
+
+            expect(
+                screen.getByTestId('transaction-share-row'),
+            ).toHaveTextContent('My shareSame as the account50%');
+
+            fireEvent.click(screen.getByTestId('submit-transaction'));
+
+            await waitFor(() =>
+                expect(transactionSyncService.update).toHaveBeenCalled(),
+            );
+            expect(
+                vi.mocked(transactionSyncService.update).mock.calls[0][1],
+            ).not.toHaveProperty('ownership_percentage');
+        });
+
+        it('picks a share in its own view and saves it with the rest', async () => {
+            const onSuccess = renderShareDialog();
+
+            fireEvent.click(screen.getByTestId('transaction-share-row'));
+            expect(screen.getByTestId('transaction-share-panel')).toBeTruthy();
+            expect(screen.queryByTestId('submit-transaction')).toBeNull();
+
+            fireEvent.click(screen.getByRole('button', { name: '25%' }));
+            fireEvent.click(screen.getByTestId('transaction-share-apply'));
+
+            // Applying only goes back to the form: nothing is saved yet.
+            expect(transactionSyncService.update).not.toHaveBeenCalled();
+            expect(
+                screen.getByTestId('transaction-share-row'),
+            ).toHaveTextContent('My shareChanged on this transaction25%');
+
+            fireEvent.click(screen.getByTestId('submit-transaction'));
+
+            await waitFor(() =>
+                expect(transactionSyncService.update).toHaveBeenCalledWith(
+                    'tx-manual',
+                    expect.objectContaining({ ownership_percentage: 25 }),
+                    expect.anything(),
+                ),
+            );
+            expect(onSuccess).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    ownership_percentage: 25,
+                    effective_ownership_percentage: 25,
+                }),
+            );
+        });
+
+        it('goes back to the form without changing the share', () => {
+            renderShareDialog();
+
+            fireEvent.click(screen.getByTestId('transaction-share-row'));
+            fireEvent.click(screen.getByRole('button', { name: '25%' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+            expect(
+                screen.getByTestId('transaction-share-row'),
+            ).toHaveTextContent('Same as the account50%');
+        });
+
+        it("hands a share of its own back to the account's", async () => {
+            const onSuccess = vi.fn();
+            render(
+                <EditTransactionDialog
+                    transaction={{
+                        ...manualTransaction,
+                        ownership_percentage: 25,
+                    }}
+                    categories={[]}
+                    accounts={[jointAccount]}
+                    banks={[]}
+                    labels={[]}
+                    open
+                    onOpenChange={vi.fn()}
+                    onSuccess={onSuccess}
+                    mode="edit"
+                />,
+            );
+
+            fireEvent.click(screen.getByTestId('transaction-share-row'));
+            fireEvent.click(
+                screen.getByRole('button', { name: "Use the account's (50%)" }),
+            );
+            fireEvent.click(screen.getByTestId('submit-transaction'));
+
+            await waitFor(() =>
+                expect(transactionSyncService.update).toHaveBeenCalledWith(
+                    'tx-manual',
+                    expect.objectContaining({ ownership_percentage: null }),
+                    expect.anything(),
+                ),
+            );
+            expect(onSuccess).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    ownership_percentage: null,
+                    effective_ownership_percentage: 50,
+                }),
+            );
+        });
+    });
 
     describe('on a credit card', () => {
         const creditCard = {

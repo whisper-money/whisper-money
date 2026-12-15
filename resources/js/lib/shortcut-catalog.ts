@@ -67,6 +67,11 @@ export const SHORTCUTS = {
         scope: 'transaction-selection',
         description: () => __('Add labels'),
     },
+    'transaction-selection.share': {
+        keys: 's',
+        scope: 'transaction-selection',
+        description: () => __('Set my share'),
+    },
     'transaction-selection.re-evaluate-rules': {
         keys: 'r',
         scope: 'transaction-selection',

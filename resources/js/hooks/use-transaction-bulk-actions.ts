@@ -5,6 +5,10 @@ import { consoleDebug } from '@/lib/debug';
 import { recordManualCategorization } from '@/lib/manual-categorization';
 import { applyBulkLabels } from '@/lib/transaction-bulk-labels';
 import { reEvaluateTransactionRules } from '@/lib/transaction-re-evaluation';
+import {
+    accountSharePercentage,
+    withSharePercentage,
+} from '@/lib/transaction-share';
 import { isSplitPart } from '@/lib/transaction-splits';
 import { transactionSyncService } from '@/services/transaction-sync';
 import { type Account } from '@/types/account';
@@ -35,7 +39,10 @@ interface TransactionBulkActionsOptions {
     /** The delete dialog is shared with the row menu's Delete. */
     editing: Pick<
         TransactionRowEditing,
-        'deleteTransaction' | 'setDeleteTransaction' | 'isReEvaluating'
+        | 'deleteTransaction'
+        | 'setDeleteTransaction'
+        | 'isReEvaluating'
+        | 'canShare'
     >;
     /**
      * The filters the server applies to the listed rows. Given only when the
@@ -69,6 +76,7 @@ export function useTransactionBulkActions({
         deleteTransaction,
         setDeleteTransaction,
         isReEvaluating: isReEvaluatingRow,
+        canShare,
     },
     matchingFilters,
     onServerChanged,
@@ -239,7 +247,10 @@ export function useTransactionBulkActions({
      * to how many rows it changed, or null when it changed none.
      */
     async function applyBulkEdit(
-        changes: { category_id: number | null } | { label_ids: string[] },
+        changes:
+            | { category_id: number | null }
+            | { label_ids: string[] }
+            | { ownership_percentage: number | null },
         applyLocally: (previous: ServerTransaction[]) => ServerTransaction[],
         failure: { log: string; toast: string },
     ): Promise<number | null> {
@@ -358,6 +369,27 @@ export function useTransactionBulkActions({
         );
     }
 
+    /** Sets the user's share of each row; null hands each back to its account's. */
+    async function handleBulkShareChange(percentage: number | null) {
+        await applyBulkEdit(
+            { ownership_percentage: percentage },
+            (previous) =>
+                previous.map((transaction) =>
+                    selectedIds.includes(transaction.id)
+                        ? withSharePercentage(
+                              transaction,
+                              percentage,
+                              accountSharePercentage(transaction, accounts),
+                          )
+                        : transaction,
+                ),
+            {
+                log: 'Failed to update the share of transactions:',
+                toast: __('Your share could not be saved.'),
+            },
+        );
+    }
+
     async function handleBulkReEvaluateRules() {
         consoleDebug('=== Re-evaluating rules for bulk transactions ===');
 
@@ -400,6 +432,7 @@ export function useTransactionBulkActions({
                 : undefined,
             onCategoryChange: handleBulkCategoryChange,
             onLabelsChange: handleBulkLabelsChange,
+            onShareChange: canShare ? handleBulkShareChange : undefined,
             onDelete: handleBulkDeleteClick,
             onReEvaluateRules: handleBulkReEvaluateRules,
             isUpdating:
