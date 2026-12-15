@@ -167,6 +167,17 @@ describe('with the flag on', function () {
     });
 });
 
+it('hands a split transaction\'s share down to every part', function () {
+    $this->transaction->update(['ownership_percentage' => 35.71]);
+
+    actingAs($this->user)->postJson("/transactions/{$this->transaction->id}/split", [
+        'splits' => [['amount' => -5_000], ['amount' => -3_400]],
+    ])->assertCreated();
+
+    expect(Transaction::query()->where('split_parent_id', $this->transaction->id)->pluck('ownership_percentage')->all())
+        ->toBe([35.71, 35.71]);
+});
+
 describe('payload', function () {
     it('serves the override and the share that applies with every row', function () {
         $overridden = Transaction::factory()->create([
