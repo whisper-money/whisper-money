@@ -96,6 +96,16 @@ Contexto privado para ti.
 Usa notas cuando la descripción del banco no sea suficiente.
 
 </div>
+
+<div class="card">
+### Mi parte
+
+Cuánto de la transacción es tuyo.
+
+Sale de la parte de su cuenta, salvo que pongas otra con
+[Mi parte](/documentation/transactions/my-share).
+
+</div>
 </div>
 
 ## Filtros y búsqueda
@@ -194,6 +204,7 @@ Buenos usos:
 - Asignar una categoría a varias transacciones.
 - Añadir la misma etiqueta a un grupo.
 - Actualizar notas para transacciones coincidentes.
+- Poner [qué parte es tuya](/documentation/transactions/my-share) con **Mi parte**.
 - Reevaluar reglas de automatización en transacciones seleccionadas.
 
 Antes de editar en masa, revisa bien la lista filtrada. Las acciones masivas pueden actualizar muchas filas a la vez.
