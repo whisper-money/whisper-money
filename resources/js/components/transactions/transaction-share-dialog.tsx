@@ -16,6 +16,7 @@ import {
     accountSharePercentage,
     effectiveSharePercentage,
     formatSharePercentage,
+    hasShareOverride,
     withSharePercentage,
 } from '@/lib/transaction-share';
 import { transactionSyncService } from '@/services/transaction-sync';
@@ -70,7 +71,9 @@ function TransactionShareDialogBody({
     onSaved,
 }: TransactionShareDialogProps & { transaction: ServerTransaction }) {
     const locale = useLocale();
-    const form = useTransactionShareForm(effectiveSharePercentage(transaction));
+    const form = useTransactionShareForm(
+        effectiveSharePercentage(transaction, accounts),
+    );
     const [isSaving, setIsSaving] = useState(false);
     const accountShare = accountSharePercentage(transaction, accounts);
     const accountName =
@@ -130,7 +133,8 @@ function TransactionShareDialogBody({
                     type="button"
                     variant="link"
                     className="px-1 text-muted-foreground"
-                    disabled={isSaving}
+                    // Already the account's: there is no share of its own to drop.
+                    disabled={isSaving || !hasShareOverride(transaction)}
                     onClick={() => void save(null)}
                 >
                     {__("Use the account's (:share)", {

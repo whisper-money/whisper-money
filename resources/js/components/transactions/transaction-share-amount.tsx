@@ -51,12 +51,12 @@ export function TransactionShareChip({
                         !overridden &&
                             'border-dashed border-muted-foreground/50 text-muted-foreground',
                     )}
-                    aria-label={explanation}
                     data-testid="transaction-share-chip"
                     data-share-source={overridden ? 'transaction' : 'account'}
                 >
                     <Users aria-hidden />
-                    {share}
+                    <span aria-hidden>{share}</span>
+                    <span className="sr-only">{explanation}</span>
                 </Badge>
             </TooltipTrigger>
             <TooltipContent>{explanation}</TooltipContent>

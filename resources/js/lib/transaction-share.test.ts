@@ -50,6 +50,14 @@ describe('effectiveSharePercentage', () => {
         ).toBe(50);
         expect(effectiveSharePercentage(transaction())).toBe(100);
     });
+
+    it('reads the account list when the row carries no account', () => {
+        expect(
+            effectiveSharePercentage(transaction(), [
+                { id: 'account-1', ownership_percentage: 60 } as Account,
+            ]),
+        ).toBe(60);
+    });
 });
 
 describe('accountSharePercentage', () => {

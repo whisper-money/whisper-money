@@ -152,5 +152,18 @@ describe('TransactionShareDialog', () => {
             (screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement)
                 .disabled,
         ).toBe(true);
+        expect(screen.getByText('Enter a share from 0 to 100.')).toBeTruthy();
+    });
+
+    it('has nothing to hand back while the row already follows its account', () => {
+        renderDialog();
+
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: "Use the account's (100%)",
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
     });
 });

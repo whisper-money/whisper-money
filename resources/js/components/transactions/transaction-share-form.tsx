@@ -1,3 +1,4 @@
+import InputError from '@/components/input-error';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ import {
     percentageForAmount,
     SHARE_PRESETS,
     shareOfAmount,
+    sharePercentageText,
 } from '@/lib/transaction-share';
 import { cn } from '@/lib/utils';
 import { __ } from '@/utils/i18n';
@@ -35,17 +37,6 @@ export interface TransactionShareFormState {
     setPercentage: (percentage: number) => void;
     /** Picks the share that makes `part` of `total` (minor units) yours. */
     setAmount: (part: number, total: number) => void;
-}
-
-/** A share as the percentage field shows it: `35,71` for `es-ES`. */
-export function sharePercentageText(
-    percentage: number,
-    locale: string,
-): string {
-    return new Intl.NumberFormat(locale, {
-        maximumFractionDigits: 2,
-        useGrouping: false,
-    }).format(percentage);
 }
 
 /**
@@ -145,6 +136,7 @@ export function TransactionShareForm({
                             className="pr-8 font-mono"
                             value={form.text}
                             aria-invalid={form.percentage === null}
+                            aria-describedby={`${id}-percentage-error`}
                             disabled={disabled}
                             onChange={(event) =>
                                 form.setText(event.target.value)
@@ -157,6 +149,14 @@ export function TransactionShareForm({
                             %
                         </span>
                     </div>
+                    <InputError
+                        id={`${id}-percentage-error`}
+                        message={
+                            form.percentage === null
+                                ? __('Enter a share from 0 to 100.')
+                                : undefined
+                        }
+                    />
                 </div>
                 <div className="flex flex-col gap-2">
                     <Label htmlFor={`${id}-amount`}>

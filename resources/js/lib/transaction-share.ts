@@ -38,16 +38,16 @@ export function accountSharePercentage(
 
 /**
  * The share that applies to the row: its override, else what the server
- * resolved for it, else its account's share, else all of it.
+ * resolved for it, else its account's share (see `accountSharePercentage`).
  */
 export function effectiveSharePercentage(
     transaction: ServerTransaction,
+    accounts: Account[] = [],
 ): number {
     return (
         transaction.ownership_percentage ??
         transaction.effective_ownership_percentage ??
-        transaction.account?.ownership_percentage ??
-        100
+        accountSharePercentage(transaction, accounts)
     );
 }
 
@@ -106,6 +106,17 @@ export function parseSharePercentage(text: string): number | null {
     }
 
     return toTwoDecimals(value);
+}
+
+/** A share as the percentage field shows it, no sign: `35,71` for `es-ES`. */
+export function sharePercentageText(
+    percentage: number,
+    locale: string,
+): string {
+    return new Intl.NumberFormat(locale, {
+        maximumFractionDigits: 2,
+        useGrouping: false,
+    }).format(percentage);
 }
 
 /**

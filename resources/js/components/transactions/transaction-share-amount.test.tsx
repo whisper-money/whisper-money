@@ -45,10 +45,7 @@ describe('TransactionAmount', () => {
         const chip = screen.getByTestId('transaction-share-chip');
         expect(chip.dataset.shareSource).toBe('account');
         expect(chip.className).toContain('border-dashed');
-        expect(chip.textContent).toBe('50%');
-        expect(chip.getAttribute('aria-label')).toBe(
-            "Your share, from the account's: 50%",
-        );
+        expect(chip.textContent).toBe("50%Your share, from the account's: 50%");
         expect(screen.getByText('-€31.20')).toBeTruthy();
         expect(screen.getByText('of €62.40')).toBeTruthy();
     });
@@ -61,7 +58,9 @@ describe('TransactionAmount', () => {
         const chip = screen.getByTestId('transaction-share-chip');
         expect(chip.dataset.shareSource).toBe('transaction');
         expect(chip.className).not.toContain('border-dashed');
-        expect(chip.textContent).toBe('100%');
+        expect(chip.textContent).toBe(
+            '100%Your share, set on this transaction: 100%',
+        );
         expect(screen.getByText('-€62.40')).toBeTruthy();
         expect(screen.getByText('of €62.40')).toBeTruthy();
     });
