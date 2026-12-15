@@ -172,11 +172,43 @@ function seededFeatures() {
          echo json_encode([
              'goal' => App\\Models\\SavingsGoal::query()->where('user_id', $user->id)->where('kind', 'one_off')->value('id'),
              'monthlyGoal' => App\\Models\\SavingsGoal::query()->where('user_id', $user->id)->where('kind', 'monthly')->value('id'),
+             'sharedAccount' => $user->accounts()->where('name', '${SHARED_ACCOUNT}')->value('id'),
              'split' => App\\Models\\Transaction::query()
                  ->whereBelongsTo($user)
                  ->whereNotNull('split_parent_id')
                  ->value('description'),
          ]);`,
+    ]);
+}
+
+const SHARED_ACCOUNT = 'Joint Checking';
+
+/**
+ * A share on the joint account and one of its transactions set apart from it, so
+ * the list has a row that follows the account (dashed mark) next to one with a
+ * share of its own (filled mark). The per-transaction share is behind a flag
+ * that resolves false, like splits and goals. Written through the query builder,
+ * so no model event re-weighs budgets that none of these shots looks at.
+ */
+function seedTransactionShare() {
+    return artisan([
+        'tinker',
+        '--execute',
+        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
+         Laravel\\Pennant\\Feature::for($user)->activate(App\\Features\\TransactionShare::class);
+
+         $account = $user->accounts()->where('name', '${SHARED_ACCOUNT}')->firstOrFail();
+         App\\Models\\Account::whereKey($account->id)->update(['ownership_percentage' => 50]);
+
+         // The second row in the list's own order, so the one above it
+         // still shows the account's share and the two marks sit side by side.
+         App\\Models\\Transaction::query()->whereBelongsTo($account)->update(['ownership_percentage' => null]);
+         $second = App\\Models\\Transaction::query()
+             ->whereBelongsTo($account)
+             ->sortedForList()
+             ->skip(1)
+             ->firstOrFail();
+         App\\Models\\Transaction::whereKey($second->id)->update(['ownership_percentage' => 25]);`,
     ]);
 }
 
@@ -652,6 +684,27 @@ function moneyProExport() {
  * the elements to frame, or a rectangle when the element's own box is not what
  * should be in the picture.
  */
+/**
+ * The transactions of the joint account, in the desktop table: narrower than
+ * 1280px it turns into the compact list, and only the table has a row menu.
+ * Resolves to the rows that are transactions, not the date headings between them.
+ */
+async function openSharedAccount(page, features) {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(
+        `${BASE_URL}/transactions?account_ids[]=${features.sharedAccount}`,
+        { waitUntil: 'domcontentloaded' },
+    );
+
+    const rows = page
+        .locator('tbody tr')
+        .filter({ has: page.getByRole('button', { name: 'Open menu' }) });
+    await rows.nth(1).waitFor();
+    await page.waitForTimeout(800);
+
+    return rows;
+}
+
 const SHOTS = {
     'transaction-filters': async (page) => {
         await openTransactions(page);
@@ -879,6 +932,38 @@ const SHOTS = {
         await page.waitForTimeout(500);
 
         return [dialog(page)];
+    },
+
+    'transaction-share-dialog': async (page, fixtures, features) => {
+        const rows = await openSharedAccount(page, features);
+
+        // The first row follows the account's 50%, so the dialog shows both
+        // the share being picked and the account's it would replace.
+        await rows.first().getByRole('button', { name: 'Open menu' }).click();
+        await page.getByRole('menuitem', { name: /^My share/ }).click();
+        await dialog(page).waitFor();
+        await dialog(page)
+            .getByRole('button', { name: '25%', exact: true })
+            .click();
+        await page.waitForTimeout(500);
+
+        return [dialog(page)];
+    },
+
+    'transaction-share-list': async (page, fixtures, features) => {
+        const rows = await openSharedAccount(page, features);
+
+        // Clipped to the two rows rather than padded: rows sit flush, so the
+        // padding union() adds would slice into the rows around them.
+        const framed = await union([rows.nth(0), rows.nth(1)]);
+        const top = (await rows.nth(0).boundingBox()).y;
+        const second = await rows.nth(1).boundingBox();
+
+        return {
+            ...framed,
+            y: top,
+            height: second.y + second.height - top,
+        };
     },
 
     'split-parts-list': async (page, fixtures, features) => {
@@ -1550,6 +1635,9 @@ async function main() {
 
         log('seeding a savings goal and a split');
         seedFeatures();
+
+        log('seeding a shared account and a transaction share');
+        seedTransactionShare();
 
         log('seeding a monthly savings goal');
         seedMonthlyGoal();

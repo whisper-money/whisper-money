@@ -95,6 +95,16 @@ Private context for yourself.
 Use notes when the bank description is not enough.
 
 </div>
+
+<div class="card">
+### My share
+
+How much of the transaction is yours.
+
+It comes from its account's share, unless you set another one with
+[My share](/documentation/transactions/my-share).
+
+</div>
 </div>
 
 ## Filtering and search
@@ -191,6 +201,7 @@ Good uses:
 - Assign one category to several transactions.
 - Add the same label to a group.
 - Update notes for matching transactions.
+- Set [how much is yours](/documentation/transactions/my-share) with **My share**.
 - Re-evaluate automation rules for selected transactions.
 
 Before bulk editing, double-check the filtered list. Bulk actions can update many rows at once.

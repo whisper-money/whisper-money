@@ -261,6 +261,11 @@ contributed at the moment it was assigned, so they are recalculated for the new
 share. Cashflow and net worth are worked out as you read them, so they pick up
 the new share on their own.
 
+When one transaction does not follow the account's split, like a purchase on the
+shared account that was all yours, give it a share of its own with
+[My share](/documentation/transactions/my-share). Transactions with a share of
+their own keep it when you change the account's.
+
 ## FAQ
 
 ### Why is my loan reducing net worth?
