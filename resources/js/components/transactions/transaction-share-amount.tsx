@@ -49,7 +49,7 @@ export function TransactionShareChip({
                     className={cn(
                         'h-5 rounded-full px-1.5 font-mono text-[11px] font-normal',
                         !overridden &&
-                            'border-dashed border-muted-foreground/50 text-muted-foreground',
+                            'border-dashed border-muted-foreground/70 text-muted-foreground',
                     )}
                     data-testid="transaction-share-chip"
                     data-share-source={overridden ? 'transaction' : 'account'}
