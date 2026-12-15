@@ -225,6 +225,7 @@ export function TransactionTable({
         rowActions,
         updateTransaction,
         handleCategorized,
+        canShare,
     } = editing;
 
     const bulk = useTransactionBulkActions({
@@ -269,6 +270,7 @@ export function TransactionTable({
             ...rowActions,
             onUpdate: updateTransaction,
             onCategorized: handleCategorized,
+            showShare: canShare,
             hiddenLabelId,
             statementPayments,
             categorizingIds,
@@ -294,6 +296,7 @@ export function TransactionTable({
         rowActions,
         updateTransaction,
         handleCategorized,
+        canShare,
         hideColumns,
         hiddenLabelId,
         statementPayments,

@@ -47,6 +47,10 @@ interface CreateColumnsOptions {
     onAutomate: (transaction: ServerTransaction) => void;
     onSplit: (transaction: ServerTransaction) => void;
     onUnsplit: (transaction: ServerTransaction) => void;
+    /** Only behind the `TransactionShare` flag. */
+    onShare?: (transaction: ServerTransaction) => void;
+    /** Show each row's share in the Amount column (the `TransactionShare` flag). */
+    showShare?: boolean;
     /** Ids of transactions AI is categorizing in the background right now. */
     categorizingIds?: Set<string>;
     /** A label every row already carries, so showing it would say nothing. */
@@ -81,6 +85,8 @@ export function createTransactionColumns({
     onAutomate,
     onSplit,
     onUnsplit,
+    onShare,
+    showShare = false,
     categorizingIds,
     hiddenLabelId,
     statementPayments,
@@ -177,7 +183,7 @@ export function createTransactionColumns({
             },
             enableHiding: true,
         },
-        amountColumn(),
+        amountColumn({ showShare }),
         {
             id: 'actions',
             enableHiding: false,
@@ -214,6 +220,7 @@ export function createTransactionColumns({
                                     onDelete,
                                     onSplit,
                                     onUnsplit,
+                                    onShare,
                                 })}
                             />
                         </DropdownMenu>

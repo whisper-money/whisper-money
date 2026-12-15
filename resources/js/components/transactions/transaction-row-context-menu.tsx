@@ -1,3 +1,4 @@
+import { TransactionRowActionContent } from '@/components/transactions/transaction-row-action-content';
 import {
     ContextMenuContent,
     ContextMenuItem,
@@ -31,7 +32,7 @@ export function TransactionRowContextMenuContent({
                             onClick={action.onSelect}
                             variant={action.variant}
                         >
-                            {action.label}
+                            <TransactionRowActionContent action={action} />
                         </ContextMenuItem>
                     </Fragment>
                 ),

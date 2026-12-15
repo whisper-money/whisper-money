@@ -1,5 +1,6 @@
 import { single as reEvaluateSingle } from '@/actions/App/Http/Controllers/ReEvaluateTransactionRulesController';
 import { type AutomateCategorizationCandidate } from '@/components/automation-rules/automate-categorization-dialog';
+import { useTransactionShareFlag } from '@/hooks/use-transaction-share-flag';
 import {
     type AutomatizeSource,
     showAutomatizeToast,
@@ -100,6 +101,8 @@ export function useTransactionRowEditing({
         useState<ServerTransaction | null>(null);
     const [unsplitTransaction, setUnsplitTransaction] =
         useState<ServerTransaction | null>(null);
+    const [shareTransaction, setShareTransaction] =
+        useState<ServerTransaction | null>(null);
     const [isReEvaluating, setIsReEvaluating] = useState(false);
     const [automateDialogOpen, setAutomateDialogOpen] = useState(false);
     const [automateCandidate, setAutomateCandidate] =
@@ -180,6 +183,8 @@ export function useTransactionRowEditing({
         [],
     );
 
+    const canShare = useTransactionShareFlag();
+
     const rowActions = useMemo<TransactionRowActionHandlers>(() => {
         const opening = (
             open: (transaction: ServerTransaction) => void,
@@ -200,8 +205,9 @@ export function useTransactionRowEditing({
             ),
             onSplit: opening(setSplitTransaction),
             onUnsplit: opening(setUnsplitTransaction),
+            ...(canShare ? { onShare: opening(setShareTransaction) } : {}),
         };
-    }, [handleReEvaluateRules, openAutomateDialog, resolveRow]);
+    }, [handleReEvaluateRules, openAutomateDialog, resolveRow, canShare]);
 
     /** The same actions, offered from the edit dialog's own menu. */
     const dialogRowActions = useMemo<TransactionRowActionHandlers>(
@@ -230,6 +236,9 @@ export function useTransactionRowEditing({
         setSplitTransaction,
         unsplitTransaction,
         setUnsplitTransaction,
+        shareTransaction,
+        setShareTransaction,
+        canShare,
         isReEvaluating,
         automateDialogOpen,
         setAutomateDialogOpen,

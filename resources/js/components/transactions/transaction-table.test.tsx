@@ -5,6 +5,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TransactionTable } from './transaction-table';
 
+const shareFlag = vi.hoisted(() => ({ on: false }));
+vi.mock('@/hooks/use-transaction-share-flag', () => ({
+    useTransactionShareFlag: () => shareFlag.on,
+}));
 vi.mock('@/hooks/use-locale', () => ({ useLocale: () => 'en-US' }));
 
 const viewport = vi.hoisted(() => ({ isMobile: false }));

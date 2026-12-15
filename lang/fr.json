@@ -3581,5 +3581,21 @@
     "Your paid year runs until :date, unchanged. Then, instead of renewing for :yearly, you pay :price a month from that day, and you can cancel any month.": "Votre année payée continue sans changement jusqu'au :date. Ensuite, au lieu de se renouveler pour :yearly, vous payez :price par mois à partir de ce jour, et vous pouvez l'annuler n'importe quel mois.",
     "Keep yearly": "Garder l'annuel",
     "Your plan stays yearly. It renews on :date as usual.": "Votre abonnement reste annuel. Il se renouvelle le :date comme d'habitude.",
-    "There is no switch to monthly to undo on this plan.": "Cet abonnement n'a aucun passage au mensuel à annuler."
+    "There is no switch to monthly to undo on this plan.": "Cet abonnement n'a aucun passage au mensuel à annuler.",
+    "My share…": "Ma part…",
+    "My share of this transaction": "Ma part de cette transaction",
+    "How much of it is yours?": "Quelle part est la vôtre ?",
+    "Percentage": "Pourcentage",
+    "Or the amount": "Ou le montant",
+    "Counts for you": "Compte pour vous",
+    "Your share": "Votre part",
+    "Total :amount": "Total :amount",
+    "Doesn't count: :amount": "Ne compte pas : :amount",
+    "Only this transaction changes. The account :account stays at :share.": "Seule cette transaction change. Le compte :account reste à :share.",
+    "Only this transaction changes. Its account stays at :share.": "Seule cette transaction change. Son compte reste à :share.",
+    "Your spending, budgets and reports count only your share; the account's balance doesn't change.": "Vos dépenses, budgets et rapports ne comptent que votre part ; le solde du compte ne change pas.",
+    "Use the account's (:share)": "Utiliser celle du compte (:share)",
+    "Your share could not be saved.": "Votre part n'a pas pu être enregistrée.",
+    "Your share, set on this transaction: :share": "Votre part, modifiée sur cette transaction : :share",
+    "Your share, from the account's: :share": "Votre part, héritée du compte : :share"
 }
