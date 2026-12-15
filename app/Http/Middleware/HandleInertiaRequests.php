@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\AccountType;
 use App\Enums\BankingProvider;
 use App\Features\Forecast;
+use App\Features\TransactionShare;
 use App\Http\Controllers\OnboardingImportLinkController;
 use App\Models\BankingConnection;
 use App\Models\User;
@@ -33,6 +34,9 @@ class HandleInertiaRequests extends Middleware
 
     /** Enough for the banner to name every bank in practice, bounded on every response. */
     private const BANK_CONNECTION_ISSUES_LIMIT = 10;
+
+    /** The Pennant flags shared with every page as `features`. */
+    private const SHARED_FEATURES = [Forecast::class, TransactionShare::class];
 
     public function __construct(
         private CurrencyOptions $currencyOptions,
@@ -74,6 +78,12 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+
+        // Every flag the pages read, in one lookup before the controller runs,
+        // so a new flag costs no query of its own.
+        if ($user !== null) {
+            Feature::for($user)->loadMissing(self::SHARED_FEATURES);
+        }
 
         return [
             ...parent::share($request),
@@ -496,8 +506,11 @@ class HandleInertiaRequests extends Middleware
                 'fullImport' => false,
                 'fullImportSettings' => false,
                 'forecast' => false,
+                'transactionShare' => false,
             ];
         }
+
+        $flags = Feature::for($user)->values(self::SHARED_FEATURES);
 
         return [
             'cashflow' => true,
@@ -508,9 +521,10 @@ class HandleInertiaRequests extends Middleware
             // pages pay for it — and, behind the Forecast flag, every page,
             // since the reorganised user menu lists the Settings pages too.
             'fullImport' => $user->canUseFullImport(),
-            'fullImportSettings' => (request()->is('settings', 'settings/*') || Feature::for($user)->active(Forecast::class))
+            'fullImportSettings' => (request()->is('settings', 'settings/*') || $flags[Forecast::class])
                 && $user->canSeeFullImportSettings(),
-            'forecast' => Feature::for($user)->active(Forecast::class),
+            'forecast' => $flags[Forecast::class],
+            'transactionShare' => $flags[TransactionShare::class],
         ];
     }
 
