@@ -1,10 +1,7 @@
 import { type BulkActionsBarProps } from '@/components/transactions/bulk-actions-bar';
 import { BulkCategorySelect } from '@/components/transactions/bulk-category-select';
 import { BulkLabelSelect } from '@/components/transactions/bulk-label-select';
-import {
-    BulkShareSelect,
-    bulkShareTitle,
-} from '@/components/transactions/bulk-share-select';
+import { BulkShareSelect } from '@/components/transactions/bulk-share-select';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -167,7 +164,8 @@ export function MobileBulkActionsBar({
             {onShareChange && (
                 <BulkShareSelect
                     onShareChange={onShareChange}
-                    title={bulkShareTitle(selectedCount, isSelectingAll)}
+                    selectedCount={selectedCount}
+                    isSelectingAll={isSelectingAll}
                     drawer={{
                         title: __('My share'),
                         description: drawerDescription,

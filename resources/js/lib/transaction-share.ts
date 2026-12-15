@@ -10,6 +10,9 @@ import { type ServerTransaction } from '@/types/transaction';
 /** The shares the share dialog offers in one click. */
 export const SHARE_PRESETS = [100, 50, 33, 25] as const;
 
+/** The bulk picker's presets: the same minus the last, whose slot is "Other". */
+export const BULK_SHARE_PRESETS = SHARE_PRESETS.slice(0, 3);
+
 /** Rounds to the two decimals the server accepts. */
 function toTwoDecimals(value: number): number {
     return Math.round(value * 100) / 100;

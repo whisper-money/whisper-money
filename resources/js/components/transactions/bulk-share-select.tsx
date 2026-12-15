@@ -8,16 +8,16 @@ import {
 } from '@/components/ui/adaptive-popover';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/hooks/use-locale';
-import { formatSharePercentage } from '@/lib/transaction-share';
+import {
+    BULK_SHARE_PRESETS,
+    formatSharePercentage,
+} from '@/lib/transaction-share';
 import { __ } from '@/utils/i18n';
 import { ChevronLeft } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 
-/** The shares the bulk picker offers in one tap; "Other" types any other. */
-export const BULK_SHARE_PRESETS = [100, 50, 33] as const;
-
 /** "My share of 3 transactions", or of every row matching the filters. */
-export function bulkShareTitle(count: number, isSelectingAll: boolean): string {
+function bulkShareTitle(count: number, isSelectingAll: boolean): string {
     if (isSelectingAll) {
         return __('My share of every matching transaction');
     }
@@ -30,8 +30,9 @@ export function bulkShareTitle(count: number, isSelectingAll: boolean): string {
 interface BulkShareSelectProps {
     /** A share for every selected row; null hands each back to its account's. */
     onShareChange: (percentage: number | null) => void;
-    /** "My share of 3 transactions": what the picker will change. */
-    title: string;
+    selectedCount: number;
+    /** Every row matching the filters is selected, not only the ticked ones. */
+    isSelectingAll: boolean;
     trigger: ReactElement;
     /** Opens the picker as a bottom drawer, as the phone's bar does. */
     drawer?: PickerDrawer;
@@ -43,11 +44,13 @@ interface BulkShareSelectProps {
  */
 export function BulkShareSelect({
     onShareChange,
-    title,
+    selectedCount,
+    isSelectingAll,
     trigger,
     drawer,
 }: BulkShareSelectProps) {
     const [open, setOpen] = useState(false);
+    const title = bulkShareTitle(selectedCount, isSelectingAll);
 
     function pick(percentage: number | null) {
         setOpen(false);
@@ -67,7 +70,13 @@ export function BulkShareSelect({
             className="w-[320px]"
         >
             {/* Remounted on every opening, so "Other" starts closed. */}
-            {open && <BulkSharePicker title={title} onPick={pick} />}
+            {open && (
+                <BulkSharePicker
+                    // The drawer's header already says what is selected.
+                    title={drawer ? undefined : title}
+                    onPick={pick}
+                />
+            )}
         </PopoverOrDrawer>
     );
 }
@@ -76,7 +85,7 @@ function BulkSharePicker({
     title,
     onPick,
 }: {
-    title: string;
+    title?: string;
     onPick: (percentage: number | null) => void;
 }) {
     const locale = useLocale();
@@ -107,9 +116,11 @@ function BulkSharePicker({
                     >
                         <ChevronLeft />
                     </Button>
-                    <span className="text-sm text-muted-foreground">
-                        {title}
-                    </span>
+                    {title && (
+                        <span className="text-sm text-muted-foreground">
+                            {title}
+                        </span>
+                    )}
                 </div>
                 <SharePercentageField form={form} />
                 <Button
@@ -125,9 +136,11 @@ function BulkSharePicker({
 
     return (
         <div className="flex flex-col gap-1 p-2" data-testid="bulk-share-menu">
-            <span className="px-2 pt-1 pb-1 text-xs text-muted-foreground">
-                {title}
-            </span>
+            {title && (
+                <span className="px-2 pt-1 pb-1 text-xs text-muted-foreground">
+                    {title}
+                </span>
+            )}
             <div className="grid grid-cols-4 gap-1.5 px-1">
                 {BULK_SHARE_PRESETS.map((preset) => (
                     <Button

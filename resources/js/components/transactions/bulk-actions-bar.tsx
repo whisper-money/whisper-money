@@ -2,10 +2,7 @@ import { Shortcut } from '@/components/shortcuts/shortcut';
 import { ShortcutKbd } from '@/components/shortcuts/shortcut-kbd';
 import { BulkCategorySelect } from '@/components/transactions/bulk-category-select';
 import { BulkLabelSelect } from '@/components/transactions/bulk-label-select';
-import {
-    BulkShareSelect,
-    bulkShareTitle,
-} from '@/components/transactions/bulk-share-select';
+import { BulkShareSelect } from '@/components/transactions/bulk-share-select';
 import {
     BAR_DESTRUCTIVE_CLASS,
     MobileBulkActionsBar,
@@ -408,7 +405,8 @@ function DesktopBulkActionsBar({
                 {onShareChange && (
                     <BulkShareSelect
                         onShareChange={onShareChange}
-                        title={bulkShareTitle(selectedCount, isSelectingAll)}
+                        selectedCount={selectedCount}
+                        isSelectingAll={isSelectingAll}
                         trigger={
                             <BulkActionButton
                                 shortcut="transaction-selection.share"

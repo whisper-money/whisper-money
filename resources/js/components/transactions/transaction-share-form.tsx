@@ -205,18 +205,16 @@ export function TransactionShareForm({
  */
 export function SharePercentageField({
     form,
-    label = __('Percentage'),
     disabled = false,
 }: {
     form: TransactionShareFormState;
-    label?: string;
     disabled?: boolean;
 }) {
     const id = useId();
 
     return (
         <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-percentage`}>{label}</Label>
+            <Label htmlFor={`${id}-percentage`}>{__('Percentage')}</Label>
             <div className="relative">
                 <Input
                     id={`${id}-percentage`}

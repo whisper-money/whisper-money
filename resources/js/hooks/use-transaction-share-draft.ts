@@ -45,11 +45,12 @@ export function useTransactionShareDraft({
     const [isViewOpen, setIsViewOpen] = useState(false);
 
     // Every opening starts from the row as saved, on the form.
-    const openingKey = open && transaction ? transaction.id : null;
-    const [seenOpeningKey, setSeenOpeningKey] = useState(openingKey);
+    const editedTransactionId = open && transaction ? transaction.id : null;
+    const [previousEditedTransactionId, setPreviousEditedTransactionId] =
+        useState(editedTransactionId);
 
-    if (openingKey !== seenOpeningKey) {
-        setSeenOpeningKey(openingKey);
+    if (editedTransactionId !== previousEditedTransactionId) {
+        setPreviousEditedTransactionId(editedTransactionId);
         setPercentage(saved);
         setIsViewOpen(false);
     }

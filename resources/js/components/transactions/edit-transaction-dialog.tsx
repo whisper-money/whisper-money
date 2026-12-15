@@ -1406,6 +1406,14 @@ export function EditTransactionDialog({
                 // tabbable element, and landing on it opened the dialog with
                 // it ringed as if selected. Focus the dialog itself instead;
                 // Tab still reaches the row.
+                // Esc steps back from the share view to the form, as its
+                // Back does, rather than dropping the whole edit.
+                onEscapeKeyDown={(event) => {
+                    if (share.isViewOpen) {
+                        event.preventDefault();
+                        share.closeView();
+                    }
+                }}
                 onOpenAutoFocus={(event) => {
                     if (splitRow && !canEditAllFields) {
                         event.preventDefault();
