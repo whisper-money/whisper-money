@@ -1,6 +1,10 @@
 import { type BulkActionsBarProps } from '@/components/transactions/bulk-actions-bar';
 import { BulkCategorySelect } from '@/components/transactions/bulk-category-select';
 import { BulkLabelSelect } from '@/components/transactions/bulk-label-select';
+import {
+    BulkShareSelect,
+    bulkShareTitle,
+} from '@/components/transactions/bulk-share-select';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -20,6 +24,7 @@ import {
     MoreHorizontal,
     Tag,
     Trash2,
+    Users,
     WandSparkles,
     X,
 } from 'lucide-react';
@@ -77,6 +82,7 @@ export function MobileBulkActionsBar({
     onCategoryChange,
     onLabelsChange,
     onLabelCreated,
+    onShareChange,
     onDelete,
     onReEvaluateRules,
     onSelectAll,
@@ -157,6 +163,29 @@ export function MobileBulkActionsBar({
                     </Button>
                 }
             />
+
+            {onShareChange && (
+                <BulkShareSelect
+                    onShareChange={onShareChange}
+                    title={bulkShareTitle(selectedCount, isSelectingAll)}
+                    drawer={{
+                        title: __('My share'),
+                        description: drawerDescription,
+                    }}
+                    trigger={
+                        <Button
+                            type="button"
+                            size="icon"
+                            disabled={isUpdating}
+                            aria-label={__('My share')}
+                            className={ICON_BUTTON_CLASS}
+                            data-testid="bulk-share-trigger"
+                        >
+                            <Users />
+                        </Button>
+                    }
+                />
+            )}
 
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>

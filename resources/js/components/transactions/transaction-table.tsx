@@ -420,6 +420,7 @@ export function TransactionTable({
                                 displayRow,
                                 badgeOf,
                                 markOf,
+                                showShare: canShare,
                             }}
                             rowActions={rowActions}
                             topRow={topRow}
