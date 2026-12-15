@@ -477,7 +477,7 @@ class Transaction extends Model
      */
     protected function effectiveOwnershipPercentage(): Attribute
     {
-        return Attribute::get(fn (): float => (float) ($this->ownership_percentage ?? $this->account?->ownership_percentage ?? 100));
+        return Attribute::get(fn (): float => (float) ($this->ownership_percentage ?? $this->account->ownership_percentage ?? 100));
     }
 
     /**
