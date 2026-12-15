@@ -52,7 +52,7 @@ class TransactionController extends Controller
         $this->authorize('update', $transaction);
 
         $transaction->load(['account.bank', 'category', 'labels', 'categorizedByRule:id,origin'])
-            ->append('ai_categorized');
+            ->append(['ai_categorized', 'effective_ownership_percentage']);
 
         Transaction::loadSplitSiblings(EloquentCollection::make([$transaction]));
 

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\AccountType;
 use App\Enums\BankingProvider;
 use App\Features\Forecast;
+use App\Features\TransactionShare;
 use App\Http\Controllers\OnboardingImportLinkController;
 use App\Models\BankingConnection;
 use App\Models\User;
@@ -496,6 +497,7 @@ class HandleInertiaRequests extends Middleware
                 'fullImport' => false,
                 'fullImportSettings' => false,
                 'forecast' => false,
+                'transactionShare' => false,
             ];
         }
 
@@ -511,6 +513,7 @@ class HandleInertiaRequests extends Middleware
             'fullImportSettings' => (request()->is('settings', 'settings/*') || Feature::for($user)->active(Forecast::class))
                 && $user->canSeeFullImportSettings(),
             'forecast' => Feature::for($user)->active(Forecast::class),
+            'transactionShare' => Feature::for($user)->active(TransactionShare::class),
         ];
     }
 

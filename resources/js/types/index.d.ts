@@ -82,6 +82,8 @@ export interface Features {
     fullImportSettings: boolean;
     /** The cash-flow forecast and the reorganised user menu that ships with it. */
     forecast: boolean;
+    /** "My share" per transaction: overriding the account's share for one row. */
+    transactionShare: boolean;
 }
 
 /** A bank connection that stopped syncing until the user acts. */
