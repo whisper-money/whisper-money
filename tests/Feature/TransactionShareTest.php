@@ -2,12 +2,11 @@
 
 use App\Enums\AccountType;
 use App\Enums\TransactionSource;
-use App\Features\TransactionShare;
 use App\Models\Account;
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
-use Laravel\Pennant\Feature;
 
 use function Pest\Laravel\actingAs;
 
@@ -27,46 +26,20 @@ beforeEach(function () {
     ]);
 });
 
-function enableTransactionShare(): void
-{
-    Feature::for(test()->user)->activate(TransactionShare::class);
-}
+it('lets a user with no feature flag stored set the share', function () {
+    expect(DB::table('features')->where('scope', 'like', '%'.$this->user->id.'%')->exists())->toBeFalse();
 
-describe('with the flag off', function () {
-    it('ignores the share on a single edit', function () {
-        actingAs($this->user)->patchJson(route('transactions.update', $this->transaction), [
-            'ownership_percentage' => 30,
-            'notes' => 'Dinner',
-        ])->assertOk();
+    actingAs($this->user)->withoutVite()->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->missing('features.transactionShare'));
 
-        expect($this->transaction->fresh())
-            ->ownership_percentage->toBeNull()
-            ->notes->toBe('Dinner');
-    });
+    actingAs($this->user)->patchJson(route('transactions.update', $this->transaction), [
+        'ownership_percentage' => 30,
+    ])->assertOk();
 
-    it('ignores the share on a bulk edit', function () {
-        actingAs($this->user)->patchJson(route('transactions.bulk-update'), [
-            'transaction_ids' => [$this->transaction->id],
-            'ownership_percentage' => 30,
-        ])->assertStatus(400);
-
-        expect($this->transaction->fresh()->ownership_percentage)->toBeNull();
-    });
-
-    it('shares the flag as off', function () {
-        actingAs($this->user)->withoutVite()->get(route('dashboard'))
-            ->assertInertia(fn (Assert $page) => $page->where('features.transactionShare', false));
-    });
+    expect($this->transaction->fresh()->ownership_percentage)->toBe(30.0);
 });
 
-describe('with the flag on', function () {
-    beforeEach(fn () => enableTransactionShare());
-
-    it('shares the flag as on', function () {
-        actingAs($this->user)->withoutVite()->get(route('dashboard'))
-            ->assertInertia(fn (Assert $page) => $page->where('features.transactionShare', true));
-    });
-
+describe('setting the share', function () {
     it('sets the share of a single transaction', function (int|float $share) {
         actingAs($this->user)->patchJson(route('transactions.update', $this->transaction), [
             'ownership_percentage' => $share,

@@ -132,15 +132,11 @@ export function MobileBulkActionsBar({
                         disabled={isUpdating}
                         // With "My share" in the bar too, a labelled Category
                         // would squeeze the count to "3 movimie…" at 390px.
-                        aria-label={onShareChange ? __('Category') : undefined}
-                        className={cn(
-                            'h-11 gap-2 rounded-xl bg-primary-foreground font-semibold text-primary shadow-none hover:bg-primary-foreground/90 focus-visible:ring-primary-foreground/30',
-                            onShareChange ? 'w-11 px-0' : 'px-3.5',
-                        )}
+                        aria-label={__('Category')}
+                        className="h-11 w-11 gap-2 rounded-xl bg-primary-foreground px-0 font-semibold text-primary shadow-none hover:bg-primary-foreground/90 focus-visible:ring-primary-foreground/30"
                         data-testid="bulk-category-trigger"
                     >
                         <LayoutGrid />
-                        {!onShareChange && __('Category')}
                     </Button>
                 }
             />
@@ -167,29 +163,27 @@ export function MobileBulkActionsBar({
                 }
             />
 
-            {onShareChange && (
-                <BulkShareSelect
-                    onShareChange={onShareChange}
-                    selectedCount={selectedCount}
-                    isSelectingAll={isSelectingAll}
-                    drawer={{
-                        title: __('My share'),
-                        description: drawerDescription,
-                    }}
-                    trigger={
-                        <Button
-                            type="button"
-                            size="icon"
-                            disabled={isUpdating}
-                            aria-label={__('My share')}
-                            className={ICON_BUTTON_CLASS}
-                            data-testid="bulk-share-trigger"
-                        >
-                            <Users />
-                        </Button>
-                    }
-                />
-            )}
+            <BulkShareSelect
+                onShareChange={onShareChange}
+                selectedCount={selectedCount}
+                isSelectingAll={isSelectingAll}
+                drawer={{
+                    title: __('My share'),
+                    description: drawerDescription,
+                }}
+                trigger={
+                    <Button
+                        type="button"
+                        size="icon"
+                        disabled={isUpdating}
+                        aria-label={__('My share')}
+                        className={ICON_BUTTON_CLASS}
+                        data-testid="bulk-share-trigger"
+                    >
+                        <Users />
+                    </Button>
+                }
+            />
 
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>

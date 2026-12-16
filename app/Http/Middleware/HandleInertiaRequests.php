@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Enums\AccountType;
 use App\Enums\BankingProvider;
 use App\Features\Forecast;
-use App\Features\TransactionShare;
 use App\Http\Controllers\OnboardingImportLinkController;
 use App\Models\BankingConnection;
 use App\Models\User;
@@ -36,7 +35,7 @@ class HandleInertiaRequests extends Middleware
     private const BANK_CONNECTION_ISSUES_LIMIT = 10;
 
     /** The Pennant flags shared with every page as `features`. */
-    private const SHARED_FEATURES = [Forecast::class, TransactionShare::class];
+    private const SHARED_FEATURES = [Forecast::class];
 
     public function __construct(
         private CurrencyOptions $currencyOptions,
@@ -506,7 +505,6 @@ class HandleInertiaRequests extends Middleware
                 'fullImport' => false,
                 'fullImportSettings' => false,
                 'forecast' => false,
-                'transactionShare' => false,
             ];
         }
 
@@ -524,7 +522,6 @@ class HandleInertiaRequests extends Middleware
             'fullImportSettings' => (request()->is('settings', 'settings/*') || $flags[Forecast::class])
                 && $user->canSeeFullImportSettings(),
             'forecast' => $flags[Forecast::class],
-            'transactionShare' => $flags[TransactionShare::class],
         ];
     }
 

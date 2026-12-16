@@ -38,6 +38,7 @@ function buildColumnsOptions() {
         onAutomate: () => {},
         onSplit: () => {},
         onUnsplit: () => {},
+        onShare: () => {},
     };
 }
 

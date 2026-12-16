@@ -92,13 +92,11 @@ export function TransactionShareTotal({
  */
 export function TransactionAmount({
     transaction,
-    showShare,
 }: {
     transaction: ServerTransaction;
-    showShare: boolean;
 }) {
     const { amount, currency_code: currencyCode } = transaction;
-    const share = rowShare(transaction, showShare);
+    const share = rowShare(transaction);
 
     const amountDisplay = (
         <AmountDisplay

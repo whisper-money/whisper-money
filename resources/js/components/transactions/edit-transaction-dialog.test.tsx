@@ -74,8 +74,6 @@ vi.mock('@/services/transaction-sync', () => ({
     },
 }));
 
-const features = vi.hoisted(() => ({ transactionShare: false }));
-
 vi.mock('@inertiajs/react', () => ({
     router: {
         visit: vi.fn(),
@@ -84,7 +82,6 @@ vi.mock('@inertiajs/react', () => ({
     },
     usePage: () => ({
         props: {
-            features,
             auth: { user: { currency_code: 'EUR' } },
             currencies: {
                 profile: [{ code: 'EUR', name: 'Euro' }],
@@ -625,21 +622,9 @@ describe('EditTransactionDialog', () => {
         }
 
         beforeEach(() => {
-            features.transactionShare = true;
             vi.mocked(transactionSyncService.update).mockResolvedValue(
                 {} as never,
             );
-        });
-
-        afterEach(() => {
-            features.transactionShare = false;
-        });
-
-        it('is not offered without the TransactionShare flag', () => {
-            features.transactionShare = false;
-            renderShareDialog();
-
-            expect(screen.queryByTestId('transaction-share-row')).toBeNull();
         });
 
         it("says the share follows the account's, and sends none when it is left alone", async () => {
@@ -885,6 +870,7 @@ describe('EditTransactionDialog', () => {
             onDelete: vi.fn(),
             onSplit: vi.fn(),
             onUnsplit: vi.fn(),
+            onShare: vi.fn(),
         };
     }
 
@@ -923,6 +909,7 @@ describe('EditTransactionDialog', () => {
         expect(await moreActionsLabels()).toEqual([
             'Duplicate',
             'Split',
+            'My share…100%',
             'Apply rules',
             'Create rule',
             'Delete',
@@ -936,6 +923,7 @@ describe('EditTransactionDialog', () => {
         });
 
         expect(await moreActionsLabels()).toEqual([
+            'My share…100%',
             'Apply rules',
             'Create rule',
             'Merge the split back',

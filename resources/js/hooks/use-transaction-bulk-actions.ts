@@ -39,10 +39,7 @@ interface TransactionBulkActionsOptions {
     /** The delete dialog is shared with the row menu's Delete. */
     editing: Pick<
         TransactionRowEditing,
-        | 'deleteTransaction'
-        | 'setDeleteTransaction'
-        | 'isReEvaluating'
-        | 'canShare'
+        'deleteTransaction' | 'setDeleteTransaction' | 'isReEvaluating'
     >;
     /**
      * The filters the server applies to the listed rows. Given only when the
@@ -76,7 +73,6 @@ export function useTransactionBulkActions({
         deleteTransaction,
         setDeleteTransaction,
         isReEvaluating: isReEvaluatingRow,
-        canShare,
     },
     matchingFilters,
     onServerChanged,
@@ -432,7 +428,7 @@ export function useTransactionBulkActions({
                 : undefined,
             onCategoryChange: handleBulkCategoryChange,
             onLabelsChange: handleBulkLabelsChange,
-            onShareChange: canShare ? handleBulkShareChange : undefined,
+            onShareChange: handleBulkShareChange,
             onDelete: handleBulkDeleteClick,
             onReEvaluateRules: handleBulkReEvaluateRules,
             isUpdating:

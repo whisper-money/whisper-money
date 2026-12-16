@@ -90,6 +90,7 @@ const rowActions = {
     onDelete: vi.fn(),
     onSplit: vi.fn(),
     onUnsplit: vi.fn(),
+    onShare: vi.fn(),
 };
 
 function TransactionsList({

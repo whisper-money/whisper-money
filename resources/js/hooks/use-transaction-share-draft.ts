@@ -1,5 +1,4 @@
 import { useBackCloses } from '@/hooks/use-back-closes';
-import { useTransactionShareFlag } from '@/hooks/use-transaction-share-flag';
 import {
     accountSharePercentage,
     withSharePercentage,
@@ -14,7 +13,7 @@ import { useState } from 'react';
  * and whether the "My share" view is open over the form.
  */
 export interface TransactionShareDraft {
-    /** Off without the `TransactionShare` flag, or with no row to edit. */
+    /** Off with no row to edit (while creating one). */
     enabled: boolean;
     percentage: number | null;
     accountShare: number;
@@ -39,7 +38,6 @@ export function useTransactionShareDraft({
     accounts: Account[];
     open: boolean;
 }): TransactionShareDraft {
-    const flag = useTransactionShareFlag();
     const saved = transaction?.ownership_percentage ?? null;
     const [percentage, setPercentage] = useState<number | null>(saved);
     const [isViewOpen, setIsViewOpen] = useState(false);
@@ -55,7 +53,7 @@ export function useTransactionShareDraft({
         setIsViewOpen(false);
     }
 
-    const enabled = flag && transaction !== null;
+    const enabled = transaction !== null;
     const accountShare = transaction
         ? accountSharePercentage(transaction, accounts)
         : 100;

@@ -99,16 +99,14 @@ export function TransactionRowDialogs({
                 duplicateFrom={editing.duplicateTransaction}
             />
 
-            {editing.canShare && (
-                <TransactionShareDialog
-                    transaction={editing.shareTransaction}
-                    accounts={accounts}
-                    onOpenChange={(open) =>
-                        !open && editing.setShareTransaction(null)
-                    }
-                    onSaved={editing.updateTransaction}
-                />
-            )}
+            <TransactionShareDialog
+                transaction={editing.shareTransaction}
+                accounts={accounts}
+                onOpenChange={(open) =>
+                    !open && editing.setShareTransaction(null)
+                }
+                onSaved={editing.updateTransaction}
+            />
 
             <AutomateCategorizationDialog
                 open={editing.automateDialogOpen}

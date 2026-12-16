@@ -1,6 +1,5 @@
 import { single as reEvaluateSingle } from '@/actions/App/Http/Controllers/ReEvaluateTransactionRulesController';
 import { type AutomateCategorizationCandidate } from '@/components/automation-rules/automate-categorization-dialog';
-import { useTransactionShareFlag } from '@/hooks/use-transaction-share-flag';
 import {
     type AutomatizeSource,
     showAutomatizeToast,
@@ -183,8 +182,6 @@ export function useTransactionRowEditing({
         [],
     );
 
-    const canShare = useTransactionShareFlag();
-
     const rowActions = useMemo<TransactionRowActionHandlers>(() => {
         const opening = (
             open: (transaction: ServerTransaction) => void,
@@ -205,9 +202,9 @@ export function useTransactionRowEditing({
             ),
             onSplit: opening(setSplitTransaction),
             onUnsplit: opening(setUnsplitTransaction),
-            ...(canShare ? { onShare: opening(setShareTransaction) } : {}),
+            onShare: opening(setShareTransaction),
         };
-    }, [handleReEvaluateRules, openAutomateDialog, resolveRow, canShare]);
+    }, [handleReEvaluateRules, openAutomateDialog, resolveRow]);
 
     /** The same actions, offered from the edit dialog's own menu. */
     const dialogRowActions = useMemo<TransactionRowActionHandlers>(
@@ -238,7 +235,6 @@ export function useTransactionRowEditing({
         setUnsplitTransaction,
         shareTransaction,
         setShareTransaction,
-        canShare,
         isReEvaluating,
         automateDialogOpen,
         setAutomateDialogOpen,

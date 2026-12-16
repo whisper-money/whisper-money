@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Enums\AccountType;
 use App\Enums\CategoryType;
-use App\Features\TransactionShare;
 use App\Models\Account;
 use App\Models\Budget;
 use App\Models\BudgetPeriod;
@@ -12,7 +11,6 @@ use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\BudgetTransactionService;
-use Laravel\Pennant\Feature;
 
 use function Pest\Laravel\actingAs;
 
@@ -30,7 +28,6 @@ beforeEach(function (): void {
 
 it('counts a quarter of an expense everywhere once its share is set to 25 %', function (): void {
     $user = User::factory()->onboarded()->create(['currency_code' => 'USD']);
-    Feature::for($user)->activate(TransactionShare::class);
 
     $account = Account::factory()->create([
         'user_id' => $user->id,
@@ -107,11 +104,9 @@ it('counts a quarter of an expense everywhere once its share is set to 25 %', fu
         ->assertSee('$490')
         ->assertDontSee('$1,960')
         ->assertNoJavascriptErrors();
-    // With the flag on the row itself shows the share, so the page needs no
-    // hint that rows read more than the totals.
+    // The row itself shows the user's share, as the budget's totals count it.
     visit("/budgets/{$budget->id}")
         ->assertSee('Weekly shop')
         ->assertSee('$490')
-        ->assertDontSee('Each row shows the full amount')
         ->assertNoJavascriptErrors();
 });

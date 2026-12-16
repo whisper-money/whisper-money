@@ -64,7 +64,6 @@ test('shared feature flags do not include coinbase flag', function () {
         'fullImport' => false,
         'fullImportSettings' => false,
         'forecast' => false,
-        'transactionShare' => false,
     ]);
 });
 

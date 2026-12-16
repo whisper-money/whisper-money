@@ -25,8 +25,7 @@ export interface TransactionRowActionHandlers {
     onDelete: (transaction: ServerTransaction) => void;
     onSplit: (transaction: ServerTransaction) => void;
     onUnsplit: (transaction: ServerTransaction) => void;
-    /** Set only behind the `TransactionShare` flag: without it, no "My share…". */
-    onShare?: (transaction: ServerTransaction) => void;
+    onShare: (transaction: ServerTransaction) => void;
 }
 
 interface TransactionRowActionsOptions extends TransactionRowActionHandlers {
@@ -73,17 +72,14 @@ export function getTransactionRowActions({
         });
     }
 
-    if (onShare) {
-        actions.push({
+    actions.push(
+        {
             id: 'share',
             label: __('My share…'),
             onSelect: () => onShare(transaction),
             icon: Users,
             percentage: effectiveSharePercentage(transaction),
-        });
-    }
-
-    actions.push(
+        },
         {
             id: 're-evaluate-rules',
             label: __('Apply rules'),
