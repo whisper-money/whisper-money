@@ -70,6 +70,65 @@ const ANIMATIONS_SETTLED = "document.getAnimations().every(a => a.playState !== 
 
 /*
 |--------------------------------------------------------------------------
+| Transaction share fixtures
+|--------------------------------------------------------------------------
+|
+| A transaction can carry its own share of the user ("my share"), which beats
+| its account's in every figure weighed by ownership. These build the account
+| and the row every share test starts from, and the cases they all run.
+|
+*/
+
+/**
+ * @param  array<string, mixed>  $attributes
+ */
+function shareAccount(User $user, int $percentage, array $attributes = []): Account
+{
+    return Account::factory()->create([
+        'user_id' => $user->id,
+        'type' => AccountType::Checking,
+        'currency_code' => 'EUR',
+        'ownership_percentage' => $percentage,
+        ...$attributes,
+    ]);
+}
+
+/**
+ * A row booked today on $account, with its own share (null inherits the
+ * account's).
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function shareRow(Account $account, ?Category $category, int $amount, int|float|null $share, array $attributes = []): Transaction
+{
+    return Transaction::factory()->create([
+        'user_id' => $account->user_id,
+        'account_id' => $account->id,
+        'category_id' => $category?->id,
+        'amount' => $amount,
+        'currency_code' => 'EUR',
+        'transaction_date' => now(),
+        'ownership_percentage' => $share,
+        ...$attributes,
+    ]);
+}
+
+/*
+ * The account's share, the row's own share, the row's amount and the user's
+ * part of it, as a positive spend.
+ */
+dataset('transaction shares', [
+    'a share on a fully owned account' => [100, 50, -80000, 40000],
+    'a share above its account\'s' => [50, 100, -80000, 80000],
+    'a share below its account\'s' => [50, 25, -80000, 20000],
+    'none of it' => [50, 0, -80000, 0],
+    'no share inherits the account\'s' => [50, null, -80000, 40000],
+    'a two-decimal share' => [100, 35.71, -3333, 1190],
+    'a half rounds away from zero' => [100, 12.5, -2004, 251],
+]);
+
+/*
+|--------------------------------------------------------------------------
 | Transient AI provider failures
 |--------------------------------------------------------------------------
 |

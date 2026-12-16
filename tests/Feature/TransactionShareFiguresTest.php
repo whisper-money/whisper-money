@@ -1,16 +1,20 @@
 <?php
 
-use App\Enums\AccountType;
+use App\Enums\BudgetNotificationType;
 use App\Enums\CategoryType;
 use App\Features\TransactionShare;
+use App\Jobs\ReassignTransactionsToBudgets;
+use App\Mail\BudgetNotificationEmail;
 use App\Models\Account;
 use App\Models\AccountBalance;
 use App\Models\Budget;
 use App\Models\BudgetPeriod;
+use App\Models\BudgetTransaction;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\BudgetTransactionService;
+use App\Support\Money;
 use App\Support\OwnershipShare;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -30,30 +34,6 @@ beforeEach(function () {
     $this->period = ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()];
     $this->expense = Category::factory()->create(['user_id' => $this->user->id, 'type' => CategoryType::Expense]);
 });
-
-function shareAccount(User $user, int $percentage, array $attributes = []): Account
-{
-    return Account::factory()->create([
-        'user_id' => $user->id,
-        'type' => AccountType::Checking,
-        'currency_code' => 'EUR',
-        'ownership_percentage' => $percentage,
-        ...$attributes,
-    ]);
-}
-
-function shareRow(Account $account, ?Category $category, int $amount, int|float|null $share): Transaction
-{
-    return Transaction::factory()->create([
-        'user_id' => $account->user_id,
-        'account_id' => $account->id,
-        'category_id' => $category?->id,
-        'amount' => $amount,
-        'currency_code' => 'EUR',
-        'transaction_date' => now(),
-        'ownership_percentage' => $share,
-    ]);
-}
 
 /**
  * The month's expense as every figure family reports it: the cashflow
@@ -86,15 +66,7 @@ describe('figures', function () {
             'monthly spending' => $expected,
             'top categories' => $expected,
         ]);
-    })->with([
-        'a share on a fully owned account' => [100, 50, -80000, 40000],
-        'a share above its account\'s' => [50, 100, -80000, 80000],
-        'a share below its account\'s' => [50, 25, -80000, 20000],
-        'none of it' => [50, 0, -80000, 0],
-        'no share inherits the account\'s' => [50, null, -80000, 40000],
-        'a two-decimal share' => [100, 35.71, -3333, 1190],
-        'a half rounds away from zero' => [100, 12.5, -2004, 251],
-    ]);
+    })->with('transaction shares');
 
     test('income is weighed by the transaction share too', function () {
         $income = Category::factory()->create(['user_id' => $this->user->id, 'type' => CategoryType::Income]);
@@ -230,6 +202,30 @@ describe('budgets', function () {
         $transaction->update(['ownership_percentage' => 35.71]);
         expect($period->spentAmount())->toBe(1190);
     });
+
+    test('the budget email shows the transaction share it counted', function (int $accountShare, int|float|null $share, int $amount, int $expected) {
+        ['period' => $period, 'transaction' => $transaction] = shareBudget($this, $accountShare, $share, $amount);
+
+        $mail = new BudgetNotificationEmail($this->user, $period->budget, $period->fresh(), BudgetNotificationType::NewTransaction, $transaction->fresh());
+
+        expect($mail->content()->with)
+            ->transactionAmountFormatted->toBe(Money::format($expected, 'EUR'))
+            ->spentFormatted->toBe(Money::format($expected, 'EUR'))
+            ->remainingFormatted->toBe(Money::format(abs(100000 - $expected), 'EUR'))
+            ->and($mail->render())->toContain(Money::format($expected, 'EUR'));
+    })->with('transaction shares');
+
+    test('reassigning transactions to budgets snapshots their own share', function (int $accountShare, int|float|null $share, int $amount, int $expected) {
+        ['account' => $account, 'period' => $period, 'transaction' => $transaction] = shareBudget($this, $accountShare, $share, $amount);
+        BudgetTransaction::query()->where('transaction_id', $transaction->id)->delete();
+        // A mass account update fires nothing, so the job alone rewrites the snapshot.
+        Account::query()->whereKey($account->id)->update(['ownership_percentage' => 10]);
+
+        (new ReassignTransactionsToBudgets([$transaction->id]))->handle(app(BudgetTransactionService::class));
+
+        $inherited = OwnershipShare::of(-$amount, 10);
+        expect($period->spentAmount())->toBe($share === null ? $inherited : $expected);
+    })->with('transaction shares');
 
     test('a share edit lets a budget notify again on the next crossing', function () {
         ['period' => $period, 'transaction' => $transaction] = shareBudget($this, 100, null, amount: -120000);
