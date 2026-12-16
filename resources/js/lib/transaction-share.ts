@@ -2,8 +2,9 @@ import { type Account } from '@/types/account';
 import { type ServerTransaction } from '@/types/transaction';
 
 /**
- * The user's share of one transaction: an override on the row, or else its account's share. Shares are percentages
- * (0–100, two decimals), as the server stores and validates them.
+ * The user's share of one transaction: an override on the row, or else its
+ * account's share. Shares are percentages (0–100, two decimals), as the server
+ * stores and validates them.
  */
 
 /** The shares the share dialog offers in one click. */
