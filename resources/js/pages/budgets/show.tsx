@@ -39,7 +39,7 @@ import { useEffect, useMemo, useState } from 'react';
  * account's), while the rows show the full amount unless they show the share
  * themselves (`showShare`, the `TransactionShare` flag).
  */
-export function rowsShowMoreThanTheTotalsCount(
+export function rowsShowFullAmounts(
     transactions: ServerTransaction[],
     showShare: boolean,
 ): boolean {
@@ -118,8 +118,8 @@ export default function BudgetShow({
 
     const showShare = useTransactionShareFlag();
 
-    const rowsShowFullAmounts = useMemo(
-        () => rowsShowMoreThanTheTotalsCount(periodTransactions, showShare),
+    const showFullAmountsHint = useMemo(
+        () => rowsShowFullAmounts(periodTransactions, showShare),
         [periodTransactions, showShare],
     );
 
@@ -251,7 +251,7 @@ export default function BudgetShow({
                     </Card>
                 ) : (
                     <>
-                        {rowsShowFullAmounts && (
+                        {showFullAmountsHint && (
                             <p className="text-xs text-muted-foreground">
                                 {__(
                                     'Each row shows the full amount charged by the bank. The totals above only count your share of it.',

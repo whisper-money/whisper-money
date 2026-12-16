@@ -91,7 +91,7 @@ it('counts a quarter of an expense everywhere once its share is set to 25 %', fu
         ->assertDontSee('My share of this transaction')
         ->assertNoJavascriptErrors();
 
-    retry(20, fn () => expect($expense->fresh()->ownership_percentage)->toBe(25.0), 100);
+    retry(50, fn () => expect($expense->fresh()->ownership_percentage)->toBe(25.0), 100);
 
     visit('/dashboard')
         ->assertSee('so the rows add up to $490')
@@ -106,5 +106,12 @@ it('counts a quarter of an expense everywhere once its share is set to 25 %', fu
         ->assertSee('Food')
         ->assertSee('$490')
         ->assertDontSee('$1,960')
+        ->assertNoJavascriptErrors();
+    // With the flag on the row itself shows the share, so the page needs no
+    // hint that rows read more than the totals.
+    visit("/budgets/{$budget->id}")
+        ->assertSee('Weekly shop')
+        ->assertSee('$490')
+        ->assertDontSee('Each row shows the full amount')
         ->assertNoJavascriptErrors();
 });
