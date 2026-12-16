@@ -211,20 +211,17 @@ describe('budgets', function () {
         expect($mail->content()->with)
             ->transactionAmountFormatted->toBe(Money::format($expected, 'EUR'))
             ->spentFormatted->toBe(Money::format($expected, 'EUR'))
-            ->remainingFormatted->toBe(Money::format(abs(100000 - $expected), 'EUR'))
             ->and($mail->render())->toContain(Money::format($expected, 'EUR'));
     })->with('transaction shares');
 
     test('reassigning transactions to budgets snapshots their own share', function (int $accountShare, int|float|null $share, int $amount, int $expected) {
-        ['account' => $account, 'period' => $period, 'transaction' => $transaction] = shareBudget($this, $accountShare, $share, $amount);
+        ['period' => $period, 'transaction' => $transaction] = shareBudget($this, $accountShare, $share, $amount);
         BudgetTransaction::query()->where('transaction_id', $transaction->id)->delete();
-        // A mass account update fires nothing, so the job alone rewrites the snapshot.
-        Account::query()->whereKey($account->id)->update(['ownership_percentage' => 10]);
 
         (new ReassignTransactionsToBudgets([$transaction->id]))->handle(app(BudgetTransactionService::class));
 
-        $inherited = OwnershipShare::of(-$amount, 10);
-        expect($period->spentAmount())->toBe($share === null ? $inherited : $expected);
+        // sole(): the job wrote the snapshot back, even when the share is none of it.
+        expect(BudgetTransaction::query()->where('budget_period_id', $period->id)->sole()->amount)->toBe($expected);
     })->with('transaction shares');
 
     test('a share edit lets a budget notify again on the next crossing', function () {

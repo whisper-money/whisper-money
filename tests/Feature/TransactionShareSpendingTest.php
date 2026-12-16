@@ -60,8 +60,9 @@ function shareWidgetRead(User $user, string $endpoint, array $params): array
 }
 
 test('spending by label weighs a transaction by its own share first', function (int $accountShare, int|float|null $share, int $amount, int $expected) {
-    $label = Label::factory()->create(['user_id' => $this->user->id]);
-    shareRow(shareAccount($this->user, $accountShare), $this->expense, $amount, $share)->labels()->attach($label);
+    // Each label counts the row's share once, so the total holds it twice.
+    $labels = Label::factory()->count(2)->create(['user_id' => $this->user->id]);
+    shareRow(shareAccount($this->user, $accountShare), $this->expense, $amount, $share)->labels()->attach($labels);
 
     $dashboard = $this->get(route('dashboard'), [
         'X-Inertia' => 'true',
@@ -71,10 +72,14 @@ test('spending by label weighs a transaction by its own share first', function (
 
     // A label nothing was spent on drops out of every list.
     expect([
-        'dashboard widget' => $dashboard[0]['amount'] ?? 0,
+        'dashboard widget' => array_column($dashboard, 'amount'),
         'api' => shareApiRead($this->user, '/analytics/spending-by-label', $this->period)['data']['total'],
         'custom widget' => shareWidgetRead($this->user, '/analytics/spending-by-label', $this->period)['data']['total'],
-    ])->toBe(['dashboard widget' => $expected, 'api' => $expected, 'custom widget' => $expected]);
+    ])->toBe([
+        'dashboard widget' => $expected === 0 ? [] : [$expected, $expected],
+        'api' => 2 * $expected,
+        'custom widget' => 2 * $expected,
+    ]);
 })->with('transaction shares');
 
 test('spending by category weighs a transaction by its own share first', function (int $accountShare, int|float|null $share, int $amount, int $expected) {
@@ -97,17 +102,25 @@ test('spending by category weighs a transaction by its own share first', functio
 
 test('transaction aggregates weigh a transaction by its own share first', function (int $accountShare, int|float|null $share, int $amount, int $expected) {
     shareRow(shareAccount($this->user, $accountShare), $this->expense, $amount, $share);
-    $query = [...$this->period, 'metrics' => ['sum', 'min']];
+    // A fully owned 10.00 beside it, so each metric weighs per row.
+    shareRow(shareAccount($this->user, 100), $this->expense, -1000, null);
+    $query = [...$this->period, 'metrics' => ['sum', 'count', 'avg', 'min', 'max']];
+    $bucket = [
+        'currency' => 'EUR',
+        'sum' => -$expected - 1000,
+        'count' => 2,
+        'avg' => (int) round((-$expected - 1000) / 2),
+        'min' => min(-$expected, -1000),
+        'max' => max(-$expected, -1000),
+    ];
 
-    expect(shareApiRead($this->user, '/analytics/aggregate', $query)['data']['buckets'])
-        ->toBe([['currency' => 'EUR', 'sum' => -$expected, 'min' => -$expected]])
-        ->and(shareWidgetRead($this->user, '/analytics/aggregate', $query)['data']['buckets'])
-        ->toBe([['currency' => 'EUR', 'sum' => -$expected, 'min' => -$expected]]);
+    expect(shareApiRead($this->user, '/analytics/aggregate', $query)['data']['buckets'])->toBe([$bucket])
+        ->and(shareWidgetRead($this->user, '/analytics/aggregate', $query)['data']['buckets'])->toBe([$bucket]);
 
     WhisperMoneyServer::actingAs($this->user)
         ->tool(AggregateTransactions::class, [...$query, 'group_by' => ['month']])
         ->assertOk()
-        ->assertSee('"currency":"EUR","sum":'.-$expected.',"min":'.-$expected.',');
+        ->assertSee('"currency":"EUR","sum":'.$bucket['sum'].',"count":2,"avg":'.$bucket['avg'].',"min":'.$bucket['min'].',"max":'.$bucket['max'].',');
 })->with('transaction shares');
 
 test('the transactions analysis drawer weighs a transaction by its own share first', function (int $accountShare, int|float|null $share, int $amount, int $expected) {
