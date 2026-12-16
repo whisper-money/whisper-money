@@ -19,16 +19,37 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useTransactionShareFlag } from '@/hooks/use-transaction-share-flag';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
+import { effectiveSharePercentage } from '@/lib/transaction-share';
 import { BreadcrumbItem } from '@/types';
 import { Account, Bank } from '@/types/account';
 import { Budget, BudgetPeriod } from '@/types/budget';
 import { Category } from '@/types/category';
 import { Label } from '@/types/label';
+import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
 import { Head, router } from '@inertiajs/react';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+
+/**
+ * Whether the rows read differently from the totals above: the totals count
+ * only the user's share of each transaction (its own share, else its
+ * account's), while the rows show the full amount unless they show the share
+ * themselves (`showShare`, the `TransactionShare` flag).
+ */
+export function rowsShowFullAmounts(
+    transactions: ServerTransaction[],
+    showShare: boolean,
+): boolean {
+    return (
+        !showShare &&
+        transactions.some(
+            (transaction) => effectiveSharePercentage(transaction) < 100,
+        )
+    );
+}
 
 interface Props {
     budget: Budget;
@@ -95,15 +116,11 @@ export default function BudgetShow({
         );
     }, [currentPeriod]);
 
-    // The rows below show what the bank charged while the totals above count
-    // only the user's share, so say so when the two can differ.
-    const hasSharedAccountTransactions = useMemo(
-        () =>
-            periodTransactions.some(
-                (transaction) =>
-                    (transaction.account?.ownership_percentage ?? 100) < 100,
-            ),
-        [periodTransactions],
+    const showShare = useTransactionShareFlag();
+
+    const showFullAmountsHint = useMemo(
+        () => rowsShowFullAmounts(periodTransactions, showShare),
+        [periodTransactions, showShare],
     );
 
     return (
@@ -234,10 +251,10 @@ export default function BudgetShow({
                     </Card>
                 ) : (
                     <>
-                        {hasSharedAccountTransactions && (
+                        {showFullAmountsHint && (
                             <p className="text-xs text-muted-foreground">
                                 {__(
-                                    'Each row shows the full amount charged by the bank. The totals above only count your share of the accounts you share with someone else.',
+                                    'Each row shows the full amount charged by the bank. The totals above only count your share of it.',
                                 )}
                             </p>
                         )}
