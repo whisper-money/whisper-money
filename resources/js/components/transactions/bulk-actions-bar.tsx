@@ -49,11 +49,8 @@ export interface BulkActionsBarProps {
     onCategoryChange: (categoryId: number | null) => void;
     onLabelsChange: (labelIds: string[]) => void;
     onLabelCreated?: (label: Label) => void;
-    /**
-     * Sets the user's share of the selected rows, null for each account's.
-     * Only behind the `TransactionShare` flag.
-     */
-    onShareChange?: (percentage: number | null) => void;
+    /** Sets the user's share of the selected rows, null for each account's. */
+    onShareChange: (percentage: number | null) => void;
     onDelete: () => void;
     onReEvaluateRules: () => void;
     onSelectAll?: () => void;
@@ -402,23 +399,21 @@ function DesktopBulkActionsBar({
                     }
                 />
 
-                {onShareChange && (
-                    <BulkShareSelect
-                        onShareChange={onShareChange}
-                        selectedCount={selectedCount}
-                        isSelectingAll={isSelectingAll}
-                        trigger={
-                            <BulkActionButton
-                                shortcut="transaction-selection.share"
-                                icon={Users}
-                                label={__('My share')}
-                                compact={isCompact}
-                                disabled={isUpdating}
-                                data-testid="bulk-share-trigger"
-                            />
-                        }
-                    />
-                )}
+                <BulkShareSelect
+                    onShareChange={onShareChange}
+                    selectedCount={selectedCount}
+                    isSelectingAll={isSelectingAll}
+                    trigger={
+                        <BulkActionButton
+                            shortcut="transaction-selection.share"
+                            icon={Users}
+                            label={__('My share')}
+                            compact={isCompact}
+                            disabled={isUpdating}
+                            data-testid="bulk-share-trigger"
+                        />
+                    }
+                />
 
                 <BulkActionButton
                     shortcut="transaction-selection.re-evaluate-rules"

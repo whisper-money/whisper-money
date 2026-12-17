@@ -23,10 +23,10 @@ function transaction(
 
 const sharedAccount = { ownership_percentage: 50 } as Account;
 
-function renderAmount(row: ServerTransaction, showShare = true) {
+function renderAmount(row: ServerTransaction) {
     return render(
         <PrivacyModeProvider>
-            <TransactionAmount transaction={row} showShare={showShare} />
+            <TransactionAmount transaction={row} />
         </PrivacyModeProvider>,
     );
 }
@@ -71,16 +71,5 @@ describe('TransactionAmount', () => {
         expect(
             screen.getByText('€10.00').closest('.text-success'),
         ).not.toBeNull();
-    });
-
-    it('is unchanged with the flag off', () => {
-        renderAmount(
-            transaction({ ownership_percentage: 25, account: sharedAccount }),
-            false,
-        );
-
-        expect(screen.queryByTestId('transaction-share-chip')).toBeNull();
-        expect(screen.getByText('-€62.40')).toBeTruthy();
-        expect(screen.queryByText(/^of /)).toBeNull();
     });
 });

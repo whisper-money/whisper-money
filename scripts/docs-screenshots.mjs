@@ -186,8 +186,7 @@ const SHARED_ACCOUNT = 'Joint Checking';
 /**
  * A share on the joint account and one of its transactions set apart from it, so
  * the list has a row that follows the account (dashed mark) next to one with a
- * share of its own (filled mark). The per-transaction share is behind a flag
- * that resolves false, like splits and goals.
+ * share of its own (filled mark).
  *
  * Seeded by the two shots that need it and undone after each by
  * clearTransactionShare(): a 50% account changes the dashboard, cashflow and
@@ -199,8 +198,6 @@ function seedTransactionShare() {
         'tinker',
         '--execute',
         `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         Laravel\\Pennant\\Feature::for($user)->activate(App\\Features\\TransactionShare::class);
-
          $account = $user->accounts()->where('name', '${SHARED_ACCOUNT}')->firstOrFail();
          App\\Models\\Account::whereKey($account->id)->update(['ownership_percentage' => 50]);
          App\\Models\\Transaction::query()->whereBelongsTo($account)->update(['ownership_percentage' => null]);

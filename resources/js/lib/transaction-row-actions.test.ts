@@ -32,6 +32,7 @@ const handlers = {
     onDelete: () => {},
     onSplit: () => {},
     onUnsplit: () => {},
+    onShare: () => {},
 };
 
 describe('getTransactionRowActions', () => {
@@ -45,6 +46,7 @@ describe('getTransactionRowActions', () => {
             'edit',
             'duplicate',
             'split',
+            'share',
             're-evaluate-rules',
             'automate',
             'delete',
@@ -59,6 +61,7 @@ describe('getTransactionRowActions', () => {
 
         expect(ids).toEqual([
             'edit',
+            'share',
             're-evaluate-rules',
             'automate',
             'unsplit',
@@ -112,14 +115,5 @@ describe('getTransactionRowActions', () => {
         expect(share?.percentage).toBe(25);
         share?.onSelect();
         expect(shared).toEqual([source]);
-    });
-
-    it('offers no "My share…" without its handler (the flag off)', () => {
-        const ids = getTransactionRowActions({
-            transaction: transaction(),
-            ...handlers,
-        }).map((action) => action.id);
-
-        expect(ids).not.toContain('share');
     });
 });

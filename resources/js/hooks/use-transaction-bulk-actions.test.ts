@@ -64,7 +64,6 @@ function transaction(
 }
 
 interface Options {
-    canShare?: boolean;
     matchingFilters?: Record<string, unknown>;
     onServerChanged?: () => void;
     announceOutcome?: boolean;
@@ -75,7 +74,7 @@ interface Options {
 function renderBulk(
     initialRows: ServerTransaction[],
     selected: string[],
-    { canShare = false, ...options }: Options = {},
+    options: Options = {},
 ) {
     return renderHook(() => {
         const [rows, setRows] = useState(initialRows);
@@ -96,7 +95,6 @@ function renderBulk(
                 deleteTransaction,
                 setDeleteTransaction,
                 isReEvaluating: false,
-                canShare,
             },
             ...options,
         });
@@ -358,28 +356,13 @@ describe('useTransactionBulkActions', () => {
     });
 
     describe('my share', () => {
-        it('is offered only behind the TransactionShare flag', () => {
-            const off = renderBulk([transaction('a')], ['a']);
-            const on = renderBulk([transaction('a')], ['a'], {
-                canShare: true,
-            });
-
-            expect(off.result.current.bulk.barProps.onShareChange).toBe(
-                undefined,
-            );
-            expect(
-                on.result.current.bulk.barProps.onShareChange,
-            ).toBeInstanceOf(Function);
-        });
-
         it('sets the share of the ticked rows and shows it on them', async () => {
             const { result } = renderBulk(
                 [transaction('a'), transaction('b'), transaction('c')],
                 ['a', 'b'],
-                { canShare: true },
             );
 
-            await act(() => result.current.bulk.barProps.onShareChange!(50));
+            await act(() => result.current.bulk.barProps.onShareChange(50));
 
             expect(sync.updateMany).toHaveBeenCalledWith(['a', 'b'], {
                 ownership_percentage: 50,
@@ -410,10 +393,9 @@ describe('useTransactionBulkActions', () => {
                     }),
                 ],
                 ['a', 'b'],
-                { canShare: true },
             );
 
-            await act(() => result.current.bulk.barProps.onShareChange!(null));
+            await act(() => result.current.bulk.barProps.onShareChange(null));
 
             expect(sync.updateMany).toHaveBeenCalledWith(['a', 'b'], {
                 ownership_percentage: null,
@@ -427,13 +409,12 @@ describe('useTransactionBulkActions', () => {
         it('reaches every row matching the filters through the server', async () => {
             const onServerChanged = vi.fn();
             const { result } = renderBulk([transaction('a')], ['a'], {
-                canShare: true,
                 matchingFilters: { search: 'x' },
                 onServerChanged,
             });
 
             act(() => result.current.bulk.barProps.onSelectAll!());
-            await act(() => result.current.bulk.barProps.onShareChange!(33));
+            await act(() => result.current.bulk.barProps.onShareChange(33));
 
             expect(patch).toHaveBeenCalledWith('/transactions/bulk', {
                 filters: { search: 'x' },

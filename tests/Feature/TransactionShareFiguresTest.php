@@ -2,7 +2,6 @@
 
 use App\Enums\BudgetNotificationType;
 use App\Enums\CategoryType;
-use App\Features\TransactionShare;
 use App\Jobs\ReassignTransactionsToBudgets;
 use App\Mail\BudgetNotificationEmail;
 use App\Models\Account;
@@ -18,7 +17,6 @@ use App\Support\Money;
 use App\Support\OwnershipShare;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
-use Laravel\Pennant\Feature;
 
 /*
  * A transaction can carry its own share of the user, which beats its account's
@@ -141,8 +139,6 @@ function shareBudget(object $test, int $accountShare, int|float|null $share, int
 }
 
 describe('budgets', function () {
-    beforeEach(fn () => Feature::for($this->user)->activate(TransactionShare::class));
-
     test('a budget snapshot takes the transaction share', function () {
         ['period' => $period] = shareBudget($this, 50, 25);
 

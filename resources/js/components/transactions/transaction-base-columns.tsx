@@ -196,24 +196,17 @@ export function descriptionColumn({
 }
 
 /**
- * The Amount column. With `showShare` (the `TransactionShare` flag), a row
- * that counts only partly shows the user's part, its share and the total.
+ * The Amount column. A row that counts only partly shows the user's part, its
+ * share and the total.
  */
-export function amountColumn({
-    showShare = false,
-}: { showShare?: boolean } = {}): TransactionColumn {
+export function amountColumn(): TransactionColumn {
     return {
         accessorKey: 'amount',
         meta: { label: __('Amount') },
         header: () => {
             return <div className="w-full text-right">{__('Amount')}</div>;
         },
-        cell: ({ row }) => (
-            <TransactionAmount
-                transaction={row.original}
-                showShare={showShare}
-            />
-        ),
+        cell: ({ row }) => <TransactionAmount transaction={row.original} />,
         enableHiding: true,
     };
 }

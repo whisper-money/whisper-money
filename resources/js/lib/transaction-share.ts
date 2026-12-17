@@ -2,9 +2,9 @@ import { type Account } from '@/types/account';
 import { type ServerTransaction } from '@/types/transaction';
 
 /**
- * The user's share of one transaction (the `TransactionShare` flag): an
- * override on the row, or else its account's share. Shares are percentages
- * (0–100, two decimals), as the server stores and validates them.
+ * The user's share of one transaction: an override on the row, or else its
+ * account's share. Shares are percentages (0–100, two decimals), as the server
+ * stores and validates them.
  */
 
 /** The shares the share dialog offers in one click. */
@@ -84,15 +84,11 @@ export interface RowShare {
 }
 
 /**
- * How a row reads in a list: its full amount, or, when `showShare` is on (the
- * `TransactionShare` flag) and the row counts only partly or carries a share
- * of its own, the user's part.
+ * How a row reads in a list: its full amount, or, when the row counts only
+ * partly or carries a share of its own, the user's part.
  */
-export function rowShare(
-    transaction: ServerTransaction,
-    showShare: boolean,
-): RowShare {
-    const shared = showShare && isSharedTransaction(transaction);
+export function rowShare(transaction: ServerTransaction): RowShare {
+    const shared = isSharedTransaction(transaction);
     const percentage = effectiveSharePercentage(transaction);
 
     return {

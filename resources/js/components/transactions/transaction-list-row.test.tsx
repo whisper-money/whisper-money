@@ -293,20 +293,8 @@ describe('TransactionListRow', () => {
             ownership_percentage: 50,
         };
 
-        it('reads as the full amount, without a chip, while the flag is off', () => {
-            renderRow({
-                transaction: buildTransaction({
-                    account: halfAccount,
-                } as never),
-            });
-
-            expect(row()).toHaveTextContent('-€42.50');
-            expect(screen.queryByTestId('transaction-share-chip')).toBeNull();
-            expect(screen.queryByTestId('transaction-share-total')).toBeNull();
-        });
-
         it('reads as a row all yours, without a chip, when nothing is shared', () => {
-            renderRow({ showShare: true });
+            renderRow();
 
             expect(row()).toHaveTextContent('-€42.50');
             expect(screen.queryByTestId('transaction-share-chip')).toBeNull();
@@ -314,7 +302,6 @@ describe('TransactionListRow', () => {
 
         it("shows your part, the account's dashed chip by the account and the total", () => {
             renderRow({
-                showShare: true,
                 transaction: buildTransaction({
                     account: halfAccount,
                 } as never),
@@ -330,7 +317,6 @@ describe('TransactionListRow', () => {
 
         it('fills the chip for a share set on the transaction, even all of it', () => {
             renderRow({
-                showShare: true,
                 transaction: buildTransaction({
                     account: halfAccount,
                     ownership_percentage: 100,

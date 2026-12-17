@@ -35,6 +35,7 @@ function renderBar(props: Partial<ComponentProps<typeof BulkActionsBar>> = {}) {
     const handlers = {
         onCategoryChange: vi.fn(),
         onLabelsChange: vi.fn(),
+        onShareChange: vi.fn(),
         onDelete: vi.fn(),
         onReEvaluateRules: vi.fn(),
         onSelectAll: vi.fn(),
@@ -400,12 +401,6 @@ describe('BulkActionsBar on the phone', () => {
 describe('BulkActionsBar: my share', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
-    });
-
-    it('is not offered without a share handler (the flag is off)', () => {
-        renderBar();
-
-        expect(screen.queryByTestId('bulk-share-trigger')).toBeNull();
     });
 
     it('opens the share presets on S and applies one', async () => {

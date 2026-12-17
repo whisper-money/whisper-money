@@ -8,10 +8,6 @@ import {
     useTransactionRowEditing,
 } from './use-transaction-row-editing';
 
-const shareFlag = vi.hoisted(() => ({ on: false }));
-vi.mock('@/hooks/use-transaction-share-flag', () => ({
-    useTransactionShareFlag: () => shareFlag.on,
-}));
 vi.mock('@/lib/posthog', () => ({ captureEvent: vi.fn() }));
 
 function transaction(
@@ -143,18 +139,12 @@ describe('useTransactionRowEditing', () => {
         ).toEqual(['Home', 'Trips']);
     });
 
-    it('offers "My share…" only behind the TransactionShare flag', () => {
-        expect(renderEditing().result.current.editing.rowActions.onShare).toBe(
-            undefined,
-        );
-
-        shareFlag.on = true;
+    it('opens "My share…" on the row', () => {
         const { result } = renderEditing();
         const row = result.current.rows[0];
 
-        act(() => result.current.editing.rowActions.onShare?.(row));
+        act(() => result.current.editing.rowActions.onShare(row));
 
         expect(result.current.editing.shareTransaction).toBe(row);
-        shareFlag.on = false;
     });
 });

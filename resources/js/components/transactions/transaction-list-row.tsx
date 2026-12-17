@@ -53,11 +53,6 @@ interface TransactionListRowProps extends Omit<
     hiddenLabelId?: string;
     /** The statement this credit card repayment pays, if it is one. */
     statementPayment?: CreditCardPayment;
-    /**
-     * Show the user's share (the `TransactionShare` flag): a row that counts
-     * only partly reads as their part, with its chip and the total.
-     */
-    showShare?: boolean;
 }
 
 /**
@@ -78,13 +73,12 @@ export function TransactionListRow({
     isCategorizing,
     hiddenLabelId,
     statementPayment,
-    showShare = false,
     badge,
     mark,
     className,
     ...props
 }: TransactionListRowProps) {
-    const share = rowShare(transaction, showShare);
+    const share = rowShare(transaction);
     const category =
         categories.find((c) => c.id === transaction.category_id) ?? null;
     const transactionLabels = resolveTransactionLabels(
