@@ -101,6 +101,12 @@ describe('share maths', () => {
         expect(shareOfAmount(-8400, 0)).toBe(-0);
     });
 
+    it('rounds a half cent away from zero, as the server does', () => {
+        expect(shareOfAmount(-2537, 50)).toBe(-1269);
+        expect(shareOfAmount(2537, 50)).toBe(1269);
+        expect(shareOfAmount(-8400, 35.71)).toBe(-3000);
+    });
+
     it('turns an amount back into a share: 30 of 84 is 35.71 %', () => {
         expect(percentageForAmount(3000, -8400)).toBe(35.71);
         expect(percentageForAmount(9000, 8400)).toBe(100);

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * What every transaction a filter set matches adds up to: how many there are,
- * their total and average in the reader's currency, whether they are all
+ * the total and average of the user's share of them in the reader's currency, whether they are all
  * expenses, all income or both, the same filters month by month over the six
  * months the filter ends in and, for a date range, the same figures over the
  * period of the same length just before it.
@@ -27,9 +27,10 @@ class TransactionFilterSummary
     public function __construct(private TransactionDayTotals $dayTotals) {}
 
     /**
-     * The total adds up each day's figure, each currency converted once at
-     * that day's rate as the day headers do, so it agrees with them to the
-     * cent. A day with no rate leaves the total (and the average) null rather
+     * The total adds up each day's figure, the user's share of each row
+     * summed per currency and converted once at that day's rate as the day
+     * headers do, so it agrees with them to the cent and with the analysis
+     * drawer's total. Count and kind stay one per row, whatever its share. A day with no rate leaves the total (and the average) null rather
      * than a figure that skipped it.
      *
      * @param  array<string, mixed>  $filters  As `IndexTransactionRequest::filters()` hands them, `user_id` included
