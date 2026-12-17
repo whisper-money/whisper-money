@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * What every transaction a filter set matches adds up to: how many there are,
- * the total and average of the user's share of them in the reader's currency, whether they are all
- * expenses, all income or both, the same filters month by month over the six
- * months the filter ends in and, for a date range, the same figures over the
- * period of the same length just before it.
+ * the total and average of the user's share of them in the reader's
+ * currency, whether they are all expenses, all income or both, the same
+ * filters month by month over the six months the filter ends in and, for a
+ * date range, the same figures over the period of the same length just
+ * before it.
  *
  * Built from SQL aggregates rather than the rows, so it is cheap enough for
  * every load of the transactions page and for counting a filter set before
@@ -30,8 +31,9 @@ class TransactionFilterSummary
      * The total adds up each day's figure, the user's share of each row
      * summed per currency and converted once at that day's rate as the day
      * headers do, so it agrees with them to the cent and with the analysis
-     * drawer's total. Count and kind stay one per row, whatever its share. A day with no rate leaves the total (and the average) null rather
-     * than a figure that skipped it.
+     * drawer's total. Count and kind stay one per row, whatever its share.
+     * A day with no rate leaves the total (and the average) null rather than
+     * a figure that skipped it.
      *
      * @param  array<string, mixed>  $filters  As `IndexTransactionRequest::filters()` hands them, `user_id` included
      * @return array{count: int, total: ?int, average: ?int, kind: 'expense'|'income'|'mixed', currency: string, trend: list<array{month: string, total: ?int}>, previous: array{date_from: string, date_to: string, months: ?int, days: int, count: int, total: ?int, average: ?int}|null}

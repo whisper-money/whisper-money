@@ -88,13 +88,14 @@ class TransactionDayTotals
      * ambiguous, so only the two columns the share needs are joined. Like
      * {@see Transaction::scopeJoinOwningAccount()}, it ignores the account's
      * soft-delete scope, so the rows are exactly the ones the list shows.
+     * Joined on a copy, so the caller's query is left as it was handed in.
      *
      * @param  Builder<Transaction>  $filtered
      * @return Builder<Transaction>
      */
     private function joinAccountShares(Builder $filtered): Builder
     {
-        return $filtered->joinSub(
+        return (clone $filtered)->joinSub(
             DB::table('accounts')->select('id', 'ownership_percentage'),
             'accounts',
             'accounts.id',

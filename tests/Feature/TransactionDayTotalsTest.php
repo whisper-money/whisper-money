@@ -3,6 +3,7 @@
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\ExchangeRate;
+use App\Models\Label;
 use App\Models\Transaction;
 use App\Models\User;
 
@@ -221,6 +222,33 @@ test('filters that read transaction columns by bare name still apply beside the 
         'amount_max' => -1,
         'date_from' => '2025-11-01',
         'date_to' => '2025-11-30',
+    ]))->toBe([
+        '2025-11-12' => ['count' => 1, 'total' => -1000],
+    ]);
+});
+
+test('every other filter still applies beside the account share', function () {
+    $sharedAccount = Account::factory()->create(['user_id' => $this->user->id, 'ownership_percentage' => 50]);
+    $groceries = Category::factory()->create(['user_id' => $this->user->id, 'type' => 'expense']);
+    $label = Label::factory()->create(['user_id' => $this->user->id]);
+    $attributes = [
+        'account_id' => $sharedAccount->id,
+        'category_id' => $groceries->id,
+        'category_source' => 'manual',
+        'creditor_name' => 'Corner Market',
+        'debtor_name' => 'Me',
+    ];
+
+    dayTransaction('2025-11-12', -2000, attributes: $attributes)->labels()->attach($label);
+    dayTransaction('2025-11-12', -9900, attributes: [...$attributes, 'creditor_name' => 'Elsewhere'])->labels()->attach($label);
+
+    expect(dayTotalsFor([
+        'category_types' => 'expense',
+        'category_source' => 'manual',
+        'creditor_name' => 'Corner',
+        'debtor_name' => 'Me',
+        'label_ids' => [$label->id],
+        'amount_min' => -50,
     ]))->toBe([
         '2025-11-12' => ['count' => 1, 'total' => -1000],
     ]);
