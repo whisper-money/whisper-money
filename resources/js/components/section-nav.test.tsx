@@ -48,6 +48,7 @@ describe('SectionNav', () => {
             'text-muted-foreground',
             'select-none',
         );
+        // SelectLabel defaults to text-sm, the size of an option: the caption must override it.
         expect(caption).not.toHaveClass('text-sm');
         expect(caption!.closest('[role="group"]')).toHaveAccessibleName(
             'Account',
