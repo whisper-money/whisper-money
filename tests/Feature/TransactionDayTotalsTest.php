@@ -3,6 +3,7 @@
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\ExchangeRate;
+use App\Models\Label;
 use App\Models\Transaction;
 use App\Models\User;
 
@@ -176,4 +177,79 @@ test('a partial load of the transactions brings the day totals asked beside them
         ->assertOk()
         ->assertJsonPath('props.dayTotals', ['2025-11-12' => ['count' => 1, 'total' => -1500]])
         ->assertJsonMissingPath('props.categories');
+});
+
+test('a day adds up the user share of each transaction, as its rows show it', function () {
+    $sharedAccount = Account::factory()->create(['user_id' => $this->user->id, 'ownership_percentage' => 50]);
+
+    dayTransaction('2025-11-12', -2536, attributes: ['ownership_percentage' => 50]);
+    dayTransaction('2025-11-12', -1910);
+    dayTransaction('2025-11-12', -1000, attributes: ['account_id' => $sharedAccount->id]);
+    dayTransaction('2025-11-12', -3000, attributes: ['account_id' => $sharedAccount->id, 'ownership_percentage' => 100]);
+    dayTransaction('2025-11-12', -9900, attributes: ['ownership_percentage' => 0]);
+
+    expect(dayTotalsFor())->toBe([
+        '2025-11-12' => ['count' => 5, 'total' => -1268 - 1910 - 500 - 3000],
+    ]);
+});
+
+test('a share in another currency is weighed before its day converts it', function () {
+    ExchangeRate::factory()->create([
+        'base_currency' => 'eur',
+        'date' => '2025-11-12',
+        'rates' => ['eur' => 1.0, 'usd' => 2.0],
+    ]);
+    dayTransaction('2025-11-12', -1000);
+    dayTransaction('2025-11-12', -8000, 'USD', ['ownership_percentage' => 25]);
+
+    expect(dayTotalsFor())->toBe([
+        '2025-11-12' => ['count' => 2, 'total' => -1000 - 1000],
+    ]);
+});
+
+test('filters that read transaction columns by bare name still apply beside the account share', function () {
+    $sharedAccount = Account::factory()->create(['user_id' => $this->user->id, 'ownership_percentage' => 50]);
+    $groceries = Category::factory()->create(['user_id' => $this->user->id]);
+
+    dayTransaction('2025-11-12', -2000, attributes: ['account_id' => $sharedAccount->id, 'category_id' => $groceries->id, 'description' => 'Market']);
+    dayTransaction('2025-11-12', -9900, attributes: ['category_id' => $groceries->id, 'description' => 'Market']);
+    dayTransaction('2025-11-12', -500, attributes: ['account_id' => $sharedAccount->id, 'description' => 'Other']);
+
+    expect(dayTotalsFor([
+        'account_ids' => [$sharedAccount->id],
+        'category_ids' => [$groceries->id],
+        'search' => 'Market',
+        'amount_max' => -1,
+        'date_from' => '2025-11-01',
+        'date_to' => '2025-11-30',
+    ]))->toBe([
+        '2025-11-12' => ['count' => 1, 'total' => -1000],
+    ]);
+});
+
+test('every other filter still applies beside the account share', function () {
+    $sharedAccount = Account::factory()->create(['user_id' => $this->user->id, 'ownership_percentage' => 50]);
+    $groceries = Category::factory()->create(['user_id' => $this->user->id, 'type' => 'expense']);
+    $label = Label::factory()->create(['user_id' => $this->user->id]);
+    $attributes = [
+        'account_id' => $sharedAccount->id,
+        'category_id' => $groceries->id,
+        'category_source' => 'manual',
+        'creditor_name' => 'Corner Market',
+        'debtor_name' => 'Me',
+    ];
+
+    dayTransaction('2025-11-12', -2000, attributes: $attributes)->labels()->attach($label);
+    dayTransaction('2025-11-12', -9900, attributes: [...$attributes, 'creditor_name' => 'Elsewhere'])->labels()->attach($label);
+
+    expect(dayTotalsFor([
+        'category_types' => 'expense',
+        'category_source' => 'manual',
+        'creditor_name' => 'Corner',
+        'debtor_name' => 'Me',
+        'label_ids' => [$label->id],
+        'amount_min' => -50,
+    ]))->toBe([
+        '2025-11-12' => ['count' => 1, 'total' => -1000],
+    ]);
 });

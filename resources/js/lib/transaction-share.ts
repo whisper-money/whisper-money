@@ -101,9 +101,16 @@ export function rowShare(transaction: ServerTransaction): RowShare {
     };
 }
 
-/** The part of `amount` (minor units, sign kept) that `percentage` makes yours. */
+/**
+ * The part of `amount` (minor units, sign kept) that `percentage` makes yours,
+ * rounded half away from zero as the server rounds it (`OwnershipShare::of`),
+ * so a row and its day's total never part by a cent.
+ */
 export function shareOfAmount(amount: number, percentage: number): number {
-    return Math.round((amount * percentage) / 100);
+    const hundredths = Math.round(percentage * 100);
+    const weighed = Math.floor((Math.abs(amount) * hundredths + 5000) / 10000);
+
+    return amount < 0 ? -weighed : weighed;
 }
 
 /**
