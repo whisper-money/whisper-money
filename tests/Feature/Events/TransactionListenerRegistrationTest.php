@@ -8,6 +8,7 @@ use App\Listeners\AssignTransactionToBudget;
 use App\Listeners\MatchTransactionToForecast;
 use App\Listeners\UnassignTransactionFromBudget;
 use App\Listeners\UnmatchTransactionFromForecast;
+use App\Models\BudgetTransaction;
 use App\Models\ForecastItem;
 use App\Models\ForecastMatch;
 use App\Models\Transaction;
@@ -38,6 +39,33 @@ it('registers each transaction listener exactly once', function (string $event, 
     'updated dispatches budget assignment once' => [TransactionUpdated::class, AssignTransactionToBudget::class],
     'deleted dispatches budget unassignment once' => [TransactionDeleted::class, UnassignTransactionFromBudget::class],
 ]);
+
+it('queues the budget unassignment with retries, so a deadlock on the delete is retried', function (): void {
+    $user = User::factory()->onboarded()->create();
+    $transaction = Transaction::factory()->create(['user_id' => $user->id]);
+
+    Queue::fake();
+
+    event(new TransactionDeleted($transaction));
+
+    $job = Queue::pushed(CallQueuedListener::class)
+        ->first(fn (CallQueuedListener $job): bool => $job->class === UnassignTransactionFromBudget::class);
+
+    expect($job->tries)->toBe(3)
+        ->and($job->backoff)->toBe([1, 5]);
+});
+
+it('removes the deleted transaction from its budgets when the unassignment runs', function (): void {
+    $user = User::factory()->onboarded()->create();
+    $transaction = Transaction::factory()->create(['user_id' => $user->id]);
+    $budgetTransaction = BudgetTransaction::factory()->create(['transaction_id' => $transaction->id]);
+    $otherBudgetTransaction = BudgetTransaction::factory()->create();
+
+    app(UnassignTransactionFromBudget::class)->handle(new TransactionDeleted($transaction));
+
+    expect(BudgetTransaction::query()->whereKey($budgetTransaction->id)->exists())->toBeFalse()
+        ->and(BudgetTransaction::query()->whereKey($otherBudgetTransaction->id)->exists())->toBeTrue();
+});
 
 it('registers each forecast matching listener exactly once', function (string $event): void {
     $user = User::factory()->onboarded()->create();
