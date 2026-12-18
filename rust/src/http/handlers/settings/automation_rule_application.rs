@@ -40,7 +40,7 @@ pub async fn matches(
     let per_page = usize::try_from(integer(query.per_page.as_ref(), PER_PAGE_DEFAULT).clamp(1, PER_PAGE_MAX))?;
 
     let rule = applier::loaded(rule).await?;
-    let matching = applier::matching_ids(&rule, only_uncategorized).await?;
+    let matching = applier::matching_ids(&rule, only_uncategorized, None).await?;
     let page_ids: Vec<Uuid> = matching.iter().skip(offset).take(per_page).copied().collect();
 
     let mut transactions = Transaction::query()
@@ -85,7 +85,7 @@ async fn other_category_count(rule: &crate::services::automation_rules::Rule) ->
     };
 
     let mut count = 0;
-    for ids in applier::matching_ids(rule, false).await?.chunks(1000) {
+    for ids in applier::matching_ids(rule, false, None).await?.chunks(1000) {
         count += Transaction::query()
             .filter(
                 Transaction::id.is_in(ids.to_vec())
@@ -165,7 +165,7 @@ pub async fn apply(
     user.authorize(AutomationRulePolicy::update, &rule).await?;
 
     let rule = applier::loaded(rule).await?;
-    let ids: Vec<Uuid> = applier::matching_ids(&rule, only_uncategorized)
+    let ids: Vec<Uuid> = applier::matching_ids(&rule, only_uncategorized, None)
         .await?
         .into_iter()
         .filter(|id| !excluded.contains(id))
@@ -179,7 +179,7 @@ pub async fn apply(
         .into_response());
     }
     if total <= SYNC_THRESHOLD {
-        let (applied, updated) = applier::apply_now(&rule, &ids, only_uncategorized).await?;
+        let (applied, updated) = applier::apply_now(&rule, &ids, only_uncategorized, None).await?;
         return Ok(Json(json!({
             "status": ProgressStatus::Done,
             "processed": applied,
@@ -190,7 +190,7 @@ pub async fn apply(
         .into_response());
     }
 
-    let job_id = applier::queue(rule.rule, ids, only_uncategorized).await?;
+    let job_id = applier::queue(rule.rule, ids, only_uncategorized, None).await?;
 
     Ok((StatusCode::ACCEPTED, Json(json!({ "job_id": job_id, "total": total }))).into_response())
 }

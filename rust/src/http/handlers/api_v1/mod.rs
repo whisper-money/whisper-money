@@ -3,6 +3,8 @@
 
 pub mod account_input;
 pub mod accounts;
+pub mod automation_rule_applications;
+pub mod automation_rules;
 pub mod balances;
 pub mod budgets;
 pub mod categories;

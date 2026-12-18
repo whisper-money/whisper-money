@@ -143,8 +143,8 @@
                     "updated_at"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:255"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\BudgetPeriodResource",
@@ -403,8 +403,8 @@
                     "updated"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rule_applications.rs:51"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\SavingsGoalResource",
@@ -4917,8 +4917,8 @@
                     "only_uncategorized"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rule_applications.rs:19"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\CashflowRequest",
@@ -4940,8 +4940,8 @@
             "signature": {
                 "rules": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:101"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\DeleteBudgetRequest",
@@ -5137,8 +5137,8 @@
                     "title"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:60"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\StoreBudgetRequest",
@@ -5285,8 +5285,8 @@
                     "title"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:83"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateBudgetRequest",
@@ -6852,7 +6852,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:83"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:82"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Widgets\\RevertWidgetRequest",
@@ -6907,7 +6907,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:119"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:118"
         },
         {
             "id": "inertia:Accounts/Index",
@@ -12315,7 +12315,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/routes/api_v1.rs:98"
+            "rust_ref": "rust/src/routes/api_v1.rs:120"
         },
         {
             "id": "middleware:group:web",
@@ -13048,8 +13048,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:101"
         },
         {
             "id": "route:DELETE /api/v1/budgets/{budget}",
@@ -14938,8 +14938,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:36"
         },
         {
             "id": "route:GET /api/v1/automation-rules/{automation_rule}",
@@ -14958,8 +14958,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:47"
         },
         {
             "id": "route:GET /api/v1/budgets",
@@ -15399,7 +15399,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:46"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:45"
         },
         {
             "id": "route:GET /design-system",
@@ -17322,7 +17322,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:30"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:29"
         },
         {
             "id": "route:GET /widgets/{widget}/data/{key}",
@@ -17346,7 +17346,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:83"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:82"
         },
         {
             "id": "route:GET|POST /unsubscribe/achievements/{user}",
@@ -17764,8 +17764,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:83"
         },
         {
             "id": "route:PATCH /api/v1/budgets/{budget}",
@@ -19045,8 +19045,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:60"
         },
         {
             "id": "route:POST /api/v1/automation-rules/{automation_rule}/apply",
@@ -19065,8 +19065,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rule_applications.rs:19"
         },
         {
             "id": "route:POST /api/v1/budgets",

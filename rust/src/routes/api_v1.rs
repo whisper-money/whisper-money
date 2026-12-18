@@ -4,8 +4,8 @@ use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 
 use crate::http::handlers::api_v1::{
-    accounts, balances, budgets, categories, labels, savings_goals, spaces, transaction_labels, transaction_splits,
-    transactions,
+    accounts, automation_rule_applications, automation_rules, balances, budgets, categories, labels, savings_goals,
+    spaces, transaction_labels, transaction_splits, transactions,
 };
 use crate::http::middleware::{
     authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
@@ -67,6 +67,28 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/labels/{label}", "api.v1.labels.show"),
     ("PATCH", "/api/v1/labels/{label}", "api.v1.labels.update"),
     ("DELETE", "/api/v1/labels/{label}", "api.v1.labels.destroy"),
+    ("GET", "/api/v1/automation-rules", "api.v1.automation-rules.index"),
+    ("POST", "/api/v1/automation-rules", "api.v1.automation-rules.store"),
+    (
+        "GET",
+        "/api/v1/automation-rules/{automation_rule}",
+        "api.v1.automation-rules.show",
+    ),
+    (
+        "PATCH",
+        "/api/v1/automation-rules/{automation_rule}",
+        "api.v1.automation-rules.update",
+    ),
+    (
+        "DELETE",
+        "/api/v1/automation-rules/{automation_rule}",
+        "api.v1.automation-rules.destroy",
+    ),
+    (
+        "POST",
+        "/api/v1/automation-rules/{automation_rule}/apply",
+        "api.v1.automation-rules.apply",
+    ),
     ("GET", "/api/v1/budgets", "api.v1.budgets.index"),
     ("POST", "/api/v1/budgets", "api.v1.budgets.store"),
     ("GET", "/api/v1/budgets/{budget}", "api.v1.budgets.show"),
@@ -139,6 +161,16 @@ pub fn routes(route: &mut Router) {
         route.get("/labels/{label}", labels::show);
         route.patch("/labels/{label}", labels::update);
         route.delete("/labels/{label}", labels::destroy);
+
+        route.get("/automation-rules", automation_rules::index);
+        route.post("/automation-rules", automation_rules::store);
+        route.get("/automation-rules/{automation_rule}", automation_rules::show);
+        route.patch("/automation-rules/{automation_rule}", automation_rules::update);
+        route.delete("/automation-rules/{automation_rule}", automation_rules::destroy);
+        route.post(
+            "/automation-rules/{automation_rule}/apply",
+            automation_rule_applications::store,
+        );
 
         route.get("/budgets", budgets::index);
         route.post("/budgets", budgets::store);

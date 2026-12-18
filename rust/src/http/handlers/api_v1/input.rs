@@ -84,6 +84,12 @@ impl ApiInput {
         }
     }
 
+    /// `$request->merge([$field => $value])`: replaces the field's value where it stands, or adds it
+    /// last.
+    pub fn merge(&mut self, field: &str, value: Value) {
+        self.fields.insert(field.to_owned(), value);
+    }
+
     #[must_use]
     pub fn get(&self, field: &str) -> Option<&Value> {
         self.fields.get(field)
