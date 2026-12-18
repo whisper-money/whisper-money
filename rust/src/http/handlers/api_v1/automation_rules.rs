@@ -108,8 +108,11 @@ pub async fn destroy(
     let mut rule = owned(AutomationRule::query(), &user, &space, &id).await?;
     Validator::new(&input).refuse_unknown_fields().finish()?;
 
+    // Eloquent's soft delete stamps `updated_at` with `deleted_at`.
+    let now = laravel::now().timestamp();
     update!(rule {
-        deleted_at: laravel::now().timestamp()
+        deleted_at: now,
+        updated_at: now,
     })
     .await?;
 
