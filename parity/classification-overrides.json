@@ -3783,7 +3783,7 @@
     "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it falls back to the sample text when the model has no analysis to give": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "ai_falls_back_to_the_sample_text_and_stores_nothing"
+        "rust_port": "ai_falls_back_to_the_sample_text_when_the_model_has_no_analysis_to_give"
     },
     "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it previews in the reader's language, not the console's": {
         "class": "in-process",
