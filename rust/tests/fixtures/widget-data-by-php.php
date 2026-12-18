@@ -29,6 +29,7 @@ use App\Models\Category;
 use App\Models\Dashboard;
 use App\Models\DashboardWidget;
 use App\Models\Label;
+use App\Models\SavingsGoal;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\WidgetDefinition;
@@ -90,9 +91,9 @@ $dump = function (): array {
     return $statements;
 };
 
-$served = ['GET /budgets', 'GET /budgets/{budget}', 'GET /spaces', 'GET /accounts', 'GET /accounts/{account}', 'GET /accounts/{account}/balances', 'GET /transactions', 'GET /transactions/{transaction}', 'GET /categories', 'GET /categories/{category}', 'GET /labels', 'GET /labels/{label}'];
-$listable = ['GET /budgets', 'GET /accounts', 'GET /accounts/{account}/balances', 'GET /transactions', 'GET /categories', 'GET /labels'];
-$notYet = ['GET /savings-goals', 'GET /achievements', 'GET /analytics/cashflow'];
+$served = ['GET /savings-goals', 'GET /savings-goals/{savings_goal}', 'GET /budgets', 'GET /budgets/{budget}', 'GET /spaces', 'GET /accounts', 'GET /accounts/{account}', 'GET /accounts/{account}/balances', 'GET /transactions', 'GET /transactions/{transaction}', 'GET /categories', 'GET /categories/{category}', 'GET /labels', 'GET /labels/{label}'];
+$listable = ['GET /savings-goals', 'GET /budgets', 'GET /accounts', 'GET /accounts/{account}/balances', 'GET /transactions', 'GET /categories', 'GET /labels'];
+$notYet = ['GET /automation-rules', 'GET /achievements', 'GET /analytics/cashflow'];
 
 /** Some of the user's (or the stranger's) rows, by what the path parameter names. */
 $seed = function (User $user) use ($maybe): array {
@@ -106,6 +107,7 @@ $seed = function (User $user) use ($maybe): array {
     $categories = Category::factory()->count(mt_rand(0, 3))->for($user)->create(['space_id' => $space?->id]);
     $labels = Label::factory()->count(mt_rand(0, 3))->for($user)->create(['space_id' => $space?->id]);
     $budgets = Budget::factory()->count(mt_rand(0, 2))->for($user)->monthly()->create();
+    $goals = SavingsGoal::factory()->count(mt_rand(0, 2))->for($user)->create(['space_id' => $space?->id]);
     $transactions = collect();
     if ($accounts->isNotEmpty()) {
         foreach (range(1, mt_rand(0, 12)) as $index) {
@@ -128,6 +130,7 @@ $seed = function (User $user) use ($maybe): array {
         'category' => $categories->pluck('id')->all(),
         'label' => $labels->pluck('id')->all(),
         'budget' => $budgets->pluck('id')->all(),
+        'savings_goal' => $goals->pluck('id')->all(),
         'space' => [$space?->id],
     ];
 };
@@ -142,7 +145,7 @@ $call = function (array $own, array $theirs) use ($pick, $maybe, $served, $lista
         $params[$name] = $ids !== [] && $maybe(90) ? $pick($ids) : $pick([(string) Str::uuid(), 'not-a-uuid']);
     }
     $readAll = in_array($endpoint, $listable, true) && $maybe(25);
-    if ($endpoint !== 'GET /spaces' && ! str_starts_with($endpoint, 'GET /budgets') && ! str_starts_with($endpoint, 'GET /achievements') && ! str_starts_with($endpoint, 'GET /savings-goals') && $maybe(20)) {
+    if ($endpoint !== 'GET /spaces' && ! str_starts_with($endpoint, 'GET /budgets') && ! str_starts_with($endpoint, 'GET /achievements') && $maybe(20)) {
         $params['space'] = $maybe(80) ? $own['space'][0] : $pick([$theirs['space'][0], (string) Str::uuid()]);
     }
     if (in_array($endpoint, $listable, true) && ! $readAll && $maybe(30)) {

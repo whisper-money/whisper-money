@@ -25,8 +25,8 @@ const MAX_PARAMS_LENGTH: usize = 4_000;
 
 /// One widget's data, by the keys of its manifest's `data`.
 // @parity route:GET /widgets/{widget}/data partial
-// Partial: TODO(D7) the endpoints the API v1 port has not reached (automation rules, savings
-// goals, achievements, analytics) answer `501` until it does.
+// Partial: TODO(D7) the endpoints the API v1 port has not reached (automation rules,
+// achievements, analytics) answer `501` until it does.
 pub async fn show(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let widget: WidgetDefinition = request.model("widget").await?;
     let input = query(&request);

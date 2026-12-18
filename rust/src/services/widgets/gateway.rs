@@ -20,7 +20,9 @@ use super::variables::DashboardVariables;
 use crate::config::widgets::Widgets;
 use crate::enums::ApiCredential;
 use crate::http::api_v1::{ApiV1Error, routed_error_body};
-use crate::http::handlers::api_v1::{accounts, balances, budgets, categories, labels, spaces, transactions};
+use crate::http::handlers::api_v1::{
+    accounts, balances, budgets, categories, labels, savings_goals, spaces, transactions,
+};
 use crate::models::{ApiRequest, User};
 use crate::rules::laravel_uuid;
 use crate::support::rate_limiter::{self, Hit};
@@ -178,6 +180,8 @@ async fn handle(
         "GET /labels/{label}" => Box::pin(labels::show(user, id(), request)),
         "GET /budgets" => Box::pin(budgets::index(user, request)),
         "GET /budgets/{budget}" => Box::pin(budgets::show(user, id())),
+        "GET /savings-goals" => Box::pin(savings_goals::index(user, request)),
+        "GET /savings-goals/{savings_goal}" => Box::pin(savings_goals::show(user, id(), request)),
         name => {
             return Err(ApiV1Error::new(
                 StatusCode::NOT_IMPLEMENTED,

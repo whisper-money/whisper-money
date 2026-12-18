@@ -17,7 +17,7 @@ use support::{first_difference, replay};
 mod support;
 
 /// The endpoints the API v1 port does not serve yet, which answer `501` (TODO(D7)).
-const NOT_YET: [&str; 3] = ["GET /savings-goals", "GET /achievements", "GET /analytics/cashflow"];
+const NOT_YET: [&str; 3] = ["GET /automation-rules", "GET /achievements", "GET /analytics/cashflow"];
 
 fn app_with_subscriptions() -> Application {
     app::testing::configure()
