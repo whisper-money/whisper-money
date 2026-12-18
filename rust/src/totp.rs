@@ -3,6 +3,7 @@
 //! and secrets of 16 base32 characters. Codes, secrets and the `otpauth://` URL are the PHP app's,
 //! so authenticator apps set up on either backend keep working on the other.
 
+use crate::support::php_str::rawurlencode;
 use hmac::{Hmac, KeyInit, Mac};
 use laravel::cache;
 use laravel::prelude::*;
@@ -213,17 +214,6 @@ pub fn qr_code_svg(url: &str) -> laravel::Result<String> {
     Ok(format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="{QR_SIZE}" height="{QR_SIZE}" viewBox="0 0 {width} {width}" shape-rendering="crispEdges"><rect width="{width}" height="{width}" fill="{QR_BACKGROUND}"/><path fill="{QR_FOREGROUND}" d="{path}"/></svg>"#
     ))
-}
-
-/// PHP's `rawurlencode()`: everything but letters, digits and `-_.~` is percent-encoded.
-fn rawurlencode(value: &str) -> String {
-    value
-        .bytes()
-        .map(|byte| match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => char::from(byte).to_string(),
-            _ => format!("%{byte:02X}"),
-        })
-        .collect()
 }
 
 #[cfg(test)]

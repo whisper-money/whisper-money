@@ -4989,5 +4989,205 @@
         "class": "in-process",
         "reason": "asserts on Exceptions::fake(), which can't see what Rust reports; ported to cargo test",
         "rust_port": "it_reports_a_rejected_request_and_falls_back"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::users can start bank authorization": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_can_start_bank_authorization"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::start authorization persists a state token and sends it to the provider": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_can_start_bank_authorization"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a provider outage answers bank authorization with a 503 and creates no connection": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_provider_outage_answers_authorization_with_a_503"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a provider outage sends the reconnect link back to the connections screen with a message": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_reconnect_link_goes_to_the_bank_or_back_with_the_outage"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect link redirects expired connections to bank authorization": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_reconnect_link_goes_to_the_bank_or_back_with_the_outage"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with valid code stores pending accounts and redirects to mapping": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "callback_with_a_valid_code_parks_the_accounts_for_mapping"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback stores iban in pending accounts data": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "callback_with_a_valid_code_parks_the_accounts_for_mapping"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback during onboarding redirects a logged-in user directly to the connections step": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "callback_during_onboarding_creates_a_single_account_right_away"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback during onboarding leaves a multi-account bank for the user to choose from": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "callback_during_onboarding_leaves_a_multi_account_bank_to_choose_from"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback finalizes the connection from the state token without an authenticated session": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "callback_without_a_session_renders_the_completion_page"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback clears the state token when the session exchange fails": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "callback_clears_the_state_token_when_the_session_exchange_fails"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback rejects a non-string authorization code instead of failing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "callback_clears_the_state_token_when_the_session_exchange_fails"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a valid code restores the connection a cancelled callback deleted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_valid_code_restores_the_connection_a_cancelled_callback_deleted"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect callback matches accounts by iban before falling back to position": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect callback uses positional fallback for accounts without stored iban": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect callback unlinks an account the new session no longer returns": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect callback updates external_account_id when enable banking issues new account uids": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect hands back the full scheduled retry budget": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with existing accounts skips mapping on reconnect": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnecting a connection also repoints a same-bank sibling the new session covers": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_reconnect_repoints_a_same_bank_sibling_the_session_covers"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::an iban the session lists twice is no evidence for repointing a sibling": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_reconnect_repoints_a_same_bank_sibling_the_session_covers"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reauthorize renews a healthy active connection so the consent never lapses": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "reauthorize_renews_who_it_may_and_refuses_the_rest"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reauthorize starts new authorization and sets connection to pending for error connections": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "reauthorize_renews_who_it_may_and_refuses_the_rest"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::known upstream failures are wrapped as non-reportable errors": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a rate limit names the endpoint it came from": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a 401 with an unrecognised code still surfaces as a request exception": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a 403 the bank sends for another reason still surfaces as a request exception": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a 403 whose detail is not an object is not mistaken for a known code": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getTransactions keeps non-ASPSP client errors reportable": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getBalances keeps non-ASPSP client errors reportable": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getTransactions wraps a 422 wrong-period as a non-reportable error": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_transactions_window_refusals_read_as_a_period_problem"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a 422 the bank did not raise about the period stays an application error": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_transactions_window_refusals_read_as_a_period_problem"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getTransactions keeps unrelated 422 validation errors reportable": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_transactions_window_refusals_read_as_a_period_problem"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getTransactions reads an opaque bank connector failure on a year-wide window as a period refusal": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_transactions_window_refusals_read_as_a_period_problem"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getTransactions keeps a bank connector failure on a 90-day window transient": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_transactions_window_refusals_read_as_a_period_problem"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a client error on the connect flow is left as a reportable request failure": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_client_error_on_the_connect_flow_is_a_server_error"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a provider outage on the connect flow is wrapped as a non-reportable transient error": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_provider_outage_answers_authorization_with_a_503"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::startAuthorization upgrades the authorization url the provider hands back to https": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_can_start_bank_authorization"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getInstitutions marks only the curated banks as beta, ignoring the provider flag": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "institutions_mark_only_the_curated_banks_as_beta"
+    },
+    "tests/Feature/OpenBanking/InstitutionControllerTest.php::authenticated users can list institutions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "institutions_mark_only_the_curated_banks_as_beta"
     }
 }

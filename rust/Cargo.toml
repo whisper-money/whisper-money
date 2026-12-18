@@ -15,6 +15,7 @@ name = "app"
 test-hooks = []
 
 [dependencies]
+base64 = "0.22"
 crc32fast = "1"
 getrandom = "0.4"
 hex = "0.4"
@@ -27,6 +28,7 @@ md-5 = "0.11"
 url = "2"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 regex = "1"
+ring = "0.17"  # RS256 for Enable Banking's JWT; already in the tree through rustls
 qrcode = { version = "0.15", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }  # byte-exact bodies sent to the AI providers keep their key order

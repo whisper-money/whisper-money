@@ -18,6 +18,7 @@ mod import_config_type;
 mod integration_request_status;
 mod monthly_summary_card;
 mod oauth_scope;
+mod plan_feature;
 mod property_type;
 mod quick_expense;
 mod savings_goal;
@@ -31,7 +32,9 @@ pub use account_type::AccountType;
 pub use api_credential::ApiCredential;
 pub use api_token_expiry::ApiTokenExpiry;
 pub use automation::{RuleOrigin, RuleSuggestionStatus, SuggestionRunStatus};
-pub use banking::{BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, CredentialField};
+pub use banking::{
+    BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, BankingSyncTrigger, CredentialField,
+};
 pub use budget::{BudgetExpenseType, BudgetNotificationType, BudgetPeriodType, CashflowBlock, RolloverType};
 pub use card::{CardFormat, CardTheme};
 pub use category::{CategoryCashflowDirection, CategoryDeletionStrategy, CategorySource, CategoryType, PALETTE};
@@ -51,6 +54,7 @@ pub use import_config_type::{BrokerImportKind, ImportConfigType};
 pub use integration_request_status::IntegrationRequestStatus;
 pub use monthly_summary_card::MonthlySummaryCard;
 pub use oauth_scope::OAuthScope;
+pub use plan_feature::PlanFeature;
 pub use property_type::PropertyType;
 pub use quick_expense::QuickExpense;
 pub use savings_goal::{MonthlyTargetType, SavingsGoalKind, SavingsGoalMonthStatus};

@@ -1,6 +1,7 @@
 //! Queued jobs.
 
 pub mod ai;
+pub mod banking;
 pub mod drip;
 
 use std::time::Duration;

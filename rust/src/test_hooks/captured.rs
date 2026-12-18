@@ -27,6 +27,7 @@ use crate::jobs::ai::{
     CategorizeUncategorizedTransactionsJob, ClassifyRecurringChargesJob, GenerateRuleSuggestionsJob,
     RetryTransientAiCategorizationJob,
 };
+use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::jobs::drip::{
     SendAiConsentFollowUpEmailJob, SendMonthlySummaryEmailJob, SendMonthlySummaryReminderEmailJob,
     WarmMonthlySummaryCardsJob,
@@ -128,6 +129,7 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         listener_job_of::<CategorizeTransactionWithAi>(fake, "App\\Listeners\\CategorizeTransactionWithAi"),
         jobs_of::<SendMonthlySummaryReminderEmailJob>(fake),
         jobs_of::<WarmMonthlySummaryCardsJob>(fake),
+        jobs_of::<SyncBankingConnectionJob>(fake),
         listener_jobs_of::<AssignTransactionToBudget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
         listener_jobs_of::<reassign_updated_transaction_to_budget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
         listener_jobs_of::<unassign_transaction_from_budget>(fake, "App\\Listeners\\UnassignTransactionFromBudget"),

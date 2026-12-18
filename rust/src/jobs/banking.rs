@@ -1,0 +1,71 @@
+//! `App\Jobs\SyncBankingConnectionJob`: syncing one bank or broker connection.
+
+use std::time::Duration;
+
+use laravel::queue::{IntoMiddleware, Queueable, job};
+use serde::Serialize;
+
+use crate::enums::BankingSyncTrigger;
+use crate::models::BankingConnection;
+use crate::parity::PortOf;
+use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, release_unique_lock};
+
+/// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
+/// backoff); without it a lock lost to a hard kill would stop that connection syncing for good.
+const UNIQUE_FOR: Duration = Duration::from_secs(1800);
+
+/// Syncs a connection's accounts. One run per connection at a time (`ShouldBeUnique`), two
+/// attempts 30 seconds apart: the third recovered 1% of runs and spends the bank's metered
+/// allowance the next cycle needs.
+// @parity job:App\Jobs\SyncBankingConnectionJob partial
+// TODO(D2b): the sync itself (syncers, failure budget, sync logs and the expired/auth-failed mails).
+#[derive(Queueable, Serialize)]
+pub struct SyncBankingConnectionJob {
+    #[serde(rename = "bankingConnection")]
+    pub banking_connection: BankingConnection,
+    #[serde(rename = "fullSync")]
+    pub full_sync: bool,
+    pub trigger: BankingSyncTrigger,
+}
+
+#[job(tries = 2, backoff = 30.seconds(), timeout = 120.seconds())]
+impl SyncBankingConnectionJob {
+    fn middleware(&self) -> impl IntoMiddleware {
+        ReleaseUniqueLock::new::<Self>(self.banking_connection.id)
+    }
+
+    /// Fails until the sync engine is ported (D2b), so a Rust worker never reports a sync it
+    /// didn't make: the job lands in the failed jobs instead of vanishing.
+    async fn handle(self) -> laravel::Result<()> {
+        Err(laravel::Error::msg(format!(
+            "the banking sync of connection {} is not ported to Rust yet",
+            self.banking_connection.id
+        )))
+    }
+
+    async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
+        release_unique_lock::<Self>(self.banking_connection.id).await
+    }
+}
+
+impl SyncBankingConnectionJob {
+    /// Queues a sync of the connection unless one is already queued or running.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lock or the queue can't be reached.
+    pub async fn queue_for(connection: &BankingConnection, trigger: BankingSyncTrigger) -> laravel::Result<()> {
+        let job = Self {
+            banking_connection: connection.clone(),
+            full_sync: false,
+            trigger,
+        };
+        dispatch_unique(job, connection.id, UNIQUE_FOR).await?;
+
+        Ok(())
+    }
+}
+
+impl PortOf for SyncBankingConnectionJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\SyncBankingConnectionJob";
+}

@@ -101,6 +101,18 @@ pub async fn deny_framing(request: Request, next: Next) -> Response {
     response
 }
 
+/// `EnsureOpenBankingConfigured` (`open-banking`): the routes only Enable Banking can serve are a
+/// 404 on an install without its credentials, since there the endpoint genuinely does not exist.
+// @parity middleware:alias:open-banking
+#[middleware]
+pub async fn ensure_open_banking_configured(request: Request, next: Next) -> laravel::Result<Response> {
+    if !crate::config::services::Services::current().await?.open_banking_enabled {
+        return Err(laravel::abort(404));
+    }
+
+    Ok(next.run(request).await)
+}
+
 /// `EnsureFeaturesAreActive::using(Forecast::class)`: a 404 without the flag, as the app's
 /// `whenInactive` answers.
 #[middleware]

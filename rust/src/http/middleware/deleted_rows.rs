@@ -3,13 +3,23 @@ use laravel::prelude::*;
 use laravel::routing::RouteModel;
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, AutomationRule, Budget, Category, Label, PersonalAccessToken, SavingsGoal, Transaction};
+use crate::models::{
+    Account, AutomationRule, BankingConnection, Budget, Category, Label, PersonalAccessToken, SavingsGoal, Transaction,
+};
 
 /// A deleted account named by the route is a `404` before anything validates the request, as
 /// PHP's route model binding leaves soft-deleted rows out. The framework's binding finds them.
 #[middleware]
 pub async fn hide_deleted_accounts(request: Request, next: Next) -> laravel::Result<Response> {
     abort_if_deleted::<Account>(&request, "account").await?;
+
+    Ok(next.run(request).await)
+}
+
+/// As [`hide_deleted_accounts`], for a bank connection.
+#[middleware]
+pub async fn hide_deleted_banking_connections(request: Request, next: Next) -> laravel::Result<Response> {
+    abort_if_deleted::<BankingConnection>(&request, "connection").await?;
 
     Ok(next.run(request).await)
 }

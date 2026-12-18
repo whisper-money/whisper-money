@@ -25,7 +25,7 @@ use crate::http::handlers::transactions::categorize::uncategorized;
 use crate::http::handlers::{accounts, translate};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Bank, BankingConnection, Category, Transaction, User};
-use crate::support::php_str;
+use crate::services::banking::account_name;
 use crate::support::timezone;
 
 /// Steps a deep link may land on directly via `?step=`.
@@ -171,7 +171,7 @@ async fn pending_mapping(user: &User) -> laravel::Result<Option<Value>> {
         .await?;
 
     Ok(connections.iter().find_map(|connection| {
-        let accounts = mappable_pending_accounts(connection);
+        let accounts = connection.mappable_pending_accounts();
         (!accounts.is_empty()).then(|| {
             json!({
                 "connection_id": connection.id,
@@ -179,96 +179,11 @@ async fn pending_mapping(user: &User) -> laravel::Result<Option<Value>> {
                 "bank_logo": connection.aspsp_logo,
                 "accounts": accounts.iter().map(|account| json!({
                     "uid": account["uid"],
-                    "name": account_name(account, &translate("Bank Account")),
+                    "name": account_name::format(account, &translate("Bank Account")),
                     "iban": account.pointer("/account_id/iban").cloned().unwrap_or(Value::Null),
                     "currency": account.get("currency").cloned().unwrap_or(Value::Null),
                 })).collect::<Vec<_>>(),
             })
         })
     }))
-}
-
-/// The pending accounts the user can map: those the provider gave a `uid` to sync them by
-/// (`BankingConnection::mappablePendingAccounts`).
-fn mappable_pending_accounts(connection: &BankingConnection) -> Vec<&Value> {
-    connection
-        .pending_accounts_data
-        .as_ref()
-        .and_then(Value::as_array)
-        .map(|accounts| {
-            accounts
-                .iter()
-                .filter(|account| !is_empty(account.get("uid")))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// PHP's `empty()` of a JSON value.
-fn is_empty(value: Option<&Value>) -> bool {
-    match value {
-        None | Some(Value::Null) => true,
-        Some(Value::Bool(flag)) => !flag,
-        Some(Value::String(text)) => text.is_empty() || text == "0",
-        Some(Value::Number(number)) => number.as_f64() == Some(0.0),
-        Some(Value::Array(items)) => items.is_empty(),
-        Some(Value::Object(_)) => false,
-    }
-}
-
-/// What to call an account a bank just handed over: `AccountNameFormatter::format()`. The bank's
-/// `product` before the holder's `name`, a shouted one title-cased, then the IBAN as written, then
-/// `fallback`.
-fn account_name(account: &Value, fallback: &str) -> String {
-    let candidate = ["product", "name"]
-        .iter()
-        .map(|key| php_string(account.get(*key)).trim().to_owned())
-        .find(|candidate| !candidate.is_empty());
-    if let Some(name) = candidate {
-        return if name.chars().any(char::is_lowercase) {
-            name
-        } else {
-            php_str::title(&name)
-        };
-    }
-
-    let iban = php_string(account.pointer("/account_id/iban")).trim().to_owned();
-    if iban.is_empty() { fallback.to_owned() } else { iban }
-}
-
-/// `(string)` of a JSON scalar.
-fn php_string(value: Option<&Value>) -> String {
-    match value {
-        Some(Value::String(text)) => text.clone(),
-        Some(Value::Number(number)) => number.to_string(),
-        Some(Value::Bool(true)) => "1".to_owned(),
-        _ => String::new(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::account_name;
-
-    #[test]
-    fn names_an_account_as_the_bank_does() {
-        assert_eq!(
-            account_name(&json!({"product": "CUENTA EXPANSION", "name": "ANA"}), "Bank Account"),
-            "Cuenta Expansion"
-        );
-        assert_eq!(
-            account_name(&json!({"name": "Cuenta Nómina"}), "Bank Account"),
-            "Cuenta Nómina"
-        );
-        assert_eq!(
-            account_name(
-                &json!({"product": " ", "account_id": {"iban": "ES12 3456"}}),
-                "Bank Account"
-            ),
-            "ES12 3456"
-        );
-        assert_eq!(account_name(&json!({}), "Bank Account"), "Bank Account");
-    }
 }

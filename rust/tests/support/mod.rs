@@ -80,3 +80,49 @@ pub fn first_difference(path: &str, rust: &Value, php: &Value) -> Option<String>
         }
     }
 }
+
+/// A throwaway RSA key for signing Enable Banking's JWT in tests, generated once per test binary
+/// rather than committed: nothing but the faked HTTP layer ever sees the signature.
+pub fn enable_banking_key() -> &'static str {
+    static PATH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+    PATH.get_or_init(|| {
+        let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+        std::fs::create_dir_all(&directory).expect("the target directory");
+        let path = directory.join(format!("enablebanking-test-key-{}.pem", std::process::id()));
+        let status = std::process::Command::new("openssl")
+            .args([
+                "genpkey",
+                "-algorithm",
+                "RSA",
+                "-pkeyopt",
+                "rsa_keygen_bits:2048",
+                "-out",
+            ])
+            .arg(&path)
+            .stderr(std::process::Stdio::null())
+            .status()
+            .expect("openssl generates the test key");
+        assert!(status.success(), "openssl generates the test key");
+        path.to_string_lossy().into_owned()
+    })
+}
+
+/// The app's configuration with Enable Banking set up against a throwaway key, whose path, as
+/// PHP's, is read under the repository root.
+pub fn with_enable_banking(
+    builder: laravel::foundation::ApplicationBuilder,
+) -> laravel::foundation::ApplicationBuilder {
+    let repository = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("the repository");
+    let relative = std::path::Path::new(enable_banking_key())
+        .strip_prefix(repository)
+        .expect("the key is in the repository");
+    let relative: &'static str = Box::leak(relative.to_string_lossy().into_owned().into_boxed_str());
+
+    builder
+        .with_env("ENABLEBANKING_APP_ID", "test-app-id")
+        .with_env("ENABLEBANKING_PRIVATE_KEY_PATH", relative)
+        .with_env("ENABLEBANKING_REDIRECT_URL", "https://example.com/callback")
+}
