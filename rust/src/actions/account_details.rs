@@ -40,7 +40,7 @@ pub struct RealEstateDetailFields {
         invalid = "The area value field must be a number."
     )]
     pub area_value: Sometimes<Option<Decimal>>,
-    #[validate(one_of("sqm", "sqft", "acres", "hectares"))]
+    #[validate(one_of(["sqm", "sqft", "acres", "hectares"]))]
     pub area_unit: Sometimes<Option<String>>,
     /// Checked against the user's loans by the request's `rules`.
     #[validate(invalid = "The selected linked loan account id is invalid.")]

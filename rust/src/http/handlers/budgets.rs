@@ -28,14 +28,14 @@ use crate::services::savings_goals::{self, monthly};
 pub struct StoreBudget {
     #[validate(required, max_length(255))]
     name: String,
-    #[validate(required, one_of("monthly", "weekly", "biweekly", "yearly", "quarterly"))]
+    #[validate(required, one_of(["monthly", "weekly", "biweekly", "yearly", "quarterly"]))]
     period_type: String,
     period_start_day: Option<i64>,
     category_ids: Option<Vec<String>>,
     label_ids: Option<Vec<String>>,
-    #[validate(required, one_of("carry_over", "reset"))]
+    #[validate(required, one_of(["carry_over", "reset"]))]
     rollover_type: String,
-    #[validate(one_of("fixed", "variable"))]
+    #[validate(one_of(["fixed", "variable"]))]
     expense_type: Sometimes<String>,
     #[validate(required, min_value(0))]
     allocated_amount: i64,
@@ -61,12 +61,12 @@ impl ValidatesRequest for StoreBudget {
 pub struct UpdateBudget {
     #[validate(max_length(255))]
     name: Sometimes<String>,
-    #[validate(one_of("monthly", "weekly", "biweekly", "yearly", "quarterly"))]
+    #[validate(one_of(["monthly", "weekly", "biweekly", "yearly", "quarterly"]))]
     period_type: Sometimes<String>,
     period_start_day: Sometimes<Option<i64>>,
-    #[validate(one_of("carry_over", "reset"))]
+    #[validate(one_of(["carry_over", "reset"]))]
     rollover_type: Sometimes<String>,
-    #[validate(one_of("fixed", "variable"))]
+    #[validate(one_of(["fixed", "variable"]))]
     expense_type: Sometimes<String>,
     #[validate(min_value(0))]
     allocated_amount: Sometimes<i64>,

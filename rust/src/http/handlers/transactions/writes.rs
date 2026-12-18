@@ -58,7 +58,7 @@ pub struct StoreTransaction {
     /// every field at once.
     #[validate(
         required.message("The transaction source is required."),
-        one_of("manually_created", "imported", "enablebanking", "wise").message("The selected source is invalid.")
+        one_of(["manually_created", "imported", "enablebanking", "wise"]).message("The selected source is invalid.")
     )]
     source: String,
     #[validate(max_length(255))]

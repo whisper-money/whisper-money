@@ -5635,7 +5635,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:124"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:130"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\RecurringChargeRequest",
@@ -5647,7 +5647,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:57"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:63"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\ShowForecastRequest",
@@ -5672,7 +5672,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:57"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:63"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\StartForecastOverRequest",
@@ -5796,7 +5796,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:72"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:78"
         },
         {
             "id": "form-request:App\\Http\\Requests\\IndexTransactionRequest",
@@ -15593,7 +15593,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:57"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:63"
         },
         {
             "id": "route:GET /forgot-password",
@@ -19476,7 +19476,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:160"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:166"
         },
         {
             "id": "route:POST /forecast/review",
@@ -21426,7 +21426,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:83"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:89"
         },
         {
             "id": "route:PUT /savings-goals/{savingsGoal}/counting",

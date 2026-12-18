@@ -28,7 +28,7 @@ const SCREEN: Screen = Screen {
 pub struct StoreMcpToken {
     #[validate(required, max_length(255))]
     name: String,
-    #[validate(required, one_of("read", "read_write"))]
+    #[validate(required, one_of(["read", "read_write"]))]
     scope: String,
     #[validate(required, current_password)]
     #[allow(dead_code)]

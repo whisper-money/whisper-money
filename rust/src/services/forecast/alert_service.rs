@@ -30,6 +30,7 @@ use crate::services::forecast::calendar::month_from_key;
 use crate::services::forecast::context::causes_of;
 use crate::services::forecast::plan::{self, ForecastPlan};
 use crate::services::forecast::projector::{AccountProjection, project};
+use crate::support::ordered_uuid::ordered_uuid7;
 
 /// The months a user without Pro sees on the forecast page: the month in progress and the next.
 const FREE_MONTHS: i32 = 2;
@@ -236,6 +237,9 @@ async fn insert(user: &User, found: &Found, now: Timestamp) -> laravel::Result<(
     let month = month_from_key(&finding.month);
     let (lowest_balance, lowest_on, causes) = finding.details();
     let created = create!(ForecastAlert {
+        // In creation order, as PHP's: the bell, the email and the dashboard list a month's
+        // alerts in the order `orderBy('month')` leaves them, which is by key.
+        id: ordered_uuid7(),
         user_id: user.id,
         space_id: Some(found.space_id),
         account_id: finding.account_id,

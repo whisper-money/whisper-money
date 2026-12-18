@@ -45,6 +45,19 @@ pub fn routes(route: &mut Router) {
         "/forecast/recurring-charges/{key}",
         forecast::recurring_charges::other_method,
     );
+    // The other methods on the two fixed paths beside `{key}`: since 0.4 the router matches by
+    // method, so without these a `GET …/kinds` would reach the `{key}` route instead of the `405`
+    // PHP answers.
+    route.on(
+        &[Method::GET, Method::POST, Method::PATCH, Method::DELETE],
+        "/forecast/recurring-charges/kinds",
+        forecast::recurring_charges::method_not_allowed,
+    );
+    route.on(
+        &[Method::GET, Method::PUT, Method::PATCH, Method::DELETE],
+        "/forecast/recurring-charges/views",
+        forecast::recurring_charges::method_not_allowed,
+    );
 
     route.middleware(redirect_if_authenticated).group(|route| {
         route.get("/login", session::create);

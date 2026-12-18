@@ -50,6 +50,12 @@ pub async fn other_method(Params(key): Params<String>) -> laravel::Result<Respon
     Err(laravel::abort(if is_charge_key(&key) { 405 } else { 404 }))
 }
 
+/// Another method on `/forecast/recurring-charges/kinds` or `…/views`: a `405`, as PHP answers
+/// for a path a route of another method takes.
+pub async fn method_not_allowed() -> laravel::Result<Response> {
+    Err(laravel::abort(405))
+}
+
 /// One charge's last 12 months: what it took each month and the transactions it was detected from.
 // @parity route:GET /forecast/recurring-charges/{key}
 // @parity form-request:App\Http\Requests\Forecast\ShowRecurringChargeRequest

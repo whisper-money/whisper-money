@@ -21,7 +21,7 @@ hex = "0.4"
 hmac = "0.13"
 imagesize = "0.15.0"
 indexmap = "2"
-laravel-rust = { version = "0.3", features = ["database-mysql", "ses"] }
+laravel-rust = { version = "0.4", features = ["database-mysql", "ses"] }
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots"] }
 md-5 = "0.11"
 url = "2"
@@ -42,6 +42,10 @@ base64 = "0.22"
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]
 debug = "line-tables-only"
+# Unoptimized, Laravel for Rust 0.4's request futures need about 2.5 MB of stack on a route with
+# the app's dozen middleware, more than the 2 MB tokio gives a worker thread, so the debug server
+# the parity driver starts overflowed it. `opt-level = 1` brings that under 512 KB.
+opt-level = 1
 
 [profile.dev.package."*"]
 debug = false

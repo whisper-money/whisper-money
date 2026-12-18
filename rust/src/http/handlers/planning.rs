@@ -12,7 +12,7 @@ use crate::models::{Budget, SavingsGoal, User};
 /// One row of the list: which table it lives in and its id.
 #[laravel::input]
 pub struct PlanningItem {
-    #[validate(required, one_of("budget", "goal"))]
+    #[validate(required, one_of(["budget", "goal"]))]
     r#type: String,
     #[validate(required)]
     id: String,
