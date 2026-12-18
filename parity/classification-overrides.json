@@ -4714,5 +4714,105 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_gives_the_user_facing_request_two_short_attempts_by_default"
+    },
+    "tests/Feature/Ai/ReportSummarizerTest.php::it does not touch the baseline on a dry run": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_does_not_touch_the_baseline_on_a_dry_run"
+    },
+    "tests/Feature/Ai/ReportSummarizerTest.php::it feeds the model the previous run figures and when they were captured": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_feeds_the_model_the_previous_run_figures_and_when_they_were_captured"
+    },
+    "tests/Feature/Ai/ReportSummarizerTest.php::it keeps the stored baseline when the report is re-run the same day": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_keeps_the_stored_baseline_when_the_report_is_re_run_the_same_day"
+    },
+    "tests/Feature/Ai/ReportSummarizerTest.php::it leaves the current figures as the baseline for the next run": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_the_current_figures_as_the_baseline_for_the_next_run"
+    },
+    "tests/Feature/Ai/ReportSummarizerTest.php::it logs a transient provider failure without reporting it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_returns_null_when_the_provider_is_busy_or_unreachable"
+    },
+    "tests/Feature/Ai/ReportSummarizerTest.php::it returns null and reports the failure when the provider fails": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_returns_null_when_the_provider_rejects_the_request"
+    },
+    "tests/Feature/Ai/ReportSummarizerTest.php::it returns null for an empty answer": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_returns_null_for_an_empty_answer"
+    },
+    "tests/Feature/Ai/ReportSummarizerTest.php::it strips backticks so the summary cannot swallow the table below it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_strips_backticks_so_the_summary_cannot_swallow_the_table_below_it"
+    },
+    "tests/Feature/Ai/ReportSummarizerTest.php::it trims a runaway answer": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_trims_a_runaway_answer"
+    },
+    "tests/Feature/DiscordReportEmbedLimitsTest.php::it trims over-long embed text instead of letting Discord reject the report": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_trims_over_long_embed_text_instead_of_letting_discord_reject_the_report"
+    },
+    "tests/Feature/SendAiCohortReportCommandTest.php::it counts trial starts within 14 days and active paid conversions within 30 days": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_counts_trial_starts_within_14_days_and_active_paid_conversions_within_30_days"
+    },
+    "tests/Feature/SendAiCohortReportCommandTest.php::it derives the release anchor from the first consent and splits cohorts pre/post": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_derives_the_release_anchor_from_the_first_consent_and_splits_cohorts_pre_post"
+    },
+    "tests/Feature/SendAiCohortReportCommandTest.php::it falls back to the default discord webhook when no dedicated one is set": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_falls_back_to_the_default_discord_webhook_when_no_dedicated_one_is_set"
+    },
+    "tests/Feature/SendAiCohortReportCommandTest.php::it flags weeks whose eligible volume is an outlier surge": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_flags_weeks_whose_eligible_volume_is_an_outlier_surge"
+    },
+    "tests/Feature/SendAiCohortReportCommandTest.php::it marks cohorts as not mature until the metric horizon has elapsed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_marks_cohorts_as_not_mature_until_the_metric_horizon_has_elapsed"
+    },
+    "tests/Feature/SendAiCohortReportCommandTest.php::it only counts users who imported enough transactions within their first week": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_only_counts_users_who_imported_enough_transactions_within_their_first_week"
+    },
+    "tests/Feature/SendAiCohortReportCommandTest.php::it opens the embed with the AI summary, above the table": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_opens_the_embed_with_the_ai_summary_above_the_table"
+    },
+    "tests/Feature/SendAiCohortReportCommandTest.php::it posts the cohort report embed to the configured discord webhook": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_posts_the_cohort_report_embed_to_the_configured_discord_webhook"
+    },
+    "tests/Feature/SendAiCohortReportCommandTest.php::it prints to the console without posting when --no-discord is set": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_prints_to_the_console_without_posting_when_no_discord_is_set"
+    },
+    "tests/Feature/SendAiCohortReportCommandTest.php::it still posts the report when the AI summary fails": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_still_posts_the_report_when_the_ai_summary_fails"
     }
 }

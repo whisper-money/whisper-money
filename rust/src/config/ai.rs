@@ -161,6 +161,27 @@ pub struct AiSuggestions {
     // @parity config:ai_suggestions.throttle_days
     #[env("AI_SUGGESTIONS_THROTTLE_DAYS", default = 30)]
     pub throttle_days: i64,
+    /// `ai_suggestions.report.weeks`: the weekly cohorts the AI cohort report shows.
+    // @parity config:ai_suggestions.report.weeks
+    #[env("AI_SUGGESTIONS_REPORT_WEEKS", default = 16)]
+    pub report_weeks: i64,
+    /// `ai_suggestions.report.excluded_emails`: accounts left out of the cohort report's figures,
+    /// such as staff testing the feature.
+    // @parity config:ai_suggestions.report.excluded_emails
+    #[env(with = report_excluded_emails, default = Vec::new())]
+    pub report_excluded_emails: Vec<String>,
+}
+
+/// `AI_SUGGESTIONS_REPORT_EXCLUDED_EMAILS`, comma-separated, each trimmed and blanks dropped.
+fn report_excluded_emails(env: &laravel::config::Env) -> Option<Vec<String>> {
+    env.get::<String>("AI_SUGGESTIONS_REPORT_EXCLUDED_EMAILS")
+        .map(|emails| {
+            emails
+                .split(',')
+                .map(|email| crate::support::php_str::trim(email).to_owned())
+                .filter(|email| !email.is_empty())
+                .collect()
+        })
 }
 
 impl AiSuggestions {
@@ -209,6 +230,27 @@ impl AiSuggestions {
         .await
     }
 
+    /// `ai_suggestions.report.weeks`, with a PHP test's override.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn report_weeks() -> laravel::Result<i64> {
+        Self::overridable("ai_suggestions.report.weeks", |config| config.report_weeks).await
+    }
+
+    /// `ai_suggestions.report.excluded_emails`, with a PHP test's override.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn report_excluded_emails() -> laravel::Result<Vec<String>> {
+        Self::overridable("ai_suggestions.report.excluded_emails", |config| {
+            config.report_excluded_emails.clone()
+        })
+        .await
+    }
+
     async fn overridable<T: serde::de::DeserializeOwned>(
         key: &'static str,
         read: impl FnOnce(&Self) -> T,
@@ -217,6 +259,27 @@ impl AiSuggestions {
 
         parity::config(key, || value).await
     }
+}
+
+/// `config/ai_reports.php`: the model that writes the summary opening the scheduled stats reports.
+#[derive(Clone, Debug, Section)]
+pub struct AiReports {
+    /// `ai_reports.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
+    // @parity config:ai_reports.provider
+    #[env(with = reports_provider, default = "gemini")]
+    pub provider: String,
+    // @parity config:ai_reports.model
+    #[env("AI_REPORTS_MODEL", default = "gemini-flash-latest")]
+    pub model: String,
+    /// Seconds the summary may take before the report goes out without it.
+    // @parity config:ai_reports.timeout
+    #[env("AI_REPORTS_TIMEOUT", default = 30)]
+    pub timeout: i64,
+}
+
+fn reports_provider(env: &laravel::config::Env) -> Option<String> {
+    env.get::<String>("AI_REPORTS_PROVIDER")
+        .or_else(|| env.get::<String>("AI_PROVIDER"))
 }
 
 /// `ai.providers.*`: where each model provider is reached and with which key, as laravel/ai's

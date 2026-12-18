@@ -1546,8 +1546,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/stats.rs:23"
         },
         {
             "id": "command:stats:api-usage",
@@ -2053,8 +2053,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:272"
         },
         {
             "id": "config:ai_reports.provider",
@@ -2063,8 +2063,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:269"
         },
         {
             "id": "config:ai_reports.timeout",
@@ -2073,8 +2073,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:276"
         },
         {
             "id": "config:ai_suggestions.auto_select_confidence",
@@ -2203,8 +2203,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:171"
         },
         {
             "id": "config:ai_suggestions.report.weeks",
@@ -2213,8 +2213,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai.rs:166"
         },
         {
             "id": "config:ai_suggestions.throttle_days",
@@ -2703,8 +2703,8 @@
             "signature": {
                 "files": 3
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/services.rs:26"
         },
         {
             "id": "config:services.discord.webhook_url",
@@ -2713,8 +2713,8 @@
             "signature": {
                 "files": 4
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/services.rs:22"
         },
         {
             "id": "config:services.enablebanking.app_id",
@@ -2784,7 +2784,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:246"
+            "rust_ref": "rust/src/config/ai.rs:309"
         },
         {
             "id": "config:services.typesafe.enabled",
@@ -2794,7 +2794,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:269"
+            "rust_ref": "rust/src/config/ai.rs:332"
         },
         {
             "id": "config:services.typesafe.key",
@@ -2804,7 +2804,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:238"
+            "rust_ref": "rust/src/config/ai.rs:301"
         },
         {
             "id": "config:services.typesafe.model",
@@ -2814,7 +2814,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:241"
+            "rust_ref": "rust/src/config/ai.rs:304"
         },
         {
             "id": "config:session.domain",
@@ -21511,7 +21511,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:40"
+            "rust_ref": "rust/src/console.rs:44"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",
@@ -21623,7 +21623,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:37"
+            "rust_ref": "rust/src/console.rs:38"
         },
         {
             "id": "schedule:email:connection-expiring",
@@ -21679,7 +21679,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:44"
+            "rust_ref": "rust/src/console.rs:48"
         },
         {
             "id": "schedule:email:payment-failed-reminders",
@@ -21777,7 +21777,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:31"
+            "rust_ref": "rust/src/console.rs:32"
         },
         {
             "id": "schedule:loans:generate-balances",
@@ -21874,8 +21874,8 @@
                 "without_overlapping": false,
                 "on_one_server": false
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console.rs:41"
         },
         {
             "id": "schedule:stats:daily-report",

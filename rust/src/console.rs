@@ -8,6 +8,7 @@ pub mod budgets;
 pub mod forecast;
 pub mod forecast_backtest;
 pub mod monthly_summary;
+pub mod stats;
 
 use laravel::schedule::{self, Schedule, Task};
 use laravel::time::ToSpan;
@@ -35,6 +36,9 @@ fn schedule(schedule: &mut Schedule) {
 
     // @parity schedule:email:ai-consent-follow-up
     in_timezone(schedule.command("email:ai-consent-follow-up"), "15 10 * * *", MADRID);
+
+    // @parity schedule:stats:ai-cohort-report
+    in_timezone(schedule.command("stats:ai-cohort-report"), "0 9 1 * *", MADRID);
 
     // @parity schedule:achievements:sweep
     in_timezone(schedule.command("achievements:sweep"), "30 4 * * *", MADRID);

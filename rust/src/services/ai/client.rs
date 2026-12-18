@@ -124,6 +124,13 @@ impl fmt::Display for AiError {
 
 impl std::error::Error for AiError {}
 
+/// Whether `error` is an [`AiError`] laravel/ai would fail over on: a provider down, busy or out of
+/// quota, which the app waits out rather than reports.
+#[must_use]
+pub fn is_transient(error: &laravel::Error) -> bool {
+    error.downcast_ref::<AiError>().is_some_and(AiError::is_transient)
+}
+
 /// `RequestException::prepareMessage()`.
 struct RequestFailure<'a>(u16, Option<&'a str>);
 

@@ -165,6 +165,16 @@ and an `abort()` answers with an empty message, as PHP's does.
 included, and compares every response and the rules, categories, transactions and suggestions they
 leave. Import mapping and summaries come in the following D5 parts.
 
+`stats:ai-cohort-report` posts the weekly cohorts of users eligible for the AI suggestions to the
+admin Discord (`src/services/discord.rs`, which trims embed text to Discord's limits as PHP does),
+opened by a short summary the model writes from this run's figures and the previous run's
+(`src/services/ai/report_summarizer.rs`). The previous figures are kept in the cache, which PHP and
+Rust don't share (only locks are), so the first Rust run after the switch has no baseline and the
+summary describes the figures alone. Any model failure leaves the summary out, never the report.
+`tests/ai_cohort_report_parity.rs` runs the command over the random signups
+`tests/fixtures/ai-cohort-report-by-php.php` made and compares the prompt byte for byte, the Discord
+post as JSON and the baseline left behind.
+
 ## Queue and scheduler
 
 The queue and the cache run on the PHP app's tables, so production can switch from one backend to
@@ -260,8 +270,9 @@ ports the command, as `src/console.rs` shows: `in_timezone(schedule.command("…
 MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework evaluates schedules in UTC
 only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
 guards as `when` filters. `budgets:generate-periods` and `forecast:refresh` (hourly, without overlapping for 60 minutes),
-`achievements:sweep` (04:30 Madrid), `email:ai-consent-follow-up` (10:15 Madrid) and
-`email:monthly-summary` (hourly) are ported; the others aren't yet:
+`achievements:sweep` (04:30 Madrid), `email:ai-consent-follow-up` (10:15 Madrid),
+`stats:ai-cohort-report` (1st of the month, 09:00 Madrid) and `email:monthly-summary` (hourly) are
+ported; the others aren't yet:
 
 | Entry (`routes/console.php`) | When (PHP) | Ports with |
 | --- | --- | --- |
@@ -282,7 +293,6 @@ guards as `when` filters. `budgets:generate-periods` and `forecast:refresh` (hou
 | `email:user-emails-report` | 1st of the month, 09:05 Madrid | E2 |
 | `banking:health --email` | 09:30 Madrid | D2–D4 |
 | `stats:daily-report` | 09:00 Madrid | E9 |
-| `stats:ai-cohort-report` | 1st of the month, 09:00 Madrid | D5 |
 | `newsletters:send-scheduled` | every minute, without overlapping | E4 |
 | `model:prune` (`Import`) | 04:45 Madrid | D1 |
 | `model:prune` (`ApiRequest`) | 04:50 Madrid | D7 |

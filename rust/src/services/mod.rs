@@ -20,6 +20,7 @@ pub mod credit_cards;
 pub mod currency_api;
 pub mod dashboards;
 pub mod description_tokenizer;
+pub mod discord;
 pub mod estimate_transactions;
 pub mod exchange_rates;
 pub mod forecast;
