@@ -1,5 +1,6 @@
 //! The drip email jobs (`App\Jobs\Drip`): [`deliver`] is what `SendDripEmailJob::handle()` does for
-//! every one of them, and below it the AI consent follow-up and the monthly summary's two.
+//! every one of them, and below it the onboarding campaign, the paywall follow-up, the AI consent
+//! follow-up and the monthly summary's two.
 //!
 //! The queue reads a job's models again when it runs, as PHP's `SerializesModels` does, so a
 //! summary whose analysis was written in between is sent with it; one whose row is gone fails the
@@ -14,8 +15,12 @@ use laravel::time::civil::Date;
 use serde::Serialize;
 
 use crate::enums::DripEmailType;
-use crate::mail::drip::{AiConsentFollowUpEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail};
-use crate::models::{MonthlySummary, Space, User, UserMailLog};
+use crate::mail::drip::{
+    AiConsentFollowUpEmail, FeedbackEmail, ImportHelpEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail,
+    OnboardingReminderEmail, PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
+};
+use crate::models::concerns::SoftDeletes;
+use crate::models::{MonthlySummary, Space, Transaction, User, UserMailLog};
 use crate::notifications::MonthlySummaryReady;
 use crate::parity::PortOf;
 use crate::queue::EMAILS;
@@ -119,6 +124,172 @@ async fn muted_by_another_nudge(user: &User, email_type: DripEmailType) -> larav
         )
         .exists()
         .await
+}
+
+/// A drip job that carries nothing but its reader: the struct, its `handle()` through [`deliver`]
+/// and the PHP class it ports. Its [`DripEmail`] says the rest.
+macro_rules! drip_job {
+    ($(#[$attribute:meta])* $name:ident => $php_class:literal) => {
+        $(#[$attribute])*
+        #[derive(Queueable, Serialize)]
+        pub struct $name {
+            pub user: User,
+        }
+
+        // The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+        #[job(queue = "emails", tries = 5, fail_when_missing_models)]
+        impl $name {
+            async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+                deliver(&self.user, &self, attempt).await
+            }
+        }
+
+        impl PortOf for $name {
+            const PHP_CLASS: &'static str = $php_class;
+        }
+    };
+}
+
+/// Whether the reader brought real movements in: onboarding estimates don't count.
+async fn has_real_transactions(user: &User) -> laravel::Result<bool> {
+    Transaction::query()
+        .filter(Transaction::user_id.eq(user.id) & Transaction::not_deleted() & Transaction::without_estimates())
+        .exists()
+        .await
+}
+
+// @parity job:App\Jobs\Drip\SendWelcomeEmailJob
+drip_job! {
+    /// Half an hour after signing up (`App\Jobs\Drip\SendWelcomeEmailJob`).
+    SendWelcomeEmailJob => "App\\Jobs\\Drip\\SendWelcomeEmailJob"
+}
+
+impl DripEmail for SendWelcomeEmailJob {
+    type Mail = WelcomeEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::Welcome
+    }
+
+    async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
+        Ok(true)
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<WelcomeEmail> {
+        WelcomeEmail::new(user.clone())
+    }
+}
+
+// @parity job:App\Jobs\Drip\SendOnboardingReminderEmailJob
+drip_job! {
+    /// A day after signing up, unless onboarding is done (`App\Jobs\Drip\SendOnboardingReminderEmailJob`).
+    SendOnboardingReminderEmailJob => "App\\Jobs\\Drip\\SendOnboardingReminderEmailJob"
+}
+
+impl DripEmail for SendOnboardingReminderEmailJob {
+    type Mail = OnboardingReminderEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::OnboardingReminder
+    }
+
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        Ok(!user.is_onboarded())
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<OnboardingReminderEmail> {
+        OnboardingReminderEmail::new(user.clone())
+    }
+}
+
+// @parity job:App\Jobs\Drip\SendImportHelpEmailJob
+drip_job! {
+    /// A day after signing up, to an onboarded free reader with nothing real imported yet
+    /// (`App\Jobs\Drip\SendImportHelpEmailJob`).
+    SendImportHelpEmailJob => "App\\Jobs\\Drip\\SendImportHelpEmailJob"
+}
+
+impl DripEmail for SendImportHelpEmailJob {
+    type Mail = ImportHelpEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::ImportHelp
+    }
+
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        Ok(user.is_onboarded() && !has_real_transactions(user).await? && user.is_on_free_plan().await?)
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<ImportHelpEmail> {
+        ImportHelpEmail::new(user.clone())
+    }
+}
+
+// @parity job:App\Jobs\Drip\SendFeedbackEmailJob
+drip_job! {
+    /// Five days after signing up, to a free reader (`App\Jobs\Drip\SendFeedbackEmailJob`).
+    SendFeedbackEmailJob => "App\\Jobs\\Drip\\SendFeedbackEmailJob"
+}
+
+impl DripEmail for SendFeedbackEmailJob {
+    type Mail = FeedbackEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::Feedback
+    }
+
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        user.is_on_free_plan().await
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<FeedbackEmail> {
+        FeedbackEmail::new(user.clone())
+    }
+}
+
+// @parity job:App\Jobs\Drip\SendPromoCodeEmailJob
+drip_job! {
+    /// The founder discount, to an onboarded free reader with real movements in
+    /// (`App\Jobs\Drip\SendPromoCodeEmailJob`). Only `email:test-scheduled-drip` queues it.
+    SendPromoCodeEmailJob => "App\\Jobs\\Drip\\SendPromoCodeEmailJob"
+}
+
+impl DripEmail for SendPromoCodeEmailJob {
+    type Mail = PromoCodeEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::PromoCode
+    }
+
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        Ok(user.is_onboarded() && has_real_transactions(user).await? && user.is_on_free_plan().await?)
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<PromoCodeEmail> {
+        PromoCodeEmail::new(user.clone())
+    }
+}
+
+// @parity job:App\Jobs\Drip\SendPaywallFollowUpEmailJob
+drip_job! {
+    /// To a free reader who saw the plans (`App\Jobs\Drip\SendPaywallFollowUpEmailJob`).
+    SendPaywallFollowUpEmailJob => "App\\Jobs\\Drip\\SendPaywallFollowUpEmailJob"
+}
+
+impl DripEmail for SendPaywallFollowUpEmailJob {
+    type Mail = PaywallFollowUpEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::PaywallFollowUp
+    }
+
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        Ok(user.is_on_free_plan().await? && user.has_seen_paywall())
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<PaywallFollowUpEmail> {
+        PaywallFollowUpEmail::new(user.clone())
+    }
 }
 
 /// The AI consent follow-up, two days after a deliberate opt-in

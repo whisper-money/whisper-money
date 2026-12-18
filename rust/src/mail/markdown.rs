@@ -78,6 +78,34 @@ impl MarkdownMail {
         )
     }
 
+    /// A bold line with a plain one under it, one paragraph: `**{{ $first }}**` then `{{ $second }}`.
+    #[must_use]
+    pub fn bold_line_pair(self, first: &str, second: &str) -> Self {
+        self.block(
+            &format!("**{}**\n{}", escape(first), escape(second)),
+            &format!("**{first}**\n{second}"),
+        )
+    }
+
+    /// A bulleted list, one `- {{ $item }}` line per item.
+    #[must_use]
+    pub fn bullets(self, items: &[impl AsRef<str>]) -> Self {
+        let markdown: Vec<String> = items
+            .iter()
+            .map(|item| format!("- {}", escape(item.as_ref())))
+            .collect();
+        let text: Vec<String> = items.iter().map(|item| format!("- {}", item.as_ref())).collect();
+        self.block(&markdown.join("\n"), &text.join("\n"))
+    }
+
+    /// HTML the view writes as is: the text part's `strip_tags` leaves nothing of a lone tag.
+    #[must_use]
+    pub fn raw(mut self, html: &str) -> Self {
+        self.markdown.push_str(html);
+        self.markdown.push_str("\n\n");
+        self
+    }
+
     /// One paragraph of several lines, each but the last ending in `<br>`, like a signature.
     #[must_use]
     pub fn lines(self, lines: &[impl AsRef<str>]) -> Self {

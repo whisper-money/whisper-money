@@ -1,5 +1,6 @@
 //! The drip emails (`App\Mail\Drip`): what `DripMail` gives each of them (the sender, the UTM
-//! parameters on every link), the AI consent follow-up and the monthly summary's two.
+//! parameters on every link), the onboarding campaign, the paywall follow-up, the AI consent
+//! follow-up and the monthly summary's two.
 //!
 //! PHP queues a drip mail on `emails` with `$tries = 5` and a `RateLimited('emails')` middleware;
 //! here the framework's delivery job sends it, as [`super::OnboardingImportLinkEmail`] describes,
@@ -12,6 +13,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::markdown::{self, ButtonColor, MarkdownMail};
+use super::views;
 use super::{MarketingUnsubscribe, one_click_unsubscribe};
 use crate::config::ai_monthly_summary::AiMonthlySummary;
 use crate::config::mail::DripFrom;
@@ -25,6 +27,183 @@ use crate::support::dates::month_name;
 /// A drip email's envelope: from the two of us, under `subject` (`DripMail::envelope()`).
 fn message(subject: String) -> Message {
     Message::new().from(DripFrom::address()).subject(subject)
+}
+
+/// `config('app.url') . $path`, as the onboarding campaign's views build their buttons: no UTM.
+fn app_link(path: &str) -> String {
+    format!("{}{path}", laravel::config().app.url)
+}
+
+/// A marketing drip's message: `body` with the unsubscribe footer, under `subject`, carrying the
+/// one-click unsubscribe headers. Replies go back to us when the email asks the reader to write.
+fn marketing_message(
+    unsubscribe: &MarketingUnsubscribe,
+    lines: &Translations,
+    subject: String,
+    body: MarkdownMail,
+    replies_to_sender: bool,
+) -> Message {
+    let mut envelope = message(subject);
+    if replies_to_sender {
+        envelope = envelope.reply_to(vec![DripFrom::address()]);
+    }
+
+    unsubscribe
+        .footer(body, lines)
+        .into_message(unsubscribe.headers(envelope), lines)
+}
+
+/// A marketing drip email that needs nothing but its reader: the struct, `new()` signing its
+/// unsubscribe link, and the PHP class it ports.
+macro_rules! marketing_drip_email {
+    ($(#[$attribute:meta])* $name:ident => $php_class:literal) => {
+        $(#[$attribute])*
+        #[derive(Clone, Debug, Serialize)]
+        pub struct $name {
+            pub user: User,
+            #[serde(skip)]
+            unsubscribe: MarketingUnsubscribe,
+        }
+
+        impl $name {
+            /// # Errors
+            ///
+            /// Fails when the unsubscribe link can't be signed (no `APP_KEY`).
+            pub fn new(user: User) -> laravel::Result<Self> {
+                let unsubscribe = MarketingUnsubscribe::for_user(user.id, None)?;
+
+                Ok(Self { user, unsubscribe })
+            }
+        }
+
+        impl PortOf for $name {
+            const PHP_CLASS: &'static str = $php_class;
+        }
+    };
+}
+
+// @parity mailable:App\Mail\Drip\WelcomeEmail
+marketing_drip_email! {
+    /// Half an hour after signing up, who we are and what the app does (`App\Mail\Drip\WelcomeEmail`).
+    WelcomeEmail => "App\\Mail\\Drip\\WelcomeEmail"
+}
+
+impl Mailable for WelcomeEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let subject = lines.get("Welcome to Whisper Money - Your Privacy-First Finance App");
+
+        Ok(marketing_message(
+            &self.unsubscribe,
+            &lines,
+            subject,
+            views::drip_welcome(&lines, &self.user.name),
+            false,
+        ))
+    }
+}
+
+// @parity mailable:App\Mail\Drip\OnboardingReminderEmail
+marketing_drip_email! {
+    /// A day after signing up, to a reader who hasn't finished onboarding
+    /// (`App\Mail\Drip\OnboardingReminderEmail`).
+    OnboardingReminderEmail => "App\\Mail\\Drip\\OnboardingReminderEmail"
+}
+
+impl Mailable for OnboardingReminderEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let body = views::drip_onboarding_reminder(&lines, &self.user.name, &app_link("/onboarding"));
+
+        Ok(marketing_message(
+            &self.unsubscribe,
+            &lines,
+            lines.get("Need Help Getting Started?"),
+            body,
+            false,
+        ))
+    }
+}
+
+// @parity mailable:App\Mail\Drip\ImportHelpEmail
+marketing_drip_email! {
+    /// A day after signing up, to an onboarded reader with nothing imported yet
+    /// (`App\Mail\Drip\ImportHelpEmail`).
+    ImportHelpEmail => "App\\Mail\\Drip\\ImportHelpEmail"
+}
+
+impl Mailable for ImportHelpEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let body = views::drip_import_help(&lines, &self.user.name, &app_link("/dashboard"));
+
+        Ok(marketing_message(
+            &self.unsubscribe,
+            &lines,
+            lines.get("Let's Import Your Transactions"),
+            body,
+            false,
+        ))
+    }
+}
+
+// @parity mailable:App\Mail\Drip\FeedbackEmail
+marketing_drip_email! {
+    /// Five days after signing up, asking how it is going (`App\Mail\Drip\FeedbackEmail`).
+    FeedbackEmail => "App\\Mail\\Drip\\FeedbackEmail"
+}
+
+impl Mailable for FeedbackEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let body = views::drip_feedback(&lines, &self.user.name);
+
+        Ok(marketing_message(
+            &self.unsubscribe,
+            &lines,
+            lines.get("How's Your Experience So Far?"),
+            body,
+            false,
+        ))
+    }
+}
+
+// @parity mailable:App\Mail\Drip\PromoCodeEmail
+marketing_drip_email! {
+    /// The founder discount, to a free reader with real movements in (`App\Mail\Drip\PromoCodeEmail`).
+    PromoCodeEmail => "App\\Mail\\Drip\\PromoCodeEmail"
+}
+
+impl PromoCodeEmail {
+    /// The code the email gives away.
+    pub const PROMO_CODE: &'static str = "FOUNDER";
+}
+
+impl Mailable for PromoCodeEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let body = views::drip_promo_code(&lines, &self.user.name, Self::PROMO_CODE, &app_link("/subscribe"));
+        let subject = lines.get("Your Founder Discount - 80% Off First Period");
+
+        Ok(marketing_message(&self.unsubscribe, &lines, subject, body, false))
+    }
+}
+
+// @parity mailable:App\Mail\Drip\PaywallFollowUpEmail
+marketing_drip_email! {
+    /// The day after onboarding, to a reader who saw the plans and stayed free, asking why
+    /// (`App\Mail\Drip\PaywallFollowUpEmail`). Replies come to us.
+    PaywallFollowUpEmail => "App\\Mail\\Drip\\PaywallFollowUpEmail"
+}
+
+impl Mailable for PaywallFollowUpEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let body = views::drip_paywall_follow_up(&lines, &self.user.name);
+        let subject = lines.get("What stopped you from getting started?");
+
+        Ok(marketing_message(&self.unsubscribe, &lines, subject, body, true))
+    }
 }
 
 /// `$url` with `DripMail::utmParameters()` and a `utm_content` naming the link, so the landing page

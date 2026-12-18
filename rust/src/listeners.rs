@@ -2,13 +2,18 @@
 
 use laravel::event::{Event, listener};
 use laravel::model::update;
+use laravel::time::ToSpan;
 
 use crate::actions::default_categories::create_default_categories;
+use crate::config::mail::DripEmails;
 use crate::enums::CategorySource;
 use crate::events::{Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated};
 use crate::http::middleware::current_language;
 use crate::jobs::MatchTransactionToForecast;
 use crate::jobs::ai::{CategorizeTransactionWithAi, should_categorize};
+use crate::jobs::drip::{
+    SendFeedbackEmailJob, SendImportHelpEmailJob, SendOnboardingReminderEmailJob, SendWelcomeEmailJob,
+};
 use crate::models::Transaction;
 use crate::models::concerns::SoftDeletes;
 use crate::notifications::VerifyEmailNotification;
@@ -52,6 +57,36 @@ pub async fn seed_default_categories(event: Event<Registered>) -> laravel::Resul
     let mut user = event.user.clone();
 
     create_default_categories(&mut user, &current_language()).await
+}
+
+/// Queues the onboarding emails for a new user, each on its delay: `App\Listeners\ScheduleDripEmailsListener`.
+/// Every job checks again, when it runs, whether its email still applies.
+// @parity listener:App\Listeners\ScheduleDripEmailsListener@handle
+#[listener]
+pub async fn schedule_drip_emails(event: Event<Registered>) -> laravel::Result<()> {
+    if !DripEmails::enabled().await? {
+        return Ok(());
+    }
+
+    let user = &event.user;
+    SendWelcomeEmailJob { user: user.clone() }
+        .dispatch()
+        .delay(30.minutes())
+        .await?;
+    SendOnboardingReminderEmailJob { user: user.clone() }
+        .dispatch()
+        .delay(1.days())
+        .await?;
+    SendImportHelpEmailJob { user: user.clone() }
+        .dispatch()
+        .delay(1.days())
+        .await?;
+    SendFeedbackEmailJob { user: user.clone() }
+        .dispatch()
+        .delay(5.days())
+        .await?;
+
+    Ok(())
 }
 
 /// Assigns a created or edited transaction to the budgets that track it, on the queue, with the

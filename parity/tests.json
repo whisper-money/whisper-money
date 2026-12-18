@@ -20214,9 +20214,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_send_the_email_twice_to_the_same_user"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it does not send to the shared demo account",
@@ -20227,9 +20228,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_send_to_the_shared_demo_account"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it does not send to users who never saw the paywall",
@@ -20240,9 +20242,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_send_to_users_who_never_saw_the_paywall"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it does not send to users who onboarded today or earlier than yesterday",
@@ -20253,9 +20256,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_send_to_users_who_onboarded_today_or_earlier_than_yesterday"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it does not send to users who opted out of marketing emails",
@@ -20266,9 +20270,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_send_to_users_who_opted_out_of_marketing_emails"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it does not send to users with a pro plan",
@@ -20279,9 +20284,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_send_to_users_with_a_pro_plan"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it does nothing when drip emails are disabled",
@@ -20292,9 +20298,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_nothing_when_drip_emails_are_disabled"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it sends the follow-up email to users onboarded yesterday who saw the paywall and have no pro plan",
@@ -20305,9 +20312,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_the_follow_up_email_to_users_onboarded_yesterday_who_saw_the_paywall_and_have_no_pro_plan"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it sends to users who never connected a bank",
@@ -20318,9 +20326,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_to_users_who_never_connected_a_bank"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it sends to users who picked the free plan from the pricing page",
@@ -20331,9 +20340,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_to_users_who_picked_the_free_plan_from_the_pricing_page"
     },
     {
         "id": "tests/Feature/Console/SendPaywallFollowUpEmailsCommandTest.php::it still sends to users who connected a bank",
@@ -20344,9 +20354,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_still_sends_to_users_who_connected_a_bank"
     },
     {
         "id": "tests/Feature/Console/SendSubscriptionCancelledEmailCommandTest.php::command dispatches job for valid user email",
@@ -20951,9 +20962,10 @@
             "artisan",
             "needs-hook:Queue::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_deletes_only_the_onboarding_drip_mail_logs_with_force"
     },
     {
         "id": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php::it fails for an email no user has",
@@ -20964,9 +20976,10 @@
             "artisan",
             "needs-hook:Queue::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_fails_for_an_email_no_user_has"
     },
     {
         "id": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php::it keeps the user's mail logs without --force",
@@ -20977,9 +20990,10 @@
             "artisan",
             "needs-hook:Queue::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_keeps_the_users_mail_logs_without_force"
     },
     {
         "id": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php::it queues the five drip emails for the user on their delays",
@@ -20990,9 +21004,10 @@
             "artisan",
             "needs-hook:Queue::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_queues_the_five_drip_emails_for_the_user_on_their_delays"
     },
     {
         "id": "tests/Feature/Console/TestScheduledDripEmailCommandTest.php::it says nothing about deleting with --force when there was nothing to delete",
@@ -21003,9 +21018,10 @@
             "artisan",
             "needs-hook:Queue::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_says_nothing_about_deleting_with_force_when_there_was_nothing_to_delete"
     },
     {
         "id": "tests/Feature/ConvertedAmountsEndpointTest.php::it answers null for an amount whose day holds no rate for its currency",
@@ -31704,9 +31720,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "import_help_email_is_not_sent_to_non_onboarded_users"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendImportHelpEmailJobTest.php::import help email is not sent to users with transactions",
@@ -31716,9 +31733,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "import_help_email_is_not_sent_to_users_with_transactions"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendImportHelpEmailJobTest.php::import help email is sent to users with only onboarding estimates",
@@ -31728,9 +31746,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "import_help_email_is_sent_to_users_with_only_onboarding_estimates"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendOnboardingReminderEmailJobTest.php::onboarding reminder email is not sent to onboarded users",
@@ -31739,9 +31758,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "onboarding_reminder_email_is_not_sent_to_onboarded_users"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendPaywallFollowUpEmailJobTest.php::paywall follow-up email is not sent to pro users",
@@ -31751,9 +31771,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "paywall_follow_up_email_is_not_sent_to_pro_users"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendPaywallFollowUpEmailJobTest.php::paywall follow-up email is not sent to users who never saw the paywall",
@@ -31763,9 +31784,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "paywall_follow_up_email_is_not_sent_to_users_who_never_saw_the_paywall"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendPaywallFollowUpEmailJobTest.php::paywall follow-up email is sent to users who saw the paywall without connecting a bank",
@@ -31775,9 +31797,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "paywall_follow_up_email_is_sent_to_users_who_saw_the_paywall_without_connecting_a_bank"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendPromoCodeEmailJobTest.php::promo code email is not sent to non-onboarded users",
@@ -31787,9 +31810,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "promo_code_email_is_not_sent_to_non_onboarded_users"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendPromoCodeEmailJobTest.php::promo code email is not sent to users with only onboarding estimates",
@@ -31799,9 +31823,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "promo_code_email_is_not_sent_to_users_with_only_onboarding_estimates"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendPromoCodeEmailJobTest.php::promo code email is not sent to users without transactions",
@@ -31811,9 +31836,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "promo_code_email_is_not_sent_to_users_without_transactions"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendPromoCodeEmailJobTest.php::promo code email is sent to users with real transactions next to their estimates",
@@ -31823,9 +31849,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "promo_code_email_is_sent_to_users_with_real_transactions_next_to_their_estimates"
     },
     {
         "id": "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a Stripe outage while reading the cancellation reason fails the attempt instead of guessing a variant",
@@ -32064,9 +32091,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "welcome_email_is_not_sent_to_deleted_users"
     },
     {
         "id": "tests/Feature/Jobs/GenerateHistoricalBalancesJobTest.php::it generates balances for the specified date range when dispatched",
@@ -32333,9 +32361,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "all_drip_email_jobs_are_dispatched_when_user_registers"
     },
     {
         "id": "tests/Feature/Listeners/ScheduleDripEmailsListenerTest.php::all jobs are dispatched to the emails queue",
@@ -32344,9 +32373,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "all_jobs_are_dispatched_to_the_emails_queue"
     },
     {
         "id": "tests/Feature/Listeners/ScheduleDripEmailsListenerTest.php::drip email job is dispatched with delay",
@@ -32355,9 +32385,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (one test for the dataset's three rows: welcome, onboarding reminder, feedback)"
         ],
-        "rust_port": null
+        "rust_port": "drip_email_job_is_dispatched_with_delay"
     },
     {
         "id": "tests/Feature/Listeners/ScheduleDripEmailsListenerTest.php::no drip emails are dispatched when disabled",
@@ -32367,9 +32398,10 @@
         "reasons": [
             "needs-hook:Queue::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_drip_emails_are_dispatched_when_disabled"
     },
     {
         "id": "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a failed dispatch hands the event back so Stripe can redeliver it",
@@ -33808,9 +33840,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_carries_a_one_click_unsubscribe_header_and_a_footer_link_on_a_marketing_drip"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it carries the same link on an update campaign",
@@ -33829,9 +33862,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_an_unsent_marketing_drip_unlogged_so_it_still_goes_out_if_the_reader_changes_their_mind"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it offers no unsubscribe on an operational update",
@@ -33870,9 +33904,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_a_marketing_drip_while_the_category_is_on"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it sends no marketing drip once the category is off",
@@ -33881,9 +33916,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_sends_no_marketing_drip_once_the_category_is_off"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it sends no update campaign once the category is off",
@@ -38697,9 +38733,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_not_silence_operational_mail"
     },
     {
         "id": "tests/Feature/MonthlySummary/NudgeCooldownTest.php::it holds a nudge back when another one landed in the last few days",

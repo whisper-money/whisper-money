@@ -277,3 +277,143 @@ pub fn forecast_alert(lines: &Translations, notice: &ForecastAlertNotice<'_>) ->
             &format!("{} [{}]({})", subcopy.0, subcopy.1, notice.notifications_url),
         )
 }
+
+/// `resources/views/mail/drip/welcome.blade.php`, but its unsubscribe footer.
+#[must_use]
+pub fn drip_welcome(lines: &Translations, user_name: &str) -> MarkdownMail {
+    MarkdownMail::new()
+        .heading(&lines.line_with("Welcome to Whisper Money, :name!", &[("name", user_name)]))
+        .line(&lines.get("Hi! We're Victor and Álvaro, the founders of Whisper Money. We wanted to personally welcome you and thank you for joining us."))
+        .line(&lines.get("We built Whisper Money to help you truly understand your finances — without giving up your privacy to do it. Here's what you can look forward to:"))
+        .subheading(&lines.get("Understand Your Finances"))
+        .line(&lines.get("Get a clear picture of where your money goes every month. Track spending across all your accounts, spot patterns, and make sense of your financial life at a glance."))
+        .subheading(&lines.get("Be Smart About Spending & Investing"))
+        .line(&lines.get("Set budgets, track your goals, and see how your money is working for you. Whether you're cutting costs or growing your wealth, Whisper Money helps you make better decisions."))
+        .subheading(&lines.get("Everything in One Place"))
+        .line(&lines.get("Connect your bank accounts, savings, investments, and more — all in a single dashboard. No more switching between apps or losing track of accounts."))
+        .subheading(&lines.get("Private by Design"))
+        .line(&lines.get("Your financial data belongs to you — not us, not advertisers, not anyone else:"))
+        .bullets(&[
+            lines.get("**Connect your banks** via Open Banking or import from CSV — your choice"),
+            lines.get("**Your data stays yours** — never sold or shared with advertisers"),
+            lines.get("**No middlemen** — we don't sell insights about your habits"),
+            lines.get("**You're always in control** — export or delete your data anytime"),
+        ])
+        .raw("<div style=\"height: 40px\"></div>")
+        .line(&lines.get("If you have any questions or run into any issues, **just reply to this email**. We personally read every message and we're here to help!"))
+        .line(&lines.get("Thanks for giving Whisper Money a try. It means a lot to us."))
+        .lines(&founders_signature(lines))
+}
+
+/// `resources/views/mail/drip/onboarding-reminder.blade.php`, but its unsubscribe footer.
+#[must_use]
+pub fn drip_onboarding_reminder(lines: &Translations, user_name: &str, onboarding_url: &str) -> MarkdownMail {
+    MarkdownMail::new()
+        .heading(&lines.line_with("Hey :name, is everything okay?", &[("name", user_name)]))
+        .line(&lines.get("Hi! We're Victor and Álvaro, the founders of Whisper Money. We noticed you signed up but haven't completed your setup yet. We wanted to check in personally and see if something went wrong or if you need any help."))
+        .line(&lines.get("We know setting up a new app can be overwhelming, and we want to make sure you have everything you need to get started."))
+        .subheading(&lines.get("Common Questions"))
+        .bold_line_pair(
+            &lines.get("Not sure how to import transactions?"),
+            &lines.get("We support CSV imports from most banks. Just export your transactions and upload them - it takes less than a minute. If your bank format is different, just let us know and we can help."),
+        )
+        .bold_line_pair(
+            &lines.get("Want to connect your bank directly?"),
+            &lines.get("We support Open Banking connections so your transactions sync automatically. Head to Settings > Connections to get started."),
+        )
+        .bold_line_pair(
+            &lines.get("Something not working?"),
+            &lines.get("Just reply to this email and let us know what's happening. We personally read every response and will help you get started."),
+        )
+        .button(&lines.get("Continue Setup"), onboarding_url, ButtonColor::Primary)
+        .line(&lines.get("Looking forward to hearing from you! And if you decide Whisper Money isn't for you, that's totally fine - but we'd love to know why so we can improve."))
+        .lines(&founders_signature(lines))
+}
+
+/// `resources/views/mail/drip/import-help.blade.php`, but its unsubscribe footer.
+#[must_use]
+pub fn drip_import_help(lines: &Translations, user_name: &str, dashboard_url: &str) -> MarkdownMail {
+    MarkdownMail::new()
+        .heading(&lines.line_with("Need help importing your transactions, :name?", &[("name", user_name)]))
+        .line(&lines.get("Hi! It's Victor and Álvaro, the founders of Whisper Money. We noticed you've completed your setup but haven't imported any transactions yet. Let us help you get started!"))
+        .subheading(&lines.get("How to Import Your Transactions"))
+        .bold_line_pair(
+            &lines.get("Step 1: Export from your bank"),
+            &lines.get("Log into your bank's website and look for \"Export\" or \"Download transactions\". Choose CSV format if available."),
+        )
+        .bold_line_pair(
+            &lines.get("Step 2: Upload to Whisper Money"),
+            &lines.get("Go to your dashboard and click \"Import Transactions\". Select your CSV file and we'll map the columns automatically."),
+        )
+        .bold_line_pair(
+            &lines.get("Step 3: Review and confirm"),
+            &lines.get("Check that everything looks correct and click \"Import\". Your transactions are stored securely and never sold or shared with advertisers."),
+        )
+        .subheading(&lines.get("Prefer to Connect Your Bank?"))
+        .line(&lines.get("We also support Open Banking connections so your transactions sync automatically. Head to Settings > Connections to link your bank directly."))
+        .subheading(&lines.get("Prefer to Start Fresh?"))
+        .line(&lines.get("You can also manually add transactions and account balances. Some users prefer to start tracking from today rather than importing history - that's totally fine! Do whatever works best for you."))
+        .button(&lines.get("Go to Dashboard"), dashboard_url, ButtonColor::Primary)
+        .line(&lines.get("If you're having trouble with the import or need help with your specific bank's format, just reply to this email. We personally handle support and we're happy to help you figure it out."))
+        .line(&lines.get("Thanks for giving Whisper Money a try!"))
+        .lines(&founders_signature(lines))
+}
+
+/// `resources/views/mail/drip/feedback.blade.php`, but its unsubscribe footer.
+#[must_use]
+pub fn drip_feedback(lines: &Translations, user_name: &str) -> MarkdownMail {
+    MarkdownMail::new()
+        .heading(&lines.line_with("How's it going, :name?", &[("name", user_name)]))
+        .line(&lines.get("Hi! It's Victor and Álvaro here, the founders of Whisper Money. You've been using the app for a few days now, and we'd love to hear how it's working for you."))
+        .subheading(&lines.get("A Few Quick Questions"))
+        .bullets(&[
+            lines.get("Is the app meeting your expectations?"),
+            lines.get("Is there anything confusing or frustrating?"),
+            lines.get("What features would make Whisper Money more useful for you?"),
+        ])
+        .line(&lines.get("As the founders, your feedback directly shapes what we build next. We personally read every response and take your suggestions seriously. When you subscribe, you're not just supporting some big corporation - you're helping us continue building something we're passionate about."))
+        .subheading(&lines.get("Help Us Improve"))
+        .line(&lines.get("Whether it's a bug you've found, a feature you'd love to see, or just general thoughts - we want to hear it all. This is our project, and we care deeply about making it work well for you."))
+        .line(&lines.get("Just reply to this email with your feedback. No surveys, no forms, just a direct conversation with us."))
+        .line(&lines.get("Thanks for being part of Whisper Money. It really means a lot."))
+        .lines(&founders_signature(lines))
+}
+
+/// `resources/views/mail/drip/promo-code.blade.php`, but its unsubscribe footer.
+#[must_use]
+pub fn drip_promo_code(lines: &Translations, user_name: &str, promo_code: &str, subscribe_url: &str) -> MarkdownMail {
+    let offer = lines.line_with(
+        "Use code **:code** to get **80% off** your first period (monthly or yearly!)",
+        &[("code", promo_code)],
+    );
+
+    MarkdownMail::new()
+        .heading(&lines.line_with("Welcome aboard, :name!", &[("name", user_name)]))
+        .line(&lines.get("Hi! It's Victor and Álvaro, the founders of Whisper Money. We see you've already started importing your transactions - that's awesome! You're well on your way to taking control of your finances while keeping your data private."))
+        .subheading(&lines.get("A Special Offer for You"))
+        .line(&lines.get("As one of our early users, we want to offer you a special founder's discount. When you subscribe, you're not just getting a great app - you're directly supporting us as we continue building Whisper Money. Every subscription helps us keep the lights on and build features you actually want."))
+        .panel(&escape(&offer), &offer)
+        .line(&lines.get("This gives you full access to all Whisper Money features:"))
+        .bullets(&[
+            lines.get("Unlimited transaction imports"),
+            lines.get("Automated categorization rules"),
+            lines.get("Multiple account tracking"),
+            lines.get("Your data stays yours—never sold or shared with advertisers"),
+        ])
+        .button(&lines.get("Claim Your Discount"), subscribe_url, ButtonColor::Primary)
+        .line(&lines.get("This code won't last forever, but more importantly, your support means the world to us. As the founders, every subscriber helps us continue building something we're passionate about."))
+        .line(&lines.get("Thanks for being part of this journey with us!"))
+        .lines(&founders_signature(lines))
+}
+
+/// `resources/views/mail/drip/paywall-follow-up.blade.php`, but its unsubscribe footer.
+#[must_use]
+pub fn drip_paywall_follow_up(lines: &Translations, user_name: &str) -> MarkdownMail {
+    MarkdownMail::new()
+        .heading(&lines.line_with("Hey :name, what held you back?", &[("name", user_name)]))
+        .line(&lines.get("Hi! It's Víctor and Álvaro, the founders of Whisper Money. You finished setting up your account yesterday and saw our plans, but didn't end up subscribing. We wanted to reach out personally to understand why."))
+        .line(&lines.get("Was it the price? Were you missing a feature? Did something feel confusing or not quite work the way you expected? Honestly, any reason helps us."))
+        .line(&lines.get("Just hit reply and tell us in a line or two. There's no form and no survey - your message comes straight to us, and we read and answer every single one."))
+        .line(&lines.get("Whatever the reason, knowing it makes Whisper Money better for everyone. Thank you for giving it a try."))
+        .lines(&founders_signature(lines))
+}

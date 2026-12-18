@@ -404,6 +404,32 @@ impl User {
         Ok(subscription.is_some_and(|subscription| subscription.is_valid() && !subscription.is_paused()))
     }
 
+    /// Whether the reader paused the plan and is inside the pause: the `default` subscription,
+    /// valid and paused (`hasPausedSubscription`). Never with subscriptions off.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscription can't be read.
+    pub async fn has_paused_subscription(&self) -> laravel::Result<bool> {
+        if !Subscriptions::current().await?.enabled {
+            return Ok(false);
+        }
+
+        let subscription = self.default_subscription().await?;
+
+        Ok(subscription.is_some_and(|subscription| subscription.is_valid() && subscription.is_paused()))
+    }
+
+    /// No plan and no pause either (`isOnFreePlan`): what the offers and the free plan's mail go
+    /// by, never `!has_pro_plan()`, which a paused subscriber also answers.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscription can't be read.
+    pub async fn is_on_free_plan(&self) -> laravel::Result<bool> {
+        Ok(!self.has_pro_plan().await? && !self.has_paused_subscription().await?)
+    }
+
     /// Whether the plan unlocks a feature: every gated one comes with the paid plan.
     ///
     /// TODO(D6): the latam price leaves the bank aggregator out (`paysLatamPrice`).
