@@ -3,6 +3,8 @@
 
 pub mod account_input;
 pub mod accounts;
+pub mod achievements;
+pub mod analytics;
 pub mod automation_rule_applications;
 pub mod automation_rules;
 pub mod balances;

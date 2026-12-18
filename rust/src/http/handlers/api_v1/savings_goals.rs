@@ -13,7 +13,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use super::cursor::{self, NEWEST_FIRST};
-use super::input::{ApiInput, Rule, Validator, date_format, int_value, lenient_day, overflowing_ymd, php_string};
+use super::input::{ApiInput, Rule, Validator, date_format, formatted_day, int_value, php_string};
 use super::{Owned, enum_from, enum_value, in_space, owned, sent_ids, space_of};
 use crate::enums::{AccountType, MonthlyTargetType, SavingsGoalKind};
 use crate::http::handlers::php_boolean;
@@ -431,19 +431,6 @@ fn date_compare(
     }
 }
 
-/// `getDateTimeWithOptionalFormat('Y-m-d', …)`: `createFromFormat('!Y-m-d')`, or `Carbon::parse`,
-/// which reads a number as a Unix timestamp (`100` is the 1st of January 1970).
-fn formatted_day(value: &Value) -> Option<Date> {
-    if let Some(seconds) = value.as_f64().filter(|_| !value.is_i64()) {
-        return lenient_day(&Value::from(seconds.floor() as i64));
-    }
-    let Some(text) = value.as_str() else {
-        return lenient_day(value);
-    };
-
-    overflowing_ymd(text).or_else(|| lenient_day(value))
-}
-
 /// The goal a valid create input describes (`createFromInput`'s reading of it).
 fn new_goal(input: &ApiInput, kind: Option<SavingsGoalKind>, account: Option<Account>) -> NewGoal {
     let monthly = kind == Some(SavingsGoalKind::Monthly);
@@ -577,14 +564,7 @@ fn monthly_block(stats: &Value) -> Value {
     let current = &stats["current"];
 
     json!({
-        "current": if current.is_null() {
-            Value::Null
-        } else {
-            let mut shown = month(current);
-            shown["remaining"] = current["remaining"].clone();
-            shown["days_left"] = current["days_left"].clone();
-            shown
-        },
+        "current": current_month(current),
         "history": stats["history"].as_array().map(|history| history.iter().map(month).collect::<Vec<_>>()),
         "months_met": stats["months_met"],
         "months_closed": stats["months_closed"],
@@ -592,6 +572,18 @@ fn monthly_block(stats: &Value) -> Value {
         "streak": stats["streak"],
         "best_streak": stats["best_streak"],
     })
+}
+
+/// `SavingsGoalPresenter::currentMonth`: the month in progress with what is left, or null.
+pub(super) fn current_month(current: &Value) -> Value {
+    if current.is_null() {
+        return Value::Null;
+    }
+
+    let mut shown = month(current);
+    shown["remaining"] = current["remaining"].clone();
+    shown["days_left"] = current["days_left"].clone();
+    shown
 }
 
 /// `SavingsGoalPresenter::month`.

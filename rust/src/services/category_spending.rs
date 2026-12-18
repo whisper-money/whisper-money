@@ -2,11 +2,11 @@
 //! `hasEstimates`), the `CategoryTree::rollUp` it ranks with, and the dashboard API's monthly
 //! spending: where the money went, by category.
 //!
-//! Left for the cashflow page (C2): `forPeriod`.
+//! `forPeriod` ranks the public API's spending by category.
 
 use std::collections::HashMap;
 
-use laravel::db::{self, col};
+use laravel::db::{self, FromRow, col};
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
@@ -105,6 +105,47 @@ pub async fn compared_expense(
         uncategorized,
         total,
     })
+}
+
+/// Expense spending per category over the period, rolled up the tree and kept where it is positive
+/// (`forPeriod`): ownership weighted, archived activity left out, unconverted, onboarding
+/// estimates counted. Drilling into a parent ranks its children.
+///
+/// # Errors
+///
+/// Fails when the rows or the categories can't be read.
+pub async fn for_period(user_id: Uuid, period: Period, drill_parent_id: Option<Uuid>) -> laravel::Result<Vec<Node>> {
+    #[derive(FromRow)]
+    struct Spent {
+        category_id: Uuid,
+        total_amount: i64,
+    }
+
+    let spent = db::table("transactions")
+        .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
+        .join(
+            "categories",
+            col("transactions.category_id").eq(col("categories.id"))
+                & col("categories.type").eq(CategoryType::Expense)
+                & col("categories.deleted_at").is_null(),
+        )
+        .filter(
+            Transaction::user_id.eq(user_id)
+                & Transaction::not_deleted()
+                & Transaction::transaction_date.between(period.from.date(), period.to.date())
+                & Transaction::without_archived_account_activity(),
+        )
+        .select((
+            "transactions.category_id",
+            db::raw!("cast(sum(round(transactions.amount * accounts.ownership_percentage / 100)) as signed)")
+                .alias("total_amount"),
+        ))
+        .group_by(["transactions.category_id"])
+        .get::<Spent>()
+        .await?;
+    let per_category: Vec<(Uuid, i64)> = spent.iter().map(|row| (row.category_id, -row.total_amount)).collect();
+
+    Ok(CategoryTree::of(user_id).await?.spent(&per_category, drill_parent_id))
 }
 
 /// How many movements make up [`compared_expense`]'s `uncategorized` figure: outflows with no

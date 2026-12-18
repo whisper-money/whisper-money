@@ -1,7 +1,7 @@
 //! `App\Services\NetWorthCalculator` and `App\Services\NetWorthAnalyticsService`: the user's net
 //! worth on a day, in their currency, and every account's balance over a period.
 //!
-//! Left for the public API (D7): `report()` and its `counted_account_ids`.
+//! `report()` is the public API's net worth.
 
 use laravel::db::Condition;
 use laravel::time::civil::{Date, DateTime};
@@ -155,6 +155,32 @@ pub async fn evolution(
     } else {
         account_metrics::net_worth_evolution(currency, &accounts, from, to, user.local_today(), unknown_as_null).await
     }
+}
+
+/// The totals and the evolution over the period, with the accounts that count in the net worth on
+/// its last day (`report`): `{granularity, current, evolution, counted_account_ids}`.
+///
+/// # Errors
+///
+/// Fails when the accounts, balances or exchange rates can't be read.
+pub async fn report(user: &User, period: Period, daily: bool) -> laravel::Result<Value> {
+    let excluded = excluded_types_for(user).await?;
+    let counted: Vec<_> = Account::query()
+        .filter(accounts_of(user))
+        .order_by(Account::id)
+        .get()
+        .await?
+        .iter()
+        .filter(|account| counts_on(account, &excluded, period.to))
+        .map(|account| account.id)
+        .collect();
+
+    Ok(json!({
+        "granularity": if daily { "daily" } else { "monthly" },
+        "current": totals(user, period).await?,
+        "evolution": evolution(user, period.from.date(), period.to.date(), daily, false).await?,
+        "counted_account_ids": counted,
+    }))
 }
 
 /// The user's accounts, archived ones included.
