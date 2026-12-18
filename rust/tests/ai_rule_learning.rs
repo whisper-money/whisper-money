@@ -770,3 +770,24 @@ async fn a_bulk_correction_learns_from_every_row(app: Application) -> laravel::R
 
     Ok(())
 }
+
+#[laravel::test]
+async fn it_still_applies_the_correction_when_learning_blows_up(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let mut transaction = merchant_transaction(&user, "Mercadona").await?;
+    update!(transaction {
+        category_source: Some(CategorySource::Ai),
+    })
+    .await?;
+    // A target the database turns away: recording the correction fails mid-learning.
+    let missing_category = laravel::str::uuid();
+
+    let rule = CategoryOverrideHandler::default()
+        .record(&transaction, Some(missing_category))
+        .await?;
+
+    assert!(rule.is_none());
+    assert_eq!(corrections().await?, 0);
+
+    Ok(())
+}

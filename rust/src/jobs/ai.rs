@@ -83,10 +83,7 @@ impl CategorizeUncategorizedTransactionsJob {
     }
 
     async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
-        let reached = CategorizationProgress::get(&Self::cache_key(self.user.id, &self.job_id))
-            .await
-            .unwrap_or_default();
-        let marked = self.progress(ProgressStatus::Failed, reached).await;
+        let marked = Self::mark_failed(self.user.id, &self.job_id).await;
         release_unique_lock::<Self>(self.user.id).await?;
 
         marked
@@ -98,6 +95,23 @@ impl CategorizeUncategorizedTransactionsJob {
     #[must_use]
     pub fn cache_key(user_id: Uuid, job_id: &str) -> String {
         format!("categorize_transactions_job_{user_id}_{job_id}")
+    }
+
+    /// `failed()`'s progress: marked failed, with the counts the run had reached.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the cache can't be written.
+    pub async fn mark_failed(user_id: Uuid, job_id: &str) -> laravel::Result<()> {
+        let key = Self::cache_key(user_id, job_id);
+        let reached = CategorizationProgress::get(&key).await.unwrap_or_default();
+
+        CategorizationProgress {
+            status: ProgressStatus::Failed,
+            ..reached
+        }
+        .put(&key)
+        .await
     }
 
     /// Queues the job on `ai_categorization.queue` (`viaQueue()`; the `ai` of `#[job]` is its default), unless a run for the same user is

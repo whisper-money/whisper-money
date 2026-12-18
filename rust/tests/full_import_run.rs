@@ -1,10 +1,12 @@
 //! The importer run by hand, ported from the in-process tests of
 //! `tests/Feature/FullImport/FullImportRunTest.php`: the HTTP side runs against Rust there.
 
-use app::enums::{AccountType, ImportStatus};
+use app::enums::{AccountType, CategoryType, ImportAiStatus, ImportStatus};
+use app::jobs::ai::{CategorizeImportedTransactionsJob, CategorizeTransactionWithAi};
 use app::jobs::{ProcessFullImportJob, UndoImportJob};
-use app::models::{Account, AccountBalance, Import, ImportChunk, Transaction, User};
+use app::models::{Account, AccountBalance, Category, Import, ImportChunk, Transaction, User};
 use app::services::imports::{self, undoer};
+use laravel::http::client as http;
 use laravel::model::create;
 use laravel::queue;
 use laravel::testing::prelude::*;
@@ -324,6 +326,106 @@ async fn it_puts_the_import_back_as_it_was_when_the_undo_fails(app: Application)
         .await
         .assert_session_has("success", json!("The import is being undone."));
     queue.assert_pushed_times::<UndoImportJob>(2);
+
+    Ok(())
+}
+
+/// `FullImportAiTest.php`: an import of one categorized and two uncategorized movements, run to the
+/// end with the queue faked, so its AI pass is queued and not run.
+async fn imported_for_ai(app: &Application, user: &User) -> laravel::Result<(Import, queue::QueueFake)> {
+    let groceries = create!(Category::factory() { user_id: user.id, r#type: CategoryType::Expense }).await?;
+    let mut plan = plan(json!([new_account("a0", "Wise")]), "add");
+    plan["categories"] = json!([{ "key": "c0", "action": "match", "category_id": groceries.id }]);
+    let mut categorized = row("a0", "2026-09-01", -100, "Mercadona");
+    categorized["category_key"] = json!("c0");
+    let mut import = stage(
+        app,
+        user,
+        plan,
+        vec![
+            categorized,
+            row("a0", "2026-09-02", -200, "Uber trip"),
+            row("a0", "2026-09-03", -300, "Netflix"),
+        ],
+    )
+    .await?;
+
+    let queue = queue::fake();
+    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN).await?;
+
+    Ok((import.fresh().await?.expect("the import"), queue))
+}
+
+fn ai_status(import: &Import) -> Value {
+    import.stats.clone().unwrap_or_default()["ai"]["status"].clone()
+}
+
+#[laravel::test]
+async fn it_never_queues_the_per_transaction_ai_call_for_imported_rows_and_queues_one_batch_instead(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = importer().await?;
+    user.record_ai_consent().await?;
+
+    let (import, queue) = imported_for_ai(&app, &user).await?;
+
+    queue.assert_not_pushed::<CategorizeTransactionWithAi>();
+    queue.assert_pushed_times::<CategorizeImportedTransactionsJob>(1);
+    queue.assert_pushed_where::<CategorizeImportedTransactionsJob>(|job| job.import.id == import.id);
+    assert_eq!(import.stats.clone().unwrap_or_default()["uncategorized"], 2);
+    assert_eq!(ai_status(&import), json!(ImportAiStatus::Queued));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_queues_no_batch_when_the_ai_gate_is_closed(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+
+    let (import, queue) = imported_for_ai(&app, &user).await?;
+
+    queue.assert_not_pushed::<CategorizeImportedTransactionsJob>();
+    assert_eq!(ai_status(&import), json!(ImportAiStatus::Unavailable));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_leaves_a_user_still_onboarding_to_the_onboarding_ai_step(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { onboarded_at: None, currency_code: "EUR" }).await?;
+    user.record_ai_consent().await?;
+
+    let (import, queue) = imported_for_ai(&app, &user).await?;
+
+    queue.assert_not_pushed::<CategorizeImportedTransactionsJob>();
+    assert_eq!(ai_status(&import), json!(ImportAiStatus::Onboarding));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_does_nothing_when_the_gate_closed_while_the_batch_waited(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    user.record_ai_consent().await?;
+    let (import, queue) = imported_for_ai(&app, &user).await?;
+    drop(queue);
+    user.revoke_ai_consent().await?;
+    let http = http::fake();
+
+    CategorizeImportedTransactionsJob { import: import.clone() }
+        .dispatch()
+        .await?;
+
+    http.assert_nothing_sent();
+    let import = import.fresh().await?.expect("the import");
+    assert_eq!(ai_status(&import), json!(ImportAiStatus::Unavailable));
+    assert_eq!(
+        Transaction::query()
+            .filter(Transaction::import_id.eq(import.id) & Transaction::category_id.is_null())
+            .count()
+            .await?,
+        2
+    );
 
     Ok(())
 }

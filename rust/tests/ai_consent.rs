@@ -350,3 +350,54 @@ async fn delete_consent_fails_for_an_unknown_user(app: Application) {
         .assert_failed()
         .assert_error_output_contains("not found");
 }
+
+fn processing() -> CategorizationProgress {
+    CategorizationProgress {
+        status: ProgressStatus::Processing,
+        processed: 1,
+        total: 4,
+        applied: 1,
+    }
+}
+
+#[laravel::test]
+async fn it_returns_categorization_progress_from_the_status_endpoint(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    processing()
+        .put(&CategorizeUncategorizedTransactionsJob::cache_key(user.id, "job-123"))
+        .await?;
+
+    app.get("/ai/categorization/job-123/status")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "status": "processing", "processed": 1, "total": 4, "applied": 1 }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_marks_the_cache_as_failed_and_preserves_counts_when_the_job_fails(
+    _app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let key = CategorizeUncategorizedTransactionsJob::cache_key(user.id, "failed-job");
+    CategorizationProgress {
+        status: ProgressStatus::Processing,
+        processed: 3,
+        total: 10,
+        applied: 2,
+    }
+    .put(&key)
+    .await?;
+
+    CategorizeUncategorizedTransactionsJob::mark_failed(user.id, "failed-job").await?;
+
+    let progress = CategorizationProgress::get(&key).await.expect("the progress is kept");
+    assert_eq!(
+        (progress.status, progress.processed, progress.total, progress.applied),
+        (ProgressStatus::Failed, 3, 10, 2)
+    );
+
+    Ok(())
+}

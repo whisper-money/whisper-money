@@ -4,6 +4,7 @@
 #![allow(dead_code, reason = "each test binary uses its own share of the helpers")]
 
 pub mod chromium;
+pub mod logs;
 
 use laravel::db;
 use serde_json::{Value, json};

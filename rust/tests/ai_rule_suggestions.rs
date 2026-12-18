@@ -14,6 +14,9 @@ use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
+use support::logs::Logs;
+
+mod support;
 
 const GEMINI: &str = "gemini.test/*";
 
@@ -546,15 +549,23 @@ async fn the_generator_splits_groups_into_batches_and_merges_their_suggestions(
 }
 
 /// A model that fails on the `boomtoken` group with `failure` and answers the others.
-fn failing_on_boomtoken(status: u16) -> http::HttpFake {
+fn failing_on_boomtoken_with(failure: impl Fn() -> http::FakeHandler + Send + Sync + 'static) -> http::HttpFake {
     http::fake().with(GEMINI, move |request: &Request| {
         if prompted(request)["transaction_groups"][0]["key"] == "boomtoken" {
-            http::response()
-                .status(status)
-                .json(json!({ "error": { "message": "batch failed" } }))
+            failure()
         } else {
-            answer(&json!({ "suggestions": [suggestion("okkey")] }))
+            answer(&json!({ "suggestions": [suggestion("okkey")] })).into()
         }
+    })
+}
+
+/// A model that answers the `boomtoken` group with a `status` error and answers the others.
+fn failing_on_boomtoken(status: u16) -> http::HttpFake {
+    failing_on_boomtoken_with(move || {
+        http::response()
+            .status(status)
+            .json(json!({ "error": { "message": "batch failed" } }))
+            .into()
     })
 }
 
@@ -743,4 +754,39 @@ async fn the_command_fails_for_an_unknown_user(app: Application) {
         .await
         .assert_failed()
         .assert_error_output_contains("User not found.");
+}
+
+#[laravel::test(app = one_group_per_prompt_app)]
+async fn the_generator_does_not_report_an_expected_transient_provider_failure(
+    _app: Application,
+) -> laravel::Result<()> {
+    let overloaded: fn() -> http::FakeHandler = || {
+        http::response()
+            .status(503)
+            .json(json!({ "error": { "message": "The model is overloaded." } }))
+            .into()
+    };
+    for failure in [overloaded, http::failed_connection] {
+        let _http = failing_on_boomtoken_with(failure);
+        let logs = Logs::capture();
+
+        let suggestions = generator::generate(&[group("boomtoken"), group("goodkey")], &category_options()).await?;
+
+        assert_eq!(tokens(&suggestions), ["okkey"]);
+        assert!(logs.reported().is_empty(), "{:?}", logs.reported());
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = one_group_per_prompt_app)]
+async fn the_generator_reports_an_unexpected_batch_failure(_app: Application) -> laravel::Result<()> {
+    let _http = failing_on_boomtoken(400);
+    let logs = Logs::capture();
+
+    generator::generate(&[group("boomtoken"), group("goodkey")], &category_options()).await?;
+
+    assert_eq!(logs.reported().len(), 1, "{:?}", logs.reported());
+
+    Ok(())
 }

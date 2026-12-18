@@ -23,6 +23,10 @@ use laravel::queue;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
+use support::logs::Logs;
+use tracing::Level;
+
+mod support;
 
 const GEMINI: &str = "gemini.test/*";
 const JEV: &str = "api.typesafe.ai/*";
@@ -1019,6 +1023,39 @@ async fn the_backfill_command_refuses_an_ineligible_user_and_reports_nothing_to_
 
     assert_eq!(fresh(&transaction).await?.category_id, None);
     http.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test(app = gemini_app)]
+async fn it_logs_the_raw_value_when_the_confidence_is_out_of_range(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let category = expense_category(&user).await?;
+    let transaction = uncategorized(&user).await?;
+    let index = leaf_index(&user, &category).await?;
+    let _http = http::fake().with(
+        GEMINI,
+        gemini_answer(&json!([{
+            "ref": transaction.id,
+            "category_index": index,
+            "confidence": 200,
+            "merchant_unambiguous": true,
+        }])),
+    );
+    let logs = Logs::capture();
+
+    categorization::for_transactions(&user, vec![transaction.clone()]).await?;
+
+    let transaction_id = transaction.id.to_string();
+    let warnings = logs.at(Level::WARN);
+    assert!(
+        warnings.iter().any(|logged| {
+            logged.field("message") == Some("AI categorization returned an out-of-range confidence")
+                && logged.field("transaction_id") == Some(transaction_id.as_str())
+                && logged.field("confidence") == Some("200.0")
+        }),
+        "{warnings:?}"
+    );
 
     Ok(())
 }
