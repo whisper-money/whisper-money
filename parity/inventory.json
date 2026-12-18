@@ -1547,7 +1547,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/stats.rs:23"
+            "rust_ref": "rust/src/console/stats.rs:20"
         },
         {
             "id": "command:stats:api-usage",

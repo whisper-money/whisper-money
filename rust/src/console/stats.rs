@@ -12,9 +12,6 @@ use crate::services::ai::report_summarizer;
 use crate::services::discord;
 use crate::support::dates;
 
-/// What the AI summary is looking at, and which periods it must compare.
-const AI_COHORT_SUMMARY_CONTEXT: &str = include_str!("../services/ai/prompts/ai_cohort_report_context.txt");
-
 /// Discord's blurple.
 const EMBED_COLOR: i64 = 0x0058_65F2;
 
@@ -38,7 +35,7 @@ pub async fn ai_cohort_report(
     let report = cohort_report::collect(weeks).await?;
     let summary = report_summarizer::summarize(
         "ai-cohort-report",
-        AI_COHORT_SUMMARY_CONTEXT,
+        cohort_report::SUMMARY_CONTEXT,
         &summary_payload(&report),
         !no_discord,
     )
@@ -160,8 +157,11 @@ fn cohort_embed(report: &Report, summary: Option<&str>) -> Value {
 }
 
 fn rate_cell(rate: Option<f64>, mature: bool, row: &Week) -> String {
+    if row.eligible == 0 {
+        return "—".to_owned();
+    }
+
     match rate {
-        _ if row.eligible == 0 => "—".to_owned(),
         Some(rate) if mature => percent(rate),
         _ => "pdte".to_owned(),
     }
@@ -205,23 +205,24 @@ fn pad_right(text: &str, width: usize) -> String {
     format!("{text}{}", " ".repeat(width.saturating_sub(text.len())))
 }
 
-/// `RendersReportToConsole::printEmbeds()`: the embeds as plain console output.
+/// `RendersReportToConsole::printEmbeds()`: the embeds as plain console output, titles in bold.
 fn print_embeds(console: &mut Console, embeds: &[Value]) {
+    let text = |value: &Value| plain_text(value.as_str().unwrap_or_default());
     for embed in embeds {
-        if let Some(title) = embed["title"].as_str().filter(|title| !title.is_empty()) {
+        if embed["title"].as_str().is_some_and(|title| !title.is_empty()) {
             console.new_line();
-            console.line(format!("<options=bold>{}</>", escape_markup(plain_text(title))));
+            console.markup(format!("<options=bold>{}</>", escape_markup(text(&embed["title"]))));
         }
-        if let Some(description) = embed["description"].as_str().filter(|text| !text.is_empty()) {
-            console.line(escape_markup(plain_text(description)));
+        if embed["description"]
+            .as_str()
+            .is_some_and(|description| !description.is_empty())
+        {
+            console.line(text(&embed["description"]));
         }
         for field in embed["fields"].as_array().into_iter().flatten() {
             console.new_line();
-            console.line(format!(
-                "<options=bold>{}</>",
-                escape_markup(plain_text(field["name"].as_str().unwrap_or_default()))
-            ));
-            console.line(escape_markup(plain_text(field["value"].as_str().unwrap_or_default())));
+            console.markup(format!("<options=bold>{}</>", escape_markup(text(&field["name"]))));
+            console.line(text(&field["value"]));
         }
     }
 }

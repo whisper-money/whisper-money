@@ -666,3 +666,23 @@ async fn it_trims_over_long_embed_text_instead_of_letting_discord_reject_the_rep
 
     Ok(())
 }
+
+#[laravel::test(app = configured)]
+async fn it_fails_when_discord_cannot_be_reached_as_php_does(app: Application) -> laravel::Result<()> {
+    // PHP's `Http::post()` throws a `ConnectionException`, so the run fails and is reported; a
+    // refused post (any status) is only logged.
+    app.travel_to(reference_now());
+    let _outbound = http::fake()
+        .with(GEMINI, written("Resumen."))
+        .with(DISCORD, http::failed_connection());
+
+    app.command("stats:ai-cohort-report").await.assert_failed();
+
+    let _outbound = http::fake()
+        .with(GEMINI, written("Resumen."))
+        .with(DISCORD, http::response().status(400));
+
+    app.command("stats:ai-cohort-report").await.assert_successful();
+
+    Ok(())
+}

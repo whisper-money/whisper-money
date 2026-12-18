@@ -1,6 +1,6 @@
 //! `App\Services\Discord\DiscordWebhook`: posts a message and its embeds to a Discord webhook,
-//! trimming embed text that would break Discord's limits. A failed post is logged, never raised: a
-//! report that can't reach the channel must not fail the command that built it.
+//! trimming embed text that would break Discord's limits. A post Discord refuses is logged, not
+//! raised; an unreachable Discord fails the caller, as in PHP.
 
 use laravel::http::client;
 use serde_json::{Map, Value};
@@ -14,7 +14,8 @@ const FIELD_VALUE_LIMIT: usize = 1024;
 ///
 /// # Errors
 ///
-/// Fails only when the request can't be built; a refused or unreachable post is logged.
+/// Fails when Discord can't be reached, as PHP's `ConnectionException` fails the command; a post
+/// Discord refuses is only logged.
 pub async fn send(webhook_url: Option<&str>, content: &str, embeds: Vec<Value>) -> laravel::Result<()> {
     let Some(webhook_url) = webhook_url.filter(|url| !url.trim().is_empty()) else {
         tracing::warn!("Discord webhook URL not configured, skipping message.");
@@ -29,12 +30,9 @@ pub async fn send(webhook_url: Option<&str>, content: &str, embeds: Vec<Value>) 
         payload.insert("embeds".to_owned(), Value::Array(within_limits(embeds)));
     }
 
-    match client::post(webhook_url).json(Value::Object(payload)).send().await {
-        Ok(response) if response.failed() => {
-            tracing::warn!(status = response.status().as_u16(), body = %response.text(), "Discord webhook request failed.");
-        }
-        Ok(_) => {}
-        Err(error) => tracing::warn!(exception = error.to_string(), "Discord webhook request failed."),
+    let response = client::post(webhook_url).json(Value::Object(payload)).send().await?;
+    if response.failed() {
+        tracing::warn!(status = response.status().as_u16(), body = %response.text(), "Discord webhook request failed.");
     }
 
     Ok(())

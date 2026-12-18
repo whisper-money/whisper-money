@@ -7,11 +7,16 @@ use std::collections::HashMap;
 use laravel::db::{self, col};
 use laravel::time::Timestamp;
 use laravel::time::ToSpan;
-use laravel::time::civil::Date;
+use laravel::time::civil::{Date, DateTime};
 use laravel::time::tz::TimeZone;
 
 use crate::config::accounts::Accounts;
 use crate::config::ai::AiSuggestions;
+use crate::models::User;
+
+/// What the AI summary opening the report is looking at, and which periods it must compare:
+/// `SendAiCohortReportCommand::SUMMARY_CONTEXT`.
+pub const SUMMARY_CONTEXT: &str = include_str!("prompts/ai_cohort_report_context.txt");
 
 /// Days after signup a user has to import enough transactions to be eligible.
 const ELIGIBILITY_WINDOW_DAYS: i64 = 7;
@@ -51,7 +56,7 @@ pub struct Report {
     pub weeks: Vec<Week>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 struct Counts {
     eligible: i64,
     retained: i64,
@@ -94,44 +99,9 @@ pub async fn collect(weeks: Option<i64>) -> laravel::Result<Report> {
     let mut rows: Vec<Week> = (0..weeks)
         .map(|index| {
             let week_start = window_start.saturating_add(index.weeks());
-            let week_end = week_start.saturating_add(6.days()).at(23, 59, 59, 999_999_000);
-            let counted = counts.get(&year_week(week_start));
-            let count = |pick: fn(&Counts) -> i64| counted.map_or(0, pick);
-            let eligible = count(|counts| counts.eligible);
-            let rate = |count: i64, mature: bool| {
-                #[allow(clippy::cast_precision_loss, reason = "head counts")]
-                let rate = count as f64 / eligible as f64;
-                (mature && eligible > 0).then_some(rate)
-            };
-            let retention_mature = week_end.saturating_add(RETENTION_DAYS.days()) <= now;
-            let paid_mature = week_end.saturating_add(PAID_DAYS.days()) <= now;
-            let (retained, trial, paid, ai_accepted) = (
-                count(|counts| counts.retained),
-                count(|counts| counts.trial),
-                count(|counts| counts.paid),
-                count(|counts| counts.ai_accepted),
-            );
+            let counted = counts.get(&year_week(week_start)).copied().unwrap_or_default();
 
-            Week {
-                week: week_label(week_start),
-                week_start,
-                eligible,
-                retained,
-                retained_rate: rate(retained, retention_mature),
-                trial,
-                trial_rate: rate(trial, retention_mature),
-                paid,
-                paid_rate: rate(paid, paid_mature),
-                ai_accepted,
-                ai_accepted_rate: rate(ai_accepted, true),
-                phase: match release_week_start {
-                    Some(release) if week_start >= release => "post",
-                    _ => "pre",
-                },
-                surge: false,
-                retention_mature,
-                paid_mature,
-            }
+            week(week_start, counted, release_week_start, now)
         })
         .collect();
     flag_surges(&mut rows);
@@ -143,15 +113,49 @@ pub async fn collect(weeks: Option<i64>) -> laravel::Result<Report> {
     })
 }
 
+/// One cohort's row: its rates are given once their horizon, counted from the week's last moment,
+/// has elapsed.
+fn week(week_start: Date, counts: Counts, release_week_start: Option<Date>, now: DateTime) -> Week {
+    let week_end = week_start.saturating_add(6.days()).at(23, 59, 59, 999_999_000);
+    let retention_mature = week_end.saturating_add(RETENTION_DAYS.days()) <= now;
+    let paid_mature = week_end.saturating_add(PAID_DAYS.days()) <= now;
+    let rate = |count: i64, mature: bool| {
+        #[allow(clippy::cast_precision_loss, reason = "head counts")]
+        let rate = count as f64 / counts.eligible as f64;
+        (mature && counts.eligible > 0).then_some(rate)
+    };
+
+    Week {
+        week: week_label(week_start),
+        week_start,
+        eligible: counts.eligible,
+        retained: counts.retained,
+        retained_rate: rate(counts.retained, retention_mature),
+        trial: counts.trial,
+        trial_rate: rate(counts.trial, retention_mature),
+        paid: counts.paid,
+        paid_rate: rate(counts.paid, paid_mature),
+        ai_accepted: counts.ai_accepted,
+        ai_accepted_rate: rate(counts.ai_accepted, true),
+        phase: match release_week_start {
+            Some(release) if week_start >= release => "post",
+            _ => "pre",
+        },
+        surge: false,
+        retention_mature,
+        paid_mature,
+    }
+}
+
 /// `aggregateEligibleUsers()`: per signup week, the users who imported enough transactions in their
 /// first week, and how many of them kept coming back, trialled, paid and consented to the AI.
 async fn eligible_users(window_start: Date) -> laravel::Result<HashMap<i64, Counts>> {
     let threshold = AiSuggestions::eligibility_min_transactions().await?;
     let excluded = AiSuggestions::report_excluded_emails().await?;
-    let shared = Accounts::current().await?.shared_account_emails();
+    let accounts = Accounts::current().await?;
     let window_start = window_start.at(0, 0, 0, 0);
 
-    let mut query = db::table("users")
+    let query = db::table("users")
         .select([
             db::raw!("YEARWEEK(users.created_at, 3)").alias("yearweek"),
             db::raw!(db::AssertSqlSafe(format!(
@@ -169,15 +173,13 @@ async fn eligible_users(window_start: Date) -> laravel::Result<HashMap<i64, Coun
             db::raw!("EXISTS(SELECT 1 FROM ai_consents c WHERE c.user_id = users.id AND c.accepted_at IS NOT NULL)")
                 .alias("ai_accepted"),
         ])
-        .filter(col("users.email").is_not_in(&shared))
+        .filter(User::excluding_shared_accounts(&accounts))
+        .filter(col("users.email").is_not_in(&excluded))
         .filter(col("users.created_at").ge(window_start))
         .filter(col("users.deleted_at").is_null())
         .filter(db::raw!(db::AssertSqlSafe(format!(
             "(SELECT COUNT(*) FROM transactions WHERE users.id = transactions.user_id AND transactions.created_at <= DATE_ADD(users.created_at, INTERVAL {ELIGIBILITY_WINDOW_DAYS} DAY) AND transactions.deleted_at IS NULL) >= {threshold}"
         ))));
-    if !excluded.is_empty() {
-        query = query.filter(col("users.email").is_not_in(&excluded));
-    }
 
     let mut counts: HashMap<i64, Counts> = HashMap::new();
     for user in query.get::<EligibleUser>().await? {
