@@ -5930,8 +5930,8 @@
                     "delete_accounts"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:127"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ListInstitutionsRequest",
@@ -5957,8 +5957,8 @@
                     "mappings.*.existing_account_id"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/account_mapping.rs:165"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\MapConnectionAccountRequest",
@@ -5974,8 +5974,8 @@
                     "name"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connection_accounts.rs:244"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\StartAuthorizationRequest",
@@ -7436,8 +7436,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connection_accounts.rs:35"
         },
         {
             "id": "inertia:open-banking/map-accounts",
@@ -7453,8 +7453,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/account_mapping.rs:27"
         },
         {
             "id": "inertia:privacy",
@@ -7594,8 +7594,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:31"
         },
         {
             "id": "inertia:settings/delete-account",
@@ -13463,8 +13463,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:171"
         },
         {
             "id": "route:DELETE /settings/import/{import}",
@@ -16107,8 +16107,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connection_accounts.rs:35"
         },
         {
             "id": "route:GET /open-banking/connections/{connection}/map-accounts",
@@ -16130,8 +16130,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/account_mapping.rs:27"
         },
         {
             "id": "route:GET /open-banking/connections/{connection}/reconnect",
@@ -16623,8 +16623,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:31"
         },
         {
             "id": "route:GET /settings/delete-account",
@@ -20071,8 +20071,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connection_accounts.rs:170"
         },
         {
             "id": "route:POST /open-banking/connections/{connection}/accounts/{account}/unlink",
@@ -20094,8 +20094,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connection_accounts.rs:305"
         },
         {
             "id": "route:POST /open-banking/connections/{connection}/map-accounts",
@@ -20117,8 +20117,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/account_mapping.rs:80"
         },
         {
             "id": "route:POST /open-banking/connections/{connection}/reauthorize",
@@ -20781,8 +20781,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:89"
         },
         {
             "id": "route:POST /settings/labels",

@@ -5199,5 +5199,35 @@
         "class": "in-process",
         "reason": "ported to cargo test (the Gemini default row: the_generator_returns_the_structured_suggestions_produced_by_the_model)",
         "rust_port": "the_generator_prompts_the_configured_provider_and_model"
+    },
+    "tests/Feature/OpenBanking/ConnectionControllerTest.php::users can disconnect a banking connection and keep accounts as manual": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "disconnecting_keeps_the_accounts_as_manual_and_revokes_the_session"
+    },
+    "tests/Feature/OpenBanking/ConnectionControllerTest.php::disconnecting a connection keeps a session a sibling connection still uses": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "disconnecting_keeps_a_session_another_connection_still_uses"
+    },
+    "tests/Feature/OpenBanking/ConnectionControllerTest.php::users can disconnect a banking connection and delete accounts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "disconnecting_deletes_the_accounts_once_the_user_confirms"
+    },
+    "tests/Feature/OpenBanking/ConnectionControllerTest.php::disconnecting indexa capital connection does not revoke session": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "disconnecting_an_api_key_connection_revokes_nothing"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::refresh discovers bank accounts that are not yet synced": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "refreshing_offers_the_bank_accounts_nothing_syncs_yet"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::refresh does not offer an account a sibling connection on the same session already syncs": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "refreshing_offers_the_bank_accounts_nothing_syncs_yet"
     }
 }

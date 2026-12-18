@@ -5,7 +5,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::{Map, Value, json};
 
-use super::unavailable;
+use super::{owned, unavailable};
 use crate::actions::open_banking::{blocks_open_banking, subscribe_json, subscribe_redirect};
 use crate::config::services::EnableBanking;
 use crate::enums::{BankingConnectionStatus, BankingProvider};
@@ -115,16 +115,6 @@ pub async fn reconnect(Authenticated(user): Authenticated<User>, request: Reques
     Ok(Redirect::to(laravel::url::to("/settings/connections"))
         .with("error", refusal)
         .into_response())
-}
-
-/// A 403 for someone else's connection.
-fn owned(user: &User, connection: &BankingConnection) -> laravel::Result<()> {
-    if connection.user_id != user.id {
-        // PHP's bare `abort(403)`: no message.
-        return Err(laravel::abort_with(403, ""));
-    }
-
-    Ok(())
 }
 
 /// Why a connection's consent can't be renewed right now.

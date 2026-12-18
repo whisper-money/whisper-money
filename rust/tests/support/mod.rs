@@ -5,6 +5,7 @@
 
 pub mod chromium;
 pub mod logs;
+pub mod provider_replay;
 
 use laravel::db;
 use serde_json::{Value, json};
