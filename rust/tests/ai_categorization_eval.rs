@@ -294,3 +294,24 @@ async fn it_shows_a_backend_named_twice_once_as_php_keys_its_runs(app: Applicati
 
     Ok(())
 }
+
+#[laravel::test(app = gemini_app)]
+async fn it_does_not_find_a_deleted_user(app: Application) -> laravel::Result<()> {
+    let ledger = ledger().await?;
+    let mut user = ledger.user;
+    update!(user {
+        deleted_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    let outbound = http::fake();
+
+    for identifier in [user.email.clone(), user.id.to_string()] {
+        app.command(&format!("ai:categorization-eval --backend=gemini --user={identifier}"))
+            .await
+            .assert_failed()
+            .assert_error_output_contains("User not found.");
+    }
+    outbound.assert_nothing_sent();
+
+    Ok(())
+}

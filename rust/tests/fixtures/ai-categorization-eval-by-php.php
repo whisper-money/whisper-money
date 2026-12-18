@@ -11,7 +11,8 @@
  * by a rule or by the AI, some deleted, with empty or repeated descriptions, signed amounts in
  * several currencies and merchant names. It runs the command with random options (backends, seed,
  * one user, another Gemini model) and records the requests sent, the
- * exit code, the CSV the run wrote and the figures it printed (token counts and costs). The models
+ * exit code, the CSV the run wrote, the figures it printed (token counts and costs) and the errors it
+ * warned of. The models
  * answer with right, wrong, missing, out-of-range and malformed results, billing random usage,
  * and sometimes fail (overloaded, unreachable, rejected).
  *
@@ -224,6 +225,7 @@ for ($number = 0; $number < 40; $number++) {
     $output = Artisan::output();
     $csv = collect(File::glob($storage.'/app/private/ai-eval/*.csv'))->map(fn (string $path): string => File::get($path))->first();
     preg_match_all('/\$[0-9]+\.[0-9]{4}|[0-9][0-9,]* \/ [0-9][0-9,]*(?= *[│|])/u', $output, $figures);
+    preg_match_all('/(?:gemini|jev): [0-9]+× .*$/mu', $output, $errors);
 
     $result['cases'][] = [
         'now' => now()->format('Y-m-d\TH:i:s\Z'),
@@ -233,6 +235,7 @@ for ($number = 0; $number < 40; $number++) {
         'exit' => $exit,
         'csv' => $csv,
         'figures' => $figures[0],
+        'errors' => $errors[0],
     ];
 
     DB::rollBack();

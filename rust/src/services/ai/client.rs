@@ -98,6 +98,21 @@ impl AiError {
             Self::Connection(_) | Self::RateLimited | Self::Overloaded(_) | Self::InsufficientCredits
         )
     }
+
+    /// The class of the exception PHP throws for it, as `$exception::class` names it.
+    #[must_use]
+    pub const fn php_class(&self) -> &'static str {
+        match self {
+            Self::Connection(_) => "Laravel\\Ai\\Exceptions\\ProviderConnectionException",
+            Self::RateLimited => "Laravel\\Ai\\Exceptions\\RateLimitedException",
+            Self::Overloaded(_) => "Laravel\\Ai\\Exceptions\\ProviderOverloadedException",
+            Self::InsufficientCredits => "Laravel\\Ai\\Exceptions\\InsufficientCreditsException",
+            Self::InvalidApiKey(..) => "Laravel\\Ai\\Exceptions\\InvalidApiKeyException",
+            Self::Request(..) => "Illuminate\\Http\\Client\\RequestException",
+            Self::Response(_) => "Laravel\\Ai\\Exceptions\\AiException",
+            Self::UnsupportedProvider(_) => "InvalidArgumentException",
+        }
+    }
 }
 
 /// laravel/ai's messages, word for word: the suggestions store them on a failed run. Gemini is the

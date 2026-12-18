@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use super::backend::BackendError;
 use super::catalog::CategoryCatalog;
+use super::client::AiError;
 use super::usage::{self, Tokens};
 use super::{gemini, jev};
 use crate::config::ai::AiCategorization;
@@ -353,7 +354,7 @@ async fn run_chunk(run: &mut BackendRun, candidate: &Candidate, catalog: &Catego
         let (results, error) = match candidate.categorize(&pending, catalog).await {
             Ok(results) => (results, None),
             Err(BackendError::Transient { message, results }) => (results, Some(message)),
-            Err(BackendError::Failed(error)) => (Vec::new(), Some(error.to_string())),
+            Err(BackendError::Failed(error)) => (Vec::new(), Some(failure(&error))),
         };
         run.call_seconds.push(started.elapsed().as_secs_f64());
         pending = record(run, catalog, pending, &results);
@@ -380,6 +381,13 @@ async fn run_chunk(run: &mut BackendRun, candidate: &Candidate, catalog: &Catego
             },
         );
     }
+}
+
+/// `attempt()`'s account of a call that failed for good: the exception's class, then its message.
+fn failure(error: &laravel::Error) -> String {
+    error
+        .downcast_ref::<AiError>()
+        .map_or_else(|| error.to_string(), |ai| format!("{}: {ai}", ai.php_class()))
 }
 
 /// `record()`: the answers for pending transactions, as predictions; the transactions still

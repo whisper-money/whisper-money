@@ -1,7 +1,7 @@
 //! `ai:categorization-eval` against PHP: the ledgers `fixtures/ai-categorization-eval-by-php.php`
 //! evaluated, rebuilt here with the same ids and evaluated again, each request answered as PHP's
 //! fake answered the same bytes. The requests, the exit code, the CSV the run wrote and the token
-//! counts and costs it printed must all match. No provider is reached.
+//! counts, costs and errors it printed must all match. No provider is reached.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
@@ -205,12 +205,8 @@ async fn evaluations_send_and_score_as_in_php(app: Application) -> laravel::Resu
             ));
         }
         let output = format!("{}{}", ran.output(), ran.error_output());
-        for figure in case["figures"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-        {
+        let printed = case["figures"].as_array().into_iter().chain(case["errors"].as_array());
+        for figure in printed.flatten().filter_map(Value::as_str) {
             if !output.contains(figure) {
                 mismatches.push(format!("{label}: Rust printed no {figure}"));
             }

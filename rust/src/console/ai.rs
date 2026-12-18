@@ -82,12 +82,12 @@ pub async fn categorize_backfill(
 
 /// The user an argument names, by email first and then by id (`resolveUser()`).
 pub(super) async fn user_by_email_or_id(identifier: &str) -> laravel::Result<Option<User>> {
-    if let Some(user) = User::first_where(User::email.eq(identifier)).await? {
+    if let Some(user) = User::first_where(User::email.eq(identifier) & User::not_deleted()).await? {
         return Ok(Some(user));
     }
 
     match identifier.parse::<Uuid>() {
-        Ok(id) => User::find(id).await,
+        Ok(id) => User::first_where(User::id.eq(id) & User::not_deleted()).await,
         Err(_) => Ok(None),
     }
 }
