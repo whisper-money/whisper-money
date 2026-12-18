@@ -178,7 +178,15 @@ async fn evaluations_send_and_score_as_in_php(app: Application) -> laravel::Resu
         // PHP rolled each case back: start every case from the same empty ledger.
         laravel::db::query!("DELETE FROM ai_consents").delete().await?;
         laravel::db::query!("DELETE FROM transactions").delete().await?;
-        laravel::db::query!("DELETE FROM categories").delete().await?;
+        // Leaves first: a parent deleted before its children would orphan them into duplicates.
+        while laravel::db::query!(
+            "DELETE FROM categories WHERE id NOT IN \
+             (SELECT parent_id FROM (SELECT parent_id FROM categories WHERE parent_id IS NOT NULL) AS parents)"
+        )
+        .delete()
+        .await?
+            > 0
+        {}
         laravel::db::query!("DELETE FROM accounts").delete().await?;
         laravel::db::query!("DELETE FROM users").delete().await?;
         rebuild(&case["ledger"]).await?;
