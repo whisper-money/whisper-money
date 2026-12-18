@@ -6852,7 +6852,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:83"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:82"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Widgets\\RevertWidgetRequest",
@@ -6907,7 +6907,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:119"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:118"
         },
         {
             "id": "inertia:Accounts/Index",
@@ -15399,7 +15399,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:46"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:45"
         },
         {
             "id": "route:GET /design-system",
@@ -17322,7 +17322,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:30"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:29"
         },
         {
             "id": "route:GET /widgets/{widget}/data/{key}",
@@ -17346,7 +17346,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:83"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:82"
         },
         {
             "id": "route:GET|POST /unsubscribe/achievements/{user}",
