@@ -7,6 +7,7 @@ use crate::parity;
 #[derive(Clone, Debug, Section)]
 pub struct Services {
     /// `services.enablebanking.enabled`: open banking is offered only with all of its credentials.
+    // @parity config:services.enablebanking.enabled
     #[env(with = open_banking_from_env, default = false)]
     pub open_banking_enabled: bool,
     /// `ai_categorization.upsell_sample_rate`.
@@ -62,6 +63,41 @@ impl Services {
                 env.discord_ai_cohort_webhook_url.clone()
             })
             .await?,
+        })
+    }
+}
+
+/// `services.enablebanking`: the application Enable Banking knows us by, the key it signs our
+/// requests with, and where the bank sends the user back.
+#[derive(Clone, Debug, Section)]
+pub struct EnableBanking {
+    // @parity config:services.enablebanking.app_id
+    #[env("ENABLEBANKING_APP_ID")]
+    pub app_id: Option<String>,
+    // @parity config:services.enablebanking.private_key_path
+    #[env("ENABLEBANKING_PRIVATE_KEY_PATH")]
+    pub private_key_path: Option<String>,
+    // @parity config:services.enablebanking.redirect_url
+    #[env("ENABLEBANKING_REDIRECT_URL")]
+    pub redirect_url: Option<String>,
+}
+
+impl EnableBanking {
+    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn current() -> laravel::Result<Self> {
+        let env = laravel::config().section::<Self>().clone();
+
+        Ok(Self {
+            app_id: parity::config("services.enablebanking.app_id", || env.app_id.clone()).await?,
+            private_key_path: parity::config("services.enablebanking.private_key_path", || {
+                env.private_key_path.clone()
+            })
+            .await?,
+            redirect_url: parity::config("services.enablebanking.redirect_url", || env.redirect_url.clone()).await?,
         })
     }
 }

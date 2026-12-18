@@ -17,6 +17,7 @@ pub mod import_configs;
 pub mod import_data;
 pub mod monthly_summaries;
 pub mod onboarding;
+pub mod open_banking;
 pub mod pages;
 pub mod planning;
 pub mod saved_filters;

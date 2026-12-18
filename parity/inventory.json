@@ -1914,7 +1914,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:14"
+            "rust_ref": "rust/src/config/services.rs:15"
         },
         {
             "id": "config:ai_import_mapping.attempts",
@@ -2704,7 +2704,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:27"
+            "rust_ref": "rust/src/config/services.rs:28"
         },
         {
             "id": "config:services.discord.webhook_url",
@@ -2714,7 +2714,7 @@
                 "files": 4
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:23"
+            "rust_ref": "rust/src/config/services.rs:24"
         },
         {
             "id": "config:services.enablebanking.app_id",
@@ -2723,8 +2723,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/services.rs:75"
         },
         {
             "id": "config:services.enablebanking.enabled",
@@ -2733,8 +2733,8 @@
             "signature": {
                 "files": 3
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/services.rs:11"
         },
         {
             "id": "config:services.enablebanking.private_key_path",
@@ -2743,8 +2743,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/services.rs:78"
         },
         {
             "id": "config:services.enablebanking.redirect_url",
@@ -2753,8 +2753,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/services.rs:81"
         },
         {
             "id": "config:services.resend.key",
@@ -2774,7 +2774,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:19"
+            "rust_ref": "rust/src/config/services.rs:20"
         },
         {
             "id": "config:services.typesafe.concurrency",
@@ -3257,7 +3257,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/banking.rs:34"
+            "rust_ref": "rust/src/enums/banking.rs:33"
         },
         {
             "id": "enum:App\\Enums\\BankingSyncLogStatus",
@@ -3291,8 +3291,8 @@
                     "Command": "command"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/banking.rs:49"
         },
         {
             "id": "enum:App\\Enums\\BrokerImportKind",
@@ -4145,8 +4145,8 @@
                     "ApiAccess": "api_access"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/plan_feature.rs:5"
         },
         {
             "id": "enum:App\\Enums\\PropertyType",
@@ -5942,8 +5942,8 @@
                     "country"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/institutions.rs:13"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\MapAccountsRequest",
@@ -5988,8 +5988,8 @@
                     "logo"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/authorization.rs:20"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\UpdateConnectionCredentialsRequest",
@@ -7419,8 +7419,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/callback.rs:38"
         },
         {
             "id": "inertia:open-banking/manage-accounts",
@@ -7888,7 +7888,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:129"
+            "rust_ref": "rust/src/jobs.rs:130"
         },
         {
             "id": "job:App\\Jobs\\AssignHistoricalTransactionsToBudget",
@@ -7904,7 +7904,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:379"
+            "rust_ref": "rust/src/jobs.rs:380"
         },
         {
             "id": "job:App\\Jobs\\CategorizeImportedTransactionsJob",
@@ -8326,7 +8326,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:36"
+            "rust_ref": "rust/src/jobs.rs:37"
         },
         {
             "id": "job:App\\Jobs\\GenerateHistoricalRealEstateBalancesJob",
@@ -8346,7 +8346,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:66"
+            "rust_ref": "rust/src/jobs.rs:67"
         },
         {
             "id": "job:App\\Jobs\\GenerateRuleSuggestionsJob",
@@ -8376,7 +8376,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:662"
+            "rust_ref": "rust/src/jobs.rs:663"
         },
         {
             "id": "job:App\\Jobs\\ProcessFullImportJob",
@@ -8391,7 +8391,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:504"
+            "rust_ref": "rust/src/jobs.rs:505"
         },
         {
             "id": "job:App\\Jobs\\ReEvaluateTransactionRulesJob",
@@ -8409,7 +8409,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:245"
+            "rust_ref": "rust/src/jobs.rs:246"
         },
         {
             "id": "job:App\\Jobs\\ReassignTransactionsToBudgets",
@@ -8425,7 +8425,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:97"
+            "rust_ref": "rust/src/jobs.rs:98"
         },
         {
             "id": "job:App\\Jobs\\RebuildCatchAllBudgetPeriods",
@@ -8442,7 +8442,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:421"
+            "rust_ref": "rust/src/jobs.rs:422"
         },
         {
             "id": "job:App\\Jobs\\RecalculateHistoricalBalancesJob",
@@ -8557,8 +8557,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/jobs/banking.rs:22"
         },
         {
             "id": "job:App\\Jobs\\SyncBinanceHistoricalBalancesJob",
@@ -8590,7 +8590,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:581"
+            "rust_ref": "rust/src/jobs.rs:582"
         },
         {
             "id": "job:App\\Jobs\\WarmMonthlySummaryCardsJob",
@@ -8872,7 +8872,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:730"
+            "rust_ref": "rust/src/models/user.rs:745"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -9428,7 +9428,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:746"
+            "rust_ref": "rust/src/jobs.rs:747"
         },
         {
             "id": "mailable:App\\Mail\\MonthlySavingsGoalReminderEmail",
@@ -12224,8 +12224,8 @@
             "signature": {
                 "class": "App\\Http\\Middleware\\EnsureOpenBankingConfigured"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/gates.rs:107"
         },
         {
             "id": "middleware:alias:password.confirm",
@@ -16084,8 +16084,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/callback.rs:38"
         },
         {
             "id": "route:GET /open-banking/connections/{connection}/accounts",
@@ -16154,8 +16154,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/authorization.rs:102"
         },
         {
             "id": "route:GET /open-banking/institutions",
@@ -16177,8 +16177,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/institutions.rs:21"
         },
         {
             "id": "route:GET /privacy",
@@ -19979,8 +19979,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/authorization.rs:45"
         },
         {
             "id": "route:POST /open-banking/binance/connect",
@@ -20141,8 +20141,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/authorization.rs:79"
         },
         {
             "id": "route:POST /open-banking/indexa-capital/connect",

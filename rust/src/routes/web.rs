@@ -10,18 +10,18 @@ use crate::http::handlers::auth::{
 use crate::http::handlers::{
     account_balances, accounts, achievements, ai, budgets, cashflow, category_monthly_breakdown, converted_amounts,
     dashboard, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
-    monthly_summaries, onboarding, pages, planning, saved_filters, savings_goals, settings, transaction_sync,
-    transactions, uncategorized_prompt, widgets,
+    monthly_summaries, onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings,
+    transaction_sync, transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     authenticate, bind_personal_access_token, block_demo, block_shared, deny_framing, ensure_email_is_verified,
-    ensure_forecast_is_active, ensure_onboarding_complete, ensure_recurring_charges_are_active,
-    ensure_user_is_subscribed, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_budgets,
-    hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions,
-    redirect_if_authenticated, require_password, throttle_api, throttle_converted_amounts,
-    throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
-    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor, throttle_widget_errors,
-    throttle_widget_state,
+    ensure_forecast_is_active, ensure_onboarding_complete, ensure_open_banking_configured,
+    ensure_recurring_charges_are_active, ensure_user_is_subscribed, hide_deleted_accounts,
+    hide_deleted_automation_rules, hide_deleted_banking_connections, hide_deleted_budgets, hide_deleted_categories,
+    hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated,
+    require_password, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions, throttle_login,
+    throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
+    throttle_widget_errors, throttle_widget_state,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -450,6 +450,47 @@ pub fn routes(route: &mut Router) {
             route
                 .post("/onboarding/import-link", onboarding::import_link::store)
                 .middleware(throttle_onboarding_import_link);
+        });
+
+    // The bank's return is unauthenticated: an iOS PWA hands it to Safari, where the app session
+    // does not exist. The connection is resolved from the state token instead.
+    route
+        .get("/open-banking/callback", open_banking::callback::show)
+        .middleware(Throttle::per_minute(30))
+        .middleware(ensure_open_banking_configured);
+
+    // Outside the onboarding and the paywall, so a bank can be connected during the onboarding.
+    // `block_shared` keeps a real bank off an account whose credentials are public. It runs after the
+    // connection is bound, as PHP's `SubstituteBindings` does: a missing one is a 404 for everyone.
+    // Only Enable Banking serves these but `institutions`, which answers an empty catalogue instead
+    // and so keeps the brokers in the picker.
+    route
+        .middleware(authenticate)
+        .middleware(ensure_email_is_verified)
+        .group(|route| {
+            route
+                .post("/open-banking/authorize", open_banking::authorization::store)
+                .middleware(block_shared)
+                .middleware(ensure_open_banking_configured);
+            route
+                .post(
+                    "/open-banking/connections/{connection}/reauthorize",
+                    open_banking::authorization::reauthorize,
+                )
+                .middleware(hide_deleted_banking_connections)
+                .middleware(block_shared)
+                .middleware(ensure_open_banking_configured);
+            route
+                .get(
+                    "/open-banking/connections/{connection}/reconnect",
+                    open_banking::authorization::reconnect,
+                )
+                .middleware(hide_deleted_banking_connections)
+                .middleware(block_shared)
+                .middleware(ensure_open_banking_configured);
+            route
+                .get("/open-banking/institutions", open_banking::institutions::index)
+                .middleware(block_shared);
         });
 
     // Where the emailed import link lands, outside the onboarding gate: it decides itself whether

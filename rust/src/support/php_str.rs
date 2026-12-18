@@ -4,6 +4,18 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+/// PHP's `rawurlencode()`: everything but letters, digits and `-_.~` is percent-encoded.
+#[must_use]
+pub fn rawurlencode(value: &str) -> String {
+    value
+        .bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => char::from(byte).to_string(),
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
+}
+
 /// `trim()` with its default characters, narrower than Rust's Unicode whitespace.
 #[must_use]
 pub fn trim(value: &str) -> &str {

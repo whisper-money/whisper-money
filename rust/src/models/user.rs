@@ -15,7 +15,7 @@
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
 //!   `canEscapeToFreePlan`, `paywallGate`, `pausedSubscription` (only whether there is one is
 //!   ported, in the `subscribed` gate), `isOnFreePlan`, `cannotUseStripe`, `offeredPlans`,
-//!   `canUseFeature`, `paysLatamPrice`, the past-due and canceled subscription helpers, `taxRates`;
+//!   `paysLatamPrice` (so `can_use_feature` never refuses the bank aggregator to a latam payer), the past-due and canceled subscription helpers, `taxRates`;
 //! - imports (D1b): `fullImportWindowEndsAt`, `imports` (`addsTransactionsByHand` is a query of
 //!   A10's `shared_queries`);
 //! - mail (E2/E3): `hasReceivedEmail`, `hasReceivedNudgeSince`, `sendEmailVerificationNotification`;
@@ -402,6 +402,21 @@ impl User {
         let subscription = self.default_subscription().await?;
 
         Ok(subscription.is_some_and(|subscription| subscription.is_valid() && !subscription.is_paused()))
+    }
+
+    /// Whether the plan unlocks a feature: every gated one comes with the paid plan.
+    ///
+    /// TODO(D6): the latam price leaves the bank aggregator out (`paysLatamPrice`).
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscription can't be read.
+    pub async fn can_use_feature(&self, feature: crate::enums::PlanFeature) -> laravel::Result<bool> {
+        if !feature.requires_pro_plan() {
+            return Ok(true);
+        }
+
+        self.has_pro_plan().await
     }
 
     /// Cashier's `subscription('default')`: the newest `default` subscription.

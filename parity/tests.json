@@ -41669,9 +41669,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-hook:Exceptions::fake"
+            "no-hook:Exceptions::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_provider_outage_answers_authorization_with_a_503"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a provider outage answers reauthorize with a 503 and leaves the connection untouched",
@@ -41695,9 +41696,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-hook:Exceptions::fake"
+            "no-hook:Exceptions::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_reconnect_link_goes_to_the_bank_or_back_with_the_outage"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a same-bank sibling the new session does not cover is left untouched",
@@ -41766,9 +41768,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_valid_code_restores_the_connection_a_cancelled_callback_deleted"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::an early renewal pushes the consent window out without the connection ever breaking",
@@ -41800,9 +41803,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reconnect_repoints_a_same_bank_sibling_the_session_covers"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::an unsubscribed signup cannot start bank authorization during onboarding",
@@ -41843,9 +41847,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "callback_clears_the_state_token_when_the_session_exchange_fails"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback does not blame the user when the bank fails the authorization",
@@ -41865,9 +41870,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "callback_during_onboarding_leaves_a_multi_account_bank_to_choose_from"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback during onboarding redirects a logged-in user directly to the connections step",
@@ -41877,9 +41883,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "callback_during_onboarding_creates_a_single_account_right_away"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback finalizes the connection from the state token without an authenticated session",
@@ -41889,9 +41896,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "callback_without_a_session_renders_the_completion_page"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback ignores the provider description unless the user denied the consent",
@@ -41955,9 +41963,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "callback_clears_the_state_token_when_the_session_exchange_fails"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback renders the completion page on error without an authenticated session",
@@ -41989,9 +41998,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "callback_with_a_valid_code_parks_the_accounts_for_mapping"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback stores the bank failure on a reconnect instead of blaming the user",
@@ -42071,9 +42081,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with existing accounts updates session without creating new accounts",
@@ -42095,9 +42106,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "callback_with_a_valid_code_parks_the_accounts_for_mapping"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback without a session or a resolvable state redirects to login",
@@ -42146,9 +42158,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "reauthorize_renews_who_it_may_and_refuses_the_rest"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reauthorize restarts a re-authorization the user abandoned at the bank",
@@ -42198,9 +42211,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "reauthorize_renews_who_it_may_and_refuses_the_rest"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reauthorize starts new authorization for expired connections",
@@ -42221,9 +42235,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect callback unlinks an account the new session no longer returns",
@@ -42233,9 +42248,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect callback updates external_account_id when enable banking issues new account uids",
@@ -42245,9 +42261,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect callback uses positional fallback for accounts without stored iban",
@@ -42257,9 +42274,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect hands back the full scheduled retry budget",
@@ -42269,9 +42287,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnect link redirects expired connections to bank authorization",
@@ -42280,9 +42299,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_reconnect_link_goes_to_the_bank_or_back_with_the_outage"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnecting a connection also repoints a same-bank sibling the new session covers",
@@ -42292,9 +42312,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reconnect_repoints_a_same_bank_sibling_the_session_covers"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::start authorization persists a state token and sends it to the provider",
@@ -42303,9 +42324,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_can_start_bank_authorization"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::subscribed users can start bank authorization when subscriptions are enabled",
@@ -42349,9 +42371,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_can_start_bank_authorization"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncResumePointTest.php::a first sync has nothing to resume from",
@@ -44078,9 +44101,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a 403 the bank sends for another reason still surfaces as a request exception",
@@ -44089,9 +44113,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a 403 whose detail is not an object is not mistaken for a known code",
@@ -44100,9 +44125,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a 422 the bank did not raise about the period stays an application error",
@@ -44112,9 +44138,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_transactions_window_refusals_read_as_a_period_problem"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a client error on the connect flow is left as a reportable request failure",
@@ -44123,9 +44150,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_client_error_on_the_connect_flow_is_a_server_error"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a metered quota logs as a warning, an unexpected status as an error",
@@ -44146,9 +44174,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_provider_outage_answers_authorization_with_a_503"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a rate limit names the endpoint it came from",
@@ -44157,9 +44186,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a wrapped failure names the endpoint it came from",
@@ -44190,9 +44220,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getInstitutions marks only the curated banks as beta, ignoring the provider flag",
@@ -44201,9 +44232,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "institutions_mark_only_the_curated_banks_as_beta"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getTransactions keeps a bank connector failure on a 90-day window transient",
@@ -44212,9 +44244,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_transactions_window_refusals_read_as_a_period_problem"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getTransactions keeps non-ASPSP client errors reportable",
@@ -44223,9 +44256,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getTransactions keeps unrelated 422 validation errors reportable",
@@ -44234,9 +44268,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_transactions_window_refusals_read_as_a_period_problem"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getTransactions reads an opaque bank connector failure on a year-wide window as a period refusal",
@@ -44245,9 +44280,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_transactions_window_refusals_read_as_a_period_problem"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getTransactions wraps a 422 wrong-period as a non-reportable error",
@@ -44256,9 +44292,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_transactions_window_refusals_read_as_a_period_problem"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::known upstream failures are wrapped as non-reportable errors",
@@ -44267,9 +44304,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::startAuthorization leaves an https authorization url untouched",
@@ -44289,9 +44327,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_can_start_bank_authorization"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::the API error log keeps the endpoint shape but not the bank identifiers",
@@ -44486,9 +44525,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "institutions_mark_only_the_curated_banks_as_beta"
     },
     {
         "id": "tests/Feature/OpenBanking/InstitutionControllerTest.php::guests cannot access institutions endpoint",

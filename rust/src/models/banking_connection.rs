@@ -108,7 +108,42 @@ pub struct ProviderSession {
 
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct ProviderSessionAccess {
+    #[serde(default, deserialize_with = "wall_clock")]
     pub valid_until: Option<Timestamp>,
+}
+
+/// A provider's date-time as the `datetime` cast stores it: Carbon parses it with its offset, and
+/// Eloquent writes its wall-clock time (`Y-m-d H:i:s`) without converting it to UTC or keeping the
+/// fraction. A bare day is its midnight.
+fn wall_clock<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<Timestamp>, D::Error> {
+    use serde::de::Error;
+
+    let Some(text) = Option::<String>::deserialize(deserializer)? else {
+        return Ok(None);
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+
+    // Carbon keeps the written offset and Eloquent writes the written digits: so the wall-clock
+    // time is the text's own date and time, whatever offset follows it.
+    let written = text.get(..19).unwrap_or(text).replacen(' ', "T", 1);
+    let civil = match written.parse::<laravel::time::civil::DateTime>() {
+        Ok(civil) => civil,
+        Err(_) => text
+            .parse::<laravel::time::civil::Date>()
+            .map_err(D::Error::custom)?
+            .at(0, 0, 0, 0),
+    };
+    // An unparseable remainder (not a fraction or an offset) is not a date Carbon reads either.
+    text.parse::<Timestamp>()
+        .map(|_| ())
+        .or_else(|_| written.parse::<laravel::time::civil::DateTime>().map(|_| ()))
+        .or_else(|_| text.parse::<laravel::time::civil::Date>().map(|_| ()))
+        .map_err(D::Error::custom)?;
+
+    Ok(Some(crate::support::dates::utc(civil)))
 }
 
 /// How a connection identifies itself in a log line: which bank it is tells one connector

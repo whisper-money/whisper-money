@@ -23,12 +23,13 @@ pub use auth::{
     throttle_two_factor, throttle_widget_errors, throttle_widget_state,
 };
 pub use deleted_rows::{
-    bind_personal_access_token, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_budgets,
-    hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions,
+    bind_personal_access_token, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_banking_connections,
+    hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals,
+    hide_deleted_transactions,
 };
 pub use gates::{
-    deny_framing, ensure_forecast_is_active, ensure_onboarding_complete, ensure_recurring_charges_are_active,
-    ensure_user_is_subscribed,
+    deny_framing, ensure_forecast_is_active, ensure_onboarding_complete, ensure_open_banking_configured,
+    ensure_recurring_charges_are_active, ensure_user_is_subscribed,
 };
 pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE};
 pub use language::{current_language, set_locale};

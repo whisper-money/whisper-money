@@ -1,7 +1,7 @@
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::enums::AccountType;
+use crate::enums::{AccountType, PlanFeature};
 
 /// Where a bank connection stands, stored in `banking_connections.status`.
 // @parity enum:App\Enums\BankingConnectionStatus
@@ -28,8 +28,7 @@ pub enum BankingSyncLogStatus {
 
 /// Who a bank connection goes through, stored in `banking_connections.provider`.
 ///
-/// TODO(D2/D6): `planFeature` (needs `PlanFeature`) and the credential validation rules come with
-/// the open-banking and subscription tasks.
+/// TODO(D3/D4): the credential validation rules come with the API-key providers.
 // @parity enum:App\Enums\BankingProvider
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "lowercase")]
@@ -42,6 +41,31 @@ pub enum BankingProvider {
     InteractiveBrokers,
     Wise,
     EnableBanking,
+}
+
+/// What asked for a banking sync, recorded as `metadata['trigger']` on every sync log. `Scheduled`
+/// is the job's default, so an unlabelled dispatch never inflates an on-demand trigger.
+// @parity enum:App\Enums\BankingSyncTrigger
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum BankingSyncTrigger {
+    /// The six-hourly sweep, and anything that forgot to say otherwise.
+    #[default]
+    Scheduled,
+    /// The Sync button on the connections page.
+    Manual,
+    /// A bank connected for the first time.
+    Connect,
+    /// An expired or revoked connection re-authorized by the user.
+    Reconnect,
+    /// The user finished mapping the bank's accounts onto ours.
+    AccountMapping,
+    /// A single account linked to an existing connection.
+    AccountLinked,
+    /// New API credentials saved for a key-based provider.
+    CredentialsUpdated,
+    /// `banking:sync` run by hand against specific users or connections.
+    Command,
 }
 
 /// A credential a provider collects: the request input it comes in, and the encrypted
@@ -136,6 +160,16 @@ impl BankingProvider {
             Self::InteractiveBrokers => "Interactive Brokers",
             Self::Wise => "Wise",
             Self::EnableBanking => "Enable Banking",
+        }
+    }
+
+    /// The plan feature a connection through this provider needs: a latam subscriber keeps the
+    /// direct integrations but not the bank aggregator.
+    #[must_use]
+    pub const fn plan_feature(self) -> PlanFeature {
+        match self {
+            Self::EnableBanking => PlanFeature::BankAggregator,
+            _ => PlanFeature::DirectIntegrations,
         }
     }
 

@@ -5,6 +5,7 @@ pub mod archive_account;
 pub mod categorization_backfill;
 pub mod create_new_user;
 pub mod default_categories;
+pub mod open_banking;
 pub mod password_broker;
 pub mod subscriptions;
 pub mod transactions;
