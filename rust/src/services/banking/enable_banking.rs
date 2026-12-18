@@ -38,11 +38,13 @@ pub struct Authorization {
     pub authorization_id: String,
 }
 
-/// A page of an account's transactions.
-#[derive(Clone, Debug, Default)]
+/// A page of transactions as `getTransactions()` hands it over: the decoded body's
+/// `transactions` (`[]` when missing) and `continuation_key` (`null` when missing), whatever their
+/// type, for the sync to read as PHP does.
+#[derive(Debug)]
 pub struct TransactionsPage {
-    pub transactions: Vec<Value>,
-    pub continuation_key: Option<String>,
+    pub transactions: Value,
+    pub continuation_key: Value,
 }
 
 /// The Enable Banking client, for the app the configuration names.
@@ -170,10 +172,12 @@ impl EnableBankingProvider {
         strategy: Option<&str>,
     ) -> Result<TransactionsPage, BankingError> {
         let mut query = vec![("date_from", date_from), ("date_to", date_to)];
-        if let Some(key) = continuation_key.filter(|key| !key.is_empty()) {
+        // `if ($continuationKey)`: PHP leaves out a falsy one, `"0"` included.
+        let truthy = |value: &&str| !value.is_empty() && *value != "0";
+        if let Some(key) = continuation_key.filter(truthy) {
             query.push(("continuation_key", key));
         }
-        if let Some(strategy) = strategy.filter(|strategy| !strategy.is_empty()) {
+        if let Some(strategy) = strategy.filter(truthy) {
             query.push(("strategy", strategy));
         }
         let request = self
@@ -203,14 +207,17 @@ impl EnableBankingProvider {
             }
             Err(error) => return Err(error.into()),
         };
-        let body: Value = response.json()?;
+        // `$response->json()`: a body that isn't JSON decodes to null, an empty page.
+        let body: Value = serde_json::from_str(&response.text()).unwrap_or(Value::Null);
+        let transactions = &body["transactions"];
 
         Ok(TransactionsPage {
-            transactions: body["transactions"].as_array().cloned().unwrap_or_default(),
-            continuation_key: body["continuation_key"]
-                .as_str()
-                .map(ToOwned::to_owned)
-                .or_else(|| body["continuation_key"].as_i64().map(|key| key.to_string())),
+            transactions: if transactions.is_null() {
+                Value::Array(Vec::new())
+            } else {
+                transactions.clone()
+            },
+            continuation_key: body["continuation_key"].clone(),
         })
     }
 

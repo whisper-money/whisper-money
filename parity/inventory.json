@@ -6656,7 +6656,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:22"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:24"
         },
         {
             "id": "form-request:App\\Http\\Requests\\SyncSavingsGoalTransactionsRequest",
@@ -6837,7 +6837,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:102"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:104"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Widgets\\LoadLazyWidgetDataRequest",
@@ -8457,8 +8457,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/banking.rs:80"
         },
         {
             "id": "job:App\\Jobs\\RetryTransientAiCategorizationJob",
@@ -8558,7 +8558,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:22"
+            "rust_ref": "rust/src/jobs/banking.rs:24"
         },
         {
             "id": "job:App\\Jobs\\SyncBinanceHistoricalBalancesJob",
@@ -13619,7 +13619,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:360"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:384"
         },
         {
             "id": "route:DELETE /transactions/{transaction}/split",
@@ -18450,7 +18450,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:236"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:260"
         },
         {
             "id": "route:PATCH /widgets/{widget}/state",
@@ -21006,7 +21006,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/transactions/writes.rs:159"
         },
         {

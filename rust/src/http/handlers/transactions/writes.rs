@@ -9,10 +9,12 @@ use serde_json::{Value, json};
 use crate::actions::transactions;
 use crate::enums::{CategorySource, TransactionSource};
 use crate::events::{TransactionCreated, TransactionUpdated};
+use crate::jobs::banking::RecalculateHistoricalBalancesJob;
 use crate::models::concerns::Archivable;
-use crate::models::{Account, Category, Label, Transaction, TransactionPolicy, User};
+use crate::models::{Account, AccountBalance, Category, Label, Transaction, TransactionPolicy, User};
 use crate::rules::{StorableDate, parse_day};
 use crate::services::ai::override_handler::CategoryOverrideHandler;
+use crate::services::banking::balance_sync;
 use crate::services::manual_balance::{self, BalanceContribution};
 
 /// `StoreTransactionRequest`.
@@ -151,11 +153,9 @@ impl ValidatesRequest for UpdateTransaction {
     }
 }
 
-/// Records a transaction, its labels and, when asked, its move of a manual account's balance.
-///
-/// Partial: a row dated inside a connected account's walked balance history doesn't queue
-/// `RecalculateHistoricalBalancesJob` yet. TODO(D: banking sync), with `BalanceSyncService`.
-// @parity route:POST /transactions partial
+/// Records a transaction, its labels and, when asked, its move of a manual account's balance. A
+/// row dated inside a connected account's walked balance history queues that walk again.
+// @parity route:POST /transactions
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<StoreTransaction>,
@@ -198,6 +198,7 @@ pub async fn store(
     if is_true(form.update_balance.as_ref()) {
         manual_balance::apply_created(&BalanceContribution::from(&transaction)).await?;
     }
+    recalculate_balance_history_if_backdated(&transaction).await?;
 
     let mut written = with_labels(transaction.id).await?;
     let data = written.as_object_mut().or_abort(500)?;
@@ -211,6 +212,29 @@ pub async fn store(
     data.retain(|key, _| form.sent(key) || ruled.contains(key));
 
     Ok((StatusCode::CREATED, Json(json!({ "data": written }))).into_response())
+}
+
+/// Queues a walk of a connected account's derived balances again when a transaction the walk
+/// subtracts lands before the newest balance: every earlier day moves.
+async fn recalculate_balance_history_if_backdated(transaction: &Transaction) -> laravel::Result<()> {
+    if !balance_sync::WALKED_SOURCES.contains(&transaction.source) {
+        return Ok(());
+    }
+    // The relation leaves a deleted account out, as PHP's soft-delete scope does.
+    let account = transaction.account().first().await?;
+    let Some(account) = account.filter(|account| account.deleted_at.is_none() && account.is_connected()) else {
+        return Ok(());
+    };
+    let newest = AccountBalance::query()
+        .filter(AccountBalance::account_id.eq(account.id))
+        .order_by(AccountBalance::balance_date.desc())
+        .value(AccountBalance::balance_date)
+        .await?;
+    if newest.is_some_and(|newest| transaction.transaction_date < newest) {
+        RecalculateHistoricalBalancesJob::queue_for(&account).await?;
+    }
+
+    Ok(())
 }
 
 impl StoreTransaction {

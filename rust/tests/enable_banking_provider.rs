@@ -186,8 +186,8 @@ async fn a_transactions_page_sends_the_window_and_reads_the_continuation(_app: A
         .await
         .expect("a page");
 
-    assert_eq!(page.transactions.len(), 1);
-    assert_eq!(page.continuation_key.as_deref(), Some("next"));
+    assert_eq!(page.transactions.as_array().map(Vec::len), Some(1));
+    assert_eq!(page.continuation_key.as_str(), Some("next"));
     http.assert_sent(|request| {
         request.url()
             == "https://api.enablebanking.com/accounts/a%2Fb/transactions?date_from=2026-12-01&date_to=2026-12-18&continuation_key=key&strategy=longest"
