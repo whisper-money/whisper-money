@@ -24,7 +24,8 @@ use crate::events::{
 };
 use crate::jobs::ai::{
     CategorizeImportedTransactionsJob, CategorizeOnboardingTransactionsJob, CategorizeTransactionWithAi,
-    CategorizeUncategorizedTransactionsJob, GenerateRuleSuggestionsJob, RetryTransientAiCategorizationJob,
+    CategorizeUncategorizedTransactionsJob, ClassifyRecurringChargesJob, GenerateRuleSuggestionsJob,
+    RetryTransientAiCategorizationJob,
 };
 use crate::jobs::drip::{
     SendAiConsentFollowUpEmailJob, SendMonthlySummaryEmailJob, SendMonthlySummaryReminderEmailJob,
@@ -122,6 +123,7 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<CategorizeImportedTransactionsJob>(fake),
         jobs_of::<CategorizeOnboardingTransactionsJob>(fake),
         jobs_of::<GenerateRuleSuggestionsJob>(fake),
+        jobs_of::<ClassifyRecurringChargesJob>(fake),
         jobs_of::<RetryTransientAiCategorizationJob>(fake),
         listener_job_of::<CategorizeTransactionWithAi>(fake, "App\\Listeners\\CategorizeTransactionWithAi"),
         jobs_of::<SendMonthlySummaryReminderEmailJob>(fake),

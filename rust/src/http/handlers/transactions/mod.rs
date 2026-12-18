@@ -22,8 +22,10 @@ use serde_json::{Value, json};
 use crate::enums::RuleOrigin;
 use crate::features;
 use crate::http::handlers::accounts;
+use crate::jobs::ai::ClassifyRecurringChargesJob;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AutomationRule, Bank, Category, Label, Transaction, User};
+use crate::services::ai::gate;
 use crate::services::forecast::recurring;
 use crate::services::transaction_filters::ListQuery;
 use crate::services::transaction_totals::{self, summarize};
@@ -32,12 +34,9 @@ use crate::services::transaction_totals::{self, summarize};
 /// labels and the parts of its split), the day totals of the days it touches and, for a filtered
 /// list, the deferred summary of every matching row. Serving rows newer than the last visit moves
 /// the visit's marker up to them. Behind `RecurringChargesInTransactions`, the "Recurring charges"
-/// panel, deferred once per visit.
-///
-/// Partial: the panel never sends the unclassified charges to the AI (`ClassifyRecurringChargesJob`),
-/// as PHP answers a user `AiCategorizationGate` turns away, until that job is ported (TODO(D5)).
-// @parity route:GET /transactions partial
-// @parity inertia:transactions/index partial
+/// panel, deferred once per visit, whose charges nobody classified yet go to the AI.
+// @parity route:GET /transactions
+// @parity inertia:transactions/index
 pub async fn index(request: Request) -> laravel::Result<Page> {
     let mut user: User = request.user().await?.or_abort(401)?;
     let ListQuery { filters, per_page } = ListQuery::from_request(&request, user.id).await?;
@@ -107,13 +106,27 @@ pub async fn index(request: Request) -> laravel::Result<Page> {
             if recurring_charges {
                 recurringCharges => inertia::defer(async move || {
                     let space_id = panel_user.active_space().await?.id;
-                    recurring::present(&panel_user, space_id).await
+                    recurring_charges_panel(panel_user, space_id).await
                 })
                 .group("recurring-charges")
                 .once(),
             }
         },
     ))
+}
+
+/// The "Recurring charges" panel's charges. For a user the AI may work for, charges nobody classified
+/// yet are sent to it to tell subscriptions from fixed costs, which the next visit shows.
+async fn recurring_charges_panel(user: User, space_id: laravel::str::Uuid) -> laravel::Result<Value> {
+    let charges = recurring::present(&user, space_id).await?;
+    let unclassified = charges["charges"]
+        .as_array()
+        .is_some_and(|charges| charges.iter().any(|charge| charge["kindSource"].is_null()));
+    if unclassified && gate::categorization_allows(&user).await? {
+        ClassifyRecurringChargesJob::dispatch_for(user, space_id).await?;
+    }
+
+    Ok(charges)
 }
 
 /// The relations every row of the list carries.

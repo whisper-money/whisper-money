@@ -337,6 +337,20 @@ impl RawInput {
     }
 }
 
+/// A PHP array's entries: a list's or an object's, none for anything else.
+#[must_use]
+pub fn php_entries(value: Option<&Value>) -> Vec<(String, &Value)> {
+    match value {
+        Some(Value::Array(values)) => values
+            .iter()
+            .enumerate()
+            .map(|(index, value)| (index.to_string(), value))
+            .collect(),
+        Some(Value::Object(values)) => values.iter().map(|(key, value)| (key.clone(), value)).collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// What Laravel's `max` measures: a list's items, else the length of the value as text.
 #[must_use]
 pub fn laravel_size(value: &Value) -> usize {
