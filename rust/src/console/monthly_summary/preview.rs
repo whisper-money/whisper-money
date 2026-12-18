@@ -11,7 +11,8 @@ use crate::config::monthly_summary::MonthlySummary as Window;
 use crate::mail::drip::{MonthlySummaryEmail, MonthlySummaryReminderEmail};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{MonthlySummary, Transaction, User};
-use crate::services::monthly_summary::{card, card_picker, summaries};
+use crate::services::ai::client::AiError;
+use crate::services::monthly_summary::{analysis, card, card_picker, summaries};
 use crate::support::dates::year_month;
 use crate::support::email;
 
@@ -83,9 +84,7 @@ Al ritmo de los últimos tres meses, tu objetivo llega a la meta en septiembre d
 /// differ in ways a real mail client shows. Built from a real account's figures, because the point
 /// of looking is to catch what invented data hides. Nothing here logs a send or marks a summary
 /// sent: it hands the mail straight to the mailer, so a preview never stops the real send.
-// @parity command:email:monthly-summary-preview partial
-// Missing: `--ai`, which has the model draft the analysis (AI work, D5): it warns and uses the
-// sample text, as PHP does when the model writes nothing, for the cases that carry one.
+// @parity command:email:monthly-summary-preview
 #[command("email:monthly-summary-preview")]
 pub async fn preview_monthly_summary(
     /// Where to send the previews
@@ -152,15 +151,19 @@ pub async fn preview_monthly_summary(
     if card_url.is_none() {
         console.warn("No card image: the renderer could not draw one, so the share block goes out without it.");
     }
-    if ai && cases.iter().any(|case| case.has_analysis()) {
-        console.warn("The model wrote nothing: falling back to the sample text.");
-    }
+    // One generation whichever cases go out, and none when no picked case carries an analysis.
+    let analysis = if ai && cases.iter().any(|case| case.has_analysis()) {
+        drafted_analysis(&user, &summary, console).await?
+    } else {
+        SAMPLE_ANALYSIS.to_owned()
+    };
 
     let preview = Preview {
         user,
         summary,
         month,
         card_url,
+        analysis,
     };
     for case in cases {
         match preview.send(case, &email).await {
@@ -175,12 +178,31 @@ pub async fn preview_monthly_summary(
     Ok(0)
 }
 
+/// The model's analysis on `--ai`. Drafted rather than written: a stored one would reach the reader
+/// in the real send later this month. Drafting also skips the plan and consent gates, which the
+/// press account has neither of. An unreachable model or an empty answer falls back to the sample,
+/// since an empty block would read as the locked one.
+async fn drafted_analysis(user: &User, summary: &MonthlySummary, console: &mut Console) -> laravel::Result<String> {
+    let drafted = match analysis::draft(summary, user).await {
+        Ok(text) => text,
+        Err(error) if error.downcast_ref::<AiError>().is_some_and(AiError::is_transient) => None,
+        Err(error) => return Err(error),
+    };
+    if drafted.is_none() {
+        console.warn("The model wrote nothing: falling back to the sample text.");
+    }
+
+    Ok(drafted.unwrap_or_else(|| SAMPLE_ANALYSIS.to_owned()))
+}
+
 /// What every case is built from.
 struct Preview {
     user: User,
     summary: MonthlySummary,
     month: Date,
     card_url: Option<String>,
+    /// The model's draft on `--ai`, the sample text otherwise.
+    analysis: String,
 }
 
 impl Preview {
@@ -197,7 +219,7 @@ impl Preview {
             return Ok(());
         }
 
-        let analysis = case.has_analysis().then(|| SAMPLE_ANALYSIS.to_owned());
+        let analysis = case.has_analysis().then(|| self.analysis.clone());
         let report = match case {
             Case::Free => {
                 self.report(free_reader(&self.user).await?, self.summary.clone(), analysis)

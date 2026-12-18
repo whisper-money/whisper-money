@@ -1080,8 +1080,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/console/monthly_summary/preview.rs:89"
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/monthly_summary/preview.rs:88"
         },
         {
             "id": "command:email:payment-failed-reminders",
@@ -1993,8 +1993,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_monthly_summary.rs:27"
         },
         {
             "id": "config:ai_monthly_summary.enabled",
@@ -2013,8 +2013,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_monthly_summary.rs:31"
         },
         {
             "id": "config:ai_monthly_summary.model",
@@ -2023,8 +2023,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_monthly_summary.rs:19"
         },
         {
             "id": "config:ai_monthly_summary.provider",
@@ -2033,8 +2033,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_monthly_summary.rs:16"
         },
         {
             "id": "config:ai_monthly_summary.timeout",
@@ -2043,8 +2043,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/ai_monthly_summary.rs:23"
         },
         {
             "id": "config:ai_reports.model",
@@ -8015,7 +8015,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:119"
+            "rust_ref": "rust/src/jobs/drip.rs:121"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendAnnualRenewalEmailJob",
@@ -8126,8 +8126,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/drip.rs:160"
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/drip.rs:158"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendMonthlySummaryReminderEmailJob",
@@ -8144,7 +8144,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:246"
+            "rust_ref": "rust/src/jobs/drip.rs:286"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendOnboardingReminderEmailJob",
@@ -8606,7 +8606,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:301"
+            "rust_ref": "rust/src/jobs/drip.rs:341"
         },
         {
             "id": "listener:App\\Listeners\\ApplyAutomationRules@handle",

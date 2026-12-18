@@ -8,7 +8,7 @@
 use laravel::mail::{self, Mailable};
 use laravel::model::{create, update};
 use laravel::notification;
-use laravel::queue::{Queueable, job};
+use laravel::queue::{Attempt, Queueable, job};
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use serde::Serialize;
@@ -19,7 +19,8 @@ use crate::models::{MonthlySummary, Space, User, UserMailLog};
 use crate::notifications::MonthlySummaryReady;
 use crate::parity::PortOf;
 use crate::queue::EMAILS;
-use crate::services::monthly_summary::{analysis_eligible, card};
+use crate::services::ai::client::AiError;
+use crate::services::monthly_summary::{analysis, analysis_eligible, card};
 
 /// Days a nudge email silences the other nudges for.
 const NUDGE_COOLDOWN_DAYS: i64 = 5;
@@ -36,8 +37,9 @@ pub(crate) trait DripEmail {
         self.email_type().as_str().to_owned()
     }
 
-    /// Checks beyond the shared "can receive" and "not already sent" guards.
-    async fn should_send(&self, user: &User) -> laravel::Result<bool>;
+    /// Checks beyond the shared "can receive" and "not already sent" guards, the last ones before
+    /// the send: an email may release its job here instead of answering.
+    async fn should_send(&self, user: &User, attempt: &Attempt) -> laravel::Result<bool>;
 
     /// The mail to send. It may do the email's own side effects too, as PHP's `buildMail()` does:
     /// it runs once every guard has passed, just before the mail is queued.
@@ -51,7 +53,7 @@ pub(crate) trait DripEmail {
 /// # Errors
 ///
 /// Fails when the mail can't be queued or the log can't be written.
-pub(crate) async fn deliver(user: &User, email: &impl DripEmail) -> laravel::Result<()> {
+pub(crate) async fn deliver(user: &User, email: &impl DripEmail, attempt: &Attempt) -> laravel::Result<()> {
     let mut user = user.clone();
     user.load(User::setting).await?;
     let user = &user;
@@ -60,7 +62,7 @@ pub(crate) async fn deliver(user: &User, email: &impl DripEmail) -> laravel::Res
         || already_sent(user, email).await?
         || muted_by_another_nudge(user, email.email_type()).await?
         || (email.email_type().is_marketing() && !user.wants_marketing_emails())
-        || !email.should_send(user).await?
+        || !email.should_send(user, attempt).await?
     {
         return Ok(());
     }
@@ -124,8 +126,8 @@ pub struct SendAiConsentFollowUpEmailJob {
 // The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
 #[job(queue = "emails", tries = 5, fail_when_missing_models)]
 impl SendAiConsentFollowUpEmailJob {
-    async fn handle(self) -> laravel::Result<()> {
-        deliver(&self.user, &self).await
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        deliver(&self.user, &self, attempt).await
     }
 }
 
@@ -136,7 +138,7 @@ impl DripEmail for SendAiConsentFollowUpEmailJob {
         DripEmailType::AiConsentFollowUp
     }
 
-    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+    async fn should_send(&self, user: &User, _attempt: &Attempt) -> laravel::Result<bool> {
         user.has_active_ai_consent().await
     }
 
@@ -150,23 +152,21 @@ impl PortOf for SendAiConsentFollowUpEmailJob {
 }
 
 /// Sends one frozen monthly summary (`App\Jobs\Drip\SendMonthlySummaryEmailJob`). Long, because it
-/// waits on the one card the email carries; the screen's other cards are a job of their own.
-///
-/// Partial: the analysis isn't written here yet (`AnalysisWriter::write()` is AI work, D5). A
-/// reader entitled to one gets the analysis already on the summary, or else the email's "we could
-/// not write it" block, as PHP sends when the model stays unreachable through every attempt; PHP
-/// would ask the model first, and hold the report while it can't be reached.
-// @parity job:App\Jobs\Drip\SendMonthlySummaryEmailJob partial
+/// waits on the analysis the model writes and on the one card the email carries; the screen's other
+/// cards are a job of their own.
+// @parity job:App\Jobs\Drip\SendMonthlySummaryEmailJob
 #[derive(Queueable, Serialize)]
 pub struct SendMonthlySummaryEmailJob {
     pub user: User,
     pub summary: MonthlySummary,
 }
 
+// `tries` is `SendMonthlySummaryEmailJob::TRIES`: four holds while the model is unreachable are two
+// hours of cover, and the fifth attempt sends whatever it has.
 #[job(queue = "emails", tries = 5, timeout = 300.seconds(), fail_when_missing_models)]
 impl SendMonthlySummaryEmailJob {
-    async fn handle(self) -> laravel::Result<()> {
-        deliver(&self.user, &self).await
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        deliver(&self.user, &self, attempt).await
     }
 }
 
@@ -182,8 +182,8 @@ impl DripEmail for SendMonthlySummaryEmailJob {
         format!("{}:{}", self.summary.period, self.summary.space_id)
     }
 
-    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
-        Ok(user.wants_monthly_summary_email())
+    async fn should_send(&self, user: &User, attempt: &Attempt) -> laravel::Result<bool> {
+        Ok(user.wants_monthly_summary_email() && self.analysis_is_settled(user, attempt).await?)
     }
 
     /// The email, with the one card it carries drawn in the reader's language; then the rest of
@@ -194,7 +194,8 @@ impl DripEmail for SendMonthlySummaryEmailJob {
         let mail = MonthlySummaryEmail::new(
             user.clone(),
             self.summary.clone(),
-            self.summary.ai_analysis.clone(),
+            // Written by `should_send`, or given up on there.
+            self.written_analysis().await?,
             card::primary_card_url(&self.summary, language, pro).await,
             pro,
             space_name(user, &self.summary).await?,
@@ -222,6 +223,45 @@ impl DripEmail for SendMonthlySummaryEmailJob {
         .await?;
 
         Ok(mail)
+    }
+}
+
+impl SendMonthlySummaryEmailJob {
+    /// The job's `tries`.
+    const TRIES: u32 = 5;
+
+    /// `analysisIsSettled()`: writes the analysis, and says whether the report can go out yet. A
+    /// reader entitled to one whose model can't be reached gets the report held for half an hour
+    /// rather than an analysis-less one; the last permitted attempt sends it with the "we could not
+    /// write it" block, and reports the outage then, once.
+    async fn analysis_is_settled(&self, user: &User, attempt: &Attempt) -> laravel::Result<bool> {
+        if !analysis::enabled().await? || !analysis_eligible(user).await? {
+            return Ok(true);
+        }
+
+        match analysis::write(&mut self.summary.clone(), user).await {
+            Ok(_) => Ok(true),
+            Err(error) if error.downcast_ref::<AiError>().is_some_and(AiError::is_transient) => {
+                if attempt.number() >= Self::TRIES {
+                    laravel::report(error);
+                    return Ok(true);
+                }
+                attempt.release(30.minutes());
+                Ok(false)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    /// The analysis as the summary holds it now: `should_send` may have just written it.
+    async fn written_analysis(&self) -> laravel::Result<Option<String>> {
+        if self.summary.ai_analysis.is_some() {
+            return Ok(self.summary.ai_analysis.clone());
+        }
+
+        Ok(MonthlySummary::find(self.summary.id)
+            .await?
+            .and_then(|summary| summary.ai_analysis))
     }
 }
 
@@ -255,8 +295,8 @@ pub struct SendMonthlySummaryReminderEmailJob {
 // The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
 #[job(queue = "emails", tries = 5, fail_when_missing_models)]
 impl SendMonthlySummaryReminderEmailJob {
-    async fn handle(self) -> laravel::Result<()> {
-        deliver(&self.user, &self).await
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        deliver(&self.user, &self, attempt).await
     }
 }
 
@@ -271,7 +311,7 @@ impl DripEmail for SendMonthlySummaryReminderEmailJob {
         self.period.clone()
     }
 
-    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+    async fn should_send(&self, user: &User, _attempt: &Attempt) -> laravel::Result<bool> {
         Ok(user.wants_monthly_summary_email())
     }
 

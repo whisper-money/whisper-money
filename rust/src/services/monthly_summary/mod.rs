@@ -2,10 +2,11 @@
 //!
 //! Ported: `SummaryBuilder`, `CardPicker`, `ReportPresenter`, `AchievementsSection`, `EmailPresenter`
 //! ([`email`]), the card presenter and renderer ([`card`], with `Summaries::prepareCards` and
-//! `primaryCardUrl`), `Summaries` ([`summaries`]), `Readiness` ([`readiness`]) and
-//! `AnalysisWriter::eligible`. The rest of `AnalysisWriter` is AI work (D5).
+//! `primaryCardUrl`), `Summaries` ([`summaries`]), `Readiness` ([`readiness`]) and `AnalysisWriter`
+//! ([`analysis`], with [`analysis_eligible`]).
 
 pub mod achievements;
+pub mod analysis;
 pub mod builder;
 pub mod card;
 pub mod card_picker;

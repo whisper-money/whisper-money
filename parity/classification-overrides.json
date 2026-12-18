@@ -4814,5 +4814,45 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_still_posts_the_report_when_the_ai_summary_fails"
+    },
+    "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it never asks the model for a case that carries no analysis": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "ai_never_asks_the_model_for_a_case_that_carries_no_analysis"
+    },
+    "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it writes the analysis with the model on --ai, once, and stores none of it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "ai_writes_the_analysis_with_the_model_once_and_stores_none_of_it"
+    },
+    "tests/Feature/MonthlySummary/AnalysisWriterTest.php::it asks no model at all while the analysis is switched off": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_asks_no_model_at_all_while_the_analysis_is_switched_off"
+    },
+    "tests/Feature/MonthlySummary/AnalysisWriterTest.php::it recovers when a later attempt gets through": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_recovers_when_a_later_attempt_gets_through"
+    },
+    "tests/Feature/MonthlySummary/AnalysisWriterTest.php::it reports an unexpected failure once and does not burn the remaining attempts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_gives_up_on_an_unexpected_failure_without_burning_the_remaining_attempts"
+    },
+    "tests/Feature/MonthlySummary/AnalysisWriterTest.php::it spends every attempt on a transient provider failure before handing it back": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_spends_every_attempt_on_a_transient_provider_failure_before_handing_it_back"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it holds the report rather than handing a paying reader an analysis-less one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_holds_the_report_rather_than_handing_a_paying_reader_an_analysis_less_one"
+    },
+    "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php::it sends the report without the analysis once the retries are spent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_sends_the_report_without_the_analysis_once_the_retries_are_spent"
     }
 }
