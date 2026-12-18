@@ -1,10 +1,10 @@
-//! `App\Services\AutomationRuleApplier` for the settings screen: applies an existing rule to the
-//! transactions already in the database (rules otherwise only run on new ones). Resolving the
-//! matches evaluates the rule row by row, so the id list is cached for the preview and the apply
-//! that follows it.
+//! `App\Services\AutomationRuleApplier`: applies an existing rule to the transactions already in
+//! the database (rules otherwise only run on new ones), for the settings screen and
+//! `/api/v1/automation-rules/{id}/apply`. Resolving the matches evaluates the rule row by row, so
+//! the id list is cached for the preview and the apply that follows it.
 //!
-//! Partial: `applyInSpace` and the space-scoped matches, for the MCP `apply_automation_rule` tool
-//! and `/api/v1/automation-rules/{id}/apply`, come with those.
+//! The settings screen matches every transaction the rule's owner has; the API is scoped to one
+//! space (`Some(space)`), so a personal-space rule never recategorizes a shared space's history.
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -27,15 +27,26 @@ const MATCHES_CACHE_TTL_MINUTES: i64 = 15;
 /// How many transaction ids ride in one reassignment job.
 const REASSIGN_BATCH_SIZE: usize = 500;
 
-fn matches_cache_key(rule: &AutomationRule, only_uncategorized: bool) -> String {
+fn matches_cache_key(rule: &AutomationRule, only_uncategorized: bool, space: Option<Uuid>) -> String {
     let stamp = rule.updated_at.map_or(0, |updated_at| updated_at.as_second());
+    let scope = space.map(|space| format!(":space:{space}")).unwrap_or_default();
 
     format!(
-        "automation_rule_matches:{}:{}:{}:{stamp}",
+        "automation_rule_matches:{}:{}:{}:{stamp}{scope}",
         rule.user_id,
         rule.id,
         u8::from(only_uncategorized)
     )
+}
+
+/// The candidate transactions a rule may touch: its owner's, in the space when there is one.
+fn candidates(rule: &AutomationRule, space: Option<Uuid>) -> db::Condition {
+    let mut condition = Transaction::user_id.eq(rule.user_id) & Transaction::not_deleted();
+    if let Some(space) = space {
+        condition &= Transaction::space_id.eq(space);
+    }
+
+    condition
 }
 
 /// The ids of the owner's transactions the rule matches, newest first: `matchingIds`.
@@ -43,15 +54,15 @@ fn matches_cache_key(rule: &AutomationRule, only_uncategorized: bool) -> String 
 /// # Errors
 ///
 /// Fails when the transactions can't be read or the list cached.
-pub async fn matching_ids(rule: &Rule, only_uncategorized: bool) -> laravel::Result<Vec<Uuid>> {
-    let key = matches_cache_key(&rule.rule, only_uncategorized);
+pub async fn matching_ids(rule: &Rule, only_uncategorized: bool, space: Option<Uuid>) -> laravel::Result<Vec<Uuid>> {
+    let key = matches_cache_key(&rule.rule, only_uncategorized, space);
     if let Ok(Some(ids)) = cache::get::<Vec<Uuid>>(&key).await {
         return Ok(ids);
     }
 
     let mut query = rule
         .eager_loads()
-        .on(Transaction::query().filter(Transaction::user_id.eq(rule.rule.user_id) & Transaction::not_deleted()));
+        .on(Transaction::query().filter(candidates(&rule.rule, space)));
     if only_uncategorized && rule.rule.action_category_id.is_none() {
         query = query.with(Transaction::labels);
     }
@@ -82,9 +93,9 @@ pub async fn matching_ids(rule: &Rule, only_uncategorized: bool) -> laravel::Res
 /// # Errors
 ///
 /// Fails when the cache can't be written.
-pub async fn forget_matches(rule: &AutomationRule) -> laravel::Result<()> {
-    cache::forget(&matches_cache_key(rule, true)).await?;
-    cache::forget(&matches_cache_key(rule, false)).await?;
+pub async fn forget_matches(rule: &AutomationRule, space: Option<Uuid>) -> laravel::Result<()> {
+    cache::forget(&matches_cache_key(rule, true, space)).await?;
+    cache::forget(&matches_cache_key(rule, false, space)).await?;
 
     Ok(())
 }
@@ -94,11 +105,13 @@ pub async fn forget_matches(rule: &AutomationRule) -> laravel::Result<()> {
 /// # Errors
 ///
 /// Fails when they can't be read.
-pub async fn transactions_to_apply(rule: &AutomationRule, ids: &[Uuid]) -> laravel::Result<Vec<Transaction>> {
+pub async fn transactions_to_apply(
+    rule: &AutomationRule,
+    ids: &[Uuid],
+    space: Option<Uuid>,
+) -> laravel::Result<Vec<Transaction>> {
     EagerLoads::ALL
-        .on(Transaction::query().filter(
-            Transaction::user_id.eq(rule.user_id) & Transaction::not_deleted() & Transaction::id.is_in(ids.to_vec()),
-        ))
+        .on(Transaction::query().filter(candidates(rule, space) & Transaction::id.is_in(ids.to_vec())))
         .with(Transaction::labels)
         .get()
         .await
@@ -110,10 +123,15 @@ pub async fn transactions_to_apply(rule: &AutomationRule, ids: &[Uuid]) -> larav
 /// # Errors
 ///
 /// Fails when the transactions can't be read or written.
-pub async fn apply_now(rule: &Rule, ids: &[Uuid], only_uncategorized: bool) -> laravel::Result<(usize, usize)> {
-    let transactions = transactions_to_apply(&rule.rule, ids).await?;
+pub async fn apply_now(
+    rule: &Rule,
+    ids: &[Uuid],
+    only_uncategorized: bool,
+    space: Option<Uuid>,
+) -> laravel::Result<(usize, usize)> {
+    let transactions = transactions_to_apply(&rule.rule, ids, space).await?;
     let updated = apply_rule_actions_to_transactions(&transactions, rule, only_uncategorized).await?;
-    forget_matches(&rule.rule).await?;
+    forget_matches(&rule.rule, space).await?;
 
     Ok((transactions.len(), updated))
 }
@@ -123,7 +141,12 @@ pub async fn apply_now(rule: &Rule, ids: &[Uuid], only_uncategorized: bool) -> l
 /// # Errors
 ///
 /// Fails when the progress can't be stored or the job queued.
-pub async fn queue(rule: AutomationRule, ids: Vec<Uuid>, only_uncategorized: bool) -> laravel::Result<String> {
+pub async fn queue(
+    rule: AutomationRule,
+    ids: Vec<Uuid>,
+    only_uncategorized: bool,
+    space: Option<Uuid>,
+) -> laravel::Result<String> {
     let job_id = laravel::str::uuid().to_string();
     Progress {
         status: ProgressStatus::Pending,
@@ -142,9 +165,76 @@ pub async fn queue(rule: AutomationRule, ids: Vec<Uuid>, only_uncategorized: boo
     }
     .dispatch()
     .await?;
-    forget_matches(&rule).await?;
+    forget_matches(&rule, space).await?;
 
     Ok(job_id)
+}
+
+/// How many matching transactions a preview shows.
+const SAMPLE_SIZE: usize = 20;
+
+/// What applying a rule over a space's transactions did (`RuleApplication`).
+pub enum RuleApplication {
+    /// Nothing changed: how many transactions match, and the first of them, newest first.
+    Preview { total: usize, sample: Vec<Uuid> },
+    /// Applied inline: how many matches it went over and how many of them it changed.
+    Done {
+        total: usize,
+        applied: usize,
+        updated: usize,
+    },
+    /// Too many matches to apply inline: handed to the queue.
+    Queued { total: usize },
+}
+
+/// `applyInSpace`: previews or applies a rule over the owner's transactions of one space. An apply
+/// runs inline up to [`SYNC_THRESHOLD`] matches and is queued past it.
+///
+/// # Errors
+///
+/// Fails when the transactions can't be read or written, or the job queued.
+pub async fn apply_in_space(
+    rule: &Rule,
+    space: Uuid,
+    dry_run: bool,
+    only_uncategorized: bool,
+) -> laravel::Result<RuleApplication> {
+    let matching = matching_ids(rule, only_uncategorized, Some(space)).await?;
+    let total = matching.len();
+
+    if dry_run {
+        return Ok(RuleApplication::Preview {
+            total,
+            sample: sample(&rule.rule, &matching, space).await?,
+        });
+    }
+    if total > SYNC_THRESHOLD {
+        queue(rule.rule.clone(), matching, only_uncategorized, Some(space)).await?;
+        return Ok(RuleApplication::Queued { total });
+    }
+
+    let (applied, updated) = apply_now(rule, &matching, only_uncategorized, Some(space)).await?;
+
+    Ok(RuleApplication::Done {
+        total,
+        applied,
+        updated,
+    })
+}
+
+/// The first matches, newest first, read again among the owner's rows of the space.
+async fn sample(rule: &AutomationRule, matching: &[Uuid], space: Uuid) -> laravel::Result<Vec<Uuid>> {
+    let ids: Vec<Uuid> = matching.iter().take(SAMPLE_SIZE).copied().collect();
+    if ids.is_empty() {
+        return Ok(ids);
+    }
+
+    Transaction::query()
+        .filter(candidates(rule, Some(space)) & Transaction::id.is_in(ids))
+        .order_by(Transaction::transaction_date.desc())
+        .order_by(Transaction::created_at.desc())
+        .pluck(Transaction::id)
+        .await
 }
 
 /// The rule with its labels, ready to evaluate and apply.

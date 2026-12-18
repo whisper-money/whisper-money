@@ -2,7 +2,9 @@
 //! applying a rule writes on it (the category, the note, the labels).
 
 pub mod applier;
+pub mod conditions;
 pub mod json_logic;
+pub mod writer;
 
 use std::collections::HashMap;
 
