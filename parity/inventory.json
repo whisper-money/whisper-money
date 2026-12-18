@@ -576,8 +576,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/ai.rs:408"
         },
         {
             "id": "command:ai:categorize-backfill",
@@ -592,7 +592,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/ai.rs:29"
+            "rust_ref": "rust/src/console/ai.rs:30"
         },
         {
             "id": "command:ai:delete-consent",
@@ -607,7 +607,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/ai.rs:318"
+            "rust_ref": "rust/src/console/ai.rs:319"
         },
         {
             "id": "command:ai:suggest-rules",
@@ -624,7 +624,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/ai.rs:96"
+            "rust_ref": "rust/src/console/ai.rs:97"
         },
         {
             "id": "command:api:docs",
@@ -1005,7 +1005,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/ai.rs:347"
+            "rust_ref": "rust/src/console/ai.rs:348"
         },
         {
             "id": "command:email:connection-expiring",
@@ -1853,8 +1853,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/ai/evaluation.rs:113"
         },
         {
             "id": "config:ai_categorization.provider",

@@ -175,6 +175,16 @@ summary describes the figures alone. Any model failure leaves the summary out, n
 `tests/fixtures/ai-cohort-report-by-php.php` made and compares the prompt byte for byte, the Discord
 post as JSON and the baseline left behind.
 
+`ai:categorization-eval` (`src/services/ai/evaluation.rs`) sends a sample of the transactions
+consenting users categorized by hand to Gemini, Jev or both, never writing a prediction, and prints
+each backend's accuracy, calibration, token counts, cost and latency, with a CSV of every row on
+the local disk. The token counts come from each response's usage, metered per run by
+`src/services/ai/usage.rs`. `tests/ai_categorization_eval_parity.rs` replays the ledgers
+`tests/fixtures/ai-categorization-eval-by-php.php` evaluated in PHP and compares the requests, the
+CSV, the exit code and the printed figures. The sample is drawn `ORDER BY RAND(seed)`, which numbers
+the rows in the order MySQL's plan reads them, so a seed picks the same rows only while the plan
+holds, in either backend: the fixture never caps the sample, and the order is then moot.
+
 ## Queue and scheduler
 
 The queue and the cache run on the PHP app's tables, so production can switch from one backend to

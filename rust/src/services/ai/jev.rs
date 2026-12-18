@@ -18,6 +18,7 @@ use serde_json::{Map, Value, json};
 
 use super::backend::BackendError;
 use super::catalog::CategoryCatalog;
+use super::usage;
 use crate::config::ai::{AiCategorization, TypeSafe};
 use crate::enums::CategoryCashflowDirection;
 use crate::models::Transaction;
@@ -44,12 +45,19 @@ pub fn model() -> String {
 async fn post(body: &Value, timeout_seconds: i64) -> Result<Response, HttpError> {
     let key = TypeSafe::key().await.ok().flatten().unwrap_or_default();
 
-    client::post(ENDPOINT)
+    let sent = client::post(ENDPOINT)
         .token(key)
         .accept_json()
         .body(php_json::encode(body), "application/json")
         .timeout(timeout_seconds.seconds())
-        .await
+        .await;
+    if let Ok(response) = &sent {
+        let usage = response.json::<Value>().unwrap_or_default();
+        let count = |key: &str| usage["usage"].get(key).map_or(0, php_value::int);
+        usage::record(count("input_tokens"), count("output_tokens"));
+    }
+
+    sent
 }
 
 /// `JevClient::isTransient()`: unreachable (a `ConnectionException`), rate-limited or any server
