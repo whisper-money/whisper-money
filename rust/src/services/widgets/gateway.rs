@@ -21,7 +21,7 @@ use crate::config::widgets::Widgets;
 use crate::enums::ApiCredential;
 use crate::http::api_v1::{ApiV1Error, routed_error_body};
 use crate::http::handlers::api_v1::{
-    accounts, balances, budgets, categories, labels, savings_goals, spaces, transactions,
+    accounts, automation_rules, balances, budgets, categories, labels, savings_goals, spaces, transactions,
 };
 use crate::models::{ApiRequest, User};
 use crate::rules::laravel_uuid;
@@ -178,6 +178,8 @@ async fn handle(
         "GET /categories/{category}" => Box::pin(categories::show(user, id(), request)),
         "GET /labels" => Box::pin(labels::index(user, request)),
         "GET /labels/{label}" => Box::pin(labels::show(user, id(), request)),
+        "GET /automation-rules" => Box::pin(automation_rules::index(user, request)),
+        "GET /automation-rules/{automation_rule}" => Box::pin(automation_rules::show(user, id(), request)),
         "GET /budgets" => Box::pin(budgets::index(user, request)),
         "GET /budgets/{budget}" => Box::pin(budgets::show(user, id())),
         "GET /savings-goals" => Box::pin(savings_goals::index(user, request)),
