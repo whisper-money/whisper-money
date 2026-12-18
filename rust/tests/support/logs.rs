@@ -4,8 +4,9 @@
 //! nothing was reported.
 //!
 //! One global subscriber hands each event to the capture of the thread that logged it: the test
-//! runtime is single-threaded, so that thread runs the whole test. A subscriber per thread would race
-//! `tracing`'s callsite cache against the other tests' threads, and miss events.
+//! runtime is single-threaded, so that thread runs the whole test. What a `spawn_blocking` logs is
+//! missed, so an "unreported" assertion needs a sibling test that sees a report. A subscriber per
+//! thread would race `tracing`'s callsite cache against the other tests' threads, and miss events.
 
 use std::cell::RefCell;
 use std::collections::HashMap;

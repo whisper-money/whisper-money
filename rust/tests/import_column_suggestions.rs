@@ -25,6 +25,14 @@ fn app_with_typesafe() -> Application {
         .create()
 }
 
+/// PHP's `ai_import_mapping.report_every_minutes` of 15, pinned rather than left to the default.
+fn fifteen_minute_reports() -> Application {
+    app::testing::configure()
+        .with_env("TYPESAFE_API_KEY", "test-key")
+        .with_env("AI_IMPORT_MAPPING_REPORT_EVERY_MINUTES", "15")
+        .create()
+}
+
 /// `bankExportColumns()`.
 fn bank_export_columns() -> Value {
     json!([
@@ -123,6 +131,18 @@ fn transaction_columns() -> Value {
     json!({ "kind": "transaction", "columns": bank_export_columns() })
 }
 
+/// Exactly one error was reported, and it says `says`: PHP's `assertReported(ImportMappingUnavailableException)`.
+fn assert_reported_once(logs: &Logs, says: &str) {
+    let reported = logs.reported();
+    assert_eq!(reported.len(), 1, "{reported:?}");
+    assert!(
+        reported[0]
+            .field("message")
+            .is_some_and(|message| message.contains(says)),
+        "{reported:?}"
+    );
+}
+
 /// A failure is reported once per window and kind: each case starts a window of its own.
 async fn new_report_windows() -> laravel::Result<()> {
     for reason in ["exhausted", "rejected", "malformed"] {
@@ -151,7 +171,7 @@ async fn it_falls_back_once_jev_keeps_failing_transiently_and_reports_it(app: Ap
             .assert_json(json!({ "data": null, "cached": false }));
 
         jev.assert_sent_count(2);
-        assert_eq!(logs.reported().len(), 1, "{:?}", logs.reported());
+        assert_reported_once(&logs, "failed transiently on all 2 attempts");
     }
 
     Ok(())
@@ -172,19 +192,12 @@ async fn it_reports_a_rejected_request_and_falls_back(app: Application) -> larav
         .assert_json(json!({ "data": null, "cached": false }));
 
     jev.assert_sent_count(1);
-    let reported = logs.reported();
-    assert_eq!(reported.len(), 1, "{reported:?}");
-    assert!(
-        reported[0]
-            .field("message")
-            .is_some_and(|message| message.contains("returned 401")),
-        "{reported:?}"
-    );
+    assert_reported_once(&logs, "returned 401");
 
     Ok(())
 }
 
-#[laravel::test(app = app_with_typesafe)]
+#[laravel::test(app = fifteen_minute_reports)]
 async fn it_reports_a_run_of_failed_answers_once_per_window_not_once_per_file(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() {}).await?;
     for (status, body) in [(503, json!([])), (401, json!({ "error": "invalid key" }))] {
@@ -230,7 +243,7 @@ async fn an_unreadable_answer_is_neither_returned_nor_cached_and_is_reported_onc
         }
 
         jev.assert_sent_count(2);
-        assert_eq!(logs.reported().len(), 1, "{body}: {:?}", logs.reported());
+        assert_reported_once(&logs, "without a single readable field");
     }
 
     Ok(())
