@@ -17,6 +17,14 @@ pub struct Services {
     // @parity config:services.ses.topic_arn
     #[env("AWS_SES_TOPIC_ARN")]
     pub ses_topic_arn: Option<String>,
+    /// `services.discord.webhook_url`: the admin channel the stats reports are posted to.
+    // @parity config:services.discord.webhook_url
+    #[env("DISCORD_WEBHOOK_URL")]
+    pub discord_webhook_url: Option<String>,
+    /// `services.discord.ai_cohort_webhook_url`: the AI cohort report's own channel, when it has one.
+    // @parity config:services.discord.ai_cohort_webhook_url
+    #[env("DISCORD_AI_COHORT_WEBHOOK_URL")]
+    pub discord_ai_cohort_webhook_url: Option<String>,
 }
 
 fn open_banking_from_env(env: &Env) -> Option<bool> {
@@ -47,6 +55,12 @@ impl Services {
             })
             .await?,
             ses_topic_arn: parity::config("services.ses.topic_arn", || env.ses_topic_arn.clone()).await?,
+            discord_webhook_url: parity::config("services.discord.webhook_url", || env.discord_webhook_url.clone())
+                .await?,
+            discord_ai_cohort_webhook_url: parity::config("services.discord.ai_cohort_webhook_url", || {
+                env.discord_ai_cohort_webhook_url.clone()
+            })
+            .await?,
         })
     }
 }

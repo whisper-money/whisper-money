@@ -1,0 +1,8 @@
+The report tracks the weekly cohorts of users eligible for the AI suggestions
+feature (retention, trial, paid and AI-consent rates): one row per signup
+week, every metric measured at the same cohort age, with "phase" telling
+whether the cohort signed up before or after the feature was released. Each
+rate is null until its own horizon has elapsed: "retention_mature" governs
+retained_rate and trial_rate, "paid_mature" governs paid_rate. The report is
+posted on the first day of each month, so compare the last four weeks against
+the four before them — month against previous month, not week against week.
