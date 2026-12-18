@@ -1,7 +1,8 @@
 //! PHP's `json_encode()` as a request body leaves the PHP app: with its default flags, slashes are
 //! escaped (`\/`) and every character outside ASCII is written as `\uXXXX` (a surrogate pair past
 //! the Basic Multilingual Plane). An outbound body Rust must send byte for byte, such as a prompt,
-//! goes through [`encode`], or [`encode_unescaped`] for `JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES`.
+//! goes through [`encode`], [`encode_unescaped`] for `JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES`,
+//! or [`encode_with`] for any other mix of those flags and `JSON_PRETTY_PRINT`.
 //! A float is written as PHP writes it, at `serialize_precision = -1`: without a zero fraction
 //! (`43`, not `43.0`) and in PHP's exponent form past its range (`1.0e-5`, `1.0e+17`).
 
@@ -9,54 +10,93 @@ use std::fmt::Write as _;
 
 use serde_json::Value;
 
+/// The `json_encode()` flags this module writes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Flags {
+    /// `JSON_UNESCAPED_SLASHES`.
+    pub unescaped_slashes: bool,
+    /// `JSON_UNESCAPED_UNICODE`.
+    pub unescaped_unicode: bool,
+    /// `JSON_PRETTY_PRINT`: four spaces a level, `": "` between a key and its value.
+    pub pretty_print: bool,
+}
+
 /// `json_encode($value)`.
 #[must_use]
 pub fn encode(value: &Value) -> String {
-    let mut out = String::new();
-    write_value(&mut out, value, true);
-    out
+    encode_with(value, Flags::default())
 }
 
 /// `json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)`: still escaping U+2028
 /// and U+2029, which only `JSON_UNESCAPED_LINE_TERMINATORS` leaves alone.
 #[must_use]
 pub fn encode_unescaped(value: &Value) -> String {
+    encode_with(
+        value,
+        Flags {
+            unescaped_slashes: true,
+            unescaped_unicode: true,
+            pretty_print: false,
+        },
+    )
+}
+
+/// `json_encode($value, $flags)`.
+#[must_use]
+pub fn encode_with(value: &Value, flags: Flags) -> String {
     let mut out = String::new();
-    write_value(&mut out, value, false);
+    write_value(&mut out, value, flags, 0);
     out
 }
 
-fn write_value(out: &mut String, value: &Value, escaped: bool) {
+fn write_value(out: &mut String, value: &Value, flags: Flags, depth: usize) {
     match value {
         Value::Number(number) => match number.as_f64().filter(|_| number.is_f64()) {
             Some(float) => write_float(out, float),
             None => out.push_str(&number.to_string()),
         },
         Value::Null | Value::Bool(_) => out.push_str(&value.to_string()),
-        Value::String(text) => write_string(out, text, escaped),
-        Value::Array(items) => {
-            out.push('[');
-            for (index, item) in items.iter().enumerate() {
-                if index > 0 {
-                    out.push(',');
-                }
-                write_value(out, item, escaped);
-            }
-            out.push(']');
-        }
-        Value::Object(map) => {
-            out.push('{');
-            for (index, (key, item)) in map.iter().enumerate() {
-                if index > 0 {
-                    out.push(',');
-                }
-                write_string(out, key, escaped);
-                out.push(':');
-                write_value(out, item, escaped);
-            }
-            out.push('}');
-        }
+        Value::String(text) => write_string(out, text, flags),
+        Value::Array(items) => write_container(out, ('[', ']'), items.iter().map(|item| (None, item)), flags, depth),
+        Value::Object(map) => write_container(
+            out,
+            ('{', '}'),
+            map.iter().map(|(key, item)| (Some(key.as_str()), item)),
+            flags,
+            depth,
+        ),
     }
+}
+
+/// A list or an object: an empty one stays on its line (`[]`, `{}`), even pretty printed.
+fn write_container<'a>(
+    out: &mut String,
+    (open, close): (char, char),
+    entries: impl ExactSizeIterator<Item = (Option<&'a str>, &'a Value)>,
+    flags: Flags,
+    depth: usize,
+) {
+    out.push(open);
+    let empty = entries.len() == 0;
+    for (index, (key, item)) in entries.enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        if flags.pretty_print {
+            out.push('\n');
+            out.push_str(&"    ".repeat(depth + 1));
+        }
+        if let Some(key) = key {
+            write_string(out, key, flags);
+            out.push_str(if flags.pretty_print { ": " } else { ":" });
+        }
+        write_value(out, item, flags, depth + 1);
+    }
+    if flags.pretty_print && !empty {
+        out.push('\n');
+        out.push_str(&"    ".repeat(depth));
+    }
+    out.push(close);
 }
 
 /// PHP's `smart_str_append_double()` at precision 17 in mode 0: the shortest digits that read back
@@ -93,13 +133,13 @@ fn write_float(out: &mut String, float: f64) {
     }
 }
 
-fn write_string(out: &mut String, text: &str, escaped: bool) {
+fn write_string(out: &mut String, text: &str, flags: Flags) {
     out.push('"');
     for character in text.chars() {
         match character {
             '"' => out.push_str("\\\""),
             '\\' => out.push_str("\\\\"),
-            '/' if escaped => out.push_str("\\/"),
+            '/' if !flags.unescaped_slashes => out.push_str("\\/"),
             '\u{2028}' => out.push_str("\\u2028"),
             '\u{2029}' => out.push_str("\\u2029"),
             '\u{8}' => out.push_str("\\b"),
@@ -110,7 +150,7 @@ fn write_string(out: &mut String, text: &str, escaped: bool) {
             control if u32::from(control) < 0x20 => {
                 let _ = write!(out, "\\u{:04x}", u32::from(control));
             }
-            wide if escaped && !wide.is_ascii() => {
+            wide if !flags.unescaped_unicode && !wide.is_ascii() => {
                 let mut units = [0u16; 2];
                 for unit in wide.encode_utf16(&mut units) {
                     let _ = write!(out, "\\u{unit:04x}");
@@ -143,6 +183,21 @@ mod tests {
         let value = json!({ "a": "é/ü \u{2028}\u{2029} 😀" });
 
         assert_eq!(encode_unescaped(&value), "{\"a\":\"é/ü \\u2028\\u2029 😀\"}");
+    }
+
+    #[test]
+    fn pretty_prints_as_php_does() {
+        let value = json!({ "a": [1, { "b": "é/" }], "c": {}, "d": [] });
+        let flags = Flags {
+            unescaped_unicode: true,
+            pretty_print: true,
+            ..Flags::default()
+        };
+
+        assert_eq!(
+            encode_with(&value, flags),
+            "{\n    \"a\": [\n        1,\n        {\n            \"b\": \"é\\/\"\n        }\n    ],\n    \"c\": {},\n    \"d\": []\n}"
+        );
     }
 
     #[test]

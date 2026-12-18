@@ -283,14 +283,26 @@ fn reports_provider(env: &laravel::config::Env) -> Option<String> {
 }
 
 /// `ai.providers.*`: where each model provider is reached and with which key, as laravel/ai's
-/// default `config/ai.php` reads them. Only Gemini, the provider every AI feature defaults to, has a
-/// client yet ([`crate::services::ai::client`]).
+/// default `config/ai.php` reads them, for the providers [`crate::services::ai::client`] speaks:
+/// Gemini, the default, and Ollama and an OpenAI-compatible endpoint for local or self-chosen models.
 #[derive(Clone, Debug, Section)]
 pub struct AiProviders {
     #[env("GEMINI_API_KEY")]
     pub gemini_key: Option<String>,
     #[env("GEMINI_URL", default = "https://generativelanguage.googleapis.com/v1beta/")]
     pub gemini_url: String,
+    /// Sent as a bearer token when set: only an authenticating proxy in front of Ollama needs one.
+    #[env("OLLAMA_API_KEY")]
+    pub ollama_key: Option<String>,
+    #[env("OLLAMA_URL", default = "http://localhost:11434")]
+    pub ollama_url: String,
+    /// Sent as a bearer token when set.
+    #[env("OPENAI_COMPATIBLE_API_KEY")]
+    pub openai_compatible_key: Option<String>,
+    /// The endpoint's versioned root, such as `https://api.orcarouter.ai/v1`: required, there is no
+    /// default to fall back on.
+    #[env("OPENAI_COMPATIBLE_URL")]
+    pub openai_compatible_url: Option<String>,
 }
 
 /// `services.typesafe`: TypeSafe AI's Jev, the other categorization backend, which gets the share

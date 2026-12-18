@@ -4902,7 +4902,7 @@
     },
     "tests/Feature/Ai/CategorizeTransactionsTest.php::it prompts the configured categorization provider and model": {
         "class": "in-process",
-        "reason": "ported to cargo test",
+        "reason": "ported to cargo test (the local Ollama row: it_prompts_a_local_ollama_when_configured)",
         "rust_port": "it_prompts_the_configured_categorization_provider_and_model"
     },
     "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it de-duplicates the backfill per user so a concurrent dispatch cannot double-bill": {
@@ -5189,5 +5189,15 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "institutions_mark_only_the_curated_banks_as_beta"
+    },
+    "tests/Feature/Ai/OpenAiCompatibleProviderTest.php::it fails fast when an OpenAI-compatible endpoint is selected without a URL": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_fails_fast_when_an_openai_compatible_endpoint_is_selected_without_a_url"
+    },
+    "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it prompts the configured provider and model": {
+        "class": "in-process",
+        "reason": "ported to cargo test (the Gemini default row: the_generator_returns_the_structured_suggestions_produced_by_the_model)",
+        "rust_port": "the_generator_prompts_the_configured_provider_and_model"
     }
 }

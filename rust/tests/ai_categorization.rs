@@ -46,6 +46,14 @@ fn gemini_app() -> Application {
     configured(&[])
 }
 
+fn local_ollama_app() -> Application {
+    configured(&[
+        ("AI_CATEGORIZATION_PROVIDER", "ollama"),
+        ("AI_CATEGORIZATION_MODEL", "gemma3:12b"),
+        ("OLLAMA_URL", "http://ollama.test:11434"),
+    ])
+}
+
 fn jev_app() -> Application {
     configured(&[("TYPESAFE_API_KEY", "test-key"), ("AI_CATEGORIZATION_JEV_RATIO", "1.0")])
 }
@@ -329,6 +337,40 @@ async fn it_prompts_the_configured_categorization_provider_and_model(_app: Appli
                     "debtor_name": null,
                 })
     });
+
+    Ok(())
+}
+
+/// The dataset's local Ollama: the configured model on Ollama's chat API, whose answer categorizes.
+#[laravel::test(app = local_ollama_app)]
+async fn it_prompts_a_local_ollama_when_configured(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let category = expense_category(&user).await?;
+    let transaction = uncategorized(&user).await?;
+    let index = leaf_index(&user, &category).await?;
+    let http = http::fake().with("ollama.test:11434/*", move |request: &Request| {
+        let user_message = request.data()["messages"][1]["content"].as_str().unwrap_or_default().to_owned();
+        let payload: Value = serde_json::from_str(&user_message).unwrap_or_default();
+        let results: Vec<Value> = payload["transactions"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|sent| json!({ "ref": sent["ref"], "category_index": index, "confidence": 0.95, "merchant_unambiguous": true }))
+            .collect();
+        http::response().json(json!({
+            "model": "gemma3:12b",
+            "message": { "role": "assistant", "content": json!({ "results": results }).to_string() },
+            "done": true,
+        }))
+    })
+    .prevent_stray_requests();
+
+    categorization::for_transactions(&user, vec![transaction.clone()]).await?;
+
+    http.assert_sent(|request| {
+        request.url() == "http://ollama.test:11434/api/chat" && request.data()["model"] == "gemma3:12b"
+    });
+    assert_eq!(fresh(&transaction).await?.category_id, Some(category.id));
 
     Ok(())
 }

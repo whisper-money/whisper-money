@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 53.1,
-        "passing": 3153,
+        "percent": 53.9,
+        "passing": 3201,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2848,
-                "percent": 52.6
+                "passing": 2896,
+                "percent": 53.5
             },
             {
                 "suite": "Performance",
@@ -31,19 +31,19 @@
         ]
     },
     "inventory": {
-        "percent": 56.2,
+        "percent": 58.8,
         "items": 1168,
-        "done": 628,
-        "partial": 56,
-        "missing": 484,
+        "done": 660,
+        "partial": 53,
+        "missing": 455,
         "by_kind": [
             {
                 "kind": "api-resource",
-                "percent": 40.7,
+                "percent": 100,
                 "items": 27,
-                "done": 11,
+                "done": 27,
                 "partial": 0,
-                "missing": 16
+                "missing": 0
             },
             {
                 "kind": "command",
@@ -87,11 +87,11 @@
             },
             {
                 "kind": "form-request",
-                "percent": 71.5,
+                "percent": 74.8,
                 "items": 151,
-                "done": 100,
+                "done": 105,
                 "partial": 16,
-                "missing": 35
+                "missing": 30
             },
             {
                 "kind": "inertia",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 65.5,
+                "percent": 68,
                 "items": 386,
-                "done": 238,
-                "partial": 30,
-                "missing": 118
+                "done": 249,
+                "partial": 27,
+                "missing": 110
             },
             {
                 "kind": "schedule",
@@ -257,11 +257,11 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 80,
+                "percent": 88.9,
                 "items": 90,
-                "done": 63,
+                "done": 71,
                 "partial": 18,
-                "missing": 9
+                "missing": 1
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -321,10 +321,10 @@
             },
             {
                 "domain": "Http/Controllers/Widgets",
-                "percent": 75,
+                "percent": 100,
                 "items": 6,
-                "done": 3,
-                "partial": 3,
+                "done": 6,
+                "partial": 0,
                 "missing": 0
             },
             {
@@ -353,11 +353,11 @@
             },
             {
                 "domain": "Http/Requests/Api",
-                "percent": 77.8,
+                "percent": 88.9,
                 "items": 45,
-                "done": 31,
+                "done": 36,
                 "partial": 8,
-                "missing": 6
+                "missing": 1
             },
             {
                 "domain": "Http/Requests/Dashboards",
@@ -401,11 +401,11 @@
             },
             {
                 "domain": "Http/Resources/V1",
-                "percent": 40.7,
+                "percent": 100,
                 "items": 27,
-                "done": 11,
+                "done": 27,
                 "partial": 0,
-                "missing": 16
+                "missing": 0
             },
             {
                 "domain": "Jobs",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 3153,
+        "tests": 3201,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -753,7 +753,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2195,
+        "count": 2193,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -770,8 +770,6 @@
             "tests/Feature/Admin/SignupChartTest.php": 12,
             "tests/Feature/AdminTest.php": 13,
             "tests/Feature/Ai/AiRuleLearnerTest.php": 1,
-            "tests/Feature/Ai/OpenAiCompatibleProviderTest.php": 1,
-            "tests/Feature/Ai/RuleSuggestionGeneratorTest.php": 1,
             "tests/Feature/Api/ImportColumnSuggestionTest.php": 1,
             "tests/Feature/Api/V1/ApiReferenceTest.php": 4,
             "tests/Feature/Api/V1/BudgetsTest.php": 1,
