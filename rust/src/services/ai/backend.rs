@@ -5,7 +5,7 @@ use laravel::Error;
 use serde_json::Value;
 
 use super::catalog::CategoryCatalog;
-use super::client::AiError;
+use super::client;
 use super::{gemini, jev};
 use crate::config::ai::AiCategorization;
 use crate::models::Transaction;
@@ -31,9 +31,7 @@ impl BackendError {
     pub fn into_transient(self) -> Result<(String, Vec<Value>), Error> {
         match self {
             Self::Transient { message, results } => Ok((message, results)),
-            Self::Failed(error) if error.downcast_ref::<AiError>().is_some_and(AiError::is_transient) => {
-                Ok((error.to_string(), Vec::new()))
-            }
+            Self::Failed(error) if client::is_transient(&error) => Ok((error.to_string(), Vec::new())),
             Self::Failed(error) => Err(error),
         }
     }

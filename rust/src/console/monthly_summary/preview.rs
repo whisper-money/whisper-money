@@ -11,7 +11,7 @@ use crate::config::monthly_summary::MonthlySummary as Window;
 use crate::mail::drip::{MonthlySummaryEmail, MonthlySummaryReminderEmail};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{MonthlySummary, Transaction, User};
-use crate::services::ai::client::AiError;
+use crate::services::ai::client;
 use crate::services::monthly_summary::{analysis, card, card_picker, summaries};
 use crate::support::dates::year_month;
 use crate::support::email;
@@ -185,7 +185,7 @@ pub async fn preview_monthly_summary(
 async fn drafted_analysis(user: &User, summary: &MonthlySummary, console: &mut Console) -> laravel::Result<String> {
     let drafted = match analysis::draft(summary, user).await {
         Ok(text) => text,
-        Err(error) if error.downcast_ref::<AiError>().is_some_and(AiError::is_transient) => None,
+        Err(error) if client::is_transient(&error) => None,
         Err(error) => return Err(error),
     };
     if drafted.is_none() {

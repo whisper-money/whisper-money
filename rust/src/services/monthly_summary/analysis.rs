@@ -11,8 +11,8 @@ use serde_json::{Map, Value};
 
 use crate::config::ai_monthly_summary::AiMonthlySummary;
 use crate::models::{MonthlySummary, User};
-use crate::services::ai::client::{self, AiError, Prompt};
-use crate::services::monthly_summary::{analysis_eligible, as_int, as_text};
+use crate::services::ai::client::{self, Prompt};
+use crate::services::monthly_summary::{analysis_eligible, as_float, as_int, as_text};
 use crate::support::{dates, figures, php_json, php_str};
 
 /// `MonthlySummaryAgent::instructions()`, with `{language}` and `{month}` to fill in.
@@ -79,7 +79,7 @@ pub async fn enabled() -> laravel::Result<bool> {
 ///
 /// # Errors
 ///
-/// The last [`AiError`] when every attempt found the model unreachable, as PHP hands back its
+/// The last [`AiError`](client::AiError) when every attempt found the model unreachable, as PHP hands back its
 /// `ConnectionException` or `FailoverableException`; or a failure to read the reader or store the
 /// text.
 pub async fn write(summary: &mut MonthlySummary, user: &User) -> laravel::Result<Option<String>> {
@@ -112,7 +112,7 @@ pub async fn write(summary: &mut MonthlySummary, user: &User) -> laravel::Result
 ///
 /// # Errors
 ///
-/// The last transient [`AiError`] once the attempts are spent.
+/// The last transient [`AiError`](client::AiError) once the attempts are spent.
 pub async fn draft(summary: &MonthlySummary, user: &User) -> laravel::Result<Option<String>> {
     let config = AiMonthlySummary::current().await?;
     let attempts = config.attempts.max(1);
@@ -121,7 +121,7 @@ pub async fn draft(summary: &MonthlySummary, user: &User) -> laravel::Result<Opt
     for attempt in 1..=attempts {
         match prompt_once(summary, user, &config).await {
             Ok(text) => return Ok(text),
-            Err(error) if error.downcast_ref::<AiError>().is_some_and(AiError::is_transient) => {
+            Err(error) if client::is_transient(&error) => {
                 tracing::warn!(
                     summary_id = %summary.id,
                     attempt,
@@ -129,6 +129,7 @@ pub async fn draft(summary: &MonthlySummary, user: &User) -> laravel::Result<Opt
                     "Monthly summary analysis attempt failed."
                 );
                 last_transient = Some(error);
+                // After the last attempt too, as PHP's `Sleep::for()` does.
                 laravel::task::sleep((attempt * 500).milliseconds()).await;
             }
             Err(error) => {
@@ -197,7 +198,7 @@ pub fn payload_for(payload: &Value, format_locale: &str) -> String {
     }
     for path in PERCENT_PATHS {
         rewrite(&mut payload, path, &|value| {
-            figures::percent(value.as_f64().unwrap_or_default(), format_locale, false, 1)
+            figures::percent(as_float(value), format_locale, false, 1)
         });
     }
 
