@@ -4,8 +4,8 @@ use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 
 use crate::http::handlers::api_v1::{
-    accounts, automation_rule_applications, automation_rules, balances, budgets, categories, labels, savings_goals,
-    spaces, transaction_labels, transaction_splits, transactions,
+    accounts, achievements, analytics, automation_rule_applications, automation_rules, balances, budgets, categories,
+    labels, savings_goals, spaces, transaction_labels, transaction_splits, transactions,
 };
 use crate::http::middleware::{
     authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
@@ -106,6 +106,29 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
         "/api/v1/savings-goals/{savings_goal}",
         "api.v1.savings-goals.update",
     ),
+    ("GET", "/api/v1/analytics/cashflow", "api.v1.analytics.cashflow"),
+    ("GET", "/api/v1/analytics/net-worth", "api.v1.analytics.net-worth"),
+    (
+        "GET",
+        "/api/v1/analytics/spending-by-category",
+        "api.v1.analytics.spending-by-category",
+    ),
+    (
+        "GET",
+        "/api/v1/analytics/spending-by-label",
+        "api.v1.analytics.spending-by-label",
+    ),
+    (
+        "GET",
+        "/api/v1/analytics/credit-card-usage",
+        "api.v1.analytics.credit-card-usage",
+    ),
+    (
+        "GET",
+        "/api/v1/analytics/monthly-savings",
+        "api.v1.analytics.monthly-savings",
+    ),
+    ("GET", "/api/v1/achievements", "api.v1.achievements.index"),
     #[cfg(feature = "test-hooks")]
     ("POST", "/api/v1/_test/echo", "api.v1._test.echo"),
     #[cfg(feature = "test-hooks")]
@@ -181,6 +204,14 @@ pub fn routes(route: &mut Router) {
         route.post("/savings-goals", savings_goals::store);
         route.get("/savings-goals/{savings_goal}", savings_goals::show);
         route.patch("/savings-goals/{savings_goal}", savings_goals::update);
+
+        route.get("/analytics/cashflow", analytics::cashflow);
+        route.get("/analytics/net-worth", analytics::net_worth);
+        route.get("/analytics/spending-by-category", analytics::spending_by_category);
+        route.get("/analytics/spending-by-label", analytics::spending_by_label);
+        route.get("/analytics/credit-card-usage", analytics::credit_card_usage);
+        route.get("/analytics/monthly-savings", analytics::monthly_savings);
+        route.get("/achievements", achievements::index);
 
         #[cfg(feature = "test-hooks")]
         {

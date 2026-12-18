@@ -17,7 +17,7 @@ use support::{first_difference, replay, whole_floats_as_integers};
 mod support;
 
 /// The endpoints the API v1 port does not serve yet, which answer `501` (TODO(D7)).
-const NOT_YET: [&str; 2] = ["GET /achievements", "GET /analytics/cashflow"];
+const NOT_YET: [&str; 0] = [];
 
 fn app_with_subscriptions() -> Application {
     app::testing::configure()

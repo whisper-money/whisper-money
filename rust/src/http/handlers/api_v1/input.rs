@@ -986,6 +986,10 @@ pub fn php_day(text: &str) -> Option<Date> {
         return php_day(&trimmed[2..]);
     }
 
+    if let Some((year, month, day)) = american(trimmed) {
+        return Date::new(year, month, day).ok();
+    }
+
     parse_day(text).or_else(|| {
         let day = overflowing_ymd(text.trim())?;
         let mut parts = text.trim().splitn(3, '-').skip(1).map(str::parse::<i8>);
@@ -993,6 +997,22 @@ pub fn php_day(text: &str) -> Option<Date> {
 
         (day.month() == month && day.day() == day_of_month).then_some(day)
     })
+}
+
+/// `strtotime`'s American date, `m/d/Y`: a month of 1 to 12 and a day of 1 to 31, each of one
+/// or two digits, then a four-digit year, as written (a day past the month's end is not checked).
+fn american(text: &str) -> Option<(i16, i8, i8)> {
+    let mut parts = text.splitn(3, '/');
+    let (month, day, year) = (parts.next()?, parts.next()?, parts.next()?);
+    let digits = |part: &str, lengths: std::ops::RangeInclusive<usize>| {
+        lengths.contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit())
+    };
+    if !(digits(month, 1..=2) && digits(day, 1..=2) && digits(year, 4..=4)) {
+        return None;
+    }
+    let (month, day) = (month.parse::<i8>().ok()?, day.parse::<i8>().ok()?);
+
+    ((1..=12).contains(&month) && (1..=31).contains(&day)).then_some((year.parse().ok()?, month, day))
 }
 
 /// The day `Carbon::parse` reads in a value, for the date comparisons: a real one, or a `Y-m-d`
@@ -1006,6 +1026,21 @@ pub fn lenient_day(value: &Value) -> Option<Date> {
             .map(|moment| moment.to_zoned_datetime(laravel::time::tz::TimeZone::UTC).date());
     }
     let text = value.as_str()?;
+
+    let today = || laravel::now().date();
+    match text.trim().to_ascii_lowercase().as_str() {
+        "today" | "now" | "midnight" => return Some(today()),
+        "yesterday" => return today().yesterday().ok(),
+        "tomorrow" => return today().tomorrow().ok(),
+        _ => {}
+    }
+    if let Some((year, month, day)) = american(text.trim()) {
+        // `strtotime` lets a day up to 31 overflow into the next month.
+        return Date::new(year, month, 1)
+            .ok()?
+            .checked_add(laravel::time::Span::new().days(i64::from(day) - 1))
+            .ok();
+    }
 
     php_day(text).or_else(|| {
         let month = text.trim().split('-').nth(1)?.parse::<u8>().ok()?;
@@ -1036,6 +1071,19 @@ pub fn overflowing_ymd(text: &str) -> Option<Date> {
         .ok()?
         .checked_add(laravel::time::Span::new().days(days))
         .ok()
+}
+
+/// `getDateTimeWithOptionalFormat('Y-m-d', …)`: `createFromFormat('!Y-m-d')`, or `Carbon::parse`,
+/// which reads a number as a Unix timestamp (`100` is the 1st of January 1970).
+pub fn formatted_day(value: &Value) -> Option<Date> {
+    if let Some(seconds) = value.as_f64().filter(|_| !value.is_i64()) {
+        return lenient_day(&Value::from(seconds.floor() as i64));
+    }
+    let Some(text) = value.as_str() else {
+        return lenient_day(value);
+    };
+
+    overflowing_ymd(text).or_else(|| lenient_day(value))
 }
 
 /// `after_or_equal:<bound>` with the bound already read, for a [`Rule::Check`].
@@ -1491,5 +1539,16 @@ mod tests {
                 "target amount is in minor units: at least 1, not 0.".to_owned()
             )]
         );
+    }
+
+    #[test]
+    fn an_american_date_is_a_valid_date_and_carbon_reads_it_overflowing() {
+        use laravel::time::civil::date;
+
+        assert_eq!(php_day("10/01/2026"), Some(date(2026, 10, 1)));
+        assert_eq!(php_day("2/30/2026"), None);
+        assert_eq!(php_day("13/01/2026"), None);
+        assert_eq!(lenient_day(&json!("2/30/2026")), Some(date(2026, 3, 2)));
+        assert_eq!(lenient_day(&json!("10/01/2026")), Some(date(2026, 10, 1)));
     }
 }

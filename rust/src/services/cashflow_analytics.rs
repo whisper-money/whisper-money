@@ -105,7 +105,17 @@ pub async fn sankey(
             .iter()
             .filter(|aggregate| aggregate.cashflow_side().is_some()),
     );
-    let rolled_up = tree.roll_up(&netted, drill_parent_id);
+    let mut rolled_up = tree.roll_up(&netted, drill_parent_id);
+    // A deleted category's money rolls up as uncategorized, shown as the first such category.
+    let orphan = match netted.iter().find(|(id, _)| tree.get(*id).is_none()) {
+        Some((id, _)) => Category::query().filter(Category::id.eq(*id)).first().await?,
+        None => None,
+    };
+    if let Some(orphan) = &orphan
+        && let Some(node) = rolled_up.iter_mut().find(|node| node.category_id.is_none())
+    {
+        node.category = serde_json::to_value(orphan)?;
+    }
 
     let column = |side: CategoryType| {
         let mut rows: Vec<Row> = rolled_up
@@ -114,7 +124,7 @@ pub async fn sankey(
             .map(|node| {
                 let mut row = Row::of(node, node.amount.abs());
                 if drill_parent_id.is_none() {
-                    label_crossover(&tree, &mut row, side);
+                    label_crossover(&tree, orphan.as_ref(), &mut row, side);
                 }
                 row
             })
@@ -366,8 +376,12 @@ fn trend_total(aggregates: &[CashflowAggregate], side: CategoryType) -> i64 {
 
 /// Renames a top-level row that ended up on the other side of the one its category belongs to, so
 /// the sankey states the crossover in words instead of drawing a flow backwards (`labelCrossover`).
-fn label_crossover(tree: &CategoryTree, row: &mut Row, side: CategoryType) {
-    let Some(category) = row.category_id.and_then(|id| tree.get(id)) else {
+fn label_crossover(tree: &CategoryTree, orphan: Option<&Category>, row: &mut Row, side: CategoryType) {
+    let category = match row.category_id {
+        Some(id) => tree.get(id),
+        None => orphan,
+    };
+    let Some(category) = category else {
         return;
     };
     let natural_side = cashflow_side_of(category.r#type, category.cashflow_direction);

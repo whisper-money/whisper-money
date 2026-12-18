@@ -21,7 +21,8 @@ use crate::config::widgets::Widgets;
 use crate::enums::ApiCredential;
 use crate::http::api_v1::{ApiV1Error, routed_error_body};
 use crate::http::handlers::api_v1::{
-    accounts, automation_rules, balances, budgets, categories, labels, savings_goals, spaces, transactions,
+    accounts, achievements, analytics, automation_rules, balances, budgets, categories, labels, savings_goals, spaces,
+    transactions,
 };
 use crate::models::{ApiRequest, User};
 use crate::rules::laravel_uuid;
@@ -184,6 +185,13 @@ async fn handle(
         "GET /budgets/{budget}" => Box::pin(budgets::show(user, id())),
         "GET /savings-goals" => Box::pin(savings_goals::index(user, request)),
         "GET /savings-goals/{savings_goal}" => Box::pin(savings_goals::show(user, id(), request)),
+        "GET /achievements" => Box::pin(achievements::index(user)),
+        "GET /analytics/cashflow" => Box::pin(analytics::cashflow(user, request)),
+        "GET /analytics/net-worth" => Box::pin(analytics::net_worth(user, request)),
+        "GET /analytics/spending-by-category" => Box::pin(analytics::spending_by_category(user, request)),
+        "GET /analytics/spending-by-label" => Box::pin(analytics::spending_by_label(user, request)),
+        "GET /analytics/credit-card-usage" => Box::pin(analytics::credit_card_usage(user)),
+        "GET /analytics/monthly-savings" => Box::pin(analytics::monthly_savings(user)),
         name => {
             return Err(ApiV1Error::new(
                 StatusCode::NOT_IMPLEMENTED,

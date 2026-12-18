@@ -1,7 +1,6 @@
-//! `App\Services\LabelSpendingService::topForPeriod`: the labels the user spent the most on over a
-//! period, each against the period before, for the dashboard's top labels card.
-//!
-//! Left for the analysis pages (C4): `comparedForPeriod` without a limit.
+//! `App\Services\LabelSpendingService`: the labels the user spent the most on over a period, each
+//! against the period before, for the dashboard's top labels card (`topForPeriod`) and the public
+//! API (`comparedForPeriod`).
 
 use laravel::db::{self, FromRow, col};
 use laravel::str::Uuid;
@@ -30,6 +29,17 @@ struct LabelSpending {
 ///
 /// Fails when the rows can't be read.
 pub async fn top_for_period(user_id: Uuid, period: Period) -> laravel::Result<Vec<Value>> {
+    compared_for_period(user_id, period, Some(LIMIT)).await
+}
+
+/// Every label spent on during the period, or the `limit` biggest, biggest first, each with the
+/// same figure for the period before and what every label spent on adds up to
+/// (`comparedForPeriod`).
+///
+/// # Errors
+///
+/// Fails when the rows can't be read.
+pub async fn compared_for_period(user_id: Uuid, period: Period, limit: Option<usize>) -> laravel::Result<Vec<Value>> {
     let mut current = for_period(user_id, period).await?;
     if current.is_empty() {
         return Ok(Vec::new());
@@ -41,7 +51,7 @@ pub async fn top_for_period(user_id: Uuid, period: Period) -> laravel::Result<Ve
 
     Ok(current
         .into_iter()
-        .take(LIMIT)
+        .take(limit.unwrap_or(usize::MAX))
         .map(|label| {
             let previous_amount = previous
                 .iter()
