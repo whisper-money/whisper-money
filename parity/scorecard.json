@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 50.6,
-        "passing": 3003,
+        "percent": 51.7,
+        "passing": 3070,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 202,
-                "percent": 67.3
+                "passing": 221,
+                "percent": 73.7
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2717,
-                "percent": 50.2
+                "passing": 2765,
+                "percent": 51.1
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 52.4,
+        "percent": 54.4,
         "items": 1168,
-        "done": 583,
-        "partial": 59,
-        "missing": 526,
+        "done": 606,
+        "partial": 58,
+        "missing": 504,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -47,19 +47,19 @@
             },
             {
                 "kind": "command",
-                "percent": 16.7,
+                "percent": 18,
                 "items": 75,
-                "done": 11,
+                "done": 12,
                 "partial": 3,
-                "missing": 61
+                "missing": 60
             },
             {
                 "kind": "config",
-                "percent": 39.4,
+                "percent": 49.6,
                 "items": 137,
-                "done": 54,
+                "done": 68,
                 "partial": 0,
-                "missing": 83
+                "missing": 69
             },
             {
                 "kind": "enum",
@@ -87,27 +87,27 @@
             },
             {
                 "kind": "form-request",
-                "percent": 67.2,
+                "percent": 68.9,
                 "items": 151,
-                "done": 93,
-                "partial": 17,
-                "missing": 41
+                "done": 96,
+                "partial": 16,
+                "missing": 39
             },
             {
                 "kind": "inertia",
-                "percent": 59.3,
+                "percent": 60.2,
                 "items": 59,
-                "done": 34,
-                "partial": 2,
+                "done": 35,
+                "partial": 1,
                 "missing": 23
             },
             {
                 "kind": "job",
-                "percent": 40,
+                "percent": 42.2,
                 "items": 45,
-                "done": 17,
+                "done": 18,
                 "partial": 2,
-                "missing": 26
+                "missing": 25
             },
             {
                 "kind": "listener",
@@ -167,19 +167,19 @@
             },
             {
                 "kind": "route",
-                "percent": 63.3,
+                "percent": 64,
                 "items": 386,
-                "done": 230,
-                "partial": 29,
-                "missing": 127
+                "done": 232,
+                "partial": 30,
+                "missing": 124
             },
             {
                 "kind": "schedule",
-                "percent": 14.3,
+                "percent": 17.9,
                 "items": 28,
-                "done": 4,
+                "done": 5,
                 "partial": 0,
-                "missing": 24
+                "missing": 23
             }
         ],
         "by_domain": [
@@ -201,11 +201,11 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 23,
+                "percent": 26,
                 "items": 98,
-                "done": 21,
+                "done": 24,
                 "partial": 3,
-                "missing": 74
+                "missing": 71
             },
             {
                 "domain": "Enums",
@@ -233,10 +233,10 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 53.2,
+                "percent": 53.8,
                 "items": 156,
-                "done": 80,
-                "partial": 6,
+                "done": 82,
+                "partial": 4,
                 "missing": 70
             },
             {
@@ -257,10 +257,10 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 72.8,
+                "percent": 73.3,
                 "items": 90,
-                "done": 56,
-                "partial": 19,
+                "done": 57,
+                "partial": 18,
                 "missing": 15
             },
             {
@@ -321,11 +321,11 @@
             },
             {
                 "domain": "Http/Controllers/Widgets",
-                "percent": 50,
+                "percent": 75,
                 "items": 6,
                 "done": 3,
-                "partial": 0,
-                "missing": 3
+                "partial": 3,
+                "missing": 0
             },
             {
                 "domain": "Http/Middleware",
@@ -353,10 +353,10 @@
             },
             {
                 "domain": "Http/Requests/Api",
-                "percent": 67.8,
+                "percent": 68.9,
                 "items": 45,
-                "done": 26,
-                "partial": 9,
+                "done": 27,
+                "partial": 8,
                 "missing": 10
             },
             {
@@ -393,11 +393,11 @@
             },
             {
                 "domain": "Http/Requests/Widgets",
-                "percent": 60,
+                "percent": 100,
                 "items": 5,
-                "done": 3,
+                "done": 5,
                 "partial": 0,
-                "missing": 2
+                "missing": 0
             },
             {
                 "domain": "Http/Resources/V1",
@@ -409,11 +409,11 @@
             },
             {
                 "domain": "Jobs",
-                "percent": 63.5,
+                "percent": 67.3,
                 "items": 26,
-                "done": 16,
+                "done": 17,
                 "partial": 1,
-                "missing": 9
+                "missing": 8
             },
             {
                 "domain": "Jobs/Drip",
@@ -497,11 +497,11 @@
             },
             {
                 "domain": "Providers",
-                "percent": 64.3,
+                "percent": 71.4,
                 "items": 14,
-                "done": 9,
+                "done": 10,
                 "partial": 0,
-                "missing": 5
+                "missing": 4
             },
             {
                 "domain": "Services",
@@ -521,11 +521,11 @@
             },
             {
                 "domain": "Services/Ai",
-                "percent": 66.7,
+                "percent": 97,
                 "items": 33,
-                "done": 22,
+                "done": 32,
                 "partial": 0,
-                "missing": 11
+                "missing": 1
             },
             {
                 "domain": "Services/Banking",
@@ -577,11 +577,11 @@
             },
             {
                 "domain": "Services/Widgets",
-                "percent": 40,
+                "percent": 60,
                 "items": 5,
-                "done": 2,
+                "done": 3,
                 "partial": 0,
-                "missing": 3
+                "missing": 2
             },
             {
                 "domain": "Support",
@@ -609,11 +609,11 @@
             },
             {
                 "domain": "routes",
-                "percent": 29.5,
+                "percent": 31.8,
                 "items": 44,
-                "done": 13,
+                "done": 14,
                 "partial": 0,
-                "missing": 31
+                "missing": 30
             },
             {
                 "domain": "vendor/inertiajs/inertia-laravel",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 3003,
+        "tests": 3070,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 43,
+        "count": 40,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -700,7 +700,6 @@
             "tests/Feature/Api/V1/CrossCuttingTest.php": 3,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 1,
             "tests/Feature/ComparisonPageTest.php": 2,
-            "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php": 1,
             "tests/Feature/DocumentationTest.php": 1,
             "tests/Feature/IntegrationRequestTest.php": 3,
             "tests/Feature/Newsletters/AdminNewsletterPagesTest.php": 1,
@@ -708,9 +707,7 @@
             "tests/Feature/OpenBanking/ConnectionAccountTest.php": 1,
             "tests/Feature/OpenBanking/UnconfiguredOpenBankingTest.php": 1,
             "tests/Feature/Parity/RustHooksTest.php": 6,
-            "tests/Feature/RoadmapTest.php": 1,
-            "tests/Feature/Widgets/LazyWidgetDataTest.php": 1,
-            "tests/Feature/Widgets/WidgetRoutesTest.php": 1
+            "tests/Feature/RoadmapTest.php": 1
         },
         "tests": [
             "tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()",
@@ -738,7 +735,6 @@
             "tests/Feature/Api/V1/OpenApiSpecTest.php::it does not register the Scramble UI or its own spec route",
             "tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other",
             "tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language",
-            "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it still answers 404 for a widget that is not the user's",
             "tests/Feature/DocumentationTest.php::it returns not found for unknown pages, in html and in markdown",
             "tests/Feature/IntegrationRequestTest.php::a user cannot vote on a pending request they do not own",
             "tests/Feature/IntegrationRequestTest.php::a vote on a request later closed cannot be removed",
@@ -753,15 +749,13 @@
             "tests/Feature/Parity/RustHooksTest.php::it starts the next test with the clock running",
             "tests/Feature/Parity/RustHooksTest.php::it starts the next test with the fakes off",
             "tests/Feature/Parity/RustHooksTest.php::it stops the Rust clock where the test travelled to",
-            "tests/Feature/RoadmapTest.php::the roadmap page is gone",
-            "tests/Feature/Widgets/LazyWidgetDataTest.php::loading a lazy call > it does not exist for another user",
-            "tests/Feature/Widgets/WidgetRoutesTest.php::widget data > it does not exist for another user"
+            "tests/Feature/RoadmapTest.php::the roadmap page is gone"
         ]
     },
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2251,
+        "count": 2225,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -782,12 +776,10 @@
             "tests/Feature/Ai/CategorizeTransactionsTest.php": 2,
             "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php": 2,
             "tests/Feature/Ai/CategoryOverrideHandlerTest.php": 1,
-            "tests/Feature/Ai/ClassifyRecurringChargesTest.php": 5,
             "tests/Feature/Ai/EvaluateCategorizationCommandTest.php": 4,
             "tests/Feature/Ai/OpenAiCompatibleProviderTest.php": 1,
-            "tests/Feature/Ai/ReportSummarizerTest.php": 9,
             "tests/Feature/Ai/RuleSuggestionGeneratorTest.php": 3,
-            "tests/Feature/Api/ImportColumnSuggestionTest.php": 2,
+            "tests/Feature/Api/ImportColumnSuggestionTest.php": 1,
             "tests/Feature/Api/V1/ApiReferenceTest.php": 4,
             "tests/Feature/Api/V1/BudgetsTest.php": 1,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 6,
@@ -855,7 +847,7 @@
             "tests/Feature/DeleteRunawayFutureBudgetPeriodsMigrationTest.php": 4,
             "tests/Feature/DeleteUserCommandTest.php": 12,
             "tests/Feature/DisconnectBankingConnectionsCommandTest.php": 4,
-            "tests/Feature/DiscordReportEmbedLimitsTest.php": 2,
+            "tests/Feature/DiscordReportEmbedLimitsTest.php": 1,
             "tests/Feature/DiscordWebhookTest.php": 3,
             "tests/Feature/DocumentationImagesTest.php": 2,
             "tests/Feature/DocumentationTest.php": 1,
@@ -1000,7 +992,6 @@
             "tests/Feature/SanctumAbilityMiddlewareTest.php": 4,
             "tests/Feature/SavingsGoalOwnerTimezoneTest.php": 7,
             "tests/Feature/SavingsGoalTest.php": 1,
-            "tests/Feature/SendAiCohortReportCommandTest.php": 10,
             "tests/Feature/SendDailyStatsReportCommandTest.php": 4,
             "tests/Feature/SendStuckCohortReportCommandTest.php": 8,
             "tests/Feature/SendSubscriptionFunnelReportCommandTest.php": 11,
