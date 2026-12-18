@@ -121,8 +121,8 @@
                     "year"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/transaction_aggregator.rs:484"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\AutomationRuleResource",
@@ -208,7 +208,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:391"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:375"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CashflowPeriodResource",
@@ -230,7 +230,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:367"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:351"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CashflowResource",
@@ -245,7 +245,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:367"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:351"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CategoryAmountResource",
@@ -264,7 +264,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:435"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:419"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CategoryResource",
@@ -495,8 +495,8 @@
                     "to"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transaction_aggregates.rs:39"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\TransactionResource",
@@ -4891,8 +4891,8 @@
                     "types.*"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transaction_aggregates.rs:39"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\AnalyticsRangeRequest",
@@ -6852,7 +6852,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:82"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:79"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Widgets\\RevertWidgetRequest",
@@ -6907,7 +6907,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:118"
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:115"
         },
         {
             "id": "inertia:Accounts/Index",
@@ -12315,7 +12315,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/routes/api_v1.rs:143"
+            "rust_ref": "rust/src/routes/api_v1.rs:144"
         },
         {
             "id": "middleware:group:web",
@@ -14798,8 +14798,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transaction_aggregates.rs:39"
         },
         {
             "id": "route:GET /api/v1/analytics/cashflow",
@@ -15398,8 +15398,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:45"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:43"
         },
         {
             "id": "route:GET /design-system",
@@ -17321,8 +17321,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:29"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:28"
         },
         {
             "id": "route:GET /widgets/{widget}/data/{key}",
@@ -17345,8 +17345,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/widgets/data.rs:82"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/widgets/data.rs:79"
         },
         {
             "id": "route:GET|POST /unsubscribe/achievements/{user}",

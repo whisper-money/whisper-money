@@ -7,7 +7,7 @@ use laravel::time::civil::Date;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::input::{ApiInput, Rule, Validator, date, date_format, formatted_day, uuid_value};
+use super::input::{ApiInput, Rule, Validator, date, date_format, on_or_after_from, uuid_value};
 use super::savings_goals::current_month;
 use crate::enums::SavingsGoalMonthStatus;
 use crate::models::concerns::SoftDeletes;
@@ -290,22 +290,6 @@ fn range_rules<'a>(input: &'a ApiInput) -> Validator<'a> {
         );
 
     validator
-}
-
-/// `after_or_equal:from` on a field with `date_format:Y-m-d`: the `from` sent, read the same way.
-/// With no `from` there is nothing to be after.
-fn on_or_after_from(to: &Value, from: Option<&Value>) -> Option<String> {
-    let fits = match from.filter(|from| !from.is_null()) {
-        None => to.is_string() || to.is_number(),
-        Some(from) => {
-            (to.is_string() || to.is_number())
-                && formatted_day(to)
-                    .zip(formatted_day(from))
-                    .is_some_and(|(to, from)| to >= from)
-        }
-    };
-
-    (!fits).then(|| "The :attribute field must be a date after or equal to from.".to_owned())
 }
 
 /// The rules' verdict, then the `after` hook's refusal of a range touching more than `max_months`

@@ -19,7 +19,7 @@ use crate::models::{Category, Misplacement, Space, User, php_date};
 use crate::rules::laravel_uuid;
 use crate::space_resolver::owned_in_space;
 
-const TYPES: &[&str] = &["income", "expense", "transfer", "savings", "investment"];
+pub(super) const TYPES: &[&str] = &["income", "expense", "transfer", "savings", "investment"];
 const DIRECTIONS: &[&str] = &["hidden", "inflow", "outflow"];
 const STRATEGIES: &[&str] = &["reparent", "promote", "cascade"];
 

@@ -24,8 +24,7 @@ const MAX_RANGE_YEARS: i16 = 10;
 const MAX_PARAMS_LENGTH: usize = 4_000;
 
 /// One widget's data, by the keys of its manifest's `data`.
-// @parity route:GET /widgets/{widget}/data partial
-// Partial: TODO(D7) the endpoints the API v1 port has not reached (aggregate) answer `501` until it does.
+// @parity route:GET /widgets/{widget}/data
 pub async fn show(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let widget: WidgetDefinition = request.model("widget").await?;
     let input = query(&request);
@@ -40,8 +39,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, request: Request) ->
 }
 
 /// The data of every user widget on the dashboard, by widget id, in one go.
-// @parity route:GET /dashboards/{dashboard}/widgets/data partial
-// Partial: TODO(D7), as for one widget's data.
+// @parity route:GET /dashboards/{dashboard}/widgets/data
 pub async fn dashboard(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let dashboard: Dashboard = request.model("dashboard").await?;
     let input = query(&request);
@@ -76,8 +74,7 @@ pub async fn dashboard(Authenticated(user): Authenticated<User>, request: Reques
 
 /// One lazy call of a widget, loaded by the widget itself, with the params it passes merged over
 /// the manifest's. Params the endpoint does not take are refused (`422`).
-// @parity route:GET /widgets/{widget}/data/{key} partial
-// Partial: TODO(D7), as for one widget's data.
+// @parity route:GET /widgets/{widget}/data/{key}
 // @parity form-request:App\Http\Requests\Widgets\LoadLazyWidgetDataRequest
 pub async fn lazy(
     Authenticated(user): Authenticated<User>,

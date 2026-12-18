@@ -29,25 +29,25 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░` 60.1 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░` 60.4 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░` 53.5 % | 3,183 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░` 58.3 % | 653 done, 56 partial and 459 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░` 53.8 % | 3,199 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░` 58.8 % | 660 done, 53 partial and 455 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
 
 | Kind | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
-| api-resource | 27 | 25 | 0 | 2 | 92.6 % |
+| api-resource | 27 | 27 | 0 | 0 | 100.0 % |
 | command | 75 | 14 | 2 | 59 | 20.0 % |
 | config | 137 | 75 | 0 | 62 | 54.7 % |
 | enum | 83 | 72 | 1 | 10 | 87.3 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 0 | 100.0 % |
-| form-request | 151 | 104 | 16 | 31 | 74.2 % |
+| form-request | 151 | 105 | 16 | 30 | 74.8 % |
 | inertia | 59 | 35 | 1 | 23 | 60.2 % |
 | job | 45 | 19 | 1 | 25 | 43.3 % |
 | listener | 24 | 11 | 0 | 13 | 45.8 % |
@@ -57,7 +57,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | notification | 6 | 5 | 0 | 1 | 83.3 % |
 | observer | 5 | 2 | 1 | 2 | 50.0 % |
 | policy | 21 | 21 | 0 | 0 | 100.0 % |
-| route | 386 | 245 | 30 | 111 | 67.4 % |
+| route | 386 | 249 | 27 | 110 | 68.0 % |
 | schedule | 28 | 5 | 0 | 23 | 17.9 % |
 
 </details>
