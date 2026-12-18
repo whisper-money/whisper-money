@@ -4,6 +4,7 @@
 
 pub mod achievements;
 pub mod ai;
+pub mod ai_eval;
 pub mod budgets;
 pub mod forecast;
 pub mod forecast_backtest;

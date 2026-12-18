@@ -20,6 +20,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "achievements.rates_from",
     "achievements.streaks_from",
     "ai_categorization.enabled",
+    "ai_categorization.pricing",
     "ai_categorization.queue",
     "ai_categorization.recurring_kind_confidence",
     "ai_categorization.upsell_sample_rate",

@@ -44,6 +44,22 @@ pub fn schema() -> Value {
 ///
 /// Fails when the provider can't be reached or its answer read.
 pub async fn categorize(chunk: &[Transaction], catalog: &CategoryCatalog) -> laravel::Result<Vec<Value>> {
+    let model = laravel::config().section::<AiCategorization>().model.clone();
+
+    categorize_with(chunk, catalog, &model).await
+}
+
+/// [`categorize`] with `model` in place of `ai_categorization.model`, as `ai:categorization-eval
+/// --gemini-model` sets it.
+///
+/// # Errors
+///
+/// Fails when the provider can't be reached or its answer read.
+pub async fn categorize_with(
+    chunk: &[Transaction],
+    catalog: &CategoryCatalog,
+    model: &str,
+) -> laravel::Result<Vec<Value>> {
     let transactions: Vec<Value> = chunk
         .iter()
         .map(|transaction| {
@@ -65,7 +81,7 @@ pub async fn categorize(chunk: &[Transaction], catalog: &CategoryCatalog) -> lar
         schema: Some(&schema),
         text: &text,
         provider: &config.provider,
-        model: &config.model,
+        model,
         timeout_seconds: client::DEFAULT_TIMEOUT_SECONDS,
     })
     .await?;

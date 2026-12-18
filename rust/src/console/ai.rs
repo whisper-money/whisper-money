@@ -1,5 +1,6 @@
 //! The AI commands: `CategorizeBackfillCommand`, `DeleteAiConsentCommand`,
-//! `SendAiConsentFollowUpEmailsCommand` and `SuggestRulesCommand`.
+//! `SendAiConsentFollowUpEmailsCommand` and `SuggestRulesCommand`; `EvaluateCategorizationCommand`
+//! is in [`super::ai_eval`].
 
 use std::collections::HashMap;
 
@@ -80,13 +81,13 @@ pub async fn categorize_backfill(
 }
 
 /// The user an argument names, by email first and then by id (`resolveUser()`).
-async fn user_by_email_or_id(identifier: &str) -> laravel::Result<Option<User>> {
-    if let Some(user) = User::first_where(User::email.eq(identifier)).await? {
+pub(super) async fn user_by_email_or_id(identifier: &str) -> laravel::Result<Option<User>> {
+    if let Some(user) = User::first_where(User::email.eq(identifier) & User::not_deleted()).await? {
         return Ok(Some(user));
     }
 
     match identifier.parse::<Uuid>() {
-        Ok(id) => User::find(id).await,
+        Ok(id) => User::first_where(User::id.eq(id) & User::not_deleted()).await,
         Err(_) => Ok(None),
     }
 }
@@ -127,7 +128,7 @@ pub async fn suggest_rules(
     }
 }
 
-const fn yes_no(flag: bool) -> &'static str {
+pub(super) const fn yes_no(flag: bool) -> &'static str {
     if flag { "yes" } else { "no" }
 }
 

@@ -7292,9 +7292,10 @@
             "artisan",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_prices_gemini_by_the_full_token_counts_its_response_reports_cached_and_thinking_tokens_included"
     },
     {
         "id": "tests/Feature/Ai/EvaluateCategorizationCommandTest.php::it prices jev by the tokens it reports, rate-limited retries included",
@@ -7305,9 +7306,10 @@
             "artisan",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_prices_jev_by_the_tokens_it_reports_rate_limited_retries_included"
     },
     {
         "id": "tests/Feature/Ai/EvaluateCategorizationCommandTest.php::it refuses to evaluate jev without an api key",
@@ -7318,9 +7320,10 @@
             "artisan",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_refuses_to_evaluate_jev_without_an_api_key"
     },
     {
         "id": "tests/Feature/Ai/EvaluateCategorizationCommandTest.php::it scores gemini against the categories users picked by hand without touching them",
@@ -7330,9 +7333,10 @@
         "reasons": [
             "artisan",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_scores_gemini_against_the_categories_users_picked_by_hand_without_touching_them"
     },
     {
         "id": "tests/Feature/Ai/GenerateRuleSuggestionsJobTest.php::it does not overwrite a run that already reached a terminal status",

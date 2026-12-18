@@ -20,6 +20,7 @@ use laravel::time::ToSpan;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 
+use super::usage;
 use crate::config::ai::AiProviders;
 use crate::support::php_json;
 
@@ -96,6 +97,21 @@ impl AiError {
             self,
             Self::Connection(_) | Self::RateLimited | Self::Overloaded(_) | Self::InsufficientCredits
         )
+    }
+
+    /// The class of the exception PHP throws for it, as `$exception::class` names it.
+    #[must_use]
+    pub const fn php_class(&self) -> &'static str {
+        match self {
+            Self::Connection(_) => "Laravel\\Ai\\Exceptions\\ProviderConnectionException",
+            Self::RateLimited => "Laravel\\Ai\\Exceptions\\RateLimitedException",
+            Self::Overloaded(_) => "Laravel\\Ai\\Exceptions\\ProviderOverloadedException",
+            Self::InsufficientCredits => "Laravel\\Ai\\Exceptions\\InsufficientCreditsException",
+            Self::InvalidApiKey(..) => "Laravel\\Ai\\Exceptions\\InvalidApiKeyException",
+            Self::Request(..) => "Illuminate\\Http\\Client\\RequestException",
+            Self::Response(_) => "Laravel\\Ai\\Exceptions\\AiException",
+            Self::UnsupportedProvider(_) => "InvalidArgumentException",
+        }
     }
 }
 
@@ -205,6 +221,7 @@ pub async fn send(prompt: &Prompt<'_>) -> laravel::Result<Answer> {
     // PHP's `json()` reads an unreadable body as null, which fails validation as an unknown error.
     let data: Value = response.json().unwrap_or(Value::Null);
     validate(&data)?;
+    usage::record_gemini(&data["usage"]);
     let text = model_output(&data);
     let structured = if prompt.schema.is_some() {
         decode_structured(&text)
