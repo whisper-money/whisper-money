@@ -2,27 +2,30 @@
 //! for the agents the app defines (instructions, one user message and, for structured output, a
 //! JSON schema).
 //!
-//! laravel/ai has no Rust equivalent, and every AI feature talks to one provider, so this is a thin
-//! hand-written client over `laravel::http::client` (which tests fake) rather than an SDK: Gemini's
-//! Interactions API, as `GeminiGateway` calls it. The body is the bytes PHP's `json_encode` writes,
-//! the timeout is the agent's (laravel/ai's default, 60 seconds, unless the caller gives one), and a
-//! rate-limited or overloaded answer that names a `Retry-After` of ten seconds or less is tried once
-//! more after it, as `HandlesFailoverErrors::withErrorHandling` does.
+//! laravel/ai has no Rust equivalent, so this is a thin hand-written client over
+//! `laravel::http::client` (which tests fake) rather than an SDK, for the drivers the app's
+//! `*_PROVIDER` variables can name: Gemini's Interactions API (the default), Ollama's chat API and an
+//! OpenAI-compatible Chat Completions endpoint ([`drivers`]). The body is the bytes PHP's
+//! `json_encode` writes, the timeout is the agent's (laravel/ai's default, 60 seconds, unless the
+//! caller gives one), and a rate-limited or overloaded answer that names a `Retry-After` of ten
+//! seconds or less is tried once more after it, as `HandlesFailoverErrors::withErrorHandling` does.
 //!
-//! Partial: only the `gemini` provider. Any other laravel/ai provider an `*_PROVIDER` variable names
-//! fails with [`AiError::UnsupportedProvider`] instead of reaching it.
+//! Partial: laravel/ai's other drivers (OpenAI's Responses API, Anthropic, …) fail with
+//! [`AiError::UnsupportedProvider`] instead of reaching them.
+
+mod drivers;
 
 use std::fmt;
 use std::sync::LazyLock;
 
 use laravel::http::client::{self, Error as HttpError, Response};
+
+use self::drivers::{Driver, Outbound};
 use laravel::time::ToSpan;
 use regex::Regex;
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 use super::usage;
-use crate::config::ai::AiProviders;
-use crate::support::php_json;
 
 /// laravel/ai's timeout for an agent that doesn't declare one.
 pub const DEFAULT_TIMEOUT_SECONDS: i64 = 60;
@@ -67,23 +70,31 @@ pub struct Answer {
     pub structured: Map<String, Value>,
 }
 
-/// Why a prompt got no answer: laravel/ai's exceptions.
+/// Why a prompt got no answer: laravel/ai's exceptions, each naming the provider as they do.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AiError {
     /// The provider couldn't be reached (DNS, connect, timeout): `ProviderConnectionException`.
-    Connection(String),
+    Connection { provider: String, cause: String },
     /// 429: `RateLimitedException`.
-    RateLimited,
+    RateLimited { provider: String },
     /// 502, 503, 504, 520, 522 or 524: `ProviderOverloadedException`.
-    Overloaded(u16),
+    Overloaded { provider: String, status: u16 },
     /// 402, or a 429 for a spent quota: `InsufficientCreditsException`.
-    InsufficientCredits,
+    InsufficientCredits { provider: String },
     /// `InvalidApiKeyException`, with the response's status and Guzzle's summary of its body.
-    InvalidApiKey(u16, Option<String>),
+    InvalidApiKey {
+        provider: String,
+        status: u16,
+        summary: Option<String>,
+    },
     /// Any other error status: the `RequestException` itself, with Guzzle's summary of the body.
-    Request(u16, Option<String>),
-    /// A 2xx whose body is an error or a failed interaction: `AiException`.
+    Request { status: u16, summary: Option<String> },
+    /// A 2xx whose body is an error (or, from Gemini, a failed interaction): `AiException`, its
+    /// message whole.
     Response(String),
+    /// A provider configured wrong, such as an OpenAI-compatible one without a URL:
+    /// `InvalidArgumentException`.
+    InvalidArgument(String),
     /// A provider this client doesn't speak.
     UnsupportedProvider(String),
 }
@@ -95,7 +106,10 @@ impl AiError {
     pub const fn is_transient(&self) -> bool {
         matches!(
             self,
-            Self::Connection(_) | Self::RateLimited | Self::Overloaded(_) | Self::InsufficientCredits
+            Self::Connection { .. }
+                | Self::RateLimited { .. }
+                | Self::Overloaded { .. }
+                | Self::InsufficientCredits { .. }
         )
     }
 
@@ -103,34 +117,41 @@ impl AiError {
     #[must_use]
     pub const fn php_class(&self) -> &'static str {
         match self {
-            Self::Connection(_) => "Laravel\\Ai\\Exceptions\\ProviderConnectionException",
-            Self::RateLimited => "Laravel\\Ai\\Exceptions\\RateLimitedException",
-            Self::Overloaded(_) => "Laravel\\Ai\\Exceptions\\ProviderOverloadedException",
-            Self::InsufficientCredits => "Laravel\\Ai\\Exceptions\\InsufficientCreditsException",
-            Self::InvalidApiKey(..) => "Laravel\\Ai\\Exceptions\\InvalidApiKeyException",
-            Self::Request(..) => "Illuminate\\Http\\Client\\RequestException",
+            Self::Connection { .. } => "Laravel\\Ai\\Exceptions\\ProviderConnectionException",
+            Self::RateLimited { .. } => "Laravel\\Ai\\Exceptions\\RateLimitedException",
+            Self::Overloaded { .. } => "Laravel\\Ai\\Exceptions\\ProviderOverloadedException",
+            Self::InsufficientCredits { .. } => "Laravel\\Ai\\Exceptions\\InsufficientCreditsException",
+            Self::InvalidApiKey { .. } => "Laravel\\Ai\\Exceptions\\InvalidApiKeyException",
+            Self::Request { .. } => "Illuminate\\Http\\Client\\RequestException",
             Self::Response(_) => "Laravel\\Ai\\Exceptions\\AiException",
-            Self::UnsupportedProvider(_) => "InvalidArgumentException",
+            Self::InvalidArgument(_) | Self::UnsupportedProvider(_) => "InvalidArgumentException",
         }
     }
 }
 
-/// laravel/ai's messages, word for word: the suggestions store them on a failed run. Gemini is the
-/// only provider spoken here.
+/// laravel/ai's messages, word for word: the suggestions store them on a failed run.
 impl fmt::Display for AiError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Connection(_) => formatter.write_str("Could not connect to AI provider [gemini]."),
-            Self::RateLimited => formatter.write_str("Application rate limited by AI provider [gemini]."),
-            Self::Overloaded(_) => formatter.write_str("AI provider [gemini] is overloaded."),
-            Self::InsufficientCredits => formatter.write_str("AI provider [gemini] has insufficient credits or quota."),
-            Self::InvalidApiKey(status, summary) => write!(
+            Self::Connection { provider, .. } => write!(formatter, "Could not connect to AI provider [{provider}]."),
+            Self::RateLimited { provider } => {
+                write!(formatter, "Application rate limited by AI provider [{provider}].")
+            }
+            Self::Overloaded { provider, .. } => write!(formatter, "AI provider [{provider}] is overloaded."),
+            Self::InsufficientCredits { provider } => {
+                write!(formatter, "AI provider [{provider}] has insufficient credits or quota.")
+            }
+            Self::InvalidApiKey {
+                provider,
+                status,
+                summary,
+            } => write!(
                 formatter,
-                "Missing or invalid API key for AI provider [gemini]. {}",
+                "Missing or invalid API key for AI provider [{provider}]. {}",
                 RequestFailure(*status, summary.as_deref())
             ),
-            Self::Request(status, summary) => RequestFailure(*status, summary.as_deref()).fmt(formatter),
-            Self::Response(message) => write!(formatter, "Gemini Error: {message}"),
+            Self::Request { status, summary } => RequestFailure(*status, summary.as_deref()).fmt(formatter),
+            Self::Response(message) | Self::InvalidArgument(message) => formatter.write_str(message),
             Self::UnsupportedProvider(provider) => {
                 write!(formatter, "AI provider `{provider}` has no Rust client yet")
             }
@@ -197,17 +218,21 @@ fn body_summary(body: &[u8]) -> Option<String> {
 /// Fails with an [`AiError`] (inside the `laravel::Error`) when the provider can't be reached,
 /// refuses the request or answers with an error.
 pub async fn send(prompt: &Prompt<'_>) -> laravel::Result<Answer> {
-    if prompt.provider != "gemini" {
-        return Err(AiError::UnsupportedProvider(prompt.provider.to_owned()).into());
-    }
-
-    let body = php_json::encode(&request_body(prompt));
+    let driver =
+        Driver::named(prompt.provider).ok_or_else(|| AiError::UnsupportedProvider(prompt.provider.to_owned()))?;
+    let outbound = driver.outbound(prompt)?;
     let mut retried = false;
     let response = loop {
-        let failure = match post_interaction(&body, prompt.timeout_seconds).await {
+        let failure = match post(&outbound, prompt.timeout_seconds).await {
             Ok(response) if response.successful() => break response,
-            Ok(response) => classify(&response),
-            Err(error) => return Err(AiError::Connection(error.to_string()).into()),
+            Ok(response) => classify(driver, prompt.provider, &response),
+            Err(error) => {
+                return Err(AiError::Connection {
+                    provider: prompt.provider.to_owned(),
+                    cause: error.to_string(),
+                }
+                .into());
+            }
         };
         match failure {
             Failure::Retry(seconds, _) if !retried => {
@@ -220,9 +245,8 @@ pub async fn send(prompt: &Prompt<'_>) -> laravel::Result<Answer> {
 
     // PHP's `json()` reads an unreadable body as null, which fails validation as an unknown error.
     let data: Value = response.json().unwrap_or(Value::Null);
-    validate(&data)?;
-    usage::record_gemini(&data["usage"]);
-    let text = model_output(&data);
+    driver.validate(&data)?;
+    let text = driver.read(&data);
     let structured = if prompt.schema.is_some() {
         decode_structured(&text)
     } else {
@@ -232,42 +256,12 @@ pub async fn send(prompt: &Prompt<'_>) -> laravel::Result<Answer> {
     Ok(Answer { text, structured })
 }
 
-/// `BuildsTextRequests::assembleRequestBody()` for a single user message and no tools.
-#[must_use]
-pub fn request_body(prompt: &Prompt<'_>) -> Value {
-    let mut body = json!({
-        "model": prompt.model,
-        "input": [{ "type": "user_input", "content": user_content(prompt.text) }],
-        "store": false,
-    });
-    if !prompt.instructions.trim().is_empty() {
-        body["system_instruction"] = json!(prompt.instructions);
-    }
-    if let Some(schema) = prompt.schema {
-        body["response_format"] = json!({ "type": "text", "mime_type": "application/json", "schema": schema });
-    }
-
-    body
-}
-
-/// Gemini rejects a text block without text, so an empty message sends none.
-fn user_content(text: &str) -> Value {
-    if text.trim().is_empty() {
-        json!([])
-    } else {
-        json!([{ "type": "text", "text": text }])
-    }
-}
-
-async fn post_interaction(body: &str, timeout_seconds: i64) -> Result<Response, HttpError> {
-    let app_config = laravel::config();
-    let config = app_config.section::<AiProviders>();
-    let url = format!("{}/interactions", config.gemini_url.trim_end_matches('/'));
-    let mut request = client::post(url)
-        .body(body.to_owned(), "application/json")
+async fn post(outbound: &Outbound, timeout_seconds: i64) -> Result<Response, HttpError> {
+    let mut request = client::post(outbound.url.clone())
+        .body(outbound.body.clone(), "application/json")
         .timeout(timeout_seconds.seconds());
-    if let Some(key) = config.gemini_key.as_deref().filter(|key| !key.is_empty()) {
-        request = request.header("x-goog-api-key", key);
+    if let Some((name, value)) = &outbound.auth {
+        request = request.header(name, value.clone());
     }
 
     request.await
@@ -279,44 +273,35 @@ enum Failure {
     Final(AiError),
 }
 
-fn classify(response: &Response) -> Failure {
+fn classify(driver: Driver, provider: &str, response: &Response) -> Failure {
     let status = response.status().as_u16();
     let body: Value = response.json().unwrap_or(Value::Null);
+    let provider = provider.to_owned();
 
-    if is_invalid_api_key(status, error_of(&body)) {
-        return Failure::Final(AiError::InvalidApiKey(status, body_summary(response.bytes())));
+    if driver.is_invalid_api_key(status, &body) {
+        return Failure::Final(AiError::InvalidApiKey {
+            provider,
+            status,
+            summary: body_summary(response.bytes()),
+        });
     }
     if is_insufficient_credits(status, &body) {
-        return Failure::Final(AiError::InsufficientCredits);
+        return Failure::Final(AiError::InsufficientCredits { provider });
     }
     let error = match status {
-        429 => AiError::RateLimited,
-        status if OVERLOADED_STATUSES.contains(&status) => AiError::Overloaded(status),
-        status => return Failure::Final(AiError::Request(status, body_summary(response.bytes()))),
+        429 => AiError::RateLimited { provider },
+        status if OVERLOADED_STATUSES.contains(&status) => AiError::Overloaded { provider, status },
+        status => {
+            return Failure::Final(AiError::Request {
+                status,
+                summary: body_summary(response.bytes()),
+            });
+        }
     };
 
     match retry_after(response) {
         Some(seconds) => Failure::Retry(seconds, error),
         None => Failure::Final(error),
-    }
-}
-
-/// The Interactions API wraps its error body in a list.
-fn error_of(body: &Value) -> &Value {
-    let wrapped = &body[0]["error"];
-    if wrapped.is_null() { &body["error"] } else { wrapped }
-}
-
-/// `HandlesGeminiErrors::isInvalidApiKey()`.
-fn is_invalid_api_key(status: u16, error: &Value) -> bool {
-    let message = error["message"].as_str().unwrap_or_default();
-    match status {
-        401 => true,
-        400 => error["details"]
-            .as_array()
-            .is_some_and(|details| details.iter().any(|detail| detail["reason"] == "API_KEY_INVALID")),
-        403 => message.contains("unregistered callers") || message.contains("reported as leaked"),
-        _ => false,
     }
 }
 
@@ -343,79 +328,6 @@ fn retry_after(response: &Response) -> Option<i64> {
         .parse::<i64>()
         .ok()
         .filter(|seconds| *seconds <= MAX_RETRY_AFTER_SECONDS)
-}
-
-/// `ParsesTextResponses::validateTextResponse()`: an error body, or an interaction that failed or
-/// was cancelled for any reason but a safety block (which answers with no text instead).
-fn validate(data: &Value) -> Result<(), AiError> {
-    let empty = match data {
-        Value::Null => true,
-        Value::Object(map) => map.is_empty(),
-        Value::Array(items) => items.is_empty(),
-        _ => false,
-    };
-    if empty || !data["error"].is_null() {
-        return Err(AiError::Response(format!(
-            "[{}] {}",
-            scalar_or(&data["error"]["code"], "unknown"),
-            data["error"]["message"].as_str().unwrap_or("Unknown Gemini error."),
-        )));
-    }
-
-    let errors = data["errors"].as_array().map(Vec::as_slice).unwrap_or_default();
-    let status = data["status"].as_str().unwrap_or_default();
-    if matches!(status, "failed" | "cancelled") && !was_blocked(errors) {
-        let first = errors.first().unwrap_or(&Value::Null);
-        return Err(AiError::Response(format!(
-            "[{}] {}",
-            scalar_or(&first["code"], status),
-            first["message"]
-                .as_str()
-                .unwrap_or("The Gemini interaction did not complete."),
-        )));
-    }
-
-    Ok(())
-}
-
-fn scalar_or(value: &Value, fallback: &str) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Number(number) => number.to_string(),
-        _ => fallback.to_owned(),
-    }
-}
-
-fn was_blocked(errors: &[Value]) -> bool {
-    errors.iter().any(|error| {
-        let haystack = format!(
-            "{} {}",
-            scalar_or(&error["code"], ""),
-            error["message"].as_str().unwrap_or_default()
-        )
-        .to_lowercase();
-        ["safety", "blocked", "blocklist", "prohibited", "recitation"]
-            .iter()
-            .any(|word| haystack.contains(word))
-    })
-}
-
-/// `extractText()`: the text blocks of every `model_output` step, in order.
-fn model_output(data: &Value) -> String {
-    let steps = data["steps"].as_array().map(Vec::as_slice).unwrap_or_default();
-    steps
-        .iter()
-        .filter(|step| step["type"] == "model_output")
-        .flat_map(|step| {
-            let blocks = if step["summary"].is_null() {
-                &step["content"]
-            } else {
-                &step["summary"]
-            };
-            blocks.as_array().cloned().unwrap_or_default()
-        })
-        .filter_map(|block| block["text"].as_str().map(str::to_owned))
-        .collect()
 }
 
 /// `DecodesStructuredOutput::decodeStructuredOutput()`, for the answers a JSON-mode model gives: the

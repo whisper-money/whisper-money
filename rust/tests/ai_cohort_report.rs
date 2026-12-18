@@ -12,6 +12,9 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Value, json};
+use support::logs::Logs;
+
+mod support;
 
 const GEMINI: &str = "gemini.test/*";
 const DISCORD: &str = "discord.test/*";
@@ -24,6 +27,13 @@ fn configured() -> Application {
         .with_env("SUBSCRIPTIONS_ENABLED", "true")
         .with_env("AI_SUGGESTIONS_MIN_TRANSACTIONS", "3")
         .with_env("DISCORD_AI_COHORT_WEBHOOK_URL", "https://discord.test/hook")
+        .create()
+}
+
+fn openai_compatible_without_a_url() -> Application {
+    app::testing::configure()
+        .with_env("AI_REPORTS_PROVIDER", "openai-compatible")
+        .with_env("OPENAI_COMPATIBLE_URL", "")
         .create()
 }
 
@@ -162,6 +172,35 @@ async fn summarize(remember: bool) -> Option<String> {
         remember,
     )
     .await
+}
+
+// OpenAiCompatibleProviderTest.php
+
+/// The summariser swallows every failure so a report still posts: the misconfiguration surfaces as
+/// no summary and a report, and nothing is sent.
+#[laravel::test(app = openai_compatible_without_a_url)]
+async fn it_fails_fast_when_an_openai_compatible_endpoint_is_selected_without_a_url(
+    _app: Application,
+) -> laravel::Result<()> {
+    let model = http::fake();
+    let logs = Logs::capture();
+
+    assert_eq!(
+        report_summarizer::summarize("test-report", "Test report.", &json!([]), true).await,
+        None
+    );
+
+    model.assert_nothing_sent();
+    let reported = logs.reported();
+    assert_eq!(reported.len(), 1, "{reported:?}");
+    assert!(
+        reported[0]
+            .field("message")
+            .is_some_and(|message| message.contains("requires a 'url' to be configured")),
+        "{reported:?}"
+    );
+
+    Ok(())
 }
 
 // ReportSummarizerTest.php

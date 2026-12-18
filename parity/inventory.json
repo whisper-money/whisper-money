@@ -2784,7 +2784,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:309"
+            "rust_ref": "rust/src/config/ai.rs:321"
         },
         {
             "id": "config:services.typesafe.enabled",
@@ -2794,7 +2794,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:332"
+            "rust_ref": "rust/src/config/ai.rs:344"
         },
         {
             "id": "config:services.typesafe.key",
@@ -2804,7 +2804,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:301"
+            "rust_ref": "rust/src/config/ai.rs:313"
         },
         {
             "id": "config:services.typesafe.model",
@@ -2814,7 +2814,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/ai.rs:304"
+            "rust_ref": "rust/src/config/ai.rs:316"
         },
         {
             "id": "config:session.domain",

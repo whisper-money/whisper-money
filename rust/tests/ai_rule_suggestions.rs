@@ -519,6 +519,37 @@ fn configured_default() -> Application {
     configured(&[])
 }
 
+fn local_ollama() -> Application {
+    configured(&[
+        ("AI_SUGGESTIONS_PROVIDER", "ollama"),
+        ("AI_SUGGESTIONS_MODEL", "gemma3:12b"),
+        ("OLLAMA_URL", "http://ollama.test:11434"),
+    ])
+}
+
+/// The Gemini default is `the_generator_returns_the_structured_suggestions_produced_by_the_model`;
+/// this is the dataset's local Ollama, which gets the configured model on its chat API.
+#[laravel::test(app = local_ollama)]
+async fn the_generator_prompts_the_configured_provider_and_model(_app: Application) -> laravel::Result<()> {
+    let http = http::fake().with(
+        "ollama.test:11434/*",
+        http::response().json(json!({
+            "model": "gemma3:12b",
+            "message": { "role": "assistant", "content": json!({ "suggestions": [suggestion("alpha")] }).to_string() },
+            "done": true,
+        })),
+    );
+
+    let suggestions = generator::generate(&[group("alpha")], &category_options()).await?;
+
+    assert_eq!(tokens(&suggestions), ["alpha"]);
+    http.assert_sent(|request| {
+        request.url() == "http://ollama.test:11434/api/chat" && request.data()["model"] == "gemma3:12b"
+    });
+
+    Ok(())
+}
+
 #[laravel::test(app = configured_default)]
 async fn the_generator_skips_the_model_entirely_when_there_are_no_groups(_app: Application) -> laravel::Result<()> {
     let http = http::fake();

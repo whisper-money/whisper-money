@@ -119,17 +119,26 @@ the table fetch it again.
 ## AI
 
 laravel/ai has no Rust equivalent, so `src/services/ai/client.rs` is a thin client over
-`laravel::http::client` that sends what an agent's `prompt()` sends through laravel/ai's Gemini
-driver: `POST {GEMINI_URL}/interactions` with `x-goog-api-key: {GEMINI_API_KEY}`, the agent's
-instructions, the user message and its JSON schema, encoded byte for byte as PHP's `json_encode`
-writes them (`src/support/php_json.rs`), the agent's timeout (60 seconds by default), one more try
-after a `Retry-After` of ten seconds or less on a 429 or an overloaded answer, and laravel/ai's
-error classes (`AiError`, whose `is_transient()` is its `FailoverableException`). Only Gemini, the
-provider every feature defaults to, is spoken: another `*_PROVIDER` fails without a request.
+`laravel::http::client` that sends what an agent's `prompt()` sends through the laravel/ai driver
+the feature's `*_PROVIDER` names (`src/services/ai/client/drivers.rs`):
+
+- `gemini`, the default: `POST {GEMINI_URL}/interactions` with `x-goog-api-key: {GEMINI_API_KEY}`.
+- `ollama`, for fully local models: `POST {OLLAMA_URL}/api/chat`, the schema both as `format` and
+  spelled out in the system message, with `OLLAMA_API_KEY` as a bearer token when set.
+- `openai-compatible` (LM Studio, vLLM, a gateway…): `POST {OPENAI_COMPATIBLE_URL}/chat/completions`
+  with a `json_schema` response format, `OPENAI_COMPATIBLE_API_KEY` as a bearer token when set; no
+  URL fails before anything is sent.
+
+Each sends the agent's instructions, the user message and its JSON schema, encoded byte for byte as
+PHP's `json_encode` writes them (`src/support/php_json.rs`), the agent's timeout (60 seconds by
+default), one more try after a `Retry-After` of ten seconds or less on a 429 or an overloaded answer,
+and laravel/ai's error classes (`AiError`, whose `is_transient()` is its `FailoverableException`).
+laravel/ai's other drivers (OpenAI's Responses API, Anthropic, …) fail without a request.
 
 No test reaches a real provider. `tests/ai_client.rs` replays `tests/fixtures/ai-prompts-by-php.json`,
-which `tests/fixtures/ai-prompts-by-php.php` generates by prompting an agent through PHP against
-`Http::fake()` answers: the bytes each side sends and what each reads from the answers must match.
+which `tests/fixtures/ai-prompts-by-php.php` generates by prompting the agents through PHP, on each of
+the three providers, against `Http::fake()` answers: the bytes each side sends and what each reads
+from the answers must match.
 The gates (`src/services/ai/gate.rs`) and the AI consent (`User::record_ai_consent` and friends,
 `POST|DELETE /ai/consent`) decide who the AI works for. A user correcting a category the AI or one
 of its rules gave is learned as a rule (`src/services/ai/override_handler.rs` and `rule_learner.rs`,

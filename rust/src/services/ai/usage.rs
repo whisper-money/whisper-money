@@ -1,5 +1,5 @@
 //! The tokens the providers report billing, as `ai:categorization-eval` listens for them: laravel/ai's
-//! `AgentPrompted` (Gemini's usage, read from each answer) and the HTTP client's `ResponseReceived`
+//! `AgentPrompted` (the model's usage, read from each answer) and the HTTP client's `ResponseReceived`
 //! for Jev (every response, a rate-limited retry included).
 //!
 //! The count is kept per task, so only the work [`measure`] wraps is counted, and two evaluations
@@ -47,6 +47,16 @@ pub fn record_gemini(usage: &Value) {
         count(usage, "total_input_tokens"),
         count(usage, "total_output_tokens") + count(usage, "total_thought_tokens"),
     );
+}
+
+/// laravel/ai's Ollama `extractUsage()`: the prompt's and the answer's evaluated tokens.
+pub fn record_ollama(data: &Value) {
+    record(count(data, "prompt_eval_count"), count(data, "eval_count"));
+}
+
+/// laravel/ai's OpenAI-compatible `extractUsage()` of a chat completion's `usage`.
+pub fn record_openai_compatible(usage: &Value) {
+    record(count(usage, "prompt_tokens"), count(usage, "completion_tokens"));
 }
 
 /// A Jev response's `usage`.
