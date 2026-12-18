@@ -1,8 +1,7 @@
 //! The `banking_connections` table: `App\Models\BankingConnection`.
 //!
 //! Left to the tasks that port what it needs (TODO):
-//! - `isOffOwnersPlan` (D6: paused subscriptions and the latam price);
-//! - `unmappablePendingAccountNames` (D2: `AccountNameFormatter` and the translations).
+//! - `isOffOwnersPlan` (D6: paused subscriptions and the latam price).
 
 use laravel::crypt::Encrypted;
 use laravel::db::{self, Condition, col};
@@ -273,13 +272,36 @@ impl BankingConnection {
             .collect()
     }
 
-    fn pending_accounts(&self) -> impl Iterator<Item = &Value> {
-        let accounts = match &self.pending_accounts_data {
-            Some(Value::Array(accounts)) => accounts.as_slice(),
-            _ => &[],
-        };
+    /// Names of the pending accounts left out of the mapping screen, so the user is told why an
+    /// account they see at their bank never shows up there.
+    #[must_use]
+    pub fn unmappable_pending_account_names(&self) -> Vec<String> {
+        let fallback = crate::locale::translate("Bank Account");
 
-        accounts.iter()
+        self.pending_accounts()
+            .filter(|account| !php_filled(&account["uid"]))
+            .map(|account| crate::services::banking::account_name::format(account, &fallback))
+            .collect()
+    }
+
+    /// Whether a pending account is something other than an account: PHP fails on one when it
+    /// lists them, and so must whoever reads [`BankingConnection::mappable_pending_accounts`].
+    #[must_use]
+    pub fn has_malformed_pending_accounts(&self) -> bool {
+        self.pending_accounts()
+            .any(|account| !matches!(account, Value::Object(_) | Value::Array(_)))
+    }
+
+    /// The pending accounts: a list's items, or an object's values as PHP iterates an array.
+    pub fn pending_accounts(&self) -> impl Iterator<Item = &Value> {
+        let data = self.pending_accounts_data.as_ref();
+        let listed = data.and_then(Value::as_array).into_iter().flatten();
+        let keyed = data
+            .and_then(Value::as_object)
+            .into_iter()
+            .flat_map(serde_json::Map::values);
+
+        listed.chain(keyed)
     }
 
     #[must_use]

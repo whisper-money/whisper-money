@@ -147,6 +147,15 @@ pub fn routes(route: &mut Router) {
             .delete("/settings/import/{import}", settings::full_import::destroy)
             .middleware(block_shared);
 
+        route.get("/settings/connections", open_banking::connections::index);
+        route.middleware(hide_deleted_banking_connections).group(|route| {
+            route.post(
+                "/settings/connections/{connection}/sync",
+                open_banking::connections::sync,
+            );
+            route.delete("/settings/connections/{connection}", open_banking::connections::destroy);
+        });
+
         route.middleware(require_password).group(|route| {
             route.post("/user/two-factor-authentication", two_factor_authentication::store);
             route.delete("/user/two-factor-authentication", two_factor_authentication::destroy);
@@ -490,6 +499,35 @@ pub fn routes(route: &mut Router) {
                 .middleware(ensure_open_banking_configured);
             route
                 .get("/open-banking/institutions", open_banking::institutions::index)
+                .middleware(block_shared);
+            route
+                .middleware(hide_deleted_banking_connections)
+                .middleware(block_shared)
+                .group(|route| {
+                    route.get(
+                        "/open-banking/connections/{connection}/map-accounts",
+                        open_banking::account_mapping::show,
+                    );
+                    route.post(
+                        "/open-banking/connections/{connection}/map-accounts",
+                        open_banking::account_mapping::store,
+                    );
+                    route.get(
+                        "/open-banking/connections/{connection}/accounts",
+                        open_banking::connection_accounts::index,
+                    );
+                    route.post(
+                        "/open-banking/connections/{connection}/accounts/map",
+                        open_banking::connection_accounts::map,
+                    );
+                });
+            route
+                .post(
+                    "/open-banking/connections/{connection}/accounts/{account}/unlink",
+                    open_banking::connection_accounts::unlink,
+                )
+                .middleware(hide_deleted_banking_connections)
+                .middleware(hide_deleted_accounts)
                 .middleware(block_shared);
         });
 

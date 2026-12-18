@@ -43496,9 +43496,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "refreshing_offers_the_bank_accounts_nothing_syncs_yet"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::refresh does not offer an account a sibling connection on the same session already syncs",
@@ -43507,9 +43508,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "refreshing_offers_the_bank_accounts_nothing_syncs_yet"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::unlink rejects an account that does not belong to the connection",
@@ -43650,9 +43652,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "disconnecting_keeps_a_session_another_connection_still_uses"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionControllerTest.php::disconnecting indexa capital connection does not revoke session",
@@ -43661,9 +43664,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "disconnecting_an_api_key_connection_revokes_nothing"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionControllerTest.php::free tier users are redirected to subscribe when syncing a connection after onboarding",
@@ -43727,9 +43731,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "disconnecting_deletes_the_accounts_once_the_user_confirms"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionControllerTest.php::users can disconnect a banking connection and keep accounts as manual",
@@ -43738,9 +43743,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "disconnecting_keeps_the_accounts_as_manual_and_revokes_the_session"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionControllerTest.php::users can trigger manual sync on active connection",

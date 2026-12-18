@@ -10,14 +10,14 @@ use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::User;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use laravel::db;
 use laravel::http::client as http;
 use laravel::queue;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
+use support::provider_replay::{compared, fake_replying, missing_model_message, page_of, rows};
+use support::replay;
 
 mod support;
 
@@ -37,25 +37,6 @@ fn with_subscriptions() -> Application {
     support::with_enable_banking(app::testing::configure())
         .with_env("SUBSCRIPTIONS_ENABLED", "true")
         .create()
-}
-
-/// A canned reply of the fixture as the fake gives it.
-fn reply(answer: &Value) -> http::FakeHandler {
-    match answer["kind"].as_str() {
-        Some("timeout") => http::failed_connection(),
-        Some("raw") => http::response()
-            .status(status_of(answer))
-            .body(answer["body"].as_str().unwrap_or_default().to_owned())
-            .into(),
-        _ => http::response()
-            .status(status_of(answer))
-            .json(answer["json"].clone())
-            .into(),
-    }
-}
-
-fn status_of(answer: &Value) -> u16 {
-    u16::try_from(answer["status"].as_u64().unwrap_or(200)).expect("a status")
 }
 
 /// A JWT's part, decoded, or null.
@@ -130,13 +111,6 @@ fn seen(response: &laravel::testing::TestResponse) -> Value {
     seen
 }
 
-fn page_of(html: &str) -> Option<Value> {
-    let start = html.find(r#"type="application/json">"#)? + r#"type="application/json">"#.len();
-    let end = start + html[start..].find("</script>")?;
-
-    serde_json::from_str(&html[start..end]).ok()
-}
-
 /// Names rows a step made in the order they appear, as the fixture's `$label` does.
 #[derive(Default)]
 struct Labels(HashMap<String, String>);
@@ -152,18 +126,6 @@ impl Labels {
             .or_insert_with(|| format!("new-connection-{next}"))
             .clone()
     }
-}
-
-async fn rows(sql: String) -> laravel::Result<Vec<Value>> {
-    let text: Option<String> = db::default_connection()?.query(db::AssertSqlSafe(sql)).scalar().await?;
-
-    Ok(text
-        .map(|text| serde_json::from_str(&text))
-        .transpose()?
-        .unwrap_or_else(|| json!([]))
-        .as_array()
-        .cloned()
-        .unwrap_or_default())
 }
 
 /// The rows of the users the flow reads and writes, as the fixture's `$effects` records them.
@@ -246,23 +208,6 @@ struct Tally {
     mismatches: Vec<String>,
 }
 
-/// The difference every route that binds a model has, not this port's: Laravel for Rust answers a
-/// missing model with `Not Found` where PHP names it.
-fn missing_model_message(rust: &Value, php: &Value) -> bool {
-    php["status"] == 404
-        && rust["status"] == 404
-        && php["json"]["message"]
-            .as_str()
-            .is_some_and(|message| message.starts_with("No query results for model"))
-        && rust["json"]["message"] == "Not Found"
-}
-
-fn compared(label: &str, rust: &Value, php: &Value, mismatches: &mut Vec<String>) {
-    if let Some(difference) = first_difference(label, rust, php) {
-        mismatches.push(difference);
-    }
-}
-
 async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally> {
     let fixture = fixture();
     let group = &fixture["groups"][index];
@@ -290,11 +235,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
             let op = step["op"].as_str().expect("an op");
             *tally.steps.entry(op.to_owned()).or_default() += 1;
             let label = format!("group {index}, scenario {number}, step {step_number} ({op})");
-            let mut replies = http::sequence();
-            for answer in step["answers"].as_array().expect("answers") {
-                replies = replies.push(reply(answer));
-            }
-            let fake = http::fake().with("*", replies.when_empty(http::response().status(404).json(json!([]))));
+            let fake = fake_replying(&step["answers"]);
             let pushed_before = queue.pushed::<SyncBankingConnectionJob>().len();
 
             let uri = step["uri"].as_str().expect("a uri");

@@ -1,5 +1,6 @@
-//! What the open-banking controllers share: `RepointSiblingConnections`, the
-//! `CreatesAccountsFromPending` and `HandlesSubscriptionGate` concerns.
+//! What the open-banking controllers share: `RepointSiblingConnections`,
+//! `DisconnectBankingConnection`, the `CreatesAccountsFromPending` and `HandlesSubscriptionGate`
+//! concerns.
 
 use std::collections::HashMap;
 
@@ -13,9 +14,10 @@ use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger}
 use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::locale::translate;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, Bank, BankingConnection, ProviderSession, User};
+use crate::models::{Account, AccountBalance, Bank, BankingConnection, ProviderSession, Transaction, User};
 use crate::services::account_user_currency;
 use crate::services::banking::account_name;
+use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::support::php_value;
 
 /// Points the user's other connections to the same bank at a session that also covers their
@@ -121,25 +123,18 @@ fn filled_text(value: &Value) -> Option<String> {
 ///
 /// Fails when the database can't be written.
 pub async fn create_accounts_from_pending(user: &User, connection: &mut BankingConnection) -> laravel::Result<()> {
-    let bank = public_bank(connection).await?;
-    let account_type = connection.provider.default_account_type();
+    let bank = public_bank_with_logo(connection).await?;
     let fallback = format!("{} Account", connection.aspsp_name);
 
     let pending: Vec<Value> = connection.mappable_pending_accounts().into_iter().cloned().collect();
     for data in &pending {
-        let currency = account_user_currency::resolve_imported_currency(data["currency"].as_str(), user).await?;
-        let account = create!(Account {
-            user_id: user.id,
+        let synced = SyncedAccount {
+            uid: php_value::string(&data["uid"]),
             name: account_name::format(data, &fallback),
-            bank_id: Some(bank.id),
-            currency_code: currency,
-            r#type: account_type,
-            banking_connection_id: Some(connection.id),
-            external_account_id: php_value::string(&data["uid"]),
+            currency: data["currency"].as_str(),
             iban: data["account_id"]["iban"].as_str().map(ToOwned::to_owned),
-        })
-        .await?;
-        account_user_currency::sync_from_first_account(user, &account).await?;
+        };
+        create_synced_account(user, connection, &bank, synced).await?;
     }
 
     update!(connection {
@@ -151,21 +146,102 @@ pub async fn create_accounts_from_pending(user: &User, connection: &mut BankingC
     Ok(())
 }
 
-/// The public bank of the connection's name, created with its logo when there is none
-/// (`Bank::firstOrCreate`), and given the logo it lacks.
-async fn public_bank(connection: &BankingConnection) -> laravel::Result<Bank> {
+/// A bank account a connection starts syncing into a new account.
+pub struct SyncedAccount<'a> {
+    pub uid: Option<String>,
+    pub name: String,
+    /// The currency the bank reported, which the user's stands in for when it is none.
+    pub currency: Option<&'a str>,
+    pub iban: Option<String>,
+}
+
+/// Creates the account a connection syncs a bank account into, of the provider's type and at the
+/// public bank, and lets it set the user's currency when it is their first.
+///
+/// # Errors
+///
+/// Fails when the database can't be written.
+pub async fn create_synced_account(
+    user: &User,
+    connection: &BankingConnection,
+    bank: &Bank,
+    synced: SyncedAccount<'_>,
+) -> laravel::Result<Account> {
+    let currency = account_user_currency::resolve_imported_currency(synced.currency, user).await?;
+    let account = create!(Account {
+        user_id: user.id,
+        name: synced.name,
+        bank_id: Some(bank.id),
+        currency_code: currency,
+        r#type: connection.provider.default_account_type(),
+        banking_connection_id: Some(connection.id),
+        external_account_id: synced.uid,
+        iban: synced.iban,
+    })
+    .await?;
+    account_user_currency::sync_from_first_account(user, &account).await?;
+
+    Ok(account)
+}
+
+/// Points one of the user's accounts at the connection that now syncs `uid` into it, at the public
+/// bank, keeping the IBAN it had when none is given, and lets it set the user's currency when it is
+/// their first.
+///
+/// # Errors
+///
+/// Fails when the database can't be written.
+pub async fn link_account(
+    user: &User,
+    account: &mut Account,
+    (connection, bank): (&BankingConnection, &Bank),
+    uid: &str,
+    iban: Option<String>,
+) -> laravel::Result<()> {
+    let iban = iban.or_else(|| account.iban.clone());
+    update!(account {
+        banking_connection_id: Some(connection.id),
+        external_account_id: Some(uid.to_owned()),
+        iban: iban,
+        bank_id: Some(bank.id),
+        linked_at: Some(laravel::now().timestamp()),
+    })
+    .await?;
+
+    account_user_currency::sync_from_first_account(user, account).await
+}
+
+/// The public bank of the connection's name, created with the connection's logo when there is
+/// none: `Bank::firstOrCreate`.
+///
+/// # Errors
+///
+/// Fails when the database can't be written.
+pub async fn public_bank(connection: &BankingConnection) -> laravel::Result<Bank> {
     let existing = Bank::query()
         .filter(Bank::name.eq(&connection.aspsp_name) & Bank::user_id.is_null() & Bank::not_deleted())
         .first()
         .await?;
-    let Some(mut bank) = existing else {
-        return create!(Bank {
-            name: &connection.aspsp_name,
-            logo: connection.aspsp_logo.clone(),
-        })
-        .await;
-    };
 
+    match existing {
+        Some(bank) => Ok(bank),
+        None => {
+            create!(Bank {
+                name: &connection.aspsp_name,
+                logo: connection.aspsp_logo.clone(),
+            })
+            .await
+        }
+    }
+}
+
+/// [`public_bank`], given the connection's logo when it has none yet.
+///
+/// # Errors
+///
+/// Fails when the database can't be written.
+pub async fn public_bank_with_logo(connection: &BankingConnection) -> laravel::Result<Bank> {
+    let mut bank = public_bank(connection).await?;
     if bank.logo.as_deref().is_none_or(str::is_empty)
         && let Some(logo) = connection.aspsp_logo.as_deref().filter(|logo| !logo.is_empty())
     {
@@ -176,6 +252,104 @@ async fn public_bank(connection: &BankingConnection) -> laravel::Result<Bank> {
     }
 
     Ok(bank)
+}
+
+/// Disconnects a connection: revokes its Enable Banking session when nothing else syncs through
+/// it, deletes its accounts or leaves them behind as manual ones, and soft-deletes it as Revoked.
+///
+/// A failed revocation is only logged: the user asked to be disconnected, and the consent lapses
+/// at the bank on its own.
+///
+/// # Errors
+///
+/// Fails when the database can't be written.
+pub async fn disconnect_banking_connection(
+    connection: &mut BankingConnection,
+    delete_accounts: bool,
+) -> laravel::Result<()> {
+    if let Some(session_id) = connection.session_id.clone().filter(|_| revokes_session(connection))
+        && !session_is_shared(connection, &session_id).await?
+    {
+        revoke_session_quietly(connection, &session_id).await;
+    }
+
+    if delete_accounts {
+        let now = laravel::now().timestamp();
+        for account in connection.accounts().get().await? {
+            Transaction::query()
+                .filter(Transaction::account_id.eq(account.id) & Transaction::not_deleted())
+                .update()
+                .deleted_at(now)
+                .await?;
+            AccountBalance::query()
+                .filter(AccountBalance::account_id.eq(account.id))
+                .delete()
+                .await?;
+            Account::query()
+                .filter(Account::id.eq(account.id))
+                .update()
+                .deleted_at(now)
+                .await?;
+        }
+    } else {
+        Account::query()
+            .filter(Account::banking_connection_id.eq(connection.id) & Account::not_deleted())
+            .update()
+            .banking_connection_id(None::<laravel::str::Uuid>)
+            .external_account_id(None::<String>)
+            .await?;
+    }
+
+    update!(connection {
+        status: BankingConnectionStatus::Revoked,
+        deleted_at: laravel::now().timestamp(),
+    })
+    .await?;
+
+    Ok(())
+}
+
+/// Revokes the session at Enable Banking, only logging a failure.
+async fn revoke_session_quietly(connection: &BankingConnection, session_id: &str) {
+    let revoked = match EnableBankingProvider::configured().await {
+        Ok(provider) => provider
+            .revoke_session(session_id)
+            .await
+            .map_err(|error| error.to_string()),
+        Err(error) => Err(error.to_string()),
+    };
+    if let Err(error) = revoked {
+        tracing::warn!(
+            connection_id = %connection.id,
+            session_id = %session_id,
+            error = %error,
+            "Failed to revoke EnableBanking session"
+        );
+    }
+}
+
+/// Only a live Enable Banking session has a consent to revoke.
+fn revokes_session(connection: &BankingConnection) -> bool {
+    connection.provider == BankingProvider::EnableBanking
+        && connection.is_active()
+        && connection
+            .session_id
+            .as_deref()
+            .is_some_and(|session| !session.is_empty() && session != "0")
+}
+
+/// Whether another of the user's connections still syncs through the session: banks that keep one
+/// session per user have every connection to them share it, so revoking it would take them all down.
+async fn session_is_shared(connection: &BankingConnection, session_id: &str) -> laravel::Result<bool> {
+    BankingConnection::query()
+        .filter(
+            BankingConnection::user_id.eq(connection.user_id)
+                & BankingConnection::session_id.eq(session_id)
+                & BankingConnection::id.ne(connection.id)
+                & BankingConnection::not_deleted(),
+        )
+        .exists()
+        .await
 }
 
 /// Whether the user's plan leaves the provider out. A connection costs us money with the provider
