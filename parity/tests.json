@@ -10550,6 +10550,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Api/V1/OpenApiRustSpecTest.php::the Rust app's OpenAPI spec is the one Scramble generates",
+        "file": "tests/Feature/Api/V1/OpenApiRustSpecTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Api/V1/OpenApiSpecTest.php::conventions for later endpoints > it documents a path parameter constrained to a uuid as one",
         "file": "tests/Feature/Api/V1/OpenApiSpecTest.php",
         "suite": "Feature",

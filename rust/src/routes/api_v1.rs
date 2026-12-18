@@ -5,11 +5,12 @@ use laravel::prelude::*;
 
 use crate::http::handlers::api_v1::{
     accounts, achievements, analytics, automation_rule_applications, automation_rules, balances, budgets, categories,
-    labels, savings_goals, spaces, transaction_aggregates, transaction_labels, transaction_splits, transactions,
+    labels, open_api, savings_goals, spaces, transaction_aggregates, transaction_labels, transaction_splits,
+    transactions,
 };
 use crate::http::middleware::{
     authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
-    reject_malformed_api_ids, throttle_api_requests_by_ip, throttle_api_v1,
+    reject_malformed_api_ids, throttle_api_requests_by_ip, throttle_api_spec, throttle_api_v1,
 };
 
 /// The route names PHP gives the endpoints, which the usage metric records: `(method, uri, name)`.
@@ -155,6 +156,11 @@ pub fn group() -> MiddlewareGroup {
 
 /// The routes under `/api/v1`, relative to the `api` group's `/api` prefix.
 pub fn routes(route: &mut Router) {
+    // Public, outside the group and its bearer auth: throttled per IP instead.
+    route
+        .get("/v1/openapi.json", open_api::show)
+        .middleware(throttle_api_spec);
+
     route.prefix("/v1").middleware(group()).group(|route| {
         route.get("/spaces", spaces::index);
 
