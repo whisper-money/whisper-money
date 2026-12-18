@@ -60,8 +60,8 @@
                     "state"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/achievements.rs:15"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\AchievementTrackResource",
@@ -76,8 +76,8 @@
                     "unlocked"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/achievements.rs:15"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\AchievementsResource",
@@ -93,8 +93,8 @@
                     "unlocked"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/achievements.rs:15"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\AggregateBucketResource",
@@ -207,8 +207,8 @@
                     "start_date"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:391"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CashflowPeriodResource",
@@ -229,8 +229,8 @@
                     "variable_expense"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:367"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CashflowResource",
@@ -244,8 +244,8 @@
                     "trend"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:367"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CategoryAmountResource",
@@ -263,8 +263,8 @@
                     "type"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:435"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CategoryResource",
@@ -303,8 +303,8 @@
                     "used"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:215"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\LabelAmountResource",
@@ -319,8 +319,8 @@
                     "previous_amount"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:184"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\LabelResource",
@@ -356,8 +356,8 @@
                     "target"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:237"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\NetWorthPointResource",
@@ -369,8 +369,8 @@
                     "period"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:66"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\NetWorthResource",
@@ -386,8 +386,8 @@
                     "previous_net_worth"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:66"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\RuleApplicationResource",
@@ -434,7 +434,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:611"
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:603"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\SpaceResource",
@@ -463,8 +463,8 @@
                     "total"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:149"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\SpendingByLabelResource",
@@ -479,8 +479,8 @@
                     "total"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:184"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\TransactionAggregateResource",
@@ -4904,8 +4904,8 @@
                     "to"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:184"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\ApplyAutomationRuleRequest",
@@ -4930,8 +4930,8 @@
                     "to"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:32"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\DeleteAutomationRuleRequest",
@@ -5008,8 +5008,8 @@
                     "to"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:66"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\ReplaceTransactionLabelsRequest",
@@ -5055,8 +5055,8 @@
                     "to"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:149"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\SplitTransactionRequest",
@@ -12315,7 +12315,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/routes/api_v1.rs:120"
+            "rust_ref": "rust/src/routes/api_v1.rs:143"
         },
         {
             "id": "middleware:group:web",
@@ -14778,8 +14778,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/achievements.rs:15"
         },
         {
             "id": "route:GET /api/v1/analytics/aggregate",
@@ -14818,8 +14818,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:32"
         },
         {
             "id": "route:GET /api/v1/analytics/credit-card-usage",
@@ -14838,8 +14838,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:215"
         },
         {
             "id": "route:GET /api/v1/analytics/monthly-savings",
@@ -14858,8 +14858,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:237"
         },
         {
             "id": "route:GET /api/v1/analytics/net-worth",
@@ -14878,8 +14878,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:66"
         },
         {
             "id": "route:GET /api/v1/analytics/spending-by-category",
@@ -14898,8 +14898,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:149"
         },
         {
             "id": "route:GET /api/v1/analytics/spending-by-label",
@@ -14918,8 +14918,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:184"
         },
         {
             "id": "route:GET /api/v1/automation-rules",
