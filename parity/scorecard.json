@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 51.7,
-        "passing": 3070,
+        "percent": 53.1,
+        "passing": 3153,
         "php_passing": 5935,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2765,
-                "percent": 51.1
+                "passing": 2848,
+                "percent": 52.6
             },
             {
                 "suite": "Performance",
@@ -31,35 +31,35 @@
         ]
     },
     "inventory": {
-        "percent": 54.4,
+        "percent": 56.2,
         "items": 1168,
-        "done": 606,
-        "partial": 58,
-        "missing": 504,
+        "done": 628,
+        "partial": 56,
+        "missing": 484,
         "by_kind": [
             {
                 "kind": "api-resource",
-                "percent": 33.3,
+                "percent": 40.7,
                 "items": 27,
-                "done": 9,
+                "done": 11,
                 "partial": 0,
-                "missing": 18
+                "missing": 16
             },
             {
                 "kind": "command",
-                "percent": 18,
+                "percent": 20,
                 "items": 75,
-                "done": 12,
-                "partial": 3,
-                "missing": 60
+                "done": 14,
+                "partial": 2,
+                "missing": 59
             },
             {
                 "kind": "config",
-                "percent": 49.6,
+                "percent": 54.7,
                 "items": 137,
-                "done": 68,
+                "done": 75,
                 "partial": 0,
-                "missing": 69
+                "missing": 62
             },
             {
                 "kind": "enum",
@@ -87,11 +87,11 @@
             },
             {
                 "kind": "form-request",
-                "percent": 68.9,
+                "percent": 71.5,
                 "items": 151,
-                "done": 96,
+                "done": 100,
                 "partial": 16,
-                "missing": 39
+                "missing": 35
             },
             {
                 "kind": "inertia",
@@ -103,10 +103,10 @@
             },
             {
                 "kind": "job",
-                "percent": 42.2,
+                "percent": 43.3,
                 "items": 45,
-                "done": 18,
-                "partial": 2,
+                "done": 19,
+                "partial": 1,
                 "missing": 25
             },
             {
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 64,
+                "percent": 65.5,
                 "items": 386,
-                "done": 232,
+                "done": 238,
                 "partial": 30,
-                "missing": 124
+                "missing": 118
             },
             {
                 "kind": "schedule",
@@ -201,11 +201,11 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 26,
+                "percent": 27.6,
                 "items": 98,
-                "done": 24,
-                "partial": 3,
-                "missing": 71
+                "done": 26,
+                "partial": 2,
+                "missing": 70
             },
             {
                 "domain": "Enums",
@@ -257,11 +257,11 @@
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 73.3,
+                "percent": 80,
                 "items": 90,
-                "done": 57,
+                "done": 63,
                 "partial": 18,
-                "missing": 15
+                "missing": 9
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -329,11 +329,11 @@
             },
             {
                 "domain": "Http/Middleware",
-                "percent": 0,
+                "percent": 12.5,
                 "items": 8,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 8
+                "missing": 7
             },
             {
                 "domain": "Http/Requests",
@@ -353,11 +353,11 @@
             },
             {
                 "domain": "Http/Requests/Api",
-                "percent": 68.9,
+                "percent": 77.8,
                 "items": 45,
-                "done": 27,
+                "done": 31,
                 "partial": 8,
-                "missing": 10
+                "missing": 6
             },
             {
                 "domain": "Http/Requests/Dashboards",
@@ -401,11 +401,11 @@
             },
             {
                 "domain": "Http/Resources/V1",
-                "percent": 33.3,
+                "percent": 40.7,
                 "items": 27,
-                "done": 9,
+                "done": 11,
                 "partial": 0,
-                "missing": 18
+                "missing": 16
             },
             {
                 "domain": "Jobs",
@@ -417,10 +417,10 @@
             },
             {
                 "domain": "Jobs/Drip",
-                "percent": 12.5,
+                "percent": 15,
                 "items": 20,
-                "done": 2,
-                "partial": 1,
+                "done": 3,
+                "partial": 0,
                 "missing": 17
             },
             {
@@ -521,11 +521,11 @@
             },
             {
                 "domain": "Services/Ai",
-                "percent": 97,
+                "percent": 100,
                 "items": 33,
-                "done": 32,
+                "done": 33,
                 "partial": 0,
-                "missing": 1
+                "missing": 0
             },
             {
                 "domain": "Services/Banking",
@@ -553,11 +553,11 @@
             },
             {
                 "domain": "Services/MonthlySummary",
-                "percent": 16.7,
+                "percent": 100,
                 "items": 6,
-                "done": 1,
+                "done": 6,
                 "partial": 0,
-                "missing": 5
+                "missing": 0
             },
             {
                 "domain": "Services/Newsletter",
@@ -682,21 +682,20 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 3070,
+        "tests": 3153,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 40,
+        "count": 39,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
             "tests/Feature/Admin/AdminUsersPageTest.php": 1,
             "tests/Feature/AdminIntegrationRequestTest.php": 2,
             "tests/Feature/AdminTest.php": 3,
-            "tests/Feature/Api/V1/AutomationRulesTest.php": 1,
             "tests/Feature/Api/V1/CrossCuttingTest.php": 3,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 1,
             "tests/Feature/ComparisonPageTest.php": 2,
@@ -728,7 +727,6 @@
             "tests/Feature/AdminTest.php::a signed-in user who is not the admin gets a 404, not a 403",
             "tests/Feature/AdminTest.php::nobody is an admin while ADMIN_EMAIL is unset",
             "tests/Feature/AdminTest.php::the commands page is a 404 for anyone but the admin",
-            "tests/Feature/Api/V1/AutomationRulesTest.php::ownership > it answers 404 for another member's rule of a shared space, on read, write, preview and apply",
             "tests/Feature/Api/V1/CrossCuttingTest.php::CORS > it answers a preflight from any origin on the public API, without credentials",
             "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers a wrong method with the JSON error shape",
             "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers an unknown endpoint with the JSON error shape, even without an Accept header",
@@ -755,7 +753,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2225,
+        "count": 2195,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -772,13 +770,8 @@
             "tests/Feature/Admin/SignupChartTest.php": 12,
             "tests/Feature/AdminTest.php": 13,
             "tests/Feature/Ai/AiRuleLearnerTest.php": 1,
-            "tests/Feature/Ai/CategorizationSchemaTest.php": 4,
-            "tests/Feature/Ai/CategorizeTransactionsTest.php": 2,
-            "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php": 2,
-            "tests/Feature/Ai/CategoryOverrideHandlerTest.php": 1,
-            "tests/Feature/Ai/EvaluateCategorizationCommandTest.php": 4,
             "tests/Feature/Ai/OpenAiCompatibleProviderTest.php": 1,
-            "tests/Feature/Ai/RuleSuggestionGeneratorTest.php": 3,
+            "tests/Feature/Ai/RuleSuggestionGeneratorTest.php": 1,
             "tests/Feature/Api/ImportColumnSuggestionTest.php": 1,
             "tests/Feature/Api/V1/ApiReferenceTest.php": 4,
             "tests/Feature/Api/V1/BudgetsTest.php": 1,
@@ -821,7 +814,6 @@
             "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php": 14,
             "tests/Feature/Console/NotifyBankOutageCommandTest.php": 11,
             "tests/Feature/Console/NotifyBankUsersCommandTest.php": 15,
-            "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php": 2,
             "tests/Feature/Console/ResetDemoAccountCommandTest.php": 7,
             "tests/Feature/Console/ResetPressAccountCommandTest.php": 4,
             "tests/Feature/Console/ResetReviewAccountCommandTest.php": 3,
@@ -860,7 +852,6 @@
             "tests/Feature/Forecast/ForecastRecurringChargesTest.php": 1,
             "tests/Feature/Forecast/ForecastReviewTest.php": 2,
             "tests/Feature/Forecast/ForecastSalaryScenarioTest.php": 3,
-            "tests/Feature/FullImport/FullImportAiTest.php": 6,
             "tests/Feature/FullImport/FullImportObservabilityTest.php": 9,
             "tests/Feature/FullImport/FullImportRunTest.php": 4,
             "tests/Feature/FullImport/FullImportUndoTest.php": 1,
@@ -910,10 +901,7 @@
             "tests/Feature/MonthlySavingsGoalSurfacesTest.php": 7,
             "tests/Feature/MonthlySavingsGoalTest.php": 12,
             "tests/Feature/MonthlySavingsGoalsFlagCleanupTest.php": 1,
-            "tests/Feature/MonthlySummary/AnalysisWriterTest.php": 4,
-            "tests/Feature/MonthlySummary/MonthlySummaryEmailTest.php": 2,
             "tests/Feature/MonthlySummary/NudgeCooldownTest.php": 2,
-            "tests/Feature/MonthlySummary/SummaryBuilderTest.php": 1,
             "tests/Feature/NetWorthCalculatorDefaultsTest.php": 1,
             "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php": 3,
             "tests/Feature/Newsletters/DraftNewsletterCommandTest.php": 6,
