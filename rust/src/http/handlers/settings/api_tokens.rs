@@ -28,12 +28,12 @@ const SCREEN: Screen = Screen {
 pub struct StoreApiToken {
     #[validate(required, max_length(255))]
     name: String,
-    #[validate(required, one_of("read", "read_write"))]
+    #[validate(required, one_of(["read", "read_write"]))]
     scope: String,
     #[validate(required, current_password)]
     #[allow(dead_code)]
     password: laravel::hash::Password,
-    #[validate(one_of("30_days", "90_days", "1_year", "never"))]
+    #[validate(one_of(["30_days", "90_days", "1_year", "never"]))]
     expiry: Option<String>,
 }
 

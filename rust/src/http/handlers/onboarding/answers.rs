@@ -13,9 +13,9 @@ use crate::models::User;
 #[laravel::input]
 #[validate(anyone)]
 pub struct OnboardingAnswers {
-    #[validate(one_of("keep-more", "understand", "debt", "save-for"))]
+    #[validate(one_of(["keep-more", "understand", "debt", "save-for"]))]
     goal: Sometimes<String>,
-    #[validate(one_of("head", "spreadsheet", "another-app", "none"))]
+    #[validate(one_of(["head", "spreadsheet", "another-app", "none"]))]
     today: Sometimes<String>,
     /// In the minor units of the user's own currency. The ceiling isn't the slider's own range,
     /// which is in that currency: it only keeps a hand-rolled request from writing something absurd.

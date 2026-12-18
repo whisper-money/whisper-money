@@ -66,10 +66,15 @@ pub fn captured(fakes: &Fakes, kind: Kind) -> Option<Value> {
 
 /// How many things a fake recorded, whatever their type. The fakes only list records by type, except
 /// in their `Debug` output, which lists every record on a line of its own...
+///
+/// The framework's own authentication events (`laravel::auth::events::*`, such as the
+/// `UserAuthenticated` every signed-in request dispatches) aren't counted: the app dispatches the
+/// ones PHP tests assert on (`Login`, `Registered`, `Verified`, `PasswordReset`) as its own
+/// ported events, listed below.
 fn recorded(fake: &impl Debug) -> usize {
     format!("{fake:#?}")
         .lines()
-        .filter(|line| line.starts_with("        \""))
+        .filter(|line| line.starts_with("        \"") && !line.starts_with("        \"laravel::auth::events::"))
         .count()
 }
 
