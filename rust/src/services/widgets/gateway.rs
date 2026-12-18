@@ -22,7 +22,7 @@ use crate::enums::ApiCredential;
 use crate::http::api_v1::{ApiV1Error, routed_error_body};
 use crate::http::handlers::api_v1::{
     accounts, achievements, analytics, automation_rules, balances, budgets, categories, labels, savings_goals, spaces,
-    transactions,
+    transaction_aggregates, transactions,
 };
 use crate::models::{ApiRequest, User};
 use crate::rules::laravel_uuid;
@@ -157,7 +157,7 @@ async fn call(endpoint: &Endpoint, user: &User, params: &Value, read_all: bool) 
 type BoxedHandler<'a> = Pin<Box<dyn Future<Output = laravel::Result<Json<Value>>> + Send + 'a>>;
 
 /// The endpoint's `/api/v1` handler, called as the user with `query` as its query string.
-// TODO(D7): the endpoints the API v1 port has not reached yet answer `501` until it does.
+// An endpoint of the registry with no handler here would answer `501`: every one has one.
 async fn handle(
     endpoint: &Endpoint,
     user: &User,
@@ -192,6 +192,7 @@ async fn handle(
         "GET /analytics/spending-by-label" => Box::pin(analytics::spending_by_label(user, request)),
         "GET /analytics/credit-card-usage" => Box::pin(analytics::credit_card_usage(user)),
         "GET /analytics/monthly-savings" => Box::pin(analytics::monthly_savings(user)),
+        "GET /analytics/aggregate" => Box::pin(transaction_aggregates::index(user, request)),
         name => {
             return Err(ApiV1Error::new(
                 StatusCode::NOT_IMPLEMENTED,
@@ -339,7 +340,7 @@ async fn record(user: &User, calls: &[(String, u16)]) {
         return;
     }
     let recorded = laravel::db::transaction(async |_| {
-        // TODO(D7): an endpoint the port does not serve yet (`501`) is no call the API made.
+        // An endpoint the port does not serve (`501`) is no call the API made.
         for (endpoint, status) in calls.iter().filter(|(_, status)| *status != 501) {
             create!(ApiRequest {
                 user_id: user.id,

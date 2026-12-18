@@ -5,7 +5,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::api_v1::{
     accounts, achievements, analytics, automation_rule_applications, automation_rules, balances, budgets, categories,
-    labels, savings_goals, spaces, transaction_labels, transaction_splits, transactions,
+    labels, savings_goals, spaces, transaction_aggregates, transaction_labels, transaction_splits, transactions,
 };
 use crate::http::middleware::{
     authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
@@ -128,6 +128,7 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
         "/api/v1/analytics/monthly-savings",
         "api.v1.analytics.monthly-savings",
     ),
+    ("GET", "/api/v1/analytics/aggregate", "api.v1.analytics.aggregate"),
     ("GET", "/api/v1/achievements", "api.v1.achievements.index"),
     #[cfg(feature = "test-hooks")]
     ("POST", "/api/v1/_test/echo", "api.v1._test.echo"),
@@ -211,6 +212,7 @@ pub fn routes(route: &mut Router) {
         route.get("/analytics/spending-by-label", analytics::spending_by_label);
         route.get("/analytics/credit-card-usage", analytics::credit_card_usage);
         route.get("/analytics/monthly-savings", analytics::monthly_savings);
+        route.get("/analytics/aggregate", transaction_aggregates::index);
         route.get("/achievements", achievements::index);
 
         #[cfg(feature = "test-hooks")]

@@ -17,6 +17,7 @@ pub mod savings_goals;
 pub mod spaces;
 #[cfg(feature = "test-hooks")]
 pub mod test_routes;
+pub mod transaction_aggregates;
 pub mod transaction_labels;
 pub mod transaction_splits;
 pub mod transactions;
@@ -188,6 +189,38 @@ fn id_values(value: Option<&Value>) -> Vec<&Value> {
         Some(value) => vec![value],
         None => Vec::new(),
     }
+}
+
+/// The space, resolved before validating when a field sends an id to look up there, as
+/// `ChecksIdsInSpace` resolves it inside its rule: a bad `space` then answers alone.
+pub async fn space_for_lookups(
+    lookups: &[(&str, Owned); 3],
+    user: &mut User,
+    input: &ApiInput,
+) -> laravel::Result<Option<Space>> {
+    if lookups.iter().all(|(field, _)| sent_ids(input.get(field)).is_empty()) {
+        return Ok(None);
+    }
+
+    Ok(Some(space_of(user, input).await?))
+}
+
+/// Per field of `lookups`, the ids sent that name the caller's own rows in the space: none
+/// when nothing needed the space.
+pub async fn found_in_space(
+    lookups: &[(&str, Owned); 3],
+    user: &User,
+    space: Option<&Space>,
+    input: &ApiInput,
+) -> laravel::Result<[Vec<String>; 3]> {
+    let mut found: [Vec<String>; 3] = Default::default();
+    if let Some(space) = space {
+        for (index, (field, owned)) in lookups.iter().enumerate() {
+            found[index] = owned.found(user, space, input.get(field)).await?;
+        }
+    }
+
+    Ok(found)
 }
 
 /// The ids among a field's value (or items) that are UUIDs, as `Str::isUuid` reads them.

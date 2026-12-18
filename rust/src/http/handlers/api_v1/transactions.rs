@@ -12,13 +12,13 @@ use super::cursor::{self, Direction, Order};
 use laravel::validation::{Sometimes, invalid};
 
 use super::input::{self, ApiInput, Rule, Validator, filled_text, int_value, lenient_day, php_string};
-use super::{Owned, enum_value, in_space, owned, sent_ids, space_of};
+use super::{Owned, enum_value, found_in_space, in_space, owned, sent_ids, space_for_lookups, space_of};
 use crate::actions::transactions::{self, NewTransaction, TransactionChanges};
 use crate::currencies;
 use crate::enums::TransactionSource;
 use crate::http::handlers::php_boolean;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, Label, Space, Transaction, TransactionPolicy, User, php_date};
+use crate::models::{Account, Label, Transaction, TransactionPolicy, User, php_date};
 use crate::rules::laravel_uuid;
 use crate::space_resolver::owned_in_space;
 
@@ -34,8 +34,8 @@ const SPLIT_PART_UNDELETABLE: &str = "This transaction is one part of a split, s
 // @parity form-request:App\Http\Requests\Api\V1\SearchTransactionsRequest partial
 pub async fn index(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let input = ApiInput::query(&request);
-    let space = space_for_lookups(&mut user, &input).await?;
-    let [accounts, categories, labels] = found_in_space(&user, space.as_ref(), &input).await?;
+    let space = space_for_lookups(&LOOKUPS, &mut user, &input).await?;
+    let [accounts, categories, labels] = found_in_space(&LOOKUPS, &user, space.as_ref(), &input).await?;
     let [accounts, categories, labels] = [
         in_space(&accounts, Owned::Accounts.noun()),
         in_space(&categories, Owned::Categories.noun()),
@@ -77,8 +77,8 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
 // @parity form-request:App\Http\Requests\Api\V1\StoreTransactionRequest partial
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
-    let space = space_for_lookups(&mut user, &input).await?;
-    let [accounts, categories, labels] = found_in_space(&user, space.as_ref(), &input).await?;
+    let space = space_for_lookups(&LOOKUPS, &mut user, &input).await?;
+    let [accounts, categories, labels] = found_in_space(&LOOKUPS, &user, space.as_ref(), &input).await?;
     let [accounts, categories, labels] = [
         in_space(&accounts, Owned::Accounts.noun()),
         in_space(&categories, Owned::Categories.noun()),
@@ -410,29 +410,6 @@ const LOOKUPS: [(&str, Owned); 3] = [
     ("category_id", Owned::Categories),
     ("label_ids", Owned::Labels),
 ];
-
-/// The space, resolved before validating when a field sends an id to look up there, as
-/// `ChecksIdsInSpace` resolves it inside its rule: a bad `space` then answers alone.
-async fn space_for_lookups(user: &mut User, input: &ApiInput) -> laravel::Result<Option<Space>> {
-    if LOOKUPS.iter().all(|(field, _)| sent_ids(input.get(field)).is_empty()) {
-        return Ok(None);
-    }
-
-    Ok(Some(space_of(user, input).await?))
-}
-
-/// Per field of [`LOOKUPS`], the ids sent that name the caller's own rows in the space: none
-/// when nothing needed the space.
-async fn found_in_space(user: &User, space: Option<&Space>, input: &ApiInput) -> laravel::Result<[Vec<String>; 3]> {
-    let mut found: [Vec<String>; 3] = Default::default();
-    if let Some(space) = space {
-        for (index, (field, owned)) in LOOKUPS.into_iter().enumerate() {
-            found[index] = owned.found(user, space, input.get(field)).await?;
-        }
-    }
-
-    Ok(found)
-}
 
 /// The rules `ValidatesTransactionWrites::transactionFields` gives every field but `account_id`,
 /// of a create (`required` ones) or an edit (`sometimes`).

@@ -1086,6 +1086,22 @@ pub fn formatted_day(value: &Value) -> Option<Date> {
     overflowing_ymd(text).or_else(|| lenient_day(value))
 }
 
+/// `after_or_equal:from` on a field with `date_format:Y-m-d`: the `from` sent, read the same way.
+/// With no `from` there is nothing to be after.
+pub fn on_or_after_from(to: &Value, from: Option<&Value>) -> Option<String> {
+    let fits = match from.filter(|from| !from.is_null()) {
+        None => to.is_string() || to.is_number(),
+        Some(from) => {
+            (to.is_string() || to.is_number())
+                && formatted_day(to)
+                    .zip(formatted_day(from))
+                    .is_some_and(|(to, from)| to >= from)
+        }
+    };
+
+    (!fits).then(|| "The :attribute field must be a date after or equal to from.".to_owned())
+}
+
 /// `after_or_equal:<bound>` with the bound already read, for a [`Rule::Check`].
 pub fn on_or_after(bound: Date, written: &'static str) -> impl Fn(&Value) -> Option<String> {
     move |value| {
