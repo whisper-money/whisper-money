@@ -267,7 +267,8 @@ At the cutover:
    queues more PHP jobs. Leave PHP's queue workers running, with their production flags
    (`docker/supervisor/supervisord.conf`), so jobs keep their `--tries`.
 2. Wait until `SELECT COUNT(*) FROM jobs` is 0. Delayed rows (backoffs, releases, the quiet-hours
-   delay of `SendDailyBankTransactionsSyncedEmailJob`) count: wait for them, or note what they are.
+   delay of `SendDailyBankTransactionsSyncedEmailJob`, the onboarding drip's up to five days after a
+   sign-up) count: wait for them, or note what they are.
 3. Retry with PHP's `queue:retry <uuid>` any PHP `failed_jobs` row that should still run, while
    PHP's workers are up (a retried PHP row that a Rust worker picks up fails again), and wait for
    the table to drain again.

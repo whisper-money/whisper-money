@@ -118,7 +118,7 @@ $mails = function () use ($markdown): array {
 
             return [
                 'class' => $mail::class,
-                'to' => $mail->to[0]['address'],
+                'to' => [$mail->to[0]['address'], $mail->to[0]['name'] ?? null],
                 'from' => [$envelope->from->address, $envelope->from->name],
                 'reply_to' => array_map(fn ($address): array => [$address->address, $address->name], $envelope->replyTo),
                 'subject' => $envelope->subject,
@@ -137,7 +137,8 @@ $seedUser = function (Carbon $signedUpAt) use ($pick, $maybe): User {
     $names = ['Ana', 'José Ñúñez', 'O\'Brien & Sons', 'Zoë "Z" <b>bold</b>', 'Ünal *star* _under_', 'Li 李', 'a&amp;b', 'Back\\slash', 'Émile :name'];
     $attributes = [
         'name' => $pick($names),
-        'email' => $maybe(8) ? 'demo@whisper.money' : 'reader'.mt_rand(1000, 99999).'@example.test',
+        // The shared accounts, one in another case: the collation still matches it.
+        'email' => $maybe(10) ? $pick(['demo@whisper.money', 'prensa@whisper.money', 'Demo@Whisper.money']) : 'reader'.mt_rand(1000, 99999).'@example.test',
         'locale' => $pick(['en', 'es', 'fr', null]),
         'created_at' => $signedUpAt,
         'updated_at' => $signedUpAt,
@@ -296,6 +297,11 @@ foreach (range(1, 80) as $index) {
     Carbon::setTestNow($morning);
     if ($maybe(30)) {
         $changeSomething(User::withTrashed()->find($user->id) ?? $user);
+    }
+    // Onboarded on a midnight edge: the first or last second of yesterday, or of the days around it.
+    if ($maybe(35)) {
+        $day = $morning->copy()->startOfDay()->subDays(mt_rand(0, 2));
+        DB::table('users')->where('id', $user->id)->update(['onboarded_at' => $maybe(50) ? $day : $day->copy()->endOfDay()->startOfSecond()]);
     }
     Mail::fake();
     Queue::fake();

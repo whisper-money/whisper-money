@@ -98,7 +98,7 @@ fn mails_of<M: Mailable + PortOf>(fake: &MailFake, into: &mut Vec<Value>) {
         }
         into.push(json!({
             "class": M::PHP_CLASS,
-            "to": queued.to().first().map(|to| to.email().to_owned()).unwrap_or_default(),
+            "to": queued.to().first().map(address),
             "from": address(queued.from()),
             "reply_to": queued.reply_to().iter().map(address).collect::<Vec<_>>(),
             "subject": queued.subject(),
@@ -252,6 +252,12 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
                 let html = mail["html"].as_str().unwrap_or_default().replace('\u{a0}', "&nbsp;");
                 mail["html"] = json!(normalized(&html));
                 mail["text"] = json!(normalized(mail["text"].as_str().unwrap_or_default()));
+                // The framework writes a recipient's domain in its IDNA form, lower case, where
+                // Symfony keeps the case; domains match regardless, and sign-up stores emails in
+                // lower case anyway.
+                if let Some((local, domain)) = mail["to"][0].as_str().and_then(|to| to.rsplit_once('@')) {
+                    mail["to"][0] = json!(format!("{local}@{}", domain.to_lowercase()));
+                }
                 if let Some(headers) = mail["headers"].as_object_mut() {
                     for value in headers.values_mut() {
                         *value = json!(normalized(value.as_str().unwrap_or_default()));

@@ -98,11 +98,12 @@ impl MarkdownMail {
         self.block(&markdown.join("\n"), &text.join("\n"))
     }
 
-    /// HTML the view writes as is: the text part's `strip_tags` leaves nothing of a lone tag.
+    /// `<div style="height: {{ $height }}"></div>`: blank space the HTML part keeps and the text
+    /// part's `strip_tags` drops.
     #[must_use]
-    pub fn raw(mut self, html: &str) -> Self {
-        self.markdown.push_str(html);
-        self.markdown.push_str("\n\n");
+    pub fn spacer(mut self, height: &str) -> Self {
+        self.markdown
+            .push_str(&format!("<div style=\"height: {height}\"></div>\n\n"));
         self
     }
 

@@ -299,7 +299,7 @@ pub fn drip_welcome(lines: &Translations, user_name: &str) -> MarkdownMail {
             lines.get("**No middlemen** — we don't sell insights about your habits"),
             lines.get("**You're always in control** — export or delete your data anytime"),
         ])
-        .raw("<div style=\"height: 40px\"></div>")
+        .spacer("40px")
         .line(&lines.get("If you have any questions or run into any issues, **just reply to this email**. We personally read every message and we're here to help!"))
         .line(&lines.get("Thanks for giving Whisper Money a try. It means a lot to us."))
         .lines(&founders_signature(lines))

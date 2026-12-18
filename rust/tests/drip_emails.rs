@@ -399,3 +399,19 @@ async fn it_does_not_silence_operational_mail(app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+/// PHP's `SerializesModels` restores a soft-deleted user (`newQueryForRestoration` keeps the
+/// trashed), so the job runs and stops at `canReceiveEmails()` rather than failing.
+#[laravel::test]
+async fn a_queued_drip_for_a_reader_who_deleted_their_account_runs_and_sends_nothing(
+    _app: Application,
+) -> laravel::Result<()> {
+    let fake = mail::fake();
+    let user = create!(User::factory() { deleted_at: Some(laravel::now().timestamp()) }).await?;
+
+    SendWelcomeEmailJob { user }.dispatch().await?;
+
+    fake.assert_queued_times::<WelcomeEmail>(0);
+
+    Ok(())
+}
