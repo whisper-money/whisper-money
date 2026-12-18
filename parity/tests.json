@@ -19065,7 +19065,7 @@
             "no-http-call",
             "override: ported to cargo test"
         ],
-        "rust_port": "ai_falls_back_to_the_sample_text_when_the_model_has_no_analysis_to_give"
+        "rust_port": "ai_falls_back_to_the_sample_text_and_stores_nothing"
     },
     {
         "id": "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it never asks the model for a case that carries no analysis",

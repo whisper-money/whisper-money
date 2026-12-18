@@ -8015,7 +8015,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:121"
+            "rust_ref": "rust/src/jobs/drip.rs:127"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendAnnualRenewalEmailJob",
@@ -8127,7 +8127,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:158"
+            "rust_ref": "rust/src/jobs/drip.rs:164"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendMonthlySummaryReminderEmailJob",
@@ -8144,7 +8144,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:286"
+            "rust_ref": "rust/src/jobs/drip.rs:290"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendOnboardingReminderEmailJob",
@@ -8606,7 +8606,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:341"
+            "rust_ref": "rust/src/jobs/drip.rs:345"
         },
         {
             "id": "listener:App\\Listeners\\ApplyAutomationRules@handle",
