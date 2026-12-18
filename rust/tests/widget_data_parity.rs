@@ -12,7 +12,7 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
+use support::{first_difference, replay, whole_floats_as_integers};
 
 mod support;
 
@@ -178,6 +178,8 @@ async fn widget_data_answers_as_php_does(app: Application) -> laravel::Result<()
                 "location": response.header("location").map(|location| origin.replace(location, "").into_owned()),
                 "body": if json_body { response.json() } else { Value::Null },
             });
+            // A savings goal's `percentage` is a float `json_encode` writes as `0` when whole.
+            whole_floats_as_integers(&mut rust["body"]);
             let mut php = json!({ "status": step["status"], "location": step["location"], "body": step["body"] });
             *statuses.entry(step["status"].to_string()).or_default() += 1;
             left_out += without_not_yet(&mut rust["body"], &mut php["body"]);
