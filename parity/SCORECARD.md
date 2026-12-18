@@ -3,11 +3,11 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **53.1 %** | 3,153 of 5,935 tests passing on PHP pass against Rust |
-| Inventory | **56.2 %** | 628 done and 56 partial of 1,168 items |
+| Behaviour parity | **53.9 %** | 3,201 of 5,935 tests passing on PHP pass against Rust |
+| Inventory | **58.8 %** | 660 done and 53 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 3,153 tests | 0 regressions, 0 waived |
+| Baseline | 3,201 tests | 0 regressions, 0 waived |
 | Vacuous | 39 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
@@ -15,7 +15,7 @@
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 221 | 73.7 % |
-| Feature | 5,414 | 2,848 | 52.6 % |
+| Feature | 5,414 | 2,896 | 53.5 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 84 | 42.6 % |
 
@@ -25,13 +25,13 @@
 
 | Kind | Items | Done | Partial | % |
 | --- | --- | --- | --- | --- |
-| api-resource | 27 | 11 | 0 | 40.7 % |
+| api-resource | 27 | 27 | 0 | 100.0 % |
 | command | 75 | 14 | 2 | 20.0 % |
 | config | 137 | 75 | 0 | 54.7 % |
 | enum | 83 | 72 | 1 | 87.3 % |
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
-| form-request | 151 | 100 | 16 | 71.5 % |
+| form-request | 151 | 105 | 16 | 74.8 % |
 | inertia | 59 | 35 | 1 | 60.2 % |
 | job | 45 | 19 | 1 | 43.3 % |
 | listener | 24 | 11 | 0 | 45.8 % |
@@ -41,7 +41,7 @@
 | notification | 6 | 5 | 0 | 83.3 % |
 | observer | 5 | 2 | 1 | 50.0 % |
 | policy | 21 | 21 | 0 | 100.0 % |
-| route | 386 | 238 | 30 | 65.5 % |
+| route | 386 | 249 | 27 | 68.0 % |
 | schedule | 28 | 5 | 0 | 17.9 % |
 
 </details>
@@ -59,7 +59,7 @@
 | Http/Controllers | 156 | 82 | 4 | 53.8 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 10 | 0 | 100.0 % |
-| Http/Controllers/Api | 90 | 63 | 18 | 80.0 % |
+| Http/Controllers/Api | 90 | 71 | 18 | 88.9 % |
 | Http/Controllers/Auth | 1 | 1 | 0 | 100.0 % |
 | Http/Controllers/Dashboards | 9 | 9 | 0 | 100.0 % |
 | Http/Controllers/Forecast | 12 | 12 | 0 | 100.0 % |
@@ -67,17 +67,17 @@
 | Http/Controllers/OpenBanking | 27 | 0 | 0 | 0.0 % |
 | Http/Controllers/Settings | 60 | 57 | 3 | 97.5 % |
 | Http/Controllers/Sync | 1 | 1 | 0 | 100.0 % |
-| Http/Controllers/Widgets | 6 | 3 | 3 | 75.0 % |
+| Http/Controllers/Widgets | 6 | 6 | 0 | 100.0 % |
 | Http/Middleware | 8 | 1 | 0 | 12.5 % |
 | Http/Requests | 42 | 22 | 6 | 59.5 % |
 | Http/Requests/Ai | 2 | 2 | 0 | 100.0 % |
-| Http/Requests/Api | 45 | 31 | 8 | 77.8 % |
+| Http/Requests/Api | 45 | 36 | 8 | 88.9 % |
 | Http/Requests/Dashboards | 7 | 7 | 0 | 100.0 % |
 | Http/Requests/Forecast | 13 | 13 | 0 | 100.0 % |
 | Http/Requests/OpenBanking | 13 | 0 | 0 | 0.0 % |
 | Http/Requests/Settings | 24 | 20 | 2 | 87.5 % |
 | Http/Requests/Widgets | 5 | 5 | 0 | 100.0 % |
-| Http/Resources/V1 | 27 | 11 | 0 | 40.7 % |
+| Http/Resources/V1 | 27 | 27 | 0 | 100.0 % |
 | Jobs | 26 | 17 | 1 | 67.3 % |
 | Jobs/Drip | 20 | 3 | 0 | 15.0 % |
 | Listeners | 20 | 8 | 0 | 40.0 % |
@@ -192,7 +192,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,195)</summary>
+<details><summary>In-process tests without a Rust port (2,193)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -219,7 +219,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Widgets/Gateway/ManifestValidatorTest.php` | 21 |
 | `tests/Feature/Listeners/SendAnnualRenewalReminderTest.php` | 20 |
 
-…and 273 more.
+…and 271 more.
 
 </details>
 
