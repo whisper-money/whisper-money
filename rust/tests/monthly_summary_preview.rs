@@ -208,36 +208,3 @@ async fn it_refuses_a_case_it_does_not_have(app: Application) -> laravel::Result
 
     Ok(())
 }
-
-/// The model isn't ported (D5): `--ai` says so and the sample text stands in, as PHP does when
-/// the model has nothing to give. Nothing is stored either way.
-#[laravel::test]
-async fn ai_falls_back_to_the_sample_text_and_stores_nothing(app: Application) -> laravel::Result<()> {
-    let _disk = storage::fake(DISK)?;
-    let (_chromium, _) = chromium();
-    let fake = mail::fake();
-    let source = preview_source().await?;
-
-    app.command(&format!(
-        "email:monthly-summary-preview look@whisper.test --source={} --type=pro --ai",
-        source.email
-    ))
-    .await
-    .assert_successful()
-    .assert_error_output_contains("falling back to the sample text");
-
-    fake.assert_sent_where::<MonthlySummaryEmail>(|mail| {
-        mail.mailable()
-            .analysis
-            .as_deref()
-            .is_some_and(|analysis| analysis.contains("[TEXTO DE MUESTRA]"))
-    });
-    assert!(
-        !MonthlySummary::query()
-            .filter(MonthlySummary::ai_analysis.is_not_null())
-            .exists()
-            .await?
-    );
-
-    Ok(())
-}

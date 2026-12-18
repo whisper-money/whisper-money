@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 
 use crate::config::ai::AiSuggestions;
-use crate::services::ai::client::{self, AiError, Prompt};
+use crate::services::ai::client::{self, Prompt};
 use crate::support::php_json;
 
 /// `RuleSuggestionAgent::instructions()`.
@@ -64,7 +64,7 @@ pub async fn generate(groups: &[Value], category_options: &[Value]) -> laravel::
                 failures += 1;
                 // A provider down or busy is expected, not a bug: logged, not reported. A run where
                 // every batch failed still surfaces, through the run's own handler.
-                if error.downcast_ref::<AiError>().is_some_and(AiError::is_transient) {
+                if client::is_transient(&error) {
                     tracing::warn!(
                         exception = error.to_string(),
                         "AI rule-suggestion batch dropped: provider transient failure."

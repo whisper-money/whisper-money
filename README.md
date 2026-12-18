@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░` 57.6 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░` 57.9 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 51.6 % | 3,070 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░` 54.4 % | 606 done, 58 partial and 504 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 51.8 % | 3,078 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░` 54.9 % | 613 done, 56 partial and 499 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -42,14 +42,14 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Kind | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | api-resource | 27 | 9 | 0 | 18 | 33.3 % |
-| command | 75 | 12 | 3 | 60 | 18.0 % |
-| config | 137 | 68 | 0 | 69 | 49.6 % |
+| command | 75 | 13 | 2 | 60 | 18.7 % |
+| config | 137 | 73 | 0 | 64 | 53.3 % |
 | enum | 83 | 72 | 1 | 10 | 87.3 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 0 | 100.0 % |
 | form-request | 151 | 96 | 16 | 39 | 68.9 % |
 | inertia | 59 | 35 | 1 | 23 | 60.2 % |
-| job | 45 | 18 | 2 | 25 | 42.2 % |
+| job | 45 | 19 | 1 | 25 | 43.3 % |
 | listener | 24 | 11 | 0 | 13 | 45.8 % |
 | mailable | 38 | 5 | 1 | 32 | 14.5 % |
 | mcp | 53 | 0 | 0 | 53 | 0.0 % |
@@ -66,7 +66,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
-| Console/Commands | 98 | 24 | 3 | 71 | 26.0 % |
+| Console/Commands | 98 | 25 | 2 | 71 | 26.5 % |
 | Http/Controllers | 156 | 82 | 4 | 70 | 53.8 % |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
 | routes | 44 | 14 | 0 | 30 | 31.8 % |
@@ -74,7 +74,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Mail/Drip | 22 | 3 | 0 | 19 | 13.6 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 18 | 0.0 % |
 | Http/Resources/V1 | 27 | 9 | 0 | 18 | 33.3 % |
-| Jobs/Drip | 20 | 2 | 1 | 17 | 12.5 % |
+| Jobs/Drip | 20 | 3 | 0 | 17 | 15.0 % |
 | Http/Controllers/Api | 90 | 57 | 18 | 15 | 73.3 % |
 
 </details>
