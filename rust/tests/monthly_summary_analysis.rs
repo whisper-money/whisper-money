@@ -237,6 +237,25 @@ async fn the_payload_carries_formatted_figures_only(_app: Application) -> larave
     Ok(())
 }
 
+/// The factory's payload stores 352000 for €3,520.00: the model only ever sees it formatted, and
+/// counts, which are not money, untouched.
+#[laravel::test]
+async fn it_hands_the_model_amounts_a_person_can_read_not_minor_units(_app: Application) -> laravel::Result<()> {
+    let (summary, _) = reader_awaiting_analysis().await?;
+
+    let payload: serde_json::Value = serde_json::from_str(&analysis::payload_for(&summary.payload, "es"))?;
+
+    assert_eq!(payload["cashflow"]["income"], "3.850,00\u{202F}€");
+    assert_eq!(payload["cashflow"]["savings_rate"], "35,5\u{202F}%");
+    assert_eq!(payload["categories"]["top"][0]["amount"], "890,00\u{202F}€");
+    assert_eq!(payload["budgets"]["overspent"][0]["over_by"], "82,40\u{202F}€");
+    assert_eq!(payload["goal"]["target"], "5.000,00\u{202F}€");
+    assert_eq!(payload["budgets"]["met"], 4);
+    assert_eq!(payload["todos"]["uncategorised"]["count"], 12);
+
+    Ok(())
+}
+
 fn job_for(summary: &MonthlySummary, user: &User) -> SendMonthlySummaryEmailJob {
     SendMonthlySummaryEmailJob {
         user: user.clone(),

@@ -1913,8 +1913,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/services.rs:14"
         },
         {
             "id": "config:ai_import_mapping.attempts",
@@ -2704,7 +2704,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:26"
+            "rust_ref": "rust/src/config/services.rs:27"
         },
         {
             "id": "config:services.discord.webhook_url",
@@ -2714,7 +2714,7 @@
                 "files": 4
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:22"
+            "rust_ref": "rust/src/config/services.rs:23"
         },
         {
             "id": "config:services.enablebanking.app_id",
@@ -2774,7 +2774,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:18"
+            "rust_ref": "rust/src/config/services.rs:19"
         },
         {
             "id": "config:services.typesafe.concurrency",
@@ -7920,7 +7920,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:151"
+            "rust_ref": "rust/src/jobs/ai.rs:165"
         },
         {
             "id": "job:App\\Jobs\\CategorizeOnboardingTransactionsJob",
@@ -7935,7 +7935,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:311"
+            "rust_ref": "rust/src/jobs/ai.rs:325"
         },
         {
             "id": "job:App\\Jobs\\CategorizeUncategorizedTransactionsJob",
@@ -7969,7 +7969,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:232"
+            "rust_ref": "rust/src/jobs/ai.rs:246"
         },
         {
             "id": "job:App\\Jobs\\DispatchNewsletterJob",
@@ -8361,7 +8361,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:461"
+            "rust_ref": "rust/src/jobs/ai.rs:475"
         },
         {
             "id": "job:App\\Jobs\\MatchTransactionsToForecast",
@@ -8474,7 +8474,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:344"
+            "rust_ref": "rust/src/jobs/ai.rs:358"
         },
         {
             "id": "job:App\\Jobs\\SendDailyBankTransactionsSyncedEmailJob",

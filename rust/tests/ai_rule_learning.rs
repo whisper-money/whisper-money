@@ -14,6 +14,9 @@ use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
+use support::logs::Logs;
+
+mod support;
 
 async fn expense_category(user: &User) -> laravel::Result<Category> {
     create!(Category::factory() {
@@ -767,6 +770,29 @@ async fn a_bulk_correction_learns_from_every_row(app: Application) -> laravel::R
         learned.rules_json,
         json!({ "or": [merchant_rule("creditor_name", "mercadona"), merchant_rule("creditor_name", "carrefour")] })
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_still_applies_the_correction_when_learning_blows_up(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let mut transaction = merchant_transaction(&user, "Mercadona").await?;
+    update!(transaction {
+        category_source: Some(CategorySource::Ai),
+    })
+    .await?;
+    // A target the database turns away: recording the correction fails mid-learning.
+    let missing_category = laravel::str::uuid();
+    let logs = Logs::capture();
+
+    let rule = CategoryOverrideHandler::default()
+        .record(&transaction, Some(missing_category))
+        .await?;
+
+    assert!(rule.is_none());
+    assert_eq!(logs.reported().len(), 1, "{:?}", logs.reported());
+    assert_eq!(corrections().await?, 0);
 
     Ok(())
 }

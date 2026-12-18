@@ -4874,5 +4874,120 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_refuses_to_evaluate_jev_without_an_api_key"
+    },
+    "tests/Feature/Ai/CategorizationSchemaTest.php::it defaults rule origin to user and supports the ai state and scope": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_defaults_rule_origin_to_user_and_supports_the_ai_state_and_scope"
+    },
+    "tests/Feature/Ai/CategorizationSchemaTest.php::it hides the categorizing rule id from serialization but exposes the source": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_hides_the_categorizing_rule_id_from_serialization_but_exposes_the_source"
+    },
+    "tests/Feature/Ai/CategorizationSchemaTest.php::it reports ai_categorized only for a direct AI label": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_reports_ai_categorized_only_for_a_direct_ai_label"
+    },
+    "tests/Feature/Ai/CategorizationSchemaTest.php::it reports ai_categorized only when the categorizing rule is AI-origin": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_reports_ai_categorized_only_when_the_categorizing_rule_is_ai_origin"
+    },
+    "tests/Feature/Ai/CategorizeTransactionsTest.php::it logs the raw value when the confidence is out of range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_logs_the_raw_value_when_the_confidence_is_out_of_range"
+    },
+    "tests/Feature/Ai/CategorizeTransactionsTest.php::it prompts the configured categorization provider and model": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_prompts_the_configured_categorization_provider_and_model"
+    },
+    "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it de-duplicates the backfill per user so a concurrent dispatch cannot double-bill": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_second_backfill_is_not_queued_while_one_is_pending"
+    },
+    "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it marks the cache as failed and preserves counts when the job fails": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_marks_the_cache_as_failed_and_preserves_counts_when_the_job_fails"
+    },
+    "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it returns categorization progress from the status endpoint": {
+        "class": "in-process",
+        "reason": "seeds the progress with Cache::put, which PHP serializes and Rust's cache can't read; ported to cargo test",
+        "rust_port": "it_returns_categorization_progress_from_the_status_endpoint"
+    },
+    "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it still applies the correction when learning blows up": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_still_applies_the_correction_when_learning_blows_up"
+    },
+    "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it does not report an expected transient provider failure": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_generator_does_not_report_an_expected_transient_provider_failure"
+    },
+    "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it reports an unexpected batch failure": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_generator_reports_an_unexpected_batch_failure"
+    },
+    "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it hands the model amounts a person can read, not minor units": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_hands_the_model_amounts_a_person_can_read_not_minor_units"
+    },
+    "tests/Feature/FullImport/FullImportAiTest.php::it never queues the per-transaction AI call for imported rows, and queues one batch instead": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_never_queues_the_per_transaction_ai_call_for_imported_rows_and_queues_one_batch_instead"
+    },
+    "tests/Feature/FullImport/FullImportAiTest.php::it still queues the per-transaction AI call for a row typed by hand": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_ai_categorization_job_is_queued_for_an_eligible_uncategorized_transaction"
+    },
+    "tests/Feature/FullImport/FullImportAiTest.php::it queues no batch when the AI gate is closed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_queues_no_batch_when_the_ai_gate_is_closed"
+    },
+    "tests/Feature/FullImport/FullImportAiTest.php::it leaves a user still onboarding to the onboarding AI step": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_a_user_still_onboarding_to_the_onboarding_ai_step"
+    },
+    "tests/Feature/FullImport/FullImportAiTest.php::it categorizes only the rows of its import that are still uncategorized": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_import_s_leftovers_are_categorized_once_it_is_done"
+    },
+    "tests/Feature/FullImport/FullImportAiTest.php::it does nothing when the gate closed while the batch waited": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_does_nothing_when_the_gate_closed_while_the_batch_waited"
+    },
+    "tests/Feature/Api/ImportColumnSuggestionTest.php::an unreadable answer > it is neither returned nor cached, and is reported once": {
+        "class": "in-process",
+        "reason": "asserts on Exceptions::fake(), which can't see what Rust reports; ported to cargo test",
+        "rust_port": "an_unreadable_answer_is_neither_returned_nor_cached_and_is_reported_once"
+    },
+    "tests/Feature/Api/ImportColumnSuggestionTest.php::failure reports > it reports a run of failed answers once per window, not once per file": {
+        "class": "in-process",
+        "reason": "asserts on Exceptions::fake(), which can't see what Rust reports; ported to cargo test",
+        "rust_port": "it_reports_a_run_of_failed_answers_once_per_window_not_once_per_file"
+    },
+    "tests/Feature/Api/ImportColumnSuggestionTest.php::it falls back once jev keeps failing transiently, and reports it": {
+        "class": "in-process",
+        "reason": "asserts on Exceptions::fake(), which can't see what Rust reports; ported to cargo test",
+        "rust_port": "it_falls_back_once_jev_keeps_failing_transiently_and_reports_it"
+    },
+    "tests/Feature/Api/ImportColumnSuggestionTest.php::it reports a rejected request and falls back": {
+        "class": "in-process",
+        "reason": "asserts on Exceptions::fake(), which can't see what Rust reports; ported to cargo test",
+        "rust_port": "it_reports_a_rejected_request_and_falls_back"
     }
 }

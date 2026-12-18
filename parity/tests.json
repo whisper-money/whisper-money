@@ -6499,9 +6499,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_defaults_rule_origin_to_user_and_supports_the_ai_state_and_scope"
     },
     {
         "id": "tests/Feature/Ai/CategorizationSchemaTest.php::it hides the categorizing rule id from serialization but exposes the source",
@@ -6509,9 +6510,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_hides_the_categorizing_rule_id_from_serialization_but_exposes_the_source"
     },
     {
         "id": "tests/Feature/Ai/CategorizationSchemaTest.php::it reports ai_categorized only for a direct AI label",
@@ -6519,9 +6521,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reports_ai_categorized_only_for_a_direct_ai_label"
     },
     {
         "id": "tests/Feature/Ai/CategorizationSchemaTest.php::it reports ai_categorized only when the categorizing rule is AI-origin",
@@ -6529,9 +6532,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reports_ai_categorized_only_when_the_categorizing_rule_is_ai_origin"
     },
     {
         "id": "tests/Feature/Ai/CategorizeBackfillCommandTest.php::it categorizes a user's uncategorized transactions and learns rules",
@@ -6876,9 +6880,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_logs_the_raw_value_when_the_confidence_is_out_of_range"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it prompts the configured categorization provider and model",
@@ -6887,9 +6892,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_prompts_the_configured_categorization_provider_and_model"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it reports unexpected failures and does not schedule a retry so real bugs are not swallowed",
@@ -6956,9 +6962,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_second_backfill_is_not_queued_while_one_is_pending"
     },
     {
         "id": "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it dispatches a backfill and returns job progress when consent is granted",
@@ -6984,9 +6991,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_marks_the_cache_as_failed_and_preserves_counts_when_the_job_fails"
     },
     {
         "id": "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it records consent but does not dispatch a backfill",
@@ -7022,9 +7030,11 @@
         "id": "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php::it returns categorization progress from the status endpoint",
         "file": "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
-        "rust_port": null
+        "class": "in-process",
+        "reasons": [
+            "override: seeds the progress with Cache::put, which PHP serializes and Rust's cache can't read; ported to cargo test"
+        ],
+        "rust_port": "it_returns_categorization_progress_from_the_status_endpoint"
     },
     {
         "id": "tests/Feature/Ai/CategoryOverrideHandlerTest.php::it does not learn an over-broad description rule",
@@ -7189,9 +7199,10 @@
         "reasons": [
             "mocks",
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_still_applies_the_correction_when_learning_blows_up"
     },
     {
         "id": "tests/Feature/Ai/CategorySourceFilterTest.php::it applies and echoes the AI filter through the index route",
@@ -7763,9 +7774,10 @@
         "reasons": [
             "needs-hook:config",
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_generator_does_not_report_an_expected_transient_provider_failure"
     },
     {
         "id": "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it keeps successful batches when one batch fails after retry",
@@ -7798,9 +7810,10 @@
         "reasons": [
             "needs-hook:config",
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_generator_reports_an_unexpected_batch_failure"
     },
     {
         "id": "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it rethrows when every batch fails",
@@ -8123,14 +8136,15 @@
         "id": "tests/Feature/Api/ImportColumnSuggestionTest.php::an unreadable answer > it is neither returned nor cached, and is reported once",
         "file": "tests/Feature/Api/ImportColumnSuggestionTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
             "no-hook:Exceptions::fake",
-            "no-hook:Sleep::fake"
+            "no-hook:Sleep::fake",
+            "override: asserts on Exceptions::fake(), which can't see what Rust reports; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_unreadable_answer_is_neither_returned_nor_cached_and_is_reported_once"
     },
     {
         "id": "tests/Feature/Api/ImportColumnSuggestionTest.php::an unreadable answer > it is not an all-none answer, which is well-formed and cached",
@@ -8224,15 +8238,16 @@
         "id": "tests/Feature/Api/ImportColumnSuggestionTest.php::failure reports > it reports a run of failed answers once per window, not once per file",
         "file": "tests/Feature/Api/ImportColumnSuggestionTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
             "no-hook:Exceptions::fake",
-            "no-hook:Sleep::fake"
+            "no-hook:Sleep::fake",
+            "override: asserts on Exceptions::fake(), which can't see what Rust reports; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reports_a_run_of_failed_answers_once_per_window_not_once_per_file"
     },
     {
         "id": "tests/Feature/Api/ImportColumnSuggestionTest.php::it asks for the balance fields on a balance import",
@@ -8250,13 +8265,14 @@
         "id": "tests/Feature/Api/ImportColumnSuggestionTest.php::it falls back once jev keeps failing transiently, and reports it",
         "file": "tests/Feature/Api/ImportColumnSuggestionTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:config",
             "no-hook:Exceptions::fake",
-            "no-hook:Sleep::fake"
+            "no-hook:Sleep::fake",
+            "override: asserts on Exceptions::fake(), which can't see what Rust reports; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_falls_back_once_jev_keeps_failing_transiently_and_reports_it"
     },
     {
         "id": "tests/Feature/Api/ImportColumnSuggestionTest.php::it forbids the endpoint when the gate denies the user",
@@ -8333,14 +8349,15 @@
         "id": "tests/Feature/Api/ImportColumnSuggestionTest.php::it reports a rejected request and falls back",
         "file": "tests/Feature/Api/ImportColumnSuggestionTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
             "no-hook:Exceptions::fake",
-            "no-hook:Sleep::fake"
+            "no-hook:Sleep::fake",
+            "override: asserts on Exceptions::fake(), which can't see what Rust reports; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_reports_a_rejected_request_and_falls_back"
     },
     {
         "id": "tests/Feature/Api/ImportColumnSuggestionTest.php::it requires authentication",
@@ -29715,9 +29732,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_import_s_leftovers_are_categorized_once_it_is_done"
     },
     {
         "id": "tests/Feature/FullImport/FullImportAiTest.php::it does nothing when the gate closed while the batch waited",
@@ -29726,9 +29744,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_does_nothing_when_the_gate_closed_while_the_batch_waited"
     },
     {
         "id": "tests/Feature/FullImport/FullImportAiTest.php::it leaves a user still onboarding to the onboarding AI step",
@@ -29737,9 +29756,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_a_user_still_onboarding_to_the_onboarding_ai_step"
     },
     {
         "id": "tests/Feature/FullImport/FullImportAiTest.php::it never queues the per-transaction AI call for imported rows, and queues one batch instead",
@@ -29748,9 +29768,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_never_queues_the_per_transaction_ai_call_for_imported_rows_and_queues_one_batch_instead"
     },
     {
         "id": "tests/Feature/FullImport/FullImportAiTest.php::it queues no batch when the AI gate is closed",
@@ -29759,9 +29780,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_queues_no_batch_when_the_ai_gate_is_closed"
     },
     {
         "id": "tests/Feature/FullImport/FullImportAiTest.php::it still queues the per-transaction AI call for a row typed by hand",
@@ -29770,9 +29792,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_ai_categorization_job_is_queued_for_an_eligible_uncategorized_transaction"
     },
     {
         "id": "tests/Feature/FullImport/FullImportBanksTest.php::it creates a bank of the user's own for an account whose bank is not in the catalog",
@@ -38929,9 +38952,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_hands_the_model_amounts_a_person_can_read_not_minor_units"
     },
     {
         "id": "tests/Feature/MonthlySummary/SummaryBuilderTest.php::it judges only the budget periods that closed inside the month",

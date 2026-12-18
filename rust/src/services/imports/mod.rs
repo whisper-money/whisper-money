@@ -7,8 +7,6 @@
 //! its deadline, and the job dispatches the next run, which picks up the accounts and categories
 //! the first one resolved from the import's plan. Each stage is written to the import row as it
 //! starts, which is what the progress screen polls.
-//!
-//! Partial: the AI pass over what stays uncategorized comes with the AI port (D5).
 
 pub mod accounts;
 pub mod banks;

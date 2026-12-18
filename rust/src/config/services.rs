@@ -10,6 +10,7 @@ pub struct Services {
     #[env(with = open_banking_from_env, default = false)]
     pub open_banking_enabled: bool,
     /// `ai_categorization.upsell_sample_rate`.
+    // @parity config:ai_categorization.upsell_sample_rate
     #[env("AI_CATEGORIZATION_UPSELL_SAMPLE_RATE", default = 40)]
     pub ai_categorization_upsell_rate: i64,
     /// The SNS topic SES publishes bounce and complaint feedback to; the webhook rejects anything
