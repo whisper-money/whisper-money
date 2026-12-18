@@ -17,6 +17,7 @@
  */
 
 use App\Enums\DripEmailType;
+use App\Jobs\Drip\SendPromoCodeEmailJob;
 use App\Models\Label;
 use App\Models\SuppressedEmailAddress;
 use App\Models\Transaction;
@@ -326,7 +327,7 @@ foreach (range(1, 80) as $index) {
         $before = $snapshot();
         $exit = Artisan::call('email:test-scheduled-drip', ['email' => $email, '--force' => $force]);
         $steps[] = ['kind' => 'command', 'command' => 'email:test-scheduled-drip', 'email' => $email, 'force' => $force, 'exit' => $exit, 'now' => now()->toIso8601String(), 'drip' => $dripOn, 'sql' => $before, 'pushed' => $pushed(), 'mails' => [], 'logs' => $logs($user->id), 'output' => Artisan::output()];
-        $promo = collect(Queue::pushedJobs())->flatten(1)->pluck('job')->first(fn (object $job): bool => $job::class === App\Jobs\Drip\SendPromoCodeEmailJob::class);
+        $promo = collect(Queue::pushedJobs())->flatten(1)->pluck('job')->first(fn (object $job): bool => $job::class === SendPromoCodeEmailJob::class);
         if ($promo) {
             Carbon::setTestNow($promo->delay);
             if ($maybe(50)) {
