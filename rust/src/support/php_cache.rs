@@ -74,13 +74,23 @@ impl Store for PhpDatabaseCache {
         self.put_many(vec![(key.to_owned(), value)], ttl).await
     }
 
+    /// `DatabaseStore::add`: read first, deleting the row only when it is there and expired, then
+    /// insert unless another process got there first. Deleting unconditionally takes gap locks on a
+    /// missing key that deadlock concurrent inserts, as a burst on a fresh rate-limit window does.
     async fn add(&self, key: &str, value: String, ttl: Duration) -> laravel::Result<bool> {
         let values = self.values();
-        values
-            .clone()
-            .filter(col("key").eq(key) & col("expiration").le(now()))
-            .delete()
-            .await?;
+        let expires: Option<i64> = values.clone().filter(col("key").eq(key)).value("expiration").await?;
+        match expires {
+            Some(expiration) if expiration > now() => return Ok(false),
+            Some(_) => {
+                values
+                    .clone()
+                    .filter(col("key").eq(key) & col("expiration").le(now()))
+                    .delete()
+                    .await?;
+            }
+            None => {}
+        }
         let inserted = values
             .insert_or_ignore(values! { key: key, value: value, expiration: expiration(ttl) })
             .await?;
