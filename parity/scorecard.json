@@ -1,20 +1,20 @@
 {
     "behaviour": {
-        "percent": 49.5,
-        "passing": 2938,
+        "percent": 50.6,
+        "passing": 3003,
         "php_passing": 5935,
         "by_suite": [
             {
                 "suite": "Browser",
                 "php_passing": 300,
-                "passing": 195,
-                "percent": 65
+                "passing": 202,
+                "percent": 67.3
             },
             {
                 "suite": "Feature",
                 "php_passing": 5414,
-                "passing": 2659,
-                "percent": 49.1
+                "passing": 2717,
+                "percent": 50.2
             },
             {
                 "suite": "Performance",
@@ -31,19 +31,19 @@
         ]
     },
     "inventory": {
-        "percent": 49.4,
+        "percent": 52.4,
         "items": 1168,
-        "done": 548,
+        "done": 583,
         "partial": 59,
-        "missing": 561,
+        "missing": 526,
         "by_kind": [
             {
                 "kind": "api-resource",
-                "percent": 0,
+                "percent": 33.3,
                 "items": 27,
-                "done": 0,
+                "done": 9,
                 "partial": 0,
-                "missing": 27
+                "missing": 18
             },
             {
                 "kind": "command",
@@ -55,11 +55,11 @@
             },
             {
                 "kind": "config",
-                "percent": 36.5,
+                "percent": 39.4,
                 "items": 137,
-                "done": 50,
+                "done": 54,
                 "partial": 0,
-                "missing": 87
+                "missing": 83
             },
             {
                 "kind": "enum",
@@ -87,11 +87,11 @@
             },
             {
                 "kind": "form-request",
-                "percent": 61.9,
+                "percent": 67.2,
                 "items": 151,
-                "done": 85,
+                "done": 93,
                 "partial": 17,
-                "missing": 49
+                "missing": 41
             },
             {
                 "kind": "inertia",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 59.7,
+                "percent": 63.3,
                 "items": 386,
-                "done": 216,
+                "done": 230,
                 "partial": 29,
-                "missing": 141
+                "missing": 127
             },
             {
                 "kind": "schedule",
@@ -249,19 +249,19 @@
             },
             {
                 "domain": "Http/Controllers/Ai",
-                "percent": 40,
+                "percent": 100,
                 "items": 10,
-                "done": 4,
+                "done": 10,
                 "partial": 0,
-                "missing": 6
+                "missing": 0
             },
             {
                 "domain": "Http/Controllers/Api",
-                "percent": 62.8,
+                "percent": 72.8,
                 "items": 90,
-                "done": 47,
+                "done": 56,
                 "partial": 19,
-                "missing": 24
+                "missing": 15
             },
             {
                 "domain": "Http/Controllers/Auth",
@@ -321,11 +321,11 @@
             },
             {
                 "domain": "Http/Controllers/Widgets",
-                "percent": 33.3,
+                "percent": 50,
                 "items": 6,
-                "done": 2,
+                "done": 3,
                 "partial": 0,
-                "missing": 4
+                "missing": 3
             },
             {
                 "domain": "Http/Middleware",
@@ -345,19 +345,19 @@
             },
             {
                 "domain": "Http/Requests/Ai",
-                "percent": 0,
+                "percent": 100,
                 "items": 2,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 2
+                "missing": 0
             },
             {
                 "domain": "Http/Requests/Api",
-                "percent": 56.7,
+                "percent": 67.8,
                 "items": 45,
-                "done": 21,
+                "done": 26,
                 "partial": 9,
-                "missing": 15
+                "missing": 10
             },
             {
                 "domain": "Http/Requests/Dashboards",
@@ -393,19 +393,19 @@
             },
             {
                 "domain": "Http/Requests/Widgets",
-                "percent": 40,
+                "percent": 60,
                 "items": 5,
-                "done": 2,
+                "done": 3,
                 "partial": 0,
-                "missing": 3
+                "missing": 2
             },
             {
                 "domain": "Http/Resources/V1",
-                "percent": 0,
+                "percent": 33.3,
                 "items": 27,
-                "done": 0,
+                "done": 9,
                 "partial": 0,
-                "missing": 27
+                "missing": 18
             },
             {
                 "domain": "Jobs",
@@ -577,11 +577,11 @@
             },
             {
                 "domain": "Services/Widgets",
-                "percent": 0,
+                "percent": 40,
                 "items": 5,
-                "done": 0,
+                "done": 2,
                 "partial": 0,
-                "missing": 5
+                "missing": 3
             },
             {
                 "domain": "Support",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 2938,
+        "tests": 3003,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 45,
+        "count": 43,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -697,7 +697,6 @@
             "tests/Feature/AdminIntegrationRequestTest.php": 2,
             "tests/Feature/AdminTest.php": 3,
             "tests/Feature/Api/V1/AutomationRulesTest.php": 1,
-            "tests/Feature/Api/V1/BudgetsTest.php": 1,
             "tests/Feature/Api/V1/CrossCuttingTest.php": 3,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 1,
             "tests/Feature/ComparisonPageTest.php": 2,
@@ -711,7 +710,7 @@
             "tests/Feature/Parity/RustHooksTest.php": 6,
             "tests/Feature/RoadmapTest.php": 1,
             "tests/Feature/Widgets/LazyWidgetDataTest.php": 1,
-            "tests/Feature/Widgets/WidgetRoutesTest.php": 2
+            "tests/Feature/Widgets/WidgetRoutesTest.php": 1
         },
         "tests": [
             "tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()",
@@ -733,7 +732,6 @@
             "tests/Feature/AdminTest.php::nobody is an admin while ADMIN_EMAIL is unset",
             "tests/Feature/AdminTest.php::the commands page is a 404 for anyone but the admin",
             "tests/Feature/Api/V1/AutomationRulesTest.php::ownership > it answers 404 for another member's rule of a shared space, on read, write, preview and apply",
-            "tests/Feature/Api/V1/BudgetsTest.php::show > it 404s on someone else's budget and on an id that is not one",
             "tests/Feature/Api/V1/CrossCuttingTest.php::CORS > it answers a preflight from any origin on the public API, without credentials",
             "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers a wrong method with the JSON error shape",
             "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers an unknown endpoint with the JSON error shape, even without an Accept header",
@@ -757,14 +755,13 @@
             "tests/Feature/Parity/RustHooksTest.php::it stops the Rust clock where the test travelled to",
             "tests/Feature/RoadmapTest.php::the roadmap page is gone",
             "tests/Feature/Widgets/LazyWidgetDataTest.php::loading a lazy call > it does not exist for another user",
-            "tests/Feature/Widgets/WidgetRoutesTest.php::placing and reverting from the web > it does not let a user revert another user's widget",
             "tests/Feature/Widgets/WidgetRoutesTest.php::widget data > it does not exist for another user"
         ]
     },
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2259,
+        "count": 2251,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -781,7 +778,6 @@
             "tests/Feature/Admin/SignupChartTest.php": 12,
             "tests/Feature/AdminTest.php": 13,
             "tests/Feature/Ai/AiRuleLearnerTest.php": 1,
-            "tests/Feature/Ai/ApplyRuleSuggestionsTest.php": 5,
             "tests/Feature/Ai/CategorizationSchemaTest.php": 4,
             "tests/Feature/Ai/CategorizeTransactionsTest.php": 2,
             "tests/Feature/Ai/CategorizeUncategorizedTransactionsTest.php": 2,
@@ -790,7 +786,6 @@
             "tests/Feature/Ai/EvaluateCategorizationCommandTest.php": 4,
             "tests/Feature/Ai/OpenAiCompatibleProviderTest.php": 1,
             "tests/Feature/Ai/ReportSummarizerTest.php": 9,
-            "tests/Feature/Ai/RuleSuggestionControllerTest.php": 2,
             "tests/Feature/Ai/RuleSuggestionGeneratorTest.php": 3,
             "tests/Feature/Api/ImportColumnSuggestionTest.php": 2,
             "tests/Feature/Api/V1/ApiReferenceTest.php": 4,
@@ -1045,7 +1040,7 @@
             "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php": 14,
             "tests/Feature/Widgets/LazyWidgetDataTest.php": 1,
             "tests/Feature/Widgets/WidgetCompilerTest.php": 6,
-            "tests/Feature/Widgets/WidgetDefinitionServiceTest.php": 18,
+            "tests/Feature/Widgets/WidgetDefinitionServiceTest.php": 17,
             "tests/Feature/Widgets/WidgetStateTest.php": 5,
             "tests/Performance/ApiQueryCountTest.php": 9,
             "tests/Performance/PageQueryCountTest.php": 15,

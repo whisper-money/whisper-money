@@ -33,7 +33,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 50.4 % | 2,997 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 50.5 % | 3,003 of the 5,944 tests in `parity/tests.json` are in the baseline: they pass against Rust |
 | Inventory | `▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░` 52.4 % | 583 done, 59 partial and 526 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
