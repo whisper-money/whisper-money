@@ -22,7 +22,7 @@ use serde_json::{Map, Value, json};
 
 use super::usage;
 use crate::config::ai::AiProviders;
-use crate::support::{php_json, php_value};
+use crate::support::php_json;
 
 /// laravel/ai's timeout for an agent that doesn't declare one.
 pub const DEFAULT_TIMEOUT_SECONDS: i64 = 60;
@@ -132,16 +132,6 @@ pub fn is_transient(error: &laravel::Error) -> bool {
     error.downcast_ref::<AiError>().is_some_and(AiError::is_transient)
 }
 
-/// laravel/ai's `extractUsage()`: Gemini reports thinking tokens apart from the output it bills
-/// them with.
-fn record_usage(usage: &Value) {
-    let count = |key: &str| usage.get(key).map_or(0, php_value::int);
-    usage::record(
-        count("total_input_tokens"),
-        count("total_output_tokens") + count("total_thought_tokens"),
-    );
-}
-
 /// `RequestException::prepareMessage()`.
 struct RequestFailure<'a>(u16, Option<&'a str>);
 
@@ -216,7 +206,7 @@ pub async fn send(prompt: &Prompt<'_>) -> laravel::Result<Answer> {
     // PHP's `json()` reads an unreadable body as null, which fails validation as an unknown error.
     let data: Value = response.json().unwrap_or(Value::Null);
     validate(&data)?;
-    record_usage(&data["usage"]);
+    usage::record_gemini(&data["usage"]);
     let text = model_output(&data);
     let structured = if prompt.schema.is_some() {
         decode_structured(&text)

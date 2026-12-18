@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
+use indexmap::IndexMap;
 use laravel::db::{self, col};
 use laravel::str::Uuid;
 use laravel::time::ToSpan;
@@ -35,6 +36,21 @@ pub enum Candidate {
 }
 
 impl Candidate {
+    /// `BACKENDS`: the names `--backend` takes, the default order.
+    pub const NAMES: [&'static str; 2] = ["gemini", "jev"];
+
+    /// The backend `name` names, Gemini on `gemini_model`.
+    #[must_use]
+    pub fn parse(name: &str, gemini_model: &str) -> Option<Self> {
+        match name {
+            "gemini" => Some(Self::Gemini {
+                model: gemini_model.to_owned(),
+            }),
+            "jev" => Some(Self::Jev),
+            _ => None,
+        }
+    }
+
     #[must_use]
     pub fn name(&self) -> &'static str {
         match self {
@@ -160,6 +176,17 @@ impl BackendRun {
             retries: 0,
             tokens: Tokens::default(),
         }
+    }
+
+    /// `renderErrors()`: each distinct failure, in the order first seen, and how often it happened.
+    #[must_use]
+    pub fn error_counts(&self) -> IndexMap<&str, usize> {
+        let mut counts = IndexMap::new();
+        for error in &self.errors {
+            *counts.entry(error.as_str()).or_default() += 1;
+        }
+
+        counts
     }
 
     /// The transactions sent: answered or given up on.

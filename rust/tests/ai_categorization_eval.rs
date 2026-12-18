@@ -265,3 +265,32 @@ async fn it_sends_nothing_when_the_evaluation_is_declined(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test(app = gemini_app)]
+async fn it_shows_a_backend_named_twice_once_as_php_keys_its_runs(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let ledger = ledger().await?;
+    let groceries = index_of(&ledger.user, &ledger.groceries).await?;
+    let gemini = http::fake().with(GEMINI, move |_request: &Request| {
+        gemini_answer(
+            &json!([{ "ref": ledger.mercadona.id, "category_index": groceries, "confidence": 0.95, "merchant_unambiguous": true }]),
+            &json!({}),
+        )
+    });
+
+    let ran = app
+        .command("ai:categorization-eval --backend=gemini --backend=gemini --seed=1")
+        .expects_confirmation(CONFIRMATION, true)
+        .await;
+
+    ran.assert_successful().assert_output_missing("Head to head");
+    gemini.assert_sent_count(2);
+    let header = ran
+        .output()
+        .lines()
+        .find(|line| line.contains("gemini (n · precision)"))
+        .expect("the calibration header");
+    assert_eq!(header.matches("gemini").count(), 1);
+
+    Ok(())
+}

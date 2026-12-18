@@ -51,10 +51,10 @@ async fn post(body: &Value, timeout_seconds: i64) -> Result<Response, HttpError>
         .body(php_json::encode(body), "application/json")
         .timeout(timeout_seconds.seconds())
         .await;
-    if let Ok(response) = &sent {
-        let usage = response.json::<Value>().unwrap_or_default();
-        let count = |key: &str| usage["usage"].get(key).map_or(0, php_value::int);
-        usage::record(count("input_tokens"), count("output_tokens"));
+    if let Ok(response) = &sent
+        && usage::measuring()
+    {
+        usage::record_jev(&response.json::<Value>().unwrap_or_default());
     }
 
     sent
