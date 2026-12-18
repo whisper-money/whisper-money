@@ -8,7 +8,8 @@
  * transactions. The owner also has widgets whose manifests read the `/api/v1` endpoints the Rust
  * port serves, with random params:
  * - ids of their own rows, the stranger's, or none;
- * - filters, cursors, dashboard variables, `paginate: "all"` and lazy calls;
+ * - filters, cursors, dashboard variables, `paginate: "all"` (now and then over more than one
+ *   page) and lazy calls;
  * - now and then an endpoint it does not serve yet.
  *
  * Then come random reads: one widget's data, a dashboard's, and a lazy call with params, with or
@@ -51,8 +52,8 @@ config([
     'app.url' => 'http://localhost', 'app.demo.email' => 'demo@whisper.money',
 ]);
 
-mt_srand(20261224);
-fake()->seed(20261224);
+mt_srand(1873418151);
+fake()->seed(1873418151);
 $pick = fn (array $from) => $from[array_rand($from)];
 $maybe = fn (int $percent): bool => mt_rand(1, 100) <= $percent;
 
@@ -110,7 +111,8 @@ $seed = function (User $user) use ($maybe): array {
     $goals = SavingsGoal::factory()->count(mt_rand(0, 2))->for($user)->create(['space_id' => $space?->id]);
     $transactions = collect();
     if ($accounts->isNotEmpty()) {
-        foreach (range(1, mt_rand(0, 12)) as $index) {
+        // Now and then more than a page of the gateway's `paginate: "all"` reads (100 rows).
+        foreach (range(1, $maybe(20) ? mt_rand(101, 140) : mt_rand(0, 12)) as $index) {
             $transaction = Transaction::factory()->for($user)->create([
                 'account_id' => $accounts->random()->id,
                 'category_id' => $categories->isNotEmpty() && $maybe(70) ? $categories->random()->id : null,
@@ -227,6 +229,10 @@ for ($index = 0; $index < 60; $index++) {
         $data = [];
         foreach (range(1, mt_rand(1, 4)) as $key) {
             $data["call{$key}"] = $call($own, $theirs);
+        }
+        // More than a page of transactions: read them all, past the gateway's 100-row pages.
+        if (count($own['transaction']) > 100 && $maybe(70)) {
+            $data['all'] = ['endpoint' => 'GET /transactions', 'paginate' => 'all', ...($maybe(50) ? ['params' => ['from' => '{{range.from}}']] : [])];
         }
         $widget = WidgetDefinition::factory()->for($user)->create([
             'manifest' => ['name' => "Widget {$number}", 'size' => ['width' => '1/2', 'height' => 'm'], 'data' => $data],

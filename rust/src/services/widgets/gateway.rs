@@ -89,7 +89,7 @@ pub async fn resolve(
 async fn answer(user: &User, name: &str, params: &Value, read_all: bool) -> laravel::Result<Answer> {
     let Some(endpoint) = endpoints::find(name) else {
         return Ok(failure(
-            &ApiV1Error::new(
+            ApiV1Error::new(
                 StatusCode::NOT_FOUND,
                 "unknown_endpoint",
                 format!("{name} is not available to widgets."),
@@ -104,7 +104,7 @@ async fn answer(user: &User, name: &str, params: &Value, read_all: bool) -> lara
         Err(error) => Err(error),
     };
 
-    Ok(answered.unwrap_or_else(|error| failure(&error)))
+    Ok(answered.unwrap_or_else(failure))
 }
 
 /// One call, or the error the API would answer it with.
@@ -291,7 +291,7 @@ async fn throttle(user: &User) -> laravel::Result<Option<Answer>> {
     };
 
     Ok(Some(failure(
-        &ApiV1Error::new(
+        ApiV1Error::new(
             StatusCode::TOO_MANY_REQUESTS,
             "too_many_requests",
             format!("Too many widget data requests. Try again in {retry_after} seconds."),
@@ -302,8 +302,8 @@ async fn throttle(user: &User) -> laravel::Result<Option<Answer>> {
 }
 
 /// The error the API would answer: Laravel's validation body, or the `/api/v1` error shape. An
-/// unexpected error is logged and answered as the API's generic `500`, for this call only.
-fn failure(error: &laravel::Error) -> Answer {
+/// unexpected error is reported and answered as the API's generic `500`, for this call only.
+fn failure(error: laravel::Error) -> Answer {
     let status = error.status();
     if let Some(invalid) = error.downcast_ref::<laravel::validation::InvalidInput>() {
         return Answer {
@@ -311,14 +311,15 @@ fn failure(error: &laravel::Error) -> Answer {
             body: json!({ "message": invalid.to_string(), "errors": invalid.errors() }),
         };
     }
+    let answer = Answer {
+        status: status.as_u16(),
+        body: routed_error_body(&error),
+    };
     if status.is_server_error() && error.downcast_ref::<ApiV1Error>().is_none() {
-        tracing::error!(error = %error, "Widget data call failed");
+        laravel::report(error);
     }
 
-    Answer {
-        status: status.as_u16(),
-        body: routed_error_body(error),
-    }
+    answer
 }
 
 /// One `api_requests` row per call made, all or none, as PHP's single insert. Never fails the

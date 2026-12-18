@@ -72,7 +72,7 @@ pub async fn dashboard(Authenticated(user): Authenticated<User>, request: Reques
         );
     }
 
-    Ok(Json(json!({ "widgets": php_array(answered) })))
+    Ok(Json(json!({ "widgets": object_or_empty_list(answered) })))
 }
 
 /// One lazy call of a widget, loaded by the widget itself, with the params it passes merged over
@@ -273,7 +273,7 @@ fn is_php_list(entries: &Map<String, Value>) -> bool {
 
 /// The answers by key, as PHP's array of them encodes: an object, or `[]` with none.
 fn by_key(answers: Vec<(String, Answer)>) -> Value {
-    php_array(
+    object_or_empty_list(
         answers
             .into_iter()
             .map(|(key, answer)| (key, answer.to_json()))
@@ -281,7 +281,8 @@ fn by_key(answers: Vec<(String, Answer)>) -> Value {
     )
 }
 
-fn php_array(entries: Map<String, Value>) -> Value {
+/// The entries as PHP encodes an array of them: an object, or `[]` when there are none.
+fn object_or_empty_list(entries: Map<String, Value>) -> Value {
     if entries.is_empty() {
         json!([])
     } else {
