@@ -362,7 +362,8 @@ async fn it_prompts_a_local_ollama_when_configured(_app: Application) -> laravel
             "message": { "role": "assistant", "content": json!({ "results": results }).to_string() },
             "done": true,
         }))
-    });
+    })
+    .prevent_stray_requests();
 
     categorization::for_transactions(&user, vec![transaction.clone()]).await?;
 

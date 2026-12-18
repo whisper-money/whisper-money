@@ -19,12 +19,11 @@ use std::fmt;
 use std::sync::LazyLock;
 
 use laravel::http::client::{self, Error as HttpError, Response};
-
-use self::drivers::{Driver, Outbound};
 use laravel::time::ToSpan;
 use regex::Regex;
 use serde_json::{Map, Value};
 
+use self::drivers::{Driver, Outbound};
 use super::usage;
 
 /// laravel/ai's timeout for an agent that doesn't declare one.
@@ -246,7 +245,9 @@ pub async fn send(prompt: &Prompt<'_>) -> laravel::Result<Answer> {
     // PHP's `json()` reads an unreadable body as null, which fails validation as an unknown error.
     let data: Value = response.json().unwrap_or(Value::Null);
     driver.validate(&data)?;
-    let text = driver.read(&data);
+    let (input, output) = driver.usage(&data);
+    usage::record(input, output);
+    let text = driver.text(&data);
     let structured = if prompt.schema.is_some() {
         decode_structured(&text)
     } else {

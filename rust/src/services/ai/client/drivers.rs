@@ -27,6 +27,9 @@ pub(super) struct Outbound {
 }
 
 impl Driver {
+    /// The driver behind a provider name. laravel/ai looks the name up in `ai.providers` and reads
+    /// its `driver`; the app's config only has the three default providers, each named after its
+    /// driver, so the name is the driver here.
     pub fn named(provider: &str) -> Option<Self> {
         match provider {
             "gemini" => Some(Self::Gemini),
@@ -45,6 +48,7 @@ impl Driver {
     pub fn outbound(self, prompt: &Prompt<'_>) -> Result<Outbound, AiError> {
         let app_config = laravel::config();
         let config = app_config.section::<AiProviders>();
+        // `filled()`: a key of only spaces sends no header.
         let bearer = |key: &Option<String>| {
             key.as_deref()
                 .filter(|key| !key.trim().is_empty())
@@ -53,7 +57,7 @@ impl Driver {
 
         Ok(match self {
             Self::Gemini => Outbound {
-                url: format!("{}/interactions", config.gemini_url.trim_end_matches('/')),
+                url: endpoint(&config.gemini_url, "interactions"),
                 auth: config
                     .gemini_key
                     .clone()
@@ -62,7 +66,7 @@ impl Driver {
                 body: php_json::encode(&gemini_body(prompt)),
             },
             Self::Ollama => Outbound {
-                url: format!("{}/api/chat", config.ollama_url.trim_end_matches('/')),
+                url: endpoint(&config.ollama_url, "api/chat"),
                 auth: bearer(&config.ollama_key),
                 body: php_json::encode(&ollama_body(prompt)),
             },
@@ -78,7 +82,7 @@ impl Driver {
                         ))
                     })?;
                 Outbound {
-                    url: format!("{}/chat/completions", url.trim_end_matches('/')),
+                    url: endpoint(url, "chat/completions"),
                     auth: bearer(&config.openai_compatible_key),
                     body: php_json::encode_with(
                         &openai_compatible_body(prompt),
@@ -128,20 +132,36 @@ impl Driver {
         }
     }
 
-    /// The model's text, and its tokens counted when something is measuring.
-    pub fn read(self, data: &Value) -> String {
+    /// `extractText()`: the model's answer.
+    pub fn text(self, data: &Value) -> String {
+        match self {
+            Self::Gemini => gemini_output(data),
+            Self::Ollama => text_of(&data["message"]["content"]),
+            Self::OpenAiCompatible => text_of(&data["choices"][0]["message"]["content"]),
+        }
+    }
+
+    /// `extractUsage()`: the input and output tokens the answer reports. Gemini bills its thinking
+    /// tokens with the output.
+    pub fn usage(self, data: &Value) -> (i64, i64) {
         match self {
             Self::Gemini => {
-                usage::record_gemini(&data["usage"]);
-                gemini_output(data)
+                let usage = &data["usage"];
+                (
+                    usage::count(usage, "total_input_tokens"),
+                    usage::count(usage, "total_output_tokens") + usage::count(usage, "total_thought_tokens"),
+                )
             }
-            Self::Ollama => {
-                usage::record_ollama(data);
-                text_of(&data["message"]["content"])
-            }
+            Self::Ollama => (
+                usage::count(data, "prompt_eval_count"),
+                usage::count(data, "eval_count"),
+            ),
             Self::OpenAiCompatible => {
-                usage::record_openai_compatible(&data["usage"]);
-                text_of(&data["choices"][0]["message"]["content"])
+                let usage = &data["usage"];
+                (
+                    usage::count(usage, "prompt_tokens"),
+                    usage::count(usage, "completion_tokens"),
+                )
             }
         }
     }
@@ -219,6 +239,11 @@ fn openai_compatible_body(prompt: &Prompt<'_>) -> Value {
     }
 
     body
+}
+
+/// A path under a provider's base URL, which may or may not end in a slash.
+fn endpoint(base: &str, path: &str) -> String {
+    format!("{}/{path}", base.trim_end_matches('/'))
 }
 
 /// `mapMessagesToChat()`: the system message when there is one, then the user's.

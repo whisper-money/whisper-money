@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 const FIXTURE: &str = include_str!("fixtures/ai-prompts-by-php.json");
 
 /// The providers as the fixture generator configured them.
-fn app_with_a_fake_gemini() -> Application {
+fn app_with_fake_providers() -> Application {
     app::testing::configure()
         .with_env("GEMINI_API_KEY", "fixture-key")
         .with_env("GEMINI_URL", "https://gemini.test/v1beta/")
@@ -48,7 +48,7 @@ fn error_kind(error: &AiError) -> &'static str {
     }
 }
 
-#[laravel::test(app = app_with_a_fake_gemini)]
+#[laravel::test(app = app_with_fake_providers)]
 async fn prompts_match_the_ones_php_sends(_app: Application) -> laravel::Result<()> {
     let fixture: Value = serde_json::from_str(FIXTURE)?;
     let instructions = fixture["instructions"].as_str().expect("the instructions");
@@ -85,6 +85,7 @@ async fn prompts_match_the_ones_php_sends(_app: Application) -> laravel::Result<
             .map(|request| {
                 json!({
                     "url": request.url(),
+                    // Gemini's key: the others send theirs as a bearer token.
                     "key": request.header("x-goog-api-key"),
                     "authorization": request.header("authorization"),
                     "content_type": request.header("content-type"),
@@ -125,7 +126,7 @@ async fn prompts_match_the_ones_php_sends(_app: Application) -> laravel::Result<
     Ok(())
 }
 
-#[laravel::test(app = app_with_a_fake_gemini)]
+#[laravel::test(app = app_with_fake_providers)]
 async fn an_unreachable_provider_is_a_transient_failure(_app: Application) {
     let _fake = http::fake().with("*", http::failed_connection());
 
@@ -146,7 +147,7 @@ async fn an_unreachable_provider_is_a_transient_failure(_app: Application) {
     assert!(error.is_transient());
 }
 
-#[laravel::test(app = app_with_a_fake_gemini)]
+#[laravel::test(app = app_with_fake_providers)]
 async fn a_provider_without_a_client_is_never_reached(_app: Application) {
     let fake = http::fake();
 

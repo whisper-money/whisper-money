@@ -40,37 +40,19 @@ pub fn measuring() -> bool {
     METER.try_with(|_| ()).is_ok()
 }
 
-/// laravel/ai's `extractUsage()` of a Gemini answer's `usage`: thinking tokens are reported apart
-/// from the output they're billed with.
-pub fn record_gemini(usage: &Value) {
-    record(
-        count(usage, "total_input_tokens"),
-        count(usage, "total_output_tokens") + count(usage, "total_thought_tokens"),
-    );
-}
-
-/// laravel/ai's Ollama `extractUsage()`: the prompt's and the answer's evaluated tokens.
-pub fn record_ollama(data: &Value) {
-    record(count(data, "prompt_eval_count"), count(data, "eval_count"));
-}
-
-/// laravel/ai's OpenAI-compatible `extractUsage()` of a chat completion's `usage`.
-pub fn record_openai_compatible(usage: &Value) {
-    record(count(usage, "prompt_tokens"), count(usage, "completion_tokens"));
-}
-
 /// A Jev response's `usage`.
 pub fn record_jev(response: &Value) {
     let usage = &response["usage"];
     record(count(usage, "input_tokens"), count(usage, "output_tokens"));
 }
 
-fn count(usage: &Value, key: &str) -> i64 {
+/// A token count of a provider's `usage`, as PHP's `(int)` reads it.
+pub fn count(usage: &Value, key: &str) -> i64 {
     usage.get(key).map_or(0, php_value::int)
 }
 
 /// Adds tokens to the count, when something is measuring.
-fn record(input: i64, output: i64) {
+pub fn record(input: i64, output: i64) {
     let _ = METER.try_with(|meter| {
         let tokens = meter.get();
         meter.set(Tokens {

@@ -538,7 +538,8 @@ async fn the_generator_prompts_the_configured_provider_and_model(_app: Applicati
             "message": { "role": "assistant", "content": json!({ "suggestions": [suggestion("alpha")] }).to_string() },
             "done": true,
         })),
-    );
+    )
+    .prevent_stray_requests();
 
     let suggestions = generator::generate(&[group("alpha")], &category_options()).await?;
 
