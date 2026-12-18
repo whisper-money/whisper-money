@@ -302,6 +302,10 @@ pub fn routes(route: &mut Router) {
         route
             .post("/dashboard/setup/dismiss", dashboard::setup_dismissal::store)
             .middleware(block_shared);
+        // The data user widgets read through the widget gateway, open to the shared accounts too.
+        route.get("/dashboards/{dashboard}/widgets/data", widgets::data::dashboard);
+        route.get("/widgets/{widget}/data", widgets::data::show);
+        route.get("/widgets/{widget}/data/{key}", widgets::data::lazy);
         // The user's own dashboards and the widgets placed on them. Writes are closed to the demo
         // and press accounts, whose dashboards everybody shares.
         route.middleware(block_shared).group(|route| {
