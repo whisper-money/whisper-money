@@ -219,7 +219,7 @@ $seedGoal = function (User $user, Carbon $month) use ($pick, $maybe, $save): Sav
 };
 
 /** Something a user does between two runs. */
-$changeSomething = function (array $users, array $goals, Carbon $month) use ($pick, $maybe, $save): void {
+$changeSomething = function (array $users, array $goals, Carbon $month) use ($pick, $save): void {
     $goal = $pick($goals);
     $user = $pick($users);
     switch ($pick(['save', 'save', 'reminder', 'archive', 'timezone', 'leave', 'come back'])) {
