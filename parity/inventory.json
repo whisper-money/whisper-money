@@ -8458,7 +8458,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:899"
+            "rust_ref": "rust/src/jobs/banking.rs:924"
         },
         {
             "id": "job:App\\Jobs\\RetryTransientAiCategorizationJob",
@@ -8491,7 +8491,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:727"
+            "rust_ref": "rust/src/jobs/banking.rs:752"
         },
         {
             "id": "job:App\\Jobs\\SendNewsletterJob",
@@ -8540,7 +8540,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:669"
+            "rust_ref": "rust/src/jobs/banking.rs:694"
         },
         {
             "id": "job:App\\Jobs\\SyncBankingConnectionJob",
@@ -8558,7 +8558,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:72"
+            "rust_ref": "rust/src/jobs/banking.rs:75"
         },
         {
             "id": "job:App\\Jobs\\SyncBinanceHistoricalBalancesJob",
