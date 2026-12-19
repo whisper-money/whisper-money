@@ -56,6 +56,10 @@ $synthetic = [
     "Text with trailing hashes ## not heading\n\n#not heading\n\n####### seven\n",
     "## Income–Expenses—2020\n\n## A→B\n\n## Привет мир\n\n## Ελληνικά\n\n## Zero\u{200B}width\n",
     "## Tasks\n\n- [ ]\n- [X]\n- [x] done\n\n1. [ ] \n\nA ~b~ c and ~~a~~b.\n",
+    "## 1. First\n\n## 2) Second\n\n## - Dash\n\n## > Quote\n\n## # Hash\n\n## ``` fence\n\n## ``` a ```\n\n## <div> x\n\n## *Em* and _under_ start\n\n## www.x.com first\n\n## 1.\n\n## ***\n",
+    "Para\n\n    code\n    more",
+    "<div class=\"cards-wrapper\">\n<div class=\"card\">\n 1.     Q&A\n</div>\n</div>\n",
+    "~~~\nunclosed",
     "## Elsewhere\n\n[cdn](//cdn.example/x) [root](//) [triple](///x) ![pic](//cdn.example/p.png)\n",
     "## Odd destinations\n\n[a](/x[y]) [b](/x|y^z) [c](</x`y{z}\\w>) [d](/p?q=1#f#g) [e](/a?b?c) [f](HTTP://Example.COM/A)\n",
 ];

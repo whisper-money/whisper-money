@@ -481,6 +481,107 @@
     },
     {
         "name": "synthetic-31",
+        "markdown": "## 1. First\n\n## 2) Second\n\n## - Dash\n\n## > Quote\n\n## # Hash\n\n## ``` fence\n\n## ``` a ```\n\n## <div> x\n\n## *Em* and _under_ start\n\n## www.x.com first\n\n## 1.\n\n## ***\n",
+        "html": "<h2 id=\"1-first\">1. First</h2>\n<h2 id=\"2-second\">2) Second</h2>\n<h2 id=\"dash\">- Dash</h2>\n<h2 id=\"quote\">&gt; Quote</h2>\n<h2 id=\"hash\"># Hash</h2>\n<h2 id=\"fence\">``` fence</h2>\n<h2 id=\"a\"><code>a</code></h2>\n<h2 id=\"x\"> x</h2>\n<h2 id=\"em-and-under-start\"><em>Em</em> and <em>under</em> start</h2>\n<h2 id=\"wwwxcom-first\"><a href=\"http://www.x.com\">www.x.com</a> first</h2>\n<h2 id=\"1\">1.</h2>\n<h2 id=\"section\">***</h2>\n",
+        "headings": [
+            {
+                "level": 2,
+                "title": "1. First",
+                "id": "1-first",
+                "number": "1"
+            },
+            {
+                "level": 2,
+                "title": "2) Second",
+                "id": "2-second",
+                "number": "2"
+            },
+            {
+                "level": 2,
+                "title": "- Dash",
+                "id": "dash",
+                "number": "3"
+            },
+            {
+                "level": 2,
+                "title": "> Quote",
+                "id": "quote",
+                "number": "4"
+            },
+            {
+                "level": 2,
+                "title": "# Hash",
+                "id": "hash",
+                "number": "5"
+            },
+            {
+                "level": 2,
+                "title": "``` fence",
+                "id": "fence",
+                "number": "6"
+            },
+            {
+                "level": 2,
+                "title": "a",
+                "id": "a",
+                "number": "7"
+            },
+            {
+                "level": 2,
+                "title": "x",
+                "id": "x",
+                "number": "8"
+            },
+            {
+                "level": 2,
+                "title": "Em and under start",
+                "id": "em-and-under-start",
+                "number": "9"
+            },
+            {
+                "level": 2,
+                "title": "www.x.com first",
+                "id": "wwwxcom-first",
+                "number": "10"
+            },
+            {
+                "level": 2,
+                "title": "1.",
+                "id": "1",
+                "number": "11"
+            },
+            {
+                "level": 2,
+                "title": "***",
+                "id": "section",
+                "number": "12"
+            }
+        ],
+        "agents": "## 1. First\n\n## 2) Second\n\n## - Dash\n\n## > Quote\n\n## # Hash\n\n## ``` fence\n\n## ``` a ```\n\n## <div> x\n\n## *Em* and _under_ start\n\n## www.x.com first\n\n## 1.\n\n## ***\n"
+    },
+    {
+        "name": "synthetic-32",
+        "markdown": "Para\n\n    code\n    more",
+        "html": "<p>Para</p>\n<pre><code>code\nmore\n</code></pre>\n",
+        "headings": [],
+        "agents": "Para\n\n    code\n    more\n"
+    },
+    {
+        "name": "synthetic-33",
+        "markdown": "<div class=\"cards-wrapper\">\n<div class=\"card\">\n 1.     Q&A\n</div>\n</div>\n",
+        "html": "<div class=\"cards-wrapper\"><section class=\"card\"><ol>\n<li>\n<pre><code>Q&amp;A\n</code></pre>\n</li>\n</ol>\n</section></div>\n",
+        "headings": [],
+        "agents": "1.     Q&A\n"
+    },
+    {
+        "name": "synthetic-34",
+        "markdown": "~~~\nunclosed",
+        "html": "<pre><code>unclosed\n</code></pre>\n",
+        "headings": [],
+        "agents": "~~~\nunclosed\n"
+    },
+    {
+        "name": "synthetic-35",
         "markdown": "## Elsewhere\n\n[cdn](//cdn.example/x) [root](//) [triple](///x) ![pic](//cdn.example/p.png)\n",
         "html": "<h2 id=\"elsewhere\">Elsewhere</h2>\n<p><a href=\"//cdn.example/x\">cdn</a> <a href=\"//\">root</a> <a href=\"///x\">triple</a> <img src=\"//cdn.example/p.png\" alt=\"pic\" class=\"documentation-shot documentation-shot--light\" loading=\"lazy\" decoding=\"async\"><img src=\"//cdn.example/p.png\" alt=\"pic\" class=\"documentation-shot documentation-shot--dark\" loading=\"lazy\" decoding=\"async\"></p>\n",
         "headings": [
@@ -494,7 +595,7 @@
         "agents": "## Elsewhere\n\n[cdn](//cdn.example/x) [root](//) [triple](///x) ![pic](//cdn.example/p.png)\n"
     },
     {
-        "name": "synthetic-32",
+        "name": "synthetic-36",
         "markdown": "## Odd destinations\n\n[a](/x[y]) [b](/x|y^z) [c](</x`y{z}\\w>) [d](/p?q=1#f#g) [e](/a?b?c) [f](HTTP://Example.COM/A)\n",
         "html": "<h2 id=\"odd-destinations\">Odd destinations</h2>\n<p><a href=\"/x%5By%5D\">a</a> <a href=\"/x%7Cy%5Ez\">b</a> <a href=\"/x%60y%7Bz%7D%5Cw\">c</a> <a href=\"/p?q=1#f#g\">d</a> <a href=\"/a?b?c\">e</a> <a href=\"HTTP://Example.COM/A\">f</a></p>\n",
         "headings": [

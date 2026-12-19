@@ -28,13 +28,26 @@ pub fn markdown(markdown: &str) -> String {
 }
 
 /// `Str::inlineMarkdown()`: the text's inline content only, without the paragraph around it.
+///
+/// league/commonmark reads it with no block syntax at all, so a leading `1. `, `- `, `> ` or
+/// `<div>` stays text. `pulldown-cmark` always reads blocks, so the text is led by an ideographic
+/// space, which opens no block and reads as the start of a line to the inline rules, and which is
+/// taken off again before rendering.
 #[must_use]
 pub fn inline_markdown(markdown: &str) -> String {
-    let nodes = tree(markdown);
+    let mut nodes = tree(&format!("{INLINE_LEAD}{markdown}"));
+    if let Some(Node::Paragraph { children, .. }) = nodes.first_mut()
+        && let Some(Node::Text(text)) = children.first_mut()
+        && let Some(rest) = text.strip_prefix(INLINE_LEAD)
+    {
+        *text = rest.to_owned();
+    }
     let mut html = String::new();
     collect_inline(&nodes, &mut html);
     html
 }
+
+const INLINE_LEAD: char = '\u{3000}';
 
 fn collect_inline(nodes: &[Node], html: &mut String) {
     for node in nodes {
@@ -194,13 +207,7 @@ fn close(tag: Tag, children: Vec<Node>) -> Node {
                 CodeBlockKind::Fenced(info) => Some(info.into_string()),
                 CodeBlockKind::Indented => None,
             },
-            literal: children
-                .into_iter()
-                .filter_map(|child| match child {
-                    Node::Text(text) => Some(text),
-                    _ => None,
-                })
-                .collect(),
+            literal: code_literal(children),
         },
         Tag::HtmlBlock => Node::HtmlBlock,
         Tag::List(start) => {
@@ -268,6 +275,22 @@ fn close(tag: Tag, children: Vec<Node>) -> Node {
         },
         _ => Node::Paragraph { tight: true, children },
     }
+}
+
+/// A code block's text always ends in a newline to league/commonmark, even where the document ends
+/// without one.
+fn code_literal(children: Vec<Node>) -> String {
+    let mut literal: String = children
+        .into_iter()
+        .filter_map(|child| match child {
+            Node::Text(text) => Some(text),
+            _ => None,
+        })
+        .collect();
+    if !literal.is_empty() && !literal.ends_with('\n') {
+        literal.push('\n');
+    }
+    literal
 }
 
 /// An item holding nothing but `[ ]` is no task to league/commonmark, only that text.
