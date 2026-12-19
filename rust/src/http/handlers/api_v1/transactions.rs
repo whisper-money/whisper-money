@@ -6,12 +6,13 @@
 use laravel::db::{self, Condition, FromRow};
 use laravel::prelude::*;
 use laravel::str::Uuid;
+use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use super::cursor::{self, Direction, Order};
 use laravel::validation::{Sometimes, invalid};
 
-use super::input::{self, ApiInput, Rule, Validator, filled_text, int_value, lenient_day, php_string};
+use super::input::{self, ApiInput, Rule, Validator, filled_text, int_value, php_string};
 use super::{Owned, enum_value, found_in_space, in_space, owned, sent_ids, space_for_lookups, space_of};
 use crate::actions::transactions::{self, NewTransaction, TransactionChanges};
 use crate::currencies;
@@ -21,6 +22,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Label, Transaction, TransactionPolicy, User, php_date};
 use crate::rules::laravel_uuid;
 use crate::space_resolver::owned_in_space;
+use crate::support::{mysql_date, php_time};
 
 /// The most recent day first.
 const LATEST_FIRST: Order = &[("transaction_date", Direction::Desc), ("id", Direction::Desc)];
@@ -28,10 +30,8 @@ const LATEST_FIRST: Order = &[("transaction_date", Direction::Desc), ("id", Dire
 const SPLIT_PART_UNDELETABLE: &str = "This transaction is one part of a split, so deleting it on its own would leave the rest no longer adding up. Merge the split back first.";
 
 /// The caller's transactions in the space matching the filters, the most recent day first.
-///
-/// Partial: see [`input::date`] for the dates it refuses that PHP takes.
-// @parity route:GET /api/v1/transactions partial
-// @parity form-request:App\Http\Requests\Api\V1\SearchTransactionsRequest partial
+// @parity route:GET /api/v1/transactions
+// @parity form-request:App\Http\Requests\Api\V1\SearchTransactionsRequest
 pub async fn index(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let input = ApiInput::query(&request);
     let space = space_for_lookups(&LOOKUPS, &mut user, &input).await?;
@@ -71,10 +71,8 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
 
 /// Records a transaction by hand in one of the caller's accounts of the space, applying it to the
 /// account's balance when asked.
-///
-/// Partial: see [`input::date`] for the dates it refuses that PHP takes.
-// @parity route:POST /api/v1/transactions partial
-// @parity form-request:App\Http\Requests\Api\V1\StoreTransactionRequest partial
+// @parity route:POST /api/v1/transactions
+// @parity form-request:App\Http\Requests\Api\V1\StoreTransactionRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     let space = space_for_lookups(&LOOKUPS, &mut user, &input).await?;
@@ -118,9 +116,19 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
     )
     .await?;
 
+    let sent_date = input.get("transaction_date").map(php_string).unwrap_or_default();
+    let (held, stored_date) = created_day(&sent_date)?;
+    let update_balance = balance_asked(&input);
+    // A day past what MySQL holds can't move a balance: PHP's adjuster fails on it.
+    let transaction_date = match held.date() {
+        Some(day) => day,
+        None if update_balance => laravel::abort!(500),
+        None => stored_date,
+    };
     let fields = NewTransaction {
         description: input.get("description").map(php_string).unwrap_or_default(),
-        transaction_date: written_day(input.get("transaction_date"))?,
+        transaction_date,
+        stored_date: Some(stored_date),
         amount: input.get("amount").map(int_value).unwrap_or_default(),
         currency_code: filled_text(input.get("currency_code")),
         category_id: filled_text(input.get("category_id")).and_then(|id| laravel_uuid(&id)),
@@ -129,9 +137,13 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
         debtor_name: filled_text(input.get("debtor_name")),
     };
     let (transaction, balance_updated) =
-        transactions::create(&user, &space, &account, fields, label_ids, balance_asked(&input)).await?;
+        transactions::create(&user, &space, &account, fields, label_ids, update_balance).await?;
 
-    Ok((StatusCode::CREATED, written(transaction.id, balance_updated).await?).into_response())
+    let Json(mut answer) = written(transaction.id, balance_updated).await?;
+    // The model answers with the day it holds, not the row's: it isn't read back.
+    answer["data"]["transaction_date"] = json!(held.date_string());
+
+    Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
 
 // @parity route:GET /api/v1/transactions/{transaction}
@@ -148,10 +160,8 @@ pub async fn show(
 
 /// Edits a transaction. A bank's or an import's keeps the fields that came from there, all but its
 /// day, and a part of a split all of them: the original holds those.
-///
-/// Partial: see [`input::date`] for the dates it refuses that PHP takes.
-// @parity route:PATCH /api/v1/transactions/{transaction} partial
-// @parity form-request:App\Http\Requests\Api\V1\UpdateTransactionRequest partial
+// @parity route:PATCH /api/v1/transactions/{transaction}
+// @parity form-request:App\Http\Requests\Api\V1\UpdateTransactionRequest
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -185,10 +195,7 @@ pub async fn update(
     let changes = TransactionChanges {
         description: input.get("description").map(php_string),
         amount: input.get("amount").map(int_value),
-        transaction_date: input
-            .get("transaction_date")
-            .map(|day| written_day(Some(day)))
-            .transpose()?,
+        transaction_date: input.get("transaction_date").map(edited_day).transpose()?,
         currency_code: input.get("currency_code").map(php_string),
         account_id: input.get("account_id").and_then(input::uuid_value),
         notes: optional_text(&input, "notes"),
@@ -377,7 +384,12 @@ fn date_rules() -> [Rule<'static>; 3] {
 /// `TransactionSearch::query`'s filters, already validated.
 fn search(input: &ApiInput) -> Condition {
     let text = |field: &str| input.get(field).map(php_string).filter(|text| !text.is_empty());
-    let day = |field: &str| input.get(field).and_then(lenient_day);
+    // `Transaction::dateBound`: the day `Carbon::parse` reads, compared by MySQL as a string.
+    let bound = |field: &str| {
+        text(field).map(|sent| {
+            php_time::carbon_parse(&sent, laravel::now().timestamp()).map_or(sent, |moment| moment.date_string())
+        })
+    };
     let term = text("query").map(|term| format!("%{term}%"));
     let label_ids = sent_ids(input.get("label_ids"));
 
@@ -391,7 +403,8 @@ fn search(input: &ApiInput) -> Condition {
             text("account_id").map(|id| db::col("transactions.account_id").eq(id)),
             text("category_id").map(|id| db::col("transactions.category_id").eq(id)),
             (!label_ids.is_empty()).then(|| Transaction::labels.exists_where(Label::id.is_in(label_ids))),
-            Some(Transaction::transaction_date_within(day("from"), day("to"))),
+            bound("from").map(|from| db::col("transactions.transaction_date").ge(from)),
+            bound("to").map(|to| db::col("transactions.transaction_date").le(to)),
             input
                 .get("min_amount")
                 .map(|amount| Transaction::amount.ge(int_value(amount))),
@@ -494,9 +507,22 @@ fn locked_core_field_error(transaction: &Transaction, locked: &[&str]) -> Option
     })
 }
 
-/// The day a validated `transaction_date` names, as the date cast stores it.
-fn written_day(value: Option<&Value>) -> laravel::Result<laravel::time::civil::Date> {
-    input::php_day(&value.map(php_string).unwrap_or_default()).or_abort(422)
+/// The moment a new transaction holds and the day its row gets, for a validated
+/// `transaction_date`. `TransactionWriter::create` hands the date sent to the model as it is:
+/// MySQL reads it into the row, while the model reads it as Eloquent's date cast does (a number
+/// is a Unix timestamp), and answers with that. A date MySQL refuses fails the insert.
+fn created_day(sent: &str) -> laravel::Result<(php_time::Moment, Date)> {
+    let held = php_time::eloquent_date(sent, laravel::now().timestamp()).or_abort(500)?;
+
+    Ok((held, mysql_date::stored(sent).or_abort(500)?))
+}
+
+/// The day an edit writes for a validated `transaction_date`: `Carbon::parse` of it, stored as
+/// `Y-m-d H:i:s` where it was read.
+fn edited_day(value: &Value) -> laravel::Result<Date> {
+    let moment = php_time::carbon_parse(&php_string(value), laravel::now().timestamp()).or_abort(500)?;
+
+    mysql_date::stored(&moment.date_time_string()).or_abort(500)
 }
 
 /// An optional text field as an edit writes it: `filled` or cleared, left alone when not sent.

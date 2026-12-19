@@ -154,6 +154,7 @@ pub async fn store(
                 ..CreditCardChanges::default()
             },
             real_estate,
+            purchase_drawn_from: None,
             loan: loan.map(LoanSettingsFields::into_detail),
             linked_real_estate_account_id,
         },

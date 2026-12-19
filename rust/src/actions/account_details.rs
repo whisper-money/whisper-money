@@ -250,15 +250,22 @@ pub async fn sync_credit_card_detail(account: &Account, changes: CreditCardChang
 }
 
 /// Writes a property's detail when the form carries any of it, and draws its value from the
-/// purchase to today when both ends are known: `createRealEstateDetail()`.
+/// purchase to today when both ends are known: `createRealEstateDetail()`. The value is drawn from
+/// `drawn_from` when given, the purchase date otherwise.
 pub(super) async fn create_real_estate_detail(
     account: &Account,
     fields: RealEstateDetailFields,
     current_value: Option<i64>,
+    drawn_from: Option<Date>,
 ) -> laravel::Result<()> {
     let line = match (
         fields.purchase_price.present().copied().flatten(),
-        fields.purchase_date.present().copied().flatten(),
+        fields
+            .purchase_date
+            .present()
+            .copied()
+            .flatten()
+            .map(|stored| drawn_from.unwrap_or(stored)),
         current_value,
     ) {
         (Some(start_amount), Some(start_date), Some(current_amount)) => Some(BalanceLine {

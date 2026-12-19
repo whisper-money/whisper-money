@@ -40,7 +40,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:108"
+            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:104"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\AchievementResource",
@@ -523,7 +523,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:296"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:303"
         },
         {
             "id": "command:achievements:sweep",
@@ -4985,7 +4985,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:210"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:217"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\MergeTransactionSplitsRequest",
@@ -5041,7 +5041,7 @@
                     "to"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:35"
         },
         {
@@ -5085,8 +5085,8 @@
                     "invested_amount"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:39"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:37"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\StoreAccountRequest",
@@ -5119,8 +5119,8 @@
                     "type"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:57"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:55"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\StoreAutomationRuleRequest",
@@ -5233,8 +5233,8 @@
                     "update_balance"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:78"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:76"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateAccountRequest",
@@ -5267,8 +5267,8 @@
                     "type"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:79"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:75"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateAutomationRuleRequest",
@@ -5370,8 +5370,8 @@
                     "update_balance"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:155"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:165"
         },
         {
             "id": "form-request:App\\Http\\Requests\\ArchiveAccountRequest",
@@ -13129,7 +13129,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:210"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:217"
         },
         {
             "id": "route:DELETE /budgets/{budget}",
@@ -13357,7 +13357,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:212"
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:213"
         },
         {
             "id": "route:DELETE /settings/api/apps/{client}",
@@ -14759,7 +14759,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:19"
+            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:20"
         },
         {
             "id": "route:GET /api/v1/achievements",
@@ -15178,7 +15178,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:35"
         },
         {
@@ -15199,7 +15199,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:138"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:150"
         },
         {
             "id": "route:GET /budgets",
@@ -17744,8 +17744,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:79"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:75"
         },
         {
             "id": "route:PATCH /api/v1/automation-rules/{automation_rule}",
@@ -17864,8 +17864,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:155"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:165"
         },
         {
             "id": "route:PATCH /budgets/{budget}",
@@ -18131,7 +18131,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:172"
+            "rust_ref": "rust/src/http/handlers/settings/accounts.rs:173"
         },
         {
             "id": "route:PATCH /settings/automation-rules/{automationRule}",
@@ -19005,8 +19005,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:57"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:55"
         },
         {
             "id": "route:POST /api/v1/accounts/{account}/balances",
@@ -19025,8 +19025,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:39"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:37"
         },
         {
             "id": "route:POST /api/v1/automation-rules",
@@ -19165,8 +19165,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:78"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:76"
         },
         {
             "id": "route:POST /api/v1/transactions/{transaction}/merge-splits",

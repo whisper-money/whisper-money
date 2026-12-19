@@ -4316,6 +4316,7 @@ dependencies = [
  "pulldown-cmark",
  "qrcode",
  "regex",
+ "regex-automata",
  "ring",
  "serde",
  "serde_json",

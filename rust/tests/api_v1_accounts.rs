@@ -3,7 +3,7 @@
 //! app.
 
 use app::enums::{AccountType, StatementFrequency};
-use app::models::{Account, CreditCardDetail, LoanDetail, PersonalAccessToken, RealEstateDetail, User};
+use app::models::{Account, AccountBalance, CreditCardDetail, LoanDetail, PersonalAccessToken, RealEstateDetail, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::civil::date;
@@ -206,6 +206,119 @@ async fn a_connection_field_is_refused_once_with_where_connections_come_from(app
             .is_some_and(|message| message.starts_with("A bank-connected account cannot be created"))
     );
     assert!(!Account::query().filter(Account::user_id.eq(user.id)).exists().await?);
+
+    Ok(())
+}
+
+/// A property's purchase date goes to MySQL as sent and its value is drawn from the day Carbon
+/// reads; a loan's start date is the day Eloquent's cast reads. Both are refused in the future or
+/// before 1900, as PHP compares them.
+#[laravel::test]
+async fn detail_dates_are_read_as_php_reads_them(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-12-19T15:42:07Z".parse::<laravel::time::Timestamp>()?);
+    let user = User::factory().create().await?;
+    let bearer = writer(&user).await?;
+    let property = create!(Account::factory().real_estate() { user_id: user.id }).await?;
+    create!(RealEstateDetail::factory() { account_id: property.id }).await?;
+    let loan = create!(Account::factory().loan() { user_id: user.id }).await?;
+
+    app.patch(format!("/api/v1/accounts/{}", property.id))
+        .header("authorization", &bearer)
+        .json(json!({ "purchase_date": "2020-09-10 10:00" }))
+        .await
+        .assert_ok();
+    let detail = RealEstateDetail::query()
+        .filter(RealEstateDetail::account_id.eq(property.id))
+        .first()
+        .await?
+        .unwrap();
+    assert_eq!(detail.purchase_date, Some(date(2020, 9, 10)));
+
+    app.patch(format!("/api/v1/accounts/{}", property.id))
+        .header("authorization", &bearer)
+        .json(json!({ "purchase_date": "10 September 2020" }))
+        .await
+        .assert_status(500);
+    for (sent, error) in [
+        ("tomorrow", "The purchase date field must be a valid date."),
+        (
+            "2026-12-19 +1 day",
+            "The purchase date field must be a date before or equal to today.",
+        ),
+        (
+            "1899-12-31 23:59",
+            "The purchase date field must be a date after or equal to 1900-01-01.",
+        ),
+    ] {
+        app.patch(format!("/api/v1/accounts/{}", property.id))
+            .header("authorization", &bearer)
+            .json(json!({ "purchase_date": sent }))
+            .await
+            .assert_status(422)
+            .assert_json_path("errors.purchase_date.0", json!(error));
+    }
+
+    app.patch(format!("/api/v1/accounts/{}", loan.id))
+        .header("authorization", &bearer)
+        .json(json!({
+            "annual_interest_rate": 3.5, "loan_term_months": 240, "original_amount": 20_000_000,
+            "loan_start_date": "first monday of march 2024",
+        }))
+        .await
+        .assert_ok();
+    let terms = LoanDetail::query()
+        .filter(LoanDetail::account_id.eq(loan.id))
+        .first()
+        .await?
+        .unwrap();
+    assert_eq!(terms.start_date, date(2024, 3, 4));
+
+    Ok(())
+}
+
+/// A balance's day goes to MySQL as sent, as PHP's does: MySQL finds the day's row by comparing
+/// the column with it, so another spelling of the day replaces the snapshot, and a new one answers
+/// with the day Eloquent's cast reads.
+#[laravel::test]
+async fn a_balance_day_is_matched_and_stored_as_mysql_reads_it(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let bearer = writer(&user).await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let path = format!("/api/v1/accounts/{}/balances", account.id);
+    let record = |day: &str, balance: i64| {
+        app.post(&path)
+            .header("authorization", &bearer)
+            .json(json!({ "balance": balance, "balance_date": day }))
+    };
+
+    record("2026-03-04 10:00", 100)
+        .await
+        .assert_created()
+        .assert_json_path("data.balance_date", json!("2026-03-04"));
+    record("20260304", 200)
+        .await
+        .assert_ok()
+        .assert_json_path("data.balance", json!(200));
+    record("2026-03-04 tomorrow", 300)
+        .await
+        .assert_ok()
+        .assert_json_path("data.balance_date", json!("2026-03-04"));
+    record("20260306", 400)
+        .await
+        .assert_created()
+        .assert_json_path("data.balance_date", json!("1970-08-23"));
+    record("2026-03-07 tomorrow", 500).await.assert_status(500);
+
+    let days: Vec<_> = AccountBalance::query()
+        .filter(AccountBalance::account_id.eq(account.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|row| (row.balance_date, row.balance))
+        .collect();
+    assert_eq!(days.len(), 2);
+    assert!(days.contains(&(date(2026, 3, 4), 300)));
+    assert!(days.contains(&(date(2026, 3, 6), 400)));
 
     Ok(())
 }

@@ -6,6 +6,7 @@
 use laravel::db;
 use laravel::model::{Fill, create};
 use laravel::str::Uuid;
+use laravel::time::civil::Date;
 use laravel::validation::Sometimes;
 
 use super::account_details::{self, CreditCardChanges, LoanDetailFields, RealEstateDetailFields};
@@ -28,6 +29,9 @@ pub struct NewAccount {
     pub credit_card: CreditCardChanges,
     /// Only for a real estate account.
     pub real_estate: Option<RealEstateDetailFields>,
+    /// The day a property's value is drawn from, when it isn't the purchase date stored: the API
+    /// stores the date as MySQL reads it and draws from the day `Carbon::parse` reads.
+    pub purchase_drawn_from: Option<Date>,
     /// Only for a loan account.
     pub loan: Option<LoanDetailFields>,
     /// The property a new loan is the mortgage of.
@@ -93,7 +97,8 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
         match account.r#type {
             AccountType::RealEstate => {
                 if let Some(fields) = form.real_estate {
-                    account_details::create_real_estate_detail(&account, fields, balance).await?;
+                    account_details::create_real_estate_detail(&account, fields, balance, form.purchase_drawn_from)
+                        .await?;
                 }
             }
             AccountType::Loan => {

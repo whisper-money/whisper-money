@@ -16,7 +16,11 @@ use crate::services::manual_balance::{self, BalanceContribution};
 /// optional text already `filled` or `None`.
 pub struct NewTransaction {
     pub description: String,
+    /// The day the transaction holds once written.
     pub transaction_date: Date,
+    /// The day its row gets, when the database reads the date sent otherwise than the model does
+    /// (`TransactionWriter::create` hands MySQL the string as sent); `None` when they agree.
+    pub stored_date: Option<Date>,
     pub amount: i64,
     /// The account's own when `None`.
     pub currency_code: Option<String>,
@@ -50,7 +54,7 @@ pub async fn create(
         .category_id(fields.category_id)
         .category_source(fields.category_id.map(|_| CategorySource::Manual))
         .description(fields.description)
-        .transaction_date(fields.transaction_date)
+        .transaction_date(fields.stored_date.unwrap_or(fields.transaction_date))
         .amount(fields.amount)
         .currency_code(currency_code)
         .notes(fields.notes)
@@ -58,6 +62,10 @@ pub async fn create(
         .debtor_name(fields.debtor_name)
         .source(TransactionSource::ManuallyCreated)
         .await?;
+    let transaction = Transaction {
+        transaction_date: fields.transaction_date,
+        ..transaction
+    };
     TransactionCreated {
         transaction: transaction.clone(),
     }
