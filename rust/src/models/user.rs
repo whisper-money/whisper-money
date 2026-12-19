@@ -28,7 +28,8 @@ use laravel::event::{Event, listener};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{
-    BelongsTo, BelongsToMany, Column, Created, Faker, HasMany, HasOne, IntoCreate, create, factory, model, update,
+    BelongsTo, BelongsToMany, Column, Created, Faker, HasMany, HasOne, IntoCreate, Relation, create, factory, model,
+    update,
 };
 use laravel::notification::ReceivesMail;
 use laravel::str::Uuid;
@@ -198,6 +199,12 @@ pub struct User {
 impl User {
     /// How long after onboarding the full import from another app stays open.
     pub const FULL_IMPORT_WINDOW_DAYS: i64 = 15;
+
+    /// Users with a bank connected: `whereHas('bankingConnections')`.
+    #[must_use]
+    pub fn with_bank_connected() -> Condition {
+        User::banking_connections.exists_where(BankingConnection::not_deleted())
+    }
 
     /// Leaves out the shared accounts, whose traffic is demo traffic: `excludingSharedAccounts`.
     #[must_use]
@@ -486,6 +493,18 @@ impl User {
             .collectable_subscription()
             .await?
             .filter(|subscription| subscription::UNPAID_STATUSES.contains(&subscription.stripe_status.as_str())))
+    }
+
+    /// Whether the user has a bank connected: `bankingConnections()->exists()`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the connections can't be read.
+    pub async fn has_bank_connected(&self) -> laravel::Result<bool> {
+        BankingConnection::query()
+            .filter(BankingConnection::user_id.eq(self.id) & BankingConnection::not_deleted())
+            .exists()
+            .await
     }
 
     /// Whether the user is still being billed, on a trial or a collectable subscription:

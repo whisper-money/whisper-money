@@ -19410,9 +19410,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_does_not_send_once_the_user_has_already_renewed_the_consent"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it does not send once the user has disconnected the bank",
@@ -19422,9 +19423,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_does_not_send_once_the_user_has_disconnected_the_bank"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it does nothing when drip emails are disabled",
@@ -19436,9 +19438,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_queues_no_connection_expiring_email_when_drip_emails_are_disabled"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it ignores connections that are not active",
@@ -19449,9 +19452,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_ignores_connections_that_are_not_active"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it ignores providers that have no consent to renew",
@@ -19462,9 +19466,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_ignores_providers_that_have_no_consent_to_renew"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it leaves alone a consent with more than a week to run",
@@ -19475,9 +19480,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_leaves_alone_a_consent_with_more_than_a_week_to_run"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it leaves the already-expired ones to the sync job, which emails them itself",
@@ -19488,9 +19494,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_leaves_the_already_expired_ones_to_the_sync_job_which_emails_them_itself"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it leaves the shared demo account out of it",
@@ -19501,9 +19508,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_leaves_the_shared_demo_account_out_of_it"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it points its button at the reconnect route so the user can renew from the email",
@@ -19512,9 +19520,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_points_its_button_at_the_reconnect_route_so_the_user_can_renew_from_the_email"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it queues the warning for a connection whose consent runs out inside the window",
@@ -19525,9 +19534,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_queues_the_warning_for_a_connection_whose_consent_runs_out_inside_the_window"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it sends the email and records a mail log keyed on the consent window",
@@ -19537,9 +19547,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_sends_the_email_and_records_a_mail_log_keyed_on_the_consent_window"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it warns again once the next consent window is running out",
@@ -19549,9 +19560,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_warns_again_once_the_next_consent_window_is_running_out"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it warns once per consent window however many days the command runs",
@@ -19562,9 +19574,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "connection_expiring::it_warns_once_per_consent_window_however_many_days_the_command_runs"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::content > it is written in the reader language",
@@ -19574,9 +19587,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_is_written_in_the_reader_language"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::content > it leads with what synced, in counts and percentages only",
@@ -19586,9 +19600,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_leads_with_what_synced_in_counts_and_percentages_only"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::content > it points to the connections when nothing synced",
@@ -19598,9 +19613,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_points_to_the_connections_when_nothing_synced"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::content > it sends the recap built from the user data",
@@ -19611,9 +19627,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_sends_the_recap_built_from_the_user_data"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::recap > it compares month-to-date spending with the same days of last month",
@@ -19623,9 +19640,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_compares_month_to_date_spending_with_the_same_days_of_last_month"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::recap > it counts the bank rows synced since the last visit and the uncategorized ones",
@@ -19635,9 +19653,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_counts_the_bank_rows_synced_since_the_last_visit_and_the_uncategorized_ones"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::recap > it skips the comparison early in the month",
@@ -19647,9 +19666,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_skips_the_comparison_early_in_the_month"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::recap > it skips the comparison when nothing has been spent yet this month",
@@ -19659,9 +19679,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_skips_the_comparison_when_nothing_has_been_spent_yet_this_month"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::selection > it does not queue again on a same-day re-run",
@@ -19673,9 +19694,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_does_not_queue_the_inactive_banked_email_again_on_a_same_day_re_run"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::selection > it does nothing when drip emails are disabled",
@@ -19687,9 +19709,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_queues_no_inactive_banked_email_when_drip_emails_are_disabled"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::selection > it includes users on a trial",
@@ -19701,9 +19724,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_includes_users_on_a_trial"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::selection > it matches the fourteenth day exactly",
@@ -19715,9 +19739,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_matches_the_fourteenth_day_exactly"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::selection > it queues the email for a Pro user with a bank who went quiet two weeks ago",
@@ -19729,9 +19754,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_queues_the_email_for_a_pro_user_with_a_bank_who_went_quiet_two_weeks_ago"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::selection > it skips users who already cancelled and are in their grace period",
@@ -19743,9 +19769,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_skips_users_who_already_cancelled_and_are_in_their_grace_period"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::selection > it skips users who never finished onboarding",
@@ -19757,9 +19784,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_skips_banked_users_who_never_finished_onboarding"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::selection > it skips users with no bank connected",
@@ -19771,9 +19799,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_skips_users_with_no_bank_connected"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::selection > it skips users without Pro",
@@ -19785,9 +19814,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_skips_users_without_pro"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::sending > it does not send once Pro has lapsed",
@@ -19798,9 +19828,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_does_not_send_once_pro_has_lapsed"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::sending > it does not send once the user has come back",
@@ -19811,9 +19842,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_does_not_send_the_inactive_banked_email_once_the_user_has_come_back"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::sending > it does not send to a user who switched off news and offers",
@@ -19824,9 +19856,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_does_not_send_to_a_user_who_switched_off_news_and_offers"
     },
     {
         "id": "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php::sending > it is a marketing nudge",
@@ -19850,9 +19883,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banked::it_stands_down_when_another_nudge_went_out_in_the_last_few_days"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it does not queue again on a same-day re-run",
@@ -19863,9 +19897,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_does_not_queue_the_inactive_no_bank_email_again_on_a_same_day_re_run"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it does not send once the user has come back",
@@ -19875,9 +19910,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_does_not_send_the_inactive_no_bank_email_once_the_user_has_come_back"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it does not send once the user has connected a bank",
@@ -19887,9 +19923,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_does_not_send_the_inactive_no_bank_email_once_the_user_has_connected_a_bank"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it does not send when the user turned the reminder off",
@@ -19899,9 +19936,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_does_not_send_when_the_user_turned_the_reminder_off"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it does nothing when drip emails are disabled",
@@ -19913,9 +19951,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_queues_no_inactive_no_bank_email_when_drip_emails_are_disabled"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it links to the notification settings so the user can opt out",
@@ -19924,9 +19963,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_links_to_the_notification_settings_so_the_user_can_opt_out"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it points its button at the dashboard and offers connecting a bank as a link",
@@ -19935,9 +19975,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_points_its_button_at_the_dashboard_and_offers_connecting_a_bank_as_a_link"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it queues the email for an onboarded user with no bank who went quiet a week ago",
@@ -19948,9 +19989,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_queues_the_email_for_an_onboarded_user_with_no_bank_who_went_quiet_a_week_ago"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it sends again for a later dormancy episode",
@@ -19960,9 +20002,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_sends_again_for_a_later_dormancy_episode"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it sends the email and records a mail log keyed on the dormancy date",
@@ -19972,9 +20015,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_sends_the_email_and_records_a_mail_log_keyed_on_the_dormancy_date"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it skips users who have a bank connected",
@@ -19985,9 +20029,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_skips_dormant_users_who_have_a_bank_connected"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it skips users who never finished onboarding",
@@ -19998,9 +20043,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_skips_dormant_users_without_a_bank_who_never_finished_onboarding"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it skips users who were active within the last week",
@@ -20011,9 +20057,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_skips_users_who_were_active_within_the_last_week"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it skips users whose activity was never recorded",
@@ -20024,9 +20071,10 @@
             "artisan",
             "needs-hook:Bus::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_skips_users_whose_activity_was_never_recorded"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it still sends when the user has no settings row at all",
@@ -20036,9 +20084,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_still_sends_when_the_user_has_no_settings_row_at_all"
     },
     {
         "id": "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php::it tags its links so the clicks are attributable in PostHog",
@@ -20047,9 +20096,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_tags_the_inactive_no_bank_links_so_the_clicks_are_attributable_in_posthog"
     },
     {
         "id": "tests/Feature/Console/SendMonthlySummariesCommandTest.php::it accepts a successful bank sync as the sign the month is settled",
@@ -38772,9 +38822,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_works_the_other_way_round_too"
     },
     {
         "id": "tests/Feature/MonthlySummary/SharedCardPageTest.php::it draws the card in the owner's language, whatever the visitor reads in",
@@ -54557,9 +54608,10 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_bank::it_does_not_send_drip_emails_to_a_shared_account"
     },
     {
         "id": "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it keeps shared-account calls out of the MCP usage report",

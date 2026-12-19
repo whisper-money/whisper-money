@@ -4,6 +4,7 @@
 #![allow(dead_code, reason = "each test binary uses its own share of the helpers")]
 
 pub mod chromium;
+pub mod drip_replay;
 pub mod logs;
 pub mod provider_replay;
 
@@ -75,6 +76,20 @@ pub fn first_difference(path: &str, rust: &Value, php: &Value) -> Option<String>
             .enumerate()
             .find_map(|(index, (left, right))| first_difference(&format!("{path}[{index}]"), left, right)),
         _ if rust == php => None,
+        // Two long texts: from a little before the first character they part on.
+        (Value::String(rust), Value::String(php)) => {
+            let at = rust
+                .chars()
+                .zip(php.chars())
+                .take_while(|(left, right)| left == right)
+                .count();
+            let shown = |text: &str| text.chars().skip(at.saturating_sub(60)).take(240).collect::<String>();
+            Some(format!(
+                "{path} (from character {at}): rust {:?} php {:?}",
+                shown(rust),
+                shown(php)
+            ))
+        }
         _ => {
             let shown = |value: &Value| value.to_string().chars().take(300).collect::<String>();
             Some(format!("{path}: rust {} php {}", shown(rust), shown(php)))

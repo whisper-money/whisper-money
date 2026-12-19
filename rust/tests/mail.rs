@@ -329,3 +329,15 @@ async fn a_confirmation_url_that_only_looks_like_sns_is_not_fetched(app: Applica
 
     Ok(())
 }
+
+/// `MessageSelector::choose()` trims the form an interval picks.
+#[laravel::test]
+async fn a_form_picked_by_its_interval_is_trimmed_as_laravel_does(_app: Application) -> laravel::Result<()> {
+    let lines = Translations::of("en");
+    let line = "{1} 1 new transaction|[2,*] :count new transactions";
+
+    assert_eq!(lines.choice(line, 1, &[]), "1 new transaction");
+    assert_eq!(lines.choice(line, 12, &[]), "12 new transactions");
+
+    Ok(())
+}

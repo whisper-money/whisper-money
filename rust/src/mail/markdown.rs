@@ -87,6 +87,13 @@ impl MarkdownMail {
         )
     }
 
+    /// A paragraph the view writes with its own markup, given as markdown and as text: what the
+    /// other helpers don't cover, such as a sentence ending in a link.
+    #[must_use]
+    pub fn paragraph(self, markdown: &str, text: &str) -> Self {
+        self.block(markdown, text)
+    }
+
     /// A bulleted list, one `- {{ $item }}` line per item.
     #[must_use]
     pub fn bullets(self, items: &[impl AsRef<str>]) -> Self {

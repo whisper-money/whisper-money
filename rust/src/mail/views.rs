@@ -205,9 +205,14 @@ fn trouble_clicking(sentence: &str, url: &str) -> (String, String) {
 
 /// `Best,` and who it is from, under every mail the founders sign.
 fn founders_signature(lines: &Translations) -> [String; 3] {
+    signed_by(lines, "Álvaro & Víctor")
+}
+
+/// `Best,`, the founders in the order the view names them, and their title.
+fn signed_by(lines: &Translations, founders: &str) -> [String; 3] {
     [
         lines.get("Best,"),
-        lines.get("Álvaro & Víctor"),
+        lines.get(founders),
         lines.get("Founders of Whisper Money"),
     ]
 }
@@ -415,5 +420,113 @@ pub fn drip_paywall_follow_up(lines: &Translations, user_name: &str) -> Markdown
         .line(&lines.get("Was it the price? Were you missing a feature? Did something feel confusing or not quite work the way you expected? Honestly, any reason helps us."))
         .line(&lines.get("Just hit reply and tell us in a line or two. There's no form and no survey - your message comes straight to us, and we read and answer every single one."))
         .line(&lines.get("Whatever the reason, knowing it makes Whisper Money better for everyone. Thank you for giving it a try."))
+        .lines(&founders_signature(lines))
+}
+
+/// `mail.drip.inactive-no-bank`: a week since the last visit, with no bank connected.
+#[must_use]
+pub fn drip_inactive_no_bank(
+    lines: &Translations,
+    user_name: &str,
+    connect_url: &str,
+    dashboard_url: &str,
+    settings_url: &str,
+) -> MarkdownMail {
+    let (connect_heading, connect_line, connect_label) = (
+        lines.get("Or connect your bank"),
+        lines.get("Your transactions then arrive on their own, every day, and we email you a summary when they do."),
+        lines.get("Connect a bank"),
+    );
+    let subcopy = lines.line_with(
+        "Don't want these emails? Manage notifications in [notification settings](:url).",
+        &[("url", settings_url)],
+    );
+
+    MarkdownMail::new()
+        .heading(&lines.line_with("Your numbers are a week out of date, :name", &[("name", user_name)]))
+        .line(&lines.get("Hi! It's Víctor and Álvaro, the founders of Whisper Money. It's been a week since you last stopped by, and nothing has arrived on its own in the meantime: you have no bank connected, so nothing syncs in the background. Whatever Whisper Money is showing you right now is a week old."))
+        .line(&lines.get("There are two ways to fix that, and both take a couple of minutes."))
+        .bold_line_pair(
+            &lines.get("Import a CSV"),
+            &lines.get("Export the transactions from your bank, then upload the file from your dashboard. We map the columns for you, and it works with most banks."),
+        )
+        .paragraph(
+            &format!(
+                "**{}**\n{} [{}]({connect_url})",
+                escape(&connect_heading),
+                escape(&connect_line),
+                escape(&connect_label)
+            ),
+            &format!("**{connect_heading}**\n{connect_line} [{connect_label}]({connect_url})"),
+        )
+        .button(&lines.get("Go to Dashboard"), dashboard_url, ButtonColor::Primary)
+        .line(&lines.get("If something got in the way, your bank is missing, the import failed, or Whisper Money just is not what you were looking for, reply to this email and tell us. We read every reply ourselves."))
+        .lines(&signed_by(lines, "Víctor & Álvaro"))
+        .subcopy_slot(&escape(&subcopy), &subcopy)
+}
+
+/// What came in while the reader was away, already written out: `InactiveBankedEmail`'s lines.
+#[derive(Clone, Debug)]
+pub struct WhileAway {
+    pub new_transactions: String,
+    pub uncategorized: String,
+    pub spending: Option<String>,
+}
+
+/// `mail.drip.inactive-banked`: two weeks since the last visit, with a bank connected. It leads
+/// with what synced in the meantime or, when nothing did, with the connection that explains it.
+/// The marketing footer is the caller's.
+#[must_use]
+pub fn drip_inactive_banked(
+    lines: &Translations,
+    user_name: &str,
+    while_away: Option<&WhileAway>,
+    transactions_url: &str,
+    connections_url: &str,
+) -> MarkdownMail {
+    let mail = match while_away {
+        Some(while_away) => {
+            let mut items = vec![while_away.new_transactions.as_str(), while_away.uncategorized.as_str()];
+            items.extend(while_away.spending.as_deref());
+
+            MarkdownMail::new()
+                .heading(&lines.line_with("While you were away, :name", &[("name", user_name)]))
+                .line(&lines.get("Hi! It's Víctor and Álvaro, the founders of Whisper Money. You have not stopped by in two weeks, but your bank kept syncing in the background. Here is what you missed."))
+                .bullets(&items)
+                .button(&lines.get("See What Came In"), transactions_url, ButtonColor::Primary)
+        }
+        None => MarkdownMail::new()
+            .heading(&lines.line_with("Your bank has gone quiet, :name", &[("name", user_name)]))
+            .line(&lines.get("Hi! It's Víctor and Álvaro, the founders of Whisper Money. You have not stopped by in two weeks, and in that time not a single transaction has synced from your bank. That usually means the connection needs renewing: banks only let us sync for a limited time."))
+            .line(&lines.get("Reconnecting takes a couple of minutes, and everything you missed is synced in again."))
+            .button(&lines.get("Check My Connections"), connections_url, ButtonColor::Primary),
+    };
+
+    mail.line(&lines.get("If something is not working the way you expected, reply to this email and tell us. We read every reply ourselves."))
+        .lines(&signed_by(lines, "Víctor & Álvaro"))
+}
+
+/// `mail.drip.connection-expiring`: the bank consent runs out within the week.
+#[must_use]
+pub fn drip_connection_expiring(
+    lines: &Translations,
+    user_name: &str,
+    provider: &str,
+    expires_on: &str,
+    reconnect_url: &str,
+) -> MarkdownMail {
+    MarkdownMail::new()
+        .heading(&lines.line_with("Renew your :provider connection", &[("provider", provider)]))
+        .line(&lines.line_with("Hi :name,", &[("name", user_name)]))
+        .line(&lines.line_with(
+            "Banks only let us sync for a limited time, and the permission you gave us for :provider runs out on :date. Once it does, new transactions stop arriving until you renew it.",
+            &[("provider", provider), ("date", expires_on)],
+        ))
+        .line(&lines.get("You can renew it right now, before it runs out, and nothing will stop syncing. It takes the same two minutes as connecting the bank did."))
+        .button(&lines.get("Renew Connection"), reconnect_url, ButtonColor::Primary)
+        .line(&lines.line_with(
+            "If the button does not work, open your connection settings and reconnect :provider from there.",
+            &[("provider", provider)],
+        ))
         .lines(&founders_signature(lines))
 }

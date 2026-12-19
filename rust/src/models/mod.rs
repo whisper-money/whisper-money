@@ -69,7 +69,9 @@ pub use ai_consent::{AiConsent, AiConsentFactory};
 pub use api_request::{ApiRequest, ApiRequestFactory};
 pub use automation_rule::{AutomationRule, AutomationRuleFactory, AutomationRulePolicy};
 pub use bank::{Bank, BankFactory};
-pub use banking_connection::{BankingConnection, BankingConnectionFactory, ProviderSession, ProviderSessionAccess};
+pub use banking_connection::{
+    BankingConnection, BankingConnectionFactory, EXPIRY_WARNING_DAYS, ProviderSession, ProviderSessionAccess,
+};
 pub use banking_sync_log::BankingSyncLog;
 pub use budget::{Budget, BudgetFactory, BudgetPolicy};
 pub use budget_period::{BudgetPeriod, BudgetPeriodFactory};

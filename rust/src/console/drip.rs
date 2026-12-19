@@ -1,21 +1,23 @@
-//! The drip campaign's commands: the paywall follow-up the scheduler runs every morning, and
-//! `email:test-scheduled-drip`, which queues the onboarding campaign for one user by hand.
+//! The drip campaign's commands: the morning runs that write to readers stuck at the paywall, to
+//! inactive readers and to those whose bank consent runs out, and `email:test-scheduled-drip`,
+//! which queues the onboarding campaign for one user by hand.
 
 use laravel::console::{Console, command};
-use laravel::db;
+use laravel::db::{self, Condition};
 use laravel::model::Relation;
 use laravel::str::Uuid;
 use laravel::time::ToSpan;
 
 use crate::config::accounts::Accounts;
 use crate::config::mail::DripEmails;
-use crate::enums::DripEmailType;
+use crate::enums::{BankingConnectionStatus, BankingProvider, DripEmailType};
 use crate::jobs::drip::{
-    SendFeedbackEmailJob, SendImportHelpEmailJob, SendOnboardingReminderEmailJob, SendPaywallFollowUpEmailJob,
-    SendPromoCodeEmailJob, SendWelcomeEmailJob,
+    SendConnectionExpiringEmailJob, SendFeedbackEmailJob, SendImportHelpEmailJob, SendInactiveBankedEmailJob,
+    SendInactiveNoBankEmailJob, SendOnboardingReminderEmailJob, SendPaywallFollowUpEmailJob, SendPromoCodeEmailJob,
+    SendWelcomeEmailJob,
 };
 use crate::models::concerns::SoftDeletes;
-use crate::models::{User, UserMailLog};
+use crate::models::{BankingConnection, EXPIRY_WARNING_DAYS, User, UserMailLog};
 
 /// The onboarding campaign's emails, which `--force` forgets were sent.
 const ONBOARDING_EMAILS: [DripEmailType; 5] = [
@@ -25,6 +27,16 @@ const ONBOARDING_EMAILS: [DripEmailType; 5] = [
     DripEmailType::ImportHelp,
     DripEmailType::Feedback,
 ];
+
+/// The next 100 users of `audience` after the last one read: `chunkById(100)` by hand, since the
+/// framework's `chunk_by_id` pages integer keys only and these are UUIDs. Nothing once they run out.
+async fn next_users(audience: &Condition, after: &mut Option<Uuid>) -> laravel::Result<Option<Vec<User>>> {
+    let page = after.map_or_else(|| audience.clone(), |id| audience.clone() & User::id.gt(id));
+    let users = User::query().filter(page).order_by(User::id).limit(100).get().await?;
+    *after = users.last().map(|user| user.id);
+
+    Ok(after.is_some().then_some(users))
+}
 
 /// Queue the paywall follow-up email for users who completed onboarding yesterday, saw the paywall and did not subscribe
 // @parity command:email:paywall-follow-up
@@ -42,16 +54,8 @@ pub async fn send_paywall_follow_up_emails(console: &mut Console) -> laravel::Re
         & User::paywall_seen_at.is_not_null()
         & !User::mail_logs.exists_where(UserMailLog::email_type.eq(DripEmailType::PaywallFollowUp));
     let mut queued = 0;
-    // `chunkById(100)` by hand: the framework's `chunk_by_id` pages integer keys only, and these are UUIDs.
-    let mut after: Option<Uuid> = None;
-    loop {
-        let page = after.map_or_else(|| audience.clone(), |id| audience.clone() & User::id.gt(id));
-        let users = User::query().filter(page).order_by(User::id).limit(100).get().await?;
-        let Some(last) = users.last() else {
-            break;
-        };
-        after = Some(last.id);
-
+    let mut after = None;
+    while let Some(users) = next_users(&audience, &mut after).await? {
         for user in users {
             if !user.is_on_free_plan().await? {
                 continue;
@@ -132,4 +136,167 @@ pub async fn test_scheduled_drip_email(
     );
 
     Ok(0)
+}
+
+/// Which inactive readers an `email:inactive-*` command writes to (`SendInactiveUserEmailsCommand`).
+#[derive(Clone, Copy)]
+enum Dormancy {
+    /// A week since the last visit, with no bank connected.
+    NoBank,
+    /// Two weeks since the last visit, with a bank connected: a connected bank keeps the numbers
+    /// fresh on its own, so a quiet week is normal and only a second one reads as drifting away.
+    Banked,
+}
+
+impl Dormancy {
+    const fn days(self) -> i64 {
+        match self {
+            Self::NoBank => 7,
+            Self::Banked => 14,
+        }
+    }
+
+    const fn email_type(self) -> DripEmailType {
+        match self {
+            Self::NoBank => DripEmailType::InactiveNoBank,
+            Self::Banked => DripEmailType::InactiveBanked,
+        }
+    }
+
+    fn audience(self) -> Condition {
+        match self {
+            Self::NoBank => !User::with_bank_connected(),
+            Self::Banked => User::with_bank_connected(),
+        }
+    }
+
+    /// Only readers still being billed, on a trial or a live plan, get the banked recap: someone
+    /// in a grace period has cancelled already.
+    async fn is_eligible(self, user: &User) -> laravel::Result<bool> {
+        match self {
+            Self::NoBank => Ok(true),
+            Self::Banked => user.has_active_subscription_or_trial().await,
+        }
+    }
+
+    async fn dispatch(self, user: User, dormant_on: String) -> laravel::Result<()> {
+        match self {
+            Self::NoBank => SendInactiveNoBankEmailJob { user, dormant_on }.dispatch().await?,
+            Self::Banked => SendInactiveBankedEmailJob { user, dormant_on }.dispatch().await?,
+        };
+
+        Ok(())
+    }
+}
+
+/// `SendInactiveUserEmailsCommand::handle()`: onboarded readers whose last visit was exactly the
+/// dormancy's days ago and who haven't had its email for that episode. Matching the exact day
+/// means each episode triggers a single email.
+async fn send_inactive_user_emails(dormancy: Dormancy, console: &mut Console) -> laravel::Result<()> {
+    if !DripEmails::enabled().await? {
+        console.info("Drip emails are disabled. Nothing to do.");
+        return Ok(());
+    }
+
+    let dormant_on = laravel::now().date().saturating_sub(dormancy.days().days()).to_string();
+    let email_type = dormancy.email_type();
+    let audience = User::excluding_shared_accounts(&Accounts::current().await?)
+        & User::not_deleted()
+        & User::onboarded_at.is_not_null()
+        & db::Condition::from(db::raw!("date(users.last_active_at) = {dormant_on}"))
+        & dormancy.audience()
+        & !User::mail_logs.exists_where(
+            UserMailLog::email_type.eq(email_type) & UserMailLog::email_identifier.eq(dormant_on.clone()),
+        );
+
+    let mut queued = 0;
+    let mut after = None;
+    while let Some(users) = next_users(&audience, &mut after).await? {
+        for user in users {
+            if !dormancy.is_eligible(&user).await? {
+                continue;
+            }
+
+            dormancy.dispatch(user, dormant_on.clone()).await?;
+            queued += 1;
+        }
+    }
+
+    console.info(format!("Queued {queued} {} email(s).", email_type.as_str()));
+
+    Ok(())
+}
+
+/// Queue the re-engagement email for onboarded users with no bank connected who last used the app a week ago
+// @parity command:email:inactive-no-bank
+#[command("email:inactive-no-bank")]
+pub async fn send_inactive_no_bank_emails(console: &mut Console) -> laravel::Result<()> {
+    send_inactive_user_emails(Dormancy::NoBank, console).await
+}
+
+/// Queue the "while you were away" recap for Standard users with a bank connected who last used the app two weeks ago
+// @parity command:email:inactive-banked
+#[command("email:inactive-banked")]
+pub async fn send_inactive_banked_emails(console: &mut Console) -> laravel::Result<()> {
+    send_inactive_user_emails(Dormancy::Banked, console).await
+}
+
+/// Warn users whose bank consent runs out within the week so they can renew it before syncing breaks
+///
+/// The whole window rather than the day exactly a week out: a missed run must not cost the reader
+/// their warning, and the job keys its log on the consent window, so queueing it again every day is
+/// free. Consents already expired are left to the sync, which marks and emails them itself.
+// @parity command:email:connection-expiring
+#[command("email:connection-expiring")]
+pub async fn send_connection_expiring_emails(console: &mut Console) -> laravel::Result<()> {
+    if !DripEmails::enabled().await? {
+        console.info("Drip emails are disabled. Nothing to do.");
+        return Ok(());
+    }
+
+    let now = laravel::now();
+    let warning_ends = now.saturating_add(EXPIRY_WARNING_DAYS.days()).timestamp();
+    let readers = User::excluding_shared_accounts(&Accounts::current().await?) & User::not_deleted();
+    let expiring = BankingConnection::not_deleted()
+        & BankingConnection::provider.eq(BankingProvider::EnableBanking)
+        & BankingConnection::status.eq(BankingConnectionStatus::Active)
+        & BankingConnection::valid_until.gt(now.timestamp())
+        & BankingConnection::valid_until.lt(warning_ends)
+        & BankingConnection::user.exists_where(readers);
+
+    let mut queued = 0;
+    let mut after: Option<Uuid> = None;
+    loop {
+        let page = after.map_or_else(
+            || expiring.clone(),
+            |id| expiring.clone() & BankingConnection::id.gt(id),
+        );
+        let connections = BankingConnection::query()
+            .filter(page)
+            .order_by(BankingConnection::id)
+            .limit(100)
+            .get()
+            .await?;
+        let Some(last) = connections.last() else {
+            break;
+        };
+        after = Some(last.id);
+
+        for banking_connection in connections {
+            let Some(user) = User::find(banking_connection.user_id).await? else {
+                continue;
+            };
+            SendConnectionExpiringEmailJob {
+                user,
+                banking_connection,
+            }
+            .dispatch()
+            .await?;
+            queued += 1;
+        }
+    }
+
+    console.info(format!("Queued {queued} connection-expiring email(s)."));
+
+    Ok(())
 }

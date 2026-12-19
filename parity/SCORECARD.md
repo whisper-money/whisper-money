@@ -3,11 +3,11 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **56.7 %** | 3,366 of 5,936 tests passing on PHP pass against Rust |
-| Inventory | **62.8 %** | 707 done and 53 partial of 1,168 items |
+| Behaviour parity | **57.6 %** | 3,418 of 5,936 tests passing on PHP pass against Rust |
+| Inventory | **63.8 %** | 719 done and 53 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 3,366 tests | 0 regressions, 0 waived |
+| Baseline | 3,418 tests | 0 regressions, 0 waived |
 | Vacuous | 37 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
@@ -15,7 +15,7 @@
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 224 | 74.7 % |
-| Feature | 5,415 | 3,058 | 56.5 % |
+| Feature | 5,415 | 3,110 | 57.4 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 84 | 42.6 % |
 
@@ -26,23 +26,23 @@
 | Kind | Items | Done | Partial | % |
 | --- | --- | --- | --- | --- |
 | api-resource | 27 | 27 | 0 | 100.0 % |
-| command | 75 | 16 | 2 | 22.7 % |
+| command | 75 | 19 | 2 | 26.7 % |
 | config | 137 | 79 | 0 | 57.7 % |
 | enum | 83 | 74 | 1 | 89.8 % |
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
 | form-request | 151 | 110 | 16 | 78.1 % |
 | inertia | 59 | 39 | 1 | 66.9 % |
-| job | 45 | 25 | 2 | 57.8 % |
+| job | 45 | 28 | 2 | 64.4 % |
 | listener | 24 | 12 | 0 | 50.0 % |
-| mailable | 38 | 11 | 1 | 30.3 % |
+| mailable | 38 | 14 | 1 | 38.2 % |
 | mcp | 53 | 0 | 0 | 0.0 % |
 | middleware | 24 | 10 | 3 | 47.9 % |
 | notification | 6 | 5 | 0 | 83.3 % |
 | observer | 5 | 2 | 1 | 50.0 % |
 | policy | 21 | 21 | 0 | 100.0 % |
 | route | 386 | 264 | 26 | 71.8 % |
-| schedule | 28 | 6 | 0 | 21.4 % |
+| schedule | 28 | 9 | 0 | 32.1 % |
 
 </details>
 
@@ -52,7 +52,7 @@
 | --- | --- | --- | --- | --- |
 | Actions/Fortify | 3 | 0 | 0 | 0.0 % |
 | Actions/Subscription | 2 | 0 | 0 | 0.0 % |
-| Console/Commands | 98 | 28 | 2 | 29.6 % |
+| Console/Commands | 98 | 31 | 2 | 32.7 % |
 | Enums | 84 | 74 | 1 | 88.7 % |
 | Events | 3 | 3 | 0 | 100.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
@@ -79,10 +79,10 @@
 | Http/Requests/Widgets | 5 | 5 | 0 | 100.0 % |
 | Http/Resources/V1 | 27 | 27 | 0 | 100.0 % |
 | Jobs | 26 | 17 | 2 | 69.2 % |
-| Jobs/Drip | 20 | 9 | 0 | 45.0 % |
+| Jobs/Drip | 20 | 12 | 0 | 60.0 % |
 | Listeners | 20 | 9 | 0 | 45.0 % |
 | Mail | 20 | 6 | 1 | 32.5 % |
-| Mail/Drip | 22 | 9 | 0 | 40.9 % |
+| Mail/Drip | 22 | 12 | 0 | 54.5 % |
 | Mcp/Resources | 1 | 0 | 0 | 0.0 % |
 | Mcp/Tools | 52 | 0 | 0 | 0.0 % |
 | Models | 13 | 5 | 0 | 38.5 % |
@@ -103,7 +103,7 @@
 | Support | 1 | 0 | 0 | 0.0 % |
 | Support/Documentation | 1 | 0 | 0 | 0.0 % |
 | bootstrap | 12 | 6 | 2 | 58.3 % |
-| routes | 44 | 15 | 0 | 34.1 % |
+| routes | 44 | 18 | 0 | 40.9 % |
 | vendor/inertiajs/inertia-laravel | 1 | 0 | 0 | 0.0 % |
 | vendor/laravel/cashier | 2 | 0 | 0 | 0.0 % |
 | vendor/laravel/fortify | 24 | 22 | 2 | 95.8 % |
@@ -188,7 +188,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (2,111)</summary>
+<details><summary>In-process tests without a Rust port (2,059)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -208,14 +208,14 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Mcp/McpToolsTest.php` | 25 |
 | `tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php` | 24 |
 | `tests/Feature/Console/SendUpdateEmailCommandTest.php` | 22 |
-| `tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php` | 21 |
 | `tests/Feature/Listeners/SendTrialEndingEmailTest.php` | 21 |
 | `tests/Feature/OpenBanking/AuthorizationControllerTest.php` | 21 |
 | `tests/Feature/Widgets/Gateway/ManifestValidatorTest.php` | 21 |
 | `tests/Feature/Listeners/SendAnnualRenewalReminderTest.php` | 20 |
 | `tests/Feature/BudgetTransactionServiceTest.php` | 18 |
+| `tests/Feature/Mcp/McpSavingsGoalToolsTest.php` | 18 |
 
-…and 262 more.
+…and 258 more.
 
 </details>
 

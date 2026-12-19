@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 56.7,
-        "passing": 3366,
+        "percent": 57.6,
+        "passing": 3418,
         "php_passing": 5936,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5415,
-                "passing": 3058,
-                "percent": 56.5
+                "passing": 3110,
+                "percent": 57.4
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 62.8,
+        "percent": 63.8,
         "items": 1168,
-        "done": 707,
+        "done": 719,
         "partial": 53,
-        "missing": 408,
+        "missing": 396,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -47,11 +47,11 @@
             },
             {
                 "kind": "command",
-                "percent": 22.7,
+                "percent": 26.7,
                 "items": 75,
-                "done": 16,
+                "done": 19,
                 "partial": 2,
-                "missing": 57
+                "missing": 54
             },
             {
                 "kind": "config",
@@ -103,11 +103,11 @@
             },
             {
                 "kind": "job",
-                "percent": 57.8,
+                "percent": 64.4,
                 "items": 45,
-                "done": 25,
+                "done": 28,
                 "partial": 2,
-                "missing": 18
+                "missing": 15
             },
             {
                 "kind": "listener",
@@ -119,11 +119,11 @@
             },
             {
                 "kind": "mailable",
-                "percent": 30.3,
+                "percent": 38.2,
                 "items": 38,
-                "done": 11,
+                "done": 14,
                 "partial": 1,
-                "missing": 26
+                "missing": 23
             },
             {
                 "kind": "mcp",
@@ -175,11 +175,11 @@
             },
             {
                 "kind": "schedule",
-                "percent": 21.4,
+                "percent": 32.1,
                 "items": 28,
-                "done": 6,
+                "done": 9,
                 "partial": 0,
-                "missing": 22
+                "missing": 19
             }
         ],
         "by_domain": [
@@ -201,11 +201,11 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 29.6,
+                "percent": 32.7,
                 "items": 98,
-                "done": 28,
+                "done": 31,
                 "partial": 2,
-                "missing": 68
+                "missing": 65
             },
             {
                 "domain": "Enums",
@@ -417,11 +417,11 @@
             },
             {
                 "domain": "Jobs/Drip",
-                "percent": 45,
+                "percent": 60,
                 "items": 20,
-                "done": 9,
+                "done": 12,
                 "partial": 0,
-                "missing": 11
+                "missing": 8
             },
             {
                 "domain": "Listeners",
@@ -441,11 +441,11 @@
             },
             {
                 "domain": "Mail/Drip",
-                "percent": 40.9,
+                "percent": 54.5,
                 "items": 22,
-                "done": 9,
+                "done": 12,
                 "partial": 0,
-                "missing": 13
+                "missing": 10
             },
             {
                 "domain": "Mcp/Resources",
@@ -609,11 +609,11 @@
             },
             {
                 "domain": "routes",
-                "percent": 34.1,
+                "percent": 40.9,
                 "items": 44,
-                "done": 15,
+                "done": 18,
                 "partial": 0,
-                "missing": 29
+                "missing": 26
             },
             {
                 "domain": "vendor/inertiajs/inertia-laravel",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 3366,
+        "tests": 3418,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -749,7 +749,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 2111,
+        "count": 2059,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -813,9 +813,6 @@
             "tests/Feature/Console/ResetPressAccountCommandTest.php": 4,
             "tests/Feature/Console/ResetReviewAccountCommandTest.php": 3,
             "tests/Feature/Console/ResetUserCategoriesCommandTest.php": 2,
-            "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php": 13,
-            "tests/Feature/Console/SendInactiveBankedEmailsCommandTest.php": 21,
-            "tests/Feature/Console/SendInactiveNoBankEmailsCommandTest.php": 16,
             "tests/Feature/Console/SendSubscriptionCancelledEmailCommandTest.php": 6,
             "tests/Feature/Console/SendUpdateEmailCommandTest.php": 22,
             "tests/Feature/Console/SendUserEmailsReportCommandTest.php": 3,
@@ -888,7 +885,6 @@
             "tests/Feature/MonthlySavingsGoalSurfacesTest.php": 7,
             "tests/Feature/MonthlySavingsGoalTest.php": 12,
             "tests/Feature/MonthlySavingsGoalsFlagCleanupTest.php": 1,
-            "tests/Feature/MonthlySummary/NudgeCooldownTest.php": 1,
             "tests/Feature/NetWorthCalculatorDefaultsTest.php": 1,
             "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php": 3,
             "tests/Feature/Newsletters/DraftNewsletterCommandTest.php": 6,
@@ -976,7 +972,7 @@
             "tests/Feature/Settings/CategoryTreeTest.php": 2,
             "tests/Feature/SharedAccountOwnershipTest.php": 4,
             "tests/Feature/SharedAccountRestrictionsTest.php": 5,
-            "tests/Feature/SharedAccountsExcludedFromMetricsTest.php": 4,
+            "tests/Feature/SharedAccountsExcludedFromMetricsTest.php": 3,
             "tests/Feature/Spaces/SpaceFoundationTest.php": 4,
             "tests/Feature/StatsReportCommandsTest.php": 1,
             "tests/Feature/StrayHttpRequestGuardTest.php": 1,
