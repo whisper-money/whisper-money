@@ -21,7 +21,6 @@ use laravel::time::civil::Date;
 
 use crate::jobs::SendMonthlySavingsGoalReminderEmail;
 use crate::mail::MonthlySavingsGoalReminderEmail;
-use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{SavingsGoal, SavingsGoalPeriod, User};
 use crate::notifications::MonthlySavingsGoalClosed;
 use crate::services::forecast::alert_service::whole_seconds_now;
@@ -84,10 +83,7 @@ pub async fn announce(goal: &SavingsGoal) -> laravel::Result<()> {
 }
 
 async fn ring(goal: &SavingsGoal, month: Date) -> laravel::Result<()> {
-    if goal.user.is_deleted() {
-        return Err(laravel::Error::msg("the goal's owner no longer exists"));
-    }
-
+    let owner = goal.owner()?;
     let stats = monthly::for_goal(goal).await?;
     let key = year_month(month);
     let entry = stats
@@ -96,7 +92,7 @@ async fn ring(goal: &SavingsGoal, month: Date) -> laravel::Result<()> {
         .find(|entry| entry.month == key)
         .ok_or_else(|| laravel::Error::msg(format!("no stats for {key}")))?;
 
-    notification::to(&*goal.user)
+    notification::to(owner)
         .send(MonthlySavingsGoalClosed::new(goal, entry, stats.streak))
         .await
 }
@@ -108,7 +104,8 @@ async fn ring(goal: &SavingsGoal, month: Date) -> laravel::Result<()> {
 /// # Errors
 ///
 /// Fails when the goals, their periods or stats can't be read, a period can't be claimed, or the
-/// email can't be queued; the claims are then given back.
+/// email can't be queued; the claims are then given back when queueing fails. As in PHP, a claim
+/// that fails halfway keeps the ones taken before it.
 pub async fn remind(user: &User) -> laravel::Result<()> {
     let today = user.local_today();
     if !in_reminder_window(today, user.local_now().hour()) || !user.can_receive_emails().await? {
@@ -127,8 +124,8 @@ pub async fn remind(user: &User) -> laravel::Result<()> {
 
     let period_ids: Vec<Uuid> = claimed.iter().map(|goal| goal.period_id).collect();
     let queued = SendMonthlySavingsGoalReminderEmail {
+        user_id: user.id,
         to_email: user.email.clone(),
-        to_name: user.name.clone(),
         email: MonthlySavingsGoalReminderEmail {
             locale: user.preferred_locale().to_owned(),
             user_name: user.name.clone(),
@@ -221,9 +218,7 @@ async fn goals_behind(user: &User, today: Date) -> laravel::Result<Vec<Behind>> 
     let mut goals = SavingsGoal::query()
         .filter(
             SavingsGoal::user_id.eq(user.id)
-                & SavingsGoal::monthly()
-                & SavingsGoal::not_archived()
-                & SavingsGoal::not_deleted()
+                & SavingsGoal::running_monthly()
                 & SavingsGoal::notify_on_month_end_reminder.eq(true),
         )
         .order_by(SavingsGoal::id)
@@ -266,7 +261,7 @@ async fn goals_behind(user: &User, today: Date) -> laravel::Result<Vec<Behind>> 
                 .filter(|current| is_behind(current))?;
 
             Some(Behind {
-                period_id: periods[&goal.id],
+                period_id: *periods.get(&goal.id)?,
                 percent: percent_of(current.entry.saved, current.entry.target),
                 name: goal.name,
             })

@@ -365,8 +365,8 @@ async fn a_reminder_whose_delivery_gives_up_is_sent_again_on_the_next_run(app: A
 
     // Delivery that gives up for good: an address no mailer can send to.
     let _ = SendMonthlySavingsGoalReminderEmail {
+        user_id: user.id,
         to_email: "not an address".to_owned(),
-        to_name: user.name.clone(),
         email,
     }
     .dispatch()
@@ -416,6 +416,42 @@ async fn a_share_of_income_goal_with_no_income_yet_gets_no_reminder(app: Applica
     generate(&app).await;
 
     fake.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_reminder_whose_user_left_before_it_went_out_is_not_sent_and_hands_the_goals_back(
+    app: Application,
+) -> laravel::Result<()> {
+    let fake = mail::fake();
+    travel(&app, "2026-10-15T09:00:00Z")?;
+    let mut user = notices_user().await?;
+    let goal = notices_goal(&user, "Fund").await?;
+    travel(&app, "2026-10-28T09:00:00Z")?;
+    generate(&app).await;
+    let email = reminders(&fake).remove(0);
+    update!(user {
+        deleted_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+
+    // The queued send, run once its user is gone: PHP's mailable fails restoring them.
+    let _ = SendMonthlySavingsGoalReminderEmail {
+        user_id: user.id,
+        to_email: user.email.clone(),
+        email,
+    }
+    .dispatch()
+    .await;
+
+    assert_eq!(reminders(&fake).len(), 1);
+    assert!(
+        period_of(&goal, date(2026, 10, 1))
+            .await?
+            .reminder_notified_at
+            .is_none()
+    );
 
     Ok(())
 }

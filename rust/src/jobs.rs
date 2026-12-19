@@ -781,11 +781,12 @@ impl SendForecastAlertEmail {
 /// Sends the monthly savings goal reminder from the `emails` queue, with the mailable's own retries
 /// (`$tries = 5`, `$backoff = [2, 5, 10, 30]`), and hands the goals' periods back when it gives up,
 /// so the next hourly run sends it again. PHP queues `App\Mail\MonthlySavingsGoalReminderEmail`
-/// itself and does this in its `failed()`; a queued Rust mailable has no such hook.
+/// itself and does this in its `failed()`; a queued Rust mailable has no such hook. A user who left
+/// meanwhile fails it, as PHP's mailable fails restoring its `User`, and their goals are handed back.
 #[derive(Queueable, Serialize)]
 pub struct SendMonthlySavingsGoalReminderEmail {
+    pub user_id: Uuid,
     pub to_email: String,
-    pub to_name: String,
     pub email: crate::mail::MonthlySavingsGoalReminderEmail,
 }
 
@@ -796,7 +797,15 @@ impl SendMonthlySavingsGoalReminderEmail {
     }
 
     async fn handle(self) -> laravel::Result<()> {
-        laravel::mail::to((self.to_email.as_str(), self.to_name.as_str()))
+        let present = User::query()
+            .filter(User::id.eq(self.user_id) & User::not_deleted())
+            .exists()
+            .await?;
+        if !present {
+            return Err(laravel::Error::msg("the reminder's user no longer exists"));
+        }
+
+        laravel::mail::to((self.to_email.as_str(), self.email.user_name.as_str()))
             .send(self.email)
             .await?;
 

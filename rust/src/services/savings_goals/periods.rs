@@ -173,15 +173,13 @@ fn space_rows(goal: &SavingsGoal) -> Condition {
 /// What came in during the calendar month starting on `month`, in the owner's currency, as the
 /// cashflow summary counts income (`CashflowSummaryService::forMonths`).
 ///
-/// Fails, as PHP's `$goal->user->currency_code` does, when the goal's owner no longer exists: their
-/// soft-deleted row reads as no owner at all.
+/// Fails, as PHP's `$goal->user->currency_code` does, when the goal's owner no longer exists, on
+/// every path that reads a share-of-income target: the hourly command and the pages alike.
 async fn month_income(goal: &SavingsGoal, month: Date) -> laravel::Result<i64> {
-    if goal.user.is_deleted() {
-        return Err(laravel::Error::msg("the goal's owner no longer exists"));
-    }
+    let currency = &goal.owner()?.currency_code;
     let period = Period::new(month, month.last_of_month());
     let window = space_rows(goal) & Transaction::transaction_date.between(month, month.last_of_month());
-    let compared = cashflow_aggregate::compared(window, &goal.user.currency_code, period, period.previous()).await?;
+    let compared = cashflow_aggregate::compared(window, currency, period, period.previous()).await?;
 
     Ok(CashflowAggregate::total(
         compared.current.iter().filter(|aggregate| aggregate.is_income_side()),

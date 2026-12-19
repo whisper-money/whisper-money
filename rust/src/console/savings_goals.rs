@@ -1,10 +1,10 @@
 //! The savings goal commands of `app/Console/Commands`.
 
 use laravel::console::{Console, command};
-use laravel::str::Uuid;
+use laravel::db;
 use laravel::stream::TryStreamExt;
 
-use crate::models::concerns::{Archivable, SoftDeletes};
+use crate::models::concerns::SoftDeletes;
 use crate::models::{SavingsGoal, User};
 use crate::services::savings_goals::notifier;
 use crate::services::savings_goals::periods::{self, Targets};
@@ -15,15 +15,14 @@ use crate::services::savings_goals::periods::{self, Targets};
 // @parity command:savings-goals:generate-periods
 #[command("savings-goals:generate-periods")]
 pub async fn generate_savings_goal_periods(console: &mut Console) -> laravel::Result<()> {
-    let running = SavingsGoal::monthly() & SavingsGoal::not_archived() & SavingsGoal::not_deleted();
     let mut closed = 0;
 
-    // Archived goals stopped counting, so they get no further months.
+    // Archived goals stopped counting, so they get no further months. Paged by key, as PHP's
+    // `lazyById`: a goal archived during the run doesn't shift the next page.
     let mut pages = SavingsGoal::query()
-        .filter(running.clone())
-        .order_by(SavingsGoal::id)
+        .filter(SavingsGoal::running_monthly())
         .with(SavingsGoal::user)
-        .chunk(100);
+        .chunk_by_id(100);
     while let Some(goals) = pages.try_next().await? {
         for goal in goals {
             match periods::advance(&mut Targets::default(), &goal).await {
@@ -39,21 +38,16 @@ pub async fn generate_savings_goal_periods(console: &mut Console) -> laravel::Re
     }
 
     // One reminder per user, listing every goal of theirs that is behind.
-    let owners: Vec<Uuid> = SavingsGoal::query()
-        .filter(running)
-        .distinct()
-        .pluck(SavingsGoal::user_id)
-        .await?;
-    if !owners.is_empty() {
-        let mut users = User::query()
-            .filter(User::id.is_in(owners) & User::not_deleted())
-            .order_by(User::id)
-            .chunk(100);
-        while let Some(page) = users.try_next().await? {
-            for user in page {
-                if let Err(error) = notifier::remind(&user).await {
-                    laravel::report(error);
-                }
+    let owners = db::table("savings_goals")
+        .select(["user_id"])
+        .filter(SavingsGoal::running_monthly());
+    let mut users = User::query()
+        .filter(User::id.is_in(owners) & User::not_deleted())
+        .chunk_by_id(100);
+    while let Some(page) = users.try_next().await? {
+        for user in page {
+            if let Err(error) = notifier::remind(&user).await {
+                laravel::report(error);
             }
         }
     }

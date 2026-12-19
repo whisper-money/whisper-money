@@ -161,6 +161,27 @@ impl SavingsGoal {
         Self::kind.eq(SavingsGoalKind::Monthly)
     }
 
+    /// A monthly goal still counting: not archived and not deleted, the ones the hourly command
+    /// moves on (`monthly()->notArchived()`).
+    #[must_use]
+    pub fn running_monthly() -> Condition {
+        Self::monthly() & Self::not_archived() & Self::not_deleted()
+    }
+
+    /// The goal's owner, or an error when they no longer exist: PHP reads their soft-deleted row as
+    /// no owner at all, so `$goal->user->…` throws. Reads the loaded `user`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the owner is deleted.
+    pub fn owner(&self) -> laravel::Result<&User> {
+        if self.user.is_deleted() {
+            return Err(laravel::Error::msg("the goal's owner no longer exists"));
+        }
+
+        Ok(&self.user)
+    }
+
     /// `scopeOneOff`.
     #[must_use]
     pub fn one_off() -> Condition {
