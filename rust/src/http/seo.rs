@@ -23,6 +23,17 @@ pub fn links(canonical: &str, alternates: &[(String, String)], markdown_url: &st
     links.join(", ")
 }
 
+/// [`links`] for a marketing page: its alternates keyed by language, its twin at `{url}.md`.
+#[must_use]
+pub fn page_links(url: &str, alternates: &indexmap::IndexMap<String, String>) -> String {
+    let alternates: Vec<(String, String)> = alternates
+        .iter()
+        .map(|(locale, url)| (locale.clone(), url.clone()))
+        .collect();
+
+    links(url, &alternates, &format!("{url}.md"))
+}
+
 /// Appends [`links`] to a page's response, next to the asset preloads already there.
 ///
 /// # Errors

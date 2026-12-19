@@ -81,7 +81,8 @@ pub fn comparison(page: &Map<String, Value>, locale: &str) -> String {
 /// `integrations($locale)`: the list the integrations page renders.
 #[must_use]
 pub fn integrations(locale: &str) -> String {
-    let copy = integrations_page::content_for(locale);
+    let countries = integrations_page::countries(locale);
+    let copy = integrations_page::content_for(locale, &countries);
     let mut lines = vec![
         format!("# {}", text(&copy, "heading")),
         String::new(),
@@ -96,7 +97,7 @@ pub fn integrations(locale: &str) -> String {
         text(&copy, "banks_note").to_owned(),
         String::new(),
     ];
-    for country in integrations_page::countries(locale) {
+    for country in countries {
         // A key marks what connects with a code the user creates, as the page's icon does.
         let names: Vec<String> = country
             .entries

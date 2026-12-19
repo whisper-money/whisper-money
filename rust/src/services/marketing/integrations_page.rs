@@ -1,5 +1,8 @@
 //! `IntegrationsPage`: what a visitor can connect, before registering, one page per language.
 
+use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
+
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -48,11 +51,10 @@ struct Bank {
     logo: Option<String>,
 }
 
-/// `content($locale)`: the copy with the catalogue's own figures in place of `:count` and
-/// `:countries`, in the copy's top-level strings.
+/// `content($locale)`: the copy with the catalogue's own figures, counted over `groups` (the
+/// language's [`countries`]), in place of `:count` and `:countries` in the copy's top-level strings.
 #[must_use]
-pub fn content_for(locale: &str) -> Map<String, Value> {
-    let groups = countries(locale);
+pub fn content_for(locale: &str, groups: &[Country]) -> Map<String, Value> {
     let worldwide = &content().worldwide;
     let total = groups.iter().map(|group| group.entries.len()).sum();
     let country_count = groups.iter().filter(|group| &group.code != worldwide).count();
@@ -150,7 +152,7 @@ pub fn link(locale: &str, root: &str) -> Link {
     let locale = content().published_locale(locale);
 
     Link {
-        heading: super::text(&content_for(locale), "heading").to_owned(),
+        heading: super::text(&content_for(locale, &countries(locale)), "heading").to_owned(),
         path: format!("/{}", path(locale)),
         url: url(locale, root),
     }
@@ -183,11 +185,52 @@ fn country_name(code: &str, locale: &str) -> String {
         .unwrap_or_default()
 }
 
-/// The committed catalogue by country; none, rather than a failing page, when it can't be read.
-fn catalogue() -> IndexMap<String, Vec<Bank>> {
-    std::fs::read_to_string(laravel::config().app.base_path.join(CATALOGUE))
-        .ok()
-        .and_then(|json| serde_json::from_str::<Catalogue>(&json).ok())
-        .and_then(|catalogue| catalogue.countries)
-        .unwrap_or_default()
+type Banks = IndexMap<String, Vec<Bank>>;
+
+/// The committed catalogue by country, parsed once per version of the file (PHP keeps it for the
+/// process; `banks:sync-institutions` may rewrite it under a running server). None, rather than
+/// a failing page, when it can't be read, as PHP does for a missing file.
+fn catalogue() -> Arc<Banks> {
+    static CACHE: Mutex<Option<(Option<SystemTime>, Arc<Banks>)>> = Mutex::new(None);
+
+    let path = laravel::config().app.base_path.join(CATALOGUE);
+    let modified = std::fs::metadata(&path).and_then(|metadata| metadata.modified()).ok();
+    let mut cache = CACHE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((seen, banks)) = cache.as_ref()
+        && modified.is_some()
+        && *seen == modified
+    {
+        return Arc::clone(banks);
+    }
+
+    let banks = Arc::new(read_catalogue(&path));
+    *cache = Some((modified, Arc::clone(&banks)));
+    banks
+}
+
+fn read_catalogue(path: &std::path::Path) -> Banks {
+    let parsed = std::fs::read_to_string(path)
+        .map_err(|error| error.to_string())
+        .and_then(|json| serde_json::from_str::<Catalogue>(&json).map_err(|error| error.to_string()));
+
+    match parsed {
+        Ok(catalogue) => catalogue.countries.unwrap_or_default(),
+        Err(error) => {
+            tracing::warn!(path = %path.display(), %error, "the bank catalogue can't be read: the integrations page lists no banks");
+            Banks::new()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_count;
+
+    #[test]
+    fn a_count_takes_the_thousands_separator_of_its_language() {
+        assert_eq!(format_count(2223, "en"), "2,223");
+        assert_eq!(format_count(2223, "es"), "2.223");
+        assert_eq!(format_count(1_234_567, "fr"), "1.234.567");
+        assert_eq!(format_count(17, "es"), "17");
+    }
 }
