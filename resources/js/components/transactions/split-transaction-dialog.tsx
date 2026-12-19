@@ -22,7 +22,7 @@ import {
 import { transactionSyncService } from '@/services/transaction-sync';
 import { type Category } from '@/types/category';
 import { type Label } from '@/types/label';
-import { type ServerTransaction } from '@/types/transaction';
+import { type ServerTransaction, type Transaction } from '@/types/transaction';
 import { formatDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import axios from 'axios';
@@ -37,7 +37,8 @@ interface SplitTransactionDialogProps {
     labels: Label[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onSuccess: () => void;
+    /** Told the parts the server made, once the dialog has closed. */
+    onSuccess: (parts: Transaction[]) => void;
     onLabelCreated?: (label: Label) => void;
 }
 
@@ -134,7 +135,7 @@ export function SplitTransactionDialog({
         setIsSubmitting(true);
 
         try {
-            await transactionSyncService.split(
+            const parts = await transactionSyncService.split(
                 transaction.id,
                 toSplitPayload(totalCents, drafts),
             );
@@ -143,7 +144,7 @@ export function SplitTransactionDialog({
                 __('Split into :count transactions.', { count: drafts.length }),
             );
             onOpenChange(false);
-            onSuccess();
+            onSuccess(parts);
         } catch (error) {
             console.error('Failed to split transaction:', error);
 

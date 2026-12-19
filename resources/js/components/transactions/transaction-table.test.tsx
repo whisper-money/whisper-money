@@ -57,7 +57,7 @@ vi.mock('@/components/transactions/transaction-row-dialogs', () => ({
     }: {
         onRuleApplied: () => void;
         onDuplicated: () => void;
-        onSplitChanged: () => void;
+        onSplitChanged?: () => void;
     }) => (
         <>
             <button onClick={onRuleApplied}>rule applied</button>
@@ -298,23 +298,38 @@ describe('TransactionTable', () => {
         expect(reload).not.toHaveBeenCalled();
     });
 
-    it.each(['split changed', 'duplicated'])(
-        'fetches the source rows again once a row is %s, never the whole page',
-        (action) => {
-            const reload = vi.fn();
-            const pageReload = vi.fn();
-            vi.stubGlobal('location', {
-                ...window.location,
-                reload: pageReload,
-            });
-            renderTable(source({ reload }));
+    it('fetches the source rows again once a row is duplicated, never the whole page', () => {
+        const reload = vi.fn();
+        const pageReload = vi.fn();
+        vi.stubGlobal('location', { ...window.location, reload: pageReload });
+        renderTable(source({ reload }));
 
-            fireEvent.click(screen.getByText(action));
+        fireEvent.click(screen.getByText('duplicated'));
 
-            expect(reload).toHaveBeenCalledOnce();
-            expect(pageReload).not.toHaveBeenCalled();
-        },
-    );
+        expect(reload).toHaveBeenCalledOnce();
+        expect(pageReload).not.toHaveBeenCalled();
+    });
+
+    it('asks the server for the rows again after a split only when the source pages from it', () => {
+        const refreshRows = vi.fn();
+        const reload = vi.fn();
+        const pageReload = vi.fn();
+        vi.stubGlobal('location', { ...window.location, reload: pageReload });
+        const { unmount } = renderTable(source({ refreshRows, reload }));
+
+        fireEvent.click(screen.getByText('split changed'));
+
+        expect(refreshRows).toHaveBeenCalledOnce();
+        unmount();
+
+        // Rows held in memory were already swapped in place; a budget's
+        // would only come back once a queued job has linked the parts.
+        renderTable(source({ reload }));
+        fireEvent.click(screen.getByText('split changed'));
+
+        expect(reload).not.toHaveBeenCalled();
+        expect(pageReload).not.toHaveBeenCalled();
+    });
 
     it('reloads the rows a source holds in memory once a rule is applied', () => {
         const reload = vi.fn();

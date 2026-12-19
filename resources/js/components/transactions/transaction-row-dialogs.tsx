@@ -18,12 +18,13 @@ interface TransactionRowDialogsProps {
     /** Brings the new row in once a duplicate is saved. */
     onDuplicated: () => void;
     /**
-     * Brings the parts in once a split is made, or the original once it is
-     * merged back. Never a full page load: the dialog closing takes its history
-     * entry back (`useBackCloses`), and that pop aborts a reload started just
-     * before it, so the table would keep showing the row that was split.
+     * Asks the server for the rows again once a split is made or merged back,
+     * after the table has already swapped them in place; for sources that can
+     * (see `TransactionTableSource.refreshRows`). Never a full page load: the
+     * dialog closing takes its history entry back (`useBackCloses`), and that
+     * pop aborts a reload started just before it.
      */
-    onSplitChanged: () => void;
+    onSplitChanged?: () => void;
     /** Brings in what a rule just applied to existing transactions changed. */
     onRuleApplied: () => void;
 }
@@ -73,7 +74,12 @@ export function TransactionRowDialogs({
                 onOpenChange={(open) =>
                     !open && editing.setSplitTransaction(null)
                 }
-                onSuccess={onSplitChanged}
+                onSuccess={(parts) => {
+                    if (editing.splitTransaction) {
+                        editing.showSplit(editing.splitTransaction.id, parts);
+                    }
+                    onSplitChanged?.();
+                }}
                 onLabelCreated={editing.handleLabelCreated}
             />
 
@@ -83,7 +89,10 @@ export function TransactionRowDialogs({
                 onOpenChange={(open) =>
                     !open && editing.setUnsplitTransaction(null)
                 }
-                onSuccess={onSplitChanged}
+                onSuccess={(original) => {
+                    editing.showMergedBack(original);
+                    onSplitChanged?.();
+                }}
             />
 
             <EditTransactionDialog

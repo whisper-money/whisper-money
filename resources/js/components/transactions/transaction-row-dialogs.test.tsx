@@ -6,8 +6,14 @@ import {
 import { transactionSyncService } from '@/services/transaction-sync';
 import { type Label } from '@/types/label';
 import { type ServerTransaction } from '@/types/transaction';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useEffect } from 'react';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TransactionRowDialogs } from './transaction-row-dialogs';
 
@@ -68,52 +74,75 @@ const PART = {
 
 // Stable across renders, as a table's are: the hook syncs its labels to them.
 const NO_LABELS: Label[] = [];
-const KEEP_ROWS = vi.fn();
 
-/** The dialogs as a table mounts them, opened on one row by its menu. */
+/**
+ * The dialogs as a table mounts them, over rows it holds and draws: the
+ * button stands in for the row menu that opens one.
+ */
 function Harness({
+    initialRows,
     open,
     onSplitChanged,
 }: {
+    initialRows: ServerTransaction[];
     open: (editing: TransactionRowEditing) => void;
     onSplitChanged: () => void;
 }) {
+    const [rows, setRows] = useState(initialRows);
     const editing = useTransactionRowEditing({
         initialLabels: NO_LABELS,
-        setRows: KEEP_ROWS,
+        setRows,
     });
 
-    useEffect(() => {
-        open(editing);
-        // Opened once, as a click on the row menu would.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
     return (
-        <TransactionRowDialogs
-            editing={editing}
-            categories={[]}
-            accounts={[]}
-            banks={[]}
-            automationRules={[]}
-            onDuplicated={vi.fn()}
-            onSplitChanged={onSplitChanged}
-            onRuleApplied={vi.fn()}
-        />
+        <>
+            <button onClick={() => open(editing)}>open dialog</button>
+            <ul data-testid="rows">
+                {rows.map((row) => (
+                    <li key={row.id}>
+                        {row.id} {row.amount}
+                    </li>
+                ))}
+            </ul>
+            <TransactionRowDialogs
+                editing={editing}
+                categories={[]}
+                accounts={[]}
+                banks={[]}
+                automationRules={[]}
+                onDuplicated={vi.fn()}
+                onSplitChanged={onSplitChanged}
+                onRuleApplied={vi.fn()}
+            />
+        </>
     );
 }
 
-function renderDialogs(open: (editing: TransactionRowEditing) => void) {
+function renderDialogs(
+    initialRows: ServerTransaction[],
+    open: (editing: TransactionRowEditing) => void,
+) {
     const onSplitChanged = vi.fn();
 
     render(
         <PrivacyModeProvider>
-            <Harness open={open} onSplitChanged={onSplitChanged} />
+            <Harness
+                initialRows={initialRows}
+                open={open}
+                onSplitChanged={onSplitChanged}
+            />
         </PrivacyModeProvider>,
     );
+    fireEvent.click(screen.getByText('open dialog'));
 
     return { onSplitChanged };
 }
+
+const drawnRows = () =>
+    within(screen.getByTestId('rows'))
+        // Hidden while a dialog is open over them.
+        .getAllByRole('listitem', { hidden: true })
+        .map((item) => item.textContent);
 
 /** Types each part's amount; `AmountInput` commits it on blur. */
 async function fillSplit(amounts: string[]) {
@@ -127,6 +156,12 @@ async function fillSplit(amounts: string[]) {
     });
 }
 
+const SECOND_PART = {
+    ...PART,
+    id: 'part-2',
+    amount: -1500,
+} as unknown as ServerTransaction;
+
 describe('TransactionRowDialogs', () => {
     const pageReload = vi.fn();
 
@@ -137,50 +172,59 @@ describe('TransactionRowDialogs', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals();
+        vi.restoreAllMocks();
         vi.mocked(transactionSyncService.split).mockReset();
         vi.mocked(transactionSyncService.unsplit).mockReset();
     });
 
-    it('brings the parts into the table once a split is saved, without reloading the page', async () => {
-        vi.mocked(transactionSyncService.split).mockResolvedValue([]);
-        const { onSplitChanged } = renderDialogs((editing) =>
+    it('draws the parts in place of the original as soon as the split is saved', async () => {
+        vi.mocked(transactionSyncService.split).mockResolvedValue([
+            PART,
+            SECOND_PART,
+        ]);
+        const { onSplitChanged } = renderDialogs([ORIGINAL], (editing) =>
             editing.rowActions.onSplit(ORIGINAL),
         );
 
         await fillSplit(['25', '15']);
         fireEvent.click(screen.getByTestId('submit-split'));
 
-        await waitFor(() => expect(onSplitChanged).toHaveBeenCalledOnce());
+        await waitFor(() =>
+            expect(drawnRows()).toEqual(['part-1 -2500', 'part-2 -1500']),
+        );
         expect(transactionSyncService.split).toHaveBeenCalledWith(
             'original',
             expect.any(Array),
         );
+        expect(onSplitChanged).toHaveBeenCalledOnce();
         expect(screen.queryByText('Split transaction')).not.toBeInTheDocument();
         expect(pageReload).not.toHaveBeenCalled();
     });
 
-    it('brings the original back into the table once a split is merged back, without reloading the page', async () => {
+    it('draws the original in place of its parts as soon as it is merged back', async () => {
         vi.mocked(transactionSyncService.unsplit).mockResolvedValue(ORIGINAL);
-        const { onSplitChanged } = renderDialogs((editing) =>
-            editing.rowActions.onUnsplit(PART),
+        const { onSplitChanged } = renderDialogs(
+            [PART, SECOND_PART],
+            (editing) => editing.rowActions.onUnsplit(PART),
         );
 
         fireEvent.click(await screen.findByRole('button', { name: /^Merge$/ }));
 
-        await waitFor(() => expect(onSplitChanged).toHaveBeenCalledOnce());
+        await waitFor(() => expect(drawnRows()).toEqual(['original -4000']));
         expect(transactionSyncService.unsplit).toHaveBeenCalledWith('part-1', [
             'part-1',
             'part-2',
         ]);
+        expect(onSplitChanged).toHaveBeenCalledOnce();
         expect(pageReload).not.toHaveBeenCalled();
     });
 
-    it('leaves the table alone when the split is refused', async () => {
+    it('keeps the rows as they were when the split is refused', async () => {
         vi.mocked(transactionSyncService.split).mockRejectedValue(
             new Error('refused'),
         );
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        const { onSplitChanged } = renderDialogs((editing) =>
+        const { onSplitChanged } = renderDialogs([ORIGINAL], (editing) =>
             editing.rowActions.onSplit(ORIGINAL),
         );
 
@@ -190,6 +234,7 @@ describe('TransactionRowDialogs', () => {
         await waitFor(() =>
             expect(transactionSyncService.split).toHaveBeenCalled(),
         );
+        expect(drawnRows()).toEqual(['original -4000']);
         expect(onSplitChanged).not.toHaveBeenCalled();
         expect(screen.getByText('Split transaction')).toBeInTheDocument();
     });

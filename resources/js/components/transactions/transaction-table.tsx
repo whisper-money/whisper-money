@@ -439,7 +439,7 @@ export function TransactionTable({
                 banks={banks}
                 automationRules={automationRules}
                 onDuplicated={source.reload}
-                onSplitChanged={source.reload}
+                onSplitChanged={source.refreshRows}
                 onRuleApplied={source.refreshRows ?? source.reload}
             />
 

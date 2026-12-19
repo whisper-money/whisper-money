@@ -1,6 +1,5 @@
 import { TransactionTable } from '@/components/transactions/transaction-table';
 import { useInMemoryTransactionSource } from '@/hooks/use-in-memory-transaction-source';
-import { reloadPage } from '@/lib/leave-page';
 import { __ } from '@/utils/i18n';
 import { Link } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
@@ -119,7 +118,7 @@ export function TransactionList({
                                 onReEvaluateComplete={() => {
                                     clearSelection();
                                     setTimeout(() => {
-                                        reloadPage();
+                                        source.reload();
                                     }, 500);
                                 }}
                                 showAnalysis
