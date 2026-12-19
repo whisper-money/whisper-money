@@ -14,7 +14,7 @@ use laravel::validation::{Sometimes, invalid};
 
 use super::input::{self, ApiInput, Rule, Validator, filled_text, int_value, php_string};
 use super::{Owned, enum_value, found_in_space, in_space, owned, sent_ids, space_for_lookups, space_of};
-use crate::actions::transactions::{self, NewTransaction, TransactionChanges};
+use crate::actions::transactions::{self, EditedDay, NewTransaction, TransactionChanges};
 use crate::currencies;
 use crate::enums::TransactionSource;
 use crate::http::handlers::php_boolean;
@@ -519,10 +519,14 @@ fn created_day(sent: &str) -> laravel::Result<(php_time::Moment, Date)> {
 
 /// The day an edit writes for a validated `transaction_date`: `Carbon::parse` of it, stored as
 /// `Y-m-d H:i:s` where it was read.
-fn edited_day(value: &Value) -> laravel::Result<Date> {
+fn edited_day(value: &Value) -> laravel::Result<EditedDay> {
     let moment = php_time::carbon_parse(&php_string(value), laravel::now().timestamp()).or_abort(500)?;
+    let written = moment.date_time_string();
 
-    mysql_date::stored(&moment.date_time_string()).or_abort(500)
+    Ok(EditedDay {
+        day: mysql_date::stored(&written).or_abort(500)?,
+        at_midnight: written.ends_with(" 00:00:00"),
+    })
 }
 
 /// An optional text field as an edit writes it: `filled` or cleared, left alone when not sent.

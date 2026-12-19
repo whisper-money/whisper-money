@@ -175,6 +175,34 @@ async fn an_imported_transaction_moves_its_day_but_keeps_what_came_from_the_bank
 }
 
 #[laravel::test]
+async fn a_time_of_day_changes_the_date_even_within_its_day(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let transaction = create!(Transaction::factory() {
+        user_id: user.id, account_id: account.id, amount: -1_200_i64, transaction_date: date(2026, 1, 5),
+    })
+    .await?;
+    let bearer = writer(&user).await?;
+    let path = format!("/api/v1/transactions/{}", transaction.id);
+
+    for (sent, moved) in [
+        ("2026-01-05", false),
+        ("2026-01-05 00:00:00", false),
+        ("2026-01-05 10:00", true),
+    ] {
+        app.patch(&path)
+            .header("authorization", &bearer)
+            .json(json!({ "transaction_date": sent, "update_balance": true }))
+            .await
+            .assert_ok()
+            .assert_json_path("data.transaction_date", json!("2026-01-05"))
+            .assert_json_path("balance_updated", json!(moved));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_label_on_two_parts_of_a_split_is_a_duplicate(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let account = create!(Account::factory() { user_id: user.id }).await?;
