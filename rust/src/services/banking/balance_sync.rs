@@ -1,9 +1,9 @@
 //! `App\Services\Banking\BalanceSyncService`: an Enable Banking account's balance, and the daily
 //! balances before it worked out backwards from its movements.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
-use laravel::db::{self, values};
+use laravel::db::{self, FromRow, values};
 use laravel::model::create;
 use laravel::time::civil::Date;
 use serde_json::Value;
@@ -11,8 +11,7 @@ use serde_json::Value;
 use super::enable_banking::EnableBankingProvider;
 use super::transaction_sync::{day, malformed};
 use crate::enums::TransactionSource;
-use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, AccountBalance, Transaction};
+use crate::models::{Account, AccountBalance};
 use crate::support::{money, php_value};
 
 /// The balance types the sync keeps, in order of preference: closing booked, interim available,
@@ -75,6 +74,13 @@ pub async fn sync(provider: &EnableBankingProvider, account: &Account) -> larave
     Ok(())
 }
 
+/// One day's movements, on the day the bank gave them.
+#[derive(FromRow)]
+struct DailyTotal {
+    bank_date: Date,
+    total: i64,
+}
+
 /// Works the daily balances out backwards from the latest one, subtracting each day's movements,
 /// for the days before it. Only rows this walk wrote itself (`derived`) are its to correct: a
 /// balance the bank or the user stated stays as it is.
@@ -99,21 +105,17 @@ pub async fn calculate_historical_balances(account: &Account) -> laravel::Result
         .collect();
 
     // A movement counts on the day the bank gave it, even when the user moved it to another.
-    let movements = Transaction::query()
-        .filter(
-            Transaction::account_id.eq(account.id)
-                & Transaction::source.is_in(WALKED_SOURCES.to_vec())
-                & Transaction::not_deleted(),
-        )
-        .get()
-        .await?;
-    let mut daily_totals: BTreeMap<Date, i64> = BTreeMap::new();
-    for movement in movements {
-        let bank_date = movement.source_date.unwrap_or(movement.transaction_date);
-        if bank_date <= reference.balance_date {
-            *daily_totals.entry(bank_date).or_default() += movement.amount;
-        }
-    }
+    let (account_id, sources, reference_date) = (account.id, WALKED_SOURCES.to_vec(), reference.balance_date);
+    let daily_totals: Vec<DailyTotal> = db::query!(
+        "SELECT COALESCE(source_date, transaction_date) AS bank_date, CAST(SUM(amount) AS SIGNED) AS total
+         FROM transactions
+         WHERE account_id = {account_id} AND source IN ({...sources}) AND deleted_at IS NULL
+           AND COALESCE(source_date, transaction_date) <= {reference_date}
+         GROUP BY COALESCE(source_date, transaction_date)
+         ORDER BY bank_date DESC"
+    )
+    .select_as::<DailyTotal>()
+    .await?;
     if daily_totals.is_empty() {
         return Ok(());
     }
@@ -121,7 +123,7 @@ pub async fn calculate_historical_balances(account: &Account) -> laravel::Result
     let now = laravel::now().timestamp();
     let mut running = reference.balance;
     let mut rows = Vec::new();
-    for (date, total) in daily_totals.into_iter().rev() {
+    for DailyTotal { bank_date: date, total } in daily_totals {
         if date < reference.balance_date && !stated.contains(&date) {
             rows.push(values! {
                 id: laravel::str::uuid(),

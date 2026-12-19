@@ -249,6 +249,13 @@ async fn sync_stores_the_counterparties_and_names_a_transaction_after_its_credit
 #[laravel::test]
 async fn sync_keeps_the_balance_after_each_days_last_transaction(_app: Application) -> laravel::Result<()> {
     let mut account = account().await?;
+    // A day the balance walk had filled in: the bank's figure replaces it, the flag stays.
+    create!(AccountBalance::factory().derived() {
+        account_id: account.id,
+        balance_date: "2025-01-20".parse::<laravel::time::civil::Date>().expect("a date"),
+        balance: 1,
+    })
+    .await?;
     let with_balance = |mut transaction: Value, balance: &str| {
         transaction["balance_after_transaction"] = json!({ "amount": balance, "currency": "EUR" });
         transaction
@@ -274,17 +281,20 @@ async fn sync_keeps_the_balance_after_each_days_last_transaction(_app: Applicati
 
     sync(&mut account, "2025-01-01", "2025-01-31").await?;
 
-    let balances: Vec<(String, i64)> = AccountBalance::query()
+    let balances: Vec<(String, i64, bool)> = AccountBalance::query()
         .filter(AccountBalance::account_id.eq(account.id))
         .order_by(AccountBalance::balance_date.asc())
         .get()
         .await?
         .into_iter()
-        .map(|balance| (balance.balance_date.to_string(), balance.balance))
+        .map(|balance| (balance.balance_date.to_string(), balance.balance, balance.derived))
         .collect();
     assert_eq!(
         balances,
-        [("2025-01-15".to_owned(), 92_000), ("2025-01-20".to_owned(), 192_000)]
+        [
+            ("2025-01-15".to_owned(), 92_000, false),
+            ("2025-01-20".to_owned(), 192_000, true)
+        ]
     );
 
     Ok(())

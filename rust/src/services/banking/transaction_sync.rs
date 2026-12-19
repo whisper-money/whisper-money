@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use laravel::db;
+use laravel::db::{self, FromRow};
 use laravel::model::{create, update};
 use laravel::time::civil::Date;
 use serde_json::Value;
@@ -225,23 +225,36 @@ impl Import<'_> {
 }
 
 /// The dedup keys an account's transactions hold, trashed ones included.
+#[derive(Default)]
 struct DedupKeys {
     fingerprints: HashSet<String>,
     /// Lowercased, matching as the `utf8mb4_unicode_ci` column did before the fingerprint existed.
     external_ids: HashSet<String>,
 }
 
+/// The keys one stored transaction is known by.
+#[derive(FromRow)]
+struct DedupKeyRow {
+    dedup_fingerprint: Option<String>,
+    external_transaction_id: Option<String>,
+}
+
 impl DedupKeys {
     async fn load(account: &Account) -> laravel::Result<Self> {
         // Trashed rows included: a transaction the user deleted is not imported again.
-        let rows = || Transaction::query().filter(Transaction::account_id.eq(account.id));
-        let fingerprints = rows().pluck(Transaction::dedup_fingerprint).await?;
-        let external_ids = rows().pluck(Transaction::external_transaction_id).await?;
+        let rows = db::table("transactions")
+            .select(["dedup_fingerprint", "external_transaction_id"])
+            .filter(Transaction::account_id.eq(account.id))
+            .get::<DedupKeyRow>()
+            .await?;
+        let mut keys = Self::default();
+        for row in rows {
+            keys.fingerprints.extend(row.dedup_fingerprint);
+            keys.external_ids
+                .extend(row.external_transaction_id.map(|id| id.to_lowercase()));
+        }
 
-        Ok(Self {
-            fingerprints: fingerprints.into_iter().flatten().collect(),
-            external_ids: external_ids.into_iter().flatten().map(|id| id.to_lowercase()).collect(),
-        })
+        Ok(keys)
     }
 
     fn contains(&self, fingerprint: &str, external_id: Option<&str>) -> bool {
