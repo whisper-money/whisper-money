@@ -11,7 +11,7 @@ use crate::config::proxies::Proxies;
 use crate::features::PennantStore;
 use crate::http::middleware::{
     APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, block_shared_account_hijacks,
-    handle_appearance, match_php_api_responses, set_locale, track_last_active_at,
+    handle_appearance, match_php_api_responses, reject_unrouted_documentation_paths, set_locale, track_last_active_at,
 };
 use crate::mail::transport;
 use crate::models::User;
@@ -113,7 +113,8 @@ pub fn configure() -> ApplicationBuilder {
             // shared-account block runs inside Inertia, as in PHP, so its redirect becomes a 303.
             // @parity middleware:group:web partial
             middleware.web(|web| {
-                web.append(handle_appearance)
+                web.prepend(reject_unrouted_documentation_paths)
+                    .append(handle_appearance)
                     .append(set_locale)
                     .append(track_last_active_at)
                     .append(inertia::middleware(HandleInertiaRequests))

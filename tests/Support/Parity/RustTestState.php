@@ -3,7 +3,6 @@
 namespace Tests\Support\Parity;
 
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
@@ -167,11 +166,34 @@ final class RustTestState
     }
 
     /**
+     * Dot-notation keys to the values JSON can carry. A non-empty list is one value under its own
+     * key, as the Rust code reads it: dotted into `.0`, `.1`, a list that only got shorter, such as
+     * `[2, 3]` set to `[2]`, would change no key at all.
+     *
      * @param  array<array-key, mixed>  $config
-     * @return array<string, mixed> dot-notation keys (a list's items too) to the values JSON can carry
+     * @return array<string, mixed>
      */
-    private static function flatten(array $config): array
+    private static function flatten(array $config, string $prefix = ''): array
     {
-        return array_filter(Arr::dot($config), fn (mixed $value): bool => ! is_object($value));
+        $flat = [];
+
+        foreach ($config as $key => $value) {
+            if (is_array($value) && $value !== [] && ! array_is_list($value)) {
+                $flat = [...$flat, ...self::flatten($value, $prefix.$key.'.')];
+            } elseif (self::carriesJson($value)) {
+                $flat[$prefix.$key] = $value;
+            }
+        }
+
+        return $flat;
+    }
+
+    private static function carriesJson(mixed $value): bool
+    {
+        if (is_array($value)) {
+            return array_all($value, fn (mixed $item): bool => self::carriesJson($item));
+        }
+
+        return ! is_object($value);
     }
 }

@@ -9,6 +9,7 @@ pub mod cashflow;
 pub mod category_monthly_breakdown;
 pub mod converted_amounts;
 pub mod dashboard;
+pub mod documentation;
 pub mod email_unsubscribe;
 pub mod exchange_rate;
 pub mod forecast;
