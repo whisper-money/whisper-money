@@ -54,7 +54,8 @@ fn class_of(error: &laravel::Error) -> String {
         .to_owned()
 }
 
-/// The connection, its sync logs and accounts, as the fixture's `$effects` reads them.
+/// The connection, its sync logs and accounts, as the fixture's `$effects` reads them. MySQL's
+/// `JSON_ARRAYAGG` keeps no order, so the lists are sorted here.
 async fn rows_of(connection_id: Uuid) -> laravel::Result<Value> {
     let id = connection_id;
     let connection = rows(format!(
@@ -67,10 +68,10 @@ async fn rows_of(connection_id: Uuid) -> laravel::Result<Value> {
     ))
     .await?;
     let logs = rows(format!(
-        "SELECT COALESCE(CAST(JSON_ARRAYAGG(JSON_OBJECT('status', status, 'attempt', attempt, \
+        "SELECT COALESCE(CAST(JSON_ARRAYAGG(JSON_OBJECT('id', id, 'status', status, 'attempt', attempt, \
          'error_message', error_message, 'error_class', error_class, 'timed', duration_ms IS NOT NULL, \
          'metadata', metadata, 'created_at', DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s'))) AS CHAR), '[]') \
-         FROM (SELECT * FROM banking_sync_logs WHERE banking_connection_id = '{id}' ORDER BY id) AS ordered"
+         FROM banking_sync_logs WHERE banking_connection_id = '{id}'"
     ))
     .await?;
     let accounts = rows(format!(
@@ -78,20 +79,29 @@ async fn rows_of(connection_id: Uuid) -> laravel::Result<Value> {
          'transactions_paginate_before', transactions_paginate_before, \
          'transactions', (SELECT COUNT(*) FROM transactions WHERE account_id = accounts.id), \
          'balances', COALESCE((SELECT JSON_ARRAYAGG(JSON_ARRAY(balance_date, balance, derived = 1)) FROM \
-             (SELECT * FROM account_balances WHERE account_id = accounts.id ORDER BY balance_date) AS b), JSON_ARRAY()))) AS CHAR), '[]') \
-         FROM (SELECT * FROM accounts WHERE banking_connection_id = '{id}' ORDER BY id) AS accounts"
+             account_balances WHERE account_id = accounts.id), JSON_ARRAY()))) AS CHAR), '[]') \
+         FROM accounts WHERE banking_connection_id = '{id}'"
     ))
     .await?;
+
+    let mut logs = logs;
+    logs.sort_by_key(|log| log["id"].as_u64());
+    let mut accounts = accounts;
+    accounts.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
 
     Ok(json!({
         "connection": connection.first().cloned().unwrap_or(Value::Null),
         "sync_logs": logs.into_iter().map(|mut log| {
+            log.as_object_mut().map(|log| log.remove("id"));
             log["timed"] = json!(log["timed"] == json!(1) || log["timed"] == json!(true));
             log
         }).collect::<Vec<_>>(),
         "accounts": accounts.into_iter().map(|mut account| {
-            for balance in account["balances"].as_array_mut().into_iter().flatten() {
-                balance[2] = json!(balance[2] == json!(1) || balance[2] == json!(true));
+            if let Some(balances) = account["balances"].as_array_mut() {
+                balances.sort_by(|a, b| a[0].as_str().cmp(&b[0].as_str()));
+                for balance in balances {
+                    balance[2] = json!(balance[2] == json!(1) || balance[2] == json!(true));
+                }
             }
             account
         }).collect::<Vec<_>>(),
