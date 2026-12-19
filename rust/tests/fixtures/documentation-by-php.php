@@ -56,6 +56,10 @@ $synthetic = [
     "\tTab indented\n\n- a\n\n\n- b\n\n1. x\n   ```\n   code\n   ```\n2. y\n",
     "Para\r\n\r\n```php\r\n\$x = 1;\r\n```\r\n\r\n- a\r\n- b\r\n\r\n| h |\r\n|---|\r\n| c |\r\n",
     "Text with trailing hashes ## not heading\n\n#not heading\n\n####### seven\n",
+    "## Income–Expenses—2020\n\n## A→B\n\n## Привет мир\n\n## Ελληνικά\n\n## Zero\u{200B}width\n",
+    "## Tasks\n\n- [ ]\n- [X]\n- [x] done\n\n1. [ ] \n\nA ~b~ c and ~~a~~b.\n",
+    "## Elsewhere\n\n[cdn](//cdn.example/x) [root](//) [triple](///x) ![pic](//cdn.example/p.png)\n",
+    "## Odd destinations\n\n[a](/x[y]) [b](/x|y^z) [c](</x`y{z}\\w>) [d](/p?q=1#f#g) [e](/a?b?c) [f](HTTP://Example.COM/A)\n",
 ];
 
 $cases = [];

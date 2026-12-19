@@ -19,6 +19,7 @@ pub mod request_exception;
 pub mod timezone;
 mod timezone_aliases;
 mod timezone_countries;
+mod transliterations;
 pub mod vite;
 
 use sha2::{Digest, Sha256};

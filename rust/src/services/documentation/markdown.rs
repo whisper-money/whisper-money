@@ -200,9 +200,13 @@ fn with_absolute_urls(markdown: &str, root: &str) -> String {
         .into_owned()
 }
 
-/// `url($path)` for a path on the app: the root and the path, trimmed of slashes, its query kept.
+/// `url($path)` for a path on the app: the root and the path, trimmed of slashes, its query kept. A
+/// protocol-relative `//host/…` is already a URL to Laravel, and stays as it is.
 #[must_use]
 pub fn url(root: &str, path: &str) -> String {
+    if path.starts_with("//") {
+        return path.to_owned();
+    }
     let (path, query) = path.find('?').map_or((path, ""), |at| path.split_at(at));
     let path = path.trim_matches('/');
     let absolute = format!("{}/{path}", root.trim_end_matches('/'));
@@ -404,7 +408,7 @@ fn dark_twin(src: &str, public: &Path) -> Option<String> {
 /// `preg_replace('/(\.[a-z0-9]+)$/i', …)`: the source with its extension replaced, or `None` when
 /// it has none.
 fn replace_extension(src: &str, replacement: impl Fn(&str) -> String) -> Option<String> {
-    static EXTENSION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\.[a-z0-9]+\n?$").expect("valid"));
+    static EXTENSION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i-u)\.[a-z0-9]+\n?$").expect("valid"));
     let found = EXTENSION.find(src)?;
     let extension = found.as_str().trim_end_matches('\n');
     let replaced = format!(

@@ -10,11 +10,12 @@
 //!
 //! Partial: a bare URL is read after entities and backslash escapes are decoded, where
 //! league/commonmark reads the raw line (`http://x.example?a&amp;b` keeps its `&amp;` there), its
-//! left edge is judged within its run of text, and IPv6 hosts are not autolinked.
+//! left edge is judged within its run of text, and IPv6 hosts are not autolinked. A strikethrough
+//! with single tildes inside a word (`H~2~O`) stays text.
 
 use std::sync::LazyLock;
 
-use pulldown_cmark::{Alignment, CodeBlockKind, Event, LinkType, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{Alignment, CodeBlockKind, Event, LinkType, Options, Parser, Tag};
 use regex::Regex;
 
 /// The page as league/commonmark renders it.
@@ -49,19 +50,22 @@ fn collect_inline(nodes: &[Node], html: &mut String) {
 }
 
 /// `Xml::escape()`.
-#[must_use]
-pub fn escape(text: &str) -> String {
+fn escape(text: &str) -> String {
     let mut escaped = String::with_capacity(text.len());
     for character in text.chars() {
-        match character {
-            '&' => escaped.push_str("&amp;"),
-            '<' => escaped.push_str("&lt;"),
-            '>' => escaped.push_str("&gt;"),
-            '"' => escaped.push_str("&quot;"),
-            other => escaped.push(other),
-        }
+        push_escaped(character, &mut escaped);
     }
     escaped
+}
+
+fn push_escaped(character: char, html: &mut String) {
+    match character {
+        '&' => html.push_str("&amp;"),
+        '<' => html.push_str("&lt;"),
+        '>' => html.push_str("&gt;"),
+        '"' => html.push_str("&quot;"),
+        other => html.push(other),
+    }
 }
 
 #[derive(Debug)]
@@ -99,7 +103,10 @@ enum Node {
     SoftBreak,
     HardBreak,
     InlineHtml,
-    TaskMarker(bool),
+    TaskMarker {
+        checked: bool,
+        source: String,
+    },
     Emphasis(Vec<Node>),
     Strong(Vec<Node>),
     Strikethrough(Vec<Node>),
@@ -139,12 +146,12 @@ fn tree(markdown: &str) -> Vec<Node> {
     let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
     let mut stack: Vec<(Option<Tag>, Vec<Node>)> = vec![(None, Vec::new())];
 
-    for event in Parser::new_ext(markdown, options) {
+    for (event, range) in Parser::new_ext(markdown, options).into_offset_iter() {
         match event {
             Event::Start(tag) => stack.push((Some(tag), Vec::new())),
-            Event::End(end) => {
+            Event::End(_) => {
                 let (tag, children) = stack.pop().expect("an end closes a start");
-                let node = close(tag.expect("an end closes a tag"), end, children);
+                let node = close(tag.expect("an end closes a tag"), children);
                 push(&mut stack, node);
             }
             Event::Text(text) => push(&mut stack, Node::Text(text.into_string())),
@@ -154,7 +161,13 @@ fn tree(markdown: &str) -> Vec<Node> {
             Event::SoftBreak => push(&mut stack, Node::SoftBreak),
             Event::HardBreak => push(&mut stack, Node::HardBreak),
             Event::Rule => push(&mut stack, Node::Rule),
-            Event::TaskListMarker(checked) => push(&mut stack, Node::TaskMarker(checked)),
+            Event::TaskListMarker(checked) => push(
+                &mut stack,
+                Node::TaskMarker {
+                    checked,
+                    source: markdown[range].to_owned(),
+                },
+            ),
             _ => {}
         }
     }
@@ -168,7 +181,7 @@ fn push(stack: &mut [(Option<Tag>, Vec<Node>)], node: Node) {
     }
 }
 
-fn close(tag: Tag, _end: TagEnd, children: Vec<Node>) -> Node {
+fn close(tag: Tag, children: Vec<Node>) -> Node {
     match tag {
         Tag::Paragraph => Node::Paragraph { tight: false, children },
         Tag::Heading { level, .. } => Node::Heading {
@@ -206,7 +219,9 @@ fn close(tag: Tag, _end: TagEnd, children: Vec<Node>) -> Node {
                 .collect();
             Node::List { start, tight, items }
         }
-        Tag::Item => Node::Item { children },
+        Tag::Item => Node::Item {
+            children: without_lone_task_marker(children),
+        },
         Tag::Table(alignments) => {
             let mut head = Vec::new();
             let mut rows = Vec::new();
@@ -252,6 +267,14 @@ fn close(tag: Tag, _end: TagEnd, children: Vec<Node>) -> Node {
             children,
         },
         _ => Node::Paragraph { tight: true, children },
+    }
+}
+
+/// An item holding nothing but `[ ]` is no task to league/commonmark, only that text.
+fn without_lone_task_marker(children: Vec<Node>) -> Vec<Node> {
+    match children.as_slice() {
+        [Node::TaskMarker { source, .. }] => vec![Node::Text(source.trim_end().to_owned())],
+        _ => children,
     }
 }
 
@@ -345,7 +368,17 @@ fn render_block(node: &Node, in_tight_list: bool) -> String {
         Node::Item { .. } => render_item(node, false),
         Node::Rule => "<hr />".to_owned(),
         Node::Table { alignments, head, rows } => render_table(alignments, head, rows),
-        inline => render_inlines(std::slice::from_ref(inline), false),
+        Node::Text(_)
+        | Node::Code(_)
+        | Node::SoftBreak
+        | Node::HardBreak
+        | Node::InlineHtml
+        | Node::TaskMarker { .. }
+        | Node::Emphasis(_)
+        | Node::Strong(_)
+        | Node::Strikethrough(_)
+        | Node::Link { .. }
+        | Node::Image { .. } => render_inlines(std::slice::from_ref(node), false),
     }
 }
 
@@ -409,7 +442,7 @@ fn render_inlines(nodes: &[Node], in_link: bool) -> String {
             Node::Code(code) => html.push_str(&element("code", &[], &escape(code))),
             Node::SoftBreak => html.push('\n'),
             Node::HardBreak => html.push_str("<br />\n"),
-            Node::TaskMarker(checked) => {
+            Node::TaskMarker { checked, .. } => {
                 html.push_str(if *checked {
                     "<input checked=\"\" disabled=\"\" type=\"checkbox\">"
                 } else {
@@ -439,7 +472,15 @@ fn render_inlines(nodes: &[Node], in_link: bool) -> String {
                 html.push_str(&self_closing("img", &attributes));
             }
             Node::InlineHtml | Node::Text(_) => {}
-            block => html.push_str(&render_block(block, false)),
+            Node::Paragraph { .. }
+            | Node::Heading { .. }
+            | Node::BlockQuote(_)
+            | Node::CodeBlock { .. }
+            | Node::HtmlBlock
+            | Node::List { .. }
+            | Node::Item { .. }
+            | Node::Rule
+            | Node::Table { .. } => html.push_str(&render_block(node, false)),
         }
     }
     flush_text(&mut text, &mut html, in_link);
@@ -495,9 +536,9 @@ fn attributes_html(attributes: &[(&str, String)]) -> String {
 /// `RegexHelper::isLinkPotentiallyUnsafe()`.
 fn is_unsafe(url: &str) -> bool {
     static UNSAFE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)^(?:javascript|vbscript|file|data):").expect("valid"));
+        LazyLock::new(|| Regex::new(r"(?i-u)^(?:javascript|vbscript|file|data):").expect("valid"));
     static SAFE_DATA: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)^data:image/(?:png|gif|jpeg|webp)").expect("valid"));
+        LazyLock::new(|| Regex::new(r"(?i-u)^data:image/(?:png|gif|jpeg|webp)").expect("valid"));
     let url: String = url
         .chars()
         .filter(|character| !matches!(character, '\t' | '\n' | '\r'))
@@ -587,17 +628,18 @@ fn autolink(text: &str, html: &mut String) {
             continue;
         }
         let character = rest.chars().next().expect("not at the end");
-        html.push_str(&escape(&character.to_string()));
+        push_escaped(character, html);
         previous = Some(character);
         offset += character.len_utf8();
     }
 }
 
 fn url_at(rest: &str, previous: Option<char>) -> Option<(usize, String, String)> {
-    let lower = rest.get(..8).unwrap_or(rest).to_ascii_lowercase();
-    let prefixed = ["www.", "http://", "https://", "ftp://"]
-        .iter()
-        .any(|prefix| lower.starts_with(prefix));
+    let prefixed = ["www.", "http://", "https://", "ftp://"].iter().any(|prefix| {
+        rest.as_bytes()
+            .get(..prefix.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(prefix.as_bytes()))
+    });
     if !prefixed || !may_precede_url(previous) {
         return None;
     }
