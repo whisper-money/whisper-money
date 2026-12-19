@@ -13,9 +13,7 @@ use crate::services::achievements::awarder;
 /// Looks through everyone who finished onboarding (the seeded accounts included) once a day. A
 /// reader whose sweep fails is reported and skipped: one broken history must not cost everybody
 /// else their medals.
-// @parity command:achievements:sweep partial
-// Missing: the day-one `SendAchievementsEmailJob` after an announced batch, which comes with the
-// drip emails (E2b).
+// @parity command:achievements:sweep
 #[command("achievements:sweep")]
 pub async fn sweep_achievements(
     /// Only this user, by id or email.

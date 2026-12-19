@@ -1,6 +1,7 @@
 //! The drip email jobs (`App\Jobs\Drip`): [`deliver`] is what `SendDripEmailJob::handle()` does for
 //! every one of them, and below it the onboarding campaign, the paywall follow-up, the inactive
-//! readers' two, the bank consent warning, the AI consent follow-up and the monthly summary's two.
+//! readers' two, the bank consent warning, the AI consent follow-up, the monthly summary's two and
+//! the day's medals.
 //!
 //! The queue reads a job's models again when it runs, as PHP's `SerializesModels` does, so a
 //! summary whose analysis was written in between is sent with it; one whose row is gone fails the
@@ -10,18 +11,19 @@ use laravel::mail::{self, Mailable};
 use laravel::model::{create, update};
 use laravel::notification;
 use laravel::queue::{Attempt, Job, Queueable, job};
+use laravel::str::Uuid;
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use serde::Serialize;
 
 use crate::enums::DripEmailType;
 use crate::mail::drip::{
-    AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail,
-    InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail, OnboardingReminderEmail,
-    PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
+    AchievementsEmail, AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail,
+    InactiveBankedEmail, InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail,
+    OnboardingReminderEmail, PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
 };
 use crate::models::concerns::SoftDeletes;
-use crate::models::{BankingConnection, MonthlySummary, Space, Transaction, User, UserMailLog};
+use crate::models::{Achievement, BankingConnection, MonthlySummary, Space, Transaction, User, UserMailLog};
 use crate::notifications::MonthlySummaryReady;
 use crate::parity::PortOf;
 use crate::queue::EMAILS;
@@ -683,4 +685,61 @@ impl WarmMonthlySummaryCardsJob {
 
 impl PortOf for WarmMonthlySummaryCardsJob {
     const PHP_CLASS: &'static str = "App\\Jobs\\WarmMonthlySummaryCardsJob";
+}
+
+/// The one email a sweep can produce (`App\Jobs\Drip\SendAchievementsEmailJob`). Keyed on the day,
+/// so however often a sweep runs, that day's medals are announced once; the ids travel rather than
+/// the rows, so a medal deleted before the send drops out of the message.
+// @parity job:App\Jobs\Drip\SendAchievementsEmailJob
+#[derive(Queueable, Serialize)]
+pub struct SendAchievementsEmailJob {
+    pub user: User,
+    #[serde(rename = "achievementIds")]
+    pub achievement_ids: Vec<Uuid>,
+}
+
+// The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+#[job(queue = "emails", tries = 5, fail_when_missing_models)]
+impl SendAchievementsEmailJob {
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        deliver(&self.user, &self, attempt).await
+    }
+}
+
+impl SendAchievementsEmailJob {
+    async fn achievements(&self, user: &User) -> laravel::Result<Vec<Achievement>> {
+        if self.achievement_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        user.achievements()
+            .filter(Achievement::id.is_in(self.achievement_ids.clone()))
+            .order_by(Achievement::achieved_on)
+            .get()
+            .await
+    }
+}
+
+impl DripEmail for SendAchievementsEmailJob {
+    type Mail = AchievementsEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::AchievementsUnlocked
+    }
+
+    fn email_identifier(&self) -> String {
+        laravel::now().date().to_string()
+    }
+
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        Ok(user.wants_achievements_email() && !self.achievements(user).await?.is_empty())
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<AchievementsEmail> {
+        AchievementsEmail::new(user.clone(), &self.achievements(user).await?).await
+    }
+}
+
+impl PortOf for SendAchievementsEmailJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendAchievementsEmailJob";
 }

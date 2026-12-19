@@ -1,12 +1,13 @@
 //! The drip emails (`App\Mail\Drip`): what `DripMail` gives each of them (the sender, the UTM
 //! parameters on every link), the onboarding campaign, the paywall follow-up, the AI consent
-//! follow-up, the monthly summary's two, the inactive readers' two and the bank consent warning.
+//! follow-up, the monthly summary's two, the inactive readers' two, the bank consent warning and
+//! the day's medals.
 //!
 //! PHP queues a drip mail on `emails` with `$tries = 5` and a `RateLimited('emails')` middleware;
 //! here the framework's delivery job sends it, as [`super::OnboardingImportLinkEmail`] describes,
 //! and the rate limit is the mailer's own ([`super::transport::Guarded`]).
 
-use laravel::mail::{Mailable, Message};
+use laravel::mail::{Attachment, Mailable, Message};
 use laravel::time::civil::Date;
 use laravel::view::view;
 use serde::Serialize;
@@ -17,10 +18,13 @@ use super::views::{self, WhileAway};
 use super::{MarketingUnsubscribe, one_click_unsubscribe};
 use crate::config::ai_monthly_summary::AiMonthlySummary;
 use crate::config::mail::DripFrom;
+use crate::enums::{CardFormat, CardTheme};
 use crate::http::handlers::email_unsubscribe;
 use crate::locale::Translations;
-use crate::models::{BankingConnection, MonthlySummary, User};
+use crate::models::{Achievement, BankingConnection, MonthlySummary, User};
 use crate::parity::PortOf;
+use crate::services::achievements::card::{self, Card};
+use crate::services::achievements::{catalog, progress};
 use crate::services::monthly_summary::email::{Presented, Tile, Tone, present};
 use crate::services::while_away_recap::Recap;
 use crate::support::dates::{app_date, long_date, month_name};
@@ -687,4 +691,149 @@ impl Mailable for ConnectionExpiringEmail {
 
 impl PortOf for ConnectionExpiringEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\Drip\\ConnectionExpiringEmail";
+}
+
+/// The day's medals in one message, with a picture of the first few
+/// (`App\Mail\Drip\AchievementsEmail`). Amounts are written out: an inbox is the reader's own.
+///
+/// The pictures ride inside the message, named after their medal: they are drawn on the private
+/// disk, and an inbox has no session to prove it may read one. PHP draws them while rendering the
+/// queued mail; here they are drawn as the mail is built, in the same language, before it is queued.
+// @parity mailable:App\Mail\Drip\AchievementsEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct AchievementsEmail {
+    pub user: User,
+    /// How many medals the job handed over, which the subject counts.
+    pub announced: usize,
+    pub medals: Vec<views::MedalLine>,
+    pub unsubscribe_url: String,
+}
+
+impl AchievementsEmail {
+    /// How many medals the message carries a picture of: past a handful an email is a download.
+    const MAX_CARDS: usize = 3;
+    const CAMPAIGN: &'static str = "achievements";
+
+    /// The message for `achievements`, oldest first, drawing the first few as cards in the default
+    /// shape and skin (light 4:5, the file the share dialog serves). A card that can't be drawn is
+    /// reported and costs the picture, not the message.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the plan can't be read or the unsubscribe link can't be signed (no `APP_KEY`),
+    /// and, as PHP's subject does, when the one medal announced is not in the catalog.
+    pub async fn new(user: User, achievements: &[Achievement]) -> laravel::Result<Self> {
+        let language = user.preferred_locale().to_owned();
+        let lines = Translations::of(&language);
+        let format_locale = user.formatting_locale();
+        let pro = user.has_pro_plan().await?;
+        let mut medals = Vec::new();
+
+        for (index, achievement) in achievements.iter().enumerate() {
+            let Some(definition) = catalog::find(&achievement.key) else {
+                continue;
+            };
+            let card = Card {
+                user_id: user.id,
+                achieved_on: achievement.achieved_on,
+                definition,
+                currency: catalog::currency_for(&user.currency_code),
+                language: &language,
+                format_locale: &format_locale,
+                format: CardFormat::default(),
+                theme: CardTheme::default(),
+                amount: true,
+                pro,
+            };
+            let picture = if index < Self::MAX_CARDS {
+                Self::picture(&achievement.key, &card).await
+            } else {
+                None
+            };
+
+            medals.push(views::MedalLine {
+                name: lines.get(definition.name),
+                milestone: progress::write(
+                    progress::milestone(definition, &user.currency_code).as_ref(),
+                    &format_locale,
+                    &lines,
+                ),
+                rarity: lines.get(definition.rarity.label()),
+                picture,
+            });
+        }
+
+        // PHP's subject reads the first line's name, which isn't there.
+        if achievements.len() == 1 && medals.is_empty() {
+            return Err(laravel::Error::msg("the medal announced is not in the catalog"));
+        }
+
+        let unsubscribe_url =
+            laravel::url::signed_route(email_unsubscribe::achievements, [("user", user.id.to_string())])?;
+
+        Ok(Self {
+            user,
+            announced: achievements.len(),
+            medals,
+            unsubscribe_url,
+        })
+    }
+
+    /// The card drawn, or `None` reported when the browser can't draw it.
+    async fn picture(key: &str, card: &Card<'_>) -> Option<views::MedalPicture> {
+        match card.path().await {
+            Ok(path) => Some(views::MedalPicture {
+                content_id: Self::content_id(key),
+                file_name: format!("{key}.png"),
+                path,
+            }),
+            Err(error) => {
+                laravel::report(error);
+                None
+            }
+        }
+    }
+
+    /// The name a picture is referenced by: PHP names the attachment `<medal>.png` and Symfony
+    /// swaps that for a generated content ID as it sends. The framework takes the content ID as
+    /// given, and only letters, digits, `_` and `-`, so the medal's key is spelled with dashes.
+    #[must_use]
+    pub fn content_id(key: &str) -> String {
+        format!("{}-png", key.replace('.', "-"))
+    }
+}
+
+impl Mailable for AchievementsEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let subject = match (self.announced, self.medals.first()) {
+            (1, Some(medal)) => lines.line_with("You unlocked :achievement", &[("achievement", &medal.name)]),
+            _ => lines.line_with(
+                "You unlocked :count achievements",
+                &[("count", &self.announced.to_string())],
+            ),
+        };
+        let body = views::drip_achievements(
+            &lines,
+            &self.user.name,
+            &self.medals,
+            &campaign_link("/progress", Self::CAMPAIGN, "progress"),
+            &self.unsubscribe_url,
+        );
+        let mut envelope = one_click_unsubscribe(message(subject), &self.unsubscribe_url);
+        for picture in self.medals.iter().filter_map(|medal| medal.picture.as_ref()) {
+            envelope = envelope.embed(
+                picture.content_id.clone(),
+                Attachment::from_storage_disk(card::DISK, picture.path.clone())
+                    .name(picture.file_name.clone())
+                    .content_type("image/png"),
+            );
+        }
+
+        Ok(body.into_message(envelope, &lines))
+    }
+}
+
+impl PortOf for AchievementsEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\AchievementsEmail";
 }

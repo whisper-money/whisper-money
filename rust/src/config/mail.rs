@@ -110,3 +110,32 @@ impl DripEmails {
         crate::parity::config("mail.drip_emails_enabled", || enabled).await
     }
 }
+
+/// `mail.report_recipients`: who the internal owner reports go to, a comma-separated list.
+#[derive(Clone, Debug, Section)]
+pub struct ReportRecipients {
+    // @parity config:mail.report_recipients
+    #[env("REPORT_RECIPIENTS", default = "")]
+    pub recipients: String,
+}
+
+impl ReportRecipients {
+    /// The addresses, trimmed and without empty entries, with a PHP test's override when the test
+    /// hooks are on.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn all() -> laravel::Result<Vec<String>> {
+        let listed: Vec<String> = laravel::config()
+            .section::<Self>()
+            .recipients
+            .split(',')
+            .map(str::trim)
+            .filter(|recipient| !recipient.is_empty())
+            .map(str::to_owned)
+            .collect();
+
+        crate::parity::config("mail.report_recipients", || listed).await
+    }
+}

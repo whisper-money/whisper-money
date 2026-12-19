@@ -7,8 +7,8 @@
 //! view's order. Values are escaped like Blade's `{{ }}` before the markdown is read, so a name
 //! that looks like markup stays text.
 //!
-//! Partial: no `head` slot (no ported mail sets one yet), and only the `button`, `table`, `panel`
-//! and `subcopy` components; the `medal` one comes with the mails that use it.
+//! Partial: no `head` slot (no ported mail sets one yet), and only the `button`, `table`, `panel`,
+//! `subcopy` and `medal` components.
 
 use laravel::mail::Message;
 use pulldown_cmark::{Alignment, CowStr, Event, Options, Parser, Tag, TagEnd, html};
@@ -35,6 +35,13 @@ impl ButtonColor {
             Self::Error => "error",
         }
     }
+}
+
+/// A picture in `<x-mail::medal>`: the content ID its `<img>` names and the medal it shows.
+#[derive(Clone, Copy, Debug)]
+pub struct MedalCard<'a> {
+    pub content_id: &'a str,
+    pub name: &'a str,
 }
 
 /// The body of a markdown mail, as both parts will show it.
@@ -162,6 +169,46 @@ impl MarkdownMail {
     pub fn table(self, markdown: &[String], text: &[String]) -> Self {
         let html = format!("<div class=\"table\">\n{}\n</div>", to_html(&markdown.join("\n")));
         self.block(&html, &text.join("\n"))
+    }
+
+    /// `<x-mail::medal :lines="$lines" />`: the medals that have a picture, two to a row at the same
+    /// width, a lone one centred; nothing at all without a picture. The text part leaves them out:
+    /// the list under them names every medal.
+    #[must_use]
+    pub fn medals(self, cards: &[MedalCard<'_>]) -> Self {
+        if cards.is_empty() {
+            return self.block("", "");
+        }
+
+        let alone = cards.len() == 1;
+        let rows: Vec<&[MedalCard<'_>]> = cards.chunks(2).collect();
+        let mut html = String::from(
+            "<table class=\"medals\" align=\"center\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" role=\"presentation\" style=\"margin: 8px 0 4px;\">\n",
+        );
+        for (row_index, row) in rows.iter().enumerate() {
+            let last_row = row_index + 1 == rows.len();
+            html.push_str("<tr>\n");
+            for (cell_index, card) in row.iter().enumerate() {
+                let width = if alone { "100%" } else { "50%" };
+                let gutter = match (alone, cell_index) {
+                    (true, _) => "",
+                    (false, 0) => " padding-right: 13px;",
+                    (false, _) => " padding-left: 13px;",
+                };
+                let bottom = if last_row { "" } else { " padding-bottom: 20px;" };
+                html.push_str(&format!(
+                    "<td class=\"medal-cell\" valign=\"top\" align=\"{}\" width=\"{width}\" style=\"width: {width};{gutter}{bottom}\">\n<img src=\"cid:{}\" alt=\"{}\" width=\"240\" style=\"display: block; width: 240px; max-width: 100%; height: auto; border: 1px solid #e4e4e7; border-radius: 4px;{}\">\n</td>\n",
+                    if alone { "center" } else { "left" },
+                    escape(card.content_id),
+                    escape(card.name),
+                    if alone { " margin: 0 auto;" } else { "" },
+                ));
+            }
+            html.push_str("</tr>\n");
+        }
+        html.push_str("</table>");
+
+        self.block(&html, "")
     }
 
     /// `<x-mail::subcopy>` in the body, its content given as markdown and as text.
