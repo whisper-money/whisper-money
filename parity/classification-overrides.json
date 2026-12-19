@@ -6208,5 +6208,105 @@
     "tests/Feature/Settings/ApiTokenTest.php::it keeps only the old token when rotating it fails halfway": {
         "class": "in-process",
         "reason": "makes the delete fail with a PersonalAccessToken::deleting listener registered in the test process, which a remote server never runs"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync includes error connections under retry cap": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_sweep_retries_errored_connections_until_they_spend_their_retries"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync excludes error connections at or over retry cap": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_sweep_retries_errored_connections_until_they_spend_their_retries"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync excludes error connections with expired valid_until": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_sweep_retries_errored_connections_until_they_spend_their_retries"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync includes active enablebanking connections whose valid_until expired": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_sweep_queues_an_active_connection_whose_consent_ran_out_so_it_expires"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync dispatches expired active enablebanking connections even when they synced recently": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_sweep_queues_an_active_connection_whose_consent_ran_out_so_it_expires"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync skips connections still within rate limit backoff window": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_sweep_leaves_alone_a_connection_backing_off_or_synced_in_the_last_three_hours"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync skips connections that synced within the last few hours": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_sweep_leaves_alone_a_connection_backing_off_or_synced_in_the_last_three_hours"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a full sweep syncs connections that synced recently": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_full_sweep_resyncs_connections_that_just_synced"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync dispatches job for all connections when no filters provided": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_without_filters_queues_the_sweep"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync passes fullSync flag when --full is provided": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_without_filters_queues_the_sweep"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync does not set fullSync by default": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_without_filters_queues_the_sweep"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync dispatches only the connection matching the filters": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_queues_the_matching_connections_that_can_sync_even_if_they_just_synced"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync with filters syncs a connection that just synced": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_queues_the_matching_connections_that_can_sync_even_if_they_just_synced"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync skips expired connections when filtering by user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_queues_the_matching_connections_that_can_sync_even_if_they_just_synced"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync passes fullSync to individual connections with --full": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_queues_the_matching_connections_that_can_sync_even_if_they_just_synced"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync fails when user email is not found": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_says_when_nothing_matches"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync warns when no active connections match filters": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_says_when_nothing_matches"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync still retries error connections whose last success is old": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_sweep_retries_errored_connections_until_they_spend_their_retries"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a second sweep right after the first dispatches nothing new": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_second_sweep_right_after_the_first_queues_nothing_new"
+    },
+    "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a sync from the scheduled sweep is recorded as scheduled": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_sync_the_sweep_queues_is_logged_as_scheduled"
     }
 }
