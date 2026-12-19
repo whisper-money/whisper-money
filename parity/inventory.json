@@ -2413,8 +2413,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/documentation/mod.rs:22"
         },
         {
             "id": "config:documentation.fallback_locale",
@@ -2423,8 +2423,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/documentation/mod.rs:27"
         },
         {
             "id": "config:documentation.locales",
@@ -2433,8 +2433,8 @@
             "signature": {
                 "files": 3
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/documentation/mod.rs:31"
         },
         {
             "id": "config:documentation.root",
@@ -2443,8 +2443,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/documentation/mod.rs:55"
         },
         {
             "id": "config:documentation.toc.levels",
@@ -2453,8 +2453,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/documentation/mod.rs:65"
         },
         {
             "id": "config:documentation.toc.placeholder",
@@ -2464,7 +2464,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/documentation/mod.rs:11"
+            "rust_ref": "rust/src/services/documentation/mod.rs:36"
         },
         {
             "id": "config:format_locales.default",
@@ -7295,8 +7295,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/documentation.rs:42"
         },
         {
             "id": "inertia:forecast/index",
@@ -7466,7 +7466,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/pages.rs:4"
+            "rust_ref": "rust/src/http/handlers/pages.rs:6"
         },
         {
             "id": "inertia:savings-goals/show",
@@ -7809,7 +7809,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/pages.rs:9"
+            "rust_ref": "rust/src/http/handlers/pages.rs:11"
         },
         {
             "id": "inertia:transactions/categorize",
@@ -15438,8 +15438,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/documentation.rs:18"
         },
         {
             "id": "route:GET /documentation.md",
@@ -15458,8 +15458,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/documentation.rs:23"
         },
         {
             "id": "route:GET /documentation/{slug}",
@@ -15478,8 +15478,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/documentation.rs:30"
         },
         {
             "id": "route:GET /documentation/{slug}.md",
@@ -15498,8 +15498,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/documentation.rs:30"
         },
         {
             "id": "route:GET /email/verify",
@@ -16305,8 +16305,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/pages.rs:17"
         },
         {
             "id": "route:GET /s/{token}",

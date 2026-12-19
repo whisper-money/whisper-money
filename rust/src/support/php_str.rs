@@ -18,6 +18,32 @@ pub fn rawurlencode(value: &str) -> String {
         .collect()
 }
 
+/// PHP's `rawurldecode()`: each `%XX` as its byte, a `+` kept. Bytes that don't make UTF-8 come
+/// out as U+FFFD.
+#[must_use]
+pub fn rawurldecode(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        let escaped = (bytes[index] == b'%')
+            .then(|| bytes.get(index + 1..index + 3))
+            .flatten()
+            .and_then(|hex| std::str::from_utf8(hex).ok())
+            .filter(|hex| hex.bytes().all(|digit| digit.is_ascii_hexdigit()))
+            .and_then(|hex| u8::from_str_radix(hex, 16).ok());
+        if let Some(byte) = escaped {
+            decoded.push(byte);
+            index += 3;
+        } else {
+            decoded.push(bytes[index]);
+            index += 1;
+        }
+    }
+
+    String::from_utf8_lossy(&decoded).into_owned()
+}
+
 /// `trim()` with its default characters, narrower than Rust's Unicode whitespace.
 #[must_use]
 pub fn trim(value: &str) -> &str {
@@ -294,7 +320,7 @@ const WIDE: [(u32, u32); 123] = [
 
 #[cfg(test)]
 mod tests {
-    use super::{limit, slug, title};
+    use super::{limit, rawurldecode, slug, title};
     use crate::support::transliterations::TRANSLITERATIONS;
 
     #[test]
@@ -306,6 +332,12 @@ mod tests {
         );
         assert_eq!(limit("日本語の文字", 4, "…"), "日本…");
         assert_eq!(limit("🚀🚀🚀", 4, "…"), "🚀🚀…");
+    }
+
+    #[test]
+    fn decodes_as_rawurldecode_does() {
+        assert_eq!(rawurldecode("getting%2Dstarted+x%2"), "getting-started+x%2");
+        assert_eq!(rawurldecode("%C3%B1%zz%"), "ñ%zz%");
     }
 
     #[test]

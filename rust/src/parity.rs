@@ -57,6 +57,8 @@ pub const CONFIG_KEYS: &[&str] = &[
     "auth.verification.expire",
     "banking.transaction_page_budget",
     "cashier.currency",
+    "documentation.root",
+    "documentation.toc.levels",
     "fortify.features",
     "full_import.enabled",
     "mail.drip_emails_enabled",

@@ -9,7 +9,7 @@ use crate::http::handlers::auth::{
 };
 use crate::http::handlers::{
     account_balances, accounts, achievements, ai, budgets, cashflow, category_monthly_breakdown, converted_amounts,
-    dashboard, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
+    dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
     monthly_summaries, onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings,
     transaction_sync, transactions, uncategorized_prompt, widgets,
 };
@@ -39,6 +39,10 @@ pub fn routes(route: &mut Router) {
     route.get("/privacy", pages::privacy);
     // @parity route:GET /terms
     route.get("/terms", pages::terms);
+    route.get("/robots.txt", pages::robots);
+    route.get("/documentation.md", documentation::index_markdown);
+    route.get("/documentation", documentation::index);
+    route.get("/documentation/{*slug}", documentation::page);
     // Answered at routing in PHP, before any gate: see `other_method`.
     route.on(
         &[Method::POST, Method::PUT, Method::PATCH, Method::DELETE],

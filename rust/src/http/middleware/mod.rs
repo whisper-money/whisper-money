@@ -2,6 +2,7 @@ mod api_v1;
 mod appearance;
 mod auth;
 mod deleted_rows;
+mod documentation;
 mod gates;
 mod handle_inertia_requests;
 mod language;
@@ -27,6 +28,7 @@ pub use deleted_rows::{
     hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals,
     hide_deleted_transactions,
 };
+pub use documentation::reject_unrouted_documentation_paths;
 pub use gates::{
     deny_framing, ensure_forecast_is_active, ensure_onboarding_complete, ensure_open_banking_configured,
     ensure_recurring_charges_are_active, ensure_user_is_subscribed,
