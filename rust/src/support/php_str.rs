@@ -103,6 +103,78 @@ pub fn slug(title: &str) -> String {
     slug
 }
 
+/// `strip_tags($value)`: PHP's state machine without allowed tags. A `<` followed by whitespace is
+/// text; a tag runs to the `>` that isn't inside quotes or a nested `<`; `<!--` comments run to
+/// `-->`, other `<!` declarations and `<?` instructions to their `>`; NUL bytes go.
+#[must_use]
+pub fn strip_tags(value: &str) -> String {
+    #[derive(PartialEq)]
+    enum State {
+        Text,
+        Tag,
+        Instruction,
+        Declaration,
+        Comment,
+    }
+
+    let bytes = value.as_bytes();
+    let mut kept = Vec::with_capacity(bytes.len());
+    let mut state = State::Text;
+    let mut depth = 0_usize;
+    let mut quote: Option<u8> = None;
+    let previous = |index: usize, back: usize| index.checked_sub(back).map(|at| bytes[at]);
+
+    for (index, &byte) in bytes.iter().enumerate() {
+        match state {
+            State::Text => match byte {
+                0 => {}
+                b'<' if bytes.get(index + 1).is_some_and(u8::is_ascii_whitespace) => kept.push(byte),
+                b'<' => state = State::Tag,
+                b'>' if depth > 0 => depth -= 1,
+                _ => kept.push(byte),
+            },
+            State::Tag => match byte {
+                b'<' if quote.is_none() && !bytes.get(index + 1).is_some_and(u8::is_ascii_whitespace) => depth += 1,
+                b'>' if depth > 0 => depth -= 1,
+                b'>' if quote.is_none() => state = State::Text,
+                b'"' | b'\'' if index > 0 && quote.is_none_or(|open| open == byte) => {
+                    quote = if quote.is_some() { None } else { Some(byte) };
+                }
+                b'!' if previous(index, 1) == Some(b'<') => state = State::Declaration,
+                b'?' if previous(index, 1) == Some(b'<') => state = State::Instruction,
+                _ => {}
+            },
+            State::Instruction => {
+                if byte == b'>' && quote.is_none() && previous(index, 1) == Some(b'?') {
+                    state = State::Text;
+                } else if matches!(byte, b'"' | b'\'') && quote.is_none_or(|open| open == byte) {
+                    quote = if quote.is_some() { None } else { Some(byte) };
+                }
+            }
+            State::Declaration => match byte {
+                b'>' if depth > 0 => depth -= 1,
+                b'>' if quote.is_none() => state = State::Text,
+                b'"' | b'\'' if quote.is_none_or(|open| open == byte) => {
+                    quote = if quote.is_some() { None } else { Some(byte) };
+                }
+                b'-' if previous(index, 1) == Some(b'-') && previous(index, 2) == Some(b'!') => state = State::Comment,
+                _ => {}
+            },
+            State::Comment => {
+                if byte == b'>' && previous(index, 1) == Some(b'-') && previous(index, 2) == Some(b'-') {
+                    state = State::Text;
+                    quote = None;
+                }
+            }
+        }
+        if state == State::Text {
+            quote = None;
+        }
+    }
+
+    String::from_utf8_lossy(&kept).into_owned()
+}
+
 const PHP_WHITESPACE: [char; 6] = [' ', '\t', '\n', '\r', '\0', '\x0B'];
 
 /// `Str::limit($value, $limit, $end)`: the text cut to `limit` display columns (`mb_strwidth`, a wide
@@ -320,8 +392,19 @@ const WIDE: [(u32, u32); 123] = [
 
 #[cfg(test)]
 mod tests {
-    use super::{limit, rawurldecode, slug, title};
+    use super::{limit, rawurldecode, slug, strip_tags, title};
     use crate::support::transliterations::TRANSLITERATIONS;
+
+    #[test]
+    fn strip_tags_keeps_the_text_between_tags() {
+        assert_eq!(strip_tags("<positive>+ 500 EUR</positive>"), "+ 500 EUR");
+        assert_eq!(strip_tags("Paid to <strong>Ana</strong>"), "Paid to Ana");
+        assert_eq!(strip_tags("a < b and c > d"), "a < b and c > d");
+        assert_eq!(strip_tags("<a title=\"x > y\">link</a>"), "link");
+        assert_eq!(strip_tags("one<!-- note -->two"), "onetwo");
+        assert_eq!(strip_tags("cut <b"), "cut ");
+        assert_eq!(strip_tags("<<b>>x"), "x");
+    }
 
     #[test]
     fn limits_as_laravel_does() {

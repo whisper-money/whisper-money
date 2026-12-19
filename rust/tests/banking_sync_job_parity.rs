@@ -1,8 +1,10 @@
-//! The sync job against PHP: the runs `fixtures/banking-sync-job-by-php.php` made of
-//! `SyncBankingConnectionJob` over random Enable Banking connections, made again here from the same
-//! rows with the provider giving the same replies, comparing how each run ended, what it sent to the
-//! provider, and the connection, sync logs, accounts, mails and daily digests it left behind. A run
-//! that ended the job is followed by its `failed()` hook, as the worker does. No provider is reached.
+//! The sync job against PHP: the runs `fixtures/banking-sync-job-by-php.php` and
+//! `fixtures/banking-sync-wise-by-php.php` made of `SyncBankingConnectionJob` over random Enable
+//! Banking and Wise connections, made again here from the same rows with the provider giving the
+//! same replies, comparing how each run ended, what it sent to the provider, and the connection,
+//! sync logs, accounts, mails and daily digests it left behind (for Wise, every transaction too). A
+//! run that ended the job is followed by its `failed()` hook, as the worker does. No provider is
+//! reached.
 //!
 //! Two differences are PHP's own and left out of the comparison: how long a run took (only whether
 //! it was timed), and the message and class of a job killed from outside (a timeout PHP's worker
@@ -27,7 +29,8 @@ use support::replay;
 
 mod support;
 
-const FIXTURE: &str = include_str!("fixtures/banking-sync-job-by-php.json");
+const ENABLE_BANKING: &str = include_str!("fixtures/banking-sync-job-by-php.json");
+const WISE: &str = include_str!("fixtures/banking-sync-wise-by-php.json");
 
 fn app_with_enable_banking() -> Application {
     support::with_enable_banking(app::testing::configure()).create()
@@ -118,8 +121,38 @@ fn without_death_details(effects: &mut Value) {
     }
 }
 
-async fn replay_all(app: &Application) -> laravel::Result<Tally> {
-    let fixture: Value = serde_json::from_str(FIXTURE)?;
+/// The transactions of a connection's accounts, as the Wise fixture's `$effects` lists them, in its
+/// order: by fingerprint (null last, as `json_encode` sorts it), account, id, description, amount.
+async fn transactions_of(connection_id: Uuid) -> laravel::Result<Vec<Value>> {
+    let mut transactions = rows(format!(
+        "SELECT COALESCE(CAST(JSON_ARRAYAGG(JSON_OBJECT('account_id', account_id, 'description', description, \
+         'original_description', original_description, \
+         'transaction_date', DATE_FORMAT(transaction_date, '%Y-%m-%d'), 'amount', amount, \
+         'currency_code', currency_code, 'source', source, 'external_transaction_id', external_transaction_id, \
+         'dedup_fingerprint', dedup_fingerprint, 'raw_data', CAST(raw_data AS JSON), \
+         'deleted', deleted_at IS NOT NULL)) AS CHAR), '[]') FROM transactions WHERE account_id IN \
+         (SELECT id FROM accounts WHERE banking_connection_id = '{connection_id}')"
+    ))
+    .await?;
+    for transaction in &mut transactions {
+        transaction["deleted"] = json!(transaction["deleted"] == json!(1) || transaction["deleted"] == json!(true));
+    }
+    transactions.sort_by_cached_key(|transaction| {
+        serde_json::to_string(&json!([
+            transaction["dedup_fingerprint"],
+            transaction["account_id"],
+            transaction["external_transaction_id"],
+            transaction["description"],
+            transaction["amount"],
+        ]))
+        .unwrap_or_default()
+    });
+
+    Ok(transactions)
+}
+
+async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> {
+    let fixture: Value = serde_json::from_str(fixture)?;
     app.travel_to("2026-12-01T10:20:00Z".parse::<Timestamp>()?);
     let _events = event::fake().only::<app::events::TransactionCreated>();
     let mails = mail::fake();
@@ -176,10 +209,18 @@ async fn replay_all(app: &Application) -> laravel::Result<Tally> {
                 &mut tally.mismatches,
             );
 
+            // Wise's fixture records the token each request carried too.
+            let with_token = step["sent"][0].get("authorization").is_some();
             let requests: Vec<Value> = fake
                 .sent()
                 .iter()
-                .map(|request| json!({ "method": request.method().as_str(), "url": request.url() }))
+                .map(|request| {
+                    let mut sent = json!({ "method": request.method().as_str(), "url": request.url() });
+                    if with_token {
+                        sent["authorization"] = json!(request.header("authorization"));
+                    }
+                    sent
+                })
                 .collect();
             tally.provider_requests += requests.len();
             compared(
@@ -190,6 +231,9 @@ async fn replay_all(app: &Application) -> laravel::Result<Tally> {
             );
 
             let mut effects = rows_of(connection_id).await?;
+            if step["effects"].get("transactions").is_some() {
+                effects["transactions"] = json!(transactions_of(connection_id).await?);
+            }
             let expired = mails.queued::<BankingConnectionExpiredEmail>().into_iter().map(|mail| {
                 let connection = &mail.mailable().banking_connection;
                 (
@@ -243,7 +287,16 @@ async fn replay_all(app: &Application) -> laravel::Result<Tally> {
 
 #[laravel::test(app = app_with_enable_banking)]
 async fn running_the_sync_job_on_random_connections_matches_php(app: Application) -> laravel::Result<()> {
-    let tally = replay_all(&app).await?;
+    assert_matches_php(&app, ENABLE_BANKING).await
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn running_the_sync_job_on_random_wise_connections_matches_php(app: Application) -> laravel::Result<()> {
+    assert_matches_php(&app, WISE).await
+}
+
+async fn assert_matches_php(app: &Application, fixture: &str) -> laravel::Result<()> {
+    let tally = replay_all(app, fixture).await?;
 
     assert!(
         tally.connections >= 100,
