@@ -31481,9 +31481,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_review_command_with_all_moves_any_request_with_the_comment_its_status_keeps"
     },
     {
         "id": "tests/Feature/IntegrationRequestTest.php::the review command marks a request as not doable with a comment",
@@ -31493,9 +31494,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_review_command_marks_a_request_not_doable_with_a_comment"
     },
     {
         "id": "tests/Feature/IntegrationRequestTest.php::the review command moves a pending request to the chosen status",
@@ -31505,9 +31507,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_review_command_moves_a_pending_request_to_the_chosen_status"
     },
     {
         "id": "tests/Feature/IntegrationRequestTest.php::the review command reports when there is nothing to review",
@@ -31517,9 +31520,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_review_command_reports_when_there_is_nothing_to_review"
     },
     {
         "id": "tests/Feature/IntegrationRequestTest.php::the review command still shows the author of requests whose account was deleted",
@@ -31529,9 +31533,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_review_command_shows_the_author_of_a_deleted_account"
     },
     {
         "id": "tests/Feature/IntegrationRequestTest.php::the review command with --all moves any request to a new status with a comment",
@@ -31541,9 +31546,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_review_command_with_all_moves_any_request_with_the_comment_its_status_keeps"
     },
     {
         "id": "tests/Feature/IntegrationsPageTest.php::a four figure count is written the way each language writes it",

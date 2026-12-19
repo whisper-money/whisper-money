@@ -16,6 +16,7 @@ pub mod forecast;
 pub mod full_imports;
 pub mod import_configs;
 pub mod import_data;
+pub mod integration_requests;
 pub mod marketing;
 pub mod monthly_summaries;
 pub mod onboarding;

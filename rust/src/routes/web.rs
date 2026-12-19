@@ -10,8 +10,8 @@ use crate::http::handlers::auth::{
 use crate::http::handlers::{
     account_balances, accounts, achievements, ai, budgets, cashflow, category_monthly_breakdown, converted_amounts,
     dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
-    marketing, monthly_summaries, onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings,
-    sitemap, transaction_sync, transactions, uncategorized_prompt, widgets,
+    integration_requests, marketing, monthly_summaries, onboarding, open_banking, pages, planning, saved_filters,
+    savings_goals, settings, sitemap, transaction_sync, transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     authenticate, bind_personal_access_token, block_demo, block_shared, deny_framing, ensure_email_is_verified,
@@ -282,6 +282,7 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(app()).group(|route| {
         route.get("/dashboard", dashboard::show);
+        route.get("/integration-requests", integration_requests::index);
         route.get("/cashflow", cashflow::show);
         route.middleware(ensure_forecast_is_active).group(|route| {
             route.get("/forecast", forecast::index);
@@ -432,6 +433,18 @@ pub fn routes(route: &mut Router) {
         .group(|route| {
             route.post("/transactions", transactions::store);
             route.patch("/transactions/bulk", transactions::bulk::update);
+            // The integration-requests board, a community board to propose and vote on bank
+            // integrations.
+            route.get("/integration-requests/data", integration_requests::data);
+            route.post("/integration-requests", integration_requests::store);
+            route.post(
+                "/integration-requests/{integration_request}/vote",
+                integration_requests::vote,
+            );
+            route.delete(
+                "/integration-requests/{integration_request}/vote",
+                integration_requests::destroy_vote,
+            );
             // `block-shared` on the consent, its backfill and the rule suggestions: consent means
             // nothing when everybody holds the credentials, and every model call is paid.
             route.middleware(block_shared).group(|route| {

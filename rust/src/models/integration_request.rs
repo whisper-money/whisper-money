@@ -5,6 +5,7 @@ use laravel::time::Timestamp;
 use crate::enums::IntegrationRequestStatus;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{User, php_date};
+use crate::support::php_str;
 
 /// A row of `integration_requests`: a bank or service a user asked the app to support, which others
 /// vote for and an admin reviews.
@@ -38,7 +39,7 @@ impl IntegrationRequest {
     /// Fails when the row can't be updated.
     pub async fn review(&mut self, status: IntegrationRequestStatus, comment: Option<&str>) -> laravel::Result<()> {
         let comment = comment
-            .filter(|comment| status.keeps_comment() && !comment.trim().is_empty())
+            .filter(|comment| status.keeps_comment() && !php_str::trim(comment).is_empty())
             .map(str::to_owned);
 
         update!(self {
