@@ -16,7 +16,7 @@ pub use scanner::{civil_from_days, days_from_civil, days_in_month};
 
 /// A point in time as PHP's `DateTime` holds it: the wall clock where it was written, and that
 /// place's offset from UTC.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Moment {
     pub year: i64,
     pub month: i64,
@@ -30,6 +30,40 @@ pub struct Moment {
 }
 
 impl Moment {
+    /// Midnight of `day` at `offset` seconds east of UTC: `Carbon::parse('Y-m-d')` in UTC.
+    #[must_use]
+    pub fn midnight(day: laravel::time::civil::Date, offset: i64) -> Self {
+        Self {
+            year: i64::from(day.year()),
+            month: i64::from(day.month()),
+            day: i64::from(day.day()),
+            hour: 0,
+            minute: 0,
+            second: 0,
+            micros: 0,
+            offset,
+        }
+    }
+
+    /// Microseconds since the Unix epoch.
+    #[must_use]
+    pub fn instant(&self) -> i64 {
+        self.timestamp() * 1_000_000 + self.micros
+    }
+
+    /// `diffInDays($other)` as Carbon computes it: whole days and the fraction of the next one,
+    /// negative when `other` is earlier. Offsets are fixed, so a day is always 24 hours.
+    #[must_use]
+    #[allow(clippy::cast_precision_loss, reason = "Carbon divides in floats too")]
+    pub fn days_until(&self, other: &Self) -> f64 {
+        const DAY: i64 = 86_400_000_000;
+        let span = other.instant() - self.instant();
+        let (whole, to_end) = (span.abs() / DAY, span.abs() % DAY);
+        let days = (whole * (DAY - to_end) + (whole + 1) * to_end) as f64 / DAY as f64;
+
+        if span < 0 { -days } else { days }
+    }
+
     /// `getTimestamp()`.
     pub fn timestamp(&self) -> i64 {
         days_from_civil(self.year, self.month, self.day) * 86_400 + self.hour * 3600 + self.minute * 60 + self.second

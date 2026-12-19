@@ -5,6 +5,7 @@
 use app::enums::{AccountType, StatementFrequency};
 use app::models::{Account, AccountBalance, CreditCardDetail, LoanDetail, PersonalAccessToken, RealEstateDetail, User};
 use laravel::model::create;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::civil::date;
 use serde_json::json;
@@ -213,6 +214,103 @@ async fn a_connection_field_is_refused_once_with_where_connections_come_from(app
 /// A property's purchase date goes to MySQL as sent and its value is drawn from the day Carbon
 /// reads; a loan's start date is the day Eloquent's cast reads. Both are refused in the future or
 /// before 1900, as PHP compares them.
+#[laravel::test]
+async fn a_loan_start_date_the_database_refuses_fails_only_the_write(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-12-19T00:00:00Z".parse::<laravel::time::Timestamp>()?);
+    let user = User::factory().create().await?;
+    let bearer = writer(&user).await?;
+    let loan = create!(Account::factory().loan() { user_id: user.id }).await?;
+    let path = format!("/api/v1/accounts/{}", loan.id);
+
+    app.patch(&path)
+        .header("authorization", &bearer)
+        .json(json!({ "loan_start_date": "99991211 +1 month" }))
+        .await
+        .assert_status(422)
+        .assert_json_path(
+            "errors.annual_interest_rate.0",
+            json!("This account has no loan details yet, so annual_interest_rate, loan_term_months and original_amount are all needed to create them. The loan details were left alone; any other field in the same call was saved."),
+        );
+    app.patch(&path)
+        .header("authorization", &bearer)
+        .json(json!({
+            "loan_start_date": "99991211 +1 month", "annual_interest_rate": 3.5, "loan_term_months": 240,
+            "original_amount": 20_000_000,
+        }))
+        .await
+        .assert_status(500);
+    assert!(
+        LoanDetail::query()
+            .filter(LoanDetail::account_id.eq(loan.id))
+            .first()
+            .await?
+            .is_none()
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_search_bound_past_year_9999_matches_nothing(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    create!(app::models::Transaction::factory() {
+        user_id: user.id, account_id: account.id, transaction_date: date(2026, 12, 1),
+    })
+    .await?;
+    let bearer = writer(&user).await?;
+
+    for query in [
+        "to=2030-01-01",
+        "from=9999-12-03%20last%20day%20of%20next%20month&to=2030-01-01",
+        "to=9999-12-03%20%2B2%20months",
+    ] {
+        let expected = usize::from(query == "to=2030-01-01");
+        app.get(format!("/api/v1/transactions?{query}"))
+            .header("authorization", &bearer)
+            .await
+            .assert_ok()
+            .assert_json_count_at("data", expected);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_property_value_is_drawn_from_the_moment_its_purchase_date_was_read_at(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to("2026-12-19T15:42:07Z".parse::<laravel::time::Timestamp>()?);
+    let user = User::factory().create().await?;
+    let bearer = writer(&user).await?;
+
+    for (sent, on_april_first) in [
+        ("2026-03-04", 15_965_517_i64),
+        ("2026-03-04 10:00", 15_954_441),
+        ("2026-03-04T23:30:00-05:00", 15_938_223),
+    ] {
+        let response = app
+            .post("/api/v1/accounts")
+            .header("authorization", &bearer)
+            .json(json!({
+                "name": "Flat", "type": "real_estate", "currency_code": "EUR", "property_type": "residential",
+                "purchase_price": 15_000_000, "purchase_date": sent, "balance": 25_000_000,
+            }))
+            .await;
+        response.assert_created();
+        let id: Uuid = response.json()["data"]["id"].as_str().unwrap().parse()?;
+        let balance = AccountBalance::query()
+            .filter(AccountBalance::account_id.eq(id) & AccountBalance::balance_date.eq(date(2026, 4, 1)))
+            .first()
+            .await?
+            .unwrap();
+
+        assert_eq!(balance.balance, on_april_first, "{sent}");
+    }
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn detail_dates_are_read_as_php_reads_them(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-19T15:42:07Z".parse::<laravel::time::Timestamp>()?);

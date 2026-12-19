@@ -30,6 +30,7 @@ use crate::services::forecast::matcher::ForecastMatcher;
 use crate::services::historical_balances::{self, BalanceLine};
 use crate::services::imports::{self, undoer};
 use crate::services::transaction_filters::{Checker, Source, re_evaluation_filters};
+use crate::support::php_time::Moment;
 
 /// The part of a loan's balance history older than the last twelve months, which the request
 /// that recorded the loan leaves to the queue.
@@ -47,13 +48,9 @@ pub struct GenerateHistoricalLoanBalancesJob {
 #[job(tries = 3, backoff = 10.seconds())]
 impl GenerateHistoricalLoanBalancesJob {
     async fn handle(self) -> laravel::Result<()> {
-        let line = BalanceLine {
-            start_date: self.start_date,
-            start_amount: self.original_amount,
-            current_amount: self.current_balance,
-        };
+        let line = BalanceLine::from_day(self.start_date, self.original_amount, self.current_balance);
 
-        historical_balances::generate(&self.account, line, Some(self.from), Some(self.to)).await
+        historical_balances::generate(&self.account, line, Some(midnight(self.from)), Some(midnight(self.to))).await
     }
 }
 
@@ -72,19 +69,30 @@ pub struct GenerateHistoricalRealEstateBalancesJob {
     pub current_value: i64,
     pub from: Date,
     pub to: Date,
+    /// The moment the value is drawn from when it isn't `purchase_date`'s midnight (a date sent
+    /// with a time or an offset, as `Carbon::parse` reads it): the line starts and the queued
+    /// part begins there.
+    #[serde(default)]
+    pub drawn_from: Option<Moment>,
 }
 
 #[job(tries = 3, backoff = 10.seconds())]
 impl GenerateHistoricalRealEstateBalancesJob {
     async fn handle(self) -> laravel::Result<()> {
+        let start = self.drawn_from.unwrap_or(midnight(self.purchase_date));
         let line = BalanceLine {
-            start_date: self.purchase_date,
-            start_amount: self.purchase_price,
-            current_amount: self.current_value,
+            start,
+            ..BalanceLine::from_day(self.purchase_date, self.purchase_price, self.current_value)
         };
+        let from = self.drawn_from.unwrap_or(midnight(self.from));
 
-        historical_balances::generate(&self.account, line, Some(self.from), Some(self.to)).await
+        historical_balances::generate(&self.account, line, Some(from), Some(midnight(self.to))).await
     }
+}
+
+/// A stored day as `Carbon::parse` reads it: midnight in UTC.
+fn midnight(day: Date) -> Moment {
+    Moment::midnight(day, 0)
 }
 
 impl PortOf for GenerateHistoricalRealEstateBalancesJob {

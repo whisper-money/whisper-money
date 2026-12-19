@@ -83,10 +83,15 @@ pub async fn update(
     account_input::validate_update(&user, &account, &input).await?;
 
     let changes = account_input::account_changes(&input);
-    let details = account_input::detail_changes(&input, requested_type(&input).unwrap_or(account.r#type))?;
+    let (details, loan_start_refused) =
+        account_input::detail_changes(&input, requested_type(&input).unwrap_or(account.r#type))?;
     db::transaction(async |_| {
         let missing = Box::pin(accounts::update(&mut account, changes, details)).await?;
         if missing.is_empty() {
+            // The loan detail was written, and PHP's write of its start date fails.
+            if loan_start_refused {
+                laravel::abort!(500);
+            }
             return Ok(());
         }
 

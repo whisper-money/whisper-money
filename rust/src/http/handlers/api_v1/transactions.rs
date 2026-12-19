@@ -384,10 +384,14 @@ fn date_rules() -> [Rule<'static>; 3] {
 /// `TransactionSearch::query`'s filters, already validated.
 fn search(input: &ApiInput) -> Condition {
     let text = |field: &str| input.get(field).map(php_string).filter(|text| !text.is_empty());
-    // `Transaction::dateBound`: the day `Carbon::parse` reads, compared by MySQL as a string.
+    // `Transaction::dateBound`: the day `Carbon::parse` reads, compared by MySQL as a string. One
+    // MySQL doesn't read as a date (a year past 9999) matches no row: MySQL warns and the
+    // comparison is false, as it is the first time a prepared statement runs with it (`None`).
     let bound = |field: &str| {
         text(field).map(|sent| {
-            php_time::carbon_parse(&sent, laravel::now().timestamp()).map_or(sent, |moment| moment.date_string())
+            let day =
+                php_time::carbon_parse(&sent, laravel::now().timestamp()).map_or(sent, |moment| moment.date_string());
+            mysql_date::stored(&day).is_some().then_some(day)
         })
     };
     let term = text("query").map(|term| format!("%{term}%"));
@@ -403,8 +407,14 @@ fn search(input: &ApiInput) -> Condition {
             text("account_id").map(|id| db::col("transactions.account_id").eq(id)),
             text("category_id").map(|id| db::col("transactions.category_id").eq(id)),
             (!label_ids.is_empty()).then(|| Transaction::labels.exists_where(Label::id.is_in(label_ids))),
-            bound("from").map(|from| db::col("transactions.transaction_date").ge(from)),
-            bound("to").map(|to| db::col("transactions.transaction_date").le(to)),
+            bound("from").map(|from| match from {
+                Some(day) => db::col("transactions.transaction_date").ge(day),
+                None => no_row(),
+            }),
+            bound("to").map(|to| match to {
+                Some(day) => db::col("transactions.transaction_date").le(day),
+                None => no_row(),
+            }),
             input
                 .get("min_amount")
                 .map(|amount| Transaction::amount.ge(int_value(amount))),
@@ -415,6 +425,11 @@ fn search(input: &ApiInput) -> Condition {
         .into_iter()
         .flatten(),
     )
+}
+
+/// A condition no row meets.
+fn no_row() -> Condition {
+    db::col("transactions.id").is_null()
 }
 
 /// The fields a search narrows by row, looked up in the space as `ChecksIdsInSpace` does.
