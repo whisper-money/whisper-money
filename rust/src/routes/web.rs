@@ -10,8 +10,8 @@ use crate::http::handlers::auth::{
 use crate::http::handlers::{
     account_balances, accounts, achievements, ai, budgets, cashflow, category_monthly_breakdown, converted_amounts,
     dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
-    monthly_summaries, onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings,
-    transaction_sync, transactions, uncategorized_prompt, widgets,
+    marketing, monthly_summaries, onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings,
+    sitemap, transaction_sync, transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     authenticate, bind_personal_access_token, block_demo, block_shared, deny_framing, ensure_email_is_verified,
@@ -43,6 +43,16 @@ pub fn routes(route: &mut Router) {
     route.get("/documentation.md", documentation::index_markdown);
     route.get("/documentation", documentation::index);
     route.get("/documentation/{*slug}", documentation::page);
+    route.get("/sitemap.xml", sitemap::index);
+    route.get("/llms.txt", marketing::llms);
+    route.get("/index.md", marketing::landing_markdown);
+    route.get("/index.es.md", marketing::landing_markdown_es);
+    route.get("/compare/{*slug}", marketing::compare);
+    route.get("/comparativa/{*slug}", marketing::comparativa);
+    route.get("/integrations", marketing::integrations);
+    route.get("/integrations.md", marketing::integrations_markdown);
+    route.get("/integraciones", marketing::integraciones);
+    route.get("/integraciones.md", marketing::integraciones_markdown);
     // Answered at routing in PHP, before any gate: see `other_method`.
     route.on(
         &[Method::POST, Method::PUT, Method::PATCH, Method::DELETE],

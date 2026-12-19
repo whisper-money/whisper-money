@@ -1,12 +1,12 @@
 //! `DocumentationController`: the public product documentation, each page as HTML for people and,
 //! at the same URL with a `.md` suffix, as Markdown for agents.
 
-use laravel::http::HeaderValue;
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::http::middleware::current_language;
+use crate::http::seo;
 use crate::services::documentation::{
     self, Config, LOCALES, Node, Page, Tree, index, markdown, page_path, page_url, route_slug,
 };
@@ -61,7 +61,7 @@ async fn show_page(slug: Option<&str>) -> laravel::Result<Response> {
         documentation::FALLBACK_LOCALE
     };
 
-    let mut response = inertia::render(
+    let response = inertia::render(
         "documentation/show",
         props! {
             document => json!({
@@ -88,14 +88,13 @@ async fn show_page(slug: Option<&str>) -> laravel::Result<Response> {
         .filter(|(written, _)| page.locales.iter().any(|locale| locale == written))
         .map(|(written, _)| ((*written).to_owned(), page_url(&page.slug, written, false, &root)))
         .collect();
-    let link = seo_links(
+    let links = seo::links(
         &page_url(&page.slug, content_locale, false, &root),
         &alternates,
         &page_url(&page.slug, locale, true, &root),
     );
-    response.headers_mut().append("link", HeaderValue::from_str(&link)?);
 
-    Ok(response)
+    seo::with_links(response, &links)
 }
 
 /// The documentation as Markdown: without a slug the index of every page there is, with one that
@@ -110,7 +109,7 @@ async fn show_markdown(slug: Option<&str>) -> laravel::Result<Response> {
     let tree = Tree::read(&config.root, locale);
 
     let Some(slug) = slug else {
-        return markdown_response(
+        return seo::markdown_response(
             index::markdown(&tree, locale, &root),
             &documentation::index_url(locale, &root),
         );
@@ -119,36 +118,7 @@ async fn show_markdown(slug: Option<&str>) -> laravel::Result<Response> {
     let body =
         markdown::for_agents(&std::fs::read_to_string(&page.file)?, &root) + &index::footer(page, locale, &root)?;
 
-    markdown_response(body, &page_url(&page.slug, locale, false, &root))
-}
-
-/// `ComparisonController::respondWithMarkdown()`: the Markdown, with a canonical pointing at the
-/// page it mirrors.
-fn markdown_response(body: String, canonical: &str) -> laravel::Result<Response> {
-    Ok(body
-        .into_response()
-        .with_header("content-type", HeaderValue::from_static("text/markdown; charset=UTF-8"))
-        .with_header(
-            "link",
-            HeaderValue::from_str(&format!("<{canonical}>; rel=\"canonical\""))?,
-        ))
-}
-
-/// `ComparisonController::seoLinks()`: the canonical, the other languages of the page, the English
-/// one as the default, and the Markdown twin.
-fn seo_links(canonical: &str, alternates: &[(String, String)], markdown_url: &str) -> String {
-    let mut links = vec![format!("<{canonical}>; rel=\"canonical\"")];
-    for (locale, url) in alternates {
-        links.push(format!("<{url}>; rel=\"alternate\"; hreflang=\"{locale}\""));
-    }
-    let english = alternates
-        .iter()
-        .find(|(locale, _)| locale == "en")
-        .map_or("", |(_, url)| url.as_str());
-    links.push(format!("<{english}>; rel=\"alternate\"; hreflang=\"x-default\""));
-    links.push(format!("<{markdown_url}>; rel=\"alternate\"; type=\"text/markdown\""));
-
-    links.join(", ")
+    seo::markdown_response(body, &page_url(&page.slug, locale, false, &root))
 }
 
 /// Where a page that used to answer to this slug went, when it went anywhere.
