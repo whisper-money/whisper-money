@@ -20,7 +20,9 @@ use crate::config::achievements::Achievements;
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
 use crate::models::{Achievement, User};
+use crate::services::monthly_summary::as_float;
 use crate::support::dates;
+use crate::support::figures::{count, money_in, percent};
 use crate::support::money::{php_json_float, php_round_to};
 
 const SHARES_CACHE_KEY: &str = "achievements:shares";
@@ -229,6 +231,25 @@ pub fn milestone(definition: &Definition, currency: &str) -> Option<Value> {
     let threshold = definition.threshold.filter(|_| definition.figure != Figure::None)?;
 
     Some(figure(definition.figure, json!(threshold), None))
+}
+
+/// A milestone in words: money in the reader's region, a rate, a run of months, days or weeks, or
+/// a count (`Presenter::write`).
+#[must_use]
+#[allow(clippy::cast_possible_truncation, reason = "PHP casts the figure to int")]
+pub fn write(figure: Option<&Value>, locale: &str, lines: &Translations) -> Option<String> {
+    let figure = figure?;
+    let value = as_float(&figure["value"]);
+    let whole = value as i64;
+
+    Some(match (&figure["currency"], figure["type"].as_str()) {
+        (Value::String(currency), _) => money_in(whole, currency, locale, None),
+        (_, Some("percent")) => percent(value, locale, false, 0),
+        (_, Some("months")) => lines.choice("{1}1 month|[2,*]:count months", whole, &[]),
+        (_, Some("days")) => lines.choice("{1}1 day|[2,*]:count days", whole, &[]),
+        (_, Some("weeks")) => lines.choice("{1}1 week|[2,*]:count weeks", whole, &[]),
+        _ => count(whole, locale),
+    })
 }
 
 /// How far along the reader is towards a medal (`Presenter::progress`).

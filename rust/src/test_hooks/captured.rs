@@ -32,8 +32,8 @@ use crate::jobs::banking::{
     SyncBankingConnectionJob,
 };
 use crate::jobs::drip::{
-    SendAiConsentFollowUpEmailJob, SendConnectionExpiringEmailJob, SendFeedbackEmailJob, SendImportHelpEmailJob,
-    SendInactiveBankedEmailJob, SendInactiveNoBankEmailJob, SendMonthlySummaryEmailJob,
+    SendAchievementsEmailJob, SendAiConsentFollowUpEmailJob, SendConnectionExpiringEmailJob, SendFeedbackEmailJob,
+    SendImportHelpEmailJob, SendInactiveBankedEmailJob, SendInactiveNoBankEmailJob, SendMonthlySummaryEmailJob,
     SendMonthlySummaryReminderEmailJob, SendOnboardingReminderEmailJob, SendPaywallFollowUpEmailJob,
     SendPromoCodeEmailJob, SendWelcomeEmailJob, WarmMonthlySummaryCardsJob,
 };
@@ -50,11 +50,13 @@ use crate::mail::banking::{
     BankTransactionsSyncedEmail, BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail,
 };
 use crate::mail::drip::{
-    AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail,
-    InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail, OnboardingReminderEmail,
-    PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
+    AchievementsEmail, AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail,
+    InactiveBankedEmail, InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail,
+    OnboardingReminderEmail, PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
 };
-use crate::mail::{BudgetNotificationEmail, MonthlySavingsGoalReminderEmail, OnboardingImportLinkEmail};
+use crate::mail::{
+    BudgetNotificationEmail, MonthlySavingsGoalReminderEmail, OnboardingImportLinkEmail, UserEmailsReportEmail,
+};
 use crate::models::User;
 use crate::notifications::{
     AchievementUnlocked, AchievementsWelcome, Database, MonthlySavingsGoalClosed, MonthlySummaryReady, ResetPassword,
@@ -103,6 +105,8 @@ fn mail(fake: &MailFake) -> Vec<Value> {
         mail_of::<BudgetNotificationEmail>(fake),
         mail_of::<MonthlySummaryEmail>(fake),
         mail_of::<MonthlySummaryReminderEmail>(fake),
+        mail_of::<AchievementsEmail>(fake),
+        mail_of::<UserEmailsReportEmail>(fake),
         mail_of::<AiConsentFollowUpEmail>(fake),
         mail_of::<WelcomeEmail>(fake),
         mail_of::<OnboardingReminderEmail>(fake),
@@ -146,6 +150,7 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<MatchTransactionsToForecast>(fake),
         listener_job_of::<MatchTransactionToForecast>(fake, "App\\Listeners\\MatchTransactionToForecast"),
         jobs_of::<SendMonthlySummaryEmailJob>(fake),
+        jobs_of::<SendAchievementsEmailJob>(fake),
         jobs_of::<SendAiConsentFollowUpEmailJob>(fake),
         jobs_of::<SendWelcomeEmailJob>(fake),
         jobs_of::<SendOnboardingReminderEmailJob>(fake),

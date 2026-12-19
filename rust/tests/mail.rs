@@ -1,4 +1,10 @@
-//! The markdown mail layout against PHP's, and the checks every send passes.
+//! The markdown mail layout against PHP's, and the checks every send passes; `user_emails_report`
+//! is the owners' monthly export.
+
+mod support;
+
+#[path = "mail/user_emails_report.rs"]
+mod user_emails_report;
 
 use app::enums::SuppressionReason;
 use app::http::handlers::email_unsubscribe;

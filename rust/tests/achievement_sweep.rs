@@ -2,12 +2,14 @@
 //! ported from the in-process tests of `tests/Feature/Achievements/AchievementSweepTest.php`.
 
 use app::enums::{AccountType, CategoryType};
-use app::models::{Account, AccountBalance, Achievement, Category, Transaction, User};
+use app::jobs::drip::SendAchievementsEmailJob;
+use app::models::{Account, AccountBalance, Achievement, Category, Transaction, User, UserSetting};
 use app::notifications::{AchievementUnlocked, AchievementsWelcome};
 use app::services::achievements::awarder;
 use laravel::http::client;
 use laravel::model::create;
 use laravel::notification;
+use laravel::queue;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
@@ -109,8 +111,11 @@ async fn sweep_announces_a_backfill_once_instead_of_medal_by_medal(_app: Applica
 }
 
 #[laravel::test]
-async fn sweep_gives_every_later_medal_a_row_of_its_own(_app: Application) -> laravel::Result<()> {
+async fn sweep_gives_every_later_medal_a_row_of_its_own_and_the_day_one_email(
+    _app: Application,
+) -> laravel::Result<()> {
     let notifications = notification::fake();
+    let queue = queue::fake();
     let mut user = reader().await?;
     record_month(&user, months_ago(3), 300_000, 15_000).await?;
     awarder::sweep(&mut user, true).await?;
@@ -120,6 +125,27 @@ async fn sweep_gives_every_later_medal_a_row_of_its_own(_app: Application) -> la
 
     assert!(!recorded.is_empty());
     notifications.assert_sent_times::<AchievementUnlocked>(recorded.len());
+    assert_eq!(queue.pushed::<SendAchievementsEmailJob>().len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sweep_sends_no_email_to_a_reader_who_asked_for_none(_app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let mut user = reader().await?;
+    create!(UserSetting {
+        user_id: user.id,
+        notify_achievements: false
+    })
+    .await?;
+    record_month(&user, months_ago(3), 300_000, 15_000).await?;
+    awarder::sweep(&mut user, true).await?;
+
+    record_month(&user, months_ago(2), 400_000, 260_000).await?;
+    assert!(!awarder::sweep(&mut user, true).await?.is_empty());
+
+    assert!(queue.pushed::<SendAchievementsEmailJob>().is_empty());
 
     Ok(())
 }

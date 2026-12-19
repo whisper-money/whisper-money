@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 59.2,
-        "passing": 3514,
+        "percent": 59.9,
+        "passing": 3558,
         "php_passing": 5936,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5415,
-                "passing": 3164,
-                "percent": 58.4
+                "passing": 3208,
+                "percent": 59.2
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 64.8,
+        "percent": 66.1,
         "items": 1168,
-        "done": 736,
+        "done": 751,
         "partial": 41,
-        "missing": 391,
+        "missing": 376,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -47,19 +47,19 @@
             },
             {
                 "kind": "command",
-                "percent": 28,
+                "percent": 31.3,
                 "items": 75,
-                "done": 20,
-                "partial": 2,
-                "missing": 53
+                "done": 23,
+                "partial": 1,
+                "missing": 51
             },
             {
                 "kind": "config",
-                "percent": 57.7,
+                "percent": 59.9,
                 "items": 137,
-                "done": 79,
+                "done": 82,
                 "partial": 0,
-                "missing": 58
+                "missing": 55
             },
             {
                 "kind": "enum",
@@ -103,11 +103,11 @@
             },
             {
                 "kind": "job",
-                "percent": 66.7,
+                "percent": 72.2,
                 "items": 45,
-                "done": 29,
-                "partial": 2,
-                "missing": 14
+                "done": 31,
+                "partial": 3,
+                "missing": 11
             },
             {
                 "kind": "listener",
@@ -119,11 +119,11 @@
             },
             {
                 "kind": "mailable",
-                "percent": 39.5,
+                "percent": 52.6,
                 "items": 38,
-                "done": 14,
+                "done": 19,
                 "partial": 2,
-                "missing": 22
+                "missing": 17
             },
             {
                 "kind": "mcp",
@@ -175,11 +175,11 @@
             },
             {
                 "kind": "schedule",
-                "percent": 35.7,
+                "percent": 42.9,
                 "items": 28,
-                "done": 10,
+                "done": 12,
                 "partial": 0,
-                "missing": 18
+                "missing": 16
             }
         ],
         "by_domain": [
@@ -201,11 +201,11 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 33.7,
+                "percent": 37.2,
                 "items": 98,
-                "done": 32,
-                "partial": 2,
-                "missing": 64
+                "done": 36,
+                "partial": 1,
+                "missing": 61
             },
             {
                 "domain": "Enums",
@@ -409,19 +409,19 @@
             },
             {
                 "domain": "Jobs",
-                "percent": 73.1,
+                "percent": 78.8,
                 "items": 26,
-                "done": 18,
-                "partial": 2,
-                "missing": 6
+                "done": 19,
+                "partial": 3,
+                "missing": 4
             },
             {
                 "domain": "Jobs/Drip",
-                "percent": 60,
+                "percent": 65,
                 "items": 20,
-                "done": 12,
+                "done": 13,
                 "partial": 0,
-                "missing": 8
+                "missing": 7
             },
             {
                 "domain": "Listeners",
@@ -433,19 +433,19 @@
             },
             {
                 "domain": "Mail",
-                "percent": 35,
+                "percent": 55,
                 "items": 20,
-                "done": 6,
+                "done": 10,
                 "partial": 2,
-                "missing": 12
+                "missing": 8
             },
             {
                 "domain": "Mail/Drip",
-                "percent": 54.5,
+                "percent": 59.1,
                 "items": 22,
-                "done": 12,
+                "done": 13,
                 "partial": 0,
-                "missing": 10
+                "missing": 9
             },
             {
                 "domain": "Mcp/Resources",
@@ -529,11 +529,11 @@
             },
             {
                 "domain": "Services/Banking",
-                "percent": 0,
+                "percent": 100,
                 "items": 1,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 1
+                "missing": 0
             },
             {
                 "domain": "Services/Browser",
@@ -593,11 +593,11 @@
             },
             {
                 "domain": "Support/Documentation",
-                "percent": 0,
+                "percent": 100,
                 "items": 1,
-                "done": 0,
+                "done": 1,
                 "partial": 0,
-                "missing": 1
+                "missing": 0
             },
             {
                 "domain": "bootstrap",
@@ -609,11 +609,11 @@
             },
             {
                 "domain": "routes",
-                "percent": 43.2,
+                "percent": 47.7,
                 "items": 44,
-                "done": 19,
+                "done": 21,
                 "partial": 0,
-                "missing": 25
+                "missing": 23
             },
             {
                 "domain": "vendor/inertiajs/inertia-laravel",
@@ -682,7 +682,7 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 3514,
+        "tests": 3558,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
@@ -749,7 +749,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 1964,
+        "count": 1921,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -760,9 +760,8 @@
             "tests/Browser/OnboardingBankPathScreenshotsTest.php": 4,
             "tests/Browser/OnboardingBrokerPathScreenshotsTest.php": 4,
             "tests/Feature/AccountControllerTest.php": 1,
-            "tests/Feature/Achievements/AchievementEmailTest.php": 8,
             "tests/Feature/Achievements/AchievementRaceTest.php": 2,
-            "tests/Feature/Achievements/AchievementSweepTest.php": 3,
+            "tests/Feature/Achievements/AchievementSweepTest.php": 1,
             "tests/Feature/Admin/SignupChartTest.php": 12,
             "tests/Feature/AdminTest.php": 13,
             "tests/Feature/Ai/AiRuleLearnerTest.php": 1,
@@ -815,7 +814,6 @@
             "tests/Feature/Console/ResetUserCategoriesCommandTest.php": 2,
             "tests/Feature/Console/SendSubscriptionCancelledEmailCommandTest.php": 6,
             "tests/Feature/Console/SendUpdateEmailCommandTest.php": 22,
-            "tests/Feature/Console/SendUserEmailsReportCommandTest.php": 3,
             "tests/Feature/Console/SetBankLogoCommandTest.php": 8,
             "tests/Feature/Console/SetupMainUserCommandTest.php": 10,
             "tests/Feature/CrapCommandTest.php": 9,
@@ -862,7 +860,7 @@
             "tests/Feature/LocalizedCopyTest.php": 3,
             "tests/Feature/LoggingConfigTest.php": 1,
             "tests/Feature/Mail/BankHealthAlertEmailTest.php": 5,
-            "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php": 3,
+            "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php": 1,
             "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php": 1,
             "tests/Feature/MailSenderTest.php": 4,
             "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php": 6,
@@ -903,7 +901,7 @@
             "tests/Feature/OpenBanking/BalanceSyncSkipsUnlinkedAccountTest.php": 1,
             "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php": 5,
             "tests/Feature/OpenBanking/BankingConnectionSyncerFactoryTest.php": 4,
-            "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php": 10,
+            "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php": 9,
             "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php": 18,
             "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php": 15,
             "tests/Feature/OpenBanking/CoinbaseBalanceSyncTest.php": 10,
@@ -917,9 +915,9 @@
             "tests/Feature/OpenBanking/InteractiveBrokersTransientErrorTest.php": 5,
             "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php": 15,
             "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php": 10,
-            "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php": 55,
+            "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php": 49,
             "tests/Feature/OpenBanking/SyncBinanceHistoricalBalancesJobTest.php": 4,
-            "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php": 36,
+            "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php": 23,
             "tests/Feature/OpenBanking/TransactionSyncServiceTest.php": 1,
             "tests/Feature/OpenBanking/WiseBalanceSyncTest.php": 2,
             "tests/Feature/OpenBanking/WisePaginationTest.php": 1,
@@ -967,6 +965,7 @@
             "tests/Feature/Services/Demo/DemoTransactionsProviderTest.php": 1,
             "tests/Feature/SesFeedbackTest.php": 2,
             "tests/Feature/SetLocaleTest.php": 1,
+            "tests/Feature/Settings/ApiTokenTest.php": 1,
             "tests/Feature/Settings/CategoryTest.php": 4,
             "tests/Feature/Settings/CategoryTreeTest.php": 2,
             "tests/Feature/SharedAccountOwnershipTest.php": 4,
@@ -989,7 +988,7 @@
             "tests/Feature/Subscriptions/TrialEndingBannerTest.php": 1,
             "tests/Feature/SuggestionPersistenceTest.php": 3,
             "tests/Feature/SupervisorShutdownOrderTest.php": 3,
-            "tests/Feature/SyncBankingConnectionsCommandTest.php": 10,
+            "tests/Feature/SyncBankingConnectionsCommandTest.php": 1,
             "tests/Feature/SyncStripePricesCommandTest.php": 10,
             "tests/Feature/ThrottleCacheFailoverTest.php": 1,
             "tests/Feature/TransactionCashflowBlockFilterTest.php": 1,
