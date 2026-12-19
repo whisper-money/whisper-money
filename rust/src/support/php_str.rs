@@ -43,6 +43,322 @@ pub fn collapse_whitespace(value: &str) -> String {
     trim(&collapsed).to_owned()
 }
 
+/// `Str::slug($title)`: the title transliterated to ASCII (`Str::ascii`), lowercased, `@` spelt out,
+/// anything but letters, digits, dashes and spaces dropped, and each run of dashes and spaces one
+/// dash, trimmed of them at either end.
+///
+/// Partial: the transliteration covers Latin-1, Latin Extended-A and B and the euro sign; a letter
+/// of another script, which `Str::ascii` would spell in Latin, is dropped.
+#[must_use]
+pub fn slug(title: &str) -> String {
+    let mut ascii = String::with_capacity(title.len());
+    for character in title.chars() {
+        if character.is_ascii() {
+            ascii.push(character);
+        } else if character.is_whitespace() {
+            ascii.push(' ');
+        } else if let Ok(found) = TRANSLITERATIONS.binary_search_by_key(&character, |(from, _)| *from) {
+            ascii.push_str(TRANSLITERATIONS[found].1);
+        }
+    }
+    let ascii = ascii.replace('_', "-").replace('@', "-at-").to_ascii_lowercase();
+
+    let mut slug = String::with_capacity(ascii.len());
+    let mut separator = false;
+    for character in ascii.chars() {
+        if character == '-' || matches!(character, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r') {
+            separator = true;
+        } else if character.is_ascii_alphanumeric() {
+            if separator && !slug.is_empty() {
+                slug.push('-');
+            }
+            separator = false;
+            slug.push(character);
+        }
+    }
+
+    slug
+}
+
+/// What `Str::ascii($character, 'en')` spells each non-ASCII letter or digit as, lowercased and
+/// only where that leaves letters or digits, sorted by character.
+const TRANSLITERATIONS: &[(char, &str)] = &[
+    ('¢', "c"),
+    ('£', "ps"),
+    ('¥', "yen"),
+    ('ª', "a"),
+    ('²', "2"),
+    ('³', "3"),
+    ('¹', "1"),
+    ('º', "o"),
+    ('À', "a"),
+    ('Á', "a"),
+    ('Â', "a"),
+    ('Ã', "a"),
+    ('Ä', "a"),
+    ('Å', "a"),
+    ('Æ', "ae"),
+    ('Ç', "c"),
+    ('È', "e"),
+    ('É', "e"),
+    ('Ê', "e"),
+    ('Ë', "e"),
+    ('Ì', "i"),
+    ('Í', "i"),
+    ('Î', "i"),
+    ('Ï', "i"),
+    ('Ð', "d"),
+    ('Ñ', "n"),
+    ('Ò', "o"),
+    ('Ó', "o"),
+    ('Ô', "o"),
+    ('Õ', "o"),
+    ('Ö', "o"),
+    ('Ø', "o"),
+    ('Ù', "u"),
+    ('Ú', "u"),
+    ('Û', "u"),
+    ('Ü', "u"),
+    ('Ý', "y"),
+    ('Þ', "th"),
+    ('ß', "ss"),
+    ('à', "a"),
+    ('á', "a"),
+    ('â', "a"),
+    ('ã', "a"),
+    ('ä', "a"),
+    ('å', "a"),
+    ('æ', "ae"),
+    ('ç', "c"),
+    ('è', "e"),
+    ('é', "e"),
+    ('ê', "e"),
+    ('ë', "e"),
+    ('ì', "i"),
+    ('í', "i"),
+    ('î', "i"),
+    ('ï', "i"),
+    ('ð', "d"),
+    ('ñ', "n"),
+    ('ò', "o"),
+    ('ó', "o"),
+    ('ô', "o"),
+    ('õ', "o"),
+    ('ö', "o"),
+    ('ø', "o"),
+    ('ù', "u"),
+    ('ú', "u"),
+    ('û', "u"),
+    ('ü', "u"),
+    ('ý', "y"),
+    ('þ', "th"),
+    ('ÿ', "y"),
+    ('Ā', "a"),
+    ('ā', "a"),
+    ('Ă', "a"),
+    ('ă', "a"),
+    ('Ą', "a"),
+    ('ą', "a"),
+    ('Ć', "c"),
+    ('ć', "c"),
+    ('Ĉ', "c"),
+    ('ĉ', "c"),
+    ('Ċ', "c"),
+    ('ċ', "c"),
+    ('Č', "c"),
+    ('č', "c"),
+    ('Ď', "d"),
+    ('ď', "d"),
+    ('Đ', "d"),
+    ('đ', "d"),
+    ('Ē', "e"),
+    ('ē', "e"),
+    ('Ĕ', "e"),
+    ('ĕ', "e"),
+    ('Ė', "e"),
+    ('ė', "e"),
+    ('Ę', "e"),
+    ('ę', "e"),
+    ('Ě', "e"),
+    ('ě', "e"),
+    ('Ĝ', "g"),
+    ('ĝ', "g"),
+    ('Ğ', "g"),
+    ('ğ', "g"),
+    ('Ġ', "g"),
+    ('ġ', "g"),
+    ('Ģ', "g"),
+    ('ģ', "g"),
+    ('Ĥ', "h"),
+    ('ĥ', "h"),
+    ('Ħ', "h"),
+    ('ħ', "h"),
+    ('Ĩ', "i"),
+    ('ĩ', "i"),
+    ('Ī', "i"),
+    ('ī', "i"),
+    ('Ĭ', "i"),
+    ('ĭ', "i"),
+    ('Į', "i"),
+    ('į', "i"),
+    ('İ', "i"),
+    ('ı', "i"),
+    ('Ĳ', "ij"),
+    ('ĳ', "ij"),
+    ('Ĵ', "j"),
+    ('ĵ', "j"),
+    ('Ķ', "k"),
+    ('ķ', "k"),
+    ('ĸ', "k"),
+    ('Ĺ', "l"),
+    ('ĺ', "l"),
+    ('Ļ', "l"),
+    ('ļ', "l"),
+    ('Ľ', "l"),
+    ('ľ', "l"),
+    ('Ŀ', "l"),
+    ('ŀ', "l"),
+    ('Ł', "l"),
+    ('ł', "l"),
+    ('Ń', "n"),
+    ('ń', "n"),
+    ('Ņ', "n"),
+    ('ņ', "n"),
+    ('Ň', "n"),
+    ('ň', "n"),
+    ('ŉ', "n"),
+    ('Ŋ', "n"),
+    ('ŋ', "n"),
+    ('Ō', "o"),
+    ('ō', "o"),
+    ('Ŏ', "o"),
+    ('ŏ', "o"),
+    ('Ő', "o"),
+    ('ő', "o"),
+    ('Œ', "oe"),
+    ('œ', "oe"),
+    ('Ŕ', "r"),
+    ('ŕ', "r"),
+    ('Ŗ', "r"),
+    ('ŗ', "r"),
+    ('Ř', "r"),
+    ('ř', "r"),
+    ('Ś', "s"),
+    ('ś', "s"),
+    ('Ŝ', "s"),
+    ('ŝ', "s"),
+    ('Ş', "s"),
+    ('ş', "s"),
+    ('Š', "s"),
+    ('š', "s"),
+    ('Ţ', "t"),
+    ('ţ', "t"),
+    ('Ť', "t"),
+    ('ť', "t"),
+    ('Ŧ', "t"),
+    ('ŧ', "t"),
+    ('Ũ', "u"),
+    ('ũ', "u"),
+    ('Ū', "u"),
+    ('ū', "u"),
+    ('Ŭ', "u"),
+    ('ŭ', "u"),
+    ('Ů', "u"),
+    ('ů', "u"),
+    ('Ű', "u"),
+    ('ű', "u"),
+    ('Ų', "u"),
+    ('ų', "u"),
+    ('Ŵ', "w"),
+    ('ŵ', "w"),
+    ('Ŷ', "y"),
+    ('ŷ', "y"),
+    ('Ÿ', "y"),
+    ('Ź', "z"),
+    ('ź', "z"),
+    ('Ż', "z"),
+    ('ż', "z"),
+    ('Ž', "z"),
+    ('ž', "z"),
+    ('ſ', "s"),
+    ('Ɓ', "b"),
+    ('Ə', "e"),
+    ('ƒ', "f"),
+    ('Ɨ', "i"),
+    ('ƚ', "l"),
+    ('Ɵ', "o"),
+    ('Ơ', "o"),
+    ('ơ', "o"),
+    ('Ư', "u"),
+    ('ư', "u"),
+    ('Ʊ', "u"),
+    ('Ƶ', "z"),
+    ('ƶ', "z"),
+    ('Ǉ', "lj"),
+    ('ǈ', "lj"),
+    ('ǉ', "lj"),
+    ('Ǌ', "nj"),
+    ('ǋ', "nj"),
+    ('ǌ', "nj"),
+    ('Ǎ', "a"),
+    ('ǎ', "a"),
+    ('Ǐ', "i"),
+    ('ǐ', "i"),
+    ('Ǒ', "o"),
+    ('ǒ', "o"),
+    ('Ǔ', "u"),
+    ('ǔ', "u"),
+    ('Ǖ', "u"),
+    ('ǖ', "u"),
+    ('Ǘ', "u"),
+    ('ǘ', "u"),
+    ('Ǚ', "u"),
+    ('ǚ', "u"),
+    ('Ǜ', "u"),
+    ('ǜ', "u"),
+    ('Ǫ', "o"),
+    ('ǫ', "o"),
+    ('ǰ', "j"),
+    ('Ǳ', "dz"),
+    ('ǲ', "dz"),
+    ('ǳ', "dz"),
+    ('Ǹ', "n"),
+    ('ǹ', "n"),
+    ('Ǻ', "a"),
+    ('ǻ', "a"),
+    ('Ǽ', "ae"),
+    ('ǽ', "ae"),
+    ('Ǿ', "o"),
+    ('ǿ', "o"),
+    ('Ș', "s"),
+    ('ș', "s"),
+    ('Ț', "t"),
+    ('ț', "t"),
+    ('Ȧ', "a"),
+    ('ȧ', "a"),
+    ('Ȩ', "e"),
+    ('ȩ', "e"),
+    ('Ȯ', "o"),
+    ('ȯ', "o"),
+    ('Ȳ', "y"),
+    ('ȳ', "y"),
+    ('ȸ', "db"),
+    ('ȹ', "qp"),
+    ('Ⱥ', "a"),
+    ('Ȼ', "c"),
+    ('ȼ', "c"),
+    ('Ƚ', "l"),
+    ('Ⱦ', "t"),
+    ('Ʉ', "u"),
+    ('Ɇ', "e"),
+    ('ɇ', "e"),
+    ('Ɉ', "j"),
+    ('ɉ', "j"),
+    ('Ɏ', "y"),
+    ('ɏ', "y"),
+    ('€', "eur"),
+];
+
 const PHP_WHITESPACE: [char; 6] = [' ', '\t', '\n', '\r', '\0', '\x0B'];
 
 /// `Str::limit($value, $limit, $end)`: the text cut to `limit` display columns (`mb_strwidth`, a wide
@@ -260,7 +576,7 @@ const WIDE: [(u32, u32); 123] = [
 
 #[cfg(test)]
 mod tests {
-    use super::{limit, title};
+    use super::{TRANSLITERATIONS, limit, slug, title};
 
     #[test]
     fn limits_as_laravel_does() {
@@ -271,6 +587,15 @@ mod tests {
         );
         assert_eq!(limit("日本語の文字", 4, "…"), "日本…");
         assert_eq!(limit("🚀🚀🚀", 4, "…"), "🚀🚀…");
+    }
+
+    #[test]
+    fn slugs_as_laravel_does() {
+        assert_eq!(slug("¿Cómo funciona «esto»? · Ñandú"), "como-funciona-esto-nandu");
+        assert_eq!(slug("  Spaces_and__under @ home!! "), "spaces-and-under-at-home");
+        assert_eq!(slug("Œuvre Straße 2³"), "oeuvre-strasse-23");
+        assert_eq!(slug("!!!"), "");
+        assert!(TRANSLITERATIONS.windows(2).all(|pair| pair[0].0 < pair[1].0));
     }
 
     #[test]

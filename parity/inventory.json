@@ -2463,8 +2463,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/documentation/mod.rs:11"
         },
         {
             "id": "config:format_locales.default",

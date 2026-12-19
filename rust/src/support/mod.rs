@@ -1,6 +1,7 @@
 //! Helpers the PHP app gets from PHP or Laravel's own support code, ported where `laravel-rust`
 //! has no equivalent.
 
+pub mod commonmark;
 pub mod crypt;
 pub mod dates;
 pub mod email;
