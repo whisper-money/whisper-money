@@ -9,6 +9,7 @@ pub mod callback;
 pub mod connection_accounts;
 pub mod connections;
 pub mod institutions;
+pub mod wise;
 
 use laravel::db;
 use laravel::prelude::*;

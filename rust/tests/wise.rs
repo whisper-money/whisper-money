@@ -1,15 +1,18 @@
-//! Wise: its client's failures (`WiseTransientErrorTest.php`), and syncing its wallets' balances and
-//! history (`WiseBalanceSyncTest.php`, `WisePaginationTest.php`, `WiseSyncBudgetTest.php`). Wise is
-//! faked: no test reaches it.
+//! Wise: connecting it with a token (`WiseControllerTest.php`), its client's failures
+//! (`WiseTransientErrorTest.php`), and syncing its wallets' balances and history
+//! (`WiseBalanceSyncTest.php`, `WisePaginationTest.php`, `WiseSyncBudgetTest.php`). Wise is faked:
+//! no test reaches it.
 
 mod support;
 
-use app::enums::BankingProvider;
+use app::enums::{BankingConnectionStatus, BankingProvider};
+use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::{Account, AccountBalance, BankingConnection, Transaction, User};
 use app::services::banking::BankingError;
 use app::services::banking::wise::{self, WiseClient};
 use laravel::http::client::{self as http, Request};
 use laravel::model::create;
+use laravel::queue;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::{Value, json};
@@ -20,6 +23,49 @@ fn query_param(request: &Request, name: &str) -> Option<String> {
     query.split('&').find_map(|pair| {
         let (key, value) = pair.split_once('=')?;
         (key == name).then(|| value.replace("%20", " "))
+    })
+}
+
+/// Two profiles, personal and business, each with a two-currency borderless account.
+fn fake_wise_api() -> http::HttpFake {
+    http::fake().with("*", |request: &Request| -> http::FakeHandler {
+        let url = request.url();
+        if url.contains("/v1/profiles") {
+            return json!([
+                { "id": 36_875_276, "type": "personal", "details": [] },
+                { "id": 87_413_525, "type": "business", "details": { "name": "Day Zero LLC" } },
+            ])
+            .into();
+        }
+        if url.contains("/v2/borderless-accounts") {
+            match query_param(request, "profileId").as_deref() {
+                Some("36875276") => {
+                    return json!([{
+                        "id": 44_333_087,
+                        "profileId": 36_875_276,
+                        "balances": [
+                            { "currency": "EUR", "amount": { "value": 19.81 } },
+                            { "currency": "USD", "amount": { "value": 0 } },
+                        ],
+                    }])
+                    .into();
+                }
+                Some("87413525") => {
+                    return json!([{
+                        "id": 67_770_905,
+                        "profileId": 87_413_525,
+                        "balances": [
+                            { "currency": "EUR", "amount": { "value": 100 } },
+                            { "currency": "MXN", "amount": { "value": 50 } },
+                        ],
+                    }])
+                    .into();
+                }
+                _ => {}
+            }
+        }
+
+        http::response().status(404).json(json!([])).into()
     })
 }
 
@@ -55,6 +101,85 @@ fn activity(number: i64) -> Value {
         "secondaryAmount": "",
         "createdOn": (laravel::now() - number.days()).timestamp().to_string(),
     })
+}
+
+async fn wise_connection_of(user: &User) -> laravel::Result<BankingConnection> {
+    Ok(BankingConnection::query()
+        .filter(BankingConnection::user_id.eq(user.id) & BankingConnection::provider.eq(BankingProvider::Wise))
+        .first()
+        .await?
+        .expect("a Wise connection"))
+}
+
+#[laravel::test]
+async fn connecting_wise_builds_pending_accounts_for_every_profile_using_the_profile_id(
+    app: Application,
+) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let _wise = fake_wise_api();
+    let user = User::factory().onboarded().create().await?;
+
+    let response = app
+        .post("/open-banking/wise/connect")
+        .json(json!({ "api_token": "valid-wise-api-token-12345" }))
+        .acting_as(&user)
+        .await;
+
+    response.assert_ok();
+    let body: Value = response.json();
+    assert!(body["redirect_url"].is_string() && body["connection_id"].is_string());
+    let connection = wise_connection_of(&user).await?;
+    assert_eq!(connection.status, BankingConnectionStatus::AwaitingMapping);
+    let uids: Vec<&str> = connection
+        .pending_accounts_data
+        .as_ref()
+        .and_then(Value::as_array)
+        .expect("pending accounts")
+        .iter()
+        .filter_map(|account| account["uid"].as_str())
+        .collect();
+    // Every profile's wallets, keyed by the profile, never by the borderless account (the old bug).
+    assert_eq!(uids, ["36875276:EUR", "36875276:USD", "87413525:EUR", "87413525:MXN"]);
+    let accounts = Account::query()
+        .filter(Account::banking_connection_id.eq(connection.id))
+        .count()
+        .await?;
+    assert_eq!(
+        accounts, 0,
+        "the mapping step creates the accounts of an onboarded user"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn connecting_wise_during_onboarding_auto_creates_accounts_for_both_profiles(
+    app: Application,
+) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let _wise = fake_wise_api();
+    let user = User::factory().create().await?;
+
+    app.post("/open-banking/wise/connect")
+        .json(json!({ "api_token": "valid-wise-api-token-12345" }))
+        .acting_as(&user)
+        .await
+        .assert_ok();
+
+    let connection = wise_connection_of(&user).await?;
+    assert_eq!(connection.status, BankingConnectionStatus::Active);
+    let mut uids: Vec<String> = Account::query()
+        .filter(Account::user_id.eq(user.id) & Account::banking_connection_id.eq(connection.id))
+        .get()
+        .await?
+        .into_iter()
+        .filter_map(|account| account.external_account_id)
+        .collect();
+    uids.sort();
+    assert_eq!(uids, ["36875276:EUR", "36875276:USD", "87413525:EUR", "87413525:MXN"]);
+    assert_eq!(queue.pushed::<SyncBankingConnectionJob>().len(), 1);
+
+    Ok(())
 }
 
 #[laravel::test]

@@ -515,6 +515,9 @@ pub fn routes(route: &mut Router) {
                 .get("/open-banking/institutions", open_banking::institutions::index)
                 .middleware(block_shared);
             route
+                .post("/open-banking/wise/connect", open_banking::wise::store)
+                .middleware(block_shared);
+            route
                 .middleware(hide_deleted_banking_connections)
                 .middleware(block_shared)
                 .group(|route| {
