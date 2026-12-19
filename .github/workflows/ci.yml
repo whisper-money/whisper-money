@@ -608,7 +608,7 @@ jobs:
   parity-rust-build:
     if: github.event_name == 'pull_request' && github.base_ref == 'v1.x'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     services:
       mysql:
         image: mysql:8.0
