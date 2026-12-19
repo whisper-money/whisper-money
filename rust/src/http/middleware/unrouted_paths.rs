@@ -5,16 +5,20 @@ use crate::services::documentation;
 use crate::services::marketing::{comparison_pages, content};
 use crate::support::php_str;
 
-/// A path PHP's router refuses where Rust's wildcard routes would take it: a documentation slug
-/// `->where('slug', '[A-Za-z0-9_/-]+')` turns down, or a comparison slug that is not one of the
+/// A path that matches no route in PHP: one only the web fallback takes here, or one Rust's
+/// wildcard routes would take where PHP's router refuses it, a documentation slug
+/// `->where('slug', '[A-Za-z0-9_/-]+')` turns down or a comparison slug that is not one of the
 /// pages published in that language (`->whereIn('slug', …)`), the path read decoded as PHP matches
-/// it. Matching no route, it is a `404` before any of the `web` group runs: no session, so a
-/// `?lang=` on it is not remembered. Hence this check, first in the group.
+/// it. PHP answers it `404` before any of the `web` group runs: no session, so a `?lang=` on it is
+/// not remembered. Hence this check, first in the group.
 #[middleware]
 pub async fn reject_unrouted_paths(request: Request, next: Next) -> laravel::Result<Response> {
+    let fallback = request
+        .current_route()
+        .is_some_and(|route| route.uri().ends_with("{fallback}"));
     let path = php_str::rawurldecode(request.path());
     let path = path.trim_start_matches('/');
-    if refuses(path) {
+    if fallback || refuses(path) {
         laravel::abort!(404);
     }
 

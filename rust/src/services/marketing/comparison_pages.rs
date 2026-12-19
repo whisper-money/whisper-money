@@ -6,10 +6,10 @@ use serde_json::{Map, Value};
 
 use super::{content, text};
 
-/// `find($locale, $slug)`: the page in this language with its key and its testimonials quoted in
-/// it, or `None` when the slug is not one of ours.
+/// `find($locale, $slug)`: the page's key, and the page in this language with its key and its
+/// testimonials quoted in it, or `None` when the slug is not one of ours.
 #[must_use]
-pub fn find(locale: &str, slug: &str) -> Option<Map<String, Value>> {
+pub fn find(locale: &str, slug: &str) -> Option<(&'static str, Map<String, Value>)> {
     content().comparison_pages.iter().find_map(|(key, page)| {
         let copy = page.get(locale)?.as_object()?;
         if copy.get("slug").and_then(Value::as_str) != Some(slug) {
@@ -18,7 +18,7 @@ pub fn find(locale: &str, slug: &str) -> Option<Map<String, Value>> {
         let mut found = copy.clone();
         found.insert("key".to_owned(), Value::String(key.clone()));
         found.insert("testimonials".to_owned(), Value::Array(testimonials(page, locale)));
-        Some(found)
+        Some((key.as_str(), found))
     })
 }
 

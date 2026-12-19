@@ -28,8 +28,8 @@ impl Url {
 
 // @parity route:GET /sitemap.xml
 pub async fn index() -> laravel::Result<Response> {
-    let base_url: String = crate::parity::config("app.url", || laravel::config().app.url.clone()).await?;
-    let base_url = base_url.trim_end_matches('/');
+    let base_url = crate::http::app_url("").await?;
+    let base_url = base_url.as_str();
     let documentation = Config::load().await?;
 
     let mut urls = vec![

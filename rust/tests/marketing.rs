@@ -43,6 +43,18 @@ async fn a_slug_of_another_language_or_of_no_page_is_not_found(app: Application)
 }
 
 #[laravel::test]
+async fn a_path_no_route_takes_does_not_start_a_session_nor_remember_its_language(app: Application) {
+    app.get("/index.fr.md?lang=es")
+        .await
+        .assert_not_found()
+        .assert_header_missing("set-cookie");
+    app.get("/no-such-page?lang=es")
+        .await
+        .assert_not_found()
+        .assert_header_missing("set-cookie");
+}
+
+#[laravel::test]
 async fn the_integrations_page_lists_what_can_be_connected_with_its_count(app: Application) {
     let response = app.get("/integraciones").await;
 
@@ -64,6 +76,25 @@ async fn the_integrations_page_lists_what_can_be_connected_with_its_count(app: A
             }),
         );
     response.assert_header_contains("link", "/integraciones.md>; rel=\"alternate\"; type=\"text/markdown\"");
+}
+
+#[laravel::test]
+async fn the_integrations_page_loads_the_bank_catalogue_and_counts_it_in_the_page_language(app: Application) {
+    app.get("/integraciones")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("countries.1.code", "ES")
+        .equals("countries.1.name", "España")
+        .has_count_in("countries.1.entries", 50..)
+        .satisfies("countries.1.entries", |entries: Vec<serde_json::Value>| {
+            entries.iter().any(|entry| entry["key"] == json!(false))
+        })
+        .satisfies("content.banks_intro", |intro: String| {
+            regex::Regex::new(r"^\d\.\d{3} entidades y apps de \d+ países")
+                .expect("pattern")
+                .is_match(&intro)
+        });
 }
 
 #[laravel::test]

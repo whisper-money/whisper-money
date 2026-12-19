@@ -71,7 +71,7 @@ async fn comparison(locale: &str, path: &str) -> laravel::Result<Response> {
     let Some((slug, markdown)) = comparison_pages::route_slug(locale, path) else {
         laravel::abort!(404);
     };
-    let Some(page) = comparison_pages::find(locale, slug) else {
+    let Some((key, page)) = comparison_pages::find(locale, slug) else {
         laravel::abort!(404);
     };
     let root = crate::http::app_url("").await?;
@@ -81,12 +81,7 @@ async fn comparison(locale: &str, path: &str) -> laravel::Result<Response> {
     }
     pin_language(locale)?;
 
-    let key = page
-        .get("key")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
-    let alternates = comparison_pages::alternates(&key, &root);
+    let alternates = comparison_pages::alternates(key, &root);
     let response = inertia::render(
         "comparison",
         props! {
@@ -98,9 +93,8 @@ async fn comparison(locale: &str, path: &str) -> laravel::Result<Response> {
         },
     )
     .into_response();
-    let alternates: Vec<(String, String)> = alternates.into_iter().collect();
 
-    seo::with_links(response, &seo::links(&url, &alternates, &format!("{url}.md")))
+    seo::with_links(response, &seo::page_links(&url, &alternates))
 }
 
 /// `IntegrationsController::show()`.
@@ -110,11 +104,12 @@ async fn integrations_page(locale: &str) -> laravel::Result<Response> {
     let root = crate::http::app_url("").await?;
     let alternates = integrations_page::alternates(&root);
     let url = integrations_page::url(locale, &root);
+    let countries = integrations_page::countries(locale);
     let response = inertia::render(
         "integrations",
         props! {
-            content => integrations_page::content_for(locale),
-            countries => integrations_page::countries(locale),
+            content => integrations_page::content_for(locale, &countries),
+            countries => countries,
             labels => integrations_page::labels(locale),
             pageLocale => locale,
             alternates => &alternates,
@@ -122,9 +117,8 @@ async fn integrations_page(locale: &str) -> laravel::Result<Response> {
         },
     )
     .into_response();
-    let alternates: Vec<(String, String)> = alternates.into_iter().collect();
 
-    seo::with_links(response, &seo::links(&url, &alternates, &format!("{url}.md")))
+    seo::with_links(response, &seo::page_links(&url, &alternates))
 }
 
 /// `IntegrationsController::markdown()`.
