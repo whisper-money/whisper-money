@@ -988,15 +988,15 @@ pub fn lenient_day(value: &Value) -> Option<Date> {
     carbon_moment(value)?.date()
 }
 
-/// `CarbonImmutable::createFromFormat('!Y-m-d', …)`: a four-digit year, then a month and a day
-/// of one or two digits each, either of which may overflow into the next.
+/// `CarbonImmutable::createFromFormat('!Y-m-d', …)`: a year of up to four digits, then a month
+/// and a day of one or two digits each, either of which may overflow into the next.
 pub fn overflowing_ymd(text: &str) -> Option<Date> {
     let mut parts = text.splitn(3, '-');
     let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
     let digits = |part: &str, lengths: std::ops::RangeInclusive<usize>| {
         lengths.contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit())
     };
-    if !(digits(year, 4..=4) && digits(month, 1..=2) && digits(day, 1..=2)) {
+    if !(digits(year, 1..=4) && digits(month, 1..=2) && digits(day, 1..=2)) {
         return None;
     }
 
@@ -1200,6 +1200,8 @@ mod tests {
         assert_eq!(day("nope"), None);
         assert_eq!(overflowing_ymd("2026-01-05T10:00"), None);
         assert_eq!(overflowing_ymd("2026-001-05"), None);
+        assert_eq!(overflowing_ymd("26-3-1"), Some(date(26, 3, 1)));
+        assert_eq!(overflowing_ymd("02026-03-01"), None);
         assert_eq!(lenient_day(&json!(7)), Some(date(1970, 1, 1)));
         assert_eq!(super::date(&json!("262004-08-10")), None);
         assert_eq!(

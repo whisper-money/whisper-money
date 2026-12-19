@@ -297,16 +297,63 @@ pub(super) async fn create_real_estate_detail(
     Ok(())
 }
 
-/// Writes or creates a property's detail from a settings edit, which never clears a field:
+/// A date an edit sends to a property or a loan: how Eloquent reads it (`fromDateTime()`, as
+/// `Y-m-d H:i:s`), and whether MySQL stores what the cast hands it. `originalIsEquivalent()`
+/// compares the reading with the stored day at midnight: PHP writes the column, and touches the
+/// row, whenever the two differ, even when MySQL then stores the same day, and leaves it alone
+/// when they match, even when MySQL would store another day or refuse the date.
+pub struct SentDate {
+    pub read_as: String,
+    pub storable: bool,
+}
+
+/// The sent date of an edit, when known: the settings forms send plain days.
+pub type DateReadAs = Option<SentDate>;
+
+/// Whether PHP writes a sent date over `stored`, or `None` when how Eloquent reads it isn't known
+/// and the stored day decides. Writing a date MySQL refuses fails the edit.
+fn rewrites_date(sent: Option<&SentDate>, stored: Option<Date>) -> laravel::Result<Option<bool>> {
+    let Some(sent) = sent else {
+        return Ok(None);
+    };
+    let rewrites = stored.is_none_or(|day| sent.read_as != format!("{day} 00:00:00"));
+    if rewrites && !sent.storable {
+        laravel::abort!(500);
+    }
+
+    Ok(Some(rewrites))
+}
+
+/// Writes or creates a property's detail from an edit, which never clears a field:
 /// `update()`'s `updateOrCreate`.
-pub(super) async fn sync_real_estate_detail(account: &Account, fields: RealEstateDetailFields) -> laravel::Result<()> {
+pub(super) async fn sync_real_estate_detail(
+    account: &Account,
+    mut fields: RealEstateDetailFields,
+    read_as: DateReadAs,
+) -> laravel::Result<()> {
     if !fields.has_any() {
         return Ok(());
     }
 
     match account.real_estate_detail().first().await? {
-        Some(mut detail) => detail.update().fill(fields).await,
+        Some(mut detail) => {
+            let rewrites = match fields.purchase_date.present() {
+                Some(_) => rewrites_date(read_as.as_ref(), detail.purchase_date)?,
+                None => None,
+            };
+            if rewrites == Some(false) {
+                fields.purchase_date = Sometimes::Missing;
+            }
+            let mut update = detail.update().fill(fields);
+            if rewrites == Some(true) {
+                update = update.updated_at(laravel::now());
+            }
+            update.await
+        }
         None => {
+            if fields.purchase_date.present().is_some() {
+                rewrites_date(read_as.as_ref(), None)?;
+            }
             RealEstateDetail::create().account_id(account.id).fill(fields).await?;
             Ok(())
         }
@@ -369,6 +416,7 @@ pub(super) async fn create_loan_detail(
 pub(super) async fn sync_loan_detail(
     account: &Account,
     mut fields: LoanDetailFields,
+    read_as: DateReadAs,
 ) -> laravel::Result<Vec<&'static str>> {
     let nothing_sent = fields.annual_interest_rate.is_missing()
         && fields.loan_term_months.is_missing()
@@ -379,7 +427,18 @@ pub(super) async fn sync_loan_detail(
     }
 
     if let Some(mut detail) = account.loan_detail().first().await? {
-        detail.update().fill(fields).await?;
+        let rewrites = match fields.start_date.present() {
+            Some(_) => rewrites_date(read_as.as_ref(), Some(detail.start_date))?,
+            None => None,
+        };
+        if rewrites == Some(false) {
+            fields.start_date = Sometimes::Missing;
+        }
+        let mut update = detail.update().fill(fields);
+        if rewrites == Some(true) {
+            update = update.updated_at(laravel::now());
+        }
+        update.await?;
         return Ok(Vec::new());
     }
 

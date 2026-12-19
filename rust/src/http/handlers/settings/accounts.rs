@@ -183,8 +183,8 @@ pub async fn update(
     }
 
     let details = match form.r#type {
-        AccountType::RealEstate => DetailChanges::RealEstate(real_estate_fields(&request).await?),
-        AccountType::Loan => DetailChanges::Loan(request.validate::<LoanSettingsFields>().await?.into_detail()),
+        AccountType::RealEstate => DetailChanges::RealEstate(real_estate_fields(&request).await?, None),
+        AccountType::Loan => DetailChanges::Loan(request.validate::<LoanSettingsFields>().await?.into_detail(), None),
         _ => DetailChanges::None,
     };
     let changes = AccountChanges {

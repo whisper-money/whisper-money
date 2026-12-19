@@ -3,17 +3,17 @@
 //!
 //! Its callers are the settings forms and the public API; the MCP write tools aren't ported yet.
 
-use crate::support::php_time::Moment;
 use laravel::db;
 use laravel::model::{Fill, create};
 use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
-use super::account_details::{self, CreditCardChanges, LoanDetailFields, RealEstateDetailFields};
+use super::account_details::{self, CreditCardChanges, DateReadAs, LoanDetailFields, RealEstateDetailFields};
 use crate::enums::AccountType;
 use crate::models::{Account, AccountBalance, User};
 use crate::services::account_user_currency;
 use crate::services::budget_transactions::BudgetTransactions;
+use crate::support::php_time::Moment;
 
 /// What a new account is made from, already validated.
 pub struct NewAccount {
@@ -51,11 +51,12 @@ pub struct AccountChanges {
 }
 
 /// The detail an edit carries for the account's type, already validated. A property or a loan
-/// never has a field cleared, so only what is sent filled in is here.
+/// never has a field cleared, so only what is sent filled in is here. With a property's purchase
+/// date or a loan's start date comes how Eloquent reads it, when known (see [`DateReadAs`]).
 pub enum DetailChanges {
     None,
-    RealEstate(RealEstateDetailFields),
-    Loan(LoanDetailFields),
+    RealEstate(RealEstateDetailFields, DateReadAs),
+    Loan(LoanDetailFields, DateReadAs),
     CreditCard(CreditCardChanges),
 }
 
@@ -144,11 +145,13 @@ pub async fn update(
     }
 
     match (account.r#type, details) {
-        (AccountType::RealEstate, DetailChanges::RealEstate(fields)) => {
-            account_details::sync_real_estate_detail(account, fields).await?;
+        (AccountType::RealEstate, DetailChanges::RealEstate(fields, read_as)) => {
+            account_details::sync_real_estate_detail(account, fields, read_as).await?;
             Ok(Vec::new())
         }
-        (AccountType::Loan, DetailChanges::Loan(fields)) => account_details::sync_loan_detail(account, fields).await,
+        (AccountType::Loan, DetailChanges::Loan(fields, read_as)) => {
+            account_details::sync_loan_detail(account, fields, read_as).await
+        }
         (AccountType::CreditCard, DetailChanges::CreditCard(changes)) => {
             account_details::sync_credit_card_detail(account, changes).await?;
             Ok(Vec::new())

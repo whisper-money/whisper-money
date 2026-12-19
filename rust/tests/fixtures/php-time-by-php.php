@@ -3,9 +3,10 @@
 /*
  * How PHP reads date strings, for `php_time_parity.rs`: for each string, what `date_parse()`
  * reports, whether `strtotime()` reads it, whether Laravel's `date` rule and `StorableDate` take
- * it, and for the ones `date` takes, what `Carbon::parse()` makes of it, what a `date` cast stores
- * and the timestamp the date comparison rules compare. The strings are a hand-picked list of
- * formats, relative phrases, times and zones, then random mixes of them. Time is frozen with
+ * it, the day `createFromFormat('!Y-m-d')` reads, and for the ones `date` takes, what
+ * `Carbon::parse()` makes of it, what a `date` cast stores and the timestamp the date comparison
+ * rules compare. The strings are a hand-picked list of formats, relative phrases, times and
+ * zones, then random mixes of them. Time is frozen with
  * `Carbon::setTestNow()`, as the API's tests do. Regenerate from the repository root:
  *
  *     APP_ENV=testing php rust/tests/fixtures/php-time-by-php.php \
@@ -76,7 +77,8 @@ $others = [
     '2026-01-05 UTC UTC', '2026-01-05 UTC UTC UTC', '10am 2026-01-05', '2026-01-05 10am',
     "2026-01-05\u{00A0}10:00", '2026-01-05 10:00:00.1234567', '262004-08-10 +1 day',
     '0001-01-01', '9999-12-31 +1 day', '1899-12-31 +1 day', 'last day of february 2026',
-    'first sat of july 2026', '2026-07-01 last sat of', 'next year 2026-01-05',
+    'first sat of july 2026', '2026-07-01 last sat of', 'next year 2026-01-05', '26-3-1', '1-1-1',
+    '0-0-0', '999-1-1', '2026-13-45', '9999-12-32', '02026-03-01', '2026-03-001', '2026- 3-1',
     '1 January 2026 noon', 'Jan 1 2026 12:30 pm', 'Jan 1 12:30', 'Jan 1 12:30 2026', '2026 Jan 1',
 ];
 
@@ -138,6 +140,7 @@ foreach ($strings as $text) {
         'strtotime' => strtotime($text) !== false,
         'date' => $isDate,
         'storable' => Validator::make(['value' => $text], ['value' => [new StorableDate]])->passes(),
+        'ymd' => ($ymd = DateTimeImmutable::createFromFormat('!Y-m-d', $text)) ? $ymd->format('Y-m-d') : null,
     ];
     if ($isDate) {
         try {

@@ -124,9 +124,10 @@ pub fn parse(text: &[u8]) -> Parsed {
     let length = trimmed.len();
     let mut buffer = trimmed.to_vec();
     buffer.extend([0; 8]);
+    let mut cache = Cache::new(&SCANNER.dfa);
     let mut cursor = 0;
     while cursor <= length {
-        let (rule, end) = longest_match(&buffer, cursor);
+        let (rule, end) = longest_match(&mut cache, &buffer, cursor);
         let token = c_str(&buffer[cursor..end]);
         cursor = end;
         act(rule, token, &mut time);
@@ -403,17 +404,17 @@ static SCANNER: LazyLock<Scanner> = LazyLock::new(|| {
     Scanner { rules, dfa }
 });
 
-/// The rule re2c would take at `start`, and where its token ends.
-fn longest_match(buffer: &[u8], start: usize) -> (Rule, usize) {
+/// The rule re2c would take at `start`, and where its token ends. No match falls to the last
+/// rule, `Any`, which eats one byte as re2c's default rule does.
+fn longest_match(cache: &mut Cache, buffer: &[u8], start: usize) -> (Rule, usize) {
     let scanner = &*SCANNER;
-    let mut cache = Cache::new(&scanner.dfa);
     let input = Input::new(buffer).range(start..).anchored(Anchored::Yes);
     let mut state = OverlappingState::start();
     let mut best: Option<(usize, usize)> = None;
     loop {
         scanner
             .dfa
-            .try_search_overlapping_fwd(&mut cache, &input, &mut state)
+            .try_search_overlapping_fwd(cache, &input, &mut state)
             .expect("the lazy DFA keeps its cache");
         let Some(found) = state.get_match() else { break };
         let candidate = (found.offset(), found.pattern().as_usize());

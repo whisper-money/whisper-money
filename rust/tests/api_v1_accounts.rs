@@ -332,11 +332,15 @@ async fn detail_dates_are_read_as_php_reads_them(app: Application) -> laravel::R
         .unwrap();
     assert_eq!(detail.purchase_date, Some(date(2020, 9, 10)));
 
-    app.patch(format!("/api/v1/accounts/{}", property.id))
-        .header("authorization", &bearer)
-        .json(json!({ "purchase_date": "10 September 2020" }))
-        .await
-        .assert_status(500);
+    // MySQL refuses this spelling, so PHP's write fails, but only once it writes: the stored
+    // day's midnight is no change.
+    for (sent, status) in [("10 September 2020", 200), ("11 September 2020", 500)] {
+        app.patch(format!("/api/v1/accounts/{}", property.id))
+            .header("authorization", &bearer)
+            .json(json!({ "purchase_date": sent }))
+            .await
+            .assert_status(status);
+    }
     for (sent, error) in [
         ("tomorrow", "The purchase date field must be a valid date."),
         (
@@ -370,6 +374,63 @@ async fn detail_dates_are_read_as_php_reads_them(app: Application) -> laravel::R
         .await?
         .unwrap();
     assert_eq!(terms.start_date, date(2024, 3, 4));
+
+    Ok(())
+}
+
+/// An edit writes a property's purchase date or a loan's start date when Eloquent reads it as
+/// another moment than the stored day's midnight, as PHP's dirty check does: a time on the same
+/// day touches the row, and a midnight in another zone, which MySQL would store as the day
+/// before, writes nothing.
+#[laravel::test]
+async fn a_detail_date_is_written_when_eloquent_reads_another_moment(app: Application) -> laravel::Result<()> {
+    let start: laravel::time::Timestamp = "2026-12-19T15:42:07Z".parse()?;
+    app.travel_to(start);
+    let user = User::factory().create().await?;
+    let bearer = writer(&user).await?;
+    let property = create!(Account::factory().real_estate() { user_id: user.id }).await?;
+    create!(RealEstateDetail::factory() { account_id: property.id, purchase_date: Some(date(2020, 9, 10)) }).await?;
+    let loan = create!(Account::factory().loan() { user_id: user.id }).await?;
+    create!(LoanDetail::factory() { account_id: loan.id, start_date: date(2024, 3, 4) }).await?;
+
+    let property_detail = || async {
+        let detail = RealEstateDetail::query()
+            .filter(RealEstateDetail::account_id.eq(property.id))
+            .first()
+            .await?
+            .unwrap();
+        Ok::<_, laravel::Error>((detail.purchase_date, detail.updated_at))
+    };
+    let loan_detail = || async {
+        let detail = LoanDetail::query()
+            .filter(LoanDetail::account_id.eq(loan.id))
+            .first()
+            .await?
+            .unwrap();
+        Ok::<_, laravel::Error>((detail.start_date, detail.updated_at))
+    };
+    let mut hour = 0;
+    let mut patch = async |id: Uuid, body: serde_json::Value| {
+        hour += 1;
+        app.travel_to(start + laravel::time::SignedDuration::from_hours(hour));
+        app.patch(format!("/api/v1/accounts/{id}"))
+            .header("authorization", &bearer)
+            .json(body)
+            .await
+            .assert_ok();
+        laravel::now().timestamp()
+    };
+
+    patch(property.id, json!({ "purchase_date": "2020-09-10" })).await;
+    patch(property.id, json!({ "purchase_date": "2020-09-10T00:00:00+05:00" })).await;
+    assert_eq!(property_detail().await?, (Some(date(2020, 9, 10)), Some(start)));
+    let touched = patch(property.id, json!({ "purchase_date": "2020-09-10 10:00" })).await;
+    assert_eq!(property_detail().await?, (Some(date(2020, 9, 10)), Some(touched)));
+
+    patch(loan.id, json!({ "loan_start_date": "2024-03-04T00:00:00+05:00" })).await;
+    assert_eq!(loan_detail().await?, (date(2024, 3, 4), Some(start)));
+    let touched = patch(loan.id, json!({ "loan_start_date": "2024-03-04 08:00" })).await;
+    assert_eq!(loan_detail().await?, (date(2024, 3, 4), Some(touched)));
 
     Ok(())
 }

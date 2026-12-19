@@ -2,6 +2,7 @@
 //! `date_parse()`, `strtotime()`, Laravel's `date`, date comparison rules and date casts, the
 //! `StorableDate` rule and `Carbon::parse()`, read again here.
 
+use app::http::handlers::api_v1::input::overflowing_ymd;
 use app::support::php_time::{self, Moment};
 use laravel::time::Timestamp;
 use serde_json::Value;
@@ -15,6 +16,13 @@ fn full(moment: &Moment) -> String {
         moment.micros,
         moment.offset_string()
     )
+}
+
+/// `format('Y-m-d')`: the year at least four digits, signed when negative.
+fn php_day(day: laravel::time::civil::Date) -> String {
+    let year = i32::from(day.year());
+    let sign = if year < 0 { "-" } else { "" };
+    format!("{sign}{:04}-{:02}-{:02}", year.abs(), day.month(), day.day())
 }
 
 fn number(value: &Value) -> Option<i64> {
@@ -43,6 +51,8 @@ fn strings_read_as_php_reads_them() {
             "strtotime": php_time::strtotime_reads(text),
             "date": php_time::is_date(text),
             "storable": php_time::storable_year(text).is_none_or(|year| (1900..=9999).contains(&year)),
+            // A year past 9999 doesn't fit a `Date`, so those days are left out.
+            "ymd": overflowing_ymd(text).map(php_day),
         });
         let mut theirs = serde_json::json!({
             "date_parse": {
@@ -54,6 +64,7 @@ fn strings_read_as_php_reads_them() {
             "strtotime": case["strtotime"],
             "date": case["date"],
             "storable": case["storable"],
+            "ymd": case["ymd"].as_str().filter(|day| day.len() == 10 || day.starts_with('-')),
         });
         if case["date"].as_bool() == Some(true) {
             ours["carbon"] = php_time::carbon_parse(text, now).as_ref().map(full).into();
