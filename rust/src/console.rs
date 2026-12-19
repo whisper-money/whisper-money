@@ -5,6 +5,7 @@
 pub mod achievements;
 pub mod ai;
 pub mod ai_eval;
+pub mod banking;
 pub mod budgets;
 pub mod drip;
 pub mod forecast;
@@ -63,6 +64,9 @@ fn schedule(schedule: &mut Schedule) {
 
     // @parity schedule:achievements:sweep
     in_timezone(schedule.command("achievements:sweep"), "30 4 * * *", MADRID);
+
+    // @parity schedule:banking:sync
+    schedule.command("banking:sync").every_six_hours();
 
     // Hourly, because the send hour is each reader's own: a pass picks whoever it is now 9am for.
     // @parity schedule:email:monthly-summary

@@ -294,14 +294,13 @@ without overlapping for 60 minutes),
 `achievements:sweep` (04:30 Madrid), `email:inactive-no-bank` (09:45 Madrid), `email:inactive-banked`
 (09:47 Madrid), `email:connection-expiring` (09:50 Madrid), `email:paywall-follow-up` (10:00 Madrid),
 `email:ai-consent-follow-up` (10:15 Madrid),
-`stats:ai-cohort-report` (1st of the month, 09:00 Madrid) and `email:monthly-summary` (hourly) are
-ported; the others aren't yet:
+`stats:ai-cohort-report` (1st of the month, 09:00 Madrid), `banking:sync` (every six hours) and
+`email:monthly-summary` (hourly) are ported; the others aren't yet:
 
 | Entry (`routes/console.php`) | When (PHP) | Ports with |
 | --- | --- | --- |
 | `demo:reset --press` | 04:00 Madrid | E9 |
 | `demo:reset --review` | 04:10 Madrid, when `app.review.password` is set | E9 |
-| `banking:sync` | every six hours | D2–D4 |
 | `banks:check-logos` | weekly | D2–D4 |
 | `banking:cancel-free-enablebanking` | last day of the month, 18:00 | D2–D4 |
 | `real-estate:apply-revaluation` | 1st of the month, 00:00 | E6 |

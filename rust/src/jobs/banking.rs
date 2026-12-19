@@ -1,6 +1,7 @@
-//! `App\Jobs\SyncBankingConnectionJob`: syncing one bank or broker connection, the daily digest a
-//! sync queues (`SendDailyBankTransactionsSyncedEmailJob`), and `RecalculateHistoricalBalancesJob`:
-//! walking a connected account's balances again.
+//! `App\Jobs\SyncBankingConnectionJob`: syncing one bank or broker connection, the sweep that queues
+//! it for every connection (`SyncAllBankingConnectionsJob`), the daily digest a sync queues
+//! (`SendDailyBankTransactionsSyncedEmailJob`), and `RecalculateHistoricalBalancesJob`: walking a
+//! connected account's balances again.
 
 use std::time::{Duration, Instant};
 
@@ -139,9 +140,22 @@ impl SyncBankingConnectionJob {
     ///
     /// Fails when the lock or the queue can't be reached.
     pub async fn queue_for(connection: &BankingConnection, trigger: BankingSyncTrigger) -> laravel::Result<()> {
+        Self::queue_with(connection, false, trigger).await
+    }
+
+    /// [`Self::queue_for`], forcing a full sync when `full_sync`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lock or the queue can't be reached.
+    pub async fn queue_with(
+        connection: &BankingConnection,
+        full_sync: bool,
+        trigger: BankingSyncTrigger,
+    ) -> laravel::Result<()> {
         let job = Self {
             banking_connection: connection.clone(),
-            full_sync: false,
+            full_sync,
             trigger,
         };
         dispatch_unique(job, connection.id, UNIQUE_FOR).await?;
@@ -643,6 +657,68 @@ fn request_window(url: &str) -> Value {
         .collect();
 
     php_value::as_php_array(&Value::Object(window))
+}
+
+/// The scheduled sweep: queues a sync of every connection the schedule picks up, skipping those
+/// that synced in the last three hours (banks cap a consent at four unattended accesses a day,
+/// exactly the six-hour cadence) unless it is a full sync, and those their owner's plan leaves
+/// out. One attempt: a redelivered sweep must not queue every connection again.
+// @parity job:App\Jobs\SyncAllBankingConnectionsJob partial
+// TODO(D6): the latam rule of `BankingConnection::is_off_owners_plan`, so an aggregator bank owned
+// by someone paying the latam price is queued instead of counted off plan.
+#[derive(Queueable, Serialize)]
+pub struct SyncAllBankingConnectionsJob {
+    #[serde(rename = "fullSync")]
+    pub full_sync: bool,
+}
+
+/// A connection that synced successfully this recently is left for the next sweep.
+const RECENTLY_SYNCED_HOURS: i64 = 3;
+
+#[job(tries = 1, timeout = 600.seconds())]
+impl SyncAllBankingConnectionsJob {
+    async fn handle(self) -> laravel::Result<()> {
+        let mut eligible = BankingConnection::eligible_for_scheduled_sync() & BankingConnection::not_deleted();
+        if !self.full_sync {
+            let cutoff = laravel::now().timestamp().checked_sub(RECENTLY_SYNCED_HOURS.hours())?;
+            eligible &= BankingConnection::not_synced_since(cutoff) | BankingConnection::consent_expired_while_active();
+        }
+        let connections = BankingConnection::query()
+            .filter(eligible)
+            .order_by(BankingConnection::id)
+            .get()
+            .await?;
+        let (mut dispatched, mut off_plan) = (0, 0);
+
+        for connection in connections {
+            let owner = User::query()
+                .filter(User::id.eq(connection.user_id) & User::not_deleted())
+                .first()
+                .await?;
+            if let Some(owner) = owner
+                && connection.is_off_owners_plan(&owner).await?
+            {
+                off_plan += 1;
+                continue;
+            }
+
+            SyncBankingConnectionJob::queue_with(&connection, self.full_sync, BankingSyncTrigger::Scheduled).await?;
+            dispatched += 1;
+        }
+
+        tracing::info!(
+            connections = dispatched,
+            off_plan,
+            full_sync = self.full_sync,
+            "Scheduled banking sync dispatched"
+        );
+
+        Ok(())
+    }
+}
+
+impl PortOf for SyncAllBankingConnectionsJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\SyncAllBankingConnectionsJob";
 }
 
 /// The day's digest of the transactions the banks sent the user since the last one, once a day per

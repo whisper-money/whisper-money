@@ -813,8 +813,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/banking.rs:13"
         },
         {
             "id": "command:banks:check-logos",
@@ -8458,7 +8458,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:823"
+            "rust_ref": "rust/src/jobs/banking.rs:899"
         },
         {
             "id": "job:App\\Jobs\\RetryTransientAiCategorizationJob",
@@ -8491,7 +8491,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:651"
+            "rust_ref": "rust/src/jobs/banking.rs:727"
         },
         {
             "id": "job:App\\Jobs\\SendNewsletterJob",
@@ -8539,8 +8539,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/jobs/banking.rs:669"
         },
         {
             "id": "job:App\\Jobs\\SyncBankingConnectionJob",
@@ -8558,7 +8558,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:71"
+            "rust_ref": "rust/src/jobs/banking.rs:72"
         },
         {
             "id": "job:App\\Jobs\\SyncBinanceHistoricalBalancesJob",
@@ -21511,7 +21511,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:65"
+            "rust_ref": "rust/src/console.rs:66"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",
@@ -21552,8 +21552,8 @@
                 "without_overlapping": false,
                 "on_one_server": false
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console.rs:69"
         },
         {
             "id": "schedule:banks:check-logos",
@@ -21623,7 +21623,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:59"
+            "rust_ref": "rust/src/console.rs:60"
         },
         {
             "id": "schedule:email:connection-expiring",
@@ -21637,7 +21637,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:53"
+            "rust_ref": "rust/src/console.rs:54"
         },
         {
             "id": "schedule:email:inactive-banked",
@@ -21651,7 +21651,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:50"
+            "rust_ref": "rust/src/console.rs:51"
         },
         {
             "id": "schedule:email:inactive-no-bank",
@@ -21665,7 +21665,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:47"
+            "rust_ref": "rust/src/console.rs:48"
         },
         {
             "id": "schedule:email:monthly-summary",
@@ -21679,7 +21679,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:69"
+            "rust_ref": "rust/src/console.rs:73"
         },
         {
             "id": "schedule:email:payment-failed-reminders",
@@ -21707,7 +21707,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:56"
+            "rust_ref": "rust/src/console.rs:57"
         },
         {
             "id": "schedule:email:subscription-resuming",
@@ -21777,7 +21777,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:41"
+            "rust_ref": "rust/src/console.rs:42"
         },
         {
             "id": "schedule:loans:generate-balances",
@@ -21861,7 +21861,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:35"
+            "rust_ref": "rust/src/console.rs:36"
         },
         {
             "id": "schedule:stats:ai-cohort-report",
@@ -21875,7 +21875,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:62"
+            "rust_ref": "rust/src/console.rs:63"
         },
         {
             "id": "schedule:stats:daily-report",

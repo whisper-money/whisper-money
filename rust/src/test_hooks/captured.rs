@@ -28,7 +28,8 @@ use crate::jobs::ai::{
     RetryTransientAiCategorizationJob,
 };
 use crate::jobs::banking::{
-    RecalculateHistoricalBalancesJob, SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob,
+    RecalculateHistoricalBalancesJob, SendDailyBankTransactionsSyncedEmailJob, SyncAllBankingConnectionsJob,
+    SyncBankingConnectionJob,
 };
 use crate::jobs::drip::{
     SendAiConsentFollowUpEmailJob, SendConnectionExpiringEmailJob, SendFeedbackEmailJob, SendImportHelpEmailJob,
@@ -164,6 +165,7 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         listener_job_of::<CategorizeTransactionWithAi>(fake, "App\\Listeners\\CategorizeTransactionWithAi"),
         jobs_of::<SendMonthlySummaryReminderEmailJob>(fake),
         jobs_of::<WarmMonthlySummaryCardsJob>(fake),
+        jobs_of::<SyncAllBankingConnectionsJob>(fake),
         jobs_of::<SyncBankingConnectionJob>(fake),
         jobs_of::<SendDailyBankTransactionsSyncedEmailJob>(fake),
         jobs_of::<RecalculateHistoricalBalancesJob>(fake),

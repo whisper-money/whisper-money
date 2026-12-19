@@ -42887,9 +42887,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_sync_the_sweep_queues_is_logged_as_scheduled"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a sync started from the Sync button is recorded as manual",
@@ -46119,9 +46120,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_full_sweep_resyncs_connections_that_just_synced"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a job death on a later attempt is still recorded after an earlier failure",
@@ -46185,9 +46187,10 @@
         "reasons": [
             "needs-hook:Queue::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_second_sweep_right_after_the_first_queues_nothing_new"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::an account whose period the bank refuses is skipped, not crashed, and the rest still syncs",
@@ -46328,9 +46331,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_sweep_queues_an_active_connection_whose_consent_ran_out_so_it_expires"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync excludes error connections at or over retry cap",
@@ -46339,9 +46343,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_sweep_retries_errored_connections_until_they_spend_their_retries"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync excludes error connections with expired valid_until",
@@ -46350,9 +46355,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_sweep_retries_errored_connections_until_they_spend_their_retries"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync includes active enablebanking connections whose valid_until expired",
@@ -46361,9 +46367,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_sweep_queues_an_active_connection_whose_consent_ran_out_so_it_expires"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync includes error connections under retry cap",
@@ -46372,9 +46379,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_sweep_retries_errored_connections_until_they_spend_their_retries"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync skips connections still within rate limit backoff window",
@@ -46383,9 +46391,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_sweep_leaves_alone_a_connection_backing_off_or_synced_in_the_last_three_hours"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync skips connections that synced within the last few hours",
@@ -46394,9 +46403,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_sweep_leaves_alone_a_connection_backing_off_or_synced_in_the_last_three_hours"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync still retries error connections whose last success is old",
@@ -46405,9 +46415,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_sweep_retries_errored_connections_until_they_spend_their_retries"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::skipped sync creates a skipped log entry and emails user for newly expired connection",
@@ -57934,9 +57945,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_without_filters_queues_the_sweep"
     },
     {
         "id": "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync dispatches only the connection matching the filters",
@@ -57946,9 +57958,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_queues_the_matching_connections_that_can_sync_even_if_they_just_synced"
     },
     {
         "id": "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync does not set fullSync by default",
@@ -57958,9 +57971,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_without_filters_queues_the_sweep"
     },
     {
         "id": "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync fails when user email is not found",
@@ -57969,9 +57983,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_says_when_nothing_matches"
     },
     {
         "id": "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync passes fullSync flag when --full is provided",
@@ -57981,9 +57996,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_without_filters_queues_the_sweep"
     },
     {
         "id": "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync passes fullSync to individual connections with --full",
@@ -57993,9 +58009,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_queues_the_matching_connections_that_can_sync_even_if_they_just_synced"
     },
     {
         "id": "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync skips expired connections when filtering by user",
@@ -58005,9 +58022,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_queues_the_matching_connections_that_can_sync_even_if_they_just_synced"
     },
     {
         "id": "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync warns when no active connections match filters",
@@ -58017,9 +58035,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_says_when_nothing_matches"
     },
     {
         "id": "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync with filters syncs a connection that just synced",
@@ -58029,9 +58048,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_queues_the_matching_connections_that_can_sync_even_if_they_just_synced"
     },
     {
         "id": "tests/Feature/SyncStripePricesCommandTest.php::creates prices that do not yet exist in stripe",
