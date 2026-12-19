@@ -13,6 +13,7 @@ pub mod categories;
 pub mod cursor;
 pub mod input;
 pub mod labels;
+pub mod open_api;
 pub mod savings_goals;
 pub mod spaces;
 #[cfg(feature = "test-hooks")]

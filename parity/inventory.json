@@ -12315,7 +12315,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/routes/api_v1.rs:144"
+            "rust_ref": "rust/src/routes/api_v1.rs:145"
         },
         {
             "id": "middleware:group:web",
@@ -15098,8 +15098,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/open_api.rs:15"
         },
         {
             "id": "route:GET /api/v1/savings-goals",

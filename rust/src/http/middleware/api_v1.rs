@@ -12,6 +12,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
 use serde::{Deserialize, Serialize};
+use sha1::{Digest, Sha1};
 
 use crate::config::accounts::Accounts;
 use crate::config::cors::EXPOSED_HEADERS_AS_CONFIGURED;
@@ -168,16 +169,34 @@ pub async fn throttle_api_v1(request: Request, next: Next) -> laravel::Result<Re
     };
     let key = format!("api-v1:{}", user.id);
 
-    match rate_limiter::attempt(&key, LIMIT, MINUTE).await? {
+    throttled(&key, LIMIT, request, next).await
+}
+
+/// The OpenAPI spec's `throttle:60,1`: 60 requests a minute per IP address, keyed as Laravel keys
+/// an unnamed limit for a guest (`sha1("{domain}|{ip}")`, the route having no domain), counted in
+/// PHP's fixed window as [`throttle_api_v1`] is.
+#[middleware]
+pub async fn throttle_api_spec(request: Request, next: Next) -> laravel::Result<Response> {
+    const LIMIT: u64 = 60;
+    let key = hex::encode(Sha1::digest(format!("|{}", request.ip()).as_bytes()));
+
+    throttled(&key, LIMIT, request, next).await
+}
+
+/// A `throttle` of `limit` requests a minute on `key`, in PHP's fixed window: `X-RateLimit-Limit`
+/// and `X-RateLimit-Remaining` on the answer, plus `Retry-After` and `X-RateLimit-Reset` once
+/// exhausted.
+async fn throttled(key: &str, limit: u64, request: Request, next: Next) -> laravel::Result<Response> {
+    match rate_limiter::attempt(key, limit, MINUTE).await? {
         Hit::Throttled { retry_after, reset_at } => Err(too_many_attempts()
-            .with_header("x-ratelimit-limit", LIMIT.to_string())
+            .with_header("x-ratelimit-limit", limit.to_string())
             .with_header("x-ratelimit-remaining", "0")
             .with_header("retry-after", retry_after.to_string())
             .with_header("x-ratelimit-reset", reset_at.to_string())),
         Hit::Allowed { remaining } => Ok(next
             .run(request)
             .await
-            .with_header("x-ratelimit-limit", LIMIT.to_string())
+            .with_header("x-ratelimit-limit", limit.to_string())
             .with_header("x-ratelimit-remaining", remaining.to_string())),
     }
 }
