@@ -31,6 +31,7 @@ pub async fn integrations() -> laravel::Result<Response> {
     integrations_page("en").await
 }
 
+// @parity route:GET /integraciones
 pub async fn integraciones() -> laravel::Result<Response> {
     integrations_page("es").await
 }
@@ -40,6 +41,7 @@ pub async fn integrations_markdown() -> laravel::Result<Response> {
     integrations_page_markdown("en").await
 }
 
+// @parity route:GET /integraciones.md
 pub async fn integraciones_markdown() -> laravel::Result<Response> {
     integrations_page_markdown("es").await
 }

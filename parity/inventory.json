@@ -7236,7 +7236,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/marketing.rs:70"
+            "rust_ref": "rust/src/http/handlers/marketing.rs:72"
         },
         {
             "id": "inertia:dashboard",
@@ -7331,7 +7331,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/marketing.rs:102"
+            "rust_ref": "rust/src/http/handlers/marketing.rs:104"
         },
         {
             "id": "inertia:monthly-summaries/index",
@@ -15634,7 +15634,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/marketing.rs:53"
+            "rust_ref": "rust/src/http/handlers/marketing.rs:55"
         },
         {
             "id": "route:GET /index.md",
@@ -15654,7 +15654,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/marketing.rs:48"
+            "rust_ref": "rust/src/http/handlers/marketing.rs:50"
         },
         {
             "id": "route:GET /integraciones",
@@ -15673,8 +15673,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:35"
         },
         {
             "id": "route:GET /integraciones.md",
@@ -15693,8 +15693,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:45"
         },
         {
             "id": "route:GET /integration-requests",
@@ -15780,7 +15780,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/marketing.rs:39"
+            "rust_ref": "rust/src/http/handlers/marketing.rs:40"
         },
         {
             "id": "route:GET /llms.txt",
@@ -15800,7 +15800,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/marketing.rs:59"
+            "rust_ref": "rust/src/http/handlers/marketing.rs:61"
         },
         {
             "id": "route:GET /login",
