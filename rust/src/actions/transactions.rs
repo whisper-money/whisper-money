@@ -143,7 +143,8 @@ pub async fn update(
         if at_midnight {
             set!(transaction_date, day);
         } else {
-            edit = edit.transaction_date(day);
+            // PHP writes it even within the same day, so the row is touched whatever MySQL stores.
+            edit = edit.transaction_date(day).updated_at(laravel::now());
             edited = true;
             day_rewritten = true;
         }

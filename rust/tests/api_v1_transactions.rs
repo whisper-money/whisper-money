@@ -176,6 +176,8 @@ async fn an_imported_transaction_moves_its_day_but_keeps_what_came_from_the_bank
 
 #[laravel::test]
 async fn a_time_of_day_changes_the_date_even_within_its_day(app: Application) -> laravel::Result<()> {
+    let start: laravel::time::Timestamp = "2026-01-10T09:00:00Z".parse()?;
+    app.travel_to(start);
     let user = User::factory().create().await?;
     let account = create!(Account::factory() { user_id: user.id }).await?;
     let transaction = create!(Transaction::factory() {
@@ -185,11 +187,15 @@ async fn a_time_of_day_changes_the_date_even_within_its_day(app: Application) ->
     let bearer = writer(&user).await?;
     let path = format!("/api/v1/transactions/{}", transaction.id);
 
-    for (sent, moved) in [
+    for (hour, (sent, moved)) in [
         ("2026-01-05", false),
         ("2026-01-05 00:00:00", false),
         ("2026-01-05 10:00", true),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        app.travel_to(start + laravel::time::SignedDuration::from_hours(i64::try_from(hour)? + 1));
         app.patch(&path)
             .header("authorization", &bearer)
             .json(json!({ "transaction_date": sent, "update_balance": true }))
@@ -197,6 +203,8 @@ async fn a_time_of_day_changes_the_date_even_within_its_day(app: Application) ->
             .assert_ok()
             .assert_json_path("data.transaction_date", json!("2026-01-05"))
             .assert_json_path("balance_updated", json!(moved));
+        let touched = Transaction::find_or_fail(transaction.id).await?.updated_at != Some(start);
+        assert_eq!(touched, moved, "{sent}");
     }
 
     Ok(())
