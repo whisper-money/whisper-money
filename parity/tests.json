@@ -47709,6 +47709,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/MarketingContentExportTest.php::the Rust port carries the marketing copy as it stands",
+        "file": "tests/Feature/Parity/MarketingContentExportTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it applies manual overrides last and reports the ones that match no test",
         "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
         "suite": "Feature",
