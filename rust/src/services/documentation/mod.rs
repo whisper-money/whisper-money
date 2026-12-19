@@ -4,6 +4,7 @@
 //! `resources/docs/documentation` ([`Tree`]), each page is turned into the HTML the page renders and
 //! the Markdown agents read ([`markdown`]), and [`index`] writes the Markdown index of them all.
 
+pub mod api_reference;
 pub mod index;
 pub mod markdown;
 mod tree;

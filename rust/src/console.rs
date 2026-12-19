@@ -5,6 +5,7 @@
 pub mod achievements;
 pub mod ai;
 pub mod ai_eval;
+pub mod api_docs;
 pub mod banking;
 pub mod budgets;
 pub mod drip;
