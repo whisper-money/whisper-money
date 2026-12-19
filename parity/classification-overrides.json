@@ -6094,5 +6094,60 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "connection_expiring::it_points_its_button_at_the_reconnect_route_so_the_user_can_renew_from_the_email"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a job killed by the worker timeout does not spend a scheduled retry": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_job_killed_from_outside_errors_the_connection_without_spending_a_retry"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::an out-of-band job death is recorded in the connection history": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_job_killed_from_outside_errors_the_connection_without_spending_a_retry"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a second out-of-band death on an already errored connection changes nothing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_second_death_of_an_errored_connection_only_adds_to_its_history"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job sends pending transactions once per day": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_counts_each_banks_new_transactions_once_a_day"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job does not send when user disabled the notification": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_respects_a_user_who_turned_it_off"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job releases during quiet hours in user timezone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job releases until 08:00 local, including on DST change days": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job sends at first allowed local hour for user timezone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job ignores quiet hours when user timezone is missing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives"
+    },
+    "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it asks the user to reconnect the bank by name, with a button to do it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_mails_render_as_php_renders_them"
+    },
+    "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it is translated into the locale it is rendered in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_mails_render_as_php_renders_them"
     }
 }

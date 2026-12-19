@@ -344,11 +344,26 @@ fn oldest_date(mut oldest: Option<String>, transactions: &Value) -> laravel::Res
 }
 
 /// `foreach` over a page's transactions, which PHP refuses for anything but an array.
-fn iterated(transactions: &Value) -> laravel::Result<Box<dyn Iterator<Item = &Value> + '_>> {
+fn iterated(transactions: &Value) -> laravel::Result<Box<dyn Iterator<Item = &Value> + Send + '_>> {
     match transactions {
         Value::Array(items) => Ok(Box::new(items.iter())),
         Value::Object(items) => Ok(Box::new(items.values())),
-        _ => Err(malformed("foreach() argument must be of type array|object")),
+        other => Err(malformed(&format!(
+            "foreach() argument must be of type array|object, {} given",
+            php_type(other)
+        ))),
+    }
+}
+
+/// PHP's `get_debug_type()` of a decoded scalar.
+fn php_type(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "null",
+        Value::Bool(_) => "bool",
+        Value::Number(number) if number.is_f64() => "float",
+        Value::Number(_) => "int",
+        Value::String(_) => "string",
+        Value::Array(_) | Value::Object(_) => "array",
     }
 }
 

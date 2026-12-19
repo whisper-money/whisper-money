@@ -1,0 +1,107 @@
+//! The mails a bank connection's sync sends against PHP's (`BankingConnectionExpiredEmailTest.php`):
+//! the subject, the HTML and the text part of each, in every language, as
+//! `fixtures/banking-mails-by-php.php` rendered them.
+
+use app::mail::banking::{
+    BankTransactionsSyncedEmail, BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail,
+};
+use app::models::{BankingConnection, User};
+use laravel::mail::{self, Mailable};
+use laravel::model::update;
+use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use serde_json::Value;
+
+fn app_like_the_fixtures() -> Application {
+    app::testing::configure()
+        .with_env("APP_NAME", "Whisper Money")
+        .with_env("APP_URL", "https://app.test")
+        .create()
+}
+
+fn rendered(mail: impl Mailable) -> laravel::Result<(String, String, String)> {
+    let email = mail::render(mail)?;
+    Ok((
+        email.subject().to_owned(),
+        email.html().expect("an HTML part").to_owned(),
+        email.text().expect("a text part").to_owned(),
+    ))
+}
+
+#[laravel::test(app = app_like_the_fixtures)]
+async fn banking_mails_render_as_php_renders_them(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-06-01T12:00:00Z".parse::<Timestamp>()?);
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/banking-mails-by-php.json"))?;
+    let mut user = User::factory().create().await?;
+    let mut connection = BankingConnection::factory().create().await?;
+    connection.id = fixture["connection_id"].as_str().expect("an id").parse()?;
+    connection.aspsp_name = fixture["bank"].as_str().expect("a bank").to_owned();
+    let cases = fixture["cases"].as_array().expect("cases");
+    assert_eq!(cases.len(), 12);
+
+    for case in cases {
+        let locale = case["locale"].as_str().expect("a locale");
+        update!(user {
+            name: fixture["user_name"].as_str().expect("a name"),
+            locale: Some(locale.to_owned())
+        })
+        .await?;
+        let (subject, html, text) = match case["mail"].as_str() {
+            Some("expired") => rendered(BankingConnectionExpiredEmail {
+                user: user.clone(),
+                banking_connection: connection.clone(),
+            })?,
+            Some("auth_failed") => rendered(BankingConnectionAuthFailedEmail {
+                user: user.clone(),
+                banking_connection: connection.clone(),
+            })?,
+            _ => {
+                let per_bank = case["per_bank"].as_object().expect("banks").clone();
+                rendered(BankTransactionsSyncedEmail {
+                    user: user.clone(),
+                    total_transactions: per_bank.values().filter_map(Value::as_i64).sum(),
+                    transactions_per_bank: per_bank,
+                })?
+            }
+        };
+        let label = format!("{} in {locale}", case["mail"]);
+
+        assert_eq!(
+            subject,
+            case["subject"].as_str().expect("a subject"),
+            "the subject of {label}"
+        );
+        // The generator's libxml (2.14 and later) writes a no-break space as is; the one CI and
+        // production run, and so the Rust inliner, as `&nbsp;` (see `drip_parity.rs`).
+        let php_html = case["html"].as_str().expect("HTML").replace('\u{a0}', "&nbsp;");
+        assert_same(&html, &php_html, &format!("the HTML of {label}"));
+        assert_same(
+            &text,
+            case["text"].as_str().expect("text"),
+            &format!("the text of {label}"),
+        );
+    }
+
+    Ok(())
+}
+
+/// Equal, or says where the two first differ.
+fn assert_same(actual: &str, expected: &str, what: &str) {
+    let at = actual
+        .bytes()
+        .zip(expected.bytes())
+        .position(|(a, b)| a != b)
+        .unwrap_or_else(|| actual.len().min(expected.len()));
+    let around = |text: &str| {
+        text.get(at.saturating_sub(120)..(at + 120).min(text.len()))
+            .unwrap_or_default()
+            .to_owned()
+    };
+
+    assert!(
+        actual == expected,
+        "{what} differs at byte {at}:\nrust: {:?}\nphp:  {:?}",
+        around(actual),
+        around(expected)
+    );
+}

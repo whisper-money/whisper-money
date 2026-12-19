@@ -1,7 +1,4 @@
 //! The `banking_connections` table: `App\Models\BankingConnection`.
-//!
-//! Left to the tasks that port what it needs (TODO):
-//! - `isOffOwnersPlan` (D6: paused subscriptions and the latam price).
 
 use laravel::crypt::Encrypted;
 use laravel::db::{self, Condition, col};
@@ -322,6 +319,17 @@ impl BankingConnection {
 
         self.valid_until
             .is_some_and(|valid_until| !self.is_expired() && valid_until < warning_starts)
+    }
+
+    /// Whether the owner's paid plan leaves this connection out right now: an owner who paused
+    /// their plan. Neither synced nor reconnected; it syncs again once the pause ends.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the owner's subscription can't be read.
+    // TODO(D6): a bank through the aggregator owned by someone paying the latam price is left out too.
+    pub async fn is_off_owners_plan(&self, owner: &User) -> laravel::Result<bool> {
+        owner.has_paused_subscription().await
     }
 
     #[must_use]

@@ -4,6 +4,7 @@
 pub mod account_name;
 pub mod balance_sync;
 pub mod enable_banking;
+pub mod enable_banking_syncer;
 pub mod transaction_description;
 pub mod transaction_fingerprint;
 pub mod transaction_settlement;
@@ -14,6 +15,7 @@ use std::fmt;
 use laravel::http::client::{self, Response};
 
 use crate::locale::translate;
+use crate::support::request_exception;
 
 /// Why a provider request failed, as `App\Exceptions\Banking` classifies it: the sync job and the
 /// controllers act on the kind, never on the raw HTTP error.
@@ -46,40 +48,80 @@ pub enum BankingError {
     Malformed(String),
 }
 
-/// `TransientBankingProviderException`'s properties.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// `TransientBankingProviderException`'s properties, and the failed response it wraps (its
+/// `previous` `RequestException`) when the provider answered at all.
+#[derive(Clone, Debug)]
 pub struct TransientFailure {
     pub message: String,
     pub provider: Option<String>,
     pub status_code: Option<u16>,
     pub provider_code: Option<String>,
     pub operation: Option<String>,
+    pub response: Option<Box<Response>>,
 }
 
 impl BankingError {
     pub(crate) fn transient(
         provider: &str,
         message: impl Into<String>,
-        status_code: Option<u16>,
+        response: Option<&Response>,
         provider_code: Option<String>,
         operation: &str,
     ) -> Self {
         Self::Transient(TransientFailure {
             message: message.into(),
             provider: Some(provider.to_owned()),
-            status_code,
+            status_code: response.map(|response| response.status().as_u16()),
             provider_code,
             operation: Some(operation.to_owned()),
+            response: response.map(|response| Box::new(response.clone())),
         })
     }
 
-    /// The failed response, for the failures that carry one.
+    /// The failed response, for the failures that are one (a `RequestException`).
     #[must_use]
     pub fn response(&self) -> Option<&Response> {
         match self {
             Self::Request { response, .. } => Some(response),
             Self::Http(error) => error.response(),
             _ => None,
+        }
+    }
+
+    /// The failed response behind the failure, whether it is the failure itself or the one a
+    /// transient failure wraps: the sync job's `requestFailure()`.
+    #[must_use]
+    pub fn underlying_response(&self) -> Option<&Response> {
+        match self {
+            Self::Transient(failure) => failure.response.as_deref(),
+            _ => self.response(),
+        }
+    }
+
+    /// The endpoint the failure came from, for the failures that carry one
+    /// (`CarriesBankingOperation`).
+    #[must_use]
+    pub fn operation(&self) -> Option<&str> {
+        match self {
+            Self::Transient(failure) => failure.operation.as_deref(),
+            Self::Request { operation, .. } => Some(operation),
+            _ => None,
+        }
+    }
+
+    /// The PHP exception class this failure ports, as the sync logs record it.
+    #[must_use]
+    pub fn php_class(&self) -> &'static str {
+        match self {
+            Self::Transient(_) => "App\\Exceptions\\Banking\\TransientBankingProviderException",
+            Self::ExpiredSession(_) => "App\\Exceptions\\Banking\\ExpiredBankingSessionException",
+            Self::InaccessibleAccount(_) => "App\\Exceptions\\Banking\\InaccessibleBankAccountException",
+            Self::WrongPeriod(_) => "App\\Exceptions\\Banking\\WrongTransactionsPeriodException",
+            Self::Request { .. } => "App\\Exceptions\\Banking\\BankingRequestException",
+            Self::Http(client::Error::Connection(_)) => "Illuminate\\Http\\Client\\ConnectionException",
+            Self::Http(error) if error.response().is_some() => "Illuminate\\Http\\Client\\RequestException",
+            Self::Http(_) | Self::Malformed(_) => "TypeError",
+            Self::Configuration(_) => "ErrorException",
         }
     }
 
@@ -107,11 +149,8 @@ impl fmt::Display for BankingError {
             | Self::WrongPeriod(message)
             | Self::Configuration(message)
             | Self::Malformed(message) => formatter.write_str(message),
-            Self::Request { response, .. } => write!(
-                formatter,
-                "HTTP request returned status code {}",
-                response.status().as_u16()
-            ),
+            Self::Request { response, .. } => formatter.write_str(&request_exception::message(response)),
+            Self::Http(client::Error::Status(response)) => formatter.write_str(&request_exception::message(response)),
             Self::Http(error) => write!(formatter, "{error}"),
         }
     }
