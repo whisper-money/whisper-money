@@ -42482,9 +42482,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_corrects_what_it_derived_but_not_what_the_bank_said"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances counts a moved transaction on the day the bank gave it",
@@ -42493,9 +42494,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_counts_a_moved_transaction_on_the_day_the_bank_gave_it"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances derives balances from transactions",
@@ -42504,9 +42506,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_derives_each_days_balance_from_the_movements_after_it"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances does nothing without reference balance",
@@ -42515,9 +42518,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_needs_a_balance_and_a_movement"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances does nothing without transactions",
@@ -42526,9 +42530,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_needs_a_balance_and_a_movement"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances handles multiple transactions per day",
@@ -42537,9 +42542,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_sums_the_movements_of_a_day"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances ignores hand-entered transactions on a connected account",
@@ -42548,9 +42554,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_ignores_hand_entered_movements"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances leaves a balance of unknown authorship alone",
@@ -42559,9 +42566,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_leaves_a_balance_it_did_not_write_alone"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances leaves a balance the user set alone on a re-run",
@@ -42569,9 +42577,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_leaves_a_balance_the_user_set_alone"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances leaves a bank-reported balance alone on a re-run",
@@ -42580,9 +42589,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_corrects_what_it_derived_but_not_what_the_bank_said"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances subtracts imported movements the bank left out of its history",
@@ -42591,9 +42601,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_subtracts_imported_movements_the_bank_left_out"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances writes missing balances in one query",
@@ -42614,9 +42625,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_balance_the_bank_reports_is_stored_as_reported"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncSkipsUnlinkedAccountTest.php::skips an account without an external_account_id",
@@ -45309,9 +45321,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_job_walks_a_connected_account_but_not_one_disconnected_since"
     },
     {
         "id": "tests/Feature/OpenBanking/RecalculateHistoricalBalancesJobTest.php::the job rebuilds the history the import just made answerable",
@@ -45319,9 +45332,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_job_walks_a_connected_account_but_not_one_disconnected_since"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a bank transaction the user moved forward does not shrink the next window",
@@ -46451,9 +46465,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_narrows_a_refused_window_and_gives_up_past_the_narrowest"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync creates daily balances from balance_after_transaction",
@@ -46462,9 +46477,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_keeps_the_balance_after_each_days_last_transaction"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync creates transactions from provider data",
@@ -46473,9 +46489,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_creates_transactions_from_provider_data"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync dedupes a Bankinter Portugal transaction refetched with a new entry reference",
@@ -46484,9 +46501,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_dedupes_what_banks_with_unstable_ids_send_again"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync dedupes a transaction that repeats across pages in one run",
@@ -46495,9 +46513,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_follows_the_continuation_key_and_dedupes_across_pages"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync dedupes against soft-deleted fingerprinted transactions",
@@ -46506,9 +46525,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_does_not_recreate_a_deleted_transaction"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync dedupes external ids case-insensitively like the production collation",
@@ -46517,9 +46537,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_deduplicates_by_the_banks_id_whatever_its_case"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync dedupes the N26 settled copy of a card payment it already imported as pending",
@@ -46528,9 +46549,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_dedupes_what_banks_with_unstable_ids_send_again"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync deduplicates transactions by external_transaction_id",
@@ -46539,9 +46561,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_deduplicates_by_the_banks_id_whatever_its_case"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync deduplicates transactions without external id via fingerprint",
@@ -46550,9 +46573,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_deduplicates_a_transaction_without_an_id_by_its_fingerprint"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync does not format descriptions for non-BBVA banks",
@@ -46561,9 +46585,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_formats_bbva_descriptions_only"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync does not re-create a transaction the user split",
@@ -46572,9 +46597,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_does_not_recreate_a_transaction_the_user_split"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync does not re-create soft-deleted transactions",
@@ -46583,9 +46609,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_does_not_recreate_a_deleted_transaction"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync does not retry when the rejected window is already narrow",
@@ -46594,9 +46621,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_narrows_a_refused_window_and_gives_up_past_the_narrowest"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync formats BBVA transaction descriptions and stores original",
@@ -46605,9 +46633,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_formats_bbva_descriptions_only"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync gives up on the account when even the narrowest window is rejected",
@@ -46616,9 +46645,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_narrows_a_refused_window_and_gives_up_past_the_narrowest"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync handles pagination with continuation key",
@@ -46627,9 +46657,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_follows_the_continuation_key_and_dedupes_across_pages"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync imports booked and unknown-status transactions",
@@ -46638,9 +46669,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_imports_only_what_has_settled"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync leaves a manual transaction on a connected account untouched",
@@ -46649,9 +46681,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_leaves_a_manual_transaction_alone"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync recovers the year-wide window a bank connector refuses with an opaque 400",
@@ -46660,9 +46693,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_retries_a_year_wide_window_a_connector_refuses_opaquely_once"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync skips accounts without external_account_id",
@@ -46671,9 +46705,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_skips_an_account_it_does_not_key"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync skips daily balance when balance_after_transaction is missing",
@@ -46682,9 +46717,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_keeps_the_balance_after_each_days_last_transaction"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync skips transactions that have not settled",
@@ -46693,9 +46729,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_imports_only_what_has_settled"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync still dedupes when bank later supplies a real id for a fingerprinted txn",
@@ -46704,9 +46741,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_does_not_fail_when_the_bank_later_ids_a_fingerprinted_transaction"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync stops after one narrowed retry when the connector keeps failing opaquely",
@@ -46715,9 +46753,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_retries_a_year_wide_window_a_connector_refuses_opaquely_once"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync stores creditor and debtor names from raw payload",
@@ -46726,9 +46765,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_stores_the_counterparties_and_names_a_transaction_after_its_creditor"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync uses creditor name as fallback description",
@@ -46737,9 +46777,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_stores_the_counterparties_and_names_a_transaction_after_its_creditor"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync waits for the booked copy of a purchase it first saw as pending",
@@ -46748,9 +46789,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_waits_for_the_booked_copy_of_a_pending_purchase"
     },
     {
         "id": "tests/Feature/OpenBanking/UnconfiguredOpenBankingTest.php::a broker connection is still reachable",
@@ -62109,9 +62151,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_title_cases_keeping_acronyms_company_suffixes_and_references"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::collapses multiple whitespace",
@@ -62119,9 +62162,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_title_cases_keeping_acronyms_company_suffixes_and_references"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::does not match other banks",
@@ -62129,9 +62173,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_formats_only_its_own_shouted_descriptions"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::does not transform mixed-case descriptions",
@@ -62139,9 +62184,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_formats_only_its_own_shouted_descriptions"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::formats ALL CAPS description with // separators to Title Case",
@@ -62149,9 +62195,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_title_cases_keeping_acronyms_company_suffixes_and_references"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::handles empty segments from double slashes",
@@ -62159,9 +62206,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_title_cases_keeping_acronyms_company_suffixes_and_references"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::lowercases Spanish stopwords except at segment start",
@@ -62169,9 +62217,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_title_cases_keeping_acronyms_company_suffixes_and_references"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::matches BBVA bank name case-insensitively",
@@ -62179,9 +62228,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_formats_only_its_own_shouted_descriptions"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::preserves S.A. and S.L. patterns",
@@ -62189,9 +62239,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_title_cases_keeping_acronyms_company_suffixes_and_references"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::preserves acronyms in uppercase",
@@ -62199,9 +62250,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_title_cases_keeping_acronyms_company_suffixes_and_references"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::preserves reference numbers as-is",
@@ -62209,9 +62261,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_title_cases_keeping_acronyms_company_suffixes_and_references"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/RemittanceTagFormatterTest.php::collapses the padding banks leave inside the description",
@@ -62219,9 +62272,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_remittance_tag_formatter_strips_markers_dates_and_padding"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/RemittanceTagFormatterTest.php::does not match untagged descriptions",
@@ -62229,9 +62283,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_remittance_tag_is_stripped_whatever_the_bank"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/RemittanceTagFormatterTest.php::keeps the original description when nothing is left after stripping",
@@ -62239,9 +62294,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_remittance_tag_formatter_strips_markers_dates_and_padding"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/RemittanceTagFormatterTest.php::leaves a pipe that is not a date suffix alone",
@@ -62249,9 +62305,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_remittance_tag_formatter_strips_markers_dates_and_padding"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/RemittanceTagFormatterTest.php::matches any bank whose description carries the remittance tag",
@@ -62259,9 +62316,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_remittance_tag_is_stripped_whatever_the_bank"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/RemittanceTagFormatterTest.php::strips the internal marker on card charges",
@@ -62269,9 +62327,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_remittance_tag_formatter_strips_markers_dates_and_padding"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/RemittanceTagFormatterTest.php::strips the purchase and settlement dates from card payments",
@@ -62279,9 +62338,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_remittance_tag_formatter_strips_markers_dates_and_padding"
     },
     {
         "id": "tests/Unit/Services/Banking/Formatters/RemittanceTagFormatterTest.php::strips the remittance tag and the credit/debit marker",
@@ -62289,9 +62349,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_remittance_tag_formatter_strips_markers_dates_and_padding"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionCounterpartyExtractorTest.php::it ignores masked counterparty names",
@@ -62299,9 +62360,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "counterparty_names_are_cleaned_and_masked_ones_dropped"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionCounterpartyExtractorTest.php::it normalizes semicolon separated counterparty names",
@@ -62309,9 +62371,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "counterparty_names_are_cleaned_and_masked_ones_dropped"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionDescriptionFormatterTest.php::a tagged description is handled by the remittance formatter, not the bank one",
@@ -62319,9 +62382,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_remittance_tag_is_stripped_whatever_the_bank"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionDescriptionFormatterTest.php::does not set original_description when formatting produces no change",
@@ -62329,9 +62393,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_formats_only_its_own_shouted_descriptions"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionDescriptionFormatterTest.php::does not transform description for a bank other than BBVA",
@@ -62339,9 +62404,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_formats_only_its_own_shouted_descriptions"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionDescriptionFormatterTest.php::formats description for BBVA bank and stores original",
@@ -62349,9 +62415,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bbva_formats_only_its_own_shouted_descriptions"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionDescriptionFormatterTest.php::strips the remittance tag and stores the original, whatever the bank",
@@ -62359,9 +62426,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_remittance_tag_is_stripped_whatever_the_bank"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::a bank with stable ids still keys on its own transaction id and entry reference",
@@ -62369,9 +62437,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_banks_ids_key_a_transaction_whatever_else_changes"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::a non-positional entry reference is still the canonical fingerprint",
@@ -62379,9 +62448,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_positional_reference_is_no_key_but_anything_else_is"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::bankinter outside portugal still keys on its entry reference",
@@ -62389,9 +62459,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bankinter_is_keyed_on_content_in_portugal_only"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::bankinter portugal fingerprints a refetched transaction identically",
@@ -62399,9 +62470,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bankinter_is_keyed_on_content_in_portugal_only"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::entry reference is the canonical fingerprint when transaction id is absent",
@@ -62409,9 +62481,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_banks_ids_key_a_transaction_whatever_else_changes"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::external transaction id is the canonical fingerprint when present",
@@ -62419,9 +62492,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_banks_ids_key_a_transaction_whatever_else_changes"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::fallback fingerprint ignores volatile status and settlement dates",
@@ -62429,9 +62503,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_content_hash_ignores_the_status_and_settlement_dates_but_not_the_booking_date"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::fallback fingerprint includes booking date for null id transactions",
@@ -62439,9 +62514,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_content_hash_ignores_the_status_and_settlement_dates_but_not_the_booking_date"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::n26 fingerprints a transaction the same with and without an entry reference",
@@ -62449,9 +62525,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "n26_is_keyed_on_content_alone"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::n26 fingerprints on content alone whatever the connection country",
@@ -62459,9 +62536,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "n26_is_keyed_on_content_alone"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::n26 fingerprints the pending and the settled delivery of a card payment identically",
@@ -62469,9 +62547,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "n26_is_keyed_on_content_alone"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionFingerprintTest.php::positional entry reference is ignored so it matches the same transaction seen without one",
@@ -62479,9 +62558,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_positional_reference_is_no_key_but_anything_else_is"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionSettlementTest.php::a delivery the bank has not settled is reported as unsettled",
@@ -62489,9 +62569,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_an_unsettled_status_holds_a_delivery_back"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionSettlementTest.php::a settled, unknown or absent status is reported as settled",
@@ -62499,9 +62580,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_an_unsettled_status_holds_a_delivery_back"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionSettlementTest.php::any other card code keeps discriminating",
@@ -62509,9 +62591,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_the_un_posted_card_code_is_canonicalized"
     },
     {
         "id": "tests/Unit/Services/Banking/TransactionSettlementTest.php::the un-posted card code is canonicalized to its settled form",
@@ -62519,9 +62602,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_the_un_posted_card_code_is_canonicalized"
     },
     {
         "id": "tests/Unit/Services/CreditCards/StatementScheduleTest.php::it counts both ends of the period as part of the cycle",

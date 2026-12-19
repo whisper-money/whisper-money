@@ -519,6 +519,14 @@ jobs:
       - name: Tests
         run: cargo test
 
+      - name: Drop the First Test Build
+        # Every test file links its own ~330 MB debug binary and the test-hooks build links them all
+        # again under other hashes: both sets together outgrow the runner's disk (and MySQL, which
+        # shares it, fails with "disk is full"). The first set is not needed any more.
+        run: |
+          find target/debug/build/whisper-money -type f -perm -u+x ! -name 'build_script_build*' -delete
+          df -h /
+
       - name: Tests (test hooks)
         run: cargo test --features test-hooks
 

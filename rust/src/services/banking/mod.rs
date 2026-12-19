@@ -2,7 +2,12 @@
 //! failures they classify (`App\Exceptions\Banking`).
 
 pub mod account_name;
+pub mod balance_sync;
 pub mod enable_banking;
+pub mod transaction_description;
+pub mod transaction_fingerprint;
+pub mod transaction_settlement;
+pub mod transaction_sync;
 
 use std::fmt;
 

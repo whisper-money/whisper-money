@@ -73,6 +73,29 @@ pub fn is_numeric(value: &Value) -> bool {
     }
 }
 
+/// A decoded JSON value as PHP holds it after `json_decode($json, true)`, written back: an empty
+/// object becomes `[]`, and an object keyed `"0"`, `"1"`… in order becomes a list.
+#[must_use]
+pub fn as_php_array(value: &Value) -> Value {
+    match value {
+        Value::Array(items) => Value::Array(items.iter().map(as_php_array).collect()),
+        Value::Object(fields) => {
+            let is_list = fields.keys().enumerate().all(|(index, key)| *key == index.to_string());
+            if is_list {
+                Value::Array(fields.values().map(as_php_array).collect())
+            } else {
+                Value::Object(
+                    fields
+                        .iter()
+                        .map(|(key, field)| (key.clone(), as_php_array(field)))
+                        .collect(),
+                )
+            }
+        }
+        scalar => scalar.clone(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
