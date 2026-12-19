@@ -338,7 +338,8 @@ for ($number = 1; $number <= 300; $number++) {
         ];
     }
 
-    $scenarios[] = ['connection' => $connection->id, 'user' => $user->id, 'sql' => $sql, 'steps' => $steps];
+    // The rows carry the token encrypted with this run's APP_KEY: the replay encrypts it again with its own.
+    $scenarios[] = ['connection' => $connection->id, 'user' => $user->id, 'api_token' => "test-wise-token-{$number}", 'sql' => $sql, 'steps' => $steps];
     DB::rollBack();
 }
 

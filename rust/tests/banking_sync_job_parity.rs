@@ -163,6 +163,16 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
         let mut sql = vec![json!("DELETE FROM banks")];
         sql.extend(scenario["sql"].as_array().expect("inserts").iter().cloned());
         replay(&json!(sql)).await?;
+        // The fixture's ciphertext is under the APP_KEY it was made with, not this run's.
+        if let Some(token) = scenario["api_token"].as_str() {
+            let encrypted = laravel::crypt::encrypt_string(token)?;
+            let encrypted = encrypted.replace('\'', "''");
+            replay(&json!([format!(
+                "UPDATE banking_connections SET api_token = '{encrypted}' WHERE id = '{}'",
+                scenario["connection"].as_str().unwrap_or_default()
+            )]))
+            .await?;
+        }
         tally.connections += 1;
         let connection_id: Uuid = scenario["connection"].as_str().expect("a connection").parse()?;
         let user_id: Uuid = scenario["user"].as_str().expect("a user").parse()?;
