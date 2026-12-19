@@ -538,8 +538,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/console/achievements.rs:19"
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/achievements.rs:17"
         },
         {
             "id": "command:agent:db",
@@ -1202,8 +1202,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/user_emails_report.rs:13"
         },
         {
             "id": "command:feature:disable",
@@ -2593,8 +2593,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/mail.rs:118"
         },
         {
             "id": "config:mcp.redirect_domains",
@@ -3435,7 +3435,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/card.rs:45"
+            "rust_ref": "rust/src/enums/card.rs:46"
         },
         {
             "id": "enum:App\\Enums\\CashflowBlock",
@@ -7999,8 +7999,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/drip.rs:694"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendAiConsentFollowUpEmailJob",
@@ -8015,7 +8015,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:451"
+            "rust_ref": "rust/src/jobs/drip.rs:453"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendAnnualRenewalEmailJob",
@@ -8049,7 +8049,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:394"
+            "rust_ref": "rust/src/jobs/drip.rs:396"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendFeedbackEmailJob",
@@ -8064,7 +8064,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:232"
+            "rust_ref": "rust/src/jobs/drip.rs:234"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendImportHelpEmailJob",
@@ -8079,7 +8079,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:209"
+            "rust_ref": "rust/src/jobs/drip.rs:211"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendInactiveBankedEmailJob",
@@ -8095,7 +8095,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:361"
+            "rust_ref": "rust/src/jobs/drip.rs:363"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendInactiveNoBankEmailJob",
@@ -8111,7 +8111,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:333"
+            "rust_ref": "rust/src/jobs/drip.rs:335"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendMonthlySummaryEmailJob",
@@ -8127,7 +8127,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:488"
+            "rust_ref": "rust/src/jobs/drip.rs:490"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendMonthlySummaryReminderEmailJob",
@@ -8144,7 +8144,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:614"
+            "rust_ref": "rust/src/jobs/drip.rs:616"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendOnboardingReminderEmailJob",
@@ -8159,7 +8159,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:187"
+            "rust_ref": "rust/src/jobs/drip.rs:189"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendPaymentActionRequiredEmailJob",
@@ -8208,7 +8208,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:277"
+            "rust_ref": "rust/src/jobs/drip.rs:279"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendPromoCodeEmailJob",
@@ -8223,7 +8223,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:254"
+            "rust_ref": "rust/src/jobs/drip.rs:256"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendSubscriptionCancelledEmailJob",
@@ -8306,7 +8306,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:165"
+            "rust_ref": "rust/src/jobs/drip.rs:167"
         },
         {
             "id": "job:App\\Jobs\\GenerateHistoricalLoanBalancesJob",
@@ -8606,7 +8606,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/drip.rs:669"
+            "rust_ref": "rust/src/jobs/drip.rs:671"
         },
         {
             "id": "listener:App\\Listeners\\ApplyAutomationRules@handle",
@@ -9055,8 +9055,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/drip.rs:703"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\AiConsentFollowUpEmail",
@@ -9071,7 +9071,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:452"
+            "rust_ref": "rust/src/mail/drip.rs:456"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\AnnualRenewalEmail",
@@ -9135,7 +9135,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:657"
+            "rust_ref": "rust/src/mail/drip.rs:661"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\FeedbackEmail",
@@ -9150,7 +9150,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:153"
+            "rust_ref": "rust/src/mail/drip.rs:157"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\ImportHelpEmail",
@@ -9165,7 +9165,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:131"
+            "rust_ref": "rust/src/mail/drip.rs:135"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\InactiveBankedEmail",
@@ -9181,7 +9181,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:552"
+            "rust_ref": "rust/src/mail/drip.rs:556"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\InactiveNoBankEmail",
@@ -9196,7 +9196,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:519"
+            "rust_ref": "rust/src/mail/drip.rs:523"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\MonthlySummaryEmail",
@@ -9216,7 +9216,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:237"
+            "rust_ref": "rust/src/mail/drip.rs:241"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\MonthlySummaryReminderEmail",
@@ -9233,7 +9233,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:379"
+            "rust_ref": "rust/src/mail/drip.rs:383"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\OnboardingReminderEmail",
@@ -9248,7 +9248,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:109"
+            "rust_ref": "rust/src/mail/drip.rs:113"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\PaymentActionRequiredEmail",
@@ -9297,7 +9297,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:195"
+            "rust_ref": "rust/src/mail/drip.rs:199"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\PromoCodeEmail",
@@ -9312,7 +9312,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:174"
+            "rust_ref": "rust/src/mail/drip.rs:178"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\SubscriptionCancelledEmail",
@@ -9394,7 +9394,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/drip.rs:88"
+            "rust_ref": "rust/src/mail/drip.rs:92"
         },
         {
             "id": "mailable:App\\Mail\\EnableBankingConnectionsCancelledEmail",
@@ -9511,8 +9511,8 @@
                 ],
                 "contracts": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/mod.rs:267"
         },
         {
             "id": "mcp:resource:ui://whisper-money/widget-preview",
@@ -21511,7 +21511,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:66"
+            "rust_ref": "rust/src/console.rs:70"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",
@@ -21553,7 +21553,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:69"
+            "rust_ref": "rust/src/console.rs:73"
         },
         {
             "id": "schedule:banks:check-logos",
@@ -21623,7 +21623,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:60"
+            "rust_ref": "rust/src/console.rs:61"
         },
         {
             "id": "schedule:email:connection-expiring",
@@ -21637,7 +21637,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:54"
+            "rust_ref": "rust/src/console.rs:55"
         },
         {
             "id": "schedule:email:inactive-banked",
@@ -21651,7 +21651,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:51"
+            "rust_ref": "rust/src/console.rs:52"
         },
         {
             "id": "schedule:email:inactive-no-bank",
@@ -21665,7 +21665,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:48"
+            "rust_ref": "rust/src/console.rs:49"
         },
         {
             "id": "schedule:email:monthly-summary",
@@ -21679,7 +21679,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:73"
+            "rust_ref": "rust/src/console.rs:77"
         },
         {
             "id": "schedule:email:payment-failed-reminders",
@@ -21707,7 +21707,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:57"
+            "rust_ref": "rust/src/console.rs:58"
         },
         {
             "id": "schedule:email:subscription-resuming",
@@ -21762,8 +21762,8 @@
                 "without_overlapping": false,
                 "on_one_server": false
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console.rs:67"
         },
         {
             "id": "schedule:forecast:refresh",
@@ -21777,7 +21777,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:42"
+            "rust_ref": "rust/src/console.rs:43"
         },
         {
             "id": "schedule:loans:generate-balances",
@@ -21861,7 +21861,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:36"
+            "rust_ref": "rust/src/console.rs:37"
         },
         {
             "id": "schedule:stats:ai-cohort-report",
@@ -21875,7 +21875,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:63"
+            "rust_ref": "rust/src/console.rs:64"
         },
         {
             "id": "schedule:stats:daily-report",
