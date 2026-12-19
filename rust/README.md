@@ -290,7 +290,8 @@ ports the command, as `src/console.rs` shows: `in_timezone(schedule.command("…
 MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework evaluates schedules in UTC
 only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
 guards as `when` filters. `budgets:generate-periods` and `forecast:refresh` (hourly, without overlapping for 60 minutes),
-`achievements:sweep` (04:30 Madrid), `email:paywall-follow-up` (10:00 Madrid),
+`achievements:sweep` (04:30 Madrid), `email:inactive-no-bank` (09:45 Madrid), `email:inactive-banked`
+(09:47 Madrid), `email:connection-expiring` (09:50 Madrid), `email:paywall-follow-up` (10:00 Madrid),
 `email:ai-consent-follow-up` (10:15 Madrid),
 `stats:ai-cohort-report` (1st of the month, 09:00 Madrid) and `email:monthly-summary` (hourly) are
 ported; the others aren't yet:
@@ -305,9 +306,6 @@ ported; the others aren't yet:
 | `banking:cancel-free-enablebanking` | last day of the month, 18:00 | D2–D4 |
 | `real-estate:apply-revaluation` | 1st of the month, 00:00 | E6 |
 | `loans:generate-balances` | 1st of the month, 00:00 | E6 |
-| `email:inactive-no-bank` | 09:45 Madrid | E2 |
-| `email:inactive-banked` | 09:47 Madrid | E2 |
-| `email:connection-expiring` | 09:50 Madrid | E2 |
 | `email:subscription-resuming` | 09:55 Madrid | E2 |
 | `email:payment-failed-reminders` | 10:05 Madrid | E2 |
 | `email:user-emails-report` | 1st of the month, 09:05 Madrid | E2 |

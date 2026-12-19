@@ -1,6 +1,6 @@
 //! The drip email jobs (`App\Jobs\Drip`): [`deliver`] is what `SendDripEmailJob::handle()` does for
-//! every one of them, and below it the onboarding campaign, the paywall follow-up, the AI consent
-//! follow-up and the monthly summary's two.
+//! every one of them, and below it the onboarding campaign, the paywall follow-up, the inactive
+//! readers' two, the bank consent warning, the AI consent follow-up and the monthly summary's two.
 //!
 //! The queue reads a job's models again when it runs, as PHP's `SerializesModels` does, so a
 //! summary whose analysis was written in between is sent with it; one whose row is gone fails the
@@ -16,16 +16,19 @@ use serde::Serialize;
 
 use crate::enums::DripEmailType;
 use crate::mail::drip::{
-    AiConsentFollowUpEmail, FeedbackEmail, ImportHelpEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail,
-    OnboardingReminderEmail, PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
+    AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail,
+    InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail, OnboardingReminderEmail,
+    PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
 };
 use crate::models::concerns::SoftDeletes;
-use crate::models::{MonthlySummary, Space, Transaction, User, UserMailLog};
+use crate::models::{BankingConnection, MonthlySummary, Space, Transaction, User, UserMailLog};
 use crate::notifications::MonthlySummaryReady;
 use crate::parity::PortOf;
 use crate::queue::EMAILS;
 use crate::services::ai::client;
 use crate::services::monthly_summary::{analysis, analysis_eligible, card};
+use crate::services::while_away_recap;
+use crate::support::dates::app_date;
 
 /// Days a nudge email silences the other nudges for.
 const NUDGE_COOLDOWN_DAYS: i64 = 5;
@@ -290,6 +293,156 @@ impl DripEmail for SendPaywallFollowUpEmailJob {
     async fn build_mail(&self, user: &User) -> laravel::Result<PaywallFollowUpEmail> {
         PaywallFollowUpEmail::new(user.clone())
     }
+}
+
+/// A drip job for one dormancy episode (`SendInactiveUserEmailJob`): keyed on the day the reader
+/// was last active, and dropped if they came back between the queueing and the send.
+macro_rules! inactive_user_job {
+    ($(#[$attribute:meta])* $name:ident => $php_class:literal) => {
+        $(#[$attribute])*
+        #[derive(Queueable, Serialize)]
+        pub struct $name {
+            pub user: User,
+            /// The `Y-m-d` the reader was last active: the episode this email belongs to.
+            #[serde(rename = "dormantOn")]
+            pub dormant_on: String,
+        }
+
+        // The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+        #[job(queue = "emails", tries = 5, fail_when_missing_models)]
+        impl $name {
+            async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+                deliver(&self.user, &self, attempt).await
+            }
+        }
+
+        impl $name {
+            fn is_still_dormant(&self, user: &User) -> bool {
+                user.last_active_at
+                    .is_some_and(|at| app_date(at).to_string() == self.dormant_on)
+            }
+        }
+
+        impl PortOf for $name {
+            const PHP_CLASS: &'static str = $php_class;
+        }
+    };
+}
+
+// @parity job:App\Jobs\Drip\SendInactiveNoBankEmailJob
+inactive_user_job! {
+    /// A week since the last visit, to an onboarded reader with no bank connected
+    /// (`App\Jobs\Drip\SendInactiveNoBankEmailJob`), unless they turned the reminder off.
+    SendInactiveNoBankEmailJob => "App\\Jobs\\Drip\\SendInactiveNoBankEmailJob"
+}
+
+impl DripEmail for SendInactiveNoBankEmailJob {
+    type Mail = InactiveNoBankEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::InactiveNoBank
+    }
+
+    /// One email per dormancy episode rather than one ever.
+    fn email_identifier(&self) -> String {
+        self.dormant_on.clone()
+    }
+
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        Ok(self.is_still_dormant(user) && user.wants_inactive_no_bank_email() && !user.has_bank_connected().await?)
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<InactiveNoBankEmail> {
+        Ok(InactiveNoBankEmail { user: user.clone() })
+    }
+}
+
+// @parity job:App\Jobs\Drip\SendInactiveBankedEmailJob
+inactive_user_job! {
+    /// Two weeks since the last visit, to a reader still being billed with a bank connected: what
+    /// synced in meanwhile (`App\Jobs\Drip\SendInactiveBankedEmailJob`).
+    SendInactiveBankedEmailJob => "App\\Jobs\\Drip\\SendInactiveBankedEmailJob"
+}
+
+impl DripEmail for SendInactiveBankedEmailJob {
+    type Mail = InactiveBankedEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::InactiveBanked
+    }
+
+    /// One email per dormancy episode rather than one ever.
+    fn email_identifier(&self) -> String {
+        self.dormant_on.clone()
+    }
+
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        Ok(self.is_still_dormant(user)
+            && user.has_active_subscription_or_trial().await?
+            && user.has_bank_connected().await?)
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<InactiveBankedEmail> {
+        let since = user.last_active_at.unwrap_or_else(|| laravel::now().timestamp());
+
+        InactiveBankedEmail::new(user.clone(), while_away_recap::recap(user, since).await?)
+    }
+}
+
+/// The bank consent runs out within the week (`App\Jobs\Drip\SendConnectionExpiringEmailJob`).
+// @parity job:App\Jobs\Drip\SendConnectionExpiringEmailJob
+#[derive(Queueable, Serialize)]
+pub struct SendConnectionExpiringEmailJob {
+    pub user: User,
+    #[serde(rename = "bankingConnection")]
+    pub banking_connection: BankingConnection,
+}
+
+// The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+#[job(queue = "emails", tries = 5, fail_when_missing_models)]
+impl SendConnectionExpiringEmailJob {
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        deliver(&self.user, &self, attempt).await
+    }
+}
+
+impl DripEmail for SendConnectionExpiringEmailJob {
+    type Mail = ConnectionExpiringEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::ConnectionExpiring
+    }
+
+    /// One warning per consent window, and a fresh one when the next runs out. It is also what
+    /// makes the daily command idempotent: it queues this job every day of the warning window.
+    fn email_identifier(&self) -> String {
+        let connection = &self.banking_connection;
+        let until = connection
+            .valid_until
+            .map(|until| app_date(until).to_string())
+            .unwrap_or_default();
+
+        format!("{}:{until}", connection.id)
+    }
+
+    /// Checked again at send time: the reader may have renewed the consent, which pushes
+    /// `valid_until` months out, or disconnected the bank.
+    async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
+        let connection = &self.banking_connection;
+
+        Ok(!connection.is_deleted() && connection.is_active() && connection.is_expiring_soon())
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<ConnectionExpiringEmail> {
+        Ok(ConnectionExpiringEmail {
+            user: user.clone(),
+            banking_connection: self.banking_connection.clone(),
+        })
+    }
+}
+
+impl PortOf for SendConnectionExpiringEmailJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendConnectionExpiringEmailJob";
 }
 
 /// The AI consent follow-up, two days after a deliberate opt-in

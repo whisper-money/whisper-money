@@ -43,6 +43,13 @@ pub fn utc(at: DateTime) -> Timestamp {
         .timestamp()
 }
 
+/// The day an instant falls on in the app's timezone (UTC): Carbon's `toDateString()` on a stored
+/// timestamp.
+#[must_use]
+pub fn app_date(at: Timestamp) -> Date {
+    at.to_zoned_datetime(tz::TimeZone::UTC).date()
+}
+
 /// A month as `Y-m`, the key the charts and the loan schedule use.
 #[must_use]
 pub fn year_month(day: Date) -> String {
@@ -144,6 +151,18 @@ pub fn short_month_name(day: Date, language: &str) -> &'static str {
 #[must_use]
 pub fn month_and_year(day: Date, language: &str) -> String {
     format!("{} {}", month_name(day, language), day.year())
+}
+
+/// `isoFormat('LL')`: `December 9, 2026`, `9 de diciembre de 2026`, `9 décembre 2026`.
+#[must_use]
+pub fn long_date(day: Date, language: &str) -> String {
+    let month = month_name(day, language);
+
+    match language {
+        "es" => format!("{} de {month} de {}", day.day(), day.year()),
+        "fr" => format!("{} {month} {}", day.day(), day.year()),
+        _ => format!("{month} {}, {}", day.day(), day.year()),
+    }
 }
 
 /// `isoFormat('MMM D')`: `Sep 3`, `sep. 3`, `sept. 3`.

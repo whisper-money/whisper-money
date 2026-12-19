@@ -1,6 +1,6 @@
 //! The drip emails (`App\Mail\Drip`): what `DripMail` gives each of them (the sender, the UTM
 //! parameters on every link), the onboarding campaign, the paywall follow-up, the AI consent
-//! follow-up and the monthly summary's two.
+//! follow-up, the monthly summary's two, the inactive readers' two and the bank consent warning.
 //!
 //! PHP queues a drip mail on `emails` with `$tries = 5` and a `RateLimited('emails')` middleware;
 //! here the framework's delivery job sends it, as [`super::OnboardingImportLinkEmail`] describes,
@@ -13,16 +13,18 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::markdown::{self, ButtonColor, MarkdownMail};
-use super::views;
+use super::views::{self, WhileAway};
 use super::{MarketingUnsubscribe, one_click_unsubscribe};
 use crate::config::ai_monthly_summary::AiMonthlySummary;
 use crate::config::mail::DripFrom;
 use crate::http::handlers::email_unsubscribe;
 use crate::locale::Translations;
-use crate::models::{MonthlySummary, User};
+use crate::models::{BankingConnection, MonthlySummary, User};
 use crate::parity::PortOf;
 use crate::services::monthly_summary::email::{Presented, Tile, Tone, present};
-use crate::support::dates::month_name;
+use crate::services::while_away_recap::Recap;
+use crate::support::dates::{app_date, long_date, month_name};
+use crate::support::figures;
 
 /// A drip email's envelope: from the two of us, under `subject` (`DripMail::envelope()`).
 fn message(subject: String) -> Message {
@@ -206,12 +208,17 @@ impl Mailable for PaywallFollowUpEmail {
     }
 }
 
+/// `DripMail::utmParameters()`: where a click on one of the campaign's links came from.
+fn utm_parameters(campaign: &str) -> String {
+    format!("utm_source=drip&utm_medium=email&utm_campaign={campaign}")
+}
+
 /// `$url` with `DripMail::utmParameters()` and a `utm_content` naming the link, so the landing page
 /// is put down to this email.
 fn with_utm(url: &str, campaign: &str, content: &str) -> String {
     let glue = if url.contains('?') { '&' } else { '?' };
 
-    format!("{url}{glue}utm_source=drip&utm_medium=email&utm_campaign={campaign}&utm_content={content}")
+    format!("{url}{glue}{}&utm_content={content}", utm_parameters(campaign))
 }
 
 /// The permanent signed link that switches the summary off: the reader may act on it months after
@@ -492,4 +499,192 @@ impl Mailable for AiConsentFollowUpEmail {
 
 impl PortOf for AiConsentFollowUpEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\Drip\\AiConsentFollowUpEmail";
+}
+
+/// A drip email's link into the app, tagged with the campaign and the link's own `utm_content`
+/// (`route($name, $emailUtm + ['utm_content' => …])`).
+fn campaign_link(path: &str, campaign: &str, content: &str) -> String {
+    with_utm(&laravel::url::to(path), campaign, content)
+}
+
+/// A drip email that asks for a reply: from the two of us, and replies go back to us.
+fn replying_message(subject: String) -> Message {
+    message(subject).reply_to(vec![DripFrom::address()])
+}
+
+/// A week since the last visit, to an onboarded reader with no bank connected: their numbers are
+/// going stale (`App\Mail\Drip\InactiveNoBankEmail`). It is a reminder the reader manages in the
+/// notification settings, not marketing, so it carries no unsubscribe link.
+// @parity mailable:App\Mail\Drip\InactiveNoBankEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct InactiveNoBankEmail {
+    pub user: User,
+}
+
+impl InactiveNoBankEmail {
+    const CAMPAIGN: &'static str = "inactive-no-bank";
+}
+
+impl Mailable for InactiveNoBankEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let link = |path: &str, content: &str| campaign_link(path, Self::CAMPAIGN, content);
+        let body = views::drip_inactive_no_bank(
+            &lines,
+            &self.user.name,
+            &link("/settings/connections", "connect-bank"),
+            &link("/dashboard", "dashboard"),
+            &link("/settings/notifications", "notification-settings"),
+        );
+        let subject = lines.get("Your accounts have not been updated in a week");
+
+        Ok(body.into_message(replying_message(subject), &lines))
+    }
+}
+
+impl PortOf for InactiveNoBankEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\InactiveNoBankEmail";
+}
+
+/// "While you were away": two weeks since the last visit, to a paying reader with a bank
+/// connected (`App\Mail\Drip\InactiveBankedEmail`). Counts and a percentage, never an amount.
+// @parity mailable:App\Mail\Drip\InactiveBankedEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct InactiveBankedEmail {
+    pub user: User,
+    pub recap: Recap,
+    #[serde(skip)]
+    unsubscribe: MarketingUnsubscribe,
+}
+
+impl InactiveBankedEmail {
+    const CAMPAIGN: &'static str = "inactive-banked";
+
+    /// # Errors
+    ///
+    /// Fails when the unsubscribe link can't be signed (no `APP_KEY`).
+    pub fn new(user: User, recap: Recap) -> laravel::Result<Self> {
+        let unsubscribe = MarketingUnsubscribe::for_user(user.id, None)?;
+
+        Ok(Self {
+            user,
+            recap,
+            unsubscribe,
+        })
+    }
+
+    fn count_line(lines: &Translations, key: &str, count: i64, locale: &str) -> String {
+        lines.choice(key, count, &[("count", &figures::count(count, locale))])
+    }
+
+    fn while_away(&self, lines: &Translations, locale: &str) -> WhileAway {
+        let uncategorized = if self.recap.uncategorized > 0 {
+            Self::count_line(
+                lines,
+                "{1} **1** of them still needs a category.|[2,*] **:count** of them still need a category.",
+                self.recap.uncategorized,
+                locale,
+            )
+        } else {
+            lines.get("All of them are already categorized.")
+        };
+
+        WhileAway {
+            new_transactions: Self::count_line(
+                lines,
+                "{1} **1 new transaction** came in from your bank.|[2,*] **:count new transactions** came in from your bank.",
+                self.recap.new_transactions,
+                locale,
+            ),
+            uncategorized,
+            spending: self.spending_line(lines, locale),
+        }
+    }
+
+    fn spending_line(&self, lines: &Translations, locale: &str) -> Option<String> {
+        let change = self.recap.spending_change?;
+        if change.abs() < 1.0 {
+            return Some(lines.get("So far this month you have spent about the same as by this point last month."));
+        }
+
+        let rate = figures::percent(change.abs(), locale, false, 0);
+        let key = if change > 0.0 {
+            "So far this month you have spent :rate more than by this point last month."
+        } else {
+            "So far this month you have spent :rate less than by this point last month."
+        };
+
+        Some(lines.line_with(key, &[("rate", &rate)]))
+    }
+}
+
+impl Mailable for InactiveBankedEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let locale = self.user.preferred_locale();
+        let lines = Translations::of(locale);
+        let has_new_transactions = self.recap.new_transactions > 0;
+        let subject = if has_new_transactions {
+            Self::count_line(
+                &lines,
+                "{1} 1 new transaction came in while you were away|[2,*] :count new transactions came in while you were away",
+                self.recap.new_transactions,
+                locale,
+            )
+        } else {
+            lines.get("Nothing has synced from your bank in two weeks")
+        };
+        let while_away = has_new_transactions.then(|| self.while_away(&lines, locale));
+        let link = |path: &str, content: &str| campaign_link(path, Self::CAMPAIGN, content);
+        let body = views::drip_inactive_banked(
+            &lines,
+            &self.user.name,
+            while_away.as_ref(),
+            &link("/transactions", "transactions"),
+            &link("/settings/connections", "reconnect"),
+        );
+
+        Ok(marketing_message(&self.unsubscribe, &lines, subject, body, true))
+    }
+}
+
+impl PortOf for InactiveBankedEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\InactiveBankedEmail";
+}
+
+/// The bank consent runs out within the week: renew it before syncing stops
+/// (`App\Mail\Drip\ConnectionExpiringEmail`).
+// @parity mailable:App\Mail\Drip\ConnectionExpiringEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct ConnectionExpiringEmail {
+    pub user: User,
+    #[serde(rename = "bankingConnection")]
+    pub banking_connection: BankingConnection,
+}
+
+impl Mailable for ConnectionExpiringEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let locale = self.user.preferred_locale();
+        let lines = Translations::of(locale);
+        let connection = &self.banking_connection;
+        let provider = connection.aspsp_name.as_str();
+        // `isoFormat('LL')` on the stored instant, in the app's timezone (UTC).
+        let expires_on = connection
+            .valid_until
+            .map(|valid_until| long_date(app_date(valid_until), locale))
+            .unwrap_or_default();
+        // `route('open-banking.reconnect', [$connection, ...utmParameters()])`: no `utm_content`.
+        let reconnect_url = format!(
+            "{}?{}",
+            laravel::url::to(&format!("/open-banking/connections/{}/reconnect", connection.id)),
+            utm_parameters("connection-expiring")
+        );
+        let body = views::drip_connection_expiring(&lines, &self.user.name, provider, &expires_on, &reconnect_url);
+        let subject = lines.line_with("Your :provider connection expires soon", &[("provider", provider)]);
+
+        Ok(body.into_message(replying_message(subject), &lines))
+    }
+}
+
+impl PortOf for ConnectionExpiringEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\ConnectionExpiringEmail";
 }

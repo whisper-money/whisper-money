@@ -181,7 +181,11 @@ impl Translations {
                 .map_or(form, |(_, text)| text)
         });
         let one = forms.next().unwrap_or_default();
-        let by_interval = line.split('|').find_map(|form| interval_form(form, number));
+        // `MessageSelector::choose()` trims the form an interval picks, and only that one.
+        let by_interval = line
+            .split('|')
+            .find_map(|form| interval_form(form, number))
+            .map(str::trim);
         let form = by_interval.unwrap_or(if number == 1 { one } else { forms.next().unwrap_or(one) });
 
         let count = number.to_string();

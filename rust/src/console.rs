@@ -36,6 +36,15 @@ fn schedule(schedule: &mut Schedule) {
         .hourly()
         .without_overlapping_for(60.minutes());
 
+    // @parity schedule:email:inactive-no-bank
+    in_timezone(schedule.command("email:inactive-no-bank"), "45 9 * * *", MADRID);
+
+    // @parity schedule:email:inactive-banked
+    in_timezone(schedule.command("email:inactive-banked"), "47 9 * * *", MADRID);
+
+    // @parity schedule:email:connection-expiring
+    in_timezone(schedule.command("email:connection-expiring"), "50 9 * * *", MADRID);
+
     // @parity schedule:email:paywall-follow-up
     in_timezone(schedule.command("email:paywall-follow-up"), "0 10 * * *", MADRID);
 
