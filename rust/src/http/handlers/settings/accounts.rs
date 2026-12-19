@@ -154,6 +154,7 @@ pub async fn store(
                 ..CreditCardChanges::default()
             },
             real_estate,
+            purchase_drawn_from: None,
             loan: loan.map(LoanSettingsFields::into_detail),
             linked_real_estate_account_id,
         },
@@ -182,8 +183,8 @@ pub async fn update(
     }
 
     let details = match form.r#type {
-        AccountType::RealEstate => DetailChanges::RealEstate(real_estate_fields(&request).await?),
-        AccountType::Loan => DetailChanges::Loan(request.validate::<LoanSettingsFields>().await?.into_detail()),
+        AccountType::RealEstate => DetailChanges::RealEstate(real_estate_fields(&request).await?, None),
+        AccountType::Loan => DetailChanges::Loan(request.validate::<LoanSettingsFields>().await?.into_detail(), None),
         _ => DetailChanges::None,
     };
     let changes = AccountChanges {

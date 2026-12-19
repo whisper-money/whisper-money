@@ -50,16 +50,14 @@ pub async fn show(
 
 /// Opens a manual account in the space, with its balance for today and the detail its type
 /// carries: `201` with the account.
-///
-/// Partial: see [`super::input::date`] for the dates it refuses that PHP takes.
-// @parity route:POST /api/v1/accounts partial
-// @parity form-request:App\Http\Requests\Api\V1\StoreAccountRequest partial
+// @parity route:POST /api/v1/accounts
+// @parity form-request:App\Http\Requests\Api\V1\StoreAccountRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     let kind = account_input::validate_store(&user, &input).await?;
     let space = space_of(&mut user, &input).await?;
 
-    let form = account_input::new_account(&input, kind, space.id);
+    let form = account_input::new_account(&input, kind, space.id)?;
     let account = Box::pin(accounts::create(&user, form)).await?;
     let account = reload(account.id).await?;
 
@@ -72,10 +70,8 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
 
 /// Changes only the fields sent. A loan that gets only some of the terms its detail is created
 /// with is refused whole, nothing of the request saved.
-///
-/// Partial: see [`super::input::date`] for the dates it refuses that PHP takes.
-// @parity route:PATCH /api/v1/accounts/{account} partial
-// @parity form-request:App\Http\Requests\Api\V1\UpdateAccountRequest partial
+// @parity route:PATCH /api/v1/accounts/{account}
+// @parity form-request:App\Http\Requests\Api\V1\UpdateAccountRequest
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -87,10 +83,15 @@ pub async fn update(
     account_input::validate_update(&user, &account, &input).await?;
 
     let changes = account_input::account_changes(&input);
-    let details = account_input::detail_changes(&input, requested_type(&input).unwrap_or(account.r#type));
+    let (details, loan_start_refused) =
+        account_input::detail_changes(&input, requested_type(&input).unwrap_or(account.r#type));
     db::transaction(async |_| {
         let missing = Box::pin(accounts::update(&mut account, changes, details)).await?;
         if missing.is_empty() {
+            // The loan detail was written, and PHP's write of its start date fails.
+            if loan_start_refused {
+                laravel::abort!(500);
+            }
             return Ok(());
         }
 

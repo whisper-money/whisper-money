@@ -175,6 +175,42 @@ async fn an_imported_transaction_moves_its_day_but_keeps_what_came_from_the_bank
 }
 
 #[laravel::test]
+async fn a_time_of_day_changes_the_date_even_within_its_day(app: Application) -> laravel::Result<()> {
+    let start: laravel::time::Timestamp = "2026-01-10T09:00:00Z".parse()?;
+    app.travel_to(start);
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let transaction = create!(Transaction::factory() {
+        user_id: user.id, account_id: account.id, amount: -1_200_i64, transaction_date: date(2026, 1, 5),
+    })
+    .await?;
+    let bearer = writer(&user).await?;
+    let path = format!("/api/v1/transactions/{}", transaction.id);
+
+    for (hour, (sent, moved)) in [
+        ("2026-01-05", false),
+        ("2026-01-05 00:00:00", false),
+        ("2026-01-05 10:00", true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        app.travel_to(start + laravel::time::SignedDuration::from_hours(i64::try_from(hour)? + 1));
+        app.patch(&path)
+            .header("authorization", &bearer)
+            .json(json!({ "transaction_date": sent, "update_balance": true }))
+            .await
+            .assert_ok()
+            .assert_json_path("data.transaction_date", json!("2026-01-05"))
+            .assert_json_path("balance_updated", json!(moved));
+        let touched = Transaction::find_or_fail(transaction.id).await?.updated_at != Some(start);
+        assert_eq!(touched, moved, "{sent}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_label_on_two_parts_of_a_split_is_a_duplicate(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let account = create!(Account::factory() { user_id: user.id }).await?;
@@ -273,6 +309,86 @@ async fn a_transaction_on_a_connected_account_moves_no_balance_and_refuses_an_ar
         .assert_json_path("data.currency", json!(account.currency_code))
         .assert_json_path("data.source", json!("manually_created"))
         .assert_json_path("balance_updated", json!(false));
+
+    Ok(())
+}
+
+/// A date is what PHP's parser reads: a phrase naming a day passes, a relative one alone doesn't.
+#[laravel::test]
+async fn dates_are_read_as_php_reads_them(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-12-19T15:42:07Z".parse::<laravel::time::Timestamp>()?);
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let transaction = create!(Transaction::factory() {
+        user_id: user.id, account_id: account.id, transaction_date: date(2026, 1, 5),
+    })
+    .await?;
+    let bearer = writer(&user).await?;
+    let path = format!("/api/v1/transactions/{}", transaction.id);
+
+    for (sent, day) in [
+        ("10 September 2026", "2026-09-10"),
+        ("2026-01-31 +1 month", "2026-03-03"),
+        ("last day of february 2028", "2028-02-29"),
+        ("2026-03-04T23:30:00-05:00", "2026-03-04"),
+    ] {
+        app.patch(&path)
+            .header("authorization", &bearer)
+            .json(json!({ "transaction_date": sent }))
+            .await
+            .assert_ok()
+            .assert_json_path("data.transaction_date", json!(day));
+    }
+
+    for sent in ["tomorrow", "+1 week", "last day of next month", "next monday"] {
+        app.patch(&path)
+            .header("authorization", &bearer)
+            .json(json!({ "transaction_date": sent }))
+            .await
+            .assert_status(422)
+            .assert_json_path(
+                "errors.transaction_date.0",
+                json!("The transaction date field must be a valid date."),
+            );
+    }
+
+    app.get("/api/v1/transactions?from=first%20day%20of%20march%202026&to=2026-03-05%20-1%20day")
+        .header("authorization", &bearer)
+        .await
+        .assert_ok()
+        .assert_json_count_at("data", 1);
+
+    Ok(())
+}
+
+/// A new transaction's date goes to MySQL as sent, as PHP's does: the row holds what MySQL reads,
+/// the answer what Eloquent's cast reads (a number is a Unix timestamp to it), and a date MySQL
+/// can't read fails the write.
+#[laravel::test]
+async fn a_new_transaction_stores_its_date_as_mysql_reads_it(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let bearer = writer(&user).await?;
+    let create = |sent: &str| {
+        app.post("/api/v1/transactions")
+            .header("authorization", &bearer)
+            .json(json!({
+                "account_id": account.id, "description": "Coffee", "amount": -350, "transaction_date": sent,
+            }))
+    };
+
+    let response = create("20260304").await;
+    response
+        .assert_created()
+        .assert_json_path("data.transaction_date", json!("1970-08-23"));
+    let id: laravel::str::Uuid = response.json()["data"]["id"].as_str().unwrap().parse()?;
+    assert_eq!(Transaction::find_or_fail(id).await?.transaction_date, date(2026, 3, 4));
+
+    create("2026-3-4 10:00")
+        .await
+        .assert_created()
+        .assert_json_path("data.transaction_date", json!("2026-03-04"));
+    create("March 4, 2026").await.assert_status(500);
 
     Ok(())
 }

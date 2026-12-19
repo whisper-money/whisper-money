@@ -5,11 +5,12 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use super::cursor::{self, Direction, Order};
-use super::input::{self, ApiInput, Rule, Validator, int_value, php_day, php_string};
+use super::input::{self, ApiInput, Rule, Validator, int_value, php_string};
 use super::{owned, space_of};
 use crate::actions::account_balances::{self, Recorded};
 use crate::enums::AccountType;
 use crate::models::{Account, AccountBalance, User};
+use crate::support::php_time;
 
 /// The most recent day first.
 const LATEST_FIRST: Order = &[("balance_date", Direction::Desc), ("id", Direction::Desc)];
@@ -31,11 +32,8 @@ pub async fn index(
 /// Records what a manual account held on a day (today by default), replacing the day's snapshot:
 /// `201` when it adds one, `200` when it replaces one. A bank-connected account and a credit card
 /// are refused under `account`.
-///
-/// Partial: PHP's `date` takes anything `strtotime` reads (`tomorrow`, `10 September 2026`…),
-/// which is refused here.
-// @parity route:POST /api/v1/accounts/{account}/balances partial
-// @parity form-request:App\Http\Requests\Api\V1\StoreAccountBalanceRequest partial
+// @parity route:POST /api/v1/accounts/{account}/balances
+// @parity form-request:App\Http\Requests\Api\V1\StoreAccountBalanceRequest
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -63,22 +61,24 @@ pub async fn store(
     }
     validator.finish()?;
 
-    let date = match input.get("balance_date") {
-        Some(value) => php_day(&php_string(value)).or_abort(422)?,
-        None => account.owner_today().await?,
-    };
     // A null invested amount leaves the stored one alone.
     let invested_amount = input.filled_as_some("invested_amount", |value| Some(int_value(value)));
-    let Recorded { balance, created } = account_balances::record(
-        &account,
-        date,
-        int_value(input.get("balance").unwrap_or(&Value::Null)),
-        invested_amount,
-    )
-    .await?;
+    let balance = int_value(input.get("balance").unwrap_or(&Value::Null));
+    let sent = input.get("balance_date").map(php_string);
+    let Recorded { balance, created } = match &sent {
+        Some(sent) => account_balances::record_as_sent(&account, sent, balance, invested_amount).await?,
+        None => account_balances::record(&account, account.owner_today().await?, balance, invested_amount).await?,
+    };
+    let mut data = resource(&balance);
+    // A new balance answers with the day Eloquent's date cast reads in the date sent (a number is
+    // a Unix timestamp to it), as the model isn't read back.
+    if let Some(sent) = sent.filter(|_| created) {
+        let held = php_time::eloquent_date(&sent, laravel::now().timestamp()).or_abort(500)?;
+        data["balance_date"] = json!(held.date_string());
+    }
     let status = if created { StatusCode::CREATED } else { StatusCode::OK };
 
-    Ok((status, Json(json!({ "data": resource(&balance) }))).into_response())
+    Ok((status, Json(json!({ "data": data }))).into_response())
 }
 
 /// `AccountBalanceResource`.

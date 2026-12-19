@@ -5,6 +5,7 @@
 use app::jobs::GenerateHistoricalLoanBalancesJob;
 use app::models::{Account, AccountBalance, User};
 use app::services::historical_balances::{self, BalanceLine};
+use app::support::php_time::Moment;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -18,11 +19,7 @@ async fn loan_on(app: &Application, today: &str) -> laravel::Result<Account> {
 }
 
 fn line(start_date: Date, start_amount: i64, current_amount: i64) -> BalanceLine {
-    BalanceLine {
-        start_date,
-        start_amount,
-        current_amount,
-    }
+    BalanceLine::from_day(start_date, start_amount, current_amount)
 }
 
 async fn balances_of(account: &Account) -> laravel::Result<Vec<(Date, i64)>> {
@@ -116,8 +113,8 @@ async fn a_range_writes_only_its_part_of_the_line(app: Application) -> laravel::
     let full = create!(Account::factory().real_estate() { user_id: account.user_id }).await?;
     let property = line(date(2024, 1, 15), 10_000_000, 16_000_000);
 
-    historical_balances::generate(&account, property, None, Some(date(2025, 5, 31))).await?;
-    historical_balances::generate(&account, property, Some(date(2025, 6, 1)), None).await?;
+    historical_balances::generate(&account, property, None, Some(Moment::midnight(date(2025, 5, 31), 0))).await?;
+    historical_balances::generate(&account, property, Some(Moment::midnight(date(2025, 6, 1), 0)), None).await?;
     historical_balances::generate(&full, property, None, None).await?;
 
     assert_eq!(balances_of(&account).await?, balances_of(&full).await?);

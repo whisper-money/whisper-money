@@ -5,12 +5,13 @@
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::str::Uuid;
-use laravel::time::civil::{Date, date};
+use laravel::time::civil::Date;
 use laravel::validation::{InvalidInput, Sometimes};
 use serde_json::Value;
 
-use super::input::{self, ApiInput, Rule, Validator, int_value, overflowing_ymd, php_day, php_string};
+use super::input::{self, ApiInput, Rule, Validator, int_value, overflowing_ymd, php_string};
 use super::{enum_from, enum_values};
+use crate::actions::account_details::SentDate;
 use crate::actions::account_details::{
     CreditCardChanges, CycleRefusal, LoanDetailFields, MAX_CREDIT_LIMIT, RealEstateDetailFields,
 };
@@ -20,6 +21,7 @@ use crate::enums::{AccountType, PropertyType, StatementFrequency};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Bank, CreditCardDetail, User};
 use crate::rules::strict_day;
+use crate::support::{mysql_date, php_time};
 
 const AREA_UNITS: &[&str] = &["sqm", "sqft", "acres", "hectares"];
 /// Fields that would point a new account at a bank connection.
@@ -127,9 +129,29 @@ pub fn requested_type(input: &ApiInput) -> Option<AccountType> {
 }
 
 /// A new account of `kind` in the space, from the validated input.
-#[must_use]
-pub fn new_account(input: &ApiInput, kind: AccountType, space_id: Uuid) -> NewAccount {
-    NewAccount {
+///
+/// # Errors
+///
+/// Fails, as PHP's insert does, on a date the database can't store.
+pub fn new_account(input: &ApiInput, kind: AccountType, space_id: Uuid) -> laravel::Result<NewAccount> {
+    let real_estate = (kind == AccountType::RealEstate).then(|| real_estate_fields(input));
+    if real_estate
+        .as_ref()
+        .is_some_and(|(_, purchase)| purchase.as_ref().is_some_and(|sent| !sent.storable))
+    {
+        laravel::abort!(500);
+    }
+    let real_estate = real_estate.map(|(fields, _)| fields);
+    let loan = (kind == AccountType::Loan).then(|| loan_fields(input));
+    if loan
+        .as_ref()
+        .is_some_and(|loan| loan.start_refused && loan.fields.missing_for_creation(false).is_empty())
+    {
+        laravel::abort!(500);
+    }
+    let loan = loan.map(|loan| loan.fields);
+
+    Ok(NewAccount {
         name: input.get("name").and_then(input::text_value).unwrap_or_default(),
         bank_id: input.get("bank_id").and_then(input::uuid_value),
         currency_code: input
@@ -144,10 +166,14 @@ pub fn new_account(input: &ApiInput, kind: AccountType, space_id: Uuid) -> NewAc
         invested_amount: None,
         space_id: Some(space_id),
         credit_card: credit_card_changes(input),
-        real_estate: (kind == AccountType::RealEstate).then(|| real_estate_fields(input)),
-        loan: (kind == AccountType::Loan).then(|| loan_fields(input)),
+        purchase_drawn_from: real_estate
+            .as_ref()
+            .and(input.get("purchase_date"))
+            .and_then(input::carbon_moment),
+        real_estate,
+        loan,
         linked_real_estate_account_id: input.get("linked_real_estate_account_id").and_then(input::uuid_value),
-    }
+    })
 }
 
 /// What the validated input changes of the account's own columns.
@@ -165,15 +191,33 @@ pub fn account_changes(input: &ApiInput) -> AccountChanges {
     }
 }
 
-/// What the validated input changes of the detail of `kind`, the type the account ends up with.
+/// What the validated input changes of the detail of `kind`, the type the account ends up with,
+/// and whether writing it fails on a loan start date the database can't store.
 #[must_use]
-pub fn detail_changes(input: &ApiInput, kind: AccountType) -> DetailChanges {
+pub fn detail_changes(input: &ApiInput, kind: AccountType) -> (DetailChanges, bool) {
     match kind {
-        AccountType::RealEstate => DetailChanges::RealEstate(real_estate_fields(input)),
-        AccountType::Loan => DetailChanges::Loan(loan_fields(input)),
-        AccountType::CreditCard => DetailChanges::CreditCard(credit_card_changes(input)),
-        _ => DetailChanges::None,
+        AccountType::RealEstate => {
+            let (fields, purchase) = real_estate_fields(input);
+            (DetailChanges::RealEstate(fields, purchase), false)
+        }
+        AccountType::Loan => {
+            let LoanInput { fields, start_refused } = loan_fields(input);
+            let start = read_as(input, "loan_start_date").map(|read_as| SentDate {
+                read_as,
+                storable: !start_refused,
+            });
+            (DetailChanges::Loan(fields, start), start_refused)
+        }
+        AccountType::CreditCard => (DetailChanges::CreditCard(credit_card_changes(input)), false),
+        _ => (DetailChanges::None, false),
     }
+}
+
+/// How Eloquent reads a sent date (`fromDateTime()`), which decides whether an edit writes it.
+fn read_as(input: &ApiInput, field: &str) -> Option<String> {
+    let value = input.get(field).filter(|value| !value.is_null())?;
+
+    php_time::eloquent_date(&php_string(value), laravel::now().timestamp()).map(|moment| moment.date_time_string())
 }
 
 /// `missingLoanFieldErrors()`: the loan terms an edit left a loan without, worded for the caller.
@@ -309,8 +353,8 @@ fn detail_rules(
 fn real_estate_rules(validator: &mut Validator<'_>, applies: bool, property_type_demanded: bool, lookups: &Lookups) {
     let property_types = enum_values(&PropertyType::ALL);
     let property_types: Vec<&str> = property_types.iter().map(String::as_str).collect();
-    let since_1900 = input::on_or_after(date(1900, 1, 1), "1900-01-01");
-    let until_today = input::on_or_before(laravel::now().date(), "today");
+    let since_1900 = input::on_or_after("1900-01-01");
+    let until_today = input::on_or_before("today");
     let linked_loan = exists_rule(lookups.loan_exists);
     let property_type = [Rule::Required, Rule::String, Rule::OneOf(&property_types)];
     let property_type_if_sent = [
@@ -377,7 +421,7 @@ fn real_estate_rules(validator: &mut Validator<'_>, applies: bool, property_type
 /// `loanDetailRules()`, which the API leaves partial: a loan's terms are only demanded together
 /// once its detail is created.
 fn loan_rules(validator: &mut Validator<'_>, applies: bool) {
-    let since_1900 = input::on_or_after(date(1900, 1, 1), "1900-01-01");
+    let since_1900 = input::on_or_after("1900-01-01");
 
     validator
         .field_when(
@@ -512,29 +556,71 @@ fn sync_owned_field_error(
     ))
 }
 
-/// `realEstateAttributes()`: what is sent filled in of a property's fields.
-fn real_estate_fields(input: &ApiInput) -> RealEstateDetailFields {
-    RealEstateDetailFields {
+/// `realEstateAttributes()`: what is sent filled in of a property's fields, with the purchase date
+/// as sent. Its `date:Y-m-d` cast hands that date to MySQL as sent, which reads it into the row or
+/// refuses it, failing the write: a refused one stands in as any day.
+fn real_estate_fields(input: &ApiInput) -> (RealEstateDetailFields, Option<SentDate>) {
+    let stored = input
+        .get("purchase_date")
+        .filter(|value| !value.is_null())
+        .map(|value| mysql_date::stored(&php_string(value)));
+    let purchase_date = match stored {
+        Some(day) => Sometimes::Present(Some(day.unwrap_or(laravel::time::civil::date(1970, 1, 1)))),
+        None => Sometimes::Missing,
+    };
+    let purchase = read_as(input, "purchase_date").map(|read_as| SentDate {
+        read_as,
+        storable: stored.flatten().is_some(),
+    });
+
+    let fields = RealEstateDetailFields {
         property_type: input.filled("property_type", |value| value.as_str().and_then(enum_from)),
         address: input.filled_as_some("address", input::text_value),
         purchase_price: input.filled_as_some("purchase_price", |value| Some(int_value(value))),
-        purchase_date: input.filled_as_some("purchase_date", |value| value.as_str().and_then(php_day)),
+        purchase_date,
         area_value: input.filled_as_some("area_value", decimal_value),
         area_unit: input.filled_as_some("area_unit", input::text_value),
         linked_loan_account_id: input.filled_as_some("linked_loan_account_id", input::uuid_value),
         notes: input.filled_as_some("notes", input::text_value),
         revaluation_percentage: input.filled_as_some("revaluation_percentage", decimal_value),
+    };
+
+    (fields, purchase)
+}
+
+/// `loanAttributes()`: what is sent filled in of a loan's terms. Its `date` cast reads the start
+/// date as Eloquent does (a number is a Unix timestamp) and stores that moment's day.
+fn loan_fields(input: &ApiInput) -> LoanInput {
+    let mut start_refused = false;
+    let start_date = match input.get("loan_start_date").filter(|value| !value.is_null()) {
+        Some(value) => {
+            let stored = php_time::eloquent_date(&php_string(value), laravel::now().timestamp())
+                .and_then(|moment| mysql_date::stored(&moment.date_time_string()));
+            start_refused = stored.is_none();
+            // A refused date is still a date sent: the write it fails is rolled back, so any day
+            // stands in for it.
+            Sometimes::Present(stored.unwrap_or(laravel::time::civil::date(1970, 1, 1)))
+        }
+        None => Sometimes::Missing,
+    };
+
+    LoanInput {
+        fields: LoanDetailFields {
+            annual_interest_rate: input.filled("annual_interest_rate", decimal_value),
+            loan_term_months: input.filled("loan_term_months", |value| i32::try_from(int_value(value)).ok()),
+            start_date,
+            original_amount: input.filled("original_amount", |value| Some(int_value(value))),
+        },
+        start_refused,
     }
 }
 
-/// `loanAttributes()`: what is sent filled in of a loan's terms, its start date as sent.
-fn loan_fields(input: &ApiInput) -> LoanDetailFields {
-    LoanDetailFields {
-        annual_interest_rate: input.filled("annual_interest_rate", decimal_value),
-        loan_term_months: input.filled("loan_term_months", |value| i32::try_from(int_value(value)).ok()),
-        start_date: input.filled("loan_start_date", |value| value.as_str().and_then(php_day)),
-        original_amount: input.filled("original_amount", |value| Some(int_value(value))),
-    }
+/// A loan's terms as sent, and whether its start date is one the write fails on (Eloquent can't
+/// read it or MySQL refuses it). PHP fails only once it writes the detail, so a request that
+/// writes none is answered as if it were fine.
+struct LoanInput {
+    fields: LoanDetailFields,
+    start_refused: bool,
 }
 
 /// What is sent of a credit card's detail: a null clears a field, except the frequency.

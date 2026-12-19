@@ -224,6 +224,7 @@ async fn create(import: &Import, user: &User, entry: &Value, bank_id: Option<Uui
                 space_id: None,
                 credit_card: CreditCardChanges::default(),
                 real_estate: None,
+                purchase_drawn_from: None,
                 loan: None,
                 linked_real_estate_account_id: None,
             },

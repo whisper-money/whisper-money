@@ -16,7 +16,11 @@ use crate::services::manual_balance::{self, BalanceContribution};
 /// optional text already `filled` or `None`.
 pub struct NewTransaction {
     pub description: String,
+    /// The day the transaction holds once written.
     pub transaction_date: Date,
+    /// The day its row gets, when the database reads the date sent otherwise than the model does
+    /// (`TransactionWriter::create` hands MySQL the string as sent); `None` when they agree.
+    pub stored_date: Option<Date>,
     pub amount: i64,
     /// The account's own when `None`.
     pub currency_code: Option<String>,
@@ -50,7 +54,7 @@ pub async fn create(
         .category_id(fields.category_id)
         .category_source(fields.category_id.map(|_| CategorySource::Manual))
         .description(fields.description)
-        .transaction_date(fields.transaction_date)
+        .transaction_date(fields.stored_date.unwrap_or(fields.transaction_date))
         .amount(fields.amount)
         .currency_code(currency_code)
         .notes(fields.notes)
@@ -58,6 +62,10 @@ pub async fn create(
         .debtor_name(fields.debtor_name)
         .source(TransactionSource::ManuallyCreated)
         .await?;
+    let transaction = Transaction {
+        transaction_date: fields.transaction_date,
+        ..transaction
+    };
     TransactionCreated {
         transaction: transaction.clone(),
     }
@@ -80,13 +88,21 @@ pub async fn create(
 pub struct TransactionChanges {
     pub description: Option<String>,
     pub amount: Option<i64>,
-    pub transaction_date: Option<Date>,
+    pub transaction_date: Option<EditedDay>,
     pub currency_code: Option<String>,
     pub account_id: Option<Uuid>,
     pub notes: Sometimes<Option<String>>,
     pub creditor_name: Sometimes<Option<String>>,
     pub debtor_name: Sometimes<Option<String>>,
     pub category_id: Sometimes<Option<Uuid>>,
+}
+
+/// The day an edit sets, with whether the moment it was read from is midnight: the model holds
+/// the moment, so a time of day changes the attribute even when the day stays.
+#[derive(Debug, Clone, Copy)]
+pub struct EditedDay {
+    pub day: Date,
+    pub at_midnight: bool,
 }
 
 /// Edits the transaction, moving a manual account's balance off its old account, day and amount
@@ -122,8 +138,16 @@ pub async fn update(
     if let Some(amount) = changes.amount {
         set!(amount, amount);
     }
-    if let Some(day) = changes.transaction_date {
-        set!(transaction_date, day);
+    let mut day_rewritten = false;
+    if let Some(EditedDay { day, at_midnight }) = changes.transaction_date {
+        if at_midnight {
+            set!(transaction_date, day);
+        } else {
+            // PHP writes it even within the same day, so the row is touched whatever MySQL stores.
+            edit = edit.transaction_date(day).updated_at(laravel::now());
+            edited = true;
+            day_rewritten = true;
+        }
     }
     if let Some(code) = changes.currency_code {
         set!(currency_code, code.to_uppercase());
@@ -153,7 +177,11 @@ pub async fn update(
         edit.await?;
     }
 
-    let changed = changed_columns(&original, &transaction);
+    let mut changed = changed_columns(&original, &transaction);
+    if day_rewritten && !changed.contains(&"transaction_date") {
+        changed.retain(|column| *column != "updated_at");
+        changed.extend(["transaction_date", "updated_at"]);
+    }
     if !changed.is_empty() {
         TransactionUpdated {
             transaction: transaction.clone(),
@@ -163,12 +191,17 @@ pub async fn update(
         .await?;
     }
 
-    let balance_updated = update_balance
-        && manual_balance::reapply(
-            &BalanceContribution::from(&original),
-            &BalanceContribution::from(&transaction),
-        )
-        .await?;
+    let (before, after) = (
+        BalanceContribution::from(&original),
+        BalanceContribution::from(&transaction),
+    );
+    let balance_updated = if update_balance && day_rewritten && before == after {
+        // PHP moves the balance whenever the date attribute changed, even within its day.
+        let reversed = manual_balance::reverse_deleted(&before).await?;
+        manual_balance::apply_created(&after).await? || reversed
+    } else {
+        update_balance && manual_balance::reapply(&before, &after).await?
+    };
 
     Ok((transaction, balance_updated))
 }

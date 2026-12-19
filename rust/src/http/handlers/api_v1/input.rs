@@ -13,7 +13,8 @@ use laravel::time::civil::Date;
 use laravel::validation::{InvalidInput, Sometimes};
 use serde_json::Value;
 
-use crate::rules::{parse_day, strict_day};
+use crate::rules::strict_day;
+use crate::support::php_time;
 
 /// The request's input as PHP's `$request->all()` sees it: the body's fields, then the query
 /// string's, a body field winning over a query parameter of the same name.
@@ -935,14 +936,18 @@ pub(super) fn is_empty(value: &Value) -> bool {
     }
 }
 
-/// Laravel's `date`: a real day, as [`php_day`] reads one, for a [`Rule::Check`].
-///
-/// Partial: PHP's `date` takes anything `strtotime` reads (`tomorrow`, `10 September 2026`…),
-/// which is refused here.
+/// Laravel's `date`, for a [`Rule::Check`]: a string, or a number, that `strtotime` reads and
+/// whose day `date_parse` reads as a real one (`10 September 2026`, `2026-01-05 +1 week`; not
+/// `tomorrow`, which names no day).
 pub fn date(value: &Value) -> Option<String> {
-    let readable = value.as_str().and_then(php_day).is_some();
+    let readable = date_text(value).is_some_and(|text| php_time::is_date(&text));
 
     (!readable).then(|| "The :attribute field must be a valid date.".to_owned())
+}
+
+/// What PHP's date functions read a value as: a string as sent, a number as PHP prints it.
+fn date_text(value: &Value) -> Option<String> {
+    (value.is_string() || value.is_number()).then(|| php_string(value))
 }
 
 /// `App\Rules\StorableDate`, for a [`Rule::Check`]: the year written, or else the one read, from
@@ -951,17 +956,7 @@ pub fn storable_date(value: &Value) -> Option<String> {
     const MIN_YEAR: i64 = 1900;
     const MAX_YEAR: i64 = 9999;
 
-    let text = value.as_str()?.trim_start();
-    let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
-    let separated = text
-        .chars()
-        .nth(digits.len())
-        .is_some_and(|separator| matches!(separator, '-' | '/' | '.'));
-    let year = if digits.len() >= 4 && separated {
-        digits.parse::<i64>().ok()
-    } else {
-        php_day(text).map(|day| i64::from(day.year()))
-    }?;
+    let year = php_time::storable_year(value.as_str()?)?;
 
     (!(MIN_YEAR..=MAX_YEAR).contains(&year))
         .then(|| format!("The :attribute must be a date between {MIN_YEAR} and {MAX_YEAR}."))
@@ -974,92 +969,34 @@ pub fn date_format(value: &Value) -> Option<String> {
     (!exact).then(|| "The :attribute field must match the format Y-m-d.".to_owned())
 }
 
-/// A real day written as a date or date-time, its month and day with or without a leading zero
-/// (`2026-1-5`), as `strtotime` and `checkdate` read one.
-pub fn php_day(text: &str) -> Option<Date> {
-    // A six-digit year is read as its last four digits: `262004-08-10` is the 10th of August 2004.
-    let trimmed = text.trim();
-    if trimmed.len() == 12
-        && trimmed.as_bytes().get(6) == Some(&b'-')
-        && trimmed[..6].bytes().all(|byte| byte.is_ascii_digit())
-    {
-        return php_day(&trimmed[2..]);
+/// What `Carbon::parse` makes of a value, as the date comparisons and the writes read it: a
+/// number is a Unix timestamp, a string what PHP's date parser reads in it.
+pub fn carbon_moment(value: &Value) -> Option<php_time::Moment> {
+    match value {
+        Value::Number(number) => Some(php_time::carbon_timestamp(&match number.as_f64() {
+            // `number_format($timestamp, 6, '.', '')`.
+            Some(float) if !number.is_i64() && !number.is_u64() => format!("{float:.6}"),
+            _ => number.to_string(),
+        })),
+        Value::String(text) => php_time::carbon_parse(text, laravel::now().timestamp()),
+        _ => None,
     }
-
-    if let Some((year, month, day)) = american(trimmed) {
-        return Date::new(year, month, day).ok();
-    }
-
-    parse_day(text).or_else(|| {
-        let day = overflowing_ymd(text.trim())?;
-        let mut parts = text.trim().splitn(3, '-').skip(1).map(str::parse::<i8>);
-        let (month, day_of_month) = (parts.next()?.ok()?, parts.next()?.ok()?);
-
-        (day.month() == month && day.day() == day_of_month).then_some(day)
-    })
 }
 
-/// `strtotime`'s American date, `m/d/Y`: a month of 1 to 12 and a day of 1 to 31, each of one
-/// or two digits, then a four-digit year, as written (a day past the month's end is not checked).
-fn american(text: &str) -> Option<(i16, i8, i8)> {
-    let mut parts = text.splitn(3, '/');
-    let (month, day, year) = (parts.next()?, parts.next()?, parts.next()?);
-    let digits = |part: &str, lengths: std::ops::RangeInclusive<usize>| {
-        lengths.contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit())
-    };
-    if !(digits(month, 1..=2) && digits(day, 1..=2) && digits(year, 4..=4)) {
-        return None;
-    }
-    let (month, day) = (month.parse::<i8>().ok()?, day.parse::<i8>().ok()?);
-
-    ((1..=12).contains(&month) && (1..=31).contains(&day)).then_some((year.parse().ok()?, month, day))
-}
-
-/// The day `Carbon::parse` reads in a value, for the date comparisons: a real one, or a `Y-m-d`
-/// whose day overflows into the next month (`2026-02-30` is the 2nd of March). A month past 12
-/// reads as nothing.
+/// The day `Carbon::parse` reads in a value, where it is: `toDateString()`.
 pub fn lenient_day(value: &Value) -> Option<Date> {
-    // A number is a Unix timestamp to Carbon.
-    if let Some(seconds) = value.as_i64() {
-        return laravel::time::Timestamp::from_second(seconds)
-            .ok()
-            .map(|moment| moment.to_zoned_datetime(laravel::time::tz::TimeZone::UTC).date());
-    }
-    let text = value.as_str()?;
-
-    let today = || laravel::now().date();
-    match text.trim().to_ascii_lowercase().as_str() {
-        "today" | "now" | "midnight" => return Some(today()),
-        "yesterday" => return today().yesterday().ok(),
-        "tomorrow" => return today().tomorrow().ok(),
-        _ => {}
-    }
-    if let Some((year, month, day)) = american(text.trim()) {
-        // `strtotime` lets a day up to 31 overflow into the next month.
-        return Date::new(year, month, 1)
-            .ok()?
-            .checked_add(laravel::time::Span::new().days(i64::from(day) - 1))
-            .ok();
-    }
-
-    php_day(text).or_else(|| {
-        let month = text.trim().split('-').nth(1)?.parse::<u8>().ok()?;
-        (1..=12)
-            .contains(&month)
-            .then(|| overflowing_ymd(text.trim()))
-            .flatten()
-    })
+    carbon_moment(value)?.date()
 }
 
-/// `CarbonImmutable::createFromFormat('!Y-m-d', …)`: a four-digit year, then a month and a day
-/// of one or two digits each, either of which may overflow into the next.
+/// `CarbonImmutable::createFromFormat('!Y-m-d', …)`: a year of up to four digits, then a month
+/// and a day of one or two digits each, either of which may overflow into the next.
 pub fn overflowing_ymd(text: &str) -> Option<Date> {
     let mut parts = text.splitn(3, '-');
     let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
     let digits = |part: &str, lengths: std::ops::RangeInclusive<usize>| {
         lengths.contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit())
     };
-    if !(digits(year, 4..=4) && digits(month, 1..=2) && digits(day, 1..=2)) {
+    if !(digits(year, 1..=4) && digits(month, 1..=2) && digits(day, 1..=2)) {
         return None;
     }
 
@@ -1102,21 +1039,35 @@ pub fn on_or_after_from(to: &Value, from: Option<&Value>) -> Option<String> {
     (!fits).then(|| "The :attribute field must be a date after or equal to from.".to_owned())
 }
 
-/// `after_or_equal:<bound>` with the bound already read, for a [`Rule::Check`].
-pub fn on_or_after(bound: Date, written: &'static str) -> impl Fn(&Value) -> Option<String> {
+/// `after_or_equal:<bound>`, for a [`Rule::Check`]: the value's moment and the bound's, as
+/// `Date::parse` reads them, compared to the second.
+pub fn on_or_after(bound: &'static str) -> impl Fn(&Value) -> Option<String> {
     move |value| {
-        let fits = lenient_day(value).is_some_and(|day| day >= bound);
-        (!fits).then(|| format!("The :attribute field must be a date after or equal to {written}."))
+        let fits = compared_to(value, bound).is_some_and(std::cmp::Ordering::is_ge);
+        (!fits).then(|| format!("The :attribute field must be a date after or equal to {bound}."))
     }
 }
 
-/// `before_or_equal:<bound>` with the bound already read, for a [`Rule::Check`]. A value that is
-/// no date passes it, as PHP compares `null <= $bound` as `false <= true`.
-pub fn on_or_before(bound: Date, written: &'static str) -> impl Fn(&Value) -> Option<String> {
+/// `before_or_equal:<bound>`, for a [`Rule::Check`], as [`on_or_after`] compares.
+pub fn on_or_before(bound: &'static str) -> impl Fn(&Value) -> Option<String> {
     move |value| {
-        let fits = lenient_day(value).is_none_or(|day| day <= bound);
-        (!fits).then(|| format!("The :attribute field must be a date before or equal to {written}."))
+        let fits = compared_to(value, bound).is_some_and(std::cmp::Ordering::is_le);
+        (!fits).then(|| format!("The :attribute field must be a date before or equal to {bound}."))
     }
+}
+
+/// `compareDates`: how the value's timestamp compares to the bound's, `None` for a value that is
+/// neither a string nor a number.
+fn compared_to(value: &Value, bound: &str) -> Option<std::cmp::Ordering> {
+    if !(value.is_string() || value.is_number()) {
+        return None;
+    }
+    let bound = php_time::comparison_timestamp(bound, laravel::now().timestamp());
+
+    Some(php_time::compare_timestamps(
+        carbon_moment(value).map(|moment| moment.timestamp()),
+        bound,
+    ))
 }
 
 /// `validateDecimal`: a number's decimal places as written, `^[+-]?\d*\.?(\d*)$`, so `1e1` has
@@ -1240,29 +1191,23 @@ mod tests {
 
     #[test]
     fn a_date_comparison_reads_an_overflowing_day_as_carbon_does() {
-        assert_eq!(
-            lenient_day(&json!("2026-02-30")),
-            Some(laravel::time::civil::date(2026, 3, 2))
-        );
-        assert_eq!(
-            lenient_day(&json!("2026-1-5")),
-            Some(laravel::time::civil::date(2026, 1, 5))
-        );
-        assert_eq!(
-            lenient_day(&json!("2026-01-05T10:00:00")),
-            Some(laravel::time::civil::date(2026, 1, 5))
-        );
-        assert_eq!(lenient_day(&json!("nope")), None);
+        use laravel::time::civil::date;
+
+        let day = |text: &str| php_time::carbon_parse(text, laravel::time::Timestamp::UNIX_EPOCH)?.date();
+        assert_eq!(day("2026-02-30"), Some(date(2026, 3, 2)));
+        assert_eq!(day("2026-1-5"), Some(date(2026, 1, 5)));
+        assert_eq!(day("2026-01-05T10:00:00"), Some(date(2026, 1, 5)));
+        assert_eq!(day("nope"), None);
         assert_eq!(overflowing_ymd("2026-01-05T10:00"), None);
         assert_eq!(overflowing_ymd("2026-001-05"), None);
-        assert_eq!(lenient_day(&json!(7)), Some(laravel::time::civil::date(1970, 1, 1)));
-        assert_eq!(php_day("262004-08-10"), Some(laravel::time::civil::date(2004, 8, 10)));
-
-        let since_1900 = on_or_after(laravel::time::civil::date(1900, 1, 1), "1900-01-01");
-        assert_eq!(since_1900(&json!("1900-01-01")), None);
+        assert_eq!(overflowing_ymd("26-3-1"), Some(date(26, 3, 1)));
+        assert_eq!(overflowing_ymd("02026-03-01"), None);
+        assert_eq!(lenient_day(&json!(7)), Some(date(1970, 1, 1)));
+        assert_eq!(super::date(&json!("262004-08-10")), None);
         assert_eq!(
-            since_1900(&json!("nope")).as_deref(),
-            Some("The :attribute field must be a date after or equal to 1900-01-01.")
+            php_time::compare_timestamps(None, Some(-2_208_988_800)),
+            std::cmp::Ordering::Less,
+            "a value Carbon can't read is before 1900-01-01"
         );
     }
 
@@ -1561,10 +1506,12 @@ mod tests {
     fn an_american_date_is_a_valid_date_and_carbon_reads_it_overflowing() {
         use laravel::time::civil::date;
 
-        assert_eq!(php_day("10/01/2026"), Some(date(2026, 10, 1)));
-        assert_eq!(php_day("2/30/2026"), None);
-        assert_eq!(php_day("13/01/2026"), None);
-        assert_eq!(lenient_day(&json!("2/30/2026")), Some(date(2026, 3, 2)));
-        assert_eq!(lenient_day(&json!("10/01/2026")), Some(date(2026, 10, 1)));
+        let invalid = Some("The :attribute field must be a valid date.".to_owned());
+        assert_eq!(super::date(&json!("10/01/2026")), None);
+        assert_eq!(super::date(&json!("2/30/2026")), invalid);
+        assert_eq!(super::date(&json!("13/01/2026")), invalid);
+        let day = |text: &str| php_time::carbon_parse(text, laravel::time::Timestamp::UNIX_EPOCH)?.date();
+        assert_eq!(day("2/30/2026"), Some(date(2026, 3, 2)));
+        assert_eq!(day("10/01/2026"), Some(date(2026, 10, 1)));
     }
 }
