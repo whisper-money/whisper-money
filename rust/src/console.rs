@@ -10,6 +10,7 @@ pub mod drip;
 pub mod forecast;
 pub mod forecast_backtest;
 pub mod monthly_summary;
+pub mod savings_goals;
 pub mod stats;
 
 use laravel::schedule::{self, Schedule, Task};
@@ -27,6 +28,12 @@ fn schedule(schedule: &mut Schedule) {
 
     schedule
         .command("budgets:generate-periods")
+        .hourly()
+        .without_overlapping_for(60.minutes());
+
+    // @parity schedule:savings-goals:generate-periods
+    schedule
+        .command("savings-goals:generate-periods")
         .hourly()
         .without_overlapping_for(60.minutes());
 

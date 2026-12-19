@@ -530,3 +530,53 @@ pub fn drip_connection_expiring(
         ))
         .lines(&founders_signature(lines))
 }
+
+/// What `mail.monthly-savings-goal-reminder` shows: how far along each goal is, never an amount.
+#[derive(Clone, Debug)]
+pub struct SavingsGoalReminder<'a> {
+    pub user_name: &'a str,
+    /// The month's name, as the reader writes it (`octubre`).
+    pub month_name: &'a str,
+    pub days_left: i64,
+    /// Each goal behind, with how far along it is in whole percent.
+    pub goals: &'a [(String, i64)],
+    pub goals_url: &'a str,
+    pub settings_url: &'a str,
+}
+
+/// `resources/views/mail/monthly-savings-goal-reminder.blade.php`.
+#[must_use]
+pub fn monthly_savings_goal_reminder(lines: &Translations, reminder: &SavingsGoalReminder<'_>) -> MarkdownMail {
+    let days = reminder.days_left.to_string();
+    let count = i64::try_from(reminder.goals.len()).unwrap_or(i64::MAX);
+    let goals: Vec<String> = reminder
+        .goals
+        .iter()
+        .map(|(name, percent)| {
+            lines.line_with(
+                "**:goal**: you are at :percent% of it.",
+                &[("goal", name), ("percent", &percent.to_string())],
+            )
+        })
+        .collect();
+    let subcopy = lines.line_with(
+        "You can turn this reminder off on each goal or in [notification settings](:url).",
+        &[("url", reminder.settings_url)],
+    );
+
+    MarkdownMail::new()
+        .heading(&lines.choice(
+            "{1}1 day left in :month|[2,*]:days days left in :month",
+            reminder.days_left,
+            &[("days", &days), ("month", reminder.month_name)],
+        ))
+        .line(&lines.choice(
+            "{1}Hi :name, this monthly goal is still short of its :month target:|[2,*]Hi :name, these monthly goals are still short of their :month target:",
+            count,
+            &[("name", reminder.user_name), ("month", reminder.month_name)],
+        ))
+        .bullets(&goals)
+        .button(&lines.get("View your goals"), reminder.goals_url, ButtonColor::Primary)
+        .lines(&founders_signature(lines))
+        .subcopy_slot(&escape(&subcopy), &subcopy)
+}

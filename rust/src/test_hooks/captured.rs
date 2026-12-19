@@ -53,10 +53,11 @@ use crate::mail::drip::{
     InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail, OnboardingReminderEmail,
     PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
 };
-use crate::mail::{BudgetNotificationEmail, OnboardingImportLinkEmail};
+use crate::mail::{BudgetNotificationEmail, MonthlySavingsGoalReminderEmail, OnboardingImportLinkEmail};
 use crate::models::User;
 use crate::notifications::{
-    AchievementUnlocked, AchievementsWelcome, Database, MonthlySummaryReady, ResetPassword, VerifyEmailNotification,
+    AchievementUnlocked, AchievementsWelcome, Database, MonthlySavingsGoalClosed, MonthlySummaryReady, ResetPassword,
+    VerifyEmailNotification,
 };
 use crate::parity::PortOf;
 
@@ -111,6 +112,7 @@ fn mail(fake: &MailFake) -> Vec<Value> {
         mail_of::<InactiveNoBankEmail>(fake),
         mail_of::<InactiveBankedEmail>(fake),
         mail_of::<ConnectionExpiringEmail>(fake),
+        mail_of::<MonthlySavingsGoalReminderEmail>(fake),
     ]
     .concat()
 }
@@ -123,6 +125,7 @@ fn notifications(fake: &NotificationFake) -> Vec<Value> {
         notifications_of::<AchievementUnlocked>(fake),
         notifications_of::<AchievementsWelcome>(fake),
         notifications_of::<MonthlySummaryReady>(fake),
+        notifications_of::<MonthlySavingsGoalClosed>(fake),
     ]
     .concat()
 }

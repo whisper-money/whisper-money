@@ -36970,9 +36970,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_goal_created_in_the_last_days_of_a_month_gets_neither_a_reminder_nor_a_verdict_for_it"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::a missed month says by how much",
@@ -37007,9 +37008,10 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_notice_that_fails_is_retried_on_the_next_run_instead_of_being_lost"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::a reminder whose delivery gives up is sent again on the next run",
@@ -37020,9 +37022,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_reminder_whose_delivery_gives_up_is_sent_again_on_the_next_run"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::a share-of-income goal with no income yet gets no reminder",
@@ -37033,9 +37036,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_share_of_income_goal_with_no_income_yet_gets_no_reminder"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::closing a month rings the bell once with how it went",
@@ -37058,9 +37062,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "needs-hook:clock"
+            "needs-hook:clock",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "deleting_a_goal_takes_its_notices_out_of_the_bell"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::months filled in after an outage do not each ring the bell",
@@ -37071,9 +37076,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "months_filled_in_after_an_outage_do_not_each_ring_the_bell"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::no reminder when the month is already met, the reminder is off or the goal is archived",
@@ -37084,9 +37090,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "no_reminder_when_the_month_is_already_met_the_reminder_is_off_or_the_goal_is_archived"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::nobody can change the reminder of someone else's goal",
@@ -37107,9 +37114,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "one_reminder_per_user_lists_every_goal_that_is_behind"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::the month-end reminder goes out once, with five days left, when the goal is behind",
@@ -37120,9 +37128,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_month_end_reminder_goes_out_once_with_five_days_left_when_the_goal_is_behind"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::the reminder email lists each goal with its progress, never an amount",
@@ -37132,9 +37141,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_reminder_email_lists_each_goal_with_its_progress_never_an_amount"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::the reminder waits for the morning run, not the one just after midnight",
@@ -37145,9 +37155,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_reminder_waits_for_the_morning_run_not_the_one_just_after_midnight"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::the settings page lists the default and each running monthly goal, and both can be changed",

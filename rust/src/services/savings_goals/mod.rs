@@ -2,6 +2,7 @@
 //! so every surface creates the label, opens the first month and carries an edited target alike.
 
 pub mod monthly;
+pub mod notifier;
 pub mod periods;
 
 use laravel::db::{self, col};

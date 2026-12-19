@@ -1502,8 +1502,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/savings_goals.rs:16"
         },
         {
             "id": "command:ses:feedback-url",
@@ -9446,8 +9446,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/mail/mod.rs:220"
         },
         {
             "id": "mailable:App\\Mail\\NewsletterMail",
@@ -12352,7 +12352,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:172"
+            "rust_ref": "rust/src/notifications.rs:174"
         },
         {
             "id": "notification:App\\Notifications\\AchievementsWelcome",
@@ -12365,7 +12365,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:204"
+            "rust_ref": "rust/src/notifications.rs:206"
         },
         {
             "id": "notification:App\\Notifications\\ForecastAlertRaised",
@@ -12380,7 +12380,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:257"
+            "rust_ref": "rust/src/notifications.rs:259"
         },
         {
             "id": "notification:App\\Notifications\\MonthlySavingsGoalClosed",
@@ -12394,8 +12394,8 @@
                 ],
                 "contracts": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/notifications.rs:325"
         },
         {
             "id": "notification:App\\Notifications\\MonthlySummaryReady",
@@ -12408,7 +12408,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:225"
+            "rust_ref": "rust/src/notifications.rs:227"
         },
         {
             "id": "notification:App\\Notifications\\VerifyEmailNotification",
@@ -12419,7 +12419,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:91"
+            "rust_ref": "rust/src/notifications.rs:93"
         },
         {
             "id": "observer:App\\Models\\Account::updated",
@@ -21511,7 +21511,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:58"
+            "rust_ref": "rust/src/console.rs:65"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",
@@ -21623,7 +21623,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:52"
+            "rust_ref": "rust/src/console.rs:59"
         },
         {
             "id": "schedule:email:connection-expiring",
@@ -21637,7 +21637,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:46"
+            "rust_ref": "rust/src/console.rs:53"
         },
         {
             "id": "schedule:email:inactive-banked",
@@ -21651,7 +21651,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:43"
+            "rust_ref": "rust/src/console.rs:50"
         },
         {
             "id": "schedule:email:inactive-no-bank",
@@ -21665,7 +21665,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:40"
+            "rust_ref": "rust/src/console.rs:47"
         },
         {
             "id": "schedule:email:monthly-summary",
@@ -21679,7 +21679,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:62"
+            "rust_ref": "rust/src/console.rs:69"
         },
         {
             "id": "schedule:email:payment-failed-reminders",
@@ -21707,7 +21707,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:49"
+            "rust_ref": "rust/src/console.rs:56"
         },
         {
             "id": "schedule:email:subscription-resuming",
@@ -21777,7 +21777,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:34"
+            "rust_ref": "rust/src/console.rs:41"
         },
         {
             "id": "schedule:loans:generate-balances",
@@ -21860,8 +21860,8 @@
                 "without_overlapping": true,
                 "on_one_server": false
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console.rs:35"
         },
         {
             "id": "schedule:stats:ai-cohort-report",
@@ -21875,7 +21875,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:55"
+            "rust_ref": "rust/src/console.rs:62"
         },
         {
             "id": "schedule:stats:daily-report",
