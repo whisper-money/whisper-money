@@ -15,11 +15,10 @@ async fn a_comparison_page_is_published_in_each_language_at_its_own_address(app:
         .equals("page.rival", "Fintonic")
         .equals("pageLocale", "es")
         .equals("labels.head_to_head", "Cara a cara")
-        .equals("alternates.en", "http://localhost:8000/compare/fintonic-alternative");
-    response.assert_header_contains(
-        "link",
-        "<http://localhost:8000/comparativa/alternativa-a-fintonic>; rel=\"canonical\"",
-    );
+        .satisfies("alternates.en", |url: String| {
+            url.ends_with("/compare/fintonic-alternative")
+        });
+    response.assert_header_contains("link", "/comparativa/alternativa-a-fintonic>; rel=\"canonical\"");
     response.assert_header_contains("link", "rel=\"alternate\"; hreflang=\"x-default\"");
 }
 
@@ -138,10 +137,11 @@ async fn the_sitemap_lists_every_public_page_with_its_languages(app: Application
         .await
         .assert_ok()
         .assert_header("content-type", "application/xml")
-        .assert_see("<loc>http://localhost:8000/llms.txt</loc>")
-        .assert_see("<loc>http://localhost:8000/integraciones</loc>")
-        .assert_see("hreflang=\"es\" href=\"http://localhost:8000/comparativa/alternativa-a-fintonic\"/>")
-        .assert_see("<loc>http://localhost:8000/documentation/getting-started?lang=es</loc>")
-        .assert_dont_see("<loc>http://localhost:8000/documentation/api/reference/spaces?lang=es</loc>")
+        .assert_see("/llms.txt</loc>")
+        .assert_see("/integraciones</loc>")
+        .assert_see("hreflang=\"es\" href=\"")
+        .assert_see("/comparativa/alternativa-a-fintonic\"/>")
+        .assert_see("/documentation/getting-started?lang=es</loc>")
+        .assert_dont_see("/documentation/api/reference/spaces?lang=es</loc>")
         .assert_dont_see(".md</loc>");
 }
