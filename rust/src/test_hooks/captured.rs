@@ -27,7 +27,9 @@ use crate::jobs::ai::{
     CategorizeUncategorizedTransactionsJob, ClassifyRecurringChargesJob, GenerateRuleSuggestionsJob,
     RetryTransientAiCategorizationJob,
 };
-use crate::jobs::banking::{RecalculateHistoricalBalancesJob, SyncBankingConnectionJob};
+use crate::jobs::banking::{
+    RecalculateHistoricalBalancesJob, SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob,
+};
 use crate::jobs::drip::{
     SendAiConsentFollowUpEmailJob, SendConnectionExpiringEmailJob, SendFeedbackEmailJob, SendImportHelpEmailJob,
     SendInactiveBankedEmailJob, SendInactiveNoBankEmailJob, SendMonthlySummaryEmailJob,
@@ -42,6 +44,9 @@ use crate::jobs::{
 };
 use crate::listeners::{
     AssignTransactionToBudget, reassign_updated_transaction_to_budget, unassign_transaction_from_budget,
+};
+use crate::mail::banking::{
+    BankTransactionsSyncedEmail, BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail,
 };
 use crate::mail::drip::{
     AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail,
@@ -90,6 +95,9 @@ fn mail(fake: &MailFake) -> Vec<Value> {
     [
         mail_of::<ProbeMail>(fake),
         mail_of::<OnboardingImportLinkEmail>(fake),
+        mail_of::<BankingConnectionExpiredEmail>(fake),
+        mail_of::<BankingConnectionAuthFailedEmail>(fake),
+        mail_of::<BankTransactionsSyncedEmail>(fake),
         mail_of::<BudgetNotificationEmail>(fake),
         mail_of::<MonthlySummaryEmail>(fake),
         mail_of::<MonthlySummaryReminderEmail>(fake),
@@ -154,6 +162,7 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<SendMonthlySummaryReminderEmailJob>(fake),
         jobs_of::<WarmMonthlySummaryCardsJob>(fake),
         jobs_of::<SyncBankingConnectionJob>(fake),
+        jobs_of::<SendDailyBankTransactionsSyncedEmailJob>(fake),
         jobs_of::<RecalculateHistoricalBalancesJob>(fake),
         listener_jobs_of::<AssignTransactionToBudget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
         listener_jobs_of::<reassign_updated_transaction_to_budget>(fake, "App\\Listeners\\AssignTransactionToBudget"),

@@ -398,7 +398,7 @@ fn translate_outage(operation: &str, result: Result<Response, client::Error>) ->
         )),
         Err(client::Error::Status(response)) if response.status().as_u16() >= 500 => Err(transient(
             format!("EnableBanking could not serve the {operation} request right now."),
-            Some(response.status().as_u16()),
+            Some(&response),
             None,
             operation,
         )),
@@ -423,7 +423,7 @@ fn classify_account_failure(response: Box<Response>, operation: &'static str) ->
     if status >= 500 || is_psu_action_required(&response) {
         return transient(
             format!("EnableBanking could not serve account {operation} right now."),
-            Some(status),
+            Some(&response),
             detail_error_name(&response),
             operation,
         );
@@ -431,7 +431,7 @@ fn classify_account_failure(response: Box<Response>, operation: &'static str) ->
     if is_aspsp_error(&response) {
         return transient(
             format!("EnableBanking bank connector failed while fetching account {operation}."),
-            Some(status),
+            Some(&response),
             error_body(&response)["error"].as_str().map(ToOwned::to_owned),
             operation,
         );
@@ -522,11 +522,11 @@ fn redact_path(path: &str) -> String {
 /// A failure of Enable Banking worth retrying later.
 fn transient(
     message: impl Into<String>,
-    status_code: Option<u16>,
+    response: Option<&Response>,
     provider_code: Option<String>,
     operation: &str,
 ) -> BankingError {
-    BankingError::transient("enablebanking", message, status_code, provider_code, operation)
+    BankingError::transient("enablebanking", message, response, provider_code, operation)
 }
 
 /// A bank of `/aspsps` as the picker lists it. One without a name or a country, or not a bank at

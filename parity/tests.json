@@ -33704,9 +33704,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_mails_render_as_php_renders_them"
     },
     {
         "id": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it goes out on the emails queue, rate limited and retried",
@@ -33724,9 +33725,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_mails_render_as_php_renders_them"
     },
     {
         "id": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it carries a signed one-click unsubscribe link, in the body and in the headers",
@@ -45647,9 +45649,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_respects_a_user_who_turned_it_off"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job ignores quiet hours when user timezone is missing",
@@ -45659,9 +45662,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job only reports transactions created after silent first sync cutoff",
@@ -45683,9 +45687,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job releases until 08:00 local, including on DST change days",
@@ -45695,9 +45700,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job sends at first allowed local hour for user timezone",
@@ -45707,9 +45713,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job sends pending transactions once per day",
@@ -45719,9 +45726,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_counts_each_banks_new_transactions_once_a_day"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job sends unreported transactions next day even when current sync imported none",
@@ -46121,9 +46129,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_job_killed_from_outside_errors_the_connection_without_spending_a_retry"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a non-transient error on final attempt still spends a scheduled retry",
@@ -46152,9 +46161,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_second_death_of_an_errored_connection_only_adds_to_its_history"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a second sweep right after the first dispatches nothing new",
@@ -46196,9 +46206,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_job_killed_from_outside_errors_the_connection_without_spending_a_retry"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::auth error sets consecutive failures beyond the cap",

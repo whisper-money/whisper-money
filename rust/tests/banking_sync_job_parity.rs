@@ -1,0 +1,274 @@
+//! The sync job against PHP: the runs `fixtures/banking-sync-job-by-php.php` made of
+//! `SyncBankingConnectionJob` over random Enable Banking connections, made again here from the same
+//! rows with the provider giving the same replies, comparing how each run ended, what it sent to the
+//! provider, and the connection, sync logs, accounts, mails and daily digests it left behind. A run
+//! that ended the job is followed by its `failed()` hook, as the worker does. No provider is reached.
+//!
+//! Two differences are PHP's own and left out of the comparison: how long a run took (only whether
+//! it was timed), and the message and class of a job killed from outside (a timeout PHP's worker
+//! raises and names, which the framework's own `JobTimedOut` stands for here).
+
+use std::collections::HashMap;
+
+use app::enums::BankingSyncTrigger;
+use app::jobs::banking::{SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob};
+use app::mail::banking::{BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail};
+use app::models::BankingConnection;
+use app::services::banking::BankingError;
+use laravel::event;
+use laravel::mail;
+use laravel::queue;
+use laravel::str::Uuid;
+use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use serde_json::{Value, json};
+use support::provider_replay::{compared, fake_replying, rows};
+use support::replay;
+
+mod support;
+
+const FIXTURE: &str = include_str!("fixtures/banking-sync-job-by-php.json");
+
+fn app_with_enable_banking() -> Application {
+    support::with_enable_banking(app::testing::configure()).create()
+}
+
+#[derive(Default)]
+struct Tally {
+    connections: usize,
+    runs: usize,
+    outcomes: HashMap<String, usize>,
+    statuses: HashMap<String, usize>,
+    provider_requests: usize,
+    sync_logs: usize,
+    mails: usize,
+    digests: usize,
+    mismatches: Vec<String>,
+}
+
+/// `get_class($e)` of what a run threw, as the sync logs name it.
+fn class_of(error: &laravel::Error) -> String {
+    error
+        .downcast_ref::<BankingError>()
+        .map_or("ErrorException", BankingError::php_class)
+        .to_owned()
+}
+
+/// The connection, its sync logs and accounts, as the fixture's `$effects` reads them. MySQL's
+/// `JSON_ARRAYAGG` keeps no order, so the lists are sorted here.
+async fn rows_of(connection_id: Uuid) -> laravel::Result<Value> {
+    let id = connection_id;
+    let connection = rows(format!(
+        "SELECT CAST(JSON_ARRAYAGG(JSON_OBJECT('status', status, 'error_message', error_message, \
+         'rate_limited_until', DATE_FORMAT(rate_limited_until, '%Y-%m-%d %H:%i:%s'), \
+         'consecutive_sync_failures', consecutive_sync_failures, \
+         'last_synced_at', DATE_FORMAT(last_synced_at, '%Y-%m-%d %H:%i:%s'), \
+         'bank_transactions_email_cutoff_at', DATE_FORMAT(bank_transactions_email_cutoff_at, '%Y-%m-%d %H:%i:%s'))) AS CHAR) \
+         FROM banking_connections WHERE id = '{id}'"
+    ))
+    .await?;
+    let logs = rows(format!(
+        "SELECT COALESCE(CAST(JSON_ARRAYAGG(JSON_OBJECT('id', id, 'status', status, 'attempt', attempt, \
+         'error_message', error_message, 'error_class', error_class, 'timed', duration_ms IS NOT NULL, \
+         'metadata', metadata, 'created_at', DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s'))) AS CHAR), '[]') \
+         FROM banking_sync_logs WHERE banking_connection_id = '{id}'"
+    ))
+    .await?;
+    let accounts = rows(format!(
+        "SELECT COALESCE(CAST(JSON_ARRAYAGG(JSON_OBJECT('id', id, 'external_account_id', external_account_id, \
+         'transactions_paginate_before', transactions_paginate_before, \
+         'transactions', (SELECT COUNT(*) FROM transactions WHERE account_id = accounts.id), \
+         'balances', COALESCE((SELECT JSON_ARRAYAGG(JSON_ARRAY(balance_date, balance, derived = 1)) FROM \
+             account_balances WHERE account_id = accounts.id), JSON_ARRAY()))) AS CHAR), '[]') \
+         FROM accounts WHERE banking_connection_id = '{id}'"
+    ))
+    .await?;
+
+    let mut logs = logs;
+    logs.sort_by_key(|log| log["id"].as_u64());
+    let mut accounts = accounts;
+    accounts.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+
+    Ok(json!({
+        "connection": connection.first().cloned().unwrap_or(Value::Null),
+        "sync_logs": logs.into_iter().map(|mut log| {
+            log.as_object_mut().map(|log| log.remove("id"));
+            log["timed"] = json!(log["timed"] == json!(1) || log["timed"] == json!(true));
+            log
+        }).collect::<Vec<_>>(),
+        "accounts": accounts.into_iter().map(|mut account| {
+            if let Some(balances) = account["balances"].as_array_mut() {
+                balances.sort_by(|a, b| a[0].as_str().cmp(&b[0].as_str()));
+                for balance in balances {
+                    balance[2] = json!(balance[2] == json!(1) || balance[2] == json!(true));
+                }
+            }
+            account
+        }).collect::<Vec<_>>(),
+    }))
+}
+
+/// A death's message and class are each worker's own: the fixture's are PHP's timeout.
+fn without_death_details(effects: &mut Value) {
+    for log in effects["sync_logs"].as_array_mut().into_iter().flatten() {
+        if log["metadata"]["reason"] == "job_died_outside_handle" {
+            log["error_message"] = Value::Null;
+            log["error_class"] = Value::Null;
+        }
+    }
+}
+
+async fn replay_all(app: &Application) -> laravel::Result<Tally> {
+    let fixture: Value = serde_json::from_str(FIXTURE)?;
+    app.travel_to("2026-12-01T10:20:00Z".parse::<Timestamp>()?);
+    let _events = event::fake().only::<app::events::TransactionCreated>();
+    let mails = mail::fake();
+    let queued = queue::fake();
+    let mut tally = Tally::default();
+
+    for (number, scenario) in fixture["scenarios"].as_array().expect("scenarios").iter().enumerate() {
+        let mut sql = vec![json!("DELETE FROM banks")];
+        sql.extend(scenario["sql"].as_array().expect("inserts").iter().cloned());
+        replay(&json!(sql)).await?;
+        tally.connections += 1;
+        let connection_id: Uuid = scenario["connection"].as_str().expect("a connection").parse()?;
+        let user_id: Uuid = scenario["user"].as_str().expect("a user").parse()?;
+
+        for (step_number, step) in scenario["steps"].as_array().expect("steps").iter().enumerate() {
+            tally.runs += 1;
+            let run = &step["run"];
+            let label = format!("scenario {number}, step {step_number} ({})", run["kind"]);
+            let fake = fake_replying(&step["answers"]);
+            let connection = BankingConnection::query()
+                .filter(BankingConnection::id.eq(connection_id))
+                .first()
+                .await?
+                .expect("the connection");
+            let attempt = u32::try_from(run["attempt"].as_u64().expect("an attempt"))?;
+            let job = || SyncBankingConnectionJob {
+                banking_connection: connection.clone(),
+                full_sync: run["full_sync"] == json!(true),
+                trigger: serde_json::from_value::<BankingSyncTrigger>(run["trigger"].clone()).expect("a trigger"),
+            };
+
+            let outcome = if run["kind"] == "death" {
+                job().died(&laravel::Error::msg("the job timed out"), attempt).await?;
+                json!({ "threw": null, "failed_itself": false })
+            } else {
+                let result = app.job(job()).attempt(attempt).await;
+                let failed_itself = format!("{result:?}").contains("retry: false");
+                let threw = result.error().map(class_of);
+                if let Some(error) = result.error()
+                    && (failed_itself || attempt >= 2)
+                {
+                    job().died(error, attempt).await?;
+                }
+                json!({ "threw": threw, "failed_itself": failed_itself })
+            };
+            *tally
+                .outcomes
+                .entry(outcome["threw"].as_str().unwrap_or("returned").to_owned())
+                .or_default() += 1;
+            compared(
+                &format!("{label} outcome"),
+                &outcome,
+                &step["outcome"],
+                &mut tally.mismatches,
+            );
+
+            let requests: Vec<Value> = fake
+                .sent()
+                .iter()
+                .map(|request| json!({ "method": request.method().as_str(), "url": request.url() }))
+                .collect();
+            tally.provider_requests += requests.len();
+            compared(
+                &format!("{label} sent"),
+                &json!(requests),
+                &step["sent"],
+                &mut tally.mismatches,
+            );
+
+            let mut effects = rows_of(connection_id).await?;
+            let expired = mails.queued::<BankingConnectionExpiredEmail>().into_iter().map(|mail| {
+                let connection = &mail.mailable().banking_connection;
+                (
+                    connection.id,
+                    "BankingConnectionExpiredEmail",
+                    mail.to()[0].email().to_owned(),
+                    connection.status,
+                )
+            });
+            let auth_failed = mails
+                .queued::<BankingConnectionAuthFailedEmail>()
+                .into_iter()
+                .map(|mail| {
+                    let connection = &mail.mailable().banking_connection;
+                    (
+                        connection.id,
+                        "BankingConnectionAuthFailedEmail",
+                        mail.to()[0].email().to_owned(),
+                        connection.status,
+                    )
+                });
+            effects["mails"] = expired
+                .chain(auth_failed)
+                .filter(|(id, ..)| *id == connection_id)
+                .map(|(_, class, to, status)| json!([class, to, status]))
+                .collect();
+            effects["digests"] = queued
+                .pushed::<SendDailyBankTransactionsSyncedEmailJob>()
+                .iter()
+                .filter(|job| job.user.id == user_id)
+                .map(|job| json!(job.report_date))
+                .collect();
+
+            let mut expected = step["effects"].clone();
+            without_death_details(&mut effects);
+            without_death_details(&mut expected);
+            compared(&format!("{label} effects"), &effects, &expected, &mut tally.mismatches);
+
+            if step_number + 1 == scenario["steps"].as_array().map_or(0, Vec::len) {
+                let status = expected["connection"]["status"].as_str().unwrap_or("none").to_owned();
+                *tally.statuses.entry(status).or_default() += 1;
+                tally.sync_logs += expected["sync_logs"].as_array().map_or(0, Vec::len);
+                tally.mails += expected["mails"].as_array().map_or(0, Vec::len);
+                tally.digests += expected["digests"].as_array().map_or(0, Vec::len);
+            }
+        }
+    }
+
+    Ok(tally)
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn running_the_sync_job_on_random_connections_matches_php(app: Application) -> laravel::Result<()> {
+    let tally = replay_all(&app).await?;
+
+    assert!(
+        tally.connections >= 100,
+        "only {} connections compared",
+        tally.connections
+    );
+    assert!(
+        tally.mismatches.is_empty(),
+        "{} mismatches over {} runs:\n{}",
+        tally.mismatches.len(),
+        tally.runs,
+        tally.mismatches.iter().take(40).cloned().collect::<Vec<_>>().join("\n")
+    );
+    eprintln!(
+        "{} connections, {} runs, outcomes {:?}, final statuses {:?}, {} provider requests, {} sync logs, \
+         {} mails, {} daily digests: 0 mismatches",
+        tally.connections,
+        tally.runs,
+        tally.outcomes,
+        tally.statuses,
+        tally.provider_requests,
+        tally.sync_logs,
+        tally.mails,
+        tally.digests
+    );
+
+    Ok(())
+}

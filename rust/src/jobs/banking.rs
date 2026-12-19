@@ -1,26 +1,73 @@
-//! `App\Jobs\SyncBankingConnectionJob`: syncing one bank or broker connection, and
-//! `RecalculateHistoricalBalancesJob`: walking a connected account's balances again.
+//! `App\Jobs\SyncBankingConnectionJob`: syncing one bank or broker connection, the daily digest a
+//! sync queues (`SendDailyBankTransactionsSyncedEmailJob`), and `RecalculateHistoricalBalancesJob`:
+//! walking a connected account's balances again.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use laravel::queue::{IntoMiddleware, Queueable, job};
+use laravel::db;
+use laravel::mail;
+use laravel::model::{create, update};
+use laravel::queue::{Attempt, IntoMiddleware, Queueable, job};
+use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
+use serde_json::{Map, Value, json};
 
-use crate::enums::BankingSyncTrigger;
-use crate::models::{Account, BankingConnection};
+use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, BankingSyncTrigger, DripEmailType};
+use crate::locale::translate;
+use crate::mail::banking::{BankTransactionsSyncedEmail, BankingConnectionExpiredEmail};
+use crate::models::concerns::SoftDeletes;
+use crate::models::{Account, BankingConnection, BankingSyncLog, MAX_SCHEDULED_RETRIES, User, UserMailLog, php_date};
 use crate::parity::PortOf;
+use crate::queue::EMAILS;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, release_unique_lock};
-use crate::services::banking::balance_sync;
+use crate::services::banking::enable_banking::EnableBankingProvider;
+use crate::services::banking::{BankingError, balance_sync, enable_banking_syncer};
+use crate::support::{php_str, php_value};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
 /// backoff); without it a lock lost to a hard kill would stop that connection syncing for good.
 const UNIQUE_FOR: Duration = Duration::from_secs(1800);
 
+/// How many attempts a sync gets: the second recovers a fifth of the failed runs, a third almost
+/// none, and each one re-syncs every account against a consent the bank meters.
+const TRIES: u32 = 2;
+
+/// Response headers logged verbatim on a failure, to tell "the provider said wait N" from our
+/// default.
+const RATE_LIMIT_HEADERS: [&str; 7] = [
+    "Retry-After",
+    "RateLimit-Limit",
+    "RateLimit-Remaining",
+    "RateLimit-Reset",
+    "X-RateLimit-Limit",
+    "X-RateLimit-Remaining",
+    "X-RateLimit-Reset",
+];
+
+/// The query parameters of a failed call worth keeping: the window it asked the bank for.
+const LOGGED_QUERY_PARAMS: [&str; 3] = ["date_from", "date_to", "strategy"];
+
+/// How a bank words a spent daily allowance (PSD2 budgets unattended access per consent per day),
+/// as opposed to a burst limit: matched on the wordings the banks send.
+const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
+    "daily",
+    "access exceeded",
+    "accesses exceeded",
+    "exceeding the consented",
+    "máximo de accesos",
+    "màxim d’accessos",
+];
+
 /// Syncs a connection's accounts. One run per connection at a time (`ShouldBeUnique`), two
-/// attempts 30 seconds apart: the third recovered 1% of runs and spends the bank's metered
-/// allowance the next cycle needs.
+/// attempts 30 seconds apart.
+///
+/// Every run is recorded in `banking_sync_logs`. A failure is classified: a rate limit backs the
+/// connection off without failing the job, a refused credential parks it for good (out of its
+/// scheduled retries), anything else fails the attempt and, on the last one, leaves the connection
+/// in Error, spending one of its scheduled retries unless the provider was only down.
 // @parity job:App\Jobs\SyncBankingConnectionJob partial
-// TODO(D2b): the sync itself (syncers, failure budget, sync logs and the expired/auth-failed mails).
+// TODO(D3/D4): the syncers of the API-key providers; their connections fail the job untouched.
+// TODO: the Sentry scope (connection tag and user) PHP sets for the run.
 #[derive(Queueable, Serialize)]
 pub struct SyncBankingConnectionJob {
     #[serde(rename = "bankingConnection")]
@@ -36,21 +83,56 @@ impl SyncBankingConnectionJob {
         ReleaseUniqueLock::new::<Self>(self.banking_connection.id)
     }
 
-    /// Fails until the sync engine is ported (D2b), so a Rust worker never reports a sync it
-    /// didn't make: the job lands in the failed jobs instead of vanishing.
-    async fn handle(self) -> laravel::Result<()> {
-        Err(laravel::Error::msg(format!(
-            "the banking sync of connection {} is not ported to Rust yet",
-            self.banking_connection.id
-        )))
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        let mut run = SyncRun {
+            connection: self.banking_connection,
+            user: None,
+            trigger: self.trigger,
+            attempt: attempt.number(),
+            started: Instant::now(),
+        };
+        run.user = run.owner().await?;
+
+        run.sync(self.full_sync, attempt).await
     }
 
-    async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
-        release_unique_lock::<Self>(self.banking_connection.id).await
+    async fn failed(self, error: &laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
+        let id = self.banking_connection.id;
+        self.died(error, attempt.number()).await?;
+
+        release_unique_lock::<Self>(id).await
     }
 }
 
 impl SyncBankingConnectionJob {
+    /// The job's `failed()`, the last resort for a job that died outside `handle`'s own error
+    /// handling (a timeout, a worker restart): recorded on its connection unless `handle` already
+    /// did, and the connection left in Error without spending its scheduled retries, since none of
+    /// that is the connection's fault.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the connection or its sync log can't be read or written.
+    pub async fn died(self, error: &laravel::Error, attempt: u32) -> laravel::Result<()> {
+        let connection = BankingConnection::query()
+            .filter(BankingConnection::id.eq(self.banking_connection.id) & BankingConnection::not_deleted())
+            .first()
+            .await?;
+        let Some(connection) = connection else {
+            return Ok(());
+        };
+
+        SyncRun {
+            connection,
+            user: None,
+            trigger: self.trigger,
+            attempt,
+            started: Instant::now(),
+        }
+        .record_death(error)
+        .await
+    }
+
     /// Queues a sync of the connection unless one is already queued or running.
     ///
     /// # Errors
@@ -70,6 +152,667 @@ impl SyncBankingConnectionJob {
 
 impl PortOf for SyncBankingConnectionJob {
     const PHP_CLASS: &'static str = "App\\Jobs\\SyncBankingConnectionJob";
+}
+
+/// One attempt of a connection's sync.
+struct SyncRun {
+    connection: BankingConnection,
+    /// The owner, unless they were deleted.
+    user: Option<User>,
+    trigger: BankingSyncTrigger,
+    attempt: u32,
+    started: Instant,
+}
+
+impl SyncRun {
+    async fn owner(&self) -> laravel::Result<Option<User>> {
+        User::query()
+            .filter(User::id.eq(self.connection.user_id) & User::not_deleted())
+            .first()
+            .await
+    }
+
+    async fn sync(&mut self, full_sync: bool, attempt: &Attempt) -> laravel::Result<()> {
+        let synced_at = laravel::now().timestamp();
+
+        if let Some(reason) = self.owner_skip_reason().await? {
+            tracing::info!(connection_id = %self.connection.id, reason, "Banking connection skipped for its owner, skipping sync");
+            return self
+                .log(BankingSyncLogStatus::Skipped, json!({ "reason": reason }))
+                .await;
+        }
+        if self.connection.provider != BankingProvider::EnableBanking {
+            return Err(laravel::Error::msg(format!(
+                "the {:?} sync is not ported to Rust yet",
+                self.connection.provider
+            )));
+        }
+        // Enable Banking's consent expires: `expires()`.
+        if self.connection.is_expired() {
+            return self.mark_expired().await;
+        }
+        if !is_syncable(self.connection.status) {
+            let status = self.connection.status;
+            return self
+                .log(
+                    BankingSyncLogStatus::Skipped,
+                    json!({ "reason": "not_syncable", "status": status }),
+                )
+                .await;
+        }
+        if self.connection.is_rate_limited() {
+            let until = self.connection.rate_limited_until.map(php_date::iso8601);
+            tracing::info!(connection_id = %self.connection.id, rate_limited_until = ?until, "Banking connection rate limited, skipping sync");
+            return self
+                .log(
+                    BankingSyncLogStatus::Skipped,
+                    json!({ "reason": "rate_limited", "rate_limited_until": until }),
+                )
+                .await;
+        }
+
+        let is_first_sync = self.connection.last_synced_at.is_none() || full_sync;
+        let provider = EnableBankingProvider::configured().await?;
+        match enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await {
+            Ok(metadata) => self.succeeded(synced_at, metadata).await,
+            Err(error) if matches!(error.downcast_ref(), Some(BankingError::ExpiredSession(_))) => {
+                self.mark_expired().await
+            }
+            Err(error) => self.handle_failure(error, attempt).await,
+        }
+    }
+
+    /// Why the owner rules this sync out: they are gone, or their plan leaves the connection out.
+    async fn owner_skip_reason(&self) -> laravel::Result<Option<&'static str>> {
+        let Some(user) = &self.user else {
+            return Ok(Some("deleted_user"));
+        };
+        if self.connection.is_off_owners_plan(user).await? {
+            return Ok(Some("not_on_plan"));
+        }
+
+        Ok(None)
+    }
+
+    async fn succeeded(&mut self, synced_at: Timestamp, metadata: Value) -> laravel::Result<()> {
+        let rate_limited_until = self.balance_rate_limit_backoff(&metadata);
+        let connection = &mut self.connection;
+        update!(connection {
+            status: BankingConnectionStatus::Active,
+            last_synced_at: Some(synced_at),
+            error_message: None::<String>,
+            rate_limited_until: rate_limited_until,
+            consecutive_sync_failures: 0,
+        })
+        .await?;
+
+        self.log(BankingSyncLogStatus::Success, metadata).await
+    }
+
+    /// Marks the connection expired and, the first time, asks the user to reconnect. An expected
+    /// step of a consent's life, not a failure.
+    async fn mark_expired(&mut self) -> laravel::Result<()> {
+        let should_notify = self.connection.status != BankingConnectionStatus::Expired;
+        let connection = &mut self.connection;
+        update!(connection {
+            status: BankingConnectionStatus::Expired,
+        })
+        .await?;
+        tracing::info!(connection_id = %self.connection.id, "Banking connection expired, skipping sync");
+
+        if should_notify
+            && let Some(user) = &self.user
+            && user.can_receive_emails().await?
+        {
+            let mail = BankingConnectionExpiredEmail {
+                user: user.clone(),
+                banking_connection: self.connection.clone(),
+            };
+            mail::to((user.email.as_str(), user.name.as_str()))
+                .queue(mail)
+                .on_queue(EMAILS)
+                .await?;
+        }
+
+        self.log(BankingSyncLogStatus::Skipped, json!({ "reason": "expired" }))
+            .await
+    }
+
+    /// Classifies a failed run, records it, and leaves the connection as the classification says.
+    async fn handle_failure(&mut self, error: laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
+        let failure = error.downcast_ref::<BankingError>();
+        let status = failure
+            .and_then(BankingError::response)
+            .map(|response| response.status().as_u16());
+        let is_auth_error = matches!(status, Some(401 | 403));
+        let is_transient = failure.is_some_and(BankingError::is_transient);
+        let context = self.failure_context(&error);
+
+        // Reported once the connection gives up: an earlier transient failure is the retry's.
+        if self.attempt >= TRIES || is_auth_error {
+            let logged = serde_json::Value::Object(context.clone());
+            if is_transient {
+                tracing::warn!(context = %logged, "Banking sync failed");
+            } else {
+                tracing::error!(context = %logged, "Banking sync failed");
+            }
+        }
+
+        if status == Some(429) {
+            self.apply_rate_limit_backoff(&error, &context).await?;
+            return self.log_failure(&error, context).await;
+        }
+
+        self.log_failure(&error, context).await?;
+        let message = friendly_error_message(&error);
+        let connection = &mut self.connection;
+
+        if is_auth_error {
+            // Out of the scheduled rotation until the user acts. Enable Banking doesn't mail the
+            // user about it (`notifiesOnAuthFailure()`): its consent is renewed by reconnecting.
+            update!(connection {
+                status: BankingConnectionStatus::Error,
+                error_message: Some(message),
+                consecutive_sync_failures: MAX_SCHEDULED_RETRIES + 1,
+            })
+            .await?;
+            attempt.fail(error);
+            return Ok(());
+        }
+
+        if self.attempt >= TRIES {
+            // A provider outage doesn't spend the connection's scheduled retries: running out of
+            // them drops it from every future sync, with no way back but reconnecting.
+            let failures = if is_transient {
+                connection.consecutive_sync_failures
+            } else {
+                connection.consecutive_sync_failures.saturating_add(1)
+            };
+            update!(connection {
+                status: BankingConnectionStatus::Error,
+                error_message: Some(message),
+                consecutive_sync_failures: failures,
+            })
+            .await?;
+        }
+
+        Err(error)
+    }
+
+    /// The job's `failed()`: records a death `handle` didn't, and parks a syncable connection in
+    /// Error.
+    async fn record_death(mut self, error: &laravel::Error) -> laravel::Result<()> {
+        if !self.already_recorded_this_attempt().await? {
+            let metadata = json!({ "reason": "job_died_outside_handle" });
+            self.write_log(BankingSyncLogStatus::Failed, Some(error), None, metadata)
+                .await?;
+        }
+
+        if self.connection.status == BankingConnectionStatus::Error || !is_syncable(self.connection.status) {
+            return Ok(());
+        }
+        let connection = &mut self.connection;
+        update!(connection {
+            status: BankingConnectionStatus::Error,
+            error_message: Some(translate("The sync did not finish. We will try again later.")),
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    /// Whether the attempt that died already recorded its failure: a failed row for this attempt,
+    /// under a minute old. Scheduled cycles are hours apart, so it can only be this one's.
+    async fn already_recorded_this_attempt(&self) -> laravel::Result<bool> {
+        let minute_ago = laravel::now().timestamp().checked_sub(1.minutes())?;
+
+        BankingSyncLog::query()
+            .filter(
+                BankingSyncLog::banking_connection_id.eq(self.connection.id)
+                    & BankingSyncLog::status.eq(BankingSyncLogStatus::Failed)
+                    & BankingSyncLog::attempt.eq(attempt_column(self.attempt))
+                    & BankingSyncLog::created_at.ge(minute_ago),
+            )
+            .exists()
+            .await
+    }
+
+    /// Backs the connection off until the provider's quota resets. The only failure that records a
+    /// message while leaving the status Active, which the connections page reads as waiting for the
+    /// bank.
+    async fn apply_rate_limit_backoff(
+        &mut self,
+        error: &laravel::Error,
+        context: &Map<String, Value>,
+    ) -> laravel::Result<()> {
+        let response = error.downcast_ref::<BankingError>().and_then(BankingError::response);
+        let (retry_after, message) = response.map_or((None, String::new()), |response| {
+            (
+                response.header("Retry-After").map(ToOwned::to_owned),
+                body_message(response),
+            )
+        });
+        let until = backoff_until(retry_after.as_deref(), &message)?;
+        let friendly = friendly_error_message(error);
+        let connection = &mut self.connection;
+        update!(connection {
+            rate_limited_until: Some(until),
+            error_message: Some(friendly),
+        })
+        .await?;
+
+        let logged = serde_json::Value::Object(context.clone());
+        tracing::warn!(
+            context = %logged,
+            rate_limited_until = %php_date::iso8601(until),
+            "Banking connection rate limited, backing off"
+        );
+
+        Ok(())
+    }
+
+    /// The backoff a successful run still carries because the provider rate limited a balance call
+    /// after the transactions were in: `None` on every other run, which clears an old one.
+    fn balance_rate_limit_backoff(&self, metadata: &Value) -> Option<Timestamp> {
+        let rate_limit = metadata.get("balance_rate_limit").filter(|value| value.is_object())?;
+        let retry_after = rate_limit["retry_after"].as_str();
+        let message = php_value::string(&rate_limit["message"]).unwrap_or_default();
+        let until = backoff_until(retry_after, &message).ok()?;
+
+        tracing::warn!(
+            context = ?serde_json::to_value(self.connection.log_context()).ok(),
+            operation = "balances",
+            status_code = 429,
+            provider_message = %message,
+            retry_after = ?retry_after,
+            rate_limited_until = %php_date::iso8601(until),
+            run_recorded_as = "success",
+            "Banking connection rate limited, backing off"
+        );
+
+        Some(until)
+    }
+
+    /// Everything worth knowing about a failed run, for the log line and the sync log's metadata.
+    fn failure_context(&self, error: &laravel::Error) -> Map<String, Value> {
+        let failure = error.downcast_ref::<BankingError>();
+        let mut context = log_context(&self.connection);
+        context.insert("operation".into(), json!(failure.and_then(BankingError::operation)));
+        context.insert("error".into(), json!(error_message(error)));
+        context.insert("error_class".into(), json!(php_class(error)));
+        context.insert("attempt".into(), json!(self.attempt));
+        if let Some(BankingError::Transient(transient)) = failure {
+            context.insert("provider".into(), json!(transient.provider));
+            context.insert("provider_code".into(), json!(transient.provider_code));
+        }
+        if let Some(response) = failure.and_then(BankingError::underlying_response) {
+            context.insert("status_code".into(), json!(response.status().as_u16()));
+            context.insert(
+                "response_body".into(),
+                json!(php_str::limit(&response.text(), 500, "...")),
+            );
+            context.insert("rate_limit_headers".into(), rate_limit_headers(response));
+            context.insert("request_window".into(), request_window(response.url()));
+        }
+
+        context
+    }
+
+    async fn log_failure(&self, error: &laravel::Error, context: Map<String, Value>) -> laravel::Result<()> {
+        let duration = Some(self.duration_ms());
+        self.write_log(
+            BankingSyncLogStatus::Failed,
+            Some(error),
+            duration,
+            Value::Object(context),
+        )
+        .await
+    }
+
+    async fn log(&self, status: BankingSyncLogStatus, metadata: Value) -> laravel::Result<()> {
+        self.write_log(status, None, Some(self.duration_ms()), metadata).await
+    }
+
+    /// The row every outcome leaves in the connection's sync history.
+    async fn write_log(
+        &self,
+        status: BankingSyncLogStatus,
+        error: Option<&laravel::Error>,
+        duration_ms: Option<u32>,
+        metadata: Value,
+    ) -> laravel::Result<()> {
+        create!(BankingSyncLog {
+            banking_connection_id: self.connection.id,
+            status: status,
+            attempt: attempt_column(self.attempt),
+            error_message: error.map(error_message),
+            error_class: error.map(|error| php_class(error).to_owned()),
+            duration_ms: duration_ms,
+            metadata: Some(self.metadata(metadata)),
+            created_at: laravel::now().timestamp(),
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    /// The row's metadata: the trigger on every row, so it can be counted without a null branch.
+    fn metadata(&self, metadata: Value) -> Value {
+        let mut row = Map::new();
+        row.insert("trigger".into(), json!(self.trigger));
+        if let Value::Object(fields) = metadata {
+            row.extend(fields);
+        }
+
+        Value::Object(row)
+    }
+
+    fn duration_ms(&self) -> u32 {
+        let milliseconds = (self.started.elapsed().as_secs_f64() * 1000.0).round();
+        // An attempt is cut off after two minutes, far inside u32.
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let milliseconds = milliseconds as u32;
+        milliseconds
+    }
+}
+
+/// Active connections sync, and Error ones too: the scheduled sweep retries them.
+fn is_syncable(status: BankingConnectionStatus) -> bool {
+    matches!(status, BankingConnectionStatus::Active | BankingConnectionStatus::Error)
+}
+
+fn attempt_column(attempt: u32) -> u8 {
+    u8::try_from(attempt).unwrap_or(u8::MAX)
+}
+
+fn log_context(connection: &BankingConnection) -> Map<String, Value> {
+    match serde_json::to_value(connection.log_context()) {
+        Ok(Value::Object(fields)) => fields,
+        _ => Map::new(),
+    }
+}
+
+/// `$e->getMessage()`.
+fn error_message(error: &laravel::Error) -> String {
+    error
+        .downcast_ref::<BankingError>()
+        .map_or_else(|| error.to_string(), ToString::to_string)
+}
+
+/// `$e::class`, for the failures PHP raises a class of its own for. Anything else is an error PHP
+/// would have raised from deep inside (a type error, a failed query): reported as the
+/// `ErrorException` it is closest to.
+fn php_class(error: &laravel::Error) -> &'static str {
+    if let Some(failure) = error.downcast_ref::<BankingError>() {
+        return failure.php_class();
+    }
+    if error.downcast_ref::<laravel::queue::JobTimedOut>().is_some() {
+        return "Illuminate\\Queue\\TimeoutExceededException";
+    }
+
+    "ErrorException"
+}
+
+/// What to tell the user about a failed sync.
+fn friendly_error_message(error: &laravel::Error) -> String {
+    let failure = error.downcast_ref::<BankingError>();
+    if failure.is_some_and(BankingError::is_transient) {
+        return translate("The bank provider is temporarily unavailable. We will try syncing again later.");
+    }
+    let Some(status) = failure
+        .and_then(BankingError::response)
+        .map(|response| response.status().as_u16())
+    else {
+        return translate("An unexpected error occurred during sync. Please try again later.");
+    };
+
+    translate(match status {
+        429 => "Rate limit exceeded. Please wait a few minutes and try again.",
+        401 | 403 => "Authentication failed. Your credentials may have expired or been revoked.",
+        500.. => "The provider is experiencing issues. Please try again later.",
+        _ => "Failed to sync with the provider. Please try again later.",
+    })
+}
+
+/// How long to stop asking the provider for, given what its 429 said: its `Retry-After`, the next
+/// UTC day for a spent daily allowance, or an hour for a burst limit we know nothing else about.
+fn backoff_until(retry_after: Option<&str>, message: &str) -> laravel::Result<Timestamp> {
+    let now = laravel::now().timestamp();
+    let seconds = retry_after
+        .map(|value| Value::String(value.to_owned()))
+        .filter(php_value::is_numeric)
+        .map(|value| php_value::int(&value))
+        .filter(|seconds| *seconds > 0);
+
+    if let Some(seconds) = seconds {
+        return Ok(now.checked_add(seconds.seconds())?);
+    }
+    if is_exhausted_access_allowance(message) {
+        let tomorrow = now
+            .to_zoned_datetime(laravel::time::tz::TimeZone::UTC)
+            .date()
+            .tomorrow()?;
+        return Ok(crate::support::dates::utc(
+            tomorrow.to_datetime(laravel::time::civil::Time::midnight()),
+        ));
+    }
+
+    Ok(now.checked_add(1.hours())?)
+}
+
+fn is_exhausted_access_allowance(message: &str) -> bool {
+    let message = message.to_lowercase();
+    EXHAUSTED_ALLOWANCE_WORDINGS
+        .iter()
+        .any(|wording| message.contains(&wording.to_lowercase()))
+}
+
+/// The `message` of a JSON error body, or nothing.
+fn body_message(response: &laravel::http::client::Response) -> String {
+    match response.json::<Value>() {
+        Ok(body @ (Value::Object(_) | Value::Array(_))) => php_value::string(&body["message"]).unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
+/// The provider's own account of the limit it enforces, allow-listed: headers are where a token
+/// could ride into a log.
+fn rate_limit_headers(response: &laravel::http::client::Response) -> Value {
+    let headers: Map<String, Value> = RATE_LIMIT_HEADERS
+        .iter()
+        .filter_map(|name| {
+            let value = response.header(name).filter(|value| !value.is_empty())?;
+            Some(((*name).to_owned(), json!(value)))
+        })
+        .collect();
+
+    php_value::as_php_array(&Value::Object(headers))
+}
+
+/// The date range the failed call asked the bank for.
+fn request_window(url: &str) -> Value {
+    let Ok(url) = url::Url::parse(url) else {
+        return json!([]);
+    };
+    let window: Map<String, Value> = LOGGED_QUERY_PARAMS
+        .iter()
+        .filter_map(|name| {
+            let (_, value) = url.query_pairs().filter(|(key, _)| key == name).last()?;
+            (!value.is_empty()).then(|| ((*name).to_owned(), json!(value)))
+        })
+        .collect();
+
+    php_value::as_php_array(&Value::Object(window))
+}
+
+/// The day's digest of the transactions the banks sent the user since the last one, once a day per
+/// user, never between 23:00 and 08:00 their time. Unique per user and report date.
+// @parity job:App\Jobs\SendDailyBankTransactionsSyncedEmailJob
+#[derive(Queueable, Serialize)]
+pub struct SendDailyBankTransactionsSyncedEmailJob {
+    pub user: User,
+    #[serde(rename = "reportDate")]
+    pub report_date: String,
+}
+
+#[job(tries = 5, backoff = [2.seconds(), 5.seconds(), 10.seconds(), 30.seconds()], queue = "emails")]
+impl SendDailyBankTransactionsSyncedEmailJob {
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        let unique_id = self.unique_id();
+        let released = self.send(attempt).await?;
+        if !released {
+            release_unique_lock::<Self>(unique_id).await?;
+        }
+
+        Ok(())
+    }
+
+    async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
+        release_unique_lock::<Self>(self.unique_id()).await
+    }
+}
+
+impl SendDailyBankTransactionsSyncedEmailJob {
+    /// Queues the digest for `user` unless one for the same report date is already queued.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lock or the queue can't be reached.
+    pub async fn queue(user: User, report_date: String) -> laravel::Result<()> {
+        let job = Self { user, report_date };
+        let unique_id = job.unique_id();
+        dispatch_unique(job, unique_id, Duration::ZERO).await?;
+
+        Ok(())
+    }
+
+    fn unique_id(&self) -> String {
+        format!("{}:{}", self.user.id, self.report_date)
+    }
+
+    /// Sends the digest when it is due, and returns whether the job released itself to wait out
+    /// the user's night.
+    async fn send(&self, attempt: &Attempt) -> laravel::Result<bool> {
+        let mut user = self.user.clone();
+        user.load(User::setting).await?;
+        if !user.can_receive_emails().await? || !user.wants_bank_transactions_synced_email() {
+            return Ok(false);
+        }
+
+        let local_report_date = user.local_today().to_string();
+        let last_sent = UserMailLog::query()
+            .filter(
+                UserMailLog::user_id.eq(user.id) & UserMailLog::email_type.eq(DripEmailType::BankTransactionsSynced),
+            )
+            .order_by(UserMailLog::sent_at.desc())
+            .first()
+            .await?;
+        if last_sent
+            .as_ref()
+            .is_some_and(|log| log.email_identifier == local_report_date)
+        {
+            return Ok(false);
+        }
+        if let Some(delay) = quiet_hours_delay(&user)? {
+            attempt.release(delay);
+            return Ok(true);
+        }
+
+        let per_bank = pending_transactions_per_bank(&user, last_sent.map(|log| log.sent_at)).await?;
+        let total: i64 = per_bank.values().map(php_value::int).sum();
+        if total == 0 {
+            return Ok(false);
+        }
+
+        let mail = BankTransactionsSyncedEmail {
+            user: user.clone(),
+            total_transactions: total,
+            transactions_per_bank: per_bank,
+        };
+        mail::to((user.email.as_str(), user.name.as_str()))
+            .queue(mail)
+            .on_queue(EMAILS)
+            .await?;
+        create!(UserMailLog {
+            user_id: user.id,
+            email_type: DripEmailType::BankTransactionsSynced,
+            email_identifier: local_report_date,
+            sent_at: laravel::now().timestamp(),
+        })
+        .await?;
+
+        Ok(false)
+    }
+}
+
+impl PortOf for SendDailyBankTransactionsSyncedEmailJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\SendDailyBankTransactionsSyncedEmailJob";
+}
+
+/// How long until 08:00 on the user's wall clock when it is night there (23:00 to 08:00), at least
+/// a second; none for a user without a valid timezone.
+fn quiet_hours_delay(user: &User) -> laravel::Result<Option<Duration>> {
+    let Some(timezone) = user.valid_timezone() else {
+        return Ok(None);
+    };
+    let local_now = laravel::now().with_time_zone(timezone);
+    let hour = local_now.hour();
+    if (8..23).contains(&hour) {
+        return Ok(None);
+    }
+    let day = if hour >= 23 {
+        local_now.date().tomorrow()?
+    } else {
+        local_now.date()
+    };
+    let next_allowed = day
+        .to_datetime(laravel::time::civil::time(8, 0, 0, 0))
+        .to_zoned_datetime(local_now.time_zone().clone())?;
+    let seconds = next_allowed.timestamp().as_second() - local_now.timestamp().as_second();
+
+    Ok(Some(Duration::from_secs(u64::try_from(seconds.max(1))?)))
+}
+
+#[derive(db::FromRow)]
+struct BankCount {
+    bank_name: Option<String>,
+    total: i64,
+}
+
+/// The bank transactions written since `since` (the last digest) on connections past their email
+/// cutoff, the user's own split parts left out, counted by bank name, sorted by it.
+async fn pending_transactions_per_bank(user: &User, since: Option<Timestamp>) -> laravel::Result<Map<String, Value>> {
+    let (user_id, source) = (user.id, crate::enums::TransactionSource::EnableBanking);
+    let since = since.map(|since| since.strftime("%Y-%m-%d %H:%M:%S").to_string());
+    let rows = db::query!(
+        "SELECT banks.name AS bank_name, CAST(COUNT(*) AS SIGNED) AS total
+         FROM transactions
+         JOIN accounts ON accounts.id = transactions.account_id AND accounts.deleted_at IS NULL
+         JOIN banking_connections ON banking_connections.id = accounts.banking_connection_id
+             AND banking_connections.deleted_at IS NULL
+         LEFT JOIN banks ON banks.id = accounts.bank_id AND banks.deleted_at IS NULL
+         WHERE transactions.user_id = {user_id} AND transactions.source = {source}
+           AND transactions.split_parent_id IS NULL AND transactions.deleted_at IS NULL
+           AND ({since} IS NULL OR transactions.created_at > {since})
+           AND (banking_connections.bank_transactions_email_cutoff_at IS NULL
+                OR banking_connections.bank_transactions_email_cutoff_at < transactions.created_at)
+         GROUP BY banks.name"
+    )
+    .select_as::<BankCount>()
+    .await?;
+
+    let unknown = translate("Unknown Bank");
+    let mut counts: Vec<(String, i64)> = Vec::new();
+    for row in rows {
+        let name = row.bank_name.unwrap_or_else(|| unknown.clone());
+        match counts.iter_mut().find(|(bank, _)| *bank == name) {
+            Some((_, total)) => *total += row.total,
+            None => counts.push((name, row.total)),
+        }
+    }
+    counts.sort_by(|(left, _), (right, _)| left.cmp(right));
+
+    Ok(counts.into_iter().map(|(bank, total)| (bank, json!(total))).collect())
 }
 
 /// Rebuilds a connected account's derived balance history once transactions land on days it

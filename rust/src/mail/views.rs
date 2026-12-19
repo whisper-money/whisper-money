@@ -204,7 +204,7 @@ fn trouble_clicking(sentence: &str, url: &str) -> (String, String) {
 }
 
 /// `Best,` and who it is from, under every mail the founders sign.
-fn founders_signature(lines: &Translations) -> [String; 3] {
+pub(crate) fn founders_signature(lines: &Translations) -> [String; 3] {
     signed_by(lines, "Álvaro & Víctor")
 }
 

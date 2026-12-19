@@ -2363,8 +2363,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/banking/enable_banking_syncer.rs:29"
         },
         {
             "id": "config:cashier.currency",
@@ -8458,7 +8458,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:80"
+            "rust_ref": "rust/src/jobs/banking.rs:823"
         },
         {
             "id": "job:App\\Jobs\\RetryTransientAiCategorizationJob",
@@ -8490,8 +8490,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/banking.rs:651"
         },
         {
             "id": "job:App\\Jobs\\SendNewsletterJob",
@@ -8558,7 +8558,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:24"
+            "rust_ref": "rust/src/jobs/banking.rs:71"
         },
         {
             "id": "job:App\\Jobs\\SyncBinanceHistoricalBalancesJob",
@@ -8975,8 +8975,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/banking.rs:93"
         },
         {
             "id": "mailable:App\\Mail\\BankingConnectionAuthFailedEmail",
@@ -8991,8 +8991,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/banking.rs:56"
         },
         {
             "id": "mailable:App\\Mail\\BankingConnectionExpiredEmail",
@@ -9007,8 +9007,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/banking.rs:20"
         },
         {
             "id": "mailable:App\\Mail\\BrokenBankLogosReportEmail",
@@ -9040,7 +9040,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:96"
+            "rust_ref": "rust/src/mail/mod.rs:97"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\AchievementsEmail",
@@ -9479,7 +9479,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:38"
+            "rust_ref": "rust/src/mail/mod.rs:39"
         },
         {
             "id": "mailable:App\\Mail\\UpdateEmail",

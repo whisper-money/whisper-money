@@ -5,7 +5,7 @@ use laravel::db;
 use laravel::http::client as http;
 use serde_json::{Value, json};
 
-/// A canned reply of a fixture as the fake gives it: a timeout, a raw body or JSON.
+/// A canned reply of a fixture as the fake gives it: a timeout, a raw body or JSON with its headers.
 pub fn reply(answer: &Value) -> http::FakeHandler {
     match answer["kind"].as_str() {
         Some("timeout") => http::failed_connection(),
@@ -13,10 +13,13 @@ pub fn reply(answer: &Value) -> http::FakeHandler {
             .status(status_of(answer))
             .body(answer["body"].as_str().unwrap_or_default().to_owned())
             .into(),
-        _ => http::response()
-            .status(status_of(answer))
-            .json(answer["json"].clone())
-            .into(),
+        _ => {
+            let mut response = http::response().status(status_of(answer)).json(answer["json"].clone());
+            for (name, value) in answer["headers"].as_object().into_iter().flatten() {
+                response = response.header(name, value.as_str().unwrap_or_default());
+            }
+            response.into()
+        }
     }
 }
 
