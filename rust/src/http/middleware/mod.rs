@@ -2,7 +2,6 @@ mod api_v1;
 mod appearance;
 mod auth;
 mod deleted_rows;
-mod documentation;
 mod gates;
 mod handle_inertia_requests;
 mod language;
@@ -10,6 +9,7 @@ mod last_active;
 mod shared_accounts;
 pub(crate) mod shared_collections;
 mod shared_queries;
+mod unrouted_paths;
 
 pub use api_v1::{
     ApiCaller, authenticate_api_request, ensure_api_access, handle_idempotency_key, match_php_api_responses,
@@ -28,12 +28,12 @@ pub use deleted_rows::{
     hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals,
     hide_deleted_transactions,
 };
-pub use documentation::reject_unrouted_documentation_paths;
 pub use gates::{
     deny_framing, ensure_forecast_is_active, ensure_onboarding_complete, ensure_open_banking_configured,
     ensure_recurring_charges_are_active, ensure_user_is_subscribed,
 };
-pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE};
+pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE, pin_language};
 pub use language::{current_language, set_locale};
 pub use last_active::track_last_active_at;
 pub use shared_accounts::{block_demo, block_shared, block_shared_account_hijacks};
+pub use unrouted_paths::reject_unrouted_paths;

@@ -7235,8 +7235,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:70"
         },
         {
             "id": "inertia:dashboard",
@@ -7330,8 +7330,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:108"
         },
         {
             "id": "inertia:monthly-summaries/index",
@@ -15290,8 +15290,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:25"
         },
         {
             "id": "route:GET /comparativa/{slug}.md",
@@ -15310,8 +15310,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:25"
         },
         {
             "id": "route:GET /compare/{slug}",
@@ -15330,8 +15330,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:19"
         },
         {
             "id": "route:GET /compare/{slug}.md",
@@ -15350,8 +15350,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:19"
         },
         {
             "id": "route:GET /dashboard",
@@ -15633,8 +15633,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:53"
         },
         {
             "id": "route:GET /index.md",
@@ -15653,8 +15653,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:48"
         },
         {
             "id": "route:GET /integraciones",
@@ -15759,8 +15759,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:30"
         },
         {
             "id": "route:GET /integrations.md",
@@ -15779,8 +15779,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:39"
         },
         {
             "id": "route:GET /llms.txt",
@@ -15799,8 +15799,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/marketing.rs:59"
         },
         {
             "id": "route:GET /login",
@@ -16834,8 +16834,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/sitemap.rs:30"
         },
         {
             "id": "route:GET /stripe/payment/{id}",

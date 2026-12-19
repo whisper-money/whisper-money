@@ -304,6 +304,18 @@ fn show_header_add_transaction(user: Option<&User>) -> inertia::Prop {
     .until(laravel::time::SignedDuration::from_hours(1))
 }
 
+/// `App::setLocale($language)` in a controller, for a page whose language its URL pins: the page
+/// is written in it, and so is the `translations` prop, which PHP resolves after the controller ran
+/// (the rest of the shared props were read before, in the visitor's own language).
+///
+/// # Errors
+///
+/// Fails outside Inertia's middleware.
+pub fn pin_language(language: &str) -> laravel::Result<()> {
+    super::language::set_current_language(language);
+    inertia::share("translations", translations_prop(language))
+}
+
 /// Every translation of the language, as a once prop: the client keeps it between visits, and
 /// the key moves with the language and the file's last change, so new copy is sent down again.
 fn translations_prop(language: &str) -> inertia::Prop {

@@ -16,6 +16,7 @@ pub mod forecast;
 pub mod full_imports;
 pub mod import_configs;
 pub mod import_data;
+pub mod marketing;
 pub mod monthly_summaries;
 pub mod onboarding;
 pub mod open_banking;
@@ -25,6 +26,7 @@ pub mod saved_filters;
 pub mod savings_goals;
 pub mod ses_feedback;
 pub mod settings;
+pub mod sitemap;
 #[cfg(feature = "test-hooks")]
 pub mod test_hooks;
 pub mod transaction_sync;
