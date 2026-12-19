@@ -52,9 +52,19 @@ vi.mock('@/components/transactions/transaction-filters', () => ({
 vi.mock('@/components/transactions/transaction-row-dialogs', () => ({
     TransactionRowDialogs: ({
         onRuleApplied,
+        onDuplicated,
+        onSplitChanged,
     }: {
         onRuleApplied: () => void;
-    }) => <button onClick={onRuleApplied}>rule applied</button>,
+        onDuplicated: () => void;
+        onSplitChanged?: () => void;
+    }) => (
+        <>
+            <button onClick={onRuleApplied}>rule applied</button>
+            <button onClick={onDuplicated}>duplicated</button>
+            <button onClick={onSplitChanged}>split changed</button>
+        </>
+    ),
 }));
 vi.mock('@/components/transactions/transaction-delete-dialogs', () => ({
     TransactionDeleteDialogs: () => null,
@@ -286,6 +296,39 @@ describe('TransactionTable', () => {
 
         expect(refreshRows).toHaveBeenCalledOnce();
         expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('fetches the source rows again once a row is duplicated, never the whole page', () => {
+        const reload = vi.fn();
+        const pageReload = vi.fn();
+        vi.stubGlobal('location', { ...window.location, reload: pageReload });
+        renderTable(source({ reload }));
+
+        fireEvent.click(screen.getByText('duplicated'));
+
+        expect(reload).toHaveBeenCalledOnce();
+        expect(pageReload).not.toHaveBeenCalled();
+    });
+
+    it('asks the server for the rows again after a split only when the source pages from it', () => {
+        const refreshRows = vi.fn();
+        const reload = vi.fn();
+        const pageReload = vi.fn();
+        vi.stubGlobal('location', { ...window.location, reload: pageReload });
+        const { unmount } = renderTable(source({ refreshRows, reload }));
+
+        fireEvent.click(screen.getByText('split changed'));
+
+        expect(refreshRows).toHaveBeenCalledOnce();
+        unmount();
+
+        // Rows held in memory were already swapped in place; a budget's
+        // would only come back once a queued job has linked the parts.
+        renderTable(source({ reload }));
+        fireEvent.click(screen.getByText('split changed'));
+
+        expect(reload).not.toHaveBeenCalled();
+        expect(pageReload).not.toHaveBeenCalled();
     });
 
     it('reloads the rows a source holds in memory once a rule is applied', () => {

@@ -137,3 +137,16 @@ imports `router`. The widget's formatters reach the table as `displayRow` and
 `badgeOf` (how a row reads, not what it holds), built from what they return
 rather than their identity, so an inline formatter does not rebuild the
 columns and remount every cell.
+
+## A dialog's action never reloads the page
+
+What a row dialog changed reaches the table without `window.location.reload()`
+(`reloadPage()`). A closing modal takes its history entry back
+(`useBackCloses`), and that `history.go(-1)`, fired a task later, aborts a
+reload already under way: the page stays as it was and the action looks like
+it failed (a split kept showing the original row). Edit, my share and delete
+lay the answer over the rows (`setRows`); split and merge back swap the parts
+or the original in place (`replaceWithParts`, `replaceWithOriginal`) and then
+only `refreshRows`, since a budget's rows come back from a queued job;
+duplicate and an applied rule call the source's `reload`, which on an
+in-memory source defaults to Inertia's `router.reload()`.

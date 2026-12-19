@@ -10,7 +10,7 @@ import { mergeReEvaluatedTransaction } from '@/lib/transaction-re-evaluation';
 import { type TransactionRowActionHandlers } from '@/lib/transaction-row-actions';
 import { type Category } from '@/types/category';
 import { type Label } from '@/types/label';
-import { type ServerTransaction } from '@/types/transaction';
+import { type ServerTransaction, type Transaction } from '@/types/transaction';
 import axios from 'axios';
 import {
     type Dispatch,
@@ -48,6 +48,90 @@ export function mergeUpdatedTransaction(
                     ? (transaction.category ?? null)
                     : updated.category,
         };
+    });
+}
+
+/**
+ * A row the split endpoints answered with, laid over the row it takes the
+ * place of: the account and bank stay, while the category and labels are read
+ * from their ids (the response carries neither object, and the replaced
+ * row's may not apply).
+ */
+function inPlaceOf(
+    replaced: ServerTransaction,
+    answered: Transaction,
+): ServerTransaction {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { category: _category, labels: _labels, ...kept } = replaced;
+
+    return {
+        ...kept,
+        ...answered,
+        account: replaced.account,
+        bank: replaced.bank,
+        notes: answered.notes || null,
+    };
+}
+
+/**
+ * Puts the parts of a split where the original was, each knowing the other
+ * parts, so the table shows them the moment the dialog closes rather than
+ * after a round trip: the rows of a budget only come back once a queued job
+ * has linked them.
+ */
+export function replaceWithParts(
+    rows: ServerTransaction[],
+    originalId: string,
+    parts: Transaction[],
+): ServerTransaction[] {
+    const original = rows.find((row) => row.id === originalId);
+
+    if (!original) {
+        return rows;
+    }
+
+    const siblings = parts.map(
+        ({ id, split_parent_id, category_id, amount }) => ({
+            id,
+            split_parent_id: split_parent_id ?? originalId,
+            category_id,
+            amount,
+        }),
+    );
+
+    return rows.flatMap((row) =>
+        row.id === originalId
+            ? parts.map((part) => ({
+                  ...inPlaceOf(original, part),
+                  split_siblings: siblings,
+              }))
+            : [row],
+    );
+}
+
+/** Puts a merged-back original where the first of its parts was, the others gone. */
+export function replaceWithOriginal(
+    rows: ServerTransaction[],
+    original: Transaction,
+): ServerTransaction[] {
+    const firstPart = rows.find((row) => row.split_parent_id === original.id);
+
+    if (!firstPart) {
+        return rows;
+    }
+
+    return rows.flatMap((row) => {
+        if (row === firstPart) {
+            return [
+                {
+                    ...inPlaceOf(firstPart, original),
+                    split_parent_id: null,
+                    split_siblings: undefined,
+                },
+            ];
+        }
+
+        return row.split_parent_id === original.id ? [] : [row];
     });
 }
 
@@ -112,6 +196,24 @@ export function useTransactionRowEditing({
             setRows((previous) =>
                 mergeUpdatedTransaction(previous, updatedTransaction),
             );
+            onRowUpdated?.();
+        },
+        [setRows, onRowUpdated],
+    );
+
+    const showSplit = useCallback(
+        (originalId: string, parts: Transaction[]) => {
+            setRows((previous) =>
+                replaceWithParts(previous, originalId, parts),
+            );
+            onRowUpdated?.();
+        },
+        [setRows, onRowUpdated],
+    );
+
+    const showMergedBack = useCallback(
+        (original: Transaction) => {
+            setRows((previous) => replaceWithOriginal(previous, original));
             onRowUpdated?.();
         },
         [setRows, onRowUpdated],
@@ -222,6 +324,8 @@ export function useTransactionRowEditing({
         rowActions,
         dialogRowActions,
         updateTransaction,
+        showSplit,
+        showMergedBack,
         handleCategorized,
         editTransaction,
         setEditTransaction,

@@ -12,7 +12,7 @@ import {
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { transactionSyncService } from '@/services/transaction-sync';
 import { type Category } from '@/types/category';
-import { type ServerTransaction } from '@/types/transaction';
+import { type ServerTransaction, type Transaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
 import { Merge } from 'lucide-react';
 import { useState } from 'react';
@@ -22,7 +22,8 @@ interface UnsplitTransactionDialogProps {
     transaction: ServerTransaction | null;
     categories: Category[];
     onOpenChange: (open: boolean) => void;
-    onSuccess: () => void;
+    /** Told the original the server brought back, once the dialog has closed. */
+    onSuccess: (original: Transaction) => void;
 }
 
 /**
@@ -52,14 +53,14 @@ export function UnsplitTransactionDialog({
         setIsMerging(true);
 
         try {
-            await transactionSyncService.unsplit(
+            const original = await transactionSyncService.unsplit(
                 transaction.id,
                 siblings.map((sibling) => sibling.id),
             );
 
             toast.success(__('The split was merged back.'));
             onOpenChange(false);
-            onSuccess();
+            onSuccess(original);
         } catch (error) {
             console.error('Failed to merge the split back:', error);
             toast.error(__('The split could not be merged back.'));

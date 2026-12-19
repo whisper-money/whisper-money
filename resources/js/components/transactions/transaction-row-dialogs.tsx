@@ -5,7 +5,6 @@ import { SplitTransactionDialog } from '@/components/transactions/split-transact
 import { TransactionShareDialog } from '@/components/transactions/transaction-share-dialog';
 import { UnsplitTransactionDialog } from '@/components/transactions/unsplit-transaction-dialog';
 import { type TransactionRowEditing } from '@/hooks/use-transaction-row-editing';
-import { reloadPage } from '@/lib/leave-page';
 import { type Account, type Bank } from '@/types/account';
 import { type AutomationRule } from '@/types/automation-rule';
 import { type Category } from '@/types/category';
@@ -18,7 +17,13 @@ interface TransactionRowDialogsProps {
     automationRules: AutomationRule[];
     /** Brings the new row in once a duplicate is saved. */
     onDuplicated: () => void;
-    /** Brings the parts in once a split is made or merged back; the page reloads by default. */
+    /**
+     * Asks the server for the rows again once a split is made or merged back,
+     * after the table has already swapped them in place; for sources that can
+     * (see `TransactionTableSource.refreshRows`). Never a full page load: the
+     * dialog closing takes its history entry back (`useBackCloses`), and that
+     * pop aborts a reload started just before it.
+     */
     onSplitChanged?: () => void;
     /** Brings in what a rule just applied to existing transactions changed. */
     onRuleApplied: () => void;
@@ -36,7 +41,7 @@ export function TransactionRowDialogs({
     banks,
     automationRules,
     onDuplicated,
-    onSplitChanged = reloadPage,
+    onSplitChanged,
     onRuleApplied,
 }: TransactionRowDialogsProps) {
     return (
@@ -69,7 +74,12 @@ export function TransactionRowDialogs({
                 onOpenChange={(open) =>
                     !open && editing.setSplitTransaction(null)
                 }
-                onSuccess={onSplitChanged}
+                onSuccess={(parts) => {
+                    if (editing.splitTransaction) {
+                        editing.showSplit(editing.splitTransaction.id, parts);
+                    }
+                    onSplitChanged?.();
+                }}
                 onLabelCreated={editing.handleLabelCreated}
             />
 
@@ -79,7 +89,10 @@ export function TransactionRowDialogs({
                 onOpenChange={(open) =>
                     !open && editing.setUnsplitTransaction(null)
                 }
-                onSuccess={onSplitChanged}
+                onSuccess={(original) => {
+                    editing.showMergedBack(original);
+                    onSplitChanged?.();
+                }}
             />
 
             <EditTransactionDialog
