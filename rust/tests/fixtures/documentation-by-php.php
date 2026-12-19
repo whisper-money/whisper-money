@@ -6,15 +6,13 @@
  * flavoured Markdown the pages do not reach yet (tables, autolinks, stripped HTML, task lists,
  * nested lists, headings that repeat or carry markup…). Each case keeps its own Markdown, so the
  * fixture stays valid when a page is edited. For each one it records the page's HTML and headings
- * (`DocumentationMarkdown::render` with the configured levels), the Markdown served to agents
- * (`forAgents`), and its title and description as the navigation reads them. Regenerate from the
- * repository root:
+ * (`DocumentationMarkdown::render` with the configured levels) and the Markdown served to agents
+ * (`forAgents`). Regenerate from the repository root:
  *
  *     php rust/tests/fixtures/documentation-by-php.php > rust/tests/fixtures/documentation-by-php.json
  */
 
 use App\Support\Documentation\DocumentationMarkdown;
-use App\Support\Documentation\DocumentationTree;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\File;
 
@@ -79,27 +77,18 @@ foreach (File::allFiles($root) as $file) {
 }
 
 $levels = config('documentation.toc.levels');
-$metadata = new ReflectionMethod(DocumentationTree::class, 'metadata');
 
 $output = [];
 
 foreach ($cases as $case) {
     $rendered = DocumentationMarkdown::render($case['markdown'], $levels);
-    $scratch = tempnam(sys_get_temp_dir(), 'doc');
-    File::put($scratch, $case['markdown']);
 
     $output[] = [
         ...$case,
         'html' => $rendered['html'],
         'headings' => $rendered['headings'],
         'agents' => DocumentationMarkdown::forAgents($case['markdown']),
-        'metadata' => [
-            'en' => $metadata->invoke(new DocumentationTree($root, 'en', 'en'), $scratch),
-            'es' => $metadata->invoke(new DocumentationTree($root, 'es', 'en'), $scratch),
-        ],
     ];
-
-    unlink($scratch);
 }
 
 echo json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n";

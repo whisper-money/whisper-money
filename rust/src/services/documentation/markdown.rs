@@ -353,7 +353,7 @@ fn with_themed_images(html: &str, public: &Path) -> String {
 }
 
 fn is_video(src: &str) -> bool {
-    let lower = src.to_lowercase();
+    let lower = src.to_ascii_lowercase();
     VIDEO_EXTENSIONS.iter().any(|extension| lower.ends_with(extension))
 }
 
