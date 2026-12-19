@@ -9447,7 +9447,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/mail/mod.rs:220"
+            "rust_ref": "rust/src/mail/mod.rs:221"
         },
         {
             "id": "mailable:App\\Mail\\NewsletterMail",
