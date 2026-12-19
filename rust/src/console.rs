@@ -6,6 +6,7 @@ pub mod achievements;
 pub mod ai;
 pub mod ai_eval;
 pub mod budgets;
+pub mod drip;
 pub mod forecast;
 pub mod forecast_backtest;
 pub mod monthly_summary;
@@ -34,6 +35,9 @@ fn schedule(schedule: &mut Schedule) {
         .command("forecast:refresh")
         .hourly()
         .without_overlapping_for(60.minutes());
+
+    // @parity schedule:email:paywall-follow-up
+    in_timezone(schedule.command("email:paywall-follow-up"), "0 10 * * *", MADRID);
 
     // @parity schedule:email:ai-consent-follow-up
     in_timezone(schedule.command("email:ai-consent-follow-up"), "15 10 * * *", MADRID);

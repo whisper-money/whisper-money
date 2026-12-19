@@ -267,7 +267,8 @@ At the cutover:
    queues more PHP jobs. Leave PHP's queue workers running, with their production flags
    (`docker/supervisor/supervisord.conf`), so jobs keep their `--tries`.
 2. Wait until `SELECT COUNT(*) FROM jobs` is 0. Delayed rows (backoffs, releases, the quiet-hours
-   delay of `SendDailyBankTransactionsSyncedEmailJob`) count: wait for them, or note what they are.
+   delay of `SendDailyBankTransactionsSyncedEmailJob`, the onboarding drip's up to five days after a
+   sign-up) count: wait for them, or note what they are.
 3. Retry with PHP's `queue:retry <uuid>` any PHP `failed_jobs` row that should still run, while
    PHP's workers are up (a retried PHP row that a Rust worker picks up fails again), and wait for
    the table to drain again.
@@ -289,7 +290,8 @@ ports the command, as `src/console.rs` shows: `in_timezone(schedule.command("…
 MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework evaluates schedules in UTC
 only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
 guards as `when` filters. `budgets:generate-periods` and `forecast:refresh` (hourly, without overlapping for 60 minutes),
-`achievements:sweep` (04:30 Madrid), `email:ai-consent-follow-up` (10:15 Madrid),
+`achievements:sweep` (04:30 Madrid), `email:paywall-follow-up` (10:00 Madrid),
+`email:ai-consent-follow-up` (10:15 Madrid),
 `stats:ai-cohort-report` (1st of the month, 09:00 Madrid) and `email:monthly-summary` (hourly) are
 ported; the others aren't yet:
 
@@ -303,7 +305,6 @@ ported; the others aren't yet:
 | `banking:cancel-free-enablebanking` | last day of the month, 18:00 | D2–D4 |
 | `real-estate:apply-revaluation` | 1st of the month, 00:00 | E6 |
 | `loans:generate-balances` | 1st of the month, 00:00 | E6 |
-| `email:paywall-follow-up` | 10:00 Madrid | E2 |
 | `email:inactive-no-bank` | 09:45 Madrid | E2 |
 | `email:inactive-banked` | 09:47 Madrid | E2 |
 | `email:connection-expiring` | 09:50 Madrid | E2 |

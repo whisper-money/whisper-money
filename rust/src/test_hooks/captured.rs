@@ -29,8 +29,9 @@ use crate::jobs::ai::{
 };
 use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::jobs::drip::{
-    SendAiConsentFollowUpEmailJob, SendMonthlySummaryEmailJob, SendMonthlySummaryReminderEmailJob,
-    WarmMonthlySummaryCardsJob,
+    SendAiConsentFollowUpEmailJob, SendFeedbackEmailJob, SendImportHelpEmailJob, SendMonthlySummaryEmailJob,
+    SendMonthlySummaryReminderEmailJob, SendOnboardingReminderEmailJob, SendPaywallFollowUpEmailJob,
+    SendPromoCodeEmailJob, SendWelcomeEmailJob, WarmMonthlySummaryCardsJob,
 };
 use crate::jobs::{
     ApplySingleAutomationRuleJob, AssignHistoricalTransactionsToBudget, GenerateHistoricalLoanBalancesJob,
@@ -41,7 +42,10 @@ use crate::jobs::{
 use crate::listeners::{
     AssignTransactionToBudget, reassign_updated_transaction_to_budget, unassign_transaction_from_budget,
 };
-use crate::mail::drip::{AiConsentFollowUpEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail};
+use crate::mail::drip::{
+    AiConsentFollowUpEmail, FeedbackEmail, ImportHelpEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail,
+    OnboardingReminderEmail, PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
+};
 use crate::mail::{BudgetNotificationEmail, OnboardingImportLinkEmail};
 use crate::models::User;
 use crate::notifications::{
@@ -88,6 +92,12 @@ fn mail(fake: &MailFake) -> Vec<Value> {
         mail_of::<MonthlySummaryEmail>(fake),
         mail_of::<MonthlySummaryReminderEmail>(fake),
         mail_of::<AiConsentFollowUpEmail>(fake),
+        mail_of::<WelcomeEmail>(fake),
+        mail_of::<OnboardingReminderEmail>(fake),
+        mail_of::<ImportHelpEmail>(fake),
+        mail_of::<FeedbackEmail>(fake),
+        mail_of::<PromoCodeEmail>(fake),
+        mail_of::<PaywallFollowUpEmail>(fake),
     ]
     .concat()
 }
@@ -120,6 +130,12 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         listener_job_of::<MatchTransactionToForecast>(fake, "App\\Listeners\\MatchTransactionToForecast"),
         jobs_of::<SendMonthlySummaryEmailJob>(fake),
         jobs_of::<SendAiConsentFollowUpEmailJob>(fake),
+        jobs_of::<SendWelcomeEmailJob>(fake),
+        jobs_of::<SendOnboardingReminderEmailJob>(fake),
+        jobs_of::<SendImportHelpEmailJob>(fake),
+        jobs_of::<SendFeedbackEmailJob>(fake),
+        jobs_of::<SendPromoCodeEmailJob>(fake),
+        jobs_of::<SendPaywallFollowUpEmailJob>(fake),
         jobs_of::<CategorizeUncategorizedTransactionsJob>(fake),
         jobs_of::<CategorizeImportedTransactionsJob>(fake),
         jobs_of::<CategorizeOnboardingTransactionsJob>(fake),
