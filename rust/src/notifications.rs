@@ -22,6 +22,7 @@ use crate::models::{Achievement, MonthlySummary, SavingsGoal, User};
 use crate::parity::PortOf;
 use crate::services::monthly_summary::report::Report;
 use crate::services::savings_goals::monthly::MonthEntry;
+use crate::support::dates::now_seconds;
 use crate::support::money::php_json_float;
 
 /// The link to the form that resets a forgotten password: Laravel's
@@ -109,6 +110,15 @@ pub fn email_hash(email: &str) -> String {
     hex::encode(Sha1::digest(email.as_bytes()))
 }
 
+/// The `notifiable_type` of a reader's rows: the morph class of `App\Models\User`.
+pub const NOTIFIABLE_USER: &str = "App\\Models\\User";
+
+/// A reader's rows of the bell, as `$user->notifications()` reads them.
+pub fn rows_of(user_id: Uuid) -> db::Builder {
+    db::table("notifications")
+        .filter(db::col("notifiable_type").eq(NOTIFIABLE_USER) & db::col("notifiable_id").eq(user_id))
+}
+
 /// Laravel's `database` channel: a row of `notifications` for the bell, its `data` the
 /// notification's `toDatabase()`.
 #[derive(Clone, Copy)]
@@ -137,14 +147,13 @@ impl DatabaseMessage {
 #[notification::channel(name = "database")]
 impl Database {
     async fn send(notifiable_id: Uuid, message: DatabaseMessage) -> laravel::Result<()> {
-        // Whole seconds, as PHP writes a timestamp column.
-        let now = Timestamp::from_second(laravel::now().timestamp().as_second())?;
+        let now = now_seconds()?;
 
         db::table("notifications")
             .insert(db::values! {
                 id: laravel::str::uuid().to_string(),
                 type: message.r#type,
-                notifiable_type: "App\\Models\\User",
+                notifiable_type: NOTIFIABLE_USER,
                 notifiable_id: notifiable_id.to_string(),
                 data: serde_json::to_string(&message.data)?,
                 read_at: None::<Timestamp>,
@@ -275,17 +284,17 @@ impl MonthlySummaryReady {
     ///
     /// Fails when the notifications can't be read.
     pub async fn rang_for(user: &User, summary: &MonthlySummary) -> laravel::Result<bool> {
+        Self::rows_about(user.id, summary).exists().await
+    }
+
+    /// The rows of `user_id`'s bell that announced `summary`.
+    pub fn rows_about(user_id: Uuid, summary: &MonthlySummary) -> db::Builder {
         let summary_id = summary.id.to_string();
 
-        db::table("notifications")
-            .filter(
-                db::col("notifiable_type").eq("App\\Models\\User")
-                    & db::col("notifiable_id").eq(user.id)
-                    & db::col("type").eq(<Self as PortOf>::PHP_CLASS)
-                    & db::raw!("json_unquote(json_extract(data, '$.\"summary_id\"')) = {summary_id}"),
-            )
-            .exists()
-            .await
+        rows_of(user_id).filter(
+            db::col("type").eq(<Self as PortOf>::PHP_CLASS)
+                & db::raw!("json_unquote(json_extract(data, '$.\"summary_id\"')) = {summary_id}"),
+        )
     }
 }
 

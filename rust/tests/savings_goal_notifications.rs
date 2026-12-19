@@ -88,6 +88,17 @@ async fn period_of(goal: &SavingsGoal, month: laravel::time::civil::Date) -> lar
         .expect("the period"))
 }
 
+/// The bell's full page, newest first, as the reader reads it.
+async fn feed(app: &Application, user: &User) -> Vec<Value> {
+    let response = app.get("/notifications").acting_as(user).await;
+    let page = response.assert_ok().assert_inertia();
+
+    page.page().props["notifications"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+}
+
 fn reminders(fake: &mail::MailFake) -> Vec<MonthlySavingsGoalReminderEmail> {
     fake.sent::<MonthlySavingsGoalReminderEmail>()
         .iter()
@@ -121,6 +132,15 @@ async fn closing_a_month_rings_the_bell_once_with_how_it_went(app: Application) 
     assert_eq!(data["streak"], 1);
     assert_eq!(data["currency_code"], "EUR");
 
+    let row = &feed(&app, &user).await[0];
+    assert_eq!(row["kind"], "monthly_savings_goal");
+    assert_eq!(row["title"], "Emergency fund: October goal met");
+    assert_eq!(
+        row["figure"],
+        serde_json::json!({ "type": "money", "value": 1000, "currency": "EUR" })
+    );
+    assert_eq!(row["url"], laravel::url::to(&format!("/savings-goals/{}", goal.id)));
+
     Ok(())
 }
 
@@ -138,6 +158,9 @@ async fn a_missed_month_says_by_how_much(app: Application) -> laravel::Result<()
     let rows = bell(&user).await?;
     assert_eq!(rows[0].1["met"], false);
     assert_eq!(rows[0].1["difference"], -6_000);
+    let row = &feed(&app, &user).await[0];
+    assert_eq!(row["title"], "Japan trip: October goal missed");
+    assert_eq!(row["figure"]["value"], -6_000);
 
     Ok(())
 }

@@ -19,6 +19,7 @@ pub mod import_data;
 pub mod integration_requests;
 pub mod marketing;
 pub mod monthly_summaries;
+pub mod notifications;
 pub mod onboarding;
 pub mod open_banking;
 pub mod pages;

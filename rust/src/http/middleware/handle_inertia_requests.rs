@@ -19,6 +19,7 @@ use crate::locale::{self, TranslationFile, Translations};
 use crate::models::{User, UserSetting};
 use crate::services::achievements::{catalog, challenges};
 use crate::services::ai::gate;
+use crate::services::notification_feed;
 use crate::services::user_collection_versions::CollectionVersions;
 use crate::{currencies, features, parity, pricing};
 
@@ -61,7 +62,7 @@ impl inertia::Middleware for HandleInertiaRequests {
     }
 
     /// A guest gets every prop as PHP shares it. For a logged-in user, the props that read the
-    /// subscription (Cashier), the full-import windows, notifications, the second offer and the
+    /// subscription (Cashier), the full-import windows, the second offer and the
     /// trial banner still answer as for a user without any of those, until their domains are ported.
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user = current_user(request).await?;
@@ -127,7 +128,14 @@ impl inertia::Middleware for HandleInertiaRequests {
             includeRealEstateInNetWorthChart => chart_settings.as_ref().is_some_and(|settings| settings.include_real_estate_in_net_worth_chart),
             sidebarOpen => sidebar_open,
             features => features(user.as_ref(), &accounts, is_settings_page).await?,
-            notifications => Value::Null,
+            notifications => {
+                // Null for readers still onboarding, so the frontend has one thing to check.
+                let reader = user.clone().filter(User::is_onboarded);
+                inertia::lazy(async move || match reader {
+                    Some(user) => notification_feed::for_bell(&user).await,
+                    None => Ok(Value::Null),
+                })
+            },
             achievements => user
                 .as_ref()
                 .filter(|_| !is_subscription_flow)
