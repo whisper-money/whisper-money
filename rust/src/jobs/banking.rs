@@ -15,14 +15,16 @@ use serde_json::{Map, Value, json};
 
 use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, BankingSyncTrigger, DripEmailType};
 use crate::locale::translate;
-use crate::mail::banking::{BankTransactionsSyncedEmail, BankingConnectionExpiredEmail};
+use crate::mail::banking::{
+    BankTransactionsSyncedEmail, BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail,
+};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection, BankingSyncLog, MAX_SCHEDULED_RETRIES, User, UserMailLog, php_date};
 use crate::parity::PortOf;
 use crate::queue::EMAILS;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, release_unique_lock};
 use crate::services::banking::enable_banking::EnableBankingProvider;
-use crate::services::banking::{BankingError, balance_sync, enable_banking_syncer};
+use crate::services::banking::{BankingError, balance_sync, enable_banking_syncer, wise};
 use crate::support::{php_str, php_value};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
@@ -67,7 +69,8 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
 /// scheduled retries), anything else fails the attempt and, on the last one, leaves the connection
 /// in Error, spending one of its scheduled retries unless the provider was only down.
 // @parity job:App\Jobs\SyncBankingConnectionJob partial
-// TODO(D3/D4): the syncers of the API-key providers; their connections fail the job untouched.
+// TODO(D3/D4): the syncers of Indexa Capital, Interactive Brokers and the crypto exchanges; their
+// connections fail the job untouched.
 // TODO: the Sentry scope (connection tag and user) PHP sets for the run.
 #[derive(Queueable, Serialize)]
 pub struct SyncBankingConnectionJob {
@@ -195,14 +198,17 @@ impl SyncRun {
                 .log(BankingSyncLogStatus::Skipped, json!({ "reason": reason }))
                 .await;
         }
-        if self.connection.provider != BankingProvider::EnableBanking {
+        if !matches!(
+            self.connection.provider,
+            BankingProvider::EnableBanking | BankingProvider::Wise
+        ) {
             return Err(laravel::Error::msg(format!(
                 "the {:?} sync is not ported to Rust yet",
                 self.connection.provider
             )));
         }
-        // Enable Banking's consent expires: `expires()`.
-        if self.connection.is_expired() {
+        // Only Enable Banking's consent expires: `expires()`.
+        if self.connection.provider == BankingProvider::EnableBanking && self.connection.is_expired() {
             return self.mark_expired().await;
         }
         if !is_syncable(self.connection.status) {
@@ -226,8 +232,14 @@ impl SyncRun {
         }
 
         let is_first_sync = self.connection.last_synced_at.is_none() || full_sync;
-        let provider = EnableBankingProvider::configured().await?;
-        match enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await {
+        let synced = match self.connection.provider {
+            BankingProvider::Wise => wise::sync(&self.connection, is_first_sync).await,
+            _ => {
+                let provider = EnableBankingProvider::configured().await?;
+                enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await
+            }
+        };
+        match synced {
             Ok(metadata) => self.succeeded(synced_at, metadata).await,
             Err(error) if matches!(error.downcast_ref(), Some(BankingError::ExpiredSession(_))) => {
                 self.mark_expired().await
@@ -330,6 +342,19 @@ impl SyncRun {
                 consecutive_sync_failures: MAX_SCHEDULED_RETRIES + 1,
             })
             .await?;
+            if self.connection.provider != BankingProvider::EnableBanking
+                && let Some(user) = &self.user
+                && user.can_receive_emails().await?
+            {
+                let mail = BankingConnectionAuthFailedEmail {
+                    user: user.clone(),
+                    banking_connection: self.connection.clone(),
+                };
+                mail::to((user.email.as_str(), user.name.as_str()))
+                    .queue(mail)
+                    .on_queue(EMAILS)
+                    .await?;
+            }
             attempt.fail(error);
             return Ok(());
         }

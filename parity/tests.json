@@ -46935,9 +46935,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_the_wise_wallet_balance_for_the_matching_currency"
     },
     {
         "id": "tests/Feature/OpenBanking/WiseBalanceSyncTest.php::updates the existing wise balance for today instead of duplicating",
@@ -46946,9 +46947,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates_the_existing_wise_balance_for_today_instead_of_duplicating"
     },
     {
         "id": "tests/Feature/OpenBanking/WiseControllerTest.php::connecting wise builds pending accounts for every profile using the profile id",
@@ -46979,9 +46981,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_pages_through_the_whole_history_instead_of_re_reading_page_one"
     },
     {
         "id": "tests/Feature/OpenBanking/WiseSyncBudgetTest.php::a history longer than the budget stops short instead of getting the job killed",
@@ -46991,9 +46994,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_history_longer_than_the_budget_stops_short_instead_of_getting_the_job_killed"
     },
     {
         "id": "tests/Feature/OpenBanking/WiseSyncBudgetTest.php::a wallet whose balance request fails still gets its transactions",
@@ -47003,9 +47007,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_wallet_whose_balance_request_fails_still_gets_its_transactions"
     },
     {
         "id": "tests/Feature/OpenBanking/WiseSyncBudgetTest.php::the budget covers the whole connection, not each wallet separately",
@@ -47015,9 +47020,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_budget_covers_the_whole_connection_not_each_wallet_separately"
     },
     {
         "id": "tests/Feature/OpenBanking/WiseTransientErrorTest.php::a wise 500 while paginating activities is reclassified as transient",
@@ -47026,9 +47032,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_wise_500_while_paginating_activities_is_reclassified_as_transient"
     },
     {
         "id": "tests/Feature/OpenBanking/WiseTransientErrorTest.php::a wise timeout is reclassified as transient",
@@ -47037,9 +47044,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_wise_timeout_is_reclassified_as_transient"
     },
     {
         "id": "tests/Feature/OpenBanking/WiseTransientErrorTest.php::an empty wise response body still degrades to an empty result",
@@ -47048,9 +47056,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_empty_wise_response_body_still_degrades_to_an_empty_result"
     },
     {
         "id": "tests/Feature/OpenBanking/WiseTransientErrorTest.php::wise auth and rate-limit responses stay raw so the sync job can act on them",
@@ -47059,9 +47068,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "wise_auth_and_rate_limit_responses_stay_raw_so_the_sync_job_can_act_on_them"
     },
     {
         "id": "tests/Feature/OutOfRangeDateValidationTest.php::it rejects a six-digit year from the MCP write tools",
