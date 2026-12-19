@@ -9,27 +9,28 @@ use super::{FALLBACK_LOCALE, TOC_PLACEHOLDER};
 use crate::support::php_str;
 
 /// `10-account-types-en.md`: an optional order, the slug, the language.
-static PAGE_PATTERN: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)^(?:(\d+)[-_])?(.+)-([a-z]{2}(?:[-_][a-z]{2})?)\.md$").expect("valid"));
+static PAGE_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(?:([0-9]+)[-_])?(.+)-((?i-u:[a-z]{2}(?:[-_][a-z]{2})?))\.(?i-u:md)$").expect("valid")
+});
 
-static DIRECTORY_PATTERN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:(\d+)[-_])?(.+)$").expect("valid"));
+static DIRECTORY_PATTERN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:([0-9]+)[-_])?(.+)$").expect("valid"));
 
 /// `- en: Your data`, or `en: Your data`, inside a section.md.
 static SECTION_TITLE_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)^[\t\n\x0B\x0C\r ]*[-*]?[\t\n\x0B\x0C\r ]*([a-z]{2}(?:[-_][a-z]{2})?)[\t\n\x0B\x0C\r ]*:[\t\n\x0B\x0C\r ]*(.+?)[\t\n\x0B\x0C\r ]*$")
+    Regex::new(r"^[\t\n\x0B\x0C\r ]*[-*]?[\t\n\x0B\x0C\r ]*((?i-u:[a-z]{2}(?:[-_][a-z]{2})?))[\t\n\x0B\x0C\r ]*:[\t\n\x0B\x0C\r ]*(.+?)[\t\n\x0B\x0C\r ]*$")
         .expect("valid")
 });
 
 /// `<!-- title es: Referencia de la API -->`, inside a page.
 static PAGE_TITLE_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?im)^<!--[\t\n\x0B\x0C\r ]*title[\t\n\x0B\x0C\r ]+([a-z]{2}(?:[-_][a-z]{2})?)[\t\n\x0B\x0C\r ]*:[\t\n\x0B\x0C\r ]*(.+?)[\t\n\x0B\x0C\r ]*-->$")
+    Regex::new(r"(?m)^<!--[\t\n\x0B\x0C\r ]*(?i-u:title)[\t\n\x0B\x0C\r ]+((?i-u:[a-z]{2}(?:[-_][a-z]{2})?))[\t\n\x0B\x0C\r ]*:[\t\n\x0B\x0C\r ]*(.+?)[\t\n\x0B\x0C\r ]*-->$")
         .expect("valid")
 });
 
 static HEADING: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^#[\t\n\x0B\x0C\r ]+(.+?)[\t\n\x0B\x0C\r ]*#*$").expect("valid"));
 
-static NOT_PROSE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[#<>\-*|`\d]").expect("valid"));
+static NOT_PROSE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[#<>\-*|`0-9]").expect("valid"));
 
 const SECTION_FILE: &str = "section.md";
 
@@ -185,14 +186,15 @@ fn scan(directory: &Path, prefix: &str, locale: &str) -> Vec<Node> {
     nodes
 }
 
-/// File or directory names in a directory, sorted the way Symfony's Finder sorts them.
+/// File or directory names in a directory, sorted the way Symfony's Finder sorts them and, as it
+/// does by default, without hidden ones.
 fn entries(directory: &Path, directories: bool) -> Vec<PathBuf> {
     let mut entries: Vec<PathBuf> = std::fs::read_dir(directory)
         .into_iter()
         .flatten()
         .flatten()
         .map(|entry| entry.path())
-        .filter(|path| path.is_dir() == directories)
+        .filter(|path| path.is_dir() == directories && !file_name(path).starts_with('.'))
         .collect();
     entries.sort_by(|first, second| first.file_name().cmp(&second.file_name()));
     entries
@@ -318,4 +320,24 @@ fn headline(id: &str) -> String {
         .filter(|word| !word.is_empty())
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Tree;
+
+    #[test]
+    fn hidden_files_and_directories_are_not_pages() {
+        let root = std::env::temp_dir().join(format!("documentation-tree-{}", std::process::id()));
+        std::fs::create_dir_all(root.join(".drafts")).unwrap();
+        std::fs::write(root.join("10-visible-en.md"), "# Visible\n").unwrap();
+        std::fs::write(root.join(".20-hidden-en.md"), "# Hidden\n").unwrap();
+        std::fs::write(root.join(".drafts/30-draft-en.md"), "# Draft\n").unwrap();
+
+        let tree = Tree::read(&root, "en");
+        let slugs: Vec<&str> = tree.pages().iter().map(|page| page.slug.as_str()).collect();
+        std::fs::remove_dir_all(&root).unwrap();
+
+        assert_eq!(slugs, ["visible"]);
+    }
 }

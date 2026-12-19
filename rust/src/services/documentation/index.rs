@@ -2,7 +2,7 @@
 //! carries for agents so a page reached on its own still leads somewhere.
 
 use super::markdown::squeeze_blank_lines;
-use super::{Node, Page, Tree};
+use super::{Node, Page, Tree, index_url, page_url};
 
 struct Labels {
     title: &'static str,
@@ -11,8 +11,8 @@ struct Labels {
     index: &'static str,
 }
 
-const fn labels(locale: &str) -> Labels {
-    if matches!(locale.as_bytes(), b"es") {
+fn labels(locale: &str) -> Labels {
+    if locale == "es" {
         Labels {
             title: "Documentación de Whisper Money",
             intro: "Todas las páginas de la documentación. Cada una está también en HTML en la misma dirección, sin el sufijo `.md`.",
@@ -75,12 +75,6 @@ pub fn footer(page: &Page, locale: &str, root: &str) -> laravel::Result<String> 
     Ok(lines.join("\n"))
 }
 
-/// The URL of the index itself: `route('documentation.index.markdown', ['lang' => $locale])`.
-#[must_use]
-pub fn index_url(locale: &str, root: &str) -> String {
-    format!("{}/documentation.md?lang={locale}", root.trim_end_matches('/'))
-}
-
 fn lines(nodes: &[Node], locale: &str, depth: usize, root: &str) -> Vec<String> {
     let mut lines = Vec::new();
     for node in nodes {
@@ -104,13 +98,7 @@ fn entry(page: &Page, locale: &str, depth: usize, root: &str) -> String {
         "{}- [{}]({}): {}",
         "  ".repeat(depth),
         page.title,
-        page_markdown_url(&page.slug, locale, root),
+        page_url(&page.slug, locale, true, root),
         page.description
     )
-}
-
-/// `route('documentation.markdown', ['slug' => $slug, 'lang' => $locale])`.
-#[must_use]
-pub fn page_markdown_url(slug: &str, locale: &str, root: &str) -> String {
-    format!("{}/documentation/{slug}.md?lang={locale}", root.trim_end_matches('/'))
 }

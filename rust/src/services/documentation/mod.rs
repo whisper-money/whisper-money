@@ -9,6 +9,9 @@ pub mod markdown;
 mod tree;
 
 use std::path::PathBuf;
+use std::sync::LazyLock;
+
+use regex::Regex;
 
 pub use tree::{Node, Page, Section, Tree, metadata};
 
@@ -101,4 +104,39 @@ pub fn locale(language: &str) -> &'static str {
         .iter()
         .find(|(locale, _)| *locale == language)
         .map_or(FALLBACK_LOCALE, |(locale, _)| locale)
+}
+
+/// The slugs the routes accept: `->where('slug', '[A-Za-z0-9_/-]+')`.
+static SLUG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_/-]+$").expect("valid"));
+
+/// The page a path under `/documentation/` names, and whether it asks for its Markdown, as PHP's
+/// `documentation/{slug}.md` and `documentation/{slug}` routes match it, a trailing slash trimmed;
+/// `None` when neither does.
+#[must_use]
+pub fn route_slug(path: &str) -> Option<(&str, bool)> {
+    let path = path.trim_end_matches('/');
+    if let Some(slug) = path.strip_suffix(".md").filter(|slug| SLUG.is_match(slug)) {
+        return Some((slug, true));
+    }
+
+    SLUG.is_match(path).then_some((path, false))
+}
+
+/// `route('documentation.show' | 'documentation.markdown', ['slug' => $slug, 'lang' => $locale], false)`.
+#[must_use]
+pub fn page_path(slug: &str, locale: &str, markdown: bool) -> String {
+    let suffix = if markdown { ".md" } else { "" };
+    format!("/documentation/{slug}{suffix}?lang={locale}")
+}
+
+/// [`page_path`], absolute on `root`.
+#[must_use]
+pub fn page_url(slug: &str, locale: &str, markdown: bool, root: &str) -> String {
+    format!("{}{}", root.trim_end_matches('/'), page_path(slug, locale, markdown))
+}
+
+/// `route('documentation.index.markdown', ['lang' => $locale])`.
+#[must_use]
+pub fn index_url(locale: &str, root: &str) -> String {
+    format!("{}/documentation.md?lang={locale}", root.trim_end_matches('/'))
 }

@@ -55,6 +55,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "auth.passwords.users.throttle",
     "auth.registration_enabled",
     "auth.verification.expire",
+    "banking.transaction_page_budget",
     "cashier.currency",
     "documentation.root",
     "documentation.toc.levels",

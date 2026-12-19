@@ -1,44 +1,27 @@
 //! `DocumentationController`: the public product documentation, each page as HTML for people and,
 //! at the same URL with a `.md` suffix, as Markdown for agents.
 
-use std::sync::LazyLock;
-
 use laravel::http::HeaderValue;
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
-use regex::Regex;
 use serde_json::{Value, json};
 
 use crate::http::middleware::current_language;
-use crate::services::documentation::{self, Config, LOCALES, Node, Page, Tree, index, markdown};
+use crate::services::documentation::{
+    self, Config, LOCALES, Node, Page, Tree, index, markdown, page_path, page_url, route_slug,
+};
 
 /// Pages that used to have a slug of their own and now live under another page.
 const MOVED_SLUGS: [(&str, &str); 1] = [("imports", "transactions/import")];
 
-/// The slugs the routes accept: `->where('slug', '[A-Za-z0-9_/-]+')`.
-static SLUG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_/-]+$").expect("valid"));
-
 // @parity route:GET /documentation
 pub async fn index() -> laravel::Result<Response> {
-    show(None).await
+    show_page(None).await
 }
 
 // @parity route:GET /documentation.md
 pub async fn index_markdown() -> laravel::Result<Response> {
-    markdown(None).await
-}
-
-/// The page a path under `/documentation/` names, and whether it asks for its Markdown, as PHP's
-/// `documentation/{slug}.md` and `documentation/{slug}` routes match it, a trailing slash trimmed;
-/// `None` when neither does.
-#[must_use]
-pub fn documentation_slug(path: &str) -> Option<(&str, bool)> {
-    let path = path.trim_end_matches('/');
-    if let Some(slug) = path.strip_suffix(".md").filter(|slug| SLUG.is_match(slug)) {
-        return Some((slug, true));
-    }
-
-    SLUG.is_match(path).then_some((path, false))
+    show_markdown(None).await
 }
 
 /// `/documentation/{slug}` and `/documentation/{slug}.md`, told apart by the suffix.
@@ -46,17 +29,17 @@ pub fn documentation_slug(path: &str) -> Option<(&str, bool)> {
 // @parity route:GET /documentation/{slug}.md
 pub async fn page(Params(path): Params<String>) -> laravel::Result<Response> {
     if path.trim_end_matches('/').is_empty() {
-        return show(None).await;
+        return show_page(None).await;
     }
-    match documentation_slug(&path) {
-        Some((slug, true)) => markdown(Some(slug)).await,
-        Some((slug, false)) => show(Some(slug)).await,
+    match route_slug(&path) {
+        Some((slug, true)) => show_markdown(Some(slug)).await,
+        Some((slug, false)) => show_page(Some(slug)).await,
         None => laravel::abort!(404),
     }
 }
 
 // @parity inertia:documentation/show
-async fn show(slug: Option<&str>) -> laravel::Result<Response> {
+async fn show_page(slug: Option<&str>) -> laravel::Result<Response> {
     let locale = documentation::locale(&current_language());
     let root = crate::http::app_url("").await?;
     if let Some(moved) = moved(slug, locale, false, &root) {
@@ -117,7 +100,7 @@ async fn show(slug: Option<&str>) -> laravel::Result<Response> {
 
 /// The documentation as Markdown: without a slug the index of every page there is, with one that
 /// page, ending with the pages nested under it and a link back to the index.
-async fn markdown(slug: Option<&str>) -> laravel::Result<Response> {
+async fn show_markdown(slug: Option<&str>) -> laravel::Result<Response> {
     let locale = documentation::locale(&current_language());
     let root = crate::http::app_url("").await?;
     if let Some(moved) = moved(slug, locale, true, &root) {
@@ -127,7 +110,10 @@ async fn markdown(slug: Option<&str>) -> laravel::Result<Response> {
     let tree = Tree::read(&config.root, locale);
 
     let Some(slug) = slug else {
-        return markdown_response(index::markdown(&tree, locale, &root), &index::index_url(locale, &root));
+        return markdown_response(
+            index::markdown(&tree, locale, &root),
+            &documentation::index_url(locale, &root),
+        );
     };
     let page = find(&tree, Some(slug))?;
     let body =
@@ -181,16 +167,6 @@ fn find<'tree>(tree: &'tree Tree, slug: Option<&str>) -> laravel::Result<&'tree 
         Some(page) => Ok(page),
         None => laravel::abort!(404),
     }
-}
-
-/// `route('documentation.show' | 'documentation.markdown', …, false)`.
-fn page_path(slug: &str, locale: &str, markdown: bool) -> String {
-    let suffix = if markdown { ".md" } else { "" };
-    format!("/documentation/{slug}{suffix}?lang={locale}")
-}
-
-fn page_url(slug: &str, locale: &str, markdown: bool, root: &str) -> String {
-    format!("{}{}", root.trim_end_matches('/'), page_path(slug, locale, markdown))
 }
 
 /// The sidebar: sections, their pages and the pages nested under a page, with the branch holding
