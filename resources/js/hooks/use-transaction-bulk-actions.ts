@@ -57,9 +57,9 @@ interface TransactionBulkActionsOptions {
 
 /**
  * The bulk actions of a transactions table, and the delete confirmation they
- * share with the row menu: change category, labels, share or note, re-evaluate rules and
- * delete, on the ticked rows or, where the table pages from the server, on
- * every row matching its filters.
+ * share with the row menu: change the category, labels, share or note,
+ * re-evaluate rules and delete, on the ticked rows or, where the table pages
+ * from the server, on every row matching its filters.
  */
 export function useTransactionBulkActions({
     rows,

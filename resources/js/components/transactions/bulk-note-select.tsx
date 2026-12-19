@@ -6,6 +6,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useShortcut, useShortcutHint } from '@/hooks/use-shortcut';
+import { bulkSelectionTitle } from '@/lib/bulk-selection-title';
 import { __ } from '@/utils/i18n';
 import {
     type FormEvent,
@@ -15,33 +16,37 @@ import {
     useState,
 } from 'react';
 
-/** "Note for 3 transactions", or for every row matching the filters. */
-function bulkNoteTitle(count: number, isSelectingAll: boolean): string {
-    if (isSelectingAll) {
-        return __('Note for every matching transaction');
-    }
-
-    return count === 1
-        ? __('Note for 1 transaction')
-        : __('Note for :count transactions', { count });
-}
-
-interface BulkNoteSelectProps {
+interface BulkNoteSelectCommonProps {
     /** One note for every selected row, replacing theirs; null removes them. */
     onNotesChange: (notes: string | null) => void;
     selectedCount: number;
     /** Every row matching the filters is selected, not only the ticked ones. */
     isSelectingAll: boolean;
-    /**
-     * What opens it. Left out, the caller opens it through `open`, as the
-     * phone's ⋯ menu does: a menu item unmounts with the menu.
-     */
-    trigger?: ReactElement;
-    open?: boolean;
-    onOpenChange?: (open: boolean) => void;
-    /** Opens the form as a bottom drawer, as the phone's bar does. */
-    drawer?: PickerDrawer;
+    /** A bulk edit is running: applying another would race it. */
+    isUpdating?: boolean;
 }
+
+type BulkNoteSelectProps = BulkNoteSelectCommonProps &
+    (
+        | {
+              trigger: ReactElement;
+              /** Opens the form as a bottom drawer, as the phone's bar does. */
+              drawer?: PickerDrawer;
+              open?: never;
+              onOpenChange?: never;
+          }
+        | {
+              /**
+               * No trigger: the caller opens it, as the phone's ⋯ menu does,
+               * since a menu item unmounts with its menu. Only as a drawer,
+               * which needs nothing to anchor to.
+               */
+              trigger?: never;
+              drawer: PickerDrawer;
+              open: boolean;
+              onOpenChange: (open: boolean) => void;
+          }
+    );
 
 /**
  * Writes one note on every selected row at once. It replaces the note each
@@ -51,19 +56,34 @@ export function BulkNoteSelect({
     onNotesChange,
     selectedCount,
     isSelectingAll,
+    isUpdating = false,
     trigger,
+    drawer,
     open: controlledOpen,
     onOpenChange,
-    drawer,
 }: BulkNoteSelectProps) {
     const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-    const open = controlledOpen ?? uncontrolledOpen;
+    const isControlled = controlledOpen !== undefined;
+    const open = isControlled ? controlledOpen : uncontrolledOpen;
     const textareaRef = useRef<HTMLTextAreaElement>(null);
-    const title = bulkNoteTitle(selectedCount, isSelectingAll);
+    const title = bulkSelectionTitle(selectedCount, isSelectingAll, {
+        all: () => __('Note for every matching transaction'),
+        one: () => __('Note for 1 transaction'),
+        many: (count) => __('Note for :count transactions', { count }),
+    });
+    const clearLabel = bulkSelectionTitle(selectedCount, isSelectingAll, {
+        all: () => __('Remove the notes of every matching transaction'),
+        one: () => __('Remove the note of 1 transaction'),
+        many: (count) =>
+            __('Remove the notes of :count transactions', { count }),
+    });
 
     function setOpen(next: boolean) {
-        setUncontrolledOpen(next);
-        onOpenChange?.(next);
+        if (isControlled) {
+            onOpenChange?.(next);
+        } else {
+            setUncontrolledOpen(next);
+        }
     }
 
     function apply(notes: string) {
@@ -73,10 +93,11 @@ export function BulkNoteSelect({
 
     return (
         <PopoverOrDrawer
-            asDrawer={drawer !== undefined}
+            {...(trigger
+                ? { asDrawer: drawer !== undefined, trigger }
+                : { asDrawer: true as const })}
             open={open}
             onOpenChange={setOpen}
-            trigger={trigger}
             title={drawer?.title ?? title}
             description={drawer?.description}
             side="top"
@@ -89,6 +110,8 @@ export function BulkNoteSelect({
                 <BulkNoteForm
                     // The drawer's header already says what is selected.
                     title={drawer ? undefined : title}
+                    clearLabel={clearLabel}
+                    isUpdating={isUpdating}
                     textareaRef={textareaRef}
                     onApply={apply}
                 />
@@ -99,10 +122,14 @@ export function BulkNoteSelect({
 
 function BulkNoteForm({
     title,
+    clearLabel,
+    isUpdating,
     textareaRef,
     onApply,
 }: {
     title?: string;
+    clearLabel: string;
+    isUpdating: boolean;
     textareaRef: RefObject<HTMLTextAreaElement | null>;
     onApply: (notes: string) => void;
 }) {
@@ -112,11 +139,17 @@ function BulkNoteForm({
 
     function submit(event?: FormEvent) {
         event?.preventDefault();
-        onApply(notes);
+
+        if (!isUpdating) {
+            onApply(notes);
+        }
     }
 
-    // Enter writes a new line in the note, so ⌘⏎ applies it.
-    useShortcut('transaction-selection.apply-note', () => submit());
+    // Enter writes a new line in the note, so ⌘⏎ applies it. Never to
+    // remove every note: that takes a click on the button that says so.
+    useShortcut('transaction-selection.apply-note', () => submit(), {
+        enabled: !isClearing && !isUpdating,
+    });
 
     return (
         <form
@@ -144,11 +177,17 @@ function BulkNoteForm({
             <Button
                 type="submit"
                 variant={isClearing ? 'outline' : 'default'}
-                className="h-12 w-full md:h-9"
-                aria-keyshortcuts={applyHint?.ariaKeyShortcuts}
+                // The clearing label names the count, which may take two lines.
+                className="h-auto min-h-12 w-full py-2 whitespace-normal md:min-h-9"
+                disabled={isUpdating}
+                aria-keyshortcuts={
+                    isClearing ? undefined : applyHint?.ariaKeyShortcuts
+                }
             >
-                {isClearing ? __('Remove notes') : __('Apply')}
-                <ShortcutKbd id="transaction-selection.apply-note" />
+                {isClearing ? clearLabel : __('Apply')}
+                {!isClearing && (
+                    <ShortcutKbd id="transaction-selection.apply-note" />
+                )}
             </Button>
         </form>
     );

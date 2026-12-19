@@ -424,6 +424,7 @@ function DesktopBulkActionsBar({
                     onNotesChange={onNotesChange}
                     selectedCount={selectedCount}
                     isSelectingAll={isSelectingAll}
+                    isUpdating={isUpdating}
                     trigger={
                         <BulkActionButton
                             shortcut="transaction-selection.note"

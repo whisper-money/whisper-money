@@ -292,6 +292,7 @@ export function MobileBulkActionsBar({
                 onNotesChange={onNotesChange}
                 selectedCount={selectedCount}
                 isSelectingAll={isSelectingAll}
+                isUpdating={isUpdating}
                 open={isNoteOpen}
                 onOpenChange={setIsNoteOpen}
                 drawer={{

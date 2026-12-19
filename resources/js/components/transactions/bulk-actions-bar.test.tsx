@@ -502,9 +502,29 @@ describe('BulkActionsBar: note', () => {
         expect(await screen.findByTestId('bulk-note-form')).toHaveTextContent(
             'Note for every matching transaction',
         );
-        fireEvent.click(screen.getByRole('button', { name: 'Remove notes' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Remove the notes of every matching transaction',
+            }),
+        );
 
         expect(onNotesChange).toHaveBeenCalledWith(null);
+    });
+
+    it('never removes the notes on ⌘⏎, only on a click', async () => {
+        const onNotesChange = vi.fn();
+        renderBar({ onNotesChange });
+
+        fireEvent.click(screen.getByTestId('bulk-note-trigger'));
+        const field = await screen.findByLabelText('Note');
+        fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true });
+
+        expect(onNotesChange).not.toHaveBeenCalled();
+        expect(
+            screen.getByRole('button', {
+                name: 'Remove the notes of 3 transactions',
+            }),
+        ).toBeInTheDocument();
     });
 
     it('opens as a drawer from the phone bar’s ⋯ menu', async () => {
