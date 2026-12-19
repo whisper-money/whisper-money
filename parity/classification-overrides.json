@@ -6204,5 +6204,9 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_share_of_income_goal_with_no_income_yet_gets_no_reminder"
+    },
+    "tests/Feature/Settings/ApiTokenTest.php::it keeps only the old token when rotating it fails halfway": {
+        "class": "in-process",
+        "reason": "makes the delete fail with a PersonalAccessToken::deleting listener registered in the test process, which a remote server never runs"
     }
 }
