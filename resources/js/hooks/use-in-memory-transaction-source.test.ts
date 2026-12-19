@@ -4,6 +4,9 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useInMemoryTransactionSource } from './use-in-memory-transaction-source';
 
+const inertia = vi.hoisted(() => ({ reload: vi.fn() }));
+vi.mock('@inertiajs/react', () => ({ router: { reload: inertia.reload } }));
+
 vi.mock('@/hooks/use-day-summaries', () => ({
     useInMemoryDaySummaries: (rows: Transaction[]) => (date: string) => ({
         count: rows.filter((row) => row.transaction_date === date).length,
@@ -95,6 +98,40 @@ describe('useInMemoryTransactionSource', () => {
 
         expect(result.current.isLoading).toBe(false);
         expect(result.current.heldRows).toHaveLength(3);
+    });
+
+    it('asks the page for its props again by default, never reloading the whole page', () => {
+        const pageReload = vi.fn();
+        vi.stubGlobal('location', { ...window.location, reload: pageReload });
+        inertia.reload.mockClear();
+        const { result } = renderHook(() =>
+            useInMemoryTransactionSource({
+                categories: NO_CATEGORIES,
+                transactions: ROWS,
+            }),
+        );
+
+        result.current.reload();
+
+        expect(inertia.reload).toHaveBeenCalledOnce();
+        expect(pageReload).not.toHaveBeenCalled();
+    });
+
+    it('reloads the way the page says when it says so', () => {
+        const reload = vi.fn();
+        inertia.reload.mockClear();
+        const { result } = renderHook(() =>
+            useInMemoryTransactionSource({
+                categories: NO_CATEGORIES,
+                transactions: ROWS,
+                reload,
+            }),
+        );
+
+        result.current.reload();
+
+        expect(reload).toHaveBeenCalledOnce();
+        expect(inertia.reload).not.toHaveBeenCalled();
     });
 
     it('takes the rows the page hands over next', () => {

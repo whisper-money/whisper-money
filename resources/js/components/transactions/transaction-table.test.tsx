@@ -52,9 +52,19 @@ vi.mock('@/components/transactions/transaction-filters', () => ({
 vi.mock('@/components/transactions/transaction-row-dialogs', () => ({
     TransactionRowDialogs: ({
         onRuleApplied,
+        onDuplicated,
+        onSplitChanged,
     }: {
         onRuleApplied: () => void;
-    }) => <button onClick={onRuleApplied}>rule applied</button>,
+        onDuplicated: () => void;
+        onSplitChanged: () => void;
+    }) => (
+        <>
+            <button onClick={onRuleApplied}>rule applied</button>
+            <button onClick={onDuplicated}>duplicated</button>
+            <button onClick={onSplitChanged}>split changed</button>
+        </>
+    ),
 }));
 vi.mock('@/components/transactions/transaction-delete-dialogs', () => ({
     TransactionDeleteDialogs: () => null,
@@ -287,6 +297,24 @@ describe('TransactionTable', () => {
         expect(refreshRows).toHaveBeenCalledOnce();
         expect(reload).not.toHaveBeenCalled();
     });
+
+    it.each(['split changed', 'duplicated'])(
+        'fetches the source rows again once a row is %s, never the whole page',
+        (action) => {
+            const reload = vi.fn();
+            const pageReload = vi.fn();
+            vi.stubGlobal('location', {
+                ...window.location,
+                reload: pageReload,
+            });
+            renderTable(source({ reload }));
+
+            fireEvent.click(screen.getByText(action));
+
+            expect(reload).toHaveBeenCalledOnce();
+            expect(pageReload).not.toHaveBeenCalled();
+        },
+    );
 
     it('reloads the rows a source holds in memory once a rule is applied', () => {
         const reload = vi.fn();

@@ -94,8 +94,6 @@ interface TransactionTableProps {
     showDayTotals?: boolean;
     /** See `useTransactionRowEditing`: the row a dialog opens on. */
     resolveRow?: (transaction: ServerTransaction) => Promise<ServerTransaction>;
-    /** Brings the parts in once a split is made or merged back; the page reloads by default. */
-    onSplitChanged?: () => void;
     /** Told how many rows are ticked whenever they are (not when a new query drops them). */
     onSelectionChange?: (selectedCount: number) => void;
     /**
@@ -170,7 +168,6 @@ export function TransactionTable({
     markOf,
     showDayTotals = true,
     resolveRow,
-    onSplitChanged,
     onSelectionChange,
     portalBulkActionsBar = false,
     frameless = false,
@@ -442,7 +439,7 @@ export function TransactionTable({
                 banks={banks}
                 automationRules={automationRules}
                 onDuplicated={source.reload}
-                onSplitChanged={onSplitChanged}
+                onSplitChanged={source.reload}
                 onRuleApplied={source.refreshRows ?? source.reload}
             />
 

@@ -127,7 +127,6 @@ export default function WidgetTransactionTable({
             frameless
             portalBulkActionsBar
             onSelectionChange={handleSelectionChange}
-            onSplitChanged={onChanged}
             onBalanceUpdated={onChanged}
             onTransactionsChanged={onChanged}
         />

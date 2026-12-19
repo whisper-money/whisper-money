@@ -75,6 +75,10 @@ class SavingsGoalController extends Controller
                 ->get()
             : collect();
 
+        // The parts of a split need their siblings, or merging one back from
+        // this page would offer "0 splits" of nothing.
+        Transaction::loadSplitSiblings($transactions);
+
         $isMonthly = $savingsGoal->isMonthly();
 
         return Inertia::render('savings-goals/show', [
