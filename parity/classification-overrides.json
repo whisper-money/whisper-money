@@ -6308,5 +6308,70 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_sync_the_sweep_queues_is_logged_as_scheduled"
+    },
+    "tests/Feature/Achievements/AchievementEmailTest.php::it carries a picture of every medal it announces": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "carries_a_picture_of_every_medal_it_announces"
+    },
+    "tests/Feature/Achievements/AchievementEmailTest.php::it centres a lone medal rather than leaving half a row empty": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "centres_a_lone_medal_rather_than_leaving_half_a_row_empty"
+    },
+    "tests/Feature/Achievements/AchievementEmailTest.php::it goes out without the pictures when the browser cannot draw them": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "goes_out_without_the_pictures_when_the_browser_cannot_draw_them"
+    },
+    "tests/Feature/Achievements/AchievementEmailTest.php::it lays the medals out two to a row, every card the same width": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "lays_the_medals_out_two_to_a_row_every_card_the_same_width"
+    },
+    "tests/Feature/Achievements/AchievementEmailTest.php::it links to the progress screen": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "links_to_the_progress_screen"
+    },
+    "tests/Feature/Achievements/AchievementEmailTest.php::it shows the card inside the message rather than attaching a file": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "shows_the_card_inside_the_message_rather_than_attaching_a_file"
+    },
+    "tests/Feature/Achievements/AchievementEmailTest.php::it still names every medal for a reader whose client blocks images": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "still_names_every_medal_for_a_reader_whose_client_blocks_images"
+    },
+    "tests/Feature/Achievements/AchievementEmailTest.php::it stops short of mailing a whole history as pictures": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stops_short_of_mailing_a_whole_history_as_pictures"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it gives every later medal a row of its own, and the day one email": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_gives_every_later_medal_a_row_of_its_own_and_the_day_one_email"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it sends no email to a reader who asked for none": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_sends_no_email_to_a_reader_who_asked_for_none"
+    },
+    "tests/Feature/Console/SendUserEmailsReportCommandTest.php::command emails a csv with every non-deleted user email": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "user_emails_report::command_emails_a_csv_with_every_non_deleted_user_email"
+    },
+    "tests/Feature/Console/SendUserEmailsReportCommandTest.php::command still sends the report when there are no users": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "user_emails_report::command_still_sends_the_report_when_there_are_no_users"
+    },
+    "tests/Feature/Console/SendUserEmailsReportCommandTest.php::command fails loudly when no recipients are configured": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "user_emails_report::command_fails_loudly_when_no_recipients_are_configured"
     }
 }

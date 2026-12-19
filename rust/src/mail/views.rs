@@ -4,7 +4,7 @@
 use laravel::time::civil::Date;
 
 use super::inline_css;
-use super::markdown::{ButtonColor, MarkdownMail, escape};
+use super::markdown::{ButtonColor, MarkdownMail, MedalCard, escape};
 use crate::enums::BudgetNotificationType;
 use crate::locale::Translations;
 use crate::support::dates::short_month_day;
@@ -579,4 +579,91 @@ pub fn monthly_savings_goal_reminder(lines: &Translations, reminder: &SavingsGoa
         .button(&lines.get("View your goals"), reminder.goals_url, ButtonColor::Primary)
         .lines(&founders_signature(lines))
         .subcopy_slot(&escape(&subcopy), &subcopy)
+}
+
+/// One medal in `mail.drip.achievements`: its name, the milestone it stands for, its tier, and its
+/// picture when it has one.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct MedalLine {
+    pub name: String,
+    pub milestone: Option<String>,
+    pub rarity: String,
+    pub picture: Option<MedalPicture>,
+}
+
+/// A medal's card riding inside the message: the content ID the HTML names it by, the file name
+/// it is attached under, and where it is kept on the cards disk.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct MedalPicture {
+    pub content_id: String,
+    pub file_name: String,
+    pub path: String,
+}
+
+/// `mail.drip.achievements`: the day's medals, as pictures first and then as a list, which is
+/// also what a reader whose client blocks images gets.
+#[must_use]
+pub fn drip_achievements(
+    lines: &Translations,
+    user_name: &str,
+    medals: &[MedalLine],
+    progress_url: &str,
+    unsubscribe_url: &str,
+) -> MarkdownMail {
+    let count = i64::try_from(medals.len()).unwrap_or(i64::MAX);
+    let cards: Vec<MedalCard<'_>> = medals
+        .iter()
+        .filter_map(|medal| {
+            Some(MedalCard {
+                content_id: &medal.picture.as_ref()?.content_id,
+                name: &medal.name,
+            })
+        })
+        .collect();
+    let (list, list_text): (Vec<String>, Vec<String>) = medals
+        .iter()
+        .map(|medal| {
+            let title = match &medal.milestone {
+                Some(milestone) => format!("{} {milestone}", medal.name),
+                None => medal.name.clone(),
+            };
+            (
+                format!("- **{}** — {}", escape(&title), escape(&medal.rarity)),
+                format!("- **{title}** — {}", medal.rarity),
+            )
+        })
+        .unzip();
+    let unsubscribe = lines.get("Turn achievement emails off");
+
+    MarkdownMail::new()
+        .heading(&lines.choice(
+            "{1}You unlocked an achievement|[2,*]You unlocked :count achievements",
+            count,
+            &[("count", &count.to_string())],
+        ))
+        .line(&lines.line_with("Hi :name,", &[("name", user_name)]))
+        .line(&lines.choice(
+            "{1}Your money crossed a line worth marking.|[2,*]Your money crossed a few lines worth marking.",
+            count,
+            &[],
+        ))
+        .medals(&cards)
+        .paragraph(&list.join("\n"), &list_text.join("\n"))
+        .button(&lines.get("See your progress"), progress_url, ButtonColor::Primary)
+        .line(&lines.get("Every milestone is dated when it actually happened, so the screen reads as your history rather than as today."))
+        .line("Víctor")
+        .subcopy_slot(
+            &format!("<a href=\"{}\">{}</a>", escape(unsubscribe_url), escape(&unsubscribe)),
+            &unsubscribe,
+        )
+}
+
+/// `mail.user-emails-report`: the monthly export of every active reader's address, for the owners.
+#[must_use]
+pub fn user_emails_report(user_count: usize) -> MarkdownMail {
+    MarkdownMail::new()
+        .heading("Monthly user emails export")
+        .line("The attached CSV lists the email address of every active (non-deleted) user.")
+        .paragraph(&format!("**Users:** {user_count}"), &format!("**Users:** {user_count}"))
+        .lines(&["Thanks,", &laravel::config().app.name])
 }

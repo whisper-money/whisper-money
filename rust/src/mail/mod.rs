@@ -261,6 +261,36 @@ impl PortOf for MonthlySavingsGoalReminderEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\MonthlySavingsGoalReminderEmail";
 }
 
+/// The monthly export of every active reader's address, the CSV attached, for the owners
+/// (`App\Mail\UserEmailsReportEmail`). In English: it is ours, not a reader's.
+// @parity mailable:App\Mail\UserEmailsReportEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct UserEmailsReportEmail {
+    pub csv: String,
+    #[serde(rename = "userCount")]
+    pub user_count: usize,
+    #[serde(rename = "fileName")]
+    pub file_name: String,
+}
+
+impl Mailable for UserEmailsReportEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of("en");
+        let message = Message::new()
+            .subject(format!("Monthly user emails export: {} users", self.user_count))
+            .attach(
+                laravel::mail::Attachment::from_bytes(self.csv.clone().into_bytes(), self.file_name.clone())
+                    .content_type("text/csv"),
+            );
+
+        Ok(views::user_emails_report(self.user_count).into_message(message, &lines))
+    }
+}
+
+impl PortOf for UserEmailsReportEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\UserEmailsReportEmail";
+}
+
 /// `App\Mail\Concerns\MarketingUnsubscribe`: the signed link a marketing mail's footer points at,
 /// and the RFC 8058 headers that let a mailbox offer the same thing without opening the message.
 /// The link names the preference by its route, so it can never be edited into switching off

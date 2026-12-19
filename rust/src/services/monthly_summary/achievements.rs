@@ -12,9 +12,8 @@ use crate::locale::Translations;
 use crate::mail::markdown::escape;
 use crate::models::{Achievement, MonthlySummary, User, figure};
 use crate::services::achievements::catalog::{self, Definition};
-use crate::services::achievements::progress::{self, Report};
+use crate::services::achievements::progress::{self, Report, write};
 use crate::support::dates::month_name;
-use crate::support::figures::{count, money_in, percent};
 
 /// Three at most: this is the tail of a report, not the progress screen.
 const SUGGESTIONS: usize = 3;
@@ -183,22 +182,4 @@ fn next_line(definition: &Definition, goal: &Value, now: f64, format_locale: &st
             ),
         ],
     )
-}
-
-/// A milestone in words: money in the reader's region, a rate, a run of months, days or weeks, or
-/// a count (`Presenter::write`).
-#[allow(clippy::cast_possible_truncation, reason = "PHP casts the figure to int")]
-fn write(figure: Option<&Value>, locale: &str, lines: &Translations) -> Option<String> {
-    let figure = figure?;
-    let value = as_float(&figure["value"]);
-    let whole = value as i64;
-
-    Some(match (&figure["currency"], figure["type"].as_str()) {
-        (Value::String(currency), _) => money_in(whole, currency, locale, None),
-        (_, Some("percent")) => percent(value, locale, false, 0),
-        (_, Some("months")) => lines.choice("{1}1 month|[2,*]:count months", whole, &[]),
-        (_, Some("days")) => lines.choice("{1}1 day|[2,*]:count days", whole, &[]),
-        (_, Some("weeks")) => lines.choice("{1}1 week|[2,*]:count weeks", whole, &[]),
-        _ => count(whole, locale),
-    })
 }

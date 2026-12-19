@@ -2,10 +2,11 @@ use serde::Deserialize;
 
 /// The shapes a shareable card is drawn in (`App\Enums\CardFormat`).
 // @parity enum:App\Enums\CardFormat
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CardFormat {
     /// 4:5, the feed post.
+    #[default]
     Feed,
     /// 9:16, the story.
     Story,
@@ -42,9 +43,10 @@ impl CardFormat {
 
 /// The two skins of a shareable card (`App\Enums\CardTheme`).
 // @parity enum:App\Enums\CardTheme
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CardTheme {
+    #[default]
     Light,
     Dark,
 }

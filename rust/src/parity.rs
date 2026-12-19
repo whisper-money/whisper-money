@@ -63,6 +63,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "full_import.enabled",
     "mail.drip_emails_enabled",
     "mail.email_verification_enabled",
+    "mail.report_recipients",
     "services.discord.ai_cohort_webhook_url",
     "services.discord.webhook_url",
     "services.enablebanking.app_id",

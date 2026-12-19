@@ -14,6 +14,7 @@ use laravel::numeric::Decimal;
 use laravel::time::civil::Date;
 
 use super::evaluator::{self, Unlock, Unlocks};
+use crate::jobs::drip::SendAchievementsEmailJob;
 use crate::models::{Achievement, User};
 use crate::notifications::{AchievementUnlocked, AchievementsWelcome};
 
@@ -69,8 +70,7 @@ pub async fn award_visit_runs(user: &mut User) -> laravel::Result<Vec<Achievemen
     announce(user, recorded).await
 }
 
-/// One row in the bell per medal.
-// TODO(E2b): and one `SendAchievementsEmailJob` for the batch when `wants_achievements_email()`.
+/// One row in the bell per medal, and one email for the batch.
 async fn announce(user: &User, recorded: Vec<Achievement>) -> laravel::Result<Vec<Achievement>> {
     for achievement in &recorded {
         notification::to(user)
@@ -78,6 +78,19 @@ async fn announce(user: &User, recorded: Vec<Achievement>) -> laravel::Result<Ve
                 achievement: achievement.clone(),
             })
             .await?;
+    }
+
+    // The preference is read off the settings row, which the sweep doesn't load; an unloaded row
+    // reads as "wants it". The job checks it again when it runs.
+    let mut with_setting = user.clone();
+    with_setting.load(User::setting).await?;
+    if with_setting.wants_achievements_email() {
+        SendAchievementsEmailJob {
+            user: user.clone(),
+            achievement_ids: recorded.iter().map(|achievement| achievement.id).collect(),
+        }
+        .dispatch()
+        .await?;
     }
 
     Ok(recorded)
