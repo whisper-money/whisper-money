@@ -424,4 +424,63 @@ describe('useTransactionBulkActions', () => {
             expect(onServerChanged).toHaveBeenCalled();
         });
     });
+
+    describe('note', () => {
+        it('replaces the note of the ticked rows and shows it on them', async () => {
+            const { result } = renderBulk(
+                [
+                    transaction('a', { notes: 'Old note' }),
+                    transaction('b', { notes: null }),
+                    transaction('c', { notes: 'Keep me' }),
+                ],
+                ['a', 'b'],
+            );
+
+            await act(() =>
+                result.current.bulk.barProps.onNotesChange('Shared dinner'),
+            );
+
+            expect(sync.updateMany).toHaveBeenCalledWith(['a', 'b'], {
+                notes: 'Shared dinner',
+            });
+            expect(result.current.rows.map((row) => row.notes)).toEqual([
+                'Shared dinner',
+                'Shared dinner',
+                'Keep me',
+            ]);
+            expect(result.current.rowSelection).toEqual({});
+        });
+
+        it('removes the note of the ticked rows', async () => {
+            const { result } = renderBulk(
+                [transaction('a', { notes: 'Old note' })],
+                ['a'],
+            );
+
+            await act(() => result.current.bulk.barProps.onNotesChange(null));
+
+            expect(sync.updateMany).toHaveBeenCalledWith(['a'], {
+                notes: null,
+            });
+            expect(result.current.rows[0].notes).toBeNull();
+        });
+
+        it('reaches every row matching the filters through the server', async () => {
+            const onServerChanged = vi.fn();
+            const { result } = renderBulk([transaction('a')], ['a'], {
+                matchingFilters: { search: 'x' },
+                onServerChanged,
+            });
+
+            act(() => result.current.bulk.barProps.onSelectAll!());
+            await act(() => result.current.bulk.barProps.onNotesChange('Trip'));
+
+            expect(patch).toHaveBeenCalledWith('/transactions/bulk', {
+                filters: { search: 'x' },
+                notes: 'Trip',
+            });
+            expect(sync.updateMany).not.toHaveBeenCalled();
+            expect(onServerChanged).toHaveBeenCalled();
+        });
+    });
 });

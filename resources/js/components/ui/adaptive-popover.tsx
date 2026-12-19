@@ -138,7 +138,12 @@ export function PopoverOrDrawer({
     asDrawer: boolean;
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    trigger: ReactNode;
+    /**
+     * What opens it. A drawer may go without one when the caller opens it
+     * through `open`, from a menu item that unmounts with its menu; a popover
+     * needs it, to anchor to.
+     */
+    trigger?: ReactNode;
     /** The drawer's name, read out to a screen reader. */
     title: string;
     /** Shows the drawer's header, title included, with this line under it. */
@@ -179,9 +184,14 @@ export function PopoverOrDrawer({
     if (asDrawer) {
         return (
             <Drawer open={open} onOpenChange={onOpenChange}>
-                <DrawerTrigger asChild onClick={keyboardHandoff.onTriggerClick}>
-                    {trigger}
-                </DrawerTrigger>
+                {trigger && (
+                    <DrawerTrigger
+                        asChild
+                        onClick={keyboardHandoff.onTriggerClick}
+                    >
+                        {trigger}
+                    </DrawerTrigger>
+                )}
                 <DrawerContent
                     className={ABOVE_TOASTS}
                     onOpenAutoFocus={keyboardHandoff.onOpenAutoFocus}
@@ -238,7 +248,7 @@ function PickerDrawer({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    trigger: ReactNode;
+    trigger?: ReactNode;
     title: string;
     description?: string;
     keyboardHandoff: KeyboardHandoff;
@@ -255,9 +265,11 @@ function PickerDrawer({
             onOpenChange={onOpenChange}
             repositionInputs={false}
         >
-            <DrawerTrigger asChild onClick={keyboardHandoff.onTriggerClick}>
-                {trigger}
-            </DrawerTrigger>
+            {trigger && (
+                <DrawerTrigger asChild onClick={keyboardHandoff.onTriggerClick}>
+                    {trigger}
+                </DrawerTrigger>
+            )}
             <DrawerContent
                 className={cn(ABOVE_TOASTS, PICKER_DRAWER_CONTENT_CLASS)}
                 style={frame}

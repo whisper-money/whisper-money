@@ -2,6 +2,7 @@ import { Shortcut } from '@/components/shortcuts/shortcut';
 import { ShortcutKbd } from '@/components/shortcuts/shortcut-kbd';
 import { BulkCategorySelect } from '@/components/transactions/bulk-category-select';
 import { BulkLabelSelect } from '@/components/transactions/bulk-label-select';
+import { BulkNoteSelect } from '@/components/transactions/bulk-note-select';
 import { BulkShareSelect } from '@/components/transactions/bulk-share-select';
 import {
     BAR_DESTRUCTIVE_CLASS,
@@ -25,6 +26,7 @@ import {
     LayoutGrid,
     ListChecks,
     type LucideIcon,
+    StickyNote,
     Tag,
     Trash2,
     Users,
@@ -51,6 +53,8 @@ export interface BulkActionsBarProps {
     onLabelCreated?: (label: Label) => void;
     /** Sets the user's share of the selected rows, null for each account's. */
     onShareChange: (percentage: number | null) => void;
+    /** Writes one note on the selected rows, replacing theirs; null removes them. */
+    onNotesChange: (notes: string | null) => void;
     onDelete: () => void;
     onReEvaluateRules: () => void;
     onSelectAll?: () => void;
@@ -268,6 +272,7 @@ function DesktopBulkActionsBar({
     onLabelsChange,
     onLabelCreated,
     onShareChange,
+    onNotesChange,
     onDelete,
     onReEvaluateRules,
     onSelectAll,
@@ -411,6 +416,22 @@ function DesktopBulkActionsBar({
                             compact={isCompact}
                             disabled={isUpdating}
                             data-testid="bulk-share-trigger"
+                        />
+                    }
+                />
+
+                <BulkNoteSelect
+                    onNotesChange={onNotesChange}
+                    selectedCount={selectedCount}
+                    isSelectingAll={isSelectingAll}
+                    trigger={
+                        <BulkActionButton
+                            shortcut="transaction-selection.note"
+                            icon={StickyNote}
+                            label={__('Note')}
+                            compact={isCompact}
+                            disabled={isUpdating}
+                            data-testid="bulk-note-trigger"
                         />
                     }
                 />

@@ -1,6 +1,7 @@
 import { type BulkActionsBarProps } from '@/components/transactions/bulk-actions-bar';
 import { BulkCategorySelect } from '@/components/transactions/bulk-category-select';
 import { BulkLabelSelect } from '@/components/transactions/bulk-label-select';
+import { BulkNoteSelect } from '@/components/transactions/bulk-note-select';
 import { BulkShareSelect } from '@/components/transactions/bulk-share-select';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,12 +20,14 @@ import {
     LayoutGrid,
     ListChecks,
     MoreHorizontal,
+    StickyNote,
     Tag,
     Trash2,
     Users,
     WandSparkles,
     X,
 } from 'lucide-react';
+import { useState } from 'react';
 
 interface MobileBulkActionsBarProps extends Omit<
     BulkActionsBarProps,
@@ -80,12 +83,15 @@ export function MobileBulkActionsBar({
     onLabelsChange,
     onLabelCreated,
     onShareChange,
+    onNotesChange,
     onDelete,
     onReEvaluateRules,
     onSelectAll,
     onSelectOnlyVisible,
     isUpdating = false,
 }: MobileBulkActionsBarProps) {
+    const [isNoteOpen, setIsNoteOpen] = useState(false);
+
     if (!selectionMode.isActive) {
         return null;
     }
@@ -242,6 +248,15 @@ export function MobileBulkActionsBar({
                     <DropdownMenuItem
                         className={MENU_ITEM_CLASS}
                         disabled={isUpdating}
+                        onSelect={() => setIsNoteOpen(true)}
+                        data-testid="bulk-note-trigger"
+                    >
+                        <StickyNote />
+                        {__('Note')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        className={MENU_ITEM_CLASS}
+                        disabled={isUpdating}
                         onSelect={() => onReEvaluateRules()}
                     >
                         <WandSparkles />
@@ -271,6 +286,19 @@ export function MobileBulkActionsBar({
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Opened from the ⋯ menu, which unmounts its items as it closes. */}
+            <BulkNoteSelect
+                onNotesChange={onNotesChange}
+                selectedCount={selectedCount}
+                isSelectingAll={isSelectingAll}
+                open={isNoteOpen}
+                onOpenChange={setIsNoteOpen}
+                drawer={{
+                    title: __('Note'),
+                    description: drawerDescription,
+                }}
+            />
         </div>
     );
 }
