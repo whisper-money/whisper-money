@@ -178,8 +178,8 @@ export function compareNewestFirst(
 
 /**
  * Asks the server for the page's props again, the rows among them, keeping
- * the page's state and scroll. Never a full page load: a dialog that has just
- * closed is still taking its history entry back, and that pop aborts a reload.
+ * the page's state and scroll. Not a full page load: see "A dialog's action
+ * never reloads the page" in `.ai/rules/transactions-table.md`.
  */
 function reloadPageProps(): void {
     router.reload();
@@ -205,8 +205,8 @@ export function useInMemoryTransactionSource({
     accountId?: UUID;
     pageSize?: number;
     /**
-     * Brings in what a duplicate, a split or an applied rule changed; by
-     * default the page's props are asked for again.
+     * Brings in what a duplicate or an applied rule changed; by default the
+     * page's props are asked for again.
      */
     reload?: () => void;
 }): TransactionTableSource {

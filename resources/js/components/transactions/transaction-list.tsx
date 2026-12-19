@@ -51,8 +51,8 @@ export interface TransactionListProps {
     statementPayments?: Map<string, CreditCardPayment>;
     /**
      * Brings in the rows again after a change made on the server (a duplicate,
-     * a split, a rule applied to existing transactions); by default the page's
-     * props are asked for again.
+     * a rule applied to existing transactions); by default the page's props
+     * are asked for again.
      */
     reload?: () => void;
 }
