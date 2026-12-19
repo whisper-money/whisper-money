@@ -4,6 +4,8 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use super::transliterations::TRANSLITERATIONS;
+
 /// PHP's `rawurlencode()`: everything but letters, digits and `-_.~` is percent-encoded.
 #[must_use]
 pub fn rawurlencode(value: &str) -> String {
@@ -41,6 +43,38 @@ pub fn collapse_whitespace(value: &str) -> String {
     }
 
     trim(&collapsed).to_owned()
+}
+
+/// `Str::slug($title)`: the title transliterated to ASCII (`Str::ascii`), lowercased, `@` spelt out,
+/// anything but letters, digits, dashes and spaces dropped, and each run of dashes and spaces one
+/// dash, trimmed of them at either end.
+#[must_use]
+pub fn slug(title: &str) -> String {
+    let mut ascii = String::with_capacity(title.len());
+    for character in title.chars() {
+        if character.is_ascii() {
+            ascii.push(character);
+        } else if let Ok(found) = TRANSLITERATIONS.binary_search_by_key(&u32::from(character), |(from, _)| *from) {
+            ascii.push_str(TRANSLITERATIONS[found].1);
+        }
+    }
+    let ascii = ascii.replace('_', "-").replace('@', "-at-").to_ascii_lowercase();
+
+    let mut slug = String::with_capacity(ascii.len());
+    let mut separator = false;
+    for character in ascii.chars() {
+        if character == '-' || matches!(character, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r') {
+            separator = true;
+        } else if character.is_ascii_alphanumeric() {
+            if separator && !slug.is_empty() {
+                slug.push('-');
+            }
+            separator = false;
+            slug.push(character);
+        }
+    }
+
+    slug
 }
 
 const PHP_WHITESPACE: [char; 6] = [' ', '\t', '\n', '\r', '\0', '\x0B'];
@@ -260,7 +294,8 @@ const WIDE: [(u32, u32); 123] = [
 
 #[cfg(test)]
 mod tests {
-    use super::{limit, title};
+    use super::{limit, slug, title};
+    use crate::support::transliterations::TRANSLITERATIONS;
 
     #[test]
     fn limits_as_laravel_does() {
@@ -271,6 +306,19 @@ mod tests {
         );
         assert_eq!(limit("日本語の文字", 4, "…"), "日本…");
         assert_eq!(limit("🚀🚀🚀", 4, "…"), "🚀🚀…");
+    }
+
+    #[test]
+    fn slugs_as_laravel_does() {
+        assert_eq!(slug("¿Cómo funciona «esto»? · Ñandú"), "como-funciona-esto-nandu");
+        assert_eq!(slug("  Spaces_and__under @ home!! "), "spaces-and-under-at-home");
+        assert_eq!(slug("Œuvre Straße 2³"), "oeuvre-strasse-23");
+        assert_eq!(slug("!!!"), "");
+        assert_eq!(
+            slug("Income–Expenses—2020 → Привет\u{85}мир"),
+            "income-expenses-2020-privetmir"
+        );
+        assert!(TRANSLITERATIONS.windows(2).all(|pair| pair[0].0 < pair[1].0));
     }
 
     #[test]

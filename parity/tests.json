@@ -53058,8 +53058,10 @@
         "id": "tests/Feature/Settings/ApiTokenTest.php::it keeps only the old token when rotating it fails halfway",
         "file": "tests/Feature/Settings/ApiTokenTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
+        "class": "in-process",
+        "reasons": [
+            "override: makes the delete fail with a PersonalAccessToken::deleting listener registered in the test process, which a remote server never runs"
+        ],
         "rust_port": null
     },
     {

@@ -1,6 +1,7 @@
 //! Helpers the PHP app gets from PHP or Laravel's own support code, ported where `laravel-rust`
 //! has no equivalent.
 
+pub mod commonmark;
 pub mod crypt;
 pub mod dates;
 pub mod email;
@@ -18,6 +19,7 @@ pub mod request_exception;
 pub mod timezone;
 mod timezone_aliases;
 mod timezone_countries;
+mod transliterations;
 pub mod vite;
 
 use sha2::{Digest, Sha256};
