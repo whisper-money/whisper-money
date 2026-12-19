@@ -777,3 +777,42 @@ impl SendForecastAlertEmail {
         forecast::alert_notifier::release(&self.email.alert_ids).await
     }
 }
+
+/// Sends the monthly savings goal reminder from the `emails` queue, with the mailable's own retries
+/// (`$tries = 5`, `$backoff = [2, 5, 10, 30]`), and hands the goals' periods back when it gives up,
+/// so the next hourly run sends it again. PHP queues `App\Mail\MonthlySavingsGoalReminderEmail`
+/// itself and does this in its `failed()`; a queued Rust mailable has no such hook. A user who left
+/// meanwhile fails it, as PHP's mailable fails restoring its `User`, and their goals are handed back.
+#[derive(Queueable, Serialize)]
+pub struct SendMonthlySavingsGoalReminderEmail {
+    pub user_id: Uuid,
+    pub to_email: String,
+    pub email: crate::mail::MonthlySavingsGoalReminderEmail,
+}
+
+#[job(queue = "emails", tries = 5, backoff = [2.seconds(), 5.seconds(), 10.seconds(), 30.seconds()])]
+impl SendMonthlySavingsGoalReminderEmail {
+    fn middleware(&self) -> impl IntoMiddleware {
+        crate::queue::middleware::rate_limited_emails()
+    }
+
+    async fn handle(self) -> laravel::Result<()> {
+        let present = User::query()
+            .filter(User::id.eq(self.user_id) & User::not_deleted())
+            .exists()
+            .await?;
+        if !present {
+            return Err(laravel::Error::msg("the reminder's user no longer exists"));
+        }
+
+        laravel::mail::to((self.to_email.as_str(), self.email.user_name.as_str()))
+            .send(self.email)
+            .await?;
+
+        Ok(())
+    }
+
+    async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
+        crate::services::savings_goals::notifier::release_reminders(&self.email.period_ids).await
+    }
+}

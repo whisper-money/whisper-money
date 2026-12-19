@@ -14,12 +14,14 @@ use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 
 use crate::config::passwords::Passwords;
+use crate::enums::SavingsGoalMonthStatus;
 use crate::http::handlers::auth::{email_verification, new_password};
 use crate::locale::Translations;
 use crate::mail::views;
-use crate::models::{Achievement, MonthlySummary, User};
+use crate::models::{Achievement, MonthlySummary, SavingsGoal, User};
 use crate::parity::PortOf;
 use crate::services::monthly_summary::report::Report;
+use crate::services::savings_goals::monthly::MonthEntry;
 use crate::support::money::php_json_float;
 
 /// The link to the form that resets a forgotten password: Laravel's
@@ -293,4 +295,56 @@ impl PortOf for MonthlySummaryReady {
 
 impl PortOf for ForecastAlertRaised {
     const PHP_CLASS: &'static str = "App\\Notifications\\ForecastAlertRaised";
+}
+
+/// Rings the bell when a month of a monthly savings goal closes: met by how much, or missed by how
+/// much. Database only, the figures as they stood at close: the goal's page has the live ones
+/// (`App\Notifications\MonthlySavingsGoalClosed`).
+#[derive(Clone, Debug, Serialize)]
+pub struct MonthlySavingsGoalClosed {
+    pub goal_id: Uuid,
+    pub goal_name: String,
+    /// The closed month's row of the goal's stats.
+    pub month: MonthEntry,
+    pub streak: usize,
+}
+
+impl MonthlySavingsGoalClosed {
+    #[must_use]
+    pub fn new(goal: &SavingsGoal, month: MonthEntry, streak: usize) -> Self {
+        Self {
+            goal_id: goal.id,
+            goal_name: goal.name.clone(),
+            month,
+            streak,
+        }
+    }
+}
+
+// @parity notification:App\Notifications\MonthlySavingsGoalClosed
+#[notification]
+impl MonthlySavingsGoalClosed {
+    #[via(Database)]
+    fn database(&self, user: &User) -> DatabaseMessage {
+        let month = &self.month;
+
+        DatabaseMessage::of::<Self>(
+            user,
+            json!({
+                "savings_goal_id": self.goal_id,
+                "goal_name": self.goal_name,
+                "month": month.month,
+                "saved": month.saved,
+                "target": month.target,
+                "difference": month.difference,
+                "met": month.status == SavingsGoalMonthStatus::Met,
+                "streak": self.streak,
+                "currency_code": user.currency_code,
+            }),
+        )
+    }
+}
+
+impl PortOf for MonthlySavingsGoalClosed {
+    const PHP_CLASS: &'static str = "App\\Notifications\\MonthlySavingsGoalClosed";
 }

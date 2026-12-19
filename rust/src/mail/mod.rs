@@ -17,7 +17,7 @@ use laravel::time::{Timestamp, ToSpan, ZonedDateTime};
 use serde::{Deserialize, Serialize};
 
 use self::markdown::MarkdownMail;
-use self::views::{BudgetNotice, ForecastAlertNotice, NoticeLimit, NoticeTransaction};
+use self::views::{BudgetNotice, ForecastAlertNotice, NoticeLimit, NoticeTransaction, SavingsGoalReminder};
 use crate::enums::BudgetNotificationType;
 use crate::http::handlers::email_unsubscribe;
 use crate::http::handlers::onboarding::import_link;
@@ -207,6 +207,58 @@ impl Mailable for ForecastAlertEmail {
 
 impl PortOf for ForecastAlertEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\ForecastAlertEmail";
+}
+
+/// Sent once a month, a few days before it ends, listing every monthly savings goal still short of
+/// its target, each with how far along it is and never an amount
+/// (`App\Mail\MonthlySavingsGoalReminderEmail`).
+///
+/// PHP queues the mailable itself and, when delivery gives up for good, its `failed()` hands the
+/// goals' periods back to the next run: [`crate::jobs::SendMonthlySavingsGoalReminderEmail`] sends
+/// it from the queue instead, and does that when it gives up.
+// @parity mailable:App\Mail\MonthlySavingsGoalReminderEmail partial
+// Missing: being queued as the mailable itself (`SendQueuedMailable`): it is queued as a job.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MonthlySavingsGoalReminderEmail {
+    /// The language the user reads the app in.
+    pub locale: String,
+    pub user_name: String,
+    /// `Y-m`.
+    pub month: String,
+    /// Each goal behind, with how far along it is in whole percent.
+    pub goals: Vec<(String, i64)>,
+    pub days_left: i64,
+    /// The periods claimed for it, handed back when it can't be delivered.
+    pub period_ids: Vec<Uuid>,
+}
+
+impl Mailable for MonthlySavingsGoalReminderEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(&self.locale);
+        let month_name = dates::month_name(calendar::month_from_key(&self.month), &self.locale);
+        let goals_url = laravel::url::to("/budgets");
+        let settings_url = laravel::url::to("/settings/notifications");
+        let reminder = SavingsGoalReminder {
+            user_name: &self.user_name,
+            month_name,
+            days_left: self.days_left,
+            goals: &self.goals,
+            goals_url: &goals_url,
+            settings_url: &settings_url,
+        };
+        let subject = lines.choice(
+            "{1}1 day left to reach this month's savings targets|[2,*]:days days left to reach this month's savings targets",
+            self.days_left,
+            &[("days", &self.days_left.to_string())],
+        );
+
+        Ok(views::monthly_savings_goal_reminder(&lines, &reminder)
+            .into_message(Message::new().subject(subject), &lines))
+    }
+}
+
+impl PortOf for MonthlySavingsGoalReminderEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\MonthlySavingsGoalReminderEmail";
 }
 
 /// `App\Mail\Concerns\MarketingUnsubscribe`: the signed link a marketing mail's footer points at,

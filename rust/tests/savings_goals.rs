@@ -408,7 +408,9 @@ async fn monthly_savings_goals_match_the_ones_php_plays_out(app: Application) ->
             let mut goal = SavingsGoal::find(goal.id).await?.unwrap();
             goal.load(SavingsGoal::user).await?;
             match action["op"].as_str() {
-                Some("advance") => periods::advance(&mut Targets::default(), &goal).await?,
+                Some("advance") => {
+                    periods::advance(&mut Targets::default(), &goal).await?;
+                }
                 Some("edit") => {
                     let changes = GoalChanges {
                         monthly_target: Some(fixture_target(&action["target"])?),

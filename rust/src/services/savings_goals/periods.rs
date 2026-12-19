@@ -172,10 +172,14 @@ fn space_rows(goal: &SavingsGoal) -> Condition {
 
 /// What came in during the calendar month starting on `month`, in the owner's currency, as the
 /// cashflow summary counts income (`CashflowSummaryService::forMonths`).
+///
+/// Fails, as PHP's `$goal->user->currency_code` does, when the goal's owner no longer exists, on
+/// every path that reads a share-of-income target: the hourly command and the pages alike.
 async fn month_income(goal: &SavingsGoal, month: Date) -> laravel::Result<i64> {
+    let currency = &goal.owner()?.currency_code;
     let period = Period::new(month, month.last_of_month());
     let window = space_rows(goal) & Transaction::transaction_date.between(month, month.last_of_month());
-    let compared = cashflow_aggregate::compared(window, &goal.user.currency_code, period, period.previous()).await?;
+    let compared = cashflow_aggregate::compared(window, currency, period, period.previous()).await?;
 
     Ok(CashflowAggregate::total(
         compared.current.iter().filter(|aggregate| aggregate.is_income_side()),
@@ -275,12 +279,13 @@ pub async fn sync_current_period(targets: &mut Targets, goal: &SavingsGoal) -> l
 }
 
 /// Brings a goal up to today: opens every month since its creation month that has no period yet,
-/// gaps included, then closes every month that is over (`advance`).
+/// gaps included, then closes every month that is over (`advance`). Returns how many months this
+/// call closed.
 ///
 /// # Errors
 ///
 /// Fails when the periods or the income can't be read, or a period can't be written.
-pub async fn advance(targets: &mut Targets, goal: &SavingsGoal) -> laravel::Result<()> {
+pub async fn advance(targets: &mut Targets, goal: &SavingsGoal) -> laravel::Result<usize> {
     let opened: Vec<Date> = SavingsGoalPeriod::query()
         .filter(SavingsGoalPeriod::savings_goal_id.eq(goal.id))
         .pluck(SavingsGoalPeriod::month)
@@ -328,7 +333,8 @@ fn missing_months(goal: &SavingsGoal, opened: &[Date]) -> Vec<Date> {
 
 /// Closes every open month of the goal, or only those before `before`, freezing each target: a
 /// share of income still followed live freezes at the month's income so far (`closeOpenPeriods`).
-/// Only a period nobody closed yet is claimed, so overlapping runs close it once.
+/// Only a period nobody closed yet is claimed, so overlapping runs close it once. Returns how many
+/// this call closed.
 ///
 /// # Errors
 ///
@@ -337,7 +343,7 @@ pub async fn close_open_periods(
     targets: &mut Targets,
     goal: &SavingsGoal,
     before: Option<Date>,
-) -> laravel::Result<()> {
+) -> laravel::Result<usize> {
     let mut open = SavingsGoalPeriod::savings_goal_id.eq(goal.id) & SavingsGoalPeriod::closed_at.is_null();
     if let Some(before) = before {
         open &= SavingsGoalPeriod::month.lt(before);
@@ -348,10 +354,11 @@ pub async fn close_open_periods(
         .get()
         .await?;
 
+    let mut closed = 0;
     for period in &periods {
         let (target, income_base) = targets.current(&period.into(), goal).await?;
         let now = laravel::now().timestamp();
-        SavingsGoalPeriod::query()
+        closed += SavingsGoalPeriod::query()
             .filter(SavingsGoalPeriod::id.eq(period.id) & SavingsGoalPeriod::closed_at.is_null())
             .update()
             .resolved_target_amount(Some(target))
@@ -361,5 +368,5 @@ pub async fn close_open_periods(
             .await?;
     }
 
-    Ok(())
+    Ok(usize::try_from(closed).unwrap_or(usize::MAX))
 }
