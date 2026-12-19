@@ -390,3 +390,70 @@ it('rejects an empty id list rather than falling back to updating everything', f
 
     expect($transaction->fresh()->category_id)->toBeNull();
 });
+
+it('replaces the note of every selected row, whatever note it had', function () {
+    $withNote = Transaction::factory()->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'notes' => 'Old note',
+    ]);
+    $withoutNote = Transaction::factory()->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'notes' => null,
+    ]);
+    $untouched = Transaction::factory()->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'notes' => 'Keep me',
+    ]);
+
+    $this->actingAs($this->user)->patchJson('/transactions/bulk', [
+        'transaction_ids' => [$withNote->id, $withoutNote->id],
+        'notes' => 'Shared dinner',
+    ])->assertSuccessful()->assertJson(['count' => 2]);
+
+    expect($withNote->fresh()->notes)->toBe('Shared dinner')
+        ->and($withoutNote->fresh()->notes)->toBe('Shared dinner')
+        ->and($untouched->fresh()->notes)->toBe('Keep me');
+});
+
+it('removes the note of every selected row when it is sent empty', function () {
+    $transactions = Transaction::factory()->count(2)->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'notes' => 'Old note',
+    ]);
+
+    $this->actingAs($this->user)->patchJson('/transactions/bulk', [
+        'transaction_ids' => $transactions->pluck('id')->all(),
+        'notes' => null,
+    ])->assertSuccessful();
+
+    foreach ($transactions as $transaction) {
+        expect($transaction->fresh()->notes)->toBeNull();
+    }
+});
+
+it('sets the note of every row matching the filters', function () {
+    $january = Transaction::factory()->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'transaction_date' => '2024-01-15',
+        'notes' => 'Old note',
+    ]);
+    $february = Transaction::factory()->create([
+        'user_id' => $this->user->id,
+        'account_id' => $this->account->id,
+        'transaction_date' => '2024-02-15',
+        'notes' => null,
+    ]);
+
+    $this->actingAs($this->user)->patchJson('/transactions/bulk', [
+        'filters' => ['date_from' => '2024-01-01', 'date_to' => '2024-01-31'],
+        'notes' => 'Trip',
+    ])->assertSuccessful()->assertJson(['count' => 1]);
+
+    expect($january->fresh()->notes)->toBe('Trip')
+        ->and($february->fresh()->notes)->toBeNull();
+});

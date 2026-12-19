@@ -4905,5 +4905,17 @@
     "My share of every matching transaction": "Mi parte de todos los movimientos que coinciden",
     "My share of 1 transaction": "Mi parte de 1 movimiento",
     "My share of :count transactions": "Mi parte de :count movimientos",
-    "Set my share": "Cambiar mi parte"
+    "Set my share": "Cambiar mi parte",
+    "Note": "Nota",
+    "Note for every matching transaction": "Nota para todos los movimientos que coinciden",
+    "Note for 1 transaction": "Nota para 1 movimiento",
+    "Note for :count transactions": "Nota para :count movimientos",
+    "Write a note...": "Escribe una nota...",
+    "Replaces the note of every selected transaction. Leave it empty to remove their notes.": "Sustituye la nota de todos los movimientos seleccionados. Déjala vacía para borrar sus notas.",
+    "Set the note": "Cambiar la nota",
+    "Apply the note": "Aplicar la nota",
+    "The note could not be saved.": "No se ha podido guardar la nota.",
+    "Remove the notes of every matching transaction": "Borrar las notas de todos los movimientos que coinciden",
+    "Remove the note of 1 transaction": "Borrar la nota de 1 movimiento",
+    "Remove the notes of :count transactions": "Borrar las notas de :count movimientos"
 }

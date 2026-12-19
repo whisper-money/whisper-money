@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/adaptive-popover';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/hooks/use-locale';
+import { bulkSelectionTitle } from '@/lib/bulk-selection-title';
 import {
     BULK_SHARE_PRESETS,
     formatSharePercentage,
@@ -18,13 +19,11 @@ import { type ReactElement, useState } from 'react';
 
 /** "My share of 3 transactions", or of every row matching the filters. */
 function bulkShareTitle(count: number, isSelectingAll: boolean): string {
-    if (isSelectingAll) {
-        return __('My share of every matching transaction');
-    }
-
-    return count === 1
-        ? __('My share of 1 transaction')
-        : __('My share of :count transactions', { count });
+    return bulkSelectionTitle(count, isSelectingAll, {
+        all: () => __('My share of every matching transaction'),
+        one: () => __('My share of 1 transaction'),
+        many: (count) => __('My share of :count transactions', { count }),
+    });
 }
 
 interface BulkShareSelectProps {
