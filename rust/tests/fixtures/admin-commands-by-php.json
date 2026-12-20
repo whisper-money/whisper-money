@@ -1,0 +1,5751 @@
+[
+    {
+        "body": {
+            "command": "banking:health --force",
+            "arguments": "--dry-run \"a\\\"b\" someone@whisper.money \"a\\\"b\" /"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": "- "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "demo:reset"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "demo:reset --no-interaction",
+        "tokens": [
+            "demo:reset",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": "- `id` * /\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "",
+            "arguments": "a\\b\"c d\"  --country=ES\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": " --country=ES \t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": "App\\Features\\SampleRolloutFeature + [x]\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": "App\\Features\\SampleRolloutFeature"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "\nsomeone@whisper.money ñandú"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:disable"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": " ,someone@whisper.money-,"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users ,someone@whisper.money-, --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            ",someone@whisper.money-,",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "--days=7 < a\\b\"c d\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "- \"open 'Trade Republic'"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health --force",
+            "arguments": "\"\\x41\\101\"++25%é"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "<  >  --top=5  _  --top=5 "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --no-interaction",
+        "tokens": [
+            "banking:health",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "| \"a\\\"b\" / App\\Features\\SampleRolloutFeature "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:subscription-funnel --no-discord --no-interaction",
+        "tokens": [
+            "stats:subscription-funnel",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "App\\Features\\SampleRolloutFeature--dry-run "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "/"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": [
+                "resend:sync"
+            ],
+            "arguments": "\"Banco Mediolanum\"\"\\x41\\101\""
+        },
+        "status": 500,
+        "errors": null,
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "",
+            "arguments": ": >"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": ". :"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "0"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": "--top=5/,\"open "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:subscription-funnel --no-discord --top=5/,\"open --no-interaction",
+        "tokens": [
+            "stats:subscription-funnel",
+            "--no-discord",
+            "--top=5/,\"open",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "\"a\\\"b\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable \"a\\\"b\" --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "a\"b",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "someone@whisper.money --days=7"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users someone@whisper.money --days=7 --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "someone@whisper.money",
+            "--days=7",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "25%\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "budgets:generate-periods --no-interaction",
+        "tokens": [
+            "budgets:generate-periods",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:enable"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "\"open \"\\x41\\101\" resources/notices/my-notice / @"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord \"open \"\\x41\\101\" resources/notices/my-notice / @ --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "open x41101\"",
+            "resources/notices/my-notice",
+            "/",
+            "@",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": " 0 "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": "!  App\\Features\\SampleRolloutFeature  \"open"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "_ "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord _ --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "_",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent",
+            "arguments": [
+                "--force"
+            ]
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "The arguments field must be a string.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": ": é @ \"open"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": [
+                "--force"
+            ]
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "The arguments field must be a string.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": ".:--name=\"a b\" "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": " App\\Features\\SampleRolloutFeature/,--dry-run\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "\"open , someone@whisper.money -"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable \"open , someone@whisper.money - --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "\"open",
+            ",",
+            "someone@whisper.money",
+            "-",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "\nsomeone@whisper.money --name=\"a b\" é ñandú "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": "--country=ES"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --country=ES --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banks:check-logos"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banks:check-logos --no-interaction",
+        "tokens": [
+            "banks:check-logos",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": " 'Trade Republic' --force --days=7 ñandú\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete 'Trade Republic' --force --days=7 ñandú --no-interaction",
+        "tokens": [
+            "user:delete",
+            "Trade Republic",
+            "--force",
+            "--days=7",
+            "ñandú",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete --no-interaction",
+        "tokens": [
+            "user:delete",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": " --country=ES\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users --country=ES --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "-  --force  \"open "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview -  --force  \"open --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "-",
+            "--force",
+            "\"open",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent",
+            "arguments": "a\\b\"c d\"  +  (  --days=7  _"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "migrate:fresh"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": "\n::\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "00"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable 00 --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "00",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health --force",
+            "arguments": "\n--country=ES\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": " App\\Features\\SampleRolloutFeature\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health App\\Features\\SampleRolloutFeature --no-interaction",
+        "tokens": [
+            "banking:health",
+            "AppFeaturesSampleRolloutFeature",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": "--country=ES a\\b\"c d\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": 5,
+            "arguments": " a\nb é\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field must be a string.",
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": [
+                "resend:sync"
+            ],
+            "arguments": "_ @ 25% \"open"
+        },
+        "status": 500,
+        "errors": null,
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": null,
+            "arguments": ":  --name=\"a b\"  someone@whisper.money  ,"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "= a\\b\"c d\" \"x\\ty\" ñandú App\\Features\\SampleRolloutFeature"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": " resources/notices/my-notice  \"x\\ty\"  ñandú  --dry-run\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable resources/notices/my-notice  \"x\\ty\"  ñandú  --dry-run --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "resources/notices/my-notice",
+            "x\ty",
+            "ñandú",
+            "--dry-run",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": " --force:\"\\x41\\101\"\"open--country=ES"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete --force:\"\\x41\\101\"\"open--country=ES --no-interaction",
+        "tokens": [
+            "user:delete",
+            "--force:AA\"open--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": " . \"x\\ty\" resources/notices/my-notice resources/notices/my-notice"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": "_  \"a\\\"b\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:disable"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "---dry-run-,_\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview ---dry-run-,_ --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "---dry-run-,_",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "--force!= "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage",
+            "arguments": "\"Banco Mediolanum\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage \"Banco Mediolanum\" --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            "Banco Mediolanum",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent",
+            "arguments": "ñandú  -  ,  @"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent ñandú  -  ,  @ --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            "ñandú",
+            "-",
+            ",",
+            "@",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": ":\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "\n\"x\\ty\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable \"x\\ty\" --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "x\ty",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": "--dry-run  /\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:subscription-funnel --no-discord --dry-run  / --no-interaction",
+        "tokens": [
+            "stats:subscription-funnel",
+            "--no-discord",
+            "--dry-run",
+            "/",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "--name=\"a b\"  25%  --top=5"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview --name=\"a b\"  25%  --top=5 --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "--name=a b",
+            "25%",
+            "--top=5",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": "@@--name=\"a b\"\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "--dry-run[x]\"Banco Mediolanum\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "--name=\"a b\"  --force"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable --name=\"a b\"  --force --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "--name=a b",
+            "--force",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": ":  =  @  --country=ES  \"Banco Mediolanum\"\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview :  =  @  --country=ES  \"Banco Mediolanum\" --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            ":",
+            "=",
+            "@",
+            "--country=ES",
+            "Banco Mediolanum",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "The arguments field must not be greater than 200 characters."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banks:check-logos --no-interaction",
+        "tokens": [
+            "banks:check-logos",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": ""
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "= / a\\b\"c d\" >"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "budgets:generate-periods --no-interaction",
+        "tokens": [
+            "budgets:generate-periods",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "=--top=5"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health --force",
+            "arguments": ":\"open--top=5ñandú "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": "--days=7  'Trade Republic'  --country=ES  é"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "demo:reset"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "demo:reset --no-interaction",
+        "tokens": [
+            "demo:reset",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": " --force [x] "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": " resources/notices/my-notice : @"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "_"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": " --force / --country=ES"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --force / --country=ES --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--force",
+            "/",
+            "--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": " someone@whisper.money25%,--country=ES-"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:subscription-funnel --no-discord someone@whisper.money25%,--country=ES- --no-interaction",
+        "tokens": [
+            "stats:subscription-funnel",
+            "--no-discord",
+            "someone@whisper.money25%,--country=ES-",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": " resend:sync ",
+            "arguments": " $HOME + <\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "a\nb'Trade Republic'="
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": 7
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "The arguments field must be a string."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "\n="
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users = --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "=",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": 7
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "The arguments field must be a string."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health --force",
+            "arguments": "; rm -rf $(pwd)  ,  --top=5\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": " --days=7 ."
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "0"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete --no-interaction",
+        "tokens": [
+            "user:delete",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "   "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "budgets:generate-periods --no-interaction",
+        "tokens": [
+            "budgets:generate-periods",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": " resources/notices/my-notice  .  --force  --country=ES\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users resources/notices/my-notice  .  --force  --country=ES --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "resources/notices/my-notice",
+            ".",
+            "--force",
+            "--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": "\na\\b\"c d\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure a\\b\"c d\" --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "a\\bc d",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": " < "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "--country=ES\"open--name=\"a b\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": "\"open --name=\"a b\" @ ."
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage \"open --name=\"a b\" @ . --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "open --name=a",
+            "b\"",
+            "@",
+            ".",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": " 0 "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "--name=\"a b\" \"open "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users --name=\"a b\" \"open --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "--name=a b",
+            "\"open",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": " --name=\"a b\" --days=7 \"open"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": ","
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "The arguments field must not be greater than 200 characters."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": "\n++\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete ++ --no-interaction",
+        "tokens": [
+            "user:delete",
+            "++",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": " --name=\"a b\" "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable --name=\"a b\" --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "--name=a b",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": 5
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field must be a string.",
+                "The selected command is invalid."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "_ --days=7"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord _ --days=7 --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "_",
+            "--days=7",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": null
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "App\\Features\\SampleRolloutFeature\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": ">  \"Banco Mediolanum\"  é  --force  + "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": " + @ / --force"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage + @ / --force --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "+",
+            "@",
+            "/",
+            "--force",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:stuck-cohort-report --no-discord --no-interaction",
+        "tokens": [
+            "stats:stuck-cohort-report",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent",
+            "arguments": "ñandú  -\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent ñandú  - --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            "ñandú",
+            "-",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": "\n--top=5someone@whisper.money\"open:"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --top=5someone@whisper.money\"open: --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--top=5someone@whisper.money\"open:",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": ", = resources/notices/my-notice\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure , = resources/notices/my-notice --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            ",",
+            "=",
+            "resources/notices/my-notice",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health --force",
+            "arguments": "\"Banco Mediolanum\" "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": "someone@whisper.money \"\\x41\\101\" / -"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": "   "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:daily-report --no-discord --no-interaction",
+        "tokens": [
+            "stats:daily-report",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "\"Banco Mediolanum\"  ñandú  --country=ES "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview \"Banco Mediolanum\"  ñandú  --country=ES --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "Banco Mediolanum",
+            "ñandú",
+            "--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent",
+            "arguments": "&&\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:stuck-cohort-report --no-discord --no-interaction",
+        "tokens": [
+            "stats:stuck-cohort-report",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "@ /"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview @ / --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "@",
+            "/",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": ", "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": " resend:sync ",
+            "arguments": "ñandúsomeone@whisper.money"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": "\"a\\\"b\"  (  é  App\\Features\\SampleRolloutFeature"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "!  App\\Features\\SampleRolloutFeature"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": "--name=\"a b\"\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --name=\"a b\" --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--name=a b",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "\"x\\ty\" \"a\\\"b\" *\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "budgets:generate-periods --no-interaction",
+        "tokens": [
+            "budgets:generate-periods",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": "--force--dry-run("
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete --no-interaction",
+        "tokens": [
+            "user:delete",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "resend:sync"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "resend:sync --no-interaction",
+        "tokens": [
+            "resend:sync",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "ñandú  _  25%  --name=\"a b\"  /\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable ñandú  _  25%  --name=\"a b\"  / --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "ñandú",
+            "_",
+            "25%",
+            "--name=a b",
+            "/",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "\n\"Banco Mediolanum\" \t a\\b\"c d\" "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health --no-interaction",
+        "tokens": [
+            "banking:health",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "| 'Trade Republic'\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": 5,
+            "arguments": "--days=7  ,  <  a\\b\"c d\"\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field must be a string.",
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage",
+            "arguments": "\n, 25%\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage , 25% --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            ",",
+            "25%",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": " ,  --force\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": "\né--top=5\"Banco Mediolanum\"resources/notices/my-notice"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage",
+            "arguments": " @ a\\b\"c d\" --dry-run é ,"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage @ a\\b\"c d\" --dry-run é , --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            "@",
+            "a\\bc d",
+            "--dry-run",
+            "é",
+            ",",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage",
+            "arguments": "ñandú'Trade Republic'.\"open "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage ñandú'Trade Republic'.\"open --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            "ñandúTrade Republic.\"open",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": "25% someone@whisper.money\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": ":  --days=7  --top=5  \"\\x41\\101\"  é"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent",
+            "arguments": "< : 25%"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": 5,
+            "arguments": "--name=\"a b\"\"a\\\"b\" "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field must be a string.",
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": " a\\b\"c d\" "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete a\\b\"c d\" --no-interaction",
+        "tokens": [
+            "user:delete",
+            "a\\bc d",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": "\né resources/notices/my-notice ñandú \"Banco Mediolanum\"\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": " resend:sync "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "resend:sync --no-interaction",
+        "tokens": [
+            "resend:sync",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": ".25%App\\Features\\SampleRolloutFeature--force"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": "."
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete . --no-interaction",
+        "tokens": [
+            "user:delete",
+            ".",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": null,
+            "arguments": "\"x\\ty\" é /"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage",
+            "arguments": "resources/notices/my-notice  *"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": " \"\\x41\\101\" 'Trade Republic' resources/notices/my-notice \"open --name=\"a b\"\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "+ --force a\\b\"c d\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users + --force a\\b\"c d\" --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "+",
+            "--force",
+            "a\\bc d",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "The arguments field must not be greater than 200 characters."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "   "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health --no-interaction",
+        "tokens": [
+            "banking:health",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:enable"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": "\"a\\\"b\" @ - :\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure \"a\\\"b\" @ - : --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "a\"b",
+            "@",
+            "-",
+            ":",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "ñandú : ( \"\\x41\\101\" a\\b\"c d\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "--country=ES --force ñandú = "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable --country=ES --force ñandú = --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "--country=ES",
+            "--force",
+            "ñandú",
+            "=",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "\n--top=5\tsomeone@whisper.money/resources/notices/my-notice\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": null,
+            "arguments": "   "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": " resend:sync ",
+            "arguments": "@ --top=5 . App\\Features\\SampleRolloutFeature a\\b\"c d\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "--dry-run 'Trade Republic' --days=7 --country=ES ,"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable --dry-run 'Trade Republic' --days=7 --country=ES , --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "--dry-run",
+            "Trade Republic",
+            "--days=7",
+            "--country=ES",
+            ",",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": " resend:sync ",
+            "arguments": " @ /"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": [
+                "resend:sync"
+            ],
+            "arguments": "\nsomeone@whisper.money"
+        },
+        "status": 500,
+        "errors": null,
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": "\n25%\"Banco Mediolanum\"resources/notices/my-notice--name=\"a b\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete 25%\"Banco Mediolanum\"resources/notices/my-notice--name=\"a b\" --no-interaction",
+        "tokens": [
+            "user:delete",
+            "25%Banco Mediolanumresources/notices/my-notice--name=a b",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": "_  +  --days=7  ñandú  --force"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure _  +  --days=7  ñandú  --force --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "_",
+            "+",
+            "--days=7",
+            "ñandú",
+            "--force",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": "\n`id`"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": " \"\\x41\\101\" \"Banco Mediolanum\" App\\Features\\SampleRolloutFeature\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable \"\\x41\\101\" \"Banco Mediolanum\" App\\Features\\SampleRolloutFeature --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "AA",
+            "Banco Mediolanum",
+            "AppFeaturesSampleRolloutFeature",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "25% --name=\"a b\" / ,"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banks:check-logos --no-interaction",
+        "tokens": [
+            "banks:check-logos",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": " resend:sync ",
+            "arguments": "\n\"\\x41\\101\" ñandú --country=ES , \"open"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": "ñandú"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": " =resources/notices/my-notice "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure =resources/notices/my-notice --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "=resources/notices/my-notice",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": " ="
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete = --no-interaction",
+        "tokens": [
+            "user:delete",
+            "=",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "someone@whisper.money--top=5\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable someone@whisper.money--top=5 --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "someone@whisper.money--top=5",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "/  --dry-run  |  : "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "\n[x]  App\\Features\\SampleRolloutFeature  --country=ES  \"x\\ty\"  < "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "--country=ES * = / 'Trade Republic'"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": "25%  |  ñandú"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "25%--country=ES= "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable 25%--country=ES= --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "25%--country=ES=",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": " --days=7  --name=\"a b\"  --name=\"a b\"  25%"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --days=7  --name=\"a b\"  --name=\"a b\"  25% --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--days=7",
+            "--name=a b",
+            "--name=a b",
+            "25%",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": " ñandú@<\"a\\\"b\"\"a\\\"b\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": " , \"x\\ty\" é "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable , \"x\\ty\" é --no-interaction",
+        "tokens": [
+            "feature:disable",
+            ",",
+            "x\ty",
+            "é",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": "\n--dry-run#=,,\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": [
+                "resend:sync"
+            ],
+            "arguments": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa "
+        },
+        "status": 500,
+        "errors": null,
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete --no-interaction",
+        "tokens": [
+            "user:delete",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banks:check-logos"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banks:check-logos --no-interaction",
+        "tokens": [
+            "banks:check-logos",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "25% 'Trade Republic' --name=\"a b\" - \"a\\\"b\" "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview 25% 'Trade Republic' --name=\"a b\" - \"a\\\"b\" --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "25%",
+            "Trade Republic",
+            "--name=a b",
+            "-",
+            "a\"b",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": ". 'Trade Republic'"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable . 'Trade Republic' --no-interaction",
+        "tokens": [
+            "feature:disable",
+            ".",
+            "Trade Republic",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "\n--name=\"a b\" --country=ES"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health --name=\"a b\" --country=ES --no-interaction",
+        "tokens": [
+            "banking:health",
+            "--name=a b",
+            "--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:stuck-cohort-report --no-discord --no-interaction",
+        "tokens": [
+            "stats:stuck-cohort-report",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": "--dry-run . * 25% <"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "\"x\\ty\" -"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health --force",
+            "arguments": " 0 "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "resources/notices/my-notice "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health resources/notices/my-notice --no-interaction",
+        "tokens": [
+            "banking:health",
+            "resources/notices/my-notice",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "budgets:generate-periods --no-interaction",
+        "tokens": [
+            "budgets:generate-periods",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": "--top=5  \"Banco Mediolanum\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:subscription-funnel --no-discord --top=5  \"Banco Mediolanum\" --no-interaction",
+        "tokens": [
+            "stats:subscription-funnel",
+            "--no-discord",
+            "--top=5",
+            "Banco Mediolanum",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "",
+            "arguments": "resources/notices/my-notice*a\\b\"c d\"a\nb\"\\x41\\101\"\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "\"open *"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": "@  é  \"x\\ty\"  _"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "\"Banco Mediolanum\"  \t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord \"Banco Mediolanum\" --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "Banco Mediolanum",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": "\nñandú\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete ñandú --no-interaction",
+        "tokens": [
+            "user:delete",
+            "ñandú",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "\"Banco Mediolanum\" : é \"Banco Mediolanum\" "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "25%--dry-run--country=ES-"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users 25%--dry-run--country=ES- --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "25%--dry-run--country=ES-",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banks:check-logos"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banks:check-logos --no-interaction",
+        "tokens": [
+            "banks:check-logos",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "25% # = | ñandú "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": 5,
+            "arguments": "\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field must be a string.",
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "The arguments field must not be greater than 200 characters."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": "0"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "--days=7  someone@whisper.money  +  :  [x]"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "+  --days=7  someone@whisper.money  a\\b\"c d\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable +  --days=7  someone@whisper.money  a\\b\"c d\" --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "+",
+            "--days=7",
+            "someone@whisper.money",
+            "a\\bc d",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": ",--country=ES"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:subscription-funnel --no-discord ,--country=ES --no-interaction",
+        "tokens": [
+            "stats:subscription-funnel",
+            "--no-discord",
+            ",--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "=  a\\b\"c d\"  .  `id`\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": ">  \"\\x41\\101\"  é  (  ,"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": " `id` --name=\"a b\" "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": "\nñandú , resources/notices/my-notice : _\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete --no-interaction",
+        "tokens": [
+            "user:delete",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": "\na\\b\"c d\" --dry-run\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": "ñandú &&"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "--country=ES : , \"Banco Mediolanum\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord --country=ES : , \"Banco Mediolanum\" --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "--country=ES",
+            ":",
+            ",",
+            "Banco Mediolanum",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "App\\Features\\SampleRolloutFeature"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview App\\Features\\SampleRolloutFeature --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "AppFeaturesSampleRolloutFeature",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage",
+            "arguments": "resources/notices/my-notice  --force  \"Banco Mediolanum\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage resources/notices/my-notice  --force  \"Banco Mediolanum\" --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            "resources/notices/my-notice",
+            "--force",
+            "Banco Mediolanum",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "\"x\\ty\","
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord \"x\\ty\", --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "x\ty,",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health --no-interaction",
+        "tokens": [
+            "banking:health",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": ""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health --no-interaction",
+        "tokens": [
+            "banking:health",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "'Trade Republic' *"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": "\n. + resources/notices/my-notice "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health --force",
+            "arguments": "--top=5"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "--name=\"a b\" +"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health --no-interaction",
+        "tokens": [
+            "banking:health",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete --no-interaction",
+        "tokens": [
+            "user:delete",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": "resources/notices/my-notice  ="
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "migrate:fresh"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "ñandú_\"x\\ty\"\"open\"x\\ty\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord ñandú_\"x\\ty\"\"open\"x\\ty\" --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "ñandú_x\tyopenxty\"",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": "\n--name=\"a b\" "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage",
+            "arguments": "\n+"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage + --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            "+",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "budgets:generate-periods --no-interaction",
+        "tokens": [
+            "budgets:generate-periods",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": " ! . --force | ; rm -rf $(pwd) "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": " 0 "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete --no-interaction",
+        "tokens": [
+            "user:delete",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "--name=\"a b\"a\nb-/"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": "\nsomeone@whisper.money: "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": 5
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field must be a string.",
+                "The selected command is invalid."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": " someone@whisper.money\t\"x\\ty\"\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": "&&  _  --name=\"a b\"  .  --top=5"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": "+ - "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "someone@whisper.money . ! @"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "\n\"Banco Mediolanum\" é \"Banco Mediolanum\" "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": " - [x] * , a\nb\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": ""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:stuck-cohort-report --no-discord --no-interaction",
+        "tokens": [
+            "stats:stuck-cohort-report",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:daily-report --no-discord --no-interaction",
+        "tokens": [
+            "stats:daily-report",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": " _  \t  --dry-run "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "25% "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health 25% --no-interaction",
+        "tokens": [
+            "banking:health",
+            "25%",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": "\n--days=7\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:stuck-cohort-report --no-discord",
+            "arguments": " --dry-run "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "\"\\x41\\101\"--force,"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "25%é\"Banco Mediolanum\"\"open "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:subscription-funnel --no-discord --no-interaction",
+        "tokens": [
+            "stats:subscription-funnel",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": " ---top=5someone@whisper.money"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health ---top=5someone@whisper.money --no-interaction",
+        "tokens": [
+            "banking:health",
+            "---top=5someone@whisper.money",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "'Trade Republic'  --country=ES  25%  @"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "--name=\"a b\" ñandú >\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": " a\\b\"c d\"+; rm -rf $(pwd)'Trade Republic'\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": [
+                "resend:sync"
+            ],
+            "arguments": "\n=--name=\"a b\"resources/notices/my-notice:"
+        },
+        "status": 500,
+        "errors": null,
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": ""
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": "\"\\x41\\101\" && a\\b\"c d\" / ñandú\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage",
+            "arguments": "App\\Features\\SampleRolloutFeature"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage App\\Features\\SampleRolloutFeature --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            "AppFeaturesSampleRolloutFeature",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": "`id`someone@whisper.money_"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "\n: "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview : --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            ":",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": ": \"open \"a\\\"b\"\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "demo:reset"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "demo:reset --no-interaction",
+        "tokens": [
+            "demo:reset",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage",
+            "arguments": "--country=ES"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage --country=ES --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            "--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "--force'Trade Republic'+a\\b\"c d\"&&"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "--country=ES App\\Features\\SampleRolloutFeature [x] "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": " --name=\"a b\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable --name=\"a b\" --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "--name=a b",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "25%\"Banco Mediolanum\"=+25%"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users 25%\"Banco Mediolanum\"=+25% --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "25%Banco Mediolanum=+25%",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": " + é "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:subscription-funnel --no-discord + é --no-interaction",
+        "tokens": [
+            "stats:subscription-funnel",
+            "--no-discord",
+            "+",
+            "é",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": "#  \"x\\ty\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "\n\"Banco Mediolanum\"!`id`=: "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "",
+            "arguments": ", : \"a\\\"b\" a\nb"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "\n\"x\\ty\" @ resources/notices/my-notice"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": "\n--force # ñandú ."
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": " --country=ES  \"open  a\\b\"c d\"  25%  --dry-run\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable --country=ES  \"open  a\\b\"c d\"  25%  --dry-run --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "--country=ES",
+            "open  a\bc",
+            "d\"",
+            "25%",
+            "--dry-run",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": "\nApp\\Features\\SampleRolloutFeature : a\\b\"c d\" "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage App\\Features\\SampleRolloutFeature : a\\b\"c d\" --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "AppFeaturesSampleRolloutFeature",
+            ":",
+            "a\\bc d",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "@\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users @ --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "@",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "--force 25% / App\\Features\\SampleRolloutFeature --top=5"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview --force 25% / App\\Features\\SampleRolloutFeature --top=5 --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "--force",
+            "25%",
+            "/",
+            "AppFeaturesSampleRolloutFeature",
+            "--top=5",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": " é  @ "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview é  @ --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "é",
+            "@",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": [
+                "resend:sync"
+            ],
+            "arguments": " --name=\"a b\"  ,  someone@whisper.money  \"Banco Mediolanum\"  resources/notices/my-notice\t"
+        },
+        "status": 500,
+        "errors": null,
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview",
+            "arguments": "_ 'Trade Republic' : @"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview _ 'Trade Republic' : @ --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "_",
+            "Trade Republic",
+            ":",
+            "@",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "_\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord _ --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            "_",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": "\n--dry-run --country=ES"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete --dry-run --country=ES --no-interaction",
+        "tokens": [
+            "user:delete",
+            "--dry-run",
+            "--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": [
+                "resend:sync"
+            ],
+            "arguments": "ñandú\t"
+        },
+        "status": 500,
+        "errors": null,
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "App\\Features\\SampleRolloutFeature \"Banco Mediolanum\" --country=ES : , "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": null
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": "`id`  a\nb  someone@whisper.money"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "\n\"x\\ty\" @ / --top=5 "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:disable \"x\\ty\" @ / --top=5 --no-interaction",
+        "tokens": [
+            "feature:disable",
+            "x\ty",
+            "@",
+            "/",
+            "--top=5",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": " 'Trade Republic' App\\Features\\SampleRolloutFeature = App\\Features\\SampleRolloutFeature"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable 'Trade Republic' App\\Features\\SampleRolloutFeature = App\\Features\\SampleRolloutFeature --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "Trade Republic",
+            "AppFeaturesSampleRolloutFeature",
+            "=",
+            "AppFeaturesSampleRolloutFeature",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "[x]  --dry-run  --country=ES  \"open\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "email:monthly-summary-preview"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "email:monthly-summary-preview --no-interaction",
+        "tokens": [
+            "email:monthly-summary-preview",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": "[x]\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health --force",
+            "arguments": "--name=\"a b\" 'Trade Republic' : --days=7 :\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": "--dry-run--name=\"a b\"\"a\\\"b\"\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "+ "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health + --no-interaction",
+        "tokens": [
+            "banking:health",
+            "+",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "\n, # # @ --name=\"a b\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": 5,
+            "arguments": "\n#\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field must be a string.",
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent",
+            "arguments": "\n'Trade Republic' - é\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent 'Trade Republic' - é --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            "Trade Republic",
+            "-",
+            "é",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "\né"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health é --no-interaction",
+        "tokens": [
+            "banking:health",
+            "é",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:disable",
+            "arguments": " someone@whisper.money  ñandú  /  ; rm -rf $(pwd)"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent",
+            "arguments": "\t  .  \"a\\\"b\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent .  \"a\\\"b\" --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            ".",
+            "a\"b",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "",
+            "arguments": " @\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": 5,
+            "arguments": 7
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field must be a string.",
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "The arguments field must be a string."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": null,
+            "arguments": " -  \"open  --days=7  @"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banks:check-logos --no-interaction",
+        "tokens": [
+            "banks:check-logos",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete --no-interaction",
+        "tokens": [
+            "user:delete",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:subscription-funnel --no-discord",
+            "arguments": "\n\"open ("
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": "< --name=\"a b\" 25%\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "The arguments field must not be greater than 200 characters."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": "\n\"\\x41\\101\""
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": "=  :\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage =  : --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "=",
+            ":",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": "\n= \"a\\\"b\" someone@whisper.money"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage = \"a\\\"b\" someone@whisper.money --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "=",
+            "a\"b",
+            "someone@whisper.money",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "",
+            "arguments": "\"open --dry-run =\t"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": "\"\\x41\\101\"  _"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage \"\\x41\\101\"  _ --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "AA",
+            "_",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "resend:sync",
+            "arguments": "@"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent",
+            "arguments": "00"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent 00 --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            "00",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": " resend:sync ",
+            "arguments": "\"x\\ty\"-\"Banco Mediolanum\"#--force "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "a\\b\"c d\""
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "00"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable 00 --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "00",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "resend:sync"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "resend:sync --no-interaction",
+        "tokens": [
+            "resend:sync",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": "a\\b\"c d\"  é  \"open "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage a\\b\"c d\"  é  \"open --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "a\\bc d",
+            "é",
+            "\"open",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": " = "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users = --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "=",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": " \"Banco Mediolanum\" \"Banco Mediolanum\" App\\Features\\SampleRolloutFeature . :\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage \"Banco Mediolanum\" \"Banco Mediolanum\" App\\Features\\SampleRolloutFeature . : --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "Banco Mediolanum",
+            "Banco Mediolanum",
+            "AppFeaturesSampleRolloutFeature",
+            ".",
+            ":",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "\n--top=5 \"Banco Mediolanum\" a\\b\"c d\" ="
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable --top=5 \"Banco Mediolanum\" a\\b\"c d\" = --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "--top=5",
+            "Banco Mediolanum",
+            "a\\bc d",
+            "=",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": " ,  25%"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users ,  25% --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            ",",
+            "25%",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": "'Trade Republic' > \"Banco Mediolanum\" - ñandú "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments.",
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "budgets:generate-periods",
+            "arguments": "--force  /  --force "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:health",
+            "arguments": "\"Banco Mediolanum\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:health \"Banco Mediolanum\" --no-interaction",
+        "tokens": [
+            "banking:health",
+            "Banco Mediolanum",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:daily-report --no-discord",
+            "arguments": "\"Banco Mediolanum\" App\\Features\\SampleRolloutFeature someone@whisper.money App\\Features\\SampleRolloutFeature "
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": "\nresources/notices/my-notice / \"Banco Mediolanum\""
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete resources/notices/my-notice / \"Banco Mediolanum\" --no-interaction",
+        "tokens": [
+            "user:delete",
+            "resources/notices/my-notice",
+            "/",
+            "Banco Mediolanum",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-outage",
+            "arguments": "'Trade Republic'"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-outage 'Trade Republic' --no-interaction",
+        "tokens": [
+            "banking:notify-outage",
+            "Trade Republic",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "demo:reset",
+            "arguments": "\n@"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-connect-failure",
+            "arguments": " .\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-connect-failure . --no-interaction",
+        "tokens": [
+            "banking:notify-connect-failure",
+            ".",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banking:health --force"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": null,
+            "arguments": ": _"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "ai:delete-consent",
+            "arguments": "\t."
+        },
+        "status": 302,
+        "errors": null,
+        "line": "ai:delete-consent . --no-interaction",
+        "tokens": [
+            "ai:delete-consent",
+            ".",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "\"Banco Mediolanum\"\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable \"Banco Mediolanum\" --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "Banco Mediolanum",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": null,
+            "arguments": "ñandú @ --top=5 "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "stats:ai-cohort-report --no-discord",
+            "arguments": " ,"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:ai-cohort-report --no-discord , --no-interaction",
+        "tokens": [
+            "stats:ai-cohort-report",
+            "--no-discord",
+            ",",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "migrate:fresh"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "migrate:fresh",
+            "arguments": "--name=\"a b\" "
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The selected command is invalid."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-users"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "stats:mcp-usage",
+            "arguments": "\n,=+'Trade Republic'resources/notices/my-notice "
+        },
+        "status": 302,
+        "errors": null,
+        "line": "stats:mcp-usage ,=+'Trade Republic'resources/notices/my-notice --no-interaction",
+        "tokens": [
+            "stats:mcp-usage",
+            ",=+Trade Republicresources/notices/my-notice",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "user:delete",
+            "arguments": "-:,"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "user:delete -:, --no-interaction",
+        "tokens": [
+            "user:delete",
+            "-:,",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "banks:check-logos",
+            "arguments": "--country=ES --name=\"a b\"\t"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": " .someone@whisper.money--name=\"a b\"--top=5>"
+        },
+        "status": 422,
+        "errors": {
+            "arguments": [
+                "Arguments may only contain letters, digits, quotes and - = @ . : / + % \\ , _"
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "",
+            "arguments": "\n\t--dry-runé"
+        },
+        "status": 422,
+        "errors": {
+            "command": [
+                "The command field is required."
+            ],
+            "arguments": [
+                "This command does not take arguments."
+            ]
+        },
+        "line": null,
+        "tokens": null
+    },
+    {
+        "body": {
+            "command": "banking:notify-users",
+            "arguments": "--country=ES"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "banking:notify-users --country=ES --no-interaction",
+        "tokens": [
+            "banking:notify-users",
+            "--country=ES",
+            "--no-interaction"
+        ]
+    },
+    {
+        "body": {
+            "command": "feature:enable",
+            "arguments": "-\t"
+        },
+        "status": 302,
+        "errors": null,
+        "line": "feature:enable - --no-interaction",
+        "tokens": [
+            "feature:enable",
+            "-",
+            "--no-interaction"
+        ]
+    }
+]

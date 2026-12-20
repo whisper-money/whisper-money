@@ -5912,9 +5912,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::a_command_off_the_list_or_arguments_that_smuggle_a_second_one_are_rejected"
     },
     {
         "id": "tests/Feature/AdminTest.php::a command that takes no arguments refuses them, so demo:reset cannot be aimed at a real account",
@@ -5923,9 +5924,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::a_command_off_the_list_or_arguments_that_smuggle_a_second_one_are_rejected"
     },
     {
         "id": "tests/Feature/AdminTest.php::a command that takes no arguments still runs when none are given",
@@ -5934,9 +5936,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::a_command_that_fails_keeps_what_it_printed_and_why"
     },
     {
         "id": "tests/Feature/AdminTest.php::a command that throws is reported as a failed run, keeping what it printed",
@@ -5945,9 +5948,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::a_command_that_fails_keeps_what_it_printed_and_why"
     },
     {
         "id": "tests/Feature/AdminTest.php::a non-admin cannot run a command either",
@@ -5956,9 +5960,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::the_commands_page_and_a_run_are_a_404_for_anyone_but_the_admin"
     },
     {
         "id": "tests/Feature/AdminTest.php::a partial reload of the chart computes nothing else",
@@ -5979,9 +5984,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::a_run_goes_back_with_its_line_exit_code_and_output"
     },
     {
         "id": "tests/Feature/AdminTest.php::a run leaves the process execution limit where it found it",
@@ -5990,9 +5996,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: checks PHP's process-wide set_time_limit() in the test process; the Rust run is its own process with its own timeout, ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::a_command_that_runs_out_of_time_is_a_failed_run_with_what_it_printed"
     },
     {
         "id": "tests/Feature/AdminTest.php::a signed-in user who is not the admin gets a 404, not a 403",
@@ -6011,9 +6018,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::a_run_goes_back_with_its_line_exit_code_and_output"
     },
     {
         "id": "tests/Feature/AdminTest.php::arguments cannot smuggle in a second command",
@@ -6022,9 +6030,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::a_command_off_the_list_or_arguments_that_smuggle_a_second_one_are_rejected"
     },
     {
         "id": "tests/Feature/AdminTest.php::every admin page counts the integration requests waiting for review",
@@ -6043,7 +6052,8 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: reads PHP's Artisan registry in the test process; 11 of the 18 curated commands are not ported yet, so POST /admin/run is marked partial"
         ],
         "rust_port": null
     },
@@ -6096,9 +6106,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::the_arguments_the_curated_commands_need_reach_the_command_split_as_symfony_splits_them"
     },
     {
         "id": "tests/Feature/AdminTest.php::the chart follows the period in the query, and drops one that does not parse",
@@ -6188,11 +6199,12 @@
         "id": "tests/Feature/AdminTest.php::the result of a run is handed back to the commands page",
         "file": "tests/Feature/AdminTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session"
         ],
-        "rust_port": null
+        "rust_port": "admin::commands::the_result_of_a_run_is_handed_back_to_the_commands_page"
     },
     {
         "id": "tests/Feature/Ai/AiCategorizationGateTest.php::it allows an enabled, pro, consented user",

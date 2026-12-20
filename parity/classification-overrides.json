@@ -7153,5 +7153,64 @@
         "class": "in-process",
         "reason": "counts PHP's query log; ported to cargo test, which records the queries with db::listen",
         "rust_port": "admin::pages_outside_admin_do_not_count_integration_requests"
+    },
+    "tests/Feature/AdminTest.php::a command that is not on the curated list is rejected": {
+        "class": "in-process",
+        "reason": "mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process",
+        "rust_port": "admin::commands::a_command_off_the_list_or_arguments_that_smuggle_a_second_one_are_rejected"
+    },
+    "tests/Feature/AdminTest.php::arguments cannot smuggle in a second command": {
+        "class": "in-process",
+        "reason": "mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process",
+        "rust_port": "admin::commands::a_command_off_the_list_or_arguments_that_smuggle_a_second_one_are_rejected"
+    },
+    "tests/Feature/AdminTest.php::a command that takes no arguments refuses them, so demo:reset cannot be aimed at a real account": {
+        "class": "in-process",
+        "reason": "mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process",
+        "rust_port": "admin::commands::a_command_off_the_list_or_arguments_that_smuggle_a_second_one_are_rejected"
+    },
+    "tests/Feature/AdminTest.php::a command that takes no arguments still runs when none are given": {
+        "class": "in-process",
+        "reason": "mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process",
+        "rust_port": "admin::commands::a_command_that_fails_keeps_what_it_printed_and_why"
+    },
+    "tests/Feature/AdminTest.php::a command that throws is reported as a failed run, keeping what it printed": {
+        "class": "in-process",
+        "reason": "mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process",
+        "rust_port": "admin::commands::a_command_that_fails_keeps_what_it_printed_and_why"
+    },
+    "tests/Feature/AdminTest.php::a non-admin cannot run a command either": {
+        "class": "in-process",
+        "reason": "mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process",
+        "rust_port": "admin::commands::the_commands_page_and_a_run_are_a_404_for_anyone_but_the_admin"
+    },
+    "tests/Feature/AdminTest.php::a run from the commands page goes back to it": {
+        "class": "in-process",
+        "reason": "mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process",
+        "rust_port": "admin::commands::a_run_goes_back_with_its_line_exit_code_and_output"
+    },
+    "tests/Feature/AdminTest.php::an allowed command runs and its output and exit code come back": {
+        "class": "in-process",
+        "reason": "mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process",
+        "rust_port": "admin::commands::a_run_goes_back_with_its_line_exit_code_and_output"
+    },
+    "tests/Feature/AdminTest.php::the arguments the curated commands actually need are accepted": {
+        "class": "in-process",
+        "reason": "mocks Artisan::call() in the test process; ported to cargo test, which fakes the run's process",
+        "rust_port": "admin::commands::the_arguments_the_curated_commands_need_reach_the_command_split_as_symfony_splits_them"
+    },
+    "tests/Feature/AdminTest.php::a run leaves the process execution limit where it found it": {
+        "class": "in-process",
+        "reason": "checks PHP's process-wide set_time_limit() in the test process; the Rust run is its own process with its own timeout, ported to cargo test",
+        "rust_port": "admin::commands::a_command_that_runs_out_of_time_is_a_failed_run_with_what_it_printed"
+    },
+    "tests/Feature/AdminTest.php::every curated command exists in the artisan registry": {
+        "class": "in-process",
+        "reason": "reads PHP's Artisan registry in the test process; 11 of the 18 curated commands are not ported yet, so POST /admin/run is marked partial"
+    },
+    "tests/Feature/AdminTest.php::the result of a run is handed back to the commands page": {
+        "class": "in-process",
+        "reason": "seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session",
+        "rust_port": "admin::commands::the_result_of_a_run_is_handed_back_to_the_commands_page"
     }
 }

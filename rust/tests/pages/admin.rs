@@ -3,6 +3,8 @@
 //! against PHP over random users, activity, newsletters and integration requests in
 //! [`cross_check`].
 
+#[path = "admin/commands.rs"]
+mod commands;
 #[path = "admin/cross_check.rs"]
 mod cross_check;
 #[path = "admin/signup_chart.rs"]
