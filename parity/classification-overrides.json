@@ -6543,5 +6543,75 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_nullable_reference_reads_as_the_object_it_points_at_or_null"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::falls back to total_amount minus return when net_amounts is missing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "falls_back_to_total_amount_minus_return_when_net_amounts_is_missing"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::full sync processes all entries regardless of existing balances": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "full_sync_processes_all_entries_regardless_of_existing_balances"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::handles empty portfolios array gracefully": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "handles_empty_portfolios_array_gracefully"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::handles missing portfolios gracefully": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "handles_missing_portfolios_gracefully"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::returns empty performance when indexa capital responds 404": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "returns_empty_performance_when_indexa_capital_responds_404"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::stores invested_amount from net_amounts data": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stores_invested_amount_from_net_amounts_data"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::stores null invested_amount when net_amounts is missing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stores_null_invested_amount_when_net_amounts_is_missing"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::subsequent sync only processes entries since last balance date": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "subsequent_sync_only_processes_entries_since_last_balance_date"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::syncs all available historical data": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "syncs_all_available_historical_data"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::syncs historical balances from indexa capital portfolios": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "syncs_historical_balances_from_indexa_capital_portfolios"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::updates existing balance for same date": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "updates_existing_balance_for_same_date"
+    },
+    "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::an indexa capital 404 on performance still degrades to an empty result": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_indexa_capital_404_on_performance_still_degrades_to_an_empty_result"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::indexa capital sync only syncs balances, not transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "indexa_capital_sync_only_syncs_balances_not_transactions"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync --sync fails for auth errors instead of reporting success": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_with_sync_fails_for_auth_errors_instead_of_reporting_success"
     }
 }
