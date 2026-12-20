@@ -33,14 +33,6 @@ async fn test_user(email: &str, name: &str) -> laravel::Result<User> {
     create!(User::factory().onboarded() { email: email, name: name }).await
 }
 
-async fn find_user(user: &User) -> laravel::Result<User> {
-    Ok(User::query()
-        .filter(User::id.eq(user.id))
-        .first()
-        .await?
-        .expect("the user"))
-}
-
 async fn subscription_of(user: &User, status: &str) -> laravel::Result<Subscription> {
     create!(Subscription {
         user_id: user.id,
@@ -51,22 +43,6 @@ async fn subscription_of(user: &User, status: &str) -> laravel::Result<Subscript
         quantity: Some(1),
     })
     .await
-}
-
-async fn fresh_subscription(subscription: &Subscription) -> laravel::Result<Subscription> {
-    Ok(Subscription::query()
-        .filter(Subscription::id.eq(subscription.id))
-        .first()
-        .await?
-        .expect("the subscription"))
-}
-
-async fn fresh_connection(connection: &BankingConnection) -> laravel::Result<BankingConnection> {
-    Ok(BankingConnection::query()
-        .filter(BankingConnection::id.eq(connection.id))
-        .first()
-        .await?
-        .expect("the connection"))
 }
 
 #[laravel::test]
@@ -87,7 +63,7 @@ async fn marks_user_as_deleted_preserves_data_and_prefixes_email_with_timestamp_
         .assert_successful()
         .assert_output_contains(DELETED);
 
-    let deleted = find_user(&user).await?;
+    let deleted = user.fresh().await?.unwrap();
     assert!(deleted.is_deleted());
     assert_eq!(deleted.email, "20260422105124_test@example.com");
     assert!(
@@ -156,7 +132,7 @@ async fn marks_user_as_deleted_without_associated_data(app: Application) -> lara
         .assert_successful()
         .assert_output_contains(DELETED);
 
-    assert_eq!(find_user(&user).await?.email, "20260422105124_test@example.com");
+    assert_eq!(user.fresh().await?.unwrap().email, "20260422105124_test@example.com");
 
     Ok(())
 }
@@ -171,7 +147,7 @@ async fn cancels_deletion_when_not_confirmed(app: Application) -> laravel::Resul
         .assert_successful()
         .assert_output_contains(CANCELLED);
 
-    assert!(!find_user(&user).await?.is_deleted());
+    assert!(!user.fresh().await?.unwrap().is_deleted());
 
     Ok(())
 }
@@ -185,7 +161,7 @@ async fn takes_no_for_an_answer_without_a_terminal(app: Application) -> laravel:
         .assert_successful()
         .assert_output_contains(CANCELLED);
 
-    assert!(!find_user(&user).await?.is_deleted());
+    assert!(!user.fresh().await?.unwrap().is_deleted());
 
     Ok(())
 }
@@ -203,7 +179,7 @@ async fn leaves_an_already_deleted_user_as_it_is(app: Application) -> laravel::R
         .assert_successful()
         .assert_output_contains("User 'test@example.com' is already marked as deleted.");
 
-    assert_eq!(find_user(&user).await?.email, "test@example.com");
+    assert_eq!(user.fresh().await?.unwrap().email, "test@example.com");
 
     Ok(())
 }
@@ -219,8 +195,11 @@ async fn does_not_delete_other_users_data(app: Application) -> laravel::Result<(
         .await
         .assert_successful();
 
-    assert_eq!(find_user(&deleted).await?.email, "20260422105124_delete@example.com");
-    assert!(!find_user(&kept).await?.is_deleted());
+    assert_eq!(
+        deleted.fresh().await?.unwrap().email,
+        "20260422105124_delete@example.com"
+    );
+    assert!(!kept.fresh().await?.unwrap().is_deleted());
     assert_eq!(Account::query().filter(Account::user_id.eq(kept.id)).count().await?, 1);
 
     Ok(())
@@ -255,10 +234,10 @@ async fn cancels_a_chargeable_subscription_before_deleting_user_when_confirmed(
                 "User '{email}' has been marked as deleted. Their data remains in the database."
             ));
 
-        let subscription = fresh_subscription(&subscription).await?;
+        let subscription = subscription.fresh().await?.unwrap();
         assert_eq!(subscription.stripe_status, "canceled");
         assert!(subscription.ends_at.is_some());
-        assert!(find_user(&user).await?.is_deleted());
+        assert!(user.fresh().await?.unwrap().is_deleted());
     }
 
     Ok(())
@@ -279,8 +258,8 @@ async fn cancels_deletion_when_subscription_cancellation_is_not_confirmed(app: A
         .assert_successful()
         .assert_output_contains(CANCELLED);
 
-    assert!(!find_user(&user).await?.is_deleted());
-    assert_eq!(fresh_subscription(&subscription).await?.stripe_status, "active");
+    assert!(!user.fresh().await?.unwrap().is_deleted());
+    assert_eq!(subscription.fresh().await?.unwrap().stripe_status, "active");
 
     Ok(())
 }
@@ -300,11 +279,11 @@ async fn leaves_an_already_cancelled_subscription_alone_instead_of_cutting_its_g
         .assert_successful()
         .assert_output_contains(DELETED);
 
-    let subscription = fresh_subscription(&subscription).await?;
+    let subscription = subscription.fresh().await?.unwrap();
     assert_eq!(subscription.stripe_status, "active");
     let date = |at: Timestamp| at.strftime("%F").to_string();
     assert_eq!(subscription.ends_at.map(date), Some(date(ends_at)));
-    assert!(find_user(&user).await?.is_deleted());
+    assert!(user.fresh().await?.unwrap().is_deleted());
 
     Ok(())
 }
@@ -325,8 +304,8 @@ async fn leaves_a_subscription_stripe_holds_and_the_user_alone(app: Application)
             "Cancelling a subscription in Stripe isn't ported yet: 'test@example.com' was left as it is.",
         );
 
-    assert_eq!(fresh_subscription(&subscription).await?.stripe_status, "active");
-    assert!(!find_user(&user).await?.is_deleted());
+    assert_eq!(subscription.fresh().await?.unwrap().stripe_status, "active");
+    assert!(!user.fresh().await?.unwrap().is_deleted());
 
     Ok(())
 }
@@ -357,19 +336,15 @@ async fn revokes_enable_banking_connections_before_deleting_user_when_confirmed(
         .assert_output_contains(DELETED);
 
     assert_eq!(provider.sent().len(), 1);
-    let connection = fresh_connection(&connection).await?;
+    let connection = connection.fresh().await?.unwrap();
     assert_eq!(connection.status, BankingConnectionStatus::Revoked);
     assert!(connection.is_deleted());
-    let account = Account::query()
-        .filter(Account::id.eq(account.id))
-        .first()
-        .await?
-        .expect("the account");
+    let account = account.fresh().await?.unwrap();
     assert_eq!(
         (account.banking_connection_id, account.external_account_id),
         (None, None)
     );
-    assert!(find_user(&user).await?.is_deleted());
+    assert!(user.fresh().await?.unwrap().is_deleted());
 
     Ok(())
 }
@@ -391,8 +366,8 @@ async fn cancels_deletion_when_enable_banking_revocation_is_not_confirmed(app: A
         .assert_output_contains(CANCELLED);
 
     assert!(provider.sent().is_empty());
-    assert!(!fresh_connection(&connection).await?.is_deleted());
-    assert!(!find_user(&user).await?.is_deleted());
+    assert!(!connection.fresh().await?.unwrap().is_deleted());
+    assert!(!user.fresh().await?.unwrap().is_deleted());
 
     Ok(())
 }
@@ -416,12 +391,12 @@ async fn cancels_the_subscription_and_revokes_the_enable_banking_connections_whe
         .assert_output_contains(DELETED);
 
     assert_eq!(provider.sent().len(), 1);
-    assert_eq!(fresh_subscription(&subscription).await?.stripe_status, "canceled");
+    assert_eq!(subscription.fresh().await?.unwrap().stripe_status, "canceled");
     assert_eq!(
-        fresh_connection(&connection).await?.status,
+        connection.fresh().await?.unwrap().status,
         BankingConnectionStatus::Revoked
     );
-    assert_eq!(find_user(&user).await?.email, "20260422105124_test@example.com");
+    assert_eq!(user.fresh().await?.unwrap().email, "20260422105124_test@example.com");
 
     Ok(())
 }
@@ -439,7 +414,7 @@ async fn deletes_the_user_without_any_confirmation_when_forced_so_it_can_run_una
         .assert_output_missing(CANCELLED)
         .assert_output_contains(DELETED);
 
-    assert_eq!(find_user(&user).await?.email, "20260422105124_test@example.com");
+    assert_eq!(user.fresh().await?.unwrap().email, "20260422105124_test@example.com");
 
     Ok(())
 }
@@ -580,6 +555,11 @@ async fn counts_and_purges_soft_deleted_transactions(app: Application) -> larave
     Ok(())
 }
 
+/// Runs `user:setup-main` for `user` on the files in `local`.
+fn setup_main(app: &Application, user: &User, local: &LocalPath) -> laravel::testing::TestCommand {
+    app.command(&format!("user:setup-main {} --path={}", user.id, local.display()))
+}
+
 /// A throwaway directory for `--path`, so no test reads the developer's real `.local`.
 struct LocalPath(std::path::PathBuf);
 
@@ -693,7 +673,7 @@ async fn imports_categories_from_json_file(app: Application) -> laravel::Result<
         .to_string(),
     );
 
-    app.command(&format!("user:setup-main {} --path={}", user.id, local.display()))
+    setup_main(&app, &user, &local)
         .await
         .assert_successful()
         .assert_output_contains("  ✓ Imported 2 categories");
@@ -713,9 +693,7 @@ async fn imports_data_for_existing_user_with_existing_categories(app: Applicatio
         json!([{ "name": "New Category", "icon": "Star", "color": "blue" }]).to_string(),
     );
 
-    app.command(&format!("user:setup-main {} --path={}", user.id, local.display()))
-        .await
-        .assert_successful();
+    setup_main(&app, &user, &local).await.assert_successful();
 
     assert_eq!(names_of_categories(&user).await?, ["Existing Category", "New Category"]);
 
@@ -746,7 +724,7 @@ async fn imports_automation_rules_from_json_file(app: Application) -> laravel::R
         .to_string(),
     );
 
-    app.command(&format!("user:setup-main {} --path={}", user.id, local.display()))
+    setup_main(&app, &user, &local)
         .await
         .assert_successful()
         .assert_output_contains("  ! Skipping rule 'Orphan Rule' - category 'Missing' not found")
@@ -790,7 +768,7 @@ async fn skips_automation_rules_when_category_is_not_found(app: Application) -> 
         .to_string(),
     );
 
-    app.command(&format!("user:setup-main {} --path={}", user.id, local.display()))
+    setup_main(&app, &user, &local)
         .await
         .assert_successful()
         .assert_output_contains("  ! Skipping rule 'Orphan Rule' - category 'Non Existent Category' not found");
@@ -845,7 +823,7 @@ async fn skips_a_file_that_is_not_a_json_array_and_keeps_importing_the_rest(app:
     local.put("extra.json", "[]");
     local.put(".hidden.json", "[]");
 
-    app.command(&format!("user:setup-main {} --path={}", user.id, local.display()))
+    setup_main(&app, &user, &local)
         .await
         .assert_successful()
         .assert_output_contains("  ✗ Failed to parse categories.json: Syntax error")
@@ -879,9 +857,7 @@ async fn stops_at_a_category_the_export_left_incomplete(app: Application) -> lar
         .to_string(),
     );
 
-    app.command(&format!("user:setup-main {} --path={}", user.id, local.display()))
-        .await
-        .assert_failed();
+    setup_main(&app, &user, &local).await.assert_failed();
 
     assert_eq!(names_of_categories(&user).await?, ["Food"]);
 
