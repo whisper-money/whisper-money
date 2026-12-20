@@ -93,6 +93,7 @@ pub async fn prune_models(
     pretend: bool,
     console: &mut Console,
 ) -> laravel::Result<u8> {
+    let chunk = chunk.max(1);
     let models: Vec<(String, Prunable)> = if model.is_empty() {
         PRUNABLE
             .into_iter()
@@ -105,22 +106,22 @@ pub async fn prune_models(
             .collect()
     };
 
-    let mut output = Components::default();
+    let mut output = Components::new(console);
     if models.is_empty() {
-        output.info(console, "No prunable models found.");
+        output.info_badge("No prunable models found.");
         return Ok(0);
     }
 
     for (class, model) in models {
         let found = if pretend { model.count().await? } else { 0 };
         if pretend && found > 0 {
-            output.info(console, &format!("{found} [{class}] records will be pruned."));
+            output.info_badge(&format!("{found} [{class}] records will be pruned."));
             continue;
         }
-        if !pretend && prune(console, &mut output, model, chunk.max(1)).await? > 0 {
+        if !pretend && prune(&mut output, model, chunk).await? > 0 {
             continue;
         }
-        output.info(console, &format!("No prunable [{class}] records found."));
+        output.info_badge(&format!("No prunable [{class}] records found."));
     }
 
     Ok(0)
@@ -128,17 +129,17 @@ pub async fn prune_models(
 
 /// Prunes `model`, announcing it before its first chunk as PHP's `ModelsPruned` listener does,
 /// under the model's own class name (`static::class`) rather than the one `--model` gave.
-async fn prune(console: &mut Console, output: &mut Components, model: Prunable, chunk: u64) -> laravel::Result<u64> {
+async fn prune(output: &mut Components<'_>, model: Prunable, chunk: u64) -> laravel::Result<u64> {
     let class = model.class();
     let mut started = false;
     model
         .prune(chunk, |total| {
             if !started {
                 started = true;
-                output.new_line(console);
-                output.info(console, &format!("Pruning [{class}] records."));
+                output.new_line();
+                output.info_badge(&format!("Pruning [{class}] records."));
             }
-            output.two_column_detail(console, class, &format!("{total} records"));
+            output.two_column_detail(class, &format!("{total} records"));
         })
         .await
 }

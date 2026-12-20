@@ -8,7 +8,7 @@ use crate::console::php_output;
 use crate::http::middleware::current_language;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, User};
-use crate::support::php_str::is_php_email;
+use crate::support::email;
 
 /// Delete all categories for a user and create the default ones
 // @parity command:categories:reset
@@ -18,7 +18,11 @@ pub async fn reset_categories(
     user: String,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let identifier = if is_php_email(&user) { col("email") } else { col("id") };
+    let identifier = if email::is_valid(&user) {
+        col("email")
+    } else {
+        col("id")
+    };
     let Some(mut found) = User::query()
         .filter(identifier.eq(&user) & User::not_deleted())
         .first()

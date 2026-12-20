@@ -5,6 +5,7 @@
 use laravel::console::{Console, command};
 use laravel::db::{self, col};
 use laravel::model::create;
+use laravel::numeric::Decimal;
 use laravel::time::civil::Date;
 
 use crate::console::php_output;
@@ -78,21 +79,20 @@ pub async fn apply_real_estate_revaluation(console: &mut Console) -> laravel::Re
     let (mut applied, mut skipped) = (0, 0);
 
     for detail in &details {
-        let account = Account::query()
+        let Some(account) = Account::query()
             .filter(Account::id.eq(detail.account_id) & Account::not_deleted())
             .first()
-            .await?;
-        let latest = match &account {
-            Some(account) => {
-                AccountBalance::query()
-                    .filter(AccountBalance::account_id.eq(account.id))
-                    .order_by(AccountBalance::balance_date.desc())
-                    .first()
-                    .await?
-            }
-            None => None,
+            .await?
+        else {
+            skipped += 1;
+            continue;
         };
-        let (Some(account), Some(latest)) = (account, latest) else {
+        let Some(latest) = AccountBalance::query()
+            .filter(AccountBalance::account_id.eq(account.id))
+            .order_by(AccountBalance::balance_date.desc())
+            .first()
+            .await?
+        else {
             skipped += 1;
             continue;
         };
@@ -100,8 +100,9 @@ pub async fn apply_real_estate_revaluation(console: &mut Console) -> laravel::Re
         let percentage = detail
             .revaluation_percentage
             .as_ref()
-            .map_or(0.0, |rate| rate.to_string().parse().unwrap_or(0.0));
-        revalue(&account, today, revalued(latest.balance, percentage)).await?;
+            .and_then(Decimal::to_f64)
+            .unwrap_or(0.0);
+        upsert_balance_for_day(&account, today, monthly_revalued_balance(latest.balance, percentage)?).await?;
         applied += 1;
     }
 
@@ -114,21 +115,28 @@ pub async fn apply_real_estate_revaluation(console: &mut Console) -> laravel::Re
 }
 
 /// A twelfth of the yearly `percentage` applied to `balance`, rounded half away from zero as
-/// PHP's `round()`.
+/// PHP's `round()`. Below -100 % the multiplier is NaN, which PHP refuses to cast to an int: the
+/// run stops there, as PHP's does. The app's rules keep the rate within -100 and 100.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     reason = "PHP's (int) round() of a float"
 )]
-fn revalued(balance: i64, percentage: f64) -> i64 {
+fn monthly_revalued_balance(balance: i64, percentage: f64) -> laravel::Result<i64> {
     let monthly_multiplier = (1.0 + percentage / 100.0).powf(1.0 / 12.0);
+    let revalued = (balance as f64 * monthly_multiplier).round();
+    if revalued.is_nan() {
+        return Err(laravel::Error::msg(
+            "The float NAN is not representable as an int, cast occurred",
+        ));
+    }
 
-    (balance as f64 * monthly_multiplier).round() as i64
+    Ok(revalued as i64)
 }
 
 /// `updateOrCreate(['balance_date' => today], ['balance' => …])`: the day's row keeps its other
 /// columns, and is left untouched when the balance is the same, as Eloquent skips a clean save.
-async fn revalue(account: &Account, today: Date, balance: i64) -> laravel::Result<()> {
+async fn upsert_balance_for_day(account: &Account, today: Date, balance: i64) -> laravel::Result<()> {
     let existing = AccountBalance::query()
         .filter(AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(today))
         .first()
@@ -156,7 +164,9 @@ mod tests {
 
     #[test]
     fn a_month_of_a_yearly_rate_rounds_as_php_does() {
-        assert_eq!(revalued(10_000_000, 6.0), 10_048_676);
-        assert_eq!(revalued(20_000_000, -12.0), 19_788_075);
+        assert_eq!(monthly_revalued_balance(10_000_000, 6.0).ok(), Some(10_048_676));
+        assert_eq!(monthly_revalued_balance(20_000_000, -12.0).ok(), Some(19_788_075));
+        assert_eq!(monthly_revalued_balance(1_000, -100.0).ok(), Some(0));
+        assert!(monthly_revalued_balance(1_000, -150.0).is_err());
     }
 }

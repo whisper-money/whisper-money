@@ -6,7 +6,6 @@
 use app::enums::{CategoryCashflowDirection, CategoryType};
 use app::models::concerns::SoftDeletes;
 use app::models::{Account, Category, Space, User};
-use app::support::php_str::is_php_email;
 use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -110,32 +109,6 @@ async fn command_fails_when_the_user_is_not_found(app: Application) -> laravel::
     }
 
     Ok(())
-}
-
-#[test]
-fn reads_an_email_as_php_filter_var_does() {
-    for valid in [
-        "test@example.com",
-        "a.b+c@sub.example.co",
-        "x@xn--bcher-kva.example",
-        "o'neil@ex-ample.com",
-    ] {
-        assert!(is_php_email(valid), "{valid}");
-    }
-    for invalid in [
-        "99999",
-        "dé@example.com",
-        "a@localhost",
-        "a..b@example.com",
-        ".a@example.com",
-        "a@-x.com",
-        "a@x.1com",
-        " a@x.com",
-        "a@x.com\n",
-    ] {
-        assert!(!is_php_email(invalid), "{invalid}");
-    }
-    assert!(!is_php_email(&format!("{}@example.com", "a".repeat(65))));
 }
 
 #[laravel::test]

@@ -410,31 +410,6 @@ const WIDE: [(u32, u32); 123] = [
     (0x30000, 0x3FFFD),
 ];
 
-/// `filter_var($value, FILTER_VALIDATE_EMAIL)` for the addresses people have: a dot-atom local
-/// part of at most 64 characters, `@`, and a host name of letter-or-digit labels joined by
-/// hyphens, its last label starting with a letter (or `xn--`), no label of 64 characters, and at
-/// most 254 characters in all. ASCII only, as PHP's check is without `FILTER_FLAG_EMAIL_UNICODE`.
-/// Quoted local parts and IP-literal hosts, which PHP also accepts, are refused.
-pub fn is_php_email(value: &str) -> bool {
-    static LOCAL: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~]+(\.[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~]+)*$").expect("a valid pattern")
-    });
-    static HOST: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)^([a-z0-9]+(-+[a-z0-9]+)*\.)+([a-z][a-z0-9]*|xn--[a-z0-9]+)(-+[a-z0-9]+)*$")
-            .expect("a valid pattern")
-    });
-
-    let Some((local, host)) = value.split_once('@') else {
-        return false;
-    };
-
-    value.len() <= 254
-        && local.len() <= 64
-        && LOCAL.is_match(local)
-        && HOST.is_match(host)
-        && host.split('.').all(|label| label.len() < 64)
-}
-
 #[cfg(test)]
 mod tests {
     use super::{limit, rawurldecode, slug, strip_tags, title};

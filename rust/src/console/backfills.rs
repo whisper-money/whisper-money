@@ -3,6 +3,7 @@
 
 use laravel::console::{Console, command};
 use laravel::db::{self, col, values};
+use laravel::stream::TryStreamExt;
 
 use crate::console::php_output;
 use crate::models::concerns::SoftDeletes;
@@ -77,33 +78,32 @@ pub async fn backfill_spaces(
     chunk: String,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let paginates = php_int_cast(&chunk) != 0;
+    // PHP casts the option with `(int)`, so it stays a string here. `chunkById` takes no page of
+    // 0 rows, and a negative size sets no limit: one page of everything.
+    let chunk = php_int_cast(&chunk);
+    let page = u64::try_from(chunk).unwrap_or(u64::from(u32::MAX));
 
     php_output::info(console, "Provisioning personal spaces…");
-    if paginates {
-        let users = User::query()
-            .filter(User::current_space_id.is_null())
-            .order_by(User::id)
-            .get()
-            .await?;
-        for mut user in users {
-            user.provision_personal_space().await?;
+    if chunk != 0 {
+        let mut pages = User::query().filter(User::current_space_id.is_null()).chunk_by_id(page);
+        while let Some(users) = pages.try_next().await? {
+            for mut user in users {
+                user.provision_personal_space().await?;
+            }
         }
     }
 
     php_output::info(console, "Backfilling space_id on owned rows…");
-    if paginates {
-        let spaces = Space::query()
-            .filter(Space::personal.eq(true))
-            .order_by(Space::id)
-            .get()
-            .await?;
-        for space in spaces {
-            for table in OWNED_TABLES {
-                db::table(table)
-                    .filter(col("space_id").is_null() & col("user_id").eq(space.owner_id))
-                    .update(values! { space_id: space.id })
-                    .await?;
+    if chunk != 0 {
+        let mut pages = Space::query().filter(Space::personal.eq(true)).chunk_by_id(page);
+        while let Some(spaces) = pages.try_next().await? {
+            for space in spaces {
+                for table in OWNED_TABLES {
+                    db::table(table)
+                        .filter(col("space_id").is_null() & col("user_id").eq(space.owner_id))
+                        .update(values! { space_id: space.id })
+                        .await?;
+                }
             }
         }
     }

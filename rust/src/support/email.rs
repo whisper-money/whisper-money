@@ -1,7 +1,8 @@
 //! PHP's `filter_var($email, FILTER_VALIDATE_EMAIL)`, which decides where the PHP app sends mail.
 
-/// Whether PHP's `FILTER_VALIDATE_EMAIL` accepts the address: an ASCII dot-atom local part, then a
-/// domain of at least two labels or an IP literal. Quoted local parts and non-ASCII addresses are
+/// Whether PHP's `FILTER_VALIDATE_EMAIL` accepts the address: at most 254 characters, an ASCII
+/// dot-atom local part, then a domain of at least two labels, the last starting with a letter, or
+/// an IP literal. Quoted local parts and non-ASCII addresses are
 /// refused, as PHP refuses them without `FILTER_FLAG_EMAIL_UNICODE`.
 #[must_use]
 pub fn is_valid(email: &str) -> bool {
@@ -9,7 +10,7 @@ pub fn is_valid(email: &str) -> bool {
         return false;
     };
 
-    email.len() <= 320 && local.len() <= 64 && is_dot_atom(local) && (is_host(domain) || is_ip_literal(domain))
+    email.len() <= 254 && local.len() <= 64 && is_dot_atom(local) && (is_host(domain) || is_ip_literal(domain))
 }
 
 fn is_dot_atom(local: &str) -> bool {
@@ -25,6 +26,9 @@ fn is_host(domain: &str) -> bool {
     let labels: Vec<&str> = domain.split('.').collect();
 
     labels.len() >= 2
+        && labels
+            .last()
+            .is_some_and(|top| top.starts_with(|c: char| c.is_ascii_alphabetic()))
         && labels.iter().all(|label| {
             (1..=63).contains(&label.len())
                 && !label.starts_with('-')
@@ -68,6 +72,24 @@ mod tests {
             ("not-an-email", false),
             ("", false),
             (" ", false),
+            ("user@[IPv6:::1]", true),
+            ("a@x.c0m", true),
+            ("a@x.co-m", true),
+            ("a@x.xn--p1ai", true),
+            ("a@x.1com", false),
+            ("a@x.123", false),
+            ("a@b@c.com", false),
+            ("a@example.com\n", false),
+            (&format!("{}@example.com", "a".repeat(65)), false),
+            (&format!("a@{}.com", "b".repeat(64)), false),
+            (
+                &format!(
+                    "{}@{}.com",
+                    "a".repeat(64),
+                    ["b".repeat(63), "c".repeat(63), "d".repeat(63)].join(".")
+                ),
+                false,
+            ),
         ] {
             assert_eq!(is_valid(email), php, "{email:?}");
         }
