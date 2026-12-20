@@ -51,23 +51,22 @@ fn table_lines<const N: usize>(headers: [&str; N], rows: &[[String; N]]) -> Vec<
     let border = widths
         .iter()
         .fold(String::from("+"), |line, width| line + &"-".repeat(width + 2) + "+");
-    let line = |cells: &mut dyn Iterator<Item = &str>, style: Option<&str>| {
-        cells.zip(&widths).fold(String::from("|"), |line, (cell, width)| {
-            let padded = format!("{}{}", escape_markup(cell), " ".repeat(width - mb_strwidth(cell)));
-            match style {
-                Some(style) => format!("{line} <{style}>{padded}</> |"),
-                None => format!("{line} {padded} |"),
-            }
-        })
+    let line = |cells: &[&str], style: Option<&str>| {
+        cells
+            .iter()
+            .zip(&widths)
+            .fold(String::from("|"), |line, (cell, width)| {
+                let padded = format!("{}{}", escape_markup(cell), " ".repeat(width - mb_strwidth(cell)));
+                match style {
+                    Some(style) => format!("{line} <{style}>{padded}</> |"),
+                    None => format!("{line} {padded} |"),
+                }
+            })
     };
 
-    let mut lines = vec![
-        border.clone(),
-        line(&mut headers.into_iter(), Some("fg=green")),
-        border.clone(),
-    ];
+    let mut lines = vec![border.clone(), line(&headers, Some("fg=green")), border.clone()];
     if !rows.is_empty() {
-        lines.extend(rows.iter().map(|row| line(&mut row.iter().map(String::as_str), None)));
+        lines.extend(rows.iter().map(|row| line(&row.each_ref().map(String::as_str), None)));
         lines.push(border);
     }
 
