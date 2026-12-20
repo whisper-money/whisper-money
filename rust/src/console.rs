@@ -13,6 +13,7 @@ pub mod forecast;
 pub mod forecast_backtest;
 pub mod integration_requests;
 pub mod monthly_summary;
+pub mod newsletters;
 pub mod savings_goals;
 pub mod stats;
 pub mod user_emails_report;
@@ -77,6 +78,12 @@ fn schedule(schedule: &mut Schedule) {
     // Hourly, because the send hour is each reader's own: a pass picks whoever it is now 9am for.
     // @parity schedule:email:monthly-summary
     schedule.command("email:monthly-summary").hourly();
+
+    // @parity schedule:newsletters:send-scheduled
+    schedule
+        .command("newsletters:send-scheduled")
+        .every_minute()
+        .without_overlapping();
 }
 
 /// Runs `task` when `expression`, a five-field cron expression, matches the time in `timezone`, as

@@ -142,6 +142,21 @@ async fn resumes_a_fan_out_stalled_in_sending_and_leaves_a_recent_one_alone(_app
 }
 
 #[laravel::test]
+async fn resolves_the_audience_when_it_sends_not_when_it_is_scheduled(app: Application) -> laravel::Result<()> {
+    let fake = mail::fake();
+    let newsletter = draft().await?;
+    newsletters::schedule(&newsletter, laravel::now().timestamp().checked_add(1.hours())?).await?;
+    let late_signup = reader(None).await?;
+
+    app.travel_to(laravel::now().timestamp().checked_add(2.hours())?);
+    app.command("newsletters:send-scheduled").await.assert_successful();
+
+    fake.assert_sent_to::<NewsletterMail>(late_signup.email.as_str());
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn schedules_a_draft_in_utc_and_unschedules_it_back_to_draft(_app: Application) -> laravel::Result<()> {
     let newsletter = draft().await?;
     let tomorrow_at_nine_in_madrid: Timestamp = laravel::now()
