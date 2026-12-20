@@ -16,6 +16,34 @@ pub enum IntegrationRequestStatus {
 }
 
 impl IntegrationRequestStatus {
+    pub const ALL: [Self; 6] = [
+        Self::Pending,
+        Self::Approved,
+        Self::InProgress,
+        Self::Rejected,
+        Self::NotDoable,
+        Self::Done,
+    ];
+
+    /// The value stored in the column.
+    #[must_use]
+    pub const fn value(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Approved => "approved",
+            Self::InProgress => "in_progress",
+            Self::Rejected => "rejected",
+            Self::NotDoable => "not_doable",
+            Self::Done => "done",
+        }
+    }
+
+    /// `tryFrom()`: the status a value names, if any.
+    #[must_use]
+    pub fn try_from_value(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|status| status.value() == value)
+    }
+
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -38,5 +66,18 @@ impl IntegrationRequestStatus {
     #[must_use]
     pub const fn keeps_comment(self) -> bool {
         matches!(self, Self::NotDoable | Self::InProgress)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_value_is_the_stored_one() {
+        for status in IntegrationRequestStatus::ALL {
+            assert_eq!(serde_json::to_value(status).unwrap(), status.value());
+            assert_eq!(IntegrationRequestStatus::try_from_value(status.value()), Some(status));
+        }
     }
 }

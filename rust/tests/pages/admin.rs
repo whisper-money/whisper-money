@@ -7,6 +7,8 @@
 mod commands;
 #[path = "admin/cross_check.rs"]
 mod cross_check;
+#[path = "admin/integration_requests.rs"]
+mod integration_requests;
 #[path = "admin/signup_chart.rs"]
 mod signup_chart;
 

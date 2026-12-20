@@ -27,7 +27,7 @@ struct Case {
 }
 
 #[derive(Deserialize)]
-struct UserRow {
+pub(super) struct UserRow {
     id: Uuid,
     name: String,
     email: String,
@@ -52,8 +52,25 @@ fn timestamp(text: &str) -> laravel::Result<Timestamp> {
 
 /// The same rows PHP made, under the same ids. Returns the admin.
 async fn restore(case: &Case) -> laravel::Result<User> {
+    let admin = restore_users(&case.users).await?;
+    for (table, rows) in [
+        ("user_active_days", &case.active_days),
+        ("newsletters", &case.newsletters),
+        ("integration_requests", &case.integration_requests),
+        ("integration_request_votes", &case.votes),
+    ] {
+        for row in rows {
+            insert(table, row).await?;
+        }
+    }
+
+    Ok(admin)
+}
+
+/// The users PHP made, under the same ids, deleted ones included. Returns the admin.
+pub(super) async fn restore_users(users: &[UserRow]) -> laravel::Result<User> {
     let mut admin = None;
-    for row in &case.users {
+    for row in users {
         let user = create!(User::factory() {
             id: row.id,
             name: row.name.as_str(),
@@ -70,22 +87,12 @@ async fn restore(case: &Case) -> laravel::Result<User> {
             admin = Some(user);
         }
     }
-    for (table, rows) in [
-        ("user_active_days", &case.active_days),
-        ("newsletters", &case.newsletters),
-        ("integration_requests", &case.integration_requests),
-        ("integration_request_votes", &case.votes),
-    ] {
-        for row in rows {
-            insert(table, row).await?;
-        }
-    }
 
     admin.ok_or_else(|| laravel::Error::msg("every case has its admin"))
 }
 
 /// A row exactly as PHP wrote it: the generator's columns are all strings or nulls.
-async fn insert(table: &str, row: &Map<String, Value>) -> laravel::Result<()> {
+pub(super) async fn insert(table: &str, row: &Map<String, Value>) -> laravel::Result<()> {
     let columns = row.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
     let placeholders = vec!["?"; row.len()].join(", ");
     // Only the fixture's own table and column names go into the SQL.

@@ -477,12 +477,17 @@ pub fn routes(route: &mut Router) {
         .middleware(ensure_email_is_verified)
         .middleware(ensure_user_is_admin)
         .group(|route| {
-            use admin::{commands, newsletter_delivery, newsletters, overview, users};
+            use admin::{commands, integration_requests, newsletter_delivery, newsletters, overview, users};
 
             route.get("/admin", overview::index);
             route.get("/admin/users", users::index);
             route.get("/admin/commands", commands::index);
             route.post("/admin/run", commands::run);
+            route.get("/admin/integration-requests", integration_requests::index);
+            route.patch(
+                "/admin/integration-requests/{integration_request}",
+                integration_requests::update,
+            );
             route.get("/admin/newsletters", newsletters::index);
             route.get("/admin/newsletters/create", newsletters::create);
             route.post("/admin/newsletters", newsletters::store);
