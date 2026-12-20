@@ -77,9 +77,9 @@ impl Prunable {
 
 /// Prune models that are no longer needed
 ///
+/// Laravel's own command, so it has no inventory item: the schedule entries that run it do.
 /// `--except` and `--path` aren't ported: the schedule names its model, and the app has no
 /// models outside `app/Models`.
-// @parity command:model:prune
 #[command("model:prune")]
 pub async fn prune_models(
     /// Class names of the models to be pruned
