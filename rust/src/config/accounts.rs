@@ -20,6 +20,10 @@ pub struct Accounts {
     // @parity config:app.press.email
     #[env("PRESS_EMAIL", default = "prensa@whisper.money")]
     pub press_email: String,
+    /// `app.review.email`: the app-store reviewer's login, which no newsletter goes to.
+    // @parity config:app.review.email
+    #[env("REVIEW_EMAIL", default = "openai-review@whisper.money")]
+    pub review_email: String,
     /// `app.admin_email`: the admins' addresses, comma-separated, trimmed and lowercased.
     #[env(with = admin_emails_from_env, default = Vec::new())]
     pub admin_emails: Vec<String>,
@@ -64,6 +68,7 @@ impl Accounts {
             demo_email: parity::config("app.demo.email", || env.demo_email.clone()).await?,
             demo_password: parity::config("app.demo.password", || env.demo_password.clone()).await?,
             press_email: parity::config("app.press.email", || env.press_email.clone()).await?,
+            review_email: parity::config("app.review.email", || env.review_email.clone()).await?,
             admin_emails: parse_admin_emails(admin_emails.as_deref().unwrap_or_default()),
         })
     }

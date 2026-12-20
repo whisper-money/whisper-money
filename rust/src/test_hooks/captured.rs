@@ -37,6 +37,7 @@ use crate::jobs::drip::{
     SendMonthlySummaryReminderEmailJob, SendOnboardingReminderEmailJob, SendPaywallFollowUpEmailJob,
     SendPromoCodeEmailJob, SendWelcomeEmailJob, WarmMonthlySummaryCardsJob,
 };
+use crate::jobs::newsletters::{DispatchNewsletterJob, SendNewsletterJob};
 use crate::jobs::{
     ApplySingleAutomationRuleJob, AssignHistoricalTransactionsToBudget, GenerateHistoricalLoanBalancesJob,
     GenerateHistoricalRealEstateBalancesJob, MatchTransactionToForecast, MatchTransactionsToForecast,
@@ -176,6 +177,8 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<SyncBankingConnectionJob>(fake),
         jobs_of::<SendDailyBankTransactionsSyncedEmailJob>(fake),
         jobs_of::<RecalculateHistoricalBalancesJob>(fake),
+        jobs_of::<DispatchNewsletterJob>(fake),
+        jobs_of::<SendNewsletterJob>(fake),
         listener_jobs_of::<AssignTransactionToBudget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
         listener_jobs_of::<reassign_updated_transaction_to_budget>(fake, "App\\Listeners\\AssignTransactionToBudget"),
         listener_jobs_of::<unassign_transaction_from_budget>(fake, "App\\Listeners\\UnassignTransactionFromBudget"),

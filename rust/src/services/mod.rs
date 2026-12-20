@@ -34,6 +34,7 @@ pub mod manual_balance;
 pub mod marketing;
 pub mod monthly_summary;
 pub mod net_worth;
+pub mod newsletters;
 pub mod notification_feed;
 pub mod onboarding_reveal;
 pub mod onboarding_summary;

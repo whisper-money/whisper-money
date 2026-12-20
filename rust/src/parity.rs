@@ -49,6 +49,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "app.demo.password",
     "app.name",
     "app.press.email",
+    "app.review.email",
     "app.url",
     "auth.password_timeout",
     "auth.passwords.users.expire",

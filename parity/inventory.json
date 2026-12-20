@@ -2293,8 +2293,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/accounts.rs:25"
         },
         {
             "id": "config:app.timezone",
@@ -2514,7 +2514,7 @@
                 "files": 12
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:96"
+            "rust_ref": "rust/src/config/mail.rs:98"
         },
         {
             "id": "config:mail.drip_from.address",
@@ -2524,7 +2524,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:74"
+            "rust_ref": "rust/src/config/mail.rs:76"
         },
         {
             "id": "config:mail.drip_from.name",
@@ -2534,7 +2534,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:77"
+            "rust_ref": "rust/src/config/mail.rs:79"
         },
         {
             "id": "config:mail.email_verification_enabled",
@@ -2554,7 +2554,7 @@
                 "files": 5
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:23"
+            "rust_ref": "rust/src/config/mail.rs:25"
         },
         {
             "id": "config:mail.from.name",
@@ -2564,7 +2564,7 @@
                 "files": 5
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:27"
+            "rust_ref": "rust/src/config/mail.rs:29"
         },
         {
             "id": "config:mail.newsletter_default_sender",
@@ -2574,7 +2574,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:144"
+            "rust_ref": "rust/src/config/mail.rs:146"
         },
         {
             "id": "config:mail.newsletter_senders",
@@ -2584,7 +2584,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:159"
+            "rust_ref": "rust/src/config/mail.rs:161"
         },
         {
             "id": "config:mail.report_recipients",
@@ -2594,7 +2594,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:117"
+            "rust_ref": "rust/src/config/mail.rs:119"
         },
         {
             "id": "config:mcp.redirect_domains",
@@ -7888,7 +7888,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:138"
+            "rust_ref": "rust/src/jobs.rs:139"
         },
         {
             "id": "job:App\\Jobs\\AssignHistoricalTransactionsToBudget",
@@ -7904,7 +7904,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:388"
+            "rust_ref": "rust/src/jobs.rs:389"
         },
         {
             "id": "job:App\\Jobs\\CategorizeImportedTransactionsJob",
@@ -7983,8 +7983,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/newsletters.rs:16"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendAchievementsEmailJob",
@@ -8326,7 +8326,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:38"
+            "rust_ref": "rust/src/jobs.rs:39"
         },
         {
             "id": "job:App\\Jobs\\GenerateHistoricalRealEstateBalancesJob",
@@ -8346,7 +8346,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:64"
+            "rust_ref": "rust/src/jobs.rs:65"
         },
         {
             "id": "job:App\\Jobs\\GenerateRuleSuggestionsJob",
@@ -8376,7 +8376,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:671"
+            "rust_ref": "rust/src/jobs.rs:672"
         },
         {
             "id": "job:App\\Jobs\\ProcessFullImportJob",
@@ -8391,7 +8391,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:513"
+            "rust_ref": "rust/src/jobs.rs:514"
         },
         {
             "id": "job:App\\Jobs\\ReEvaluateTransactionRulesJob",
@@ -8409,7 +8409,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:254"
+            "rust_ref": "rust/src/jobs.rs:255"
         },
         {
             "id": "job:App\\Jobs\\ReassignTransactionsToBudgets",
@@ -8425,7 +8425,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:106"
+            "rust_ref": "rust/src/jobs.rs:107"
         },
         {
             "id": "job:App\\Jobs\\RebuildCatchAllBudgetPeriods",
@@ -8442,7 +8442,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:430"
+            "rust_ref": "rust/src/jobs.rs:431"
         },
         {
             "id": "job:App\\Jobs\\RecalculateHistoricalBalancesJob",
@@ -8505,8 +8505,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/newsletters.rs:43"
         },
         {
             "id": "job:App\\Jobs\\SendUpdateEmailJob",
@@ -8590,7 +8590,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:590"
+            "rust_ref": "rust/src/jobs.rs:591"
         },
         {
             "id": "job:App\\Jobs\\WarmMonthlySummaryCardsJob",
@@ -8667,7 +8667,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/transport.rs:40"
+            "rust_ref": "rust/src/mail/transport.rs:41"
         },
         {
             "id": "listener:App\\Listeners\\LogCacheFailover@handle",
@@ -9428,7 +9428,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:755"
+            "rust_ref": "rust/src/jobs.rs:756"
         },
         {
             "id": "mailable:App\\Mail\\MonthlySavingsGoalReminderEmail",

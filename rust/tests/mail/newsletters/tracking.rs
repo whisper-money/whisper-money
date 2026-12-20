@@ -4,6 +4,7 @@ use app::http::handlers::newsletter_opens;
 use app::mail::drip::WelcomeEmail;
 use app::mail::{MarketingUnsubscribe, NewsletterMail};
 use app::models::{Newsletter, NewsletterRecipient, User};
+use app::services::newsletters::{self, TestRecipient};
 use base64::Engine;
 use laravel::mail::{self, Email};
 use laravel::model::create;
@@ -137,6 +138,30 @@ async fn puts_a_signed_pixel_for_the_recipient_at_the_bottom_of_a_tracked_copy(
             .is_match(&html)
     );
     assert!(html.find("newsletters/open").unwrap() < html.find("Stop receiving news and offers").unwrap());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn leaves_the_pixel_out_of_test_sends_and_previews(_app: Application) -> laravel::Result<()> {
+    let fake = mail::fake();
+    let newsletter = super::draft().await?;
+    let admin = super::reader(None).await?;
+
+    newsletters::send_test(&newsletter, TestRecipient::User(Box::new(admin.clone()))).await?;
+    newsletters::send_test(&newsletter, TestRecipient::Address("someone@example.com".to_owned())).await?;
+
+    let sent = fake.sent::<NewsletterMail>();
+    assert_eq!(sent.len(), 4);
+    for email in &sent {
+        assert!(!email.html().unwrap_or_default().contains("newsletters/open"));
+        assert!(
+            !header(email, "List-Unsubscribe")
+                .unwrap_or_default()
+                .contains("recipient=")
+        );
+    }
+    assert!(!newsletters::render_html(&newsletter, "en", Some(admin))?.contains("newsletters/open"));
 
     Ok(())
 }

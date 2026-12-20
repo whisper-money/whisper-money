@@ -9,6 +9,8 @@ use crate::mail::transport::{Guarded, Smtp};
 pub const GUARDED: &str = "guarded";
 /// The mailers whose drivers the framework doesn't ship.
 pub const SMTP: &str = "smtp";
+/// The mailer `MAIL_MAILER` names unless set.
+pub const SES: &str = "ses";
 pub const ARRAY: &str = "array";
 
 /// `config/mail.php`: its mailers by the same names (`ses`, `resend`, `smtp`, `log`, `array`,
@@ -32,7 +34,7 @@ fn mail(env: &Env) -> Mail {
     let delivery = env
         .get::<String>("MAIL_MAILER")
         .filter(|mailer| mailer != GUARDED)
-        .unwrap_or_else(|| "ses".to_owned());
+        .unwrap_or_else(|| SES.to_owned());
 
     mail.add_mailer(
         SMTP,

@@ -1,20 +1,42 @@
-//! Newsletters (`tests/Feature/Newsletters`): the copy each reader gets and its open pixel.
-//! `cross_check` replays PHP's sends over random newsletters and readers.
+//! Newsletters (`tests/Feature/Newsletters`): who gets one, its trip from draft to sent, the copy
+//! each reader gets and its open pixel. `cross_check` replays PHP's copies over random newsletters
+//! and readers.
 
+#[path = "newsletters/audience.rs"]
+mod audience;
 #[path = "newsletters/cross_check.rs"]
 mod cross_check;
 #[path = "newsletters/mail.rs"]
 mod mail;
+#[path = "newsletters/send_job.rs"]
+mod send_job;
+#[path = "newsletters/service.rs"]
+mod service;
 #[path = "newsletters/tracking.rs"]
 mod tracking;
 
-use app::models::{Newsletter, NewsletterRecipient, User};
-use laravel::model::create;
+use app::models::{Newsletter, NewsletterRecipient, User, UserSetting};
+use laravel::model::{create, update};
 use laravel::str::Uuid;
 
 /// A reader of `locale`.
 pub async fn reader(locale: Option<&str>) -> laravel::Result<User> {
     create!(User::factory() { locale: locale.map(str::to_owned) }).await
+}
+
+/// `UserSetting::factory()->for($user)->create(['notify_marketing' => $on])`.
+pub async fn marketing(user: &User, on: bool) -> laravel::Result<()> {
+    create!(UserSetting::factory() { user_id: user.id, notify_marketing: on }).await?;
+
+    Ok(())
+}
+
+/// `$user->delete()`: the soft delete alone.
+pub async fn soft_delete(user: &mut User) -> laravel::Result<()> {
+    update!(user {
+        deleted_at: laravel::now().timestamp()
+    })
+    .await
 }
 
 pub async fn draft() -> laravel::Result<Newsletter> {
@@ -28,4 +50,8 @@ pub async fn tracked_recipient() -> laravel::Result<NewsletterRecipient> {
 
 pub async fn fresh_recipient(id: Uuid) -> laravel::Result<NewsletterRecipient> {
     Ok(NewsletterRecipient::find(id).await?.expect("the recipient row"))
+}
+
+pub async fn fresh_newsletter(id: Uuid) -> laravel::Result<Newsletter> {
+    Ok(Newsletter::find(id).await?.expect("the newsletter"))
 }

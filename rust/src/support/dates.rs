@@ -199,7 +199,16 @@ fn in_language(
 ///
 /// Fails when the time can't be represented.
 pub fn now_seconds() -> laravel::Result<Timestamp> {
-    Ok(Timestamp::from_second(laravel::now().timestamp().as_second())?)
+    whole_seconds(laravel::now().timestamp())
+}
+
+/// `at` as a `timestamp` column keeps it from PHP: its fraction dropped, where MySQL would round it.
+///
+/// # Errors
+///
+/// Fails when the time can't be represented.
+pub fn whole_seconds(at: Timestamp) -> laravel::Result<Timestamp> {
+    Ok(Timestamp::from_second(at.as_second())?)
 }
 
 #[cfg(test)]
