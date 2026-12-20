@@ -16,7 +16,9 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountBalance, BankingConnection, Subscription, Transaction, User};
 
 /// Mark a user as deleted while preserving their data
-// @parity command:user:delete
+// Partial until D6 ports cancelling in Stripe: a user with a subscription Stripe holds is left as
+// they are, and the command fails.
+// @parity command:user:delete partial
 #[command("user:delete")]
 pub async fn delete_user(
     /// The email address of the user to delete

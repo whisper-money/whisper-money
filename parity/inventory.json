@@ -1701,8 +1701,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/console/users.rs:20"
+            "rust_status": "partial",
+            "rust_ref": "rust/src/console/users.rs:22"
         },
         {
             "id": "command:user:delete-manual-account-data",
@@ -1717,7 +1717,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/users.rs:135"
+            "rust_ref": "rust/src/console/users.rs:137"
         },
         {
             "id": "command:user:setup-main",
