@@ -7212,5 +7212,95 @@
         "class": "in-process",
         "reason": "seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session",
         "rust_port": "admin::commands::the_result_of_a_run_is_handed_back_to_the_commands_page"
+    },
+    "tests/Feature/Api/V1/UsageMetricsTest.php::it prunes rows older than the retention window": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "prune::prunes_rows_older_than_the_retention_window"
+    },
+    "tests/Feature/Api/V1/UsageMetricsTest.php::it schedules the pruning daily": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "prune::schedules_the_pruning_daily"
+    },
+    "tests/Feature/ApplyRealEstateRevaluationTest.php::it applies the annual revaluation monthly": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_balances::applies_the_annual_revaluation_monthly"
+    },
+    "tests/Feature/ApplyRealEstateRevaluationTest.php::it processes multiple real estate accounts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_balances::processes_multiple_real_estate_accounts"
+    },
+    "tests/Feature/ApplyRealEstateRevaluationTest.php::it skips accounts that have no existing balance": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_balances::skips_accounts_that_have_no_existing_balance"
+    },
+    "tests/Feature/ApplyRealEstateRevaluationTest.php::it skips accounts without a revaluation percentage": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_balances::skips_accounts_without_a_revaluation_percentage"
+    },
+    "tests/Feature/ApplyRealEstateRevaluationTest.php::it updates existing balance for today instead of creating duplicate": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_balances::updates_existing_balance_for_today_instead_of_creating_duplicate"
+    },
+    "tests/Feature/ApplyRealEstateRevaluationTest.php::it uses the latest balance for revaluation calculation": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_balances::uses_the_latest_balance_for_revaluation_calculation"
+    },
+    "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php::it finds no user to backfill, as every user has a currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "maintenance::finds_no_user_to_backfill_as_every_user_has_a_currency"
+    },
+    "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php::it has nothing to do on an empty database": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "maintenance::has_nothing_to_do_on_an_empty_database"
+    },
+    "tests/Feature/Console/ResetUserCategoriesCommandTest.php::command fails when the user is not found": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "maintenance::command_fails_when_the_user_is_not_found"
+    },
+    "tests/Feature/Console/ResetUserCategoriesCommandTest.php::command resets the categories of a user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "maintenance::command_resets_the_categories_of_a_user"
+    },
+    "tests/Feature/FullImport/FullImportValidationTest.php::it prunes drafts abandoned for a day, with their staged rows": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "prune::prunes_drafts_abandoned_for_a_day_with_their_staged_rows"
+    },
+    "tests/Feature/LoanTest.php::it generates correct monthly balance when existing entries differ from theoretical": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_balances::generates_correct_monthly_balance_when_existing_entries_differ_from_theoretical"
+    },
+    "tests/Feature/LoanTest.php::it generates monthly balance entries for loan accounts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_balances::generates_monthly_balance_entries_for_loan_accounts"
+    },
+    "tests/Feature/LoanTest.php::it skips loan accounts that already have a balance for current month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_balances::skips_loan_accounts_that_already_have_a_balance_for_current_month"
+    },
+    "tests/Feature/LoanTest.php::it skips loan accounts without loan details": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_balances::skips_loan_accounts_without_loan_details"
+    },
+    "tests/Feature/Spaces/SpaceFoundationTest.php::it backfills legacy rows that predate spaces": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "maintenance::backfills_legacy_rows_that_predate_spaces"
     }
 }

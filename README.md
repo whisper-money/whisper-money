@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░` 71.4 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░` 71.8 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
 | Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░` 64.3 % | 3,823 of the 5,946 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░` 73.1 % | 832 done, 44 partial and 292 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░` 74.0 % | 842 done, 44 partial and 282 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -42,7 +42,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Kind | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | api-resource | 27 | 27 | 0 | 0 | 100.0 % |
-| command | 75 | 31 | 1 | 43 | 42.0 % |
+| command | 75 | 36 | 1 | 38 | 48.7 % |
 | config | 137 | 90 | 0 | 47 | 65.7 % |
 | enum | 83 | 76 | 1 | 6 | 92.2 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
@@ -58,7 +58,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | observer | 5 | 2 | 1 | 2 | 50.0 % |
 | policy | 21 | 21 | 0 | 0 | 100.0 % |
 | route | 386 | 311 | 22 | 53 | 83.4 % |
-| schedule | 28 | 13 | 0 | 15 | 46.4 % |
+| schedule | 28 | 18 | 0 | 10 | 64.3 % |
 
 </details>
 
@@ -67,9 +67,9 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
-| Console/Commands | 98 | 46 | 1 | 51 | 47.4 % |
+| Console/Commands | 98 | 51 | 1 | 46 | 52.6 % |
 | Http/Controllers | 156 | 120 | 5 | 31 | 78.5 % |
-| routes | 44 | 22 | 0 | 22 | 50.0 % |
+| routes | 44 | 27 | 0 | 17 | 61.4 % |
 | Listeners | 20 | 9 | 0 | 11 | 45.0 % |
 | vendor/laravel/mcp | 11 | 0 | 0 | 11 | 0.0 % |
 | Http/Requests | 42 | 27 | 6 | 9 | 71.4 % |

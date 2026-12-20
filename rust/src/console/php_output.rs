@@ -27,6 +27,62 @@ pub fn bold(console: &mut Console, message: &str) {
     styled(console, "options=bold", message);
 }
 
+/// `$this->components`: Laravel's console components, which keep one blank line between blocks.
+/// A block's top margin is dropped when the output already ends in a blank line, as Laravel's
+/// output style counts the new lines written.
+pub struct Components<'a> {
+    console: &'a mut Console,
+    ends_blank: bool,
+    /// The terminal width Symfony sees: the `COLUMNS` variable or 80, and at most 150.
+    width: usize,
+}
+
+impl<'a> Components<'a> {
+    pub fn new(console: &'a mut Console) -> Self {
+        let width = std::env::var("COLUMNS")
+            .ok()
+            .and_then(|columns| columns.trim().parse::<usize>().ok())
+            .unwrap_or(80)
+            .min(150);
+
+        Self {
+            console,
+            ends_blank: false,
+            width,
+        }
+    }
+
+    /// `$this->newLine()`.
+    pub fn new_line(&mut self) {
+        self.console.new_line();
+        self.ends_blank = true;
+    }
+
+    /// `$this->components->info()`: a blue `INFO` badge before the message, with a blank line
+    /// around it. Not [`info`]'s green line.
+    pub fn info_badge(&mut self, message: &str) {
+        if !self.ends_blank {
+            self.console.new_line();
+        }
+        self.console
+            .markup(format!("  <bg=blue;fg=white> INFO </> {}  ", escape_markup(message)));
+        self.new_line();
+    }
+
+    /// `$this->components->twoColumnDetail()`: `first` and `second` at either end of a dotted
+    /// line as wide as the terminal.
+    pub fn two_column_detail(&mut self, first: &str, second: &str) {
+        let dots = self.width.saturating_sub(mb_strwidth(first) + mb_strwidth(second) + 6);
+        self.console.markup(format!(
+            "  {} <fg=gray>{}</> {}  ",
+            escape_markup(first),
+            ".".repeat(dots),
+            escape_markup(second)
+        ));
+        self.ends_blank = false;
+    }
+}
+
 fn styled(console: &mut Console, style: &str, message: &str) {
     console.markup(format!("<{style}>{}</>", escape_markup(message)));
 }
