@@ -5852,8 +5852,8 @@
                     "country"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/bitpanda.rs:15"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ConnectCoinbaseRequest",
@@ -5931,7 +5931,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:215"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:220"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ListInstitutionsRequest",
@@ -5999,7 +5999,7 @@
                 "rules": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:132"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:133"
         },
         {
             "id": "form-request:App\\Http\\Requests\\PauseSubscriptionRequest",
@@ -7595,7 +7595,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:35"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:36"
         },
         {
             "id": "inertia:settings/delete-account",
@@ -8458,7 +8458,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:925"
+            "rust_ref": "rust/src/jobs/banking.rs:929"
         },
         {
             "id": "job:App\\Jobs\\RetryTransientAiCategorizationJob",
@@ -8491,7 +8491,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:753"
+            "rust_ref": "rust/src/jobs/banking.rs:757"
         },
         {
             "id": "job:App\\Jobs\\SendNewsletterJob",
@@ -8540,7 +8540,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:695"
+            "rust_ref": "rust/src/jobs/banking.rs:699"
         },
         {
             "id": "job:App\\Jobs\\SyncBankingConnectionJob",
@@ -13464,7 +13464,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:259"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:264"
         },
         {
             "id": "route:DELETE /settings/import/{import}",
@@ -16624,7 +16624,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:35"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:36"
         },
         {
             "id": "route:GET /settings/delete-account",
@@ -18215,7 +18215,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:132"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:133"
         },
         {
             "id": "route:PATCH /settings/labels/{label}",
@@ -20025,8 +20025,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/bitpanda.rs:15"
         },
         {
             "id": "route:POST /open-banking/coinbase/connect",
@@ -20782,7 +20782,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:93"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:94"
         },
         {
             "id": "route:POST /settings/labels",

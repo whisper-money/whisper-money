@@ -1,0 +1,405 @@
+//! Bitpanda: `App\Services\Banking\BitpandaClient`, the portfolio value of one account
+//! (`BitpandaBalanceSyncService`), and the run over a connection's accounts (`Sync\BitpandaSyncer`).
+//! A Bitpanda account is one aggregated portfolio: a sync records today's value, priced with
+//! Bitpanda's own ticker, and the amount invested from the fiat deposits and withdrawals.
+
+use laravel::http::client::{PendingRequest, Response};
+use laravel::model::create;
+use serde_json::{Value, json};
+
+use super::wise::php_type;
+use super::{BankingError, transport};
+use crate::enums::BankingProvider;
+use crate::models::{Account, AccountBalance, BankingConnection, User};
+use crate::services::currency_api::CurrencyApi;
+use crate::support::{money, php_str, php_value, sleep};
+
+const BASE_URL: &str = "https://api.bitpanda.com/v1";
+const PROVIDER: BankingProvider = BankingProvider::Bitpanda;
+
+/// The pauses before each retry of a rate-limited request: `RETRY_BACKOFF_MS`.
+const RETRY_BACKOFF_SECONDS: [i64; 3] = [10, 30, 60];
+
+const USD: &str = "USD";
+
+/// A client authenticated with a user's Bitpanda API key.
+pub struct BitpandaClient {
+    api_key: String,
+}
+
+impl BitpandaClient {
+    #[must_use]
+    pub fn new(api_key: impl Into<String>) -> Self {
+        Self {
+            api_key: api_key.into(),
+        }
+    }
+
+    /// The crypto wallets with their balances: `getCryptoWallets()`.
+    ///
+    /// # Errors
+    ///
+    /// See [`Self::get`].
+    pub async fn crypto_wallets(&self) -> Result<Value, BankingError> {
+        self.get("/wallets", &[]).await
+    }
+
+    /// The fiat wallets with their balances: `getFiatWallets()`.
+    ///
+    /// # Errors
+    ///
+    /// See [`Self::get`].
+    pub async fn fiat_wallets(&self) -> Result<Value, BankingError> {
+        self.get("/fiatwallets", &[]).await
+    }
+
+    /// Bitpanda's prices of every asset in each fiat it quotes: `getTickerPrices()`.
+    ///
+    /// # Errors
+    ///
+    /// See [`Self::get`].
+    pub async fn ticker_prices(&self) -> Result<Value, BankingError> {
+        self.get("/ticker", &[]).await
+    }
+
+    /// Every fiat transaction of a type, oldest first, walking the cursor pages Bitpanda lists
+    /// newest first: `getAllFiatTransactions()`.
+    ///
+    /// # Errors
+    ///
+    /// See [`Self::get`]; PHP's warnings, turned errors, for a page it can't read.
+    pub async fn all_fiat_transactions(&self, kind: &str) -> laravel::Result<Vec<Value>> {
+        let mut transactions = Vec::new();
+        let mut cursor: Option<String> = None;
+
+        loop {
+            let mut query = vec![("page_size", "100".to_owned()), ("type", kind.to_owned())];
+            if let Some(cursor) = cursor.as_ref().filter(|cursor| php_value::bool(&json!(cursor))) {
+                query.push(("cursor", cursor.clone()));
+            }
+            let page = self.get("/fiatwallets/transactions", &query).await?;
+            let Value::Object(fields) = &page else {
+                return Err(laravel::Error::msg("Undefined array key \"data\""));
+            };
+            let data = fields
+                .get("data")
+                .ok_or_else(|| laravel::Error::msg("Undefined array key \"data\""))?;
+            if !php_value::bool(data) {
+                break;
+            }
+            match data {
+                Value::Array(items) => transactions.extend(items.iter().cloned()),
+                Value::Object(items) => transactions.extend(items.values().cloned()),
+                other => {
+                    return Err(laravel::Error::msg(format!(
+                        "foreach() argument must be of type array|object, {} given",
+                        php_type(other)
+                    )));
+                }
+            }
+
+            let next = match fields.get("meta") {
+                Some(Value::Object(meta)) => meta.get("next_cursor").cloned().unwrap_or(Value::Null),
+                _ => Value::Null,
+            };
+            if !php_value::bool(&next) {
+                break;
+            }
+            cursor = php_value::string(&next);
+        }
+        transactions.reverse();
+
+        Ok(transactions)
+    }
+
+    /// An authenticated GET, retried after 10, 30 and 60 seconds while Bitpanda answers 429. The
+    /// transport failures are translated outside the retry, so a rate limit is still one to it.
+    ///
+    /// # Errors
+    ///
+    /// The last failure, translated by [`transport::send`]; PHP's return type error for an answer
+    /// that doesn't decode to a list or an object.
+    async fn get(&self, path: &str, query: &[(&str, String)]) -> Result<Value, BankingError> {
+        let url = if query.is_empty() {
+            path.to_owned()
+        } else {
+            let pairs: Vec<String> = query
+                .iter()
+                .map(|(key, value)| format!("{key}={}", php_str::rawurlencode(value)))
+                .collect();
+            format!("{path}?{}", pairs.join("&"))
+        };
+        let mut pauses = RETRY_BACKOFF_SECONDS.iter();
+        let response = loop {
+            match transport::send(PROVIDER, self.client().get(&url), Some(log_failure)).await {
+                Err(error) if is_rate_limited(&error) => match pauses.next() {
+                    Some(seconds) => sleep::seconds(*seconds).await,
+                    None => return Err(error),
+                },
+                sent => break sent?,
+            }
+        };
+
+        match response.json::<Value>() {
+            Ok(body @ (Value::Array(_) | Value::Object(_))) => Ok(body),
+            Ok(other) => Err(return_type_error(php_type(&other))),
+            Err(_) => Err(return_type_error("null")),
+        }
+    }
+
+    fn client(&self) -> PendingRequest {
+        transport::client(BASE_URL)
+            .header("X-Api-Key", &self.api_key)
+            .accept_json()
+    }
+}
+
+/// A `RequestException` over a 429: what `retry(..., when:)` waits out.
+fn is_rate_limited(error: &BankingError) -> bool {
+    matches!(error, BankingError::Http(_))
+        && error
+            .response()
+            .is_some_and(|response| response.status().as_u16() == 429)
+}
+
+fn return_type_error(returned: &str) -> BankingError {
+    BankingError::Malformed(format!(
+        "App\\Services\\Banking\\BitpandaClient::get(): Return value must be of type array, {returned} returned"
+    ))
+}
+
+fn log_failure(response: &Response) {
+    transport::log_failure("Bitpanda", response);
+}
+
+/// Syncs the portfolio of every account of a Bitpanda connection. Its sync log carries no metadata.
+///
+/// # Errors
+///
+/// An account's sync failing.
+pub async fn sync(connection: &BankingConnection, _is_first_sync: bool) -> laravel::Result<Value> {
+    let client = BitpandaClient::new(
+        connection
+            .api_token
+            .as_ref()
+            .map(|token| token.as_str().to_owned())
+            .unwrap_or_default(),
+    );
+    let mut rates = CurrencyApi::default();
+    let accounts = connection.accounts().order_by(Account::id).get().await?;
+    for account in &accounts {
+        sync_account(account, &client, &mut rates).await?;
+    }
+
+    Ok(json!([]))
+}
+
+/// Records today's portfolio value of an account, with the net amount invested in the user's
+/// currency when Bitpanda lists any deposit or withdrawal. An account without an external id is
+/// left alone.
+///
+/// # Errors
+///
+/// The provider failing, or a payload PHP's types refuse.
+pub async fn sync_account(account: &Account, client: &BitpandaClient, rates: &mut CurrencyApi) -> laravel::Result<()> {
+    if !php_value::bool(&json!(account.external_account_id)) {
+        return Ok(());
+    }
+    let user_currency = User::query()
+        .filter(User::id.eq(account.user_id))
+        .first()
+        .await?
+        .map(|user| user.currency_code.to_uppercase())
+        .unwrap_or_default();
+    let invested = invested_amount(client, &user_currency, rates).await?;
+
+    let target = account.currency_code.to_uppercase();
+    let ticker = client.ticker_prices().await?;
+    let mut total = 0.0;
+    total += crypto_value(client, &ticker, &target, rates).await?;
+    total += fiat_value(client, &target, rates).await?;
+
+    write_balance(account, money::to_minor(total, &target), invested).await
+}
+
+/// The crypto wallets priced with Bitpanda's ticker. A wallet empty, unnamed or deleted counts
+/// nothing, and so does one whose asset has no price.
+async fn crypto_value(
+    client: &BitpandaClient,
+    ticker: &Value,
+    target: &str,
+    rates: &mut CurrencyApi,
+) -> laravel::Result<f64> {
+    let wallets = client.crypto_wallets().await?;
+    let mut total = 0.0;
+
+    for wallet in listed(&wallets)? {
+        let attributes = &wallet["attributes"];
+        let balance = php_value::float(field(attributes, "balance")?);
+        let symbol = field(attributes, "cryptocoin_symbol")?;
+        let deleted = field(attributes, "deleted")?;
+        if balance <= 0.0 || !php_value::bool(symbol) || php_value::bool(deleted) {
+            continue;
+        }
+        let symbol = php_value::string(symbol).unwrap_or_default();
+        let Some(price) = ticker_price(ticker, &symbol, target, rates).await? else {
+            tracing::warn!(asset = %symbol, target_currency = target, "Bitpanda ticker price not found for asset");
+            continue;
+        };
+        total += balance * price;
+    }
+
+    Ok(total)
+}
+
+/// The fiat wallets, converted to the account's currency when they hold another.
+async fn fiat_value(client: &BitpandaClient, target: &str, rates: &mut CurrencyApi) -> laravel::Result<f64> {
+    let wallets = client.fiat_wallets().await?;
+    let today = laravel::now().date().to_string();
+    let mut total = 0.0;
+
+    for wallet in listed(&wallets)? {
+        let attributes = &wallet["attributes"];
+        let balance = php_value::float(field(attributes, "balance")?);
+        let symbol = php_value::string(field(attributes, "fiat_symbol")?)
+            .unwrap_or_default()
+            .to_uppercase();
+        if balance <= 0.0 || !php_value::bool(&json!(symbol)) {
+            continue;
+        }
+        if symbol == target {
+            total += balance;
+        } else {
+            total += rates.convert(&symbol, target, balance, &today).await?;
+        }
+    }
+
+    Ok(total)
+}
+
+/// An asset's price in the target currency. Bitpanda only quotes a few fiats, so one it doesn't
+/// quote is reached through the dollar price rather than leaving the holding unpriced.
+async fn ticker_price(
+    ticker: &Value,
+    symbol: &str,
+    target: &str,
+    rates: &mut CurrencyApi,
+) -> laravel::Result<Option<f64>> {
+    let quoted = |currency: &str| match ticker.get(symbol) {
+        Some(Value::Object(prices)) => prices.get(currency).filter(|price| !price.is_null()).cloned(),
+        _ => None,
+    };
+    if let Some(price) = quoted(target) {
+        return Ok(Some(php_value::float(&price)));
+    }
+    if target == USD {
+        return Ok(None);
+    }
+    let Some(usd_price) = quoted(USD) else {
+        return Ok(None);
+    };
+    let today = laravel::now().date().to_string();
+    let converted = rates.convert(USD, target, php_value::float(&usd_price), &today).await?;
+
+    Ok((converted > 0.0).then_some(converted))
+}
+
+/// The net amount invested: finished deposits less finished withdrawals, in the user's currency,
+/// or none when Bitpanda lists neither.
+async fn invested_amount(
+    client: &BitpandaClient,
+    target: &str,
+    rates: &mut CurrencyApi,
+) -> laravel::Result<Option<i64>> {
+    let deposits = client.all_fiat_transactions("deposit").await?;
+    let withdrawals = client.all_fiat_transactions("withdrawal").await?;
+    let deposited = fiat_transactions_total(&deposits, target, rates).await?;
+    let withdrawn = fiat_transactions_total(&withdrawals, target, rates).await?;
+    if deposited == 0.0 && withdrawn == 0.0 {
+        return Ok(None);
+    }
+
+    Ok(Some(money::to_minor(deposited - withdrawn, target)))
+}
+
+/// The finished transactions' amounts, each converted from its fiat to the target currency.
+async fn fiat_transactions_total(
+    transactions: &[Value],
+    target: &str,
+    rates: &mut CurrencyApi,
+) -> laravel::Result<f64> {
+    let today = laravel::now().date().to_string();
+    let mut total = 0.0;
+
+    for transaction in transactions {
+        let attributes = &transaction["attributes"];
+        let status = &attributes["status"];
+        let amount = php_value::float(&attributes["amount"]);
+        if status != "finished" || amount <= 0.0 {
+            continue;
+        }
+        let fiat = php_value::string(&attributes["fiat_id"])
+            .unwrap_or_default()
+            .to_uppercase();
+        if fiat == target {
+            total += amount;
+        } else {
+            total += rates.convert(&fiat, target, amount, &today).await?;
+        }
+    }
+
+    Ok(total)
+}
+
+/// The items of a wallets answer's `data`, as PHP's `foreach` walks them.
+fn listed(answer: &Value) -> laravel::Result<Vec<&Value>> {
+    let Value::Object(fields) = answer else {
+        return Err(laravel::Error::msg("Undefined array key \"data\""));
+    };
+    match fields.get("data") {
+        None => Err(laravel::Error::msg("Undefined array key \"data\"")),
+        Some(Value::Array(items)) => Ok(items.iter().collect()),
+        Some(Value::Object(items)) => Ok(items.values().collect()),
+        Some(other) => Err(laravel::Error::msg(format!(
+            "foreach() argument must be of type array|object, {} given",
+            php_type(other)
+        ))),
+    }
+}
+
+/// `$attributes[$key]`, whose absence PHP warns about.
+fn field<'a>(attributes: &'a Value, key: &str) -> laravel::Result<&'a Value> {
+    attributes
+        .get(key)
+        .ok_or_else(|| laravel::Error::msg(format!("Undefined array key \"{key}\"")))
+}
+
+/// `updateOrCreate` of today's balance, the invested amount only when there is one.
+async fn write_balance(account: &Account, balance: i64, invested: Option<i64>) -> laravel::Result<()> {
+    let today = laravel::now().date();
+    let existing = AccountBalance::query()
+        .filter(AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(today))
+        .first()
+        .await?;
+    match existing {
+        Some(mut existing) => {
+            let mut changes = existing.update().balance(balance);
+            if let Some(invested) = invested {
+                changes = changes.invested_amount(Some(invested));
+            }
+            changes.await?;
+        }
+        None => {
+            create!(AccountBalance {
+                account_id: account.id,
+                balance_date: today,
+                balance: balance,
+                invested_amount: invested,
+                ..
+            })
+            .await?;
+        }
+    }
+
+    Ok(())
+}

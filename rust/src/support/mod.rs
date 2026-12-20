@@ -19,6 +19,7 @@ pub mod php_time;
 pub mod php_value;
 pub mod rate_limiter;
 pub mod request_exception;
+pub mod sleep;
 pub mod string_input;
 pub mod timezone;
 mod timezone_aliases;

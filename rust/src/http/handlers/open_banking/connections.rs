@@ -20,6 +20,7 @@ use crate::locale::translate;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection, User, php_date};
 use crate::rules::{RawInput, trimmed_object};
+use crate::services::banking::bitpanda::BitpandaClient;
 use crate::services::banking::indexa_capital::IndexaCapitalClient;
 use crate::services::banking::wise::WiseClient;
 use crate::support::php_value;
@@ -127,8 +128,8 @@ pub async fn sync(Authenticated(user): Authenticated<User>, request: Request) ->
 /// provider, so its ledger is walked again from the start.
 // @parity route:PATCH /settings/connections/{connection}/credentials partial
 // @parity form-request:App\Http\Requests\OpenBanking\UpdateConnectionCredentialsRequest
-// TODO(D3/D4): the credentials of Interactive Brokers and the crypto exchanges, checked with their
-// clients once they are ported; until then updating them fails.
+// TODO(D3/D4): the credentials of Interactive Brokers, Binance, Kraken and Coinbase, checked with
+// their clients once they are ported; until then updating them fails.
 pub async fn update_credentials(
     Authenticated(user): Authenticated<User>,
     request: Request,
@@ -185,6 +186,10 @@ async fn provider_accepts(
     let checked = match connection.provider {
         BankingProvider::IndexaCapital => IndexaCapitalClient::new(credential("api_token")).user().await.map(drop),
         BankingProvider::Wise => WiseClient::new(credential("api_token")).profiles().await.map(drop),
+        BankingProvider::Bitpanda => BitpandaClient::new(credential("api_key"))
+            .crypto_wallets()
+            .await
+            .map(drop),
         BankingProvider::EnableBanking => return Ok(Err("Unsupported provider for credential update.".to_owned())),
         provider => {
             return Err(laravel::Error::msg(format!(
