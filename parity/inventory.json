@@ -7377,8 +7377,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/notifications.rs:16"
         },
         {
             "id": "inertia:onboarding/index",
@@ -12352,7 +12352,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:174"
+            "rust_ref": "rust/src/notifications.rs:183"
         },
         {
             "id": "notification:App\\Notifications\\AchievementsWelcome",
@@ -12365,7 +12365,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:206"
+            "rust_ref": "rust/src/notifications.rs:215"
         },
         {
             "id": "notification:App\\Notifications\\ForecastAlertRaised",
@@ -12380,7 +12380,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:259"
+            "rust_ref": "rust/src/notifications.rs:268"
         },
         {
             "id": "notification:App\\Notifications\\MonthlySavingsGoalClosed",
@@ -12395,7 +12395,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:325"
+            "rust_ref": "rust/src/notifications.rs:334"
         },
         {
             "id": "notification:App\\Notifications\\MonthlySummaryReady",
@@ -12408,7 +12408,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:227"
+            "rust_ref": "rust/src/notifications.rs:236"
         },
         {
             "id": "notification:App\\Notifications\\VerifyEmailNotification",
@@ -12419,7 +12419,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/notifications.rs:93"
+            "rust_ref": "rust/src/notifications.rs:94"
         },
         {
             "id": "observer:App\\Models\\Account::updated",
@@ -15903,8 +15903,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/notifications.rs:16"
         },
         {
             "id": "route:GET /notifications/{notification}",
@@ -15926,8 +15926,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/notifications.rs:26"
         },
         {
             "id": "route:GET /oauth/authorize",
@@ -19733,8 +19733,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/notifications.rs:36"
         },
         {
             "id": "route:POST /oauth/authorize",

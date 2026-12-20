@@ -6453,5 +6453,75 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_review_command_shows_the_author_of_a_deleted_account"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it answers outside the paywall, because the bell is drawn outside it too": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_answers_outside_the_paywall_because_the_bell_is_drawn_outside_it_too"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it dismissing the notice marks its row read": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_dismissing_the_notice_marks_its_row_read"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it keeps the bell six rows deep and counts the rest in the badge": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_keeps_the_bell_six_rows_deep_and_counts_the_rest_in_the_badge"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it lists everything on its own page": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_lists_everything_on_its_own_page"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it marks everything read in one go without a redirect": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_marks_everything_read_in_one_go_without_a_redirect"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it names the month in the reader's language": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_names_the_month_in_the_reader_s_language"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it opening a row marks it read, puts the notice away and lands on the report": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_opening_a_row_marks_it_read_puts_the_notice_away_and_lands_on_the_report"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it reading the report marks its row read": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_reading_the_report_marks_its_row_read"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it rings the bell once when the report goes out, however often the send is retried": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_rings_the_bell_once_when_the_report_goes_out_however_often_the_send_is_retried"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it shares the badge and the latest rows with every page": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_shares_the_badge_and_the_latest_rows_with_every_page"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it shows guests and readers still onboarding no bell": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_shows_guests_and_readers_still_onboarding_no_bell"
+    },
+    "tests/Feature/Notifications/NotificationCenterTest.php::it will not open another reader's row": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_will_not_open_another_reader_s_row"
+    },
+    "tests/Feature/MonthlySavingsGoalNotificationsTest.php::closing a month rings the bell once with how it went": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "closing_a_month_rings_the_bell_once_with_how_it_went"
+    },
+    "tests/Feature/MonthlySavingsGoalNotificationsTest.php::a missed month says by how much": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_missed_month_says_by_how_much"
     }
 }

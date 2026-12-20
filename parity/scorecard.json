@@ -1,7 +1,7 @@
 {
     "behaviour": {
-        "percent": 59.9,
-        "passing": 3558,
+        "percent": 60.6,
+        "passing": 3600,
         "php_passing": 5936,
         "by_suite": [
             {
@@ -13,8 +13,8 @@
             {
                 "suite": "Feature",
                 "php_passing": 5415,
-                "passing": 3208,
-                "percent": 59.2
+                "passing": 3250,
+                "percent": 60
             },
             {
                 "suite": "Performance",
@@ -31,11 +31,11 @@
         ]
     },
     "inventory": {
-        "percent": 66.1,
+        "percent": 67.3,
         "items": 1168,
-        "done": 751,
+        "done": 766,
         "partial": 41,
-        "missing": 376,
+        "missing": 361,
         "by_kind": [
             {
                 "kind": "api-resource",
@@ -55,11 +55,11 @@
             },
             {
                 "kind": "config",
-                "percent": 59.9,
+                "percent": 63.5,
                 "items": 137,
-                "done": 82,
+                "done": 87,
                 "partial": 0,
-                "missing": 55
+                "missing": 50
             },
             {
                 "kind": "enum",
@@ -95,11 +95,11 @@
             },
             {
                 "kind": "inertia",
-                "percent": 66.9,
+                "percent": 70.3,
                 "items": 59,
-                "done": 39,
+                "done": 41,
                 "partial": 1,
-                "missing": 19
+                "missing": 17
             },
             {
                 "kind": "job",
@@ -167,11 +167,11 @@
             },
             {
                 "kind": "route",
-                "percent": 72.7,
+                "percent": 74.7,
                 "items": 386,
-                "done": 271,
+                "done": 279,
                 "partial": 19,
-                "missing": 96
+                "missing": 88
             },
             {
                 "kind": "schedule",
@@ -201,11 +201,11 @@
             },
             {
                 "domain": "Console/Commands",
-                "percent": 37.2,
+                "percent": 38.3,
                 "items": 98,
-                "done": 36,
+                "done": 37,
                 "partial": 1,
-                "missing": 61
+                "missing": 60
             },
             {
                 "domain": "Enums",
@@ -233,11 +233,11 @@
             },
             {
                 "domain": "Http/Controllers",
-                "percent": 54.2,
+                "percent": 63.1,
                 "items": 156,
-                "done": 83,
+                "done": 97,
                 "partial": 3,
-                "missing": 70
+                "missing": 56
             },
             {
                 "domain": "Http/Controllers/Admin",
@@ -682,14 +682,14 @@
         "identical": 86
     },
     "baseline": {
-        "tests": 3558,
+        "tests": 3600,
         "regressions": [],
         "newly_passing": [],
         "waived": {},
         "stale_waivers": []
     },
     "vacuous": {
-        "count": 37,
+        "count": 36,
         "by_file": {
             "tests/Browser/Parity/RustBrowserSessionTest.php": 2,
             "tests/Browser/RenderWidgetTest.php": 10,
@@ -699,7 +699,6 @@
             "tests/Feature/Api/V1/CrossCuttingTest.php": 3,
             "tests/Feature/Api/V1/OpenApiSpecTest.php": 1,
             "tests/Feature/ComparisonPageTest.php": 2,
-            "tests/Feature/DocumentationTest.php": 1,
             "tests/Feature/IntegrationRequestTest.php": 3,
             "tests/Feature/Newsletters/AdminNewsletterPagesTest.php": 1,
             "tests/Feature/OpenAiAppsChallengeTest.php": 1,
@@ -731,7 +730,6 @@
             "tests/Feature/Api/V1/OpenApiSpecTest.php::it does not register the Scramble UI or its own spec route",
             "tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other",
             "tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language",
-            "tests/Feature/DocumentationTest.php::it returns not found for unknown pages, in html and in markdown",
             "tests/Feature/IntegrationRequestTest.php::a user cannot vote on a pending request they do not own",
             "tests/Feature/IntegrationRequestTest.php::a vote on a request later closed cannot be removed",
             "tests/Feature/IntegrationRequestTest.php::nobody can vote on a closed request, not even its owner",
@@ -749,7 +747,7 @@
     "php_failures": [],
     "not_run_on_php": 9,
     "in_process_without_port": {
-        "count": 1921,
+        "count": 1907,
         "by_file": {
             "tests/Browser/AchievementsTest.php": 4,
             "tests/Browser/AuthenticatedPagesSmokeTest.php": 3,
@@ -879,7 +877,6 @@
             "tests/Feature/Mcp/McpWriteToolsTest.php": 85,
             "tests/Feature/McpLaunchEmailTest.php": 2,
             "tests/Feature/MonthlyBudgetStartDayTest.php": 4,
-            "tests/Feature/MonthlySavingsGoalNotificationsTest.php": 2,
             "tests/Feature/MonthlySavingsGoalSurfacesTest.php": 7,
             "tests/Feature/MonthlySavingsGoalTest.php": 12,
             "tests/Feature/MonthlySavingsGoalsFlagCleanupTest.php": 1,
@@ -892,7 +889,6 @@
             "tests/Feature/Newsletters/NewsletterTrackingTest.php": 4,
             "tests/Feature/Newsletters/SendNewsletterJobTest.php": 12,
             "tests/Feature/Newsletters/SendScheduledNewslettersCommandTest.php": 3,
-            "tests/Feature/Notifications/NotificationCenterTest.php": 12,
             "tests/Feature/OAuth/ApiOAuthTest.php": 3,
             "tests/Feature/Onboarding/OnboardingGateCopyTest.php": 2,
             "tests/Feature/OpenBanking/AuthorizationControllerTest.php": 21,

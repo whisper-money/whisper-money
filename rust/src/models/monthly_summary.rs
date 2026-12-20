@@ -109,7 +109,7 @@ impl MonthlySummary {
     /// Fails when the row can't be written.
     pub async fn dismiss(&mut self) -> laravel::Result<()> {
         update!(self {
-            dismissed_at: Some(laravel::now().timestamp()),
+            dismissed_at: Some(crate::support::dates::now_seconds()?),
         })
         .await?;
 

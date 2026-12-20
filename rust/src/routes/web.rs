@@ -10,8 +10,8 @@ use crate::http::handlers::auth::{
 use crate::http::handlers::{
     account_balances, accounts, achievements, ai, budgets, cashflow, category_monthly_breakdown, converted_amounts,
     dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
-    integration_requests, marketing, monthly_summaries, onboarding, open_banking, pages, planning, saved_filters,
-    savings_goals, settings, sitemap, transaction_sync, transactions, uncategorized_prompt, widgets,
+    integration_requests, marketing, monthly_summaries, notifications, onboarding, open_banking, pages, planning,
+    saved_filters, savings_goals, settings, sitemap, transaction_sync, transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     authenticate, bind_personal_access_token, block_demo, block_shared, deny_framing, ensure_email_is_verified,
@@ -472,6 +472,13 @@ pub fn routes(route: &mut Router) {
             route.get("/progress", achievements::index);
             route.get("/progress/medal/{medal}/{format}/{theme}", achievements::card);
             route.post("/progress/uncategorized/snooze", uncategorized_prompt::store);
+
+            // The bell, outside the paywall like the progress screen: it is drawn wherever the app
+            // shell is, so a reader without a subscription can still open a row, and meets the
+            // paywall on the page it points to.
+            route.get("/notifications", notifications::index);
+            route.post("/notifications/read-all", notifications::read_all);
+            route.get("/notifications/{notification}", notifications::show);
 
             route.get("/onboarding", onboarding::index);
             route.get("/onboarding/sync-status", onboarding::sync_status::show);
