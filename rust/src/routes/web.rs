@@ -11,8 +11,7 @@ use crate::http::handlers::{
     account_balances, accounts, achievements, ai, budgets, cashflow, category_monthly_breakdown, converted_amounts,
     dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
     integration_requests, marketing, monthly_summaries, notifications, onboarding, open_banking, pages, planning,
-    saved_filters,
-    savings_goals, settings, sitemap, transaction_sync, transactions, uncategorized_prompt, widgets,
+    saved_filters, savings_goals, settings, sitemap, transaction_sync, transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     authenticate, bind_personal_access_token, block_demo, block_shared, deny_framing, ensure_email_is_verified,
