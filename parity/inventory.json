@@ -6028,8 +6028,8 @@
                     "subject_es"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletter_delivery.rs:35"
         },
         {
             "id": "form-request:App\\Http\\Requests\\ReorderAccountsRequest",
@@ -6086,8 +6086,8 @@
                     "subject_es"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletters.rs:29"
         },
         {
             "id": "form-request:App\\Http\\Requests\\SendNewsletterRequest",
@@ -6100,8 +6100,8 @@
                     "when"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletter_delivery.rs:65"
         },
         {
             "id": "form-request:App\\Http\\Requests\\SendOnboardingImportLinkRequest",
@@ -7017,8 +7017,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletters.rs:174"
         },
         {
             "id": "inertia:admin/newsletters/index",
@@ -7032,8 +7032,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletters.rs:79"
         },
         {
             "id": "inertia:admin/newsletters/show",
@@ -7049,8 +7049,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletters.rs:125"
         },
         {
             "id": "inertia:admin/users",
@@ -12104,8 +12104,8 @@
             "signature": {
                 "class": "App\\Http\\Middleware\\EnsureUserIsAdmin"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/gates.rs:94"
         },
         {
             "id": "middleware:alias:auth",
@@ -12185,7 +12185,7 @@
                 "class": "App\\Http\\Middleware\\DenyFraming"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/gates.rs:91"
+            "rust_ref": "rust/src/http/middleware/gates.rs:125"
         },
         {
             "id": "middleware:alias:guest",
@@ -12215,7 +12215,7 @@
                 "class": "App\\Http\\Middleware\\EnsureOnboardingComplete"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/gates.rs:20"
+            "rust_ref": "rust/src/http/middleware/gates.rs:24"
         },
         {
             "id": "middleware:alias:open-banking",
@@ -12225,7 +12225,7 @@
                 "class": "App\\Http\\Middleware\\EnsureOpenBankingConfigured"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/gates.rs:107"
+            "rust_ref": "rust/src/http/middleware/gates.rs:141"
         },
         {
             "id": "middleware:alias:password.confirm",
@@ -12265,7 +12265,7 @@
                 "class": "App\\Http\\Middleware\\EnsureUserIsSubscribed"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/gates.rs:51"
+            "rust_ref": "rust/src/http/middleware/gates.rs:55"
         },
         {
             "id": "middleware:alias:throttle",
@@ -12959,8 +12959,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletters.rs:161"
         },
         {
             "id": "route:DELETE /ai/consent",
@@ -13916,8 +13916,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletters.rs:79"
         },
         {
             "id": "route:GET /admin/newsletters/create",
@@ -13939,8 +13939,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletters.rs:108"
         },
         {
             "id": "route:GET /admin/newsletters/{newsletter}",
@@ -13962,8 +13962,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletters.rs:125"
         },
         {
             "id": "route:GET /admin/users",
@@ -18498,8 +18498,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletters.rs:113"
         },
         {
             "id": "route:POST /admin/newsletters/preview",
@@ -18521,8 +18521,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletter_delivery.rs:81"
         },
         {
             "id": "route:POST /admin/newsletters/{newsletter}/send",
@@ -18544,8 +18544,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletter_delivery.rs:118"
         },
         {
             "id": "route:POST /admin/newsletters/{newsletter}/test",
@@ -18567,8 +18567,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletter_delivery.rs:99"
         },
         {
             "id": "route:POST /admin/newsletters/{newsletter}/unschedule",
@@ -18590,8 +18590,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletter_delivery.rs:147"
         },
         {
             "id": "route:POST /admin/run",
@@ -21309,8 +21309,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/newsletters.rs:150"
         },
         {
             "id": "route:PUT /api/accounts/{account}/balance/current",

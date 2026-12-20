@@ -10,22 +10,22 @@ use crate::http::handlers::auth::{
     two_factor_secret_key,
 };
 use crate::http::handlers::{
-    account_balances, accounts, achievements, ai, budgets, cashflow, category_monthly_breakdown, converted_amounts,
-    dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
-    integration_requests, marketing, monthly_summaries, newsletter_opens, notifications, onboarding, open_banking,
-    pages, planning, saved_filters, savings_goals, settings, sitemap, transaction_sync, transactions,
-    uncategorized_prompt, widgets,
+    account_balances, accounts, achievements, admin, ai, budgets, cashflow, category_monthly_breakdown,
+    converted_amounts, dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports,
+    import_configs, import_data, integration_requests, marketing, monthly_summaries, newsletter_opens, notifications,
+    onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings, sitemap, transaction_sync,
+    transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     HandleInertiaRequests, authenticate, bind_personal_access_token, block_demo, block_shared,
     block_shared_account_hijacks, deny_framing, ensure_email_is_verified, ensure_forecast_is_active,
     ensure_onboarding_complete, ensure_open_banking_configured, ensure_recurring_charges_are_active,
-    ensure_user_is_subscribed, handle_appearance, hide_deleted_accounts, hide_deleted_automation_rules,
-    hide_deleted_banking_connections, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
-    hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated, require_password, set_locale,
-    throttle_api, throttle_converted_amounts, throttle_import_column_suggestions, throttle_login,
-    throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
-    throttle_widget_errors, throttle_widget_state, track_last_active_at,
+    ensure_user_is_admin, ensure_user_is_subscribed, handle_appearance, hide_deleted_accounts,
+    hide_deleted_automation_rules, hide_deleted_banking_connections, hide_deleted_budgets, hide_deleted_categories,
+    hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated,
+    require_password, set_locale, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions,
+    throttle_login, throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export,
+    throttle_two_factor, throttle_widget_errors, throttle_widget_state, track_last_active_at,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -465,6 +465,29 @@ pub fn routes(route: &mut Router) {
                 route.patch("/transactions/{transaction}", transactions::update);
                 route.delete("/transactions/{transaction}", transactions::destroy);
             });
+        });
+
+    // `onboarded` and `subscribed`: neither says anything about being an admin.
+    route
+        .middleware(authenticate)
+        .middleware(ensure_email_is_verified)
+        .middleware(ensure_user_is_admin)
+        .group(|route| {
+            use admin::{newsletter_delivery, newsletters};
+
+            route.get("/admin/newsletters", newsletters::index);
+            route.get("/admin/newsletters/create", newsletters::create);
+            route.post("/admin/newsletters", newsletters::store);
+            route.post("/admin/newsletters/preview", newsletter_delivery::preview);
+            route.get("/admin/newsletters/{newsletter}", newsletters::show);
+            route.put("/admin/newsletters/{newsletter}", newsletters::update);
+            route.delete("/admin/newsletters/{newsletter}", newsletters::destroy);
+            route.post("/admin/newsletters/{newsletter}/test", newsletter_delivery::test);
+            route.post("/admin/newsletters/{newsletter}/send", newsletter_delivery::send);
+            route.post(
+                "/admin/newsletters/{newsletter}/unschedule",
+                newsletter_delivery::unschedule,
+            );
         });
 
     // Outside the paywall: the prompt is drawn by the app shell wherever the user is.
