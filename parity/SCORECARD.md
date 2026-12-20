@@ -3,19 +3,19 @@
 
 | Metric | Score | Detail |
 | --- | --- | --- |
-| Behaviour parity | **59.9 %** | 3,558 of 5,936 tests passing on PHP pass against Rust |
-| Inventory | **66.1 %** | 751 done and 41 partial of 1,168 items |
+| Behaviour parity | **60.6 %** | 3,600 of 5,936 tests passing on PHP pass against Rust |
+| Inventory | **67.3 %** | 766 done and 41 partial of 1,168 items |
 | Schema | **100.0 %** | 86 of 86 tables identical (floor 100.0 %) |
 | Coverage | 99.9 % | 1 inventory items no test covers |
-| Baseline | 3,558 tests | 0 regressions, 0 waived |
-| Vacuous | 37 tests | pass against Rust without reaching a Rust route: not counted |
+| Baseline | 3,600 tests | 0 regressions, 0 waived |
+| Vacuous | 36 tests | pass against Rust without reaching a Rust route: not counted |
 
 <details><summary>Behaviour by suite</summary>
 
 | Suite | Passing on PHP | Passing on Rust | % |
 | --- | --- | --- | --- |
 | Browser | 300 | 224 | 74.7 % |
-| Feature | 5,415 | 3,208 | 59.2 % |
+| Feature | 5,415 | 3,250 | 60.0 % |
 | Performance | 24 | 0 | 0.0 % |
 | Unit | 197 | 126 | 64.0 % |
 
@@ -27,12 +27,12 @@
 | --- | --- | --- | --- | --- |
 | api-resource | 27 | 27 | 0 | 100.0 % |
 | command | 75 | 23 | 1 | 31.3 % |
-| config | 137 | 82 | 0 | 59.9 % |
+| config | 137 | 87 | 0 | 63.5 % |
 | enum | 83 | 74 | 1 | 89.8 % |
 | event | 3 | 3 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 100.0 % |
 | form-request | 151 | 116 | 10 | 80.1 % |
-| inertia | 59 | 39 | 1 | 66.9 % |
+| inertia | 59 | 41 | 1 | 70.3 % |
 | job | 45 | 31 | 3 | 72.2 % |
 | listener | 24 | 12 | 0 | 50.0 % |
 | mailable | 38 | 19 | 2 | 52.6 % |
@@ -41,7 +41,7 @@
 | notification | 6 | 6 | 0 | 100.0 % |
 | observer | 5 | 2 | 1 | 50.0 % |
 | policy | 21 | 21 | 0 | 100.0 % |
-| route | 386 | 271 | 19 | 72.7 % |
+| route | 386 | 279 | 19 | 74.7 % |
 | schedule | 28 | 12 | 0 | 42.9 % |
 
 </details>
@@ -52,11 +52,11 @@
 | --- | --- | --- | --- | --- |
 | Actions/Fortify | 3 | 0 | 0 | 0.0 % |
 | Actions/Subscription | 2 | 0 | 0 | 0.0 % |
-| Console/Commands | 98 | 36 | 1 | 37.2 % |
+| Console/Commands | 98 | 37 | 1 | 38.3 % |
 | Enums | 84 | 74 | 1 | 88.7 % |
 | Events | 3 | 3 | 0 | 100.0 % |
 | Features | 3 | 3 | 0 | 100.0 % |
-| Http/Controllers | 156 | 83 | 3 | 54.2 % |
+| Http/Controllers | 156 | 97 | 3 | 63.1 % |
 | Http/Controllers/Admin | 18 | 0 | 0 | 0.0 % |
 | Http/Controllers/Ai | 10 | 10 | 0 | 100.0 % |
 | Http/Controllers/Api | 90 | 78 | 12 | 93.3 % |
@@ -123,7 +123,7 @@ See `parity/gaps.json` for the items.
 
 </details>
 
-<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (37)</summary>
+<details><summary>Vacuous tests: passing against Rust without reaching a Rust route (36)</summary>
 
 Rust answered every request of theirs from its fallback (a route it lacks) or not at all, so they don't count as passing nor join the baseline. The files with the most of them first.
 
@@ -139,14 +139,13 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 | `tests/Feature/ComparisonPageTest.php` | 2 |
 | `tests/Feature/Admin/AdminUsersPageTest.php` | 1 |
 | `tests/Feature/Api/V1/OpenApiSpecTest.php` | 1 |
-| `tests/Feature/DocumentationTest.php` | 1 |
 | `tests/Feature/Newsletters/AdminNewsletterPagesTest.php` | 1 |
 | `tests/Feature/OpenAiAppsChallengeTest.php` | 1 |
 | `tests/Feature/RoadmapTest.php` | 1 |
 
 </details>
 
-<details><summary>Vacuous tests: 37</summary>
+<details><summary>Vacuous tests: 36</summary>
 
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it browses as a guest without actingAs()`
 - `tests/Browser/Parity/RustBrowserSessionTest.php::it logs the browser in as the user actingAs() names`
@@ -172,7 +171,6 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 - `tests/Feature/Api/V1/OpenApiSpecTest.php::it does not register the Scramble UI or its own spec route`
 - `tests/Feature/ComparisonPageTest.php::a slug from one language does not resolve under the other`
 - `tests/Feature/ComparisonPageTest.php::an unknown comparison slug is not found in either language`
-- `tests/Feature/DocumentationTest.php::it returns not found for unknown pages, in html and in markdown`
 - `tests/Feature/IntegrationRequestTest.php::a user cannot vote on a pending request they do not own`
 - `tests/Feature/IntegrationRequestTest.php::a vote on a request later closed cannot be removed`
 - `tests/Feature/IntegrationRequestTest.php::nobody can vote on a closed request, not even its owner`
@@ -188,7 +186,7 @@ Rust answered every request of theirs from its fallback (a route it lacks) or no
 
 </details>
 
-<details><summary>In-process tests without a Rust port (1,921)</summary>
+<details><summary>In-process tests without a Rust port (1,907)</summary>
 
 They don't run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.
 
@@ -215,7 +213,7 @@ They don't run against Rust: port them to `cargo test` and set `rust_port` in `p
 | `tests/Feature/Mcp/McpSavingsGoalToolsTest.php` | 18 |
 | `tests/Feature/OpenBanking/BinanceBalanceSyncTest.php` | 18 |
 
-…and 250 more.
+…and 248 more.
 
 </details>
 
