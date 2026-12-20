@@ -174,6 +174,7 @@ $effects = function (BankingConnection $connection, User $user) use ($syncLogs):
         ])->all();
     $invested = DB::table('account_balances')->whereIn('account_id', $accountIds)->orderBy('account_id')->orderBy('balance_date')->get()
         ->map(fn (object $balance): array => [$balance->account_id, $balance->balance_date, $balance->invested_amount === null ? null : (int) $balance->invested_amount])->all();
+
     return [
         'connection' => [
             'status' => $row->status,
