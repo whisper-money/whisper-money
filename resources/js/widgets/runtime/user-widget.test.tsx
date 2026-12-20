@@ -446,7 +446,7 @@ describe('useUserWidgetsGate', () => {
 
         expect(await screen.findByText('1200')).toBeInTheDocument();
         expect(write).not.toHaveBeenCalled();
-        expect(warn).toHaveBeenCalled();
+        await waitFor(() => expect(warn).toHaveBeenCalled());
         vi.unstubAllGlobals();
     });
 
