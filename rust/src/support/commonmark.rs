@@ -63,7 +63,7 @@ fn collect_inline(nodes: &[Node], html: &mut String) {
 }
 
 /// `Xml::escape()`.
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     let mut escaped = String::with_capacity(text.len());
     for character in text.chars() {
         push_escaped(character, &mut escaped);
@@ -557,7 +557,7 @@ fn attributes_html(attributes: &[(&str, String)]) -> String {
 }
 
 /// `RegexHelper::isLinkPotentiallyUnsafe()`.
-fn is_unsafe(url: &str) -> bool {
+pub(crate) fn is_unsafe(url: &str) -> bool {
     static UNSAFE: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(?i-u)^(?:javascript|vbscript|file|data):").expect("valid"));
     static SAFE_DATA: LazyLock<Regex> =

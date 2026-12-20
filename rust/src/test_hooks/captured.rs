@@ -55,7 +55,8 @@ use crate::mail::drip::{
     OnboardingReminderEmail, PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
 };
 use crate::mail::{
-    BudgetNotificationEmail, MonthlySavingsGoalReminderEmail, OnboardingImportLinkEmail, UserEmailsReportEmail,
+    BudgetNotificationEmail, MonthlySavingsGoalReminderEmail, NewsletterMail, OnboardingImportLinkEmail,
+    UserEmailsReportEmail,
 };
 use crate::models::User;
 use crate::notifications::{
@@ -118,6 +119,7 @@ fn mail(fake: &MailFake) -> Vec<Value> {
         mail_of::<InactiveBankedEmail>(fake),
         mail_of::<ConnectionExpiringEmail>(fake),
         mail_of::<MonthlySavingsGoalReminderEmail>(fake),
+        mail_of::<NewsletterMail>(fake),
     ]
     .concat()
 }

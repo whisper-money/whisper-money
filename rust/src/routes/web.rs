@@ -1,6 +1,8 @@
+use laravel::cookie::EncryptCookies;
 use laravel::http::middleware::{PreventRequestForgery, Throttle, ValidateSignature};
 use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
+use laravel::session::StartSession;
 
 use crate::http::handlers::auth::{
     confirmed_two_factor_authentication, email_verification, new_password, password_confirmation, password_reset_link,
@@ -10,18 +12,20 @@ use crate::http::handlers::auth::{
 use crate::http::handlers::{
     account_balances, accounts, achievements, ai, budgets, cashflow, category_monthly_breakdown, converted_amounts,
     dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports, import_configs, import_data,
-    integration_requests, marketing, monthly_summaries, notifications, onboarding, open_banking, pages, planning,
-    saved_filters, savings_goals, settings, sitemap, transaction_sync, transactions, uncategorized_prompt, widgets,
+    integration_requests, marketing, monthly_summaries, newsletter_opens, notifications, onboarding, open_banking,
+    pages, planning, saved_filters, savings_goals, settings, sitemap, transaction_sync, transactions,
+    uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
-    authenticate, bind_personal_access_token, block_demo, block_shared, deny_framing, ensure_email_is_verified,
-    ensure_forecast_is_active, ensure_onboarding_complete, ensure_open_banking_configured,
-    ensure_recurring_charges_are_active, ensure_user_is_subscribed, hide_deleted_accounts,
-    hide_deleted_automation_rules, hide_deleted_banking_connections, hide_deleted_budgets, hide_deleted_categories,
-    hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated,
-    require_password, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions, throttle_login,
+    HandleInertiaRequests, authenticate, bind_personal_access_token, block_demo, block_shared,
+    block_shared_account_hijacks, deny_framing, ensure_email_is_verified, ensure_forecast_is_active,
+    ensure_onboarding_complete, ensure_open_banking_configured, ensure_recurring_charges_are_active,
+    ensure_user_is_subscribed, handle_appearance, hide_deleted_accounts, hide_deleted_automation_rules,
+    hide_deleted_banking_connections, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
+    hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated, require_password, set_locale,
+    throttle_api, throttle_converted_amounts, throttle_import_column_suggestions, throttle_login,
     throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
-    throttle_widget_errors, throttle_widget_state,
+    throttle_widget_errors, throttle_widget_state, track_last_active_at,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -707,6 +711,19 @@ pub fn routes(route: &mut Router) {
             );
             route.on(&both, "/unsubscribe/marketing/{user}", email_unsubscribe::marketing);
         });
+
+    // A newsletter's open pixel, loaded by mail clients: it checks its own signature and answers the
+    // GIF either way, and runs without the session, so a hit starts none and sets no cookie.
+    route
+        .get("/newsletters/open/{recipientId}", newsletter_opens::show)
+        .without_middleware::<EncryptCookies>()
+        .without_middleware::<StartSession>()
+        .without_middleware::<PreventRequestForgery>()
+        .without_middleware::<handle_appearance>()
+        .without_middleware::<set_locale>()
+        .without_middleware::<track_last_active_at>()
+        .without_middleware::<block_shared_account_hijacks>()
+        .without_middleware::<HandleInertiaRequests>();
 
     route.fallback(async || laravel::abort(404));
 }

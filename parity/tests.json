@@ -39755,9 +39755,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::mail::carries_the_one_click_unsubscribe_headers_for_a_real_reader_only"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterMailTest.php::it drops the placeholder naturally when the reader has no name",
@@ -39765,9 +39766,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::mail::drops_the_placeholder_naturally_when_the_reader_has_no_name"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterMailTest.php::it escapes a name that tries to inject Markdown or HTML",
@@ -39775,9 +39777,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::mail::escapes_a_name_that_tries_to_inject_markdown_or_html"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterMailTest.php::it lists the configured senders",
@@ -39785,9 +39788,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::mail::lists_the_configured_senders"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterMailTest.php::it maps only Spanish readers to the Spanish version",
@@ -39795,9 +39799,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::mail::maps_only_spanish_readers_to_the_spanish_version"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterMailTest.php::it puts the name in the subject and preheader as plain text",
@@ -39805,9 +39810,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::mail::puts_the_name_in_the_subject_and_preheader_as_plain_text"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterMailTest.php::it renders the Markdown body inside the mail layout with the hidden preheader first",
@@ -39815,9 +39821,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::mail::renders_the_markdown_body_inside_the_mail_layout_with_the_hidden_preheader_first"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterMailTest.php::it renders the Spanish version in Spanish, layout strings included",
@@ -39825,9 +39832,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::mail::renders_the_spanish_version_in_spanish_layout_strings_included"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterMailTest.php::it sends from the chosen sender and replies to it",
@@ -39835,9 +39843,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::mail::sends_from_the_chosen_sender_and_replies_to_it"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterServiceTest.php::it exposes the audience count per language",
@@ -39993,9 +40002,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test; UpdateEmail isn't ported yet, so only WelcomeEmail's header is checked"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::tracking::keeps_the_unsubscribe_link_of_every_other_marketing_email_unchanged"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterTrackingTest.php::it leaves the pixel out of test sends and previews",
@@ -40014,9 +40024,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::tracking::names_the_recipient_in_a_tracked_copy_s_unsubscribe_link_and_header"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterTrackingTest.php::it puts a signed pixel for the recipient at the bottom of a tracked copy",
@@ -40024,9 +40035,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::tracking::puts_a_signed_pixel_for_the_recipient_at_the_bottom_of_a_tracked_copy"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterTrackingTest.php::it records nothing for a recipient row that belongs to someone else",

@@ -14,8 +14,7 @@ pub const ARRAY: &str = "array";
 /// `config/mail.php`: its mailers by the same names (`ses`, `resend`, `smtp`, `log`, `array`,
 /// `failover` over `smtp` then `log`), `ses` by default, and its sender.
 ///
-/// Partial: no `postmark`, `sendmail` or `roundrobin` mailer (none is used), and the drip and
-/// newsletter senders come with the mails that use them.
+/// Partial: no `postmark`, `sendmail` or `roundrobin` mailer (none is used).
 #[config::section]
 fn mail(env: &Env) -> Mail {
     let mut mail = Mail::from_env(env);
@@ -137,5 +136,89 @@ impl ReportRecipients {
             .collect();
 
         crate::parity::config("mail.report_recipients", || listed).await
+    }
+}
+
+/// `mail.newsletter_default_sender`: who a newsletter is from unless the admin picks another.
+// @parity config:mail.newsletter_default_sender
+pub const DEFAULT_NEWSLETTER_SENDER: &str = "hi";
+
+/// One identity a newsletter can be sent from: its key in `newsletters.sender`, its address and
+/// name, and the key replies go to when it isn't itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NewsletterSender {
+    pub key: &'static str,
+    pub address: String,
+    pub name: String,
+    pub reply_to: Option<&'static str>,
+}
+
+/// `mail.newsletter_senders`: the closed list of identities a newsletter can be sent from. Nobody
+/// reads no-reply@, so replies to it land in the shared hi@ inbox.
+// @parity config:mail.newsletter_senders
+#[derive(Clone, Debug, Section)]
+pub struct NewsletterSenders {
+    #[env("MAIL_NEWSLETTER_HI_ADDRESS", default = "hi@whisper.money")]
+    pub hi_address: String,
+    #[env("MAIL_NEWSLETTER_HI_NAME", default = "Álvaro y Víctor")]
+    pub hi_name: String,
+    #[env("MAIL_NEWSLETTER_NO_REPLY_ADDRESS", default = "no-reply@whisper.money")]
+    pub no_reply_address: String,
+    #[env("MAIL_NEWSLETTER_NO_REPLY_NAME", default = "Whisper Money")]
+    pub no_reply_name: String,
+    #[env("MAIL_NEWSLETTER_VICTOR_ADDRESS", default = "victor@whisper.money")]
+    pub victor_address: String,
+    #[env("MAIL_NEWSLETTER_VICTOR_NAME", default = "Víctor de Whisper Money")]
+    pub victor_name: String,
+    #[env("MAIL_NEWSLETTER_ALVARO_ADDRESS", default = "alvaro@whisper.money")]
+    pub alvaro_address: String,
+    #[env("MAIL_NEWSLETTER_ALVARO_NAME", default = "Álvaro de Whisper Money")]
+    pub alvaro_name: String,
+}
+
+impl NewsletterSenders {
+    /// The senders, in the order the admin sees them.
+    #[must_use]
+    pub fn all() -> Vec<NewsletterSender> {
+        let config = laravel::config();
+        let senders = config.section::<Self>();
+        let sender = |key, address: &String, name: &String, reply_to| NewsletterSender {
+            key,
+            address: address.clone(),
+            name: name.clone(),
+            reply_to,
+        };
+
+        vec![
+            sender(DEFAULT_NEWSLETTER_SENDER, &senders.hi_address, &senders.hi_name, None),
+            sender(
+                "no_reply",
+                &senders.no_reply_address,
+                &senders.no_reply_name,
+                Some(DEFAULT_NEWSLETTER_SENDER),
+            ),
+            sender("victor", &senders.victor_address, &senders.victor_name, None),
+            sender("alvaro", &senders.alvaro_address, &senders.alvaro_name, None),
+        ]
+    }
+
+    /// The keys `newsletters.sender` may hold (`Newsletter::senderKeys()`).
+    #[must_use]
+    pub fn keys() -> Vec<&'static str> {
+        Self::all().into_iter().map(|sender| sender.key).collect()
+    }
+
+    /// The sender `key` names; the default one for a key no longer listed, so an old newsletter
+    /// still renders.
+    #[must_use]
+    pub fn find(key: &str) -> NewsletterSender {
+        let all = Self::all();
+        let at = all
+            .iter()
+            .position(|sender| sender.key == key)
+            .or_else(|| all.iter().position(|sender| sender.key == DEFAULT_NEWSLETTER_SENDER))
+            .expect("the default sender is listed");
+
+        all.into_iter().nth(at).expect("a listed sender")
     }
 }

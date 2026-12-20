@@ -2514,7 +2514,7 @@
                 "files": 12
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:97"
+            "rust_ref": "rust/src/config/mail.rs:96"
         },
         {
             "id": "config:mail.drip_from.address",
@@ -2524,7 +2524,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:75"
+            "rust_ref": "rust/src/config/mail.rs:74"
         },
         {
             "id": "config:mail.drip_from.name",
@@ -2534,7 +2534,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:78"
+            "rust_ref": "rust/src/config/mail.rs:77"
         },
         {
             "id": "config:mail.email_verification_enabled",
@@ -2554,7 +2554,7 @@
                 "files": 5
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:24"
+            "rust_ref": "rust/src/config/mail.rs:23"
         },
         {
             "id": "config:mail.from.name",
@@ -2564,7 +2564,7 @@
                 "files": 5
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:28"
+            "rust_ref": "rust/src/config/mail.rs:27"
         },
         {
             "id": "config:mail.newsletter_default_sender",
@@ -2573,8 +2573,8 @@
             "signature": {
                 "files": 3
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/mail.rs:144"
         },
         {
             "id": "config:mail.newsletter_senders",
@@ -2583,8 +2583,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/mail.rs:159"
         },
         {
             "id": "config:mail.report_recipients",
@@ -2594,7 +2594,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/mail.rs:118"
+            "rust_ref": "rust/src/config/mail.rs:117"
         },
         {
             "id": "config:mcp.redirect_domains",
@@ -4069,8 +4069,8 @@
                     "Failed": "failed"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/newsletter.rs:39"
         },
         {
             "id": "enum:App\\Enums\\NewsletterStatus",
@@ -4085,8 +4085,8 @@
                     "Sent": "sent"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/newsletter.rs:8"
         },
         {
             "id": "enum:App\\Enums\\OAuthApprovalRefusal",
@@ -9040,7 +9040,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:97"
+            "rust_ref": "rust/src/mail/mod.rs:100"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\AchievementsEmail",
@@ -9447,7 +9447,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/mail/mod.rs:221"
+            "rust_ref": "rust/src/mail/mod.rs:224"
         },
         {
             "id": "mailable:App\\Mail\\NewsletterMail",
@@ -9462,8 +9462,8 @@
                 ],
                 "contracts": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/newsletter.rs:27"
         },
         {
             "id": "mailable:App\\Mail\\OnboardingImportLinkEmail",
@@ -9479,7 +9479,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:39"
+            "rust_ref": "rust/src/mail/mod.rs:42"
         },
         {
             "id": "mailable:App\\Mail\\UpdateEmail",
@@ -9512,7 +9512,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/mod.rs:267"
+            "rust_ref": "rust/src/mail/mod.rs:270"
         },
         {
             "id": "mcp:resource:ui://whisper-money/widget-preview",
@@ -15880,8 +15880,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/newsletter_opens.rs:21"
         },
         {
             "id": "route:GET /notifications",
@@ -16198,7 +16198,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:39"
+            "rust_ref": "rust/src/routes/web.rs:43"
         },
         {
             "id": "route:GET /progress",
@@ -17057,7 +17057,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:41"
+            "rust_ref": "rust/src/routes/web.rs:45"
         },
         {
             "id": "route:GET /transactions",

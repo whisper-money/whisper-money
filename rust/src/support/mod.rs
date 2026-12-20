@@ -6,6 +6,8 @@ pub mod crypt;
 pub mod dates;
 pub mod email;
 pub mod figures;
+pub mod html;
+mod html_entities;
 pub mod money;
 pub mod mysql_date;
 pub mod ordered_uuid;

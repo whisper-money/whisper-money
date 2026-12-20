@@ -6613,5 +6613,65 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "banking_sync_with_sync_fails_for_auth_errors_instead_of_reporting_success"
+    },
+    "tests/Feature/Newsletters/NewsletterMailTest.php::it maps only Spanish readers to the Spanish version": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::mail::maps_only_spanish_readers_to_the_spanish_version"
+    },
+    "tests/Feature/Newsletters/NewsletterMailTest.php::it renders the Markdown body inside the mail layout with the hidden preheader first": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::mail::renders_the_markdown_body_inside_the_mail_layout_with_the_hidden_preheader_first"
+    },
+    "tests/Feature/Newsletters/NewsletterMailTest.php::it renders the Spanish version in Spanish, layout strings included": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::mail::renders_the_spanish_version_in_spanish_layout_strings_included"
+    },
+    "tests/Feature/Newsletters/NewsletterMailTest.php::it escapes a name that tries to inject Markdown or HTML": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::mail::escapes_a_name_that_tries_to_inject_markdown_or_html"
+    },
+    "tests/Feature/Newsletters/NewsletterMailTest.php::it drops the placeholder naturally when the reader has no name": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::mail::drops_the_placeholder_naturally_when_the_reader_has_no_name"
+    },
+    "tests/Feature/Newsletters/NewsletterMailTest.php::it puts the name in the subject and preheader as plain text": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::mail::puts_the_name_in_the_subject_and_preheader_as_plain_text"
+    },
+    "tests/Feature/Newsletters/NewsletterMailTest.php::it sends from the chosen sender and replies to it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::mail::sends_from_the_chosen_sender_and_replies_to_it"
+    },
+    "tests/Feature/Newsletters/NewsletterMailTest.php::it lists the configured senders": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::mail::lists_the_configured_senders"
+    },
+    "tests/Feature/Newsletters/NewsletterMailTest.php::it carries the one-click unsubscribe headers for a real reader only": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::mail::carries_the_one_click_unsubscribe_headers_for_a_real_reader_only"
+    },
+    "tests/Feature/Newsletters/NewsletterTrackingTest.php::it puts a signed pixel for the recipient at the bottom of a tracked copy": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::tracking::puts_a_signed_pixel_for_the_recipient_at_the_bottom_of_a_tracked_copy"
+    },
+    "tests/Feature/Newsletters/NewsletterTrackingTest.php::it names the recipient in a tracked copy's unsubscribe link and header": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::tracking::names_the_recipient_in_a_tracked_copy_s_unsubscribe_link_and_header"
+    },
+    "tests/Feature/Newsletters/NewsletterTrackingTest.php::it keeps the unsubscribe link of every other marketing email unchanged": {
+        "class": "in-process",
+        "reason": "ported to cargo test; UpdateEmail isn't ported yet, so only WelcomeEmail's header is checked",
+        "rust_port": "newsletters::tracking::keeps_the_unsubscribe_link_of_every_other_marketing_email_unchanged"
     }
 }
