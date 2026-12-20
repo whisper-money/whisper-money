@@ -7107,41 +7107,41 @@
     "tests/Feature/Api/V1/UsageMetricsTest.php::it reports usage per endpoint, status, credential, user and day": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "reports_api_usage_per_endpoint_status_credential_user_and_day"
+        "rust_port": "usage_stats::reports_api_usage_per_endpoint_status_credential_user_and_day"
     },
     "tests/Feature/Api/V1/UsageMetricsTest.php::it leaves the shared accounts out of the report": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "leaves_the_shared_accounts_out_of_the_api_report"
+        "rust_port": "usage_stats::leaves_the_shared_accounts_out_of_the_api_report"
     },
     "tests/Feature/Api/V1/UsageMetricsTest.php::it leaves the widget gateway's dashboard calls out of the report": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "leaves_the_widget_gateways_dashboard_calls_out_of_the_api_report"
+        "rust_port": "usage_stats::leaves_the_widget_gateways_dashboard_calls_out_of_the_api_report"
     },
     "tests/Feature/Mcp/McpUsageMetricsTest.php::it reports usage per tool, per user and per day": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "reports_mcp_usage_per_tool_per_user_and_per_day"
+        "rust_port": "usage_stats::reports_mcp_usage_per_tool_per_user_and_per_day"
     },
     "tests/Feature/Mcp/McpUsageMetricsTest.php::it still attributes calls made by a user who deleted their account": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "still_attributes_mcp_calls_made_by_a_user_who_deleted_their_account"
+        "rust_port": "usage_stats::still_attributes_mcp_calls_made_by_a_user_who_deleted_their_account"
     },
     "tests/Feature/Mcp/McpUsageMetricsTest.php::it reports nothing when there is no usage in the window": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "reports_nothing_when_there_is_no_mcp_usage_in_the_window"
+        "rust_port": "usage_stats::reports_nothing_when_there_is_no_mcp_usage_in_the_window"
     },
     "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it keeps shared-account calls out of the MCP usage report": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "keeps_shared_account_calls_out_of_the_mcp_usage_report"
+        "rust_port": "usage_stats::keeps_shared_account_calls_out_of_the_mcp_usage_report"
     },
     "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it reports no usage at all when only the shared accounts called the MCP": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "reports_no_mcp_usage_at_all_when_only_the_shared_accounts_called"
+        "rust_port": "usage_stats::reports_no_mcp_usage_at_all_when_only_the_shared_accounts_called"
     }
 }
