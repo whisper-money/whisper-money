@@ -86,14 +86,16 @@ pub async fn prune_models(
     #[arg(long)]
     model: Vec<String>,
     /// The number of models to retrieve per chunk of models to be deleted
-    #[arg(long, default_value = "1000")]
-    chunk: u64,
+    #[arg(long, default_value = "1000", allow_negative_numbers = true)]
+    chunk: i64,
     /// Display the number of prunable records found instead of deleting them
     #[arg(long)]
     pretend: bool,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let chunk = chunk.max(1);
+    // A chunk of 0 deletes nothing, as PHP's `limit(0)` and `chunkById(0)` take no rows; a negative
+    // one sets no limit, so everything goes in one chunk.
+    let chunk = u64::try_from(chunk).unwrap_or(u64::from(u32::MAX));
     let models: Vec<(String, Prunable)> = if model.is_empty() {
         PRUNABLE
             .into_iter()
@@ -130,6 +132,9 @@ pub async fn prune_models(
 /// Prunes `model`, announcing it before its first chunk as PHP's `ModelsPruned` listener does,
 /// under the model's own class name (`static::class`) rather than the one `--model` gave.
 async fn prune(output: &mut Components<'_>, model: Prunable, chunk: u64) -> laravel::Result<u64> {
+    if chunk == 0 {
+        return Ok(0);
+    }
     let class = model.class();
     let mut started = false;
     model

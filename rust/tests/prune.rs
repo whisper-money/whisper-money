@@ -101,6 +101,42 @@ async fn pretends_names_unknown_models_and_prunes_every_model_without_one(app: A
 }
 
 #[laravel::test]
+async fn a_chunk_of_zero_prunes_nothing_and_a_negative_one_prunes_all_at_once(app: Application) -> laravel::Result<()> {
+    for _ in 0..3 {
+        create!(ApiRequest::factory() { created_at: laravel::now() - (100 * 24).hours() }).await?;
+    }
+
+    let output = app
+        .command(r"model:prune --model='App\Models\ApiRequest' --chunk=0")
+        .await
+        .assert_successful()
+        .output()
+        .to_owned();
+    assert_eq!(
+        output,
+        "\n   INFO  No prunable [App\\Models\\ApiRequest] records found.  \n\n"
+    );
+    assert_eq!(ApiRequest::query().count().await?, 3);
+
+    let output = app
+        .command(r"model:prune --model='App\Models\ApiRequest' --chunk=-1")
+        .await
+        .assert_successful()
+        .output()
+        .to_owned();
+    assert_eq!(
+        output,
+        format!(
+            "\n   INFO  Pruning [App\\Models\\ApiRequest] records.  \n\n{}",
+            detail_line(3)
+        )
+    );
+    assert_eq!(ApiRequest::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn prunes_drafts_abandoned_for_a_day_with_their_staged_rows(app: Application) -> laravel::Result<()> {
     let stale = Import::factory().draft().create().await?;
     create!(ImportChunk {
