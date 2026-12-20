@@ -11283,9 +11283,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "leaves_the_shared_accounts_out_of_the_api_report"
     },
     {
         "id": "tests/Feature/Api/V1/UsageMetricsTest.php::it leaves the widget gateway's dashboard calls out of the report",
@@ -11294,9 +11295,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "leaves_the_widget_gateways_dashboard_calls_out_of_the_api_report"
     },
     {
         "id": "tests/Feature/Api/V1/UsageMetricsTest.php::it never breaks a request when the metric cannot be written",
@@ -11350,9 +11352,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "reports_api_usage_per_endpoint_status_credential_user_and_day"
     },
     {
         "id": "tests/Feature/Api/V1/UsageMetricsTest.php::it schedules the pruning daily",
@@ -18535,9 +18538,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "enables_a_feature_for_a_percentage_of_users"
     },
     {
         "id": "tests/Feature/Console/FeatureEnableCommandTest.php::enables and disables the forecast flag for one user by name",
@@ -18546,9 +18550,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "enables_and_disables_the_forecast_flag_for_one_user_by_name"
     },
     {
         "id": "tests/Feature/Console/FeatureEnableCommandTest.php::rejects a feature that does not exist",
@@ -18557,9 +18562,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "rejects_a_feature_that_does_not_exist"
     },
     {
         "id": "tests/Feature/Console/FeatureEnableCommandTest.php::rejects an out-of-range percentage",
@@ -18568,9 +18574,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "rejects_an_out_of_range_percentage"
     },
     {
         "id": "tests/Feature/Console/NotifiesBankUsersTest.php::a dry run reports the recipients and sends nothing",
@@ -35858,9 +35865,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "reports_nothing_when_there_is_no_mcp_usage_in_the_window"
     },
     {
         "id": "tests/Feature/Mcp/McpUsageMetricsTest.php::it reports usage per tool, per user and per day",
@@ -35869,9 +35877,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "reports_mcp_usage_per_tool_per_user_and_per_day"
     },
     {
         "id": "tests/Feature/Mcp/McpUsageMetricsTest.php::it still attributes calls made by a user who deleted their account",
@@ -35880,9 +35889,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "still_attributes_mcp_calls_made_by_a_user_who_deleted_their_account"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it accepts a credit card charged the same day its statement closes",
@@ -41011,9 +41021,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "puts_everybody_back_in_their_own_arm_when_enabled_again"
     },
     {
         "id": "tests/Feature/Onboarding/OnboardingGateCopyTest.php::it reads a user stored in the dropped control arm as out of the experiment",
@@ -41033,9 +41044,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sends_everybody_to_control_with_no_arm_once_disabled_for_all"
     },
     {
         "id": "tests/Feature/Onboarding/OnboardingGateCopyTest.php::it stores the arm so trial-to-paid can be joined against it",
@@ -54818,9 +54830,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "keeps_shared_account_calls_out_of_the_mcp_usage_report"
     },
     {
         "id": "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it keeps the seeded subscriptions out of the subscription funnel",
@@ -54841,9 +54854,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "reports_no_mcp_usage_at_all_when_only_the_shared_accounts_called"
     },
     {
         "id": "tests/Feature/SharedCollectionPropsTest.php::a page that renders its own list leaves the shared key out, so the client drops it",

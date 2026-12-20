@@ -1,5 +1,6 @@
 //! The Pennant features of `app/Features` over the PHP app's `features` table, ported from
-//! `tests/Feature/Onboarding/OnboardingGateCopyTest.php` and `InertiaSharedDataTest.php`.
+//! `tests/Feature/Onboarding/OnboardingGateCopyTest.php`, `InertiaSharedDataTest.php` and
+//! `tests/Feature/Console/FeatureEnableCommandTest.php`.
 
 use app::features::{self, GATE_COPY_ARMS, GateCopy, gate_copy_arm_for};
 use app::models::User;
@@ -126,7 +127,9 @@ async fn sends_everybody_to_control_with_no_arm_once_disabled_for_all(app: Appli
     let assigned = User::factory().create().await?;
     gate_copy_arm_for(&assigned).await?;
 
-    feature::everyone().deactivate(features::onboarding_gate_copy).await?;
+    app.command("feature:disable OnboardingGateCopy all")
+        .await
+        .assert_successful();
     let newcomer = User::factory().create().await?;
 
     app.scope(async || -> laravel::Result<()> {
@@ -143,10 +146,12 @@ async fn puts_everybody_back_in_their_own_arm_when_enabled_again(app: Applicatio
     let user = User::factory().create().await?;
     let arm = gate_copy_arm_for(&user).await?;
 
-    feature::everyone().deactivate(features::onboarding_gate_copy).await?;
-    feature::everyone()
-        .activate_with(features::onboarding_gate_copy, GateCopy::On(true))
-        .await?;
+    app.command("feature:disable OnboardingGateCopy all")
+        .await
+        .assert_successful();
+    app.command("feature:enable OnboardingGateCopy all")
+        .await
+        .assert_successful();
 
     assert_eq!(app.scope(async || gate_copy_arm_for(&user).await).await?, arm);
 
@@ -248,6 +253,87 @@ async fn reads_a_stored_value_of_another_type_as_out_of_the_experiment(_app: App
             .as_deref(),
         Some("42")
     );
+
+    Ok(())
+}
+
+#[laravel::test(app = app_on_the_database)]
+async fn enables_a_feature_for_a_percentage_of_users(app: Application) -> laravel::Result<()> {
+    let users = User::factory().count(10).create().await?;
+
+    app.command("feature:enable RecurringChargesInTransactions 40%")
+        .await
+        .assert_successful()
+        .assert_output_contains(
+            "Feature 'RecurringChargesInTransactions' enabled for 4 users (~40% of current users).",
+        );
+
+    let mut enabled = 0;
+    for user in &users {
+        enabled += usize::from(
+            user.features()
+                .active(features::recurring_charges_in_transactions)
+                .await?,
+        );
+    }
+    assert_eq!(enabled, 4);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_on_the_database)]
+async fn rejects_an_out_of_range_percentage(app: Application) -> laravel::Result<()> {
+    User::factory().create().await?;
+
+    for share in ["0%", "101%"] {
+        app.command(&format!("feature:enable Forecast {share}"))
+            .await
+            .assert_failed()
+            .assert_output_contains("Percentage must be between 1 and 100.");
+    }
+    assert_eq!(db::table("features").count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_on_the_database)]
+async fn rejects_a_feature_that_does_not_exist(app: Application) {
+    app.command("feature:enable NoSuchFeature all")
+        .await
+        .assert_failed()
+        .assert_output_contains("Feature 'NoSuchFeature' not found.")
+        .assert_output_contains("Available features: Forecast, OnboardingGateCopy, RecurringChargesInTransactions");
+}
+
+#[laravel::test(app = app_on_the_database)]
+async fn enables_and_disables_the_forecast_flag_for_one_user_by_name(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.command(&format!("feature:enable Forecast {}", user.email))
+        .await
+        .assert_successful()
+        .assert_output_contains(&format!("Feature 'Forecast' enabled for user '{}'.", user.email));
+    assert_eq!(
+        stored("App\\Features\\Forecast", &pennant_scope(&user))
+            .await?
+            .as_deref(),
+        Some("true")
+    );
+
+    app.command(&format!("feature:disable Forecast {}", user.email))
+        .await
+        .assert_successful();
+    assert_eq!(
+        stored("App\\Features\\Forecast", &pennant_scope(&user))
+            .await?
+            .as_deref(),
+        Some("false")
+    );
+
+    app.command("feature:disable Forecast nobody@whisper.test")
+        .await
+        .assert_failed()
+        .assert_output_contains("User with email 'nobody@whisper.test' not found.");
 
     Ok(())
 }
