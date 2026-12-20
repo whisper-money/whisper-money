@@ -1,13 +1,18 @@
 //! Newsletters (`tests/Feature/Newsletters`): who gets one, its trip from draft to sent, the copy
-//! each reader gets and its open pixel. `cross_check` replays PHP's copies over random newsletters
-//! and readers.
+//! each reader gets and its open pixel, and the two commands. `cross_check` replays PHP's copies
+//! over random newsletters and readers, `send_cross_check` its fan-out and sends over random
+//! audiences.
 
 #[path = "newsletters/audience.rs"]
 mod audience;
+#[path = "newsletters/commands.rs"]
+mod commands;
 #[path = "newsletters/cross_check.rs"]
 mod cross_check;
 #[path = "newsletters/mail.rs"]
 mod mail;
+#[path = "newsletters/send_cross_check.rs"]
+mod send_cross_check;
 #[path = "newsletters/send_job.rs"]
 mod send_job;
 #[path = "newsletters/service.rs"]

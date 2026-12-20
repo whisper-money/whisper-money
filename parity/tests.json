@@ -39630,9 +39630,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::commands::creates_a_draft_with_the_default_sender_and_sends_nothing"
     },
     {
         "id": "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it never touches a newsletter that is no longer a draft",
@@ -39641,9 +39642,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::commands::never_touches_a_newsletter_that_is_no_longer_a_draft"
     },
     {
         "id": "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it rejects a file that is not JSON",
@@ -39652,9 +39654,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::commands::rejects_a_file_that_is_not_json"
     },
     {
         "id": "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it rejects invalid content and saves nothing",
@@ -39663,9 +39666,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::commands::rejects_invalid_content_and_saves_nothing"
     },
     {
         "id": "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it takes a sender from the closed list",
@@ -39674,9 +39678,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::commands::takes_a_sender_from_the_closed_list"
     },
     {
         "id": "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it updates an existing draft",
@@ -39685,9 +39690,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::commands::updates_an_existing_draft"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterAudienceTest.php::it counts the audience per language version",
@@ -39943,9 +39949,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::service::resolves_the_audience_when_it_sends_not_when_it_is_scheduled"
     },
     {
         "id": "tests/Feature/Newsletters/NewsletterServiceTest.php::it resumes a fan-out stalled in sending, and leaves a recent one alone",
@@ -40259,9 +40266,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::commands::does_not_send_a_due_newsletter_twice_when_it_runs_again"
     },
     {
         "id": "tests/Feature/Newsletters/SendScheduledNewslettersCommandTest.php::it runs every minute without overlapping",
@@ -40269,9 +40277,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test; schedule:list shows the expression, not the overlap lock"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::commands::runs_every_minute_without_overlapping"
     },
     {
         "id": "tests/Feature/Newsletters/SendScheduledNewslettersCommandTest.php::it sends only the scheduled newsletters that are due",
@@ -40281,9 +40290,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::commands::sends_only_the_scheduled_newsletters_that_are_due"
     },
     {
         "id": "tests/Feature/Notifications/NotificationCenterTest.php::it answers outside the paywall, because the bell is drawn outside it too",

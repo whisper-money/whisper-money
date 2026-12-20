@@ -110,6 +110,61 @@ pub fn render_html(newsletter: &Newsletter, locale: &str, user: Option<User>) ->
     Ok(email.html().unwrap_or_default().to_owned())
 }
 
+/// A draft's content as `newsletters:draft` saves it. A preheader is `None` when the input leaves
+/// it out, which an update keeps as it was, and `Some(None)` when the input clears it.
+pub struct DraftFields {
+    pub subject_es: String,
+    pub subject_en: String,
+    pub preheader_es: Option<Option<String>>,
+    pub preheader_en: Option<Option<String>>,
+    pub body_es: String,
+    pub body_en: String,
+    pub sender: String,
+}
+
+/// Creates a draft from `fields`, or, given an `id`, updates that newsletter while it is a draft.
+/// `None` when there was no such draft.
+///
+/// # Errors
+///
+/// Fails when the database does.
+pub async fn save_draft(id: Option<&str>, fields: &DraftFields) -> laravel::Result<Option<Newsletter>> {
+    let Some(id) = id else {
+        let created = Newsletter::create()
+            .subject_es(fields.subject_es.clone())
+            .subject_en(fields.subject_en.clone())
+            .preheader_es(fields.preheader_es.clone().flatten())
+            .preheader_en(fields.preheader_en.clone().flatten())
+            .body_es(fields.body_es.clone())
+            .body_en(fields.body_en.clone())
+            .sender(fields.sender.clone())
+            .status(NewsletterStatus::Draft)
+            .await?;
+        return Ok(Some(created));
+    };
+
+    let mut update = Newsletter::query()
+        .filter(col("id").eq(id) & Newsletter::status.eq(NewsletterStatus::Draft))
+        .update()
+        .subject_es(fields.subject_es.clone())
+        .subject_en(fields.subject_en.clone())
+        .body_es(fields.body_es.clone())
+        .body_en(fields.body_en.clone())
+        .sender(fields.sender.clone())
+        .updated_at(Some(now_seconds()?));
+    if let Some(preheader) = &fields.preheader_es {
+        update = update.preheader_es(preheader.clone());
+    }
+    if let Some(preheader) = &fields.preheader_en {
+        update = update.preheader_en(preheader.clone());
+    }
+    if update.await? == 0 {
+        return Ok(None);
+    }
+
+    Newsletter::query().filter(col("id").eq(id)).first().await
+}
+
 /// Sends a draft now.
 ///
 /// # Errors

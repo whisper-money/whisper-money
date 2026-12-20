@@ -6828,5 +6828,55 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "newsletters::send_job::skips_a_reader_who_opted_out_after_the_fan_out"
+    },
+    "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it creates a draft with the default sender, and sends nothing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::commands::creates_a_draft_with_the_default_sender_and_sends_nothing"
+    },
+    "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it never touches a newsletter that is no longer a draft": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::commands::never_touches_a_newsletter_that_is_no_longer_a_draft"
+    },
+    "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it rejects a file that is not JSON": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::commands::rejects_a_file_that_is_not_json"
+    },
+    "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it rejects invalid content and saves nothing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::commands::rejects_invalid_content_and_saves_nothing"
+    },
+    "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it takes a sender from the closed list": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::commands::takes_a_sender_from_the_closed_list"
+    },
+    "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it updates an existing draft": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::commands::updates_an_existing_draft"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it resolves the audience when it sends, not when it is scheduled": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::resolves_the_audience_when_it_sends_not_when_it_is_scheduled"
+    },
+    "tests/Feature/Newsletters/SendScheduledNewslettersCommandTest.php::it does not send a due newsletter twice when it runs again": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::commands::does_not_send_a_due_newsletter_twice_when_it_runs_again"
+    },
+    "tests/Feature/Newsletters/SendScheduledNewslettersCommandTest.php::it runs every minute without overlapping": {
+        "class": "in-process",
+        "reason": "ported to cargo test; schedule:list shows the expression, not the overlap lock",
+        "rust_port": "newsletters::commands::runs_every_minute_without_overlapping"
+    },
+    "tests/Feature/Newsletters/SendScheduledNewslettersCommandTest.php::it sends only the scheduled newsletters that are due": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::commands::sends_only_the_scheduled_newsletters_that_are_due"
     }
 }
