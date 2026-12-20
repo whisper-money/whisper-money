@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What PHP's `WiseController::store` makes of random users, for `wise_connect_parity.rs`: users
+ * What PHP's `WiseController::store` makes of random users, for `api_key_connect_parity.rs`: users
  * onboarded or not, on a plan or not (with subscriptions on and off), maybe with Wise's public bank
  * already there, post `/open-banking/wise/connect` with a token that is fine, too short, not a
  * string, blank or missing, through the HTTP kernel. Wise answers the profiles and each profile's

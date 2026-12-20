@@ -27,8 +27,6 @@ pub enum BankingSyncLogStatus {
 }
 
 /// Who a bank connection goes through, stored in `banking_connections.provider`.
-///
-/// TODO(D3/D4): the credential validation rules come with the API-key providers.
 // @parity enum:App\Enums\BankingProvider
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "lowercase")]
@@ -74,35 +72,52 @@ pub enum BankingSyncTrigger {
 pub struct CredentialField {
     pub input: &'static str,
     pub column: &'static str,
+    pub rule: CredentialRule,
+}
+
+/// What a credential input must be beyond `required|string`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CredentialRule {
+    /// `min:N`.
+    Min(usize),
+    /// Coinbase's key name: `regex:` an `organizations/{org}/apiKeys/{key}` path or a bare UUID.
+    CoinbaseKeyName,
 }
 
 const API_TOKEN: CredentialField = CredentialField {
     input: "api_token",
     column: "api_token",
+    rule: CredentialRule::Min(10),
 };
 const API_KEY: CredentialField = CredentialField {
     input: "api_key",
     column: "api_token",
+    rule: CredentialRule::Min(10),
 };
 const API_SECRET: CredentialField = CredentialField {
     input: "api_secret",
     column: "api_secret",
+    rule: CredentialRule::Min(10),
 };
 const API_KEY_NAME: CredentialField = CredentialField {
     input: "api_key_name",
     column: "api_token",
+    rule: CredentialRule::CoinbaseKeyName,
 };
 const PRIVATE_KEY: CredentialField = CredentialField {
     input: "private_key",
     column: "api_secret",
+    rule: CredentialRule::Min(40),
 };
 const FLEX_TOKEN: CredentialField = CredentialField {
     input: "token",
     column: "api_token",
+    rule: CredentialRule::Min(10),
 };
 const FLEX_QUERY_ID: CredentialField = CredentialField {
     input: "query_id",
     column: "api_secret",
+    rule: CredentialRule::Min(3),
 };
 
 /// A bank on the curated beta list: a copy of `config/banking.php`'s `beta_banks`, which has no

@@ -6,8 +6,10 @@
 pub mod account_mapping;
 pub mod authorization;
 pub mod callback;
+pub mod connect;
 pub mod connection_accounts;
 pub mod connections;
+pub mod indexa_capital;
 pub mod institutions;
 pub mod wise;
 

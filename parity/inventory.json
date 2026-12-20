@@ -3257,7 +3257,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/banking.rs:33"
+            "rust_ref": "rust/src/enums/banking.rs:31"
         },
         {
             "id": "enum:App\\Enums\\BankingSyncLogStatus",
@@ -3292,7 +3292,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/banking.rs:49"
+            "rust_ref": "rust/src/enums/banking.rs:47"
         },
         {
             "id": "enum:App\\Enums\\BrokerImportKind",
@@ -5878,8 +5878,8 @@
                     "api_token"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/indexa_capital.rs:26"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ConnectInteractiveBrokersRequest",
@@ -8458,7 +8458,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:924"
+            "rust_ref": "rust/src/jobs/banking.rs:925"
         },
         {
             "id": "job:App\\Jobs\\RetryTransientAiCategorizationJob",
@@ -8491,7 +8491,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:752"
+            "rust_ref": "rust/src/jobs/banking.rs:753"
         },
         {
             "id": "job:App\\Jobs\\SendNewsletterJob",
@@ -8540,7 +8540,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:694"
+            "rust_ref": "rust/src/jobs/banking.rs:695"
         },
         {
             "id": "job:App\\Jobs\\SyncBankingConnectionJob",
@@ -20164,8 +20164,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/indexa_capital.rs:26"
         },
         {
             "id": "route:POST /open-banking/interactive-brokers/connect",

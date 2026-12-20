@@ -1,0 +1,182 @@
+//! `OpenBankingConnectController`: connecting an API-key provider. The credentials are checked
+//! against the provider, and the connection waits for its accounts to be mapped; during the
+//! onboarding they are created and synced straight away.
+
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+use laravel::model::create;
+use laravel::prelude::*;
+use regex::Regex;
+use serde_json::{Map, Value, json};
+
+use crate::actions::open_banking::{
+    blocks_open_banking, create_accounts_from_pending, public_bank_named, subscribe_json,
+};
+use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger, CredentialRule};
+use crate::jobs::banking::SyncBankingConnectionJob;
+use crate::models::{BankingConnection, User};
+use crate::rules::{RawInput, filled};
+use crate::support::php_value;
+
+static COINBASE_KEY_NAME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)^(organizations/[a-z0-9-]+/apiKeys/[a-z0-9-]+|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$",
+    )
+    .expect("a valid pattern")
+});
+
+/// A provider's credential inputs checked against `BankingProvider::credentialRules()`
+/// (`required|string` and the field's own rule) with Laravel's default messages, keyed by input.
+///
+/// # Errors
+///
+/// A `422` naming every failed rule.
+pub fn validated_credentials(
+    provider: BankingProvider,
+    input: &Map<String, Value>,
+) -> laravel::Result<HashMap<&'static str, String>> {
+    let mut checks = RawInput::default();
+    let mut credentials = HashMap::new();
+
+    for field in provider.credential_fields() {
+        let attribute = field.input.replace('_', " ");
+        let Some(value) = input.get(field.input).filter(|value| filled(Some(value))) else {
+            checks.reject(field.input, &format!("The {attribute} field is required."));
+            continue;
+        };
+        // Laravel checks every rule after `required`: a value that isn't text can still be short.
+        let text = value.as_str();
+        if text.is_none() {
+            checks.reject(field.input, &format!("The {attribute} field must be a string."));
+        }
+        match field.rule {
+            // The message follows the field's rules, not its value: without an `array` rule a list
+            // too short is still "characters", though `min` counted its items.
+            CredentialRule::Min(min) if laravel_size(value) < min => {
+                checks.reject(
+                    field.input,
+                    &format!("The {attribute} field must be at least {min} characters."),
+                );
+            }
+            CredentialRule::CoinbaseKeyName if !matches_coinbase_key_name(value) => {
+                checks.reject(field.input, &format!("The {attribute} field format is invalid."));
+            }
+            _ => {}
+        }
+        if let Some(text) = text {
+            credentials.insert(field.input, text.to_owned());
+        }
+    }
+
+    Ok(checks.validated(Some(credentials))?)
+}
+
+/// The size `min` compares for a field without a numeric rule: a list's items, anything else's
+/// characters as PHP writes it.
+pub fn laravel_size(value: &Value) -> usize {
+    match value {
+        Value::Array(items) => items.len(),
+        Value::Object(fields) => fields.len(),
+        other => php_value::string(other).unwrap_or_default().chars().count(),
+    }
+}
+
+/// `regex:` on a text or a number; anything else fails it.
+fn matches_coinbase_key_name(value: &Value) -> bool {
+    match value {
+        Value::String(text) => COINBASE_KEY_NAME.is_match(text),
+        Value::Number(number) => COINBASE_KEY_NAME.is_match(&number.to_string()),
+        _ => false,
+    }
+}
+
+/// How one provider connects, as each `OpenBankingConnectController` subclass declares it.
+pub struct Provider {
+    pub provider: BankingProvider,
+    /// The bank's and the connection's name.
+    pub name: &'static str,
+    pub logo: Option<&'static str>,
+    pub country: &'static str,
+    /// What the user reads when the provider refuses the credentials.
+    pub credential_error: &'static str,
+}
+
+/// The shared connect flow: the plan gate, the credentials checked by `fetched` (the provider's
+/// answer, or why it failed), then the connection awaiting mapping with the pending accounts
+/// `pending_accounts` builds from that answer.
+///
+/// # Errors
+///
+/// Building the pending accounts failing as PHP does (a warning turned error), or the database.
+pub async fn connect<E: std::fmt::Display>(
+    user: &User,
+    provider: &Provider,
+    credentials: &HashMap<&'static str, String>,
+    fetched: impl Future<Output = Result<Value, E>>,
+    pending_accounts: impl FnOnce(&Value) -> laravel::Result<Vec<Value>>,
+) -> laravel::Result<Response> {
+    if blocks_open_banking(user, provider.provider).await? {
+        return subscribe_json(user).await;
+    }
+
+    let data = match fetched.await {
+        Ok(data) => data,
+        Err(error) => {
+            tracing::warn!(provider = ?provider.provider, error = %error, "OpenBanking credential validation failed");
+            return Ok((
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(json!({ "message": provider.credential_error })),
+            )
+                .into_response());
+        }
+    };
+
+    let bank = public_bank_named(provider.name, provider.logo.map(ToOwned::to_owned)).await?;
+    let columns: HashMap<&str, String> = provider
+        .provider
+        .credential_fields()
+        .iter()
+        .filter_map(|field| Some((field.column, credentials.get(field.input)?.clone())))
+        .collect();
+    let mut connection = create!(BankingConnection {
+        user_id: user.id,
+        provider: provider.provider,
+        api_token: columns.get("api_token").cloned(),
+        api_secret: columns.get("api_secret").cloned(),
+        aspsp_name: provider.name,
+        aspsp_country: provider.country,
+        aspsp_logo: bank.logo,
+        status: BankingConnectionStatus::Pending,
+    })
+    .await?;
+    // Built once the connection exists, as PHP does: a payload it can't read leaves it pending.
+    let pending = pending_accounts(&data)?;
+    connection
+        .update()
+        .status(BankingConnectionStatus::AwaitingMapping)
+        .pending_accounts_data(Some(Value::Array(pending)))
+        .await?;
+
+    response(user, &mut connection).await
+}
+
+/// Where the user goes next: the onboarding, with the accounts created and syncing, or the mapping.
+async fn response(user: &User, connection: &mut BankingConnection) -> laravel::Result<Response> {
+    if !user.is_onboarded() {
+        create_accounts_from_pending(user, connection).await?;
+        SyncBankingConnectionJob::queue_for(connection, BankingSyncTrigger::Connect).await?;
+
+        return Ok(Json(json!({
+            "redirect_url": crate::http::app_url("/onboarding?step=create-account").await?,
+            "connection_id": connection.id,
+        }))
+        .into_response());
+    }
+
+    Ok(Json(json!({
+        "redirect_url": crate::http::app_url(&format!("/open-banking/connections/{}/map-accounts", connection.id)).await?,
+        "connection_id": connection.id,
+    }))
+    .into_response())
+}

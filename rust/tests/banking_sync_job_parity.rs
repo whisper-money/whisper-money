@@ -18,19 +18,21 @@ use app::mail::banking::{BankingConnectionAuthFailedEmail, BankingConnectionExpi
 use app::models::BankingConnection;
 use app::services::banking::BankingError;
 use laravel::event;
+use laravel::http::client as http;
 use laravel::mail;
 use laravel::queue;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, fake_replying, rows};
+use support::provider_replay::{compared, replying, rows};
 use support::replay;
 
 mod support;
 
 const ENABLE_BANKING: &str = include_str!("fixtures/banking-sync-job-by-php.json");
 const WISE: &str = include_str!("fixtures/banking-sync-wise-by-php.json");
+const INDEXA_CAPITAL: &str = include_str!("fixtures/banking-sync-indexa-by-php.json");
 
 fn app_with_enable_banking() -> Application {
     support::with_enable_banking(app::testing::configure()).create()
@@ -151,6 +153,20 @@ async fn transactions_of(connection_id: Uuid) -> laravel::Result<Vec<Value>> {
     Ok(transactions)
 }
 
+/// The invested amount of every balance of a connection's accounts, by account and day, as the
+/// Indexa fixture's `$effects` lists them.
+async fn invested_of(connection_id: Uuid) -> laravel::Result<Vec<Value>> {
+    let mut balances = rows(format!(
+        "SELECT COALESCE(CAST(JSON_ARRAYAGG(JSON_ARRAY(account_id, DATE_FORMAT(balance_date, '%Y-%m-%d'), invested_amount)) AS CHAR), '[]') \
+         FROM account_balances WHERE account_id IN \
+         (SELECT id FROM accounts WHERE banking_connection_id = '{connection_id}')"
+    ))
+    .await?;
+    balances.sort_by_cached_key(|balance| (balance[0].to_string(), balance[1].to_string()));
+
+    Ok(balances)
+}
+
 async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> {
     let fixture: Value = serde_json::from_str(fixture)?;
     app.travel_to("2026-12-01T10:20:00Z".parse::<Timestamp>()?);
@@ -181,7 +197,12 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
             tally.runs += 1;
             let run = &step["run"];
             let label = format!("scenario {number}, step {step_number} ({})", run["kind"]);
-            let fake = fake_replying(&step["answers"]);
+            // The currency API answers from the fixture's fixed table, apart from the provider.
+            let mut fake = http::fake();
+            if !fixture["rates"].is_null() {
+                fake = fake.with("*currency-api*", fixture["rates"].clone());
+            }
+            let fake = replying(fake, &step["answers"]);
             let connection = BankingConnection::query()
                 .filter(BankingConnection::id.eq(connection_id))
                 .first()
@@ -219,15 +240,22 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
                 &mut tally.mismatches,
             );
 
-            // Wise's fixture records the token each request carried too.
-            let with_token = step["sent"][0].get("authorization").is_some();
+            // The API-key providers' fixtures record the credential header each request carried too.
+            let headers: Vec<String> = step["sent"][0]
+                .as_object()
+                .into_iter()
+                .flat_map(|sent| sent.keys())
+                .filter(|key| !matches!(key.as_str(), "method" | "url"))
+                .cloned()
+                .collect();
             let requests: Vec<Value> = fake
                 .sent()
                 .iter()
+                .filter(|request| !request.url().contains("currency-api"))
                 .map(|request| {
                     let mut sent = json!({ "method": request.method().as_str(), "url": request.url() });
-                    if with_token {
-                        sent["authorization"] = json!(request.header("authorization"));
+                    for header in &headers {
+                        sent[header] = json!(request.header(header));
                     }
                     sent
                 })
@@ -243,6 +271,9 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
             let mut effects = rows_of(connection_id).await?;
             if step["effects"].get("transactions").is_some() {
                 effects["transactions"] = json!(transactions_of(connection_id).await?);
+            }
+            if step["effects"].get("invested").is_some() {
+                effects["invested"] = json!(invested_of(connection_id).await?);
             }
             let expired = mails.queued::<BankingConnectionExpiredEmail>().into_iter().map(|mail| {
                 let connection = &mail.mailable().banking_connection;
@@ -298,6 +329,13 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
 #[laravel::test(app = app_with_enable_banking)]
 async fn running_the_sync_job_on_random_connections_matches_php(app: Application) -> laravel::Result<()> {
     assert_matches_php(&app, ENABLE_BANKING).await
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn running_the_sync_job_on_random_indexa_capital_connections_matches_php(
+    app: Application,
+) -> laravel::Result<()> {
+    assert_matches_php(&app, INDEXA_CAPITAL).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]

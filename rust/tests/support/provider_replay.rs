@@ -29,12 +29,17 @@ fn status_of(answer: &Value) -> u16 {
 
 /// A fake answering with `answers` in order, and a 404 past them.
 pub fn fake_replying(answers: &Value) -> http::HttpFake {
+    replying(http::fake(), answers)
+}
+
+/// `fake` answering what its own patterns leave with `answers` in order, and a 404 past them.
+pub fn replying(fake: http::HttpFake, answers: &Value) -> http::HttpFake {
     let mut replies = http::sequence();
     for answer in answers.as_array().expect("answers") {
         replies = replies.push(reply(answer));
     }
 
-    http::fake().with("*", replies.when_empty(http::response().status(404).json(json!([]))))
+    fake.with("*", replies.when_empty(http::response().status(404).json(json!([]))))
 }
 
 /// The Inertia page an HTML response renders.
