@@ -11329,9 +11329,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "prune::prunes_rows_older_than_the_retention_window"
     },
     {
         "id": "tests/Feature/Api/V1/UsageMetricsTest.php::it records one row per request with the endpoint, credential and status, and nothing else",
@@ -11377,9 +11378,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "prune::schedules_the_pruning_daily"
     },
     {
         "id": "tests/Feature/ApplyRealEstateRevaluationTest.php::it applies the annual revaluation monthly",
@@ -11388,9 +11390,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_balances::applies_the_annual_revaluation_monthly"
     },
     {
         "id": "tests/Feature/ApplyRealEstateRevaluationTest.php::it processes multiple real estate accounts",
@@ -11399,9 +11402,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_balances::processes_multiple_real_estate_accounts"
     },
     {
         "id": "tests/Feature/ApplyRealEstateRevaluationTest.php::it skips accounts that have no existing balance",
@@ -11410,9 +11414,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_balances::skips_accounts_that_have_no_existing_balance"
     },
     {
         "id": "tests/Feature/ApplyRealEstateRevaluationTest.php::it skips accounts without a revaluation percentage",
@@ -11421,9 +11426,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_balances::skips_accounts_without_a_revaluation_percentage"
     },
     {
         "id": "tests/Feature/ApplyRealEstateRevaluationTest.php::it updates existing balance for today instead of creating duplicate",
@@ -11432,9 +11438,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_balances::updates_existing_balance_for_today_instead_of_creating_duplicate"
     },
     {
         "id": "tests/Feature/ApplyRealEstateRevaluationTest.php::it uses the latest balance for revaluation calculation",
@@ -11443,9 +11450,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_balances::uses_the_latest_balance_for_revaluation_calculation"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::API and MCP label surface > it archives and unarchives through update_label",
@@ -17791,9 +17799,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "maintenance::finds_no_user_to_backfill_as_every_user_has_a_currency"
     },
     {
         "id": "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php::it has nothing to do on an empty database",
@@ -17802,9 +17811,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "maintenance::has_nothing_to_do_on_an_empty_database"
     },
     {
         "id": "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php::it relies on a column that cannot be null",
@@ -19434,9 +19444,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "maintenance::command_fails_when_the_user_is_not_found"
     },
     {
         "id": "tests/Feature/Console/ResetUserCategoriesCommandTest.php::command resets the categories of a user",
@@ -19445,9 +19456,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "maintenance::command_resets_the_categories_of_a_user"
     },
     {
         "id": "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it does not send once the user has already renewed the consent",
@@ -30770,9 +30782,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "prune::prunes_drafts_abandoned_for_a_day_with_their_staged_rows"
     },
     {
         "id": "tests/Feature/FullImport/FullImportValidationTest.php::it refuses a plan that cannot work",
@@ -33380,9 +33393,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_balances::generates_correct_monthly_balance_when_existing_entries_differ_from_theoretical"
     },
     {
         "id": "tests/Feature/LoanTest.php::it generates monthly balance entries for loan accounts",
@@ -33392,9 +33406,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_balances::generates_monthly_balance_entries_for_loan_accounts"
     },
     {
         "id": "tests/Feature/LoanTest.php::it generates projection from last account balance entry",
@@ -33568,9 +33583,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_balances::skips_loan_accounts_that_already_have_a_balance_for_current_month"
     },
     {
         "id": "tests/Feature/LoanTest.php::it skips loan accounts without loan details",
@@ -33580,9 +33596,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_balances::skips_loan_accounts_without_loan_details"
     },
     {
         "id": "tests/Feature/LoanTest.php::it still takes a new loan that brings no detail fields at all",
@@ -55174,9 +55191,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "maintenance::backfills_legacy_rows_that_predate_spaces"
     },
     {
         "id": "tests/Feature/Spaces/SpaceFoundationTest.php::it inherits a transaction's space from its account, not the acting user",
