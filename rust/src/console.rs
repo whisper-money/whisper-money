@@ -24,6 +24,8 @@ pub mod savings_goals;
 pub mod stats;
 pub mod usage_stats;
 pub mod user_emails_report;
+pub mod user_setup;
+pub mod users;
 
 use laravel::schedule::{self, Schedule, Task};
 use laravel::time::ToSpan;

@@ -7382,5 +7382,145 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "bitpanda_sync_calls_balance_sync_service_and_updates_last_synced_at"
+    },
+    "tests/Feature/Console/DeleteManualAccountDataCommandTest.php::cancels when not confirmed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::cancels_when_not_confirmed"
+    },
+    "tests/Feature/Console/DeleteManualAccountDataCommandTest.php::counts and purges soft-deleted transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::counts_and_purges_soft_deleted_transactions"
+    },
+    "tests/Feature/Console/DeleteManualAccountDataCommandTest.php::deletes transactions and balances of non-connected accounts only": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::deletes_transactions_and_balances_of_non_connected_accounts_only"
+    },
+    "tests/Feature/Console/DeleteManualAccountDataCommandTest.php::does not touch other users data": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::does_not_touch_other_users_data"
+    },
+    "tests/Feature/Console/DeleteManualAccountDataCommandTest.php::reports zero non-connected accounts when the user has only connected ones": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::reports_zero_non_connected_accounts_when_the_user_has_only_connected_ones"
+    },
+    "tests/Feature/Console/DeleteManualAccountDataCommandTest.php::shows error when user not found": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::shows_error_when_the_user_whose_manual_data_goes_is_not_found"
+    },
+    "tests/Feature/Console/SetupMainUserCommandTest.php::it asks for user identifier when not provided as argument": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::asks_for_user_identifier_when_not_provided_as_argument"
+    },
+    "tests/Feature/Console/SetupMainUserCommandTest.php::it fails when the user is not found": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::fails_when_the_user_is_not_found"
+    },
+    "tests/Feature/Console/SetupMainUserCommandTest.php::it finds the user by uuid or email": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::finds_the_user_by_uuid_or_email"
+    },
+    "tests/Feature/Console/SetupMainUserCommandTest.php::it handles missing local directory gracefully": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::handles_missing_local_directory_gracefully"
+    },
+    "tests/Feature/Console/SetupMainUserCommandTest.php::it imports automation rules from json file": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::imports_automation_rules_from_json_file"
+    },
+    "tests/Feature/Console/SetupMainUserCommandTest.php::it imports categories from json file": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::imports_categories_from_json_file"
+    },
+    "tests/Feature/Console/SetupMainUserCommandTest.php::it imports data for existing user with existing categories": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::imports_data_for_existing_user_with_existing_categories"
+    },
+    "tests/Feature/Console/SetupMainUserCommandTest.php::it reads the .local directory of the project when no path is given": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::reads_the_local_directory_of_the_project_when_no_path_is_given"
+    },
+    "tests/Feature/Console/SetupMainUserCommandTest.php::it skips a file that is not a JSON array and keeps importing the rest": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::skips_a_file_that_is_not_a_json_array_and_keeps_importing_the_rest"
+    },
+    "tests/Feature/Console/SetupMainUserCommandTest.php::it skips automation rules when category is not found": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::skips_automation_rules_when_category_is_not_found"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::cancels a chargeable subscription before deleting user when confirmed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::cancels_a_chargeable_subscription_before_deleting_user_when_confirmed"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::cancels deletion when enable banking revocation is not confirmed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::cancels_deletion_when_enable_banking_revocation_is_not_confirmed"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::cancels deletion when not confirmed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::cancels_deletion_when_not_confirmed"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::cancels deletion when subscription cancellation is not confirmed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::cancels_deletion_when_subscription_cancellation_is_not_confirmed"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::cancels the subscription and revokes the enable banking connections when forced": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::cancels_the_subscription_and_revokes_the_enable_banking_connections_when_forced"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::deletes the user without any confirmation when forced, so it can run unattended from the admin page": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::deletes_the_user_without_any_confirmation_when_forced_so_it_can_run_unattended_from_the_admin_page"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::does not delete other users data": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::does_not_delete_other_users_data"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::leaves an already cancelled subscription alone instead of cutting its grace period short": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::leaves_an_already_cancelled_subscription_alone_instead_of_cutting_its_grace_period_short"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::marks user as deleted without associated data": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::marks_user_as_deleted_without_associated_data"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::marks user as deleted, preserves data, and prefixes email with timestamp when confirmed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::marks_user_as_deleted_preserves_data_and_prefixes_email_with_timestamp_when_confirmed"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::revokes enable banking connections before deleting user when confirmed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::revokes_enable_banking_connections_before_deleting_user_when_confirmed"
+    },
+    "tests/Feature/DeleteUserCommandTest.php::shows error when user not found": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users::shows_error_when_user_not_found"
     }
 }
