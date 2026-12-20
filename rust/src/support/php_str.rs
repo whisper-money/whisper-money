@@ -196,7 +196,7 @@ const PHP_WHITESPACE: [char; 6] = [' ', '\t', '\n', '\r', '\0', '\x0B'];
 /// itself when it fits.
 #[must_use]
 pub fn limit(value: &str, limit: usize, end: &str) -> String {
-    if value.chars().map(width).sum::<usize>() <= limit {
+    if mb_strwidth(value) <= limit {
         return value.to_owned();
     }
 
@@ -263,6 +263,12 @@ fn push_titlecase(titled: &mut String, character: char) {
         '\u{FB05}' | '\u{FB06}' => titled.push_str("St"),
         _ => titled.extend(character.to_uppercase()),
     }
+}
+
+/// `mb_strwidth()`: the text's display columns, a wide East Asian character counting two.
+#[must_use]
+pub fn mb_strwidth(value: &str) -> usize {
+    value.chars().map(width).sum()
 }
 
 /// The columns `mb_strwidth` gives a character: two for the East Asian wide and fullwidth ones and

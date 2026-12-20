@@ -7073,5 +7073,75 @@
         "class": "in-process",
         "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
         "rust_port": "admin::signup_chart::with_no_period_it_opens_on_the_month_in_progress_by_day_next_to_the_month_before"
+    },
+    "tests/Feature/Console/FeatureEnableCommandTest.php::enables a feature for a percentage of users": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "enables_a_feature_for_a_percentage_of_users"
+    },
+    "tests/Feature/Console/FeatureEnableCommandTest.php::rejects an out-of-range percentage": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "rejects_an_out_of_range_percentage"
+    },
+    "tests/Feature/Console/FeatureEnableCommandTest.php::rejects a feature that does not exist": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "rejects_a_feature_that_does_not_exist"
+    },
+    "tests/Feature/Console/FeatureEnableCommandTest.php::enables and disables the forecast flag for one user by name": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "enables_and_disables_the_forecast_flag_for_one_user_by_name"
+    },
+    "tests/Feature/Onboarding/OnboardingGateCopyTest.php::it sends everybody to control, with no arm, once disabled for all": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sends_everybody_to_control_with_no_arm_once_disabled_for_all"
+    },
+    "tests/Feature/Onboarding/OnboardingGateCopyTest.php::it puts everybody back in their own arm when enabled again": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "puts_everybody_back_in_their_own_arm_when_enabled_again"
+    },
+    "tests/Feature/Api/V1/UsageMetricsTest.php::it reports usage per endpoint, status, credential, user and day": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "usage_stats::reports_api_usage_per_endpoint_status_credential_user_and_day"
+    },
+    "tests/Feature/Api/V1/UsageMetricsTest.php::it leaves the shared accounts out of the report": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "usage_stats::leaves_the_shared_accounts_out_of_the_api_report"
+    },
+    "tests/Feature/Api/V1/UsageMetricsTest.php::it leaves the widget gateway's dashboard calls out of the report": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "usage_stats::leaves_the_widget_gateways_dashboard_calls_out_of_the_api_report"
+    },
+    "tests/Feature/Mcp/McpUsageMetricsTest.php::it reports usage per tool, per user and per day": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "usage_stats::reports_mcp_usage_per_tool_per_user_and_per_day"
+    },
+    "tests/Feature/Mcp/McpUsageMetricsTest.php::it still attributes calls made by a user who deleted their account": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "usage_stats::still_attributes_mcp_calls_made_by_a_user_who_deleted_their_account"
+    },
+    "tests/Feature/Mcp/McpUsageMetricsTest.php::it reports nothing when there is no usage in the window": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "usage_stats::reports_nothing_when_there_is_no_mcp_usage_in_the_window"
+    },
+    "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it keeps shared-account calls out of the MCP usage report": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "usage_stats::keeps_shared_account_calls_out_of_the_mcp_usage_report"
+    },
+    "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it reports no usage at all when only the shared accounts called the MCP": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "usage_stats::reports_no_mcp_usage_at_all_when_only_the_shared_accounts_called"
     }
 }

@@ -9,13 +9,16 @@ pub mod api_docs;
 pub mod banking;
 pub mod budgets;
 pub mod drip;
+pub mod features;
 pub mod forecast;
 pub mod forecast_backtest;
 pub mod integration_requests;
 pub mod monthly_summary;
 pub mod newsletters;
+pub mod php_output;
 pub mod savings_goals;
 pub mod stats;
+pub mod usage_stats;
 pub mod user_emails_report;
 
 use laravel::schedule::{self, Schedule, Task};
