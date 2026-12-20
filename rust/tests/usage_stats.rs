@@ -163,3 +163,65 @@ async fn reports_no_mcp_usage_at_all_when_only_the_shared_accounts_called(app: A
 
     Ok(())
 }
+
+#[laravel::test]
+async fn reads_days_and_top_as_php_casts_them_and_draws_php_tables(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { email: "pat@example.com" }).await?;
+    let gone = create!(User::factory() {
+        email: "gone@example.com",
+        deleted_at: Some(laravel::now().timestamp()),
+    })
+    .await?;
+    for _ in 0..2 {
+        create!(ApiRequest::factory() { user_id: user.id }).await?;
+    }
+    create!(ApiRequest::factory().oauth("client-1") { user_id: gone.id, status: 404_u16 }).await?;
+
+    let result = app.command("stats:api-usage --days=0 --top=abc").await;
+
+    result.assert_successful();
+    let output = result.output();
+    let today = laravel::now().timestamp().strftime("%Y-%m-%d").to_string();
+    assert!(
+        output.starts_with(&format!(
+            "\nAPI usage — last 1 day (since {today})\n  Requests: 3   Users: 2\n"
+        )),
+        "{output}"
+    );
+    assert!(
+        output.contains(
+            "By credential\n\
+             +----------------+----------+-------+-------+\n\
+             | Credential     | Requests | %     | Users |\n\
+             +----------------+----------+-------+-------+\n\
+             | pat            | 2        | 66.7% | 1     |\n\
+             | oauth:client-1 | 1        | 33.3% | 1     |\n\
+             +----------------+----------+-------+-------+\n"
+        ),
+        "{output}"
+    );
+    assert!(output.contains("By user (top 1)\n"), "{output}");
+    assert!(
+        output.contains(&format!(
+            "By day\n+------------+----------+-------+\n| Day        | Requests | Users |\n+------------+----------+-------+\n| {today} | 3        | 2     |\n"
+        )),
+        "{output}"
+    );
+    assert_eq!(result.error_output(), "");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn marks_a_deleted_api_caller(app: Application) -> laravel::Result<()> {
+    let gone =
+        create!(User::factory() { email: "gone@example.com", deleted_at: Some(laravel::now().timestamp()) }).await?;
+    create!(ApiRequest::factory() { user_id: gone.id }).await?;
+
+    app.command("stats:api-usage")
+        .await
+        .assert_successful()
+        .assert_output_contains("| gone@example.com (deleted) | 1        | 1         |");
+
+    Ok(())
+}

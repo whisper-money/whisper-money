@@ -3,48 +3,77 @@
 
 use laravel::console::{Console, command};
 use laravel::db::{self, Builder, Condition, Row, col};
-use laravel::time::ToSpan;
+use laravel::time::Span;
 use laravel::time::civil::{Date, DateTime};
 
 use crate::config::accounts::Accounts;
 use crate::console::php_output;
 use crate::enums::ApiCredential;
+use crate::locale::ucfirst;
 use crate::rules::php_int_cast;
 use crate::support::dates;
 
-/// What one report is about.
+/// What one report is about: `UsageStatsCommand`'s abstract methods and the hooks a surface
+/// overrides.
 struct Surface {
     /// As printed in the headings.
     name: &'static str,
     table: &'static str,
-    /// What a row is, singular and plural.
+    /// What a row is, singular: `units` adds an `s`.
     unit: &'static str,
-    units: &'static str,
-    /// The column naming what was used, singular and plural.
+    /// The column naming what was used, singular: `dimensions` adds an `s`.
     dimension: &'static str,
-    dimensions: &'static str,
-    /// How the rows are named in the "nothing to report" line.
-    usage_name: &'static str,
+    /// How the rows are named in the "nothing to report" line, when not `units`.
+    usage_name: Option<&'static str>,
+    /// Rows of this credential are the app's own calls, not usage: `usageSince()`.
+    own_credential: Option<ApiCredential>,
+    /// The breakdowns after the one by dimension: `renderExtra()`.
+    extra_breakdowns: &'static [Breakdown<'static>],
+}
+
+impl Surface {
+    fn units(&self) -> String {
+        format!("{}s", self.unit)
+    }
+}
+
+/// One `renderShares()` table: its heading, the label of its first column and the columns it
+/// groups by.
+struct Breakdown<'a> {
+    heading: &'a str,
+    label: &'a str,
+    columns: &'a [&'a str],
 }
 
 const API: Surface = Surface {
     name: "API",
     table: "api_requests",
     unit: "request",
-    units: "requests",
     dimension: "endpoint",
-    dimensions: "endpoints",
-    usage_name: "requests",
+    usage_name: None,
+    own_credential: Some(ApiCredential::Dashboard),
+    extra_breakdowns: &[
+        Breakdown {
+            heading: "By status",
+            label: "Status",
+            columns: &["status"],
+        },
+        Breakdown {
+            heading: "By credential",
+            label: "Credential",
+            columns: &["credential", "oauth_client_id"],
+        },
+    ],
 };
 
 const MCP: Surface = Surface {
     name: "MCP",
     table: "mcp_tool_calls",
     unit: "call",
-    units: "calls",
     dimension: "tool",
-    dimensions: "tools",
-    usage_name: "tool calls",
+    usage_name: Some("tool calls"),
+    own_credential: None,
+    extra_breakdowns: &[],
 };
 
 /// Show public API usage: requests per endpoint, status, credential, user and day
@@ -89,7 +118,13 @@ impl Report {
     /// `--days` and `--top` as PHP's `(int)` reads them, at least 1.
     async fn new(surface: &'static Surface, days: &str, top: &str) -> laravel::Result<Self> {
         let days = php_int_cast(days).max(1);
-        let since = dates::app_date(laravel::now().timestamp()).checked_sub((days - 1).days())?;
+        // Past jiff's range (-9999-01-01, some 4.4 million days back) the window opens at its first
+        // day: no row is older, so only the printed date can differ from Carbon's.
+        let today = dates::app_date(laravel::now().timestamp());
+        let since = Span::new()
+            .try_days(days - 1)
+            .and_then(|span| today.checked_sub(span))
+            .unwrap_or(Date::MIN);
 
         Ok(Self {
             surface,
@@ -106,9 +141,10 @@ impl Report {
         let window = format!("{} {}", self.days, if self.days == 1 { "day" } else { "days" });
 
         if total == 0 {
+            let usage_name = surface.usage_name.map_or_else(|| surface.units(), str::to_owned);
             php_output::warn(
                 console,
-                &format!("No {} {} in the last {window}.", surface.name, surface.usage_name),
+                &format!("No {} {usage_name} in the last {window}.", surface.name),
             );
             return Ok(0);
         }
@@ -128,28 +164,17 @@ impl Report {
         ));
         console.markup(format!(
             "  {}: <fg=cyan>{total}</>   Users: <fg=cyan>{users}</>",
-            ucfirst(surface.units)
+            ucfirst(&surface.units())
         ));
 
-        self.render_shares(
-            console,
-            &format!("By {}", surface.dimension),
-            ucfirst(surface.dimension),
-            &[surface.dimension],
-            total,
-        )
-        .await?;
-        if surface.name == API.name {
-            self.render_shares(console, "By status", "Status".to_owned(), &["status"], total)
-                .await?;
-            self.render_shares(
-                console,
-                "By credential",
-                "Credential".to_owned(),
-                &["credential", "oauth_client_id"],
-                total,
-            )
-            .await?;
+        let by_dimension = Breakdown {
+            heading: &format!("By {}", surface.dimension),
+            label: &ucfirst(surface.dimension),
+            columns: &[surface.dimension],
+        };
+        self.render_shares(console, &by_dimension, total).await?;
+        for breakdown in surface.extra_breakdowns {
+            self.render_shares(console, breakdown, total).await?;
         }
         self.render_users(console).await?;
         self.render_days(console).await?;
@@ -166,8 +191,8 @@ impl Report {
             .filter(col("email").is_in(self.shared_emails.clone()));
         let mut filter: Condition = col(format!("{table}.created_at")).ge(dates::utc(self.since.at(0, 0, 0, 0)))
             & col("user_id").is_not_in(shared_ids);
-        if self.surface.name == API.name {
-            filter &= col("credential").ne(ApiCredential::Dashboard);
+        if let Some(credential) = self.surface.own_credential {
+            filter &= col("credential").ne(credential);
         }
 
         db::table(table).filter(filter)
@@ -175,14 +200,8 @@ impl Report {
 
     /// `renderShares()`: rows grouped by `columns`, most used first, each named after its non-null
     /// values joined with `:`.
-    async fn render_shares(
-        &self,
-        console: &mut Console,
-        heading: &str,
-        label: String,
-        columns: &[&str],
-        total: i64,
-    ) -> laravel::Result<()> {
+    async fn render_shares(&self, console: &mut Console, breakdown: &Breakdown<'_>, total: i64) -> laravel::Result<()> {
+        let columns = breakdown.columns;
         let mut selections: Vec<db::Selection> = columns.iter().map(|column| col(*column).alias(*column)).collect();
         selections.push(col("*").count().alias("calls"));
         selections.push(col("user_id").count_distinct().alias("users"));
@@ -198,7 +217,12 @@ impl Report {
         let cells: Vec<[String; 4]> = rows
             .iter()
             .map(|row| {
-                let name: Vec<String> = (0..columns.len()).filter_map(|index| cell(row, index)).collect();
+                let name: Vec<String> = (0..columns.len())
+                    .map(|index| cell(row, index))
+                    .collect::<laravel::Result<Vec<_>>>()?
+                    .into_iter()
+                    .flatten()
+                    .collect();
                 let calls: i64 = row.try_get(columns.len())?;
                 #[expect(clippy::cast_precision_loss, reason = "PHP divides as floats")]
                 let share = calls as f64 / total as f64 * 100.0;
@@ -213,10 +237,10 @@ impl Report {
             .collect::<laravel::Result<_>>()?;
 
         console.new_line();
-        php_output::bold(console, heading);
+        php_output::bold(console, breakdown.heading);
         php_output::table(
             console,
-            [label.as_str(), &ucfirst(self.surface.units), "%", "Users"],
+            [breakdown.label, &ucfirst(&self.surface.units()), "%", "Users"],
             &cells,
         );
 
@@ -252,7 +276,7 @@ impl Report {
                 Ok([
                     format!(
                         "{}{}",
-                        cell(row, 0).unwrap_or_default(),
+                        row.try_get::<String>(0)?,
                         if deleted { " (deleted)" } else { "" }
                     ),
                     row.try_get::<i64>(2)?.to_string(),
@@ -268,8 +292,8 @@ impl Report {
             console,
             [
                 "User",
-                &ucfirst(surface.units),
-                &ucfirst(surface.dimensions),
+                &ucfirst(&surface.units()),
+                &ucfirst(&format!("{}s", surface.dimension)),
                 &format!("Last {}", surface.unit),
             ],
             &cells,
@@ -306,7 +330,7 @@ impl Report {
 
         console.new_line();
         php_output::bold(console, "By day");
-        php_output::table(console, ["Day", &ucfirst(self.surface.units), "Users"], &cells);
+        php_output::table(console, ["Day", &ucfirst(&self.surface.units()), "Users"], &cells);
 
         Ok(())
     }
@@ -314,20 +338,9 @@ impl Report {
 
 /// A grouped column as PHP's `(string)` prints what PDO read, `None` for NULL: text, or a number
 /// such as a status.
-fn cell(row: &Row, index: usize) -> Option<String> {
-    row.try_get::<Option<String>>(index)
-        .or_else(|_| {
-            row.try_get::<Option<i64>>(index)
-                .map(|number| number.map(|number| number.to_string()))
-        })
-        .ok()
-        .flatten()
-}
-
-/// `Str::ucfirst()`.
-fn ucfirst(text: &str) -> String {
-    let mut characters = text.chars();
-    characters
-        .next()
-        .map_or_else(String::new, |first| first.to_uppercase().chain(characters).collect())
+fn cell(row: &Row, index: usize) -> laravel::Result<Option<String>> {
+    match row.try_get::<Option<String>>(index) {
+        Ok(text) => Ok(text),
+        Err(_) => Ok(row.try_get::<Option<i64>>(index)?.map(|number| number.to_string())),
+    }
 }

@@ -129,7 +129,14 @@ async fn sends_everybody_to_control_with_no_arm_once_disabled_for_all(app: Appli
 
     app.command("feature:disable OnboardingGateCopy all")
         .await
-        .assert_successful();
+        .assert_successful()
+        .assert_output_contains("Feature 'OnboardingGateCopy' disabled for all users.");
+    let gate_copy = "App\\Features\\OnboardingGateCopy";
+    assert_eq!(stored(gate_copy, "__laravel_null").await?.as_deref(), Some("false"));
+    assert_eq!(
+        stored(gate_copy, &pennant_scope(&assigned)).await?.as_deref(),
+        Some("false")
+    );
     let newcomer = User::factory().create().await?;
 
     app.scope(async || -> laravel::Result<()> {
@@ -334,6 +341,64 @@ async fn enables_and_disables_the_forecast_flag_for_one_user_by_name(app: Applic
         .await
         .assert_failed()
         .assert_output_contains("User with email 'nobody@whisper.test' not found.");
+
+    Ok(())
+}
+
+#[laravel::test(app = app_on_the_database)]
+async fn enabling_for_everyone_rewrites_the_stored_rows_and_adds_none(app: Application) -> laravel::Result<()> {
+    let stored_user = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    app.command(&format!("feature:disable Forecast {}", stored_user.email))
+        .await
+        .assert_successful();
+
+    app.command("feature:enable Forecast all")
+        .await
+        .assert_successful()
+        .assert_output_contains("Feature 'Forecast' enabled for all users.");
+
+    assert_eq!(
+        stored("App\\Features\\Forecast", &pennant_scope(&stored_user))
+            .await?
+            .as_deref(),
+        Some("true")
+    );
+    assert_eq!(stored("App\\Features\\Forecast", &pennant_scope(&other)).await?, None);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_on_the_database)]
+async fn a_percentage_rounds_up_over_the_users_not_deleted(app: Application) -> laravel::Result<()> {
+    User::factory().count(3).create().await?;
+    create!(User::factory() { deleted_at: Some(laravel::now().timestamp()) }).await?;
+
+    app.command("feature:enable Forecast 40%")
+        .await
+        .assert_successful()
+        .assert_output_contains("Feature 'Forecast' enabled for 2 users (~40% of current users).");
+    assert_eq!(db::table("features").count().await?, 2);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_on_the_database)]
+async fn a_wrong_case_name_or_a_deleted_user_is_not_found_and_nothing_is_stored(
+    app: Application,
+) -> laravel::Result<()> {
+    let gone = create!(User::factory() { deleted_at: Some(laravel::now().timestamp()) }).await?;
+
+    app.command("feature:enable forecast all")
+        .await
+        .assert_failed()
+        .assert_output_contains("Feature 'forecast' not found.")
+        .assert_error_output_missing("not found");
+    app.command(&format!("feature:enable Forecast {}", gone.email))
+        .await
+        .assert_failed()
+        .assert_output_contains(&format!("User with email '{}' not found.", gone.email));
+    assert_eq!(db::table("features").count().await?, 0);
 
     Ok(())
 }

@@ -35,26 +35,12 @@ pub async fn enable(
         return Ok(1);
     };
 
-    if target == "all" {
-        feature::everyone().activate_with(flag, ON).await?;
-        php_output::info(console, &format!("Feature '{feature}' enabled for all users."));
-        return Ok(0);
-    }
-
     if let Some(percentage) = PERCENTAGE.captures(&target) {
-        return enable_for_percentage(flag, &feature, percentage[1].parse().unwrap_or_default(), console).await;
+        let percentage = percentage[1].parse().expect("at most three digits");
+        return enable_for_percentage(&flag, &feature, percentage, console).await;
     }
 
-    let Some(user) = user(&target, console).await? else {
-        return Ok(1);
-    };
-    user.features().activate_with(flag, ON).await?;
-    php_output::info(
-        console,
-        &format!("Feature '{feature}' enabled for user '{}'.", user.email),
-    );
-
-    Ok(0)
+    Switch::On.apply(&flag, &feature, &target, console).await
 }
 
 /// Disable a feature for a specific user or all users
@@ -71,22 +57,51 @@ pub async fn disable(
         return Ok(1);
     };
 
-    if target == "all" {
-        feature::everyone().deactivate(flag).await?;
-        php_output::info(console, &format!("Feature '{feature}' disabled for all users."));
-        return Ok(0);
+    Switch::Off.apply(&flag, &feature, &target, console).await
+}
+
+/// Which way a command turns a feature.
+#[derive(Clone, Copy)]
+enum Switch {
+    On,
+    Off,
+}
+
+impl Switch {
+    const fn verb(self) -> &'static str {
+        match self {
+            Self::On => "enabled",
+            Self::Off => "disabled",
+        }
     }
 
-    let Some(user) = user(&target, console).await? else {
-        return Ok(1);
-    };
-    user.features().deactivate(flag).await?;
-    php_output::info(
-        console,
-        &format!("Feature '{feature}' disabled for user '{}'.", user.email),
-    );
+    /// For every stored scope when `target` is `all` (Pennant's `activateForEveryone` and
+    /// `deactivateForEveryone` only rewrite the rows already there), otherwise for the user with
+    /// that address.
+    async fn apply(self, flag: &AnyFlag, name: &str, target: &str, console: &mut Console) -> laravel::Result<u8> {
+        if target == "all" {
+            match self {
+                Self::On => feature::everyone().activate_with(flag, ON).await?,
+                Self::Off => feature::everyone().deactivate(flag).await?,
+            }
+            php_output::info(console, &format!("Feature '{name}' {} for all users.", self.verb()));
+            return Ok(0);
+        }
 
-    Ok(0)
+        let Some(user) = user(target, console).await? else {
+            return Ok(1);
+        };
+        match self {
+            Self::On => user.features().activate_with(flag, ON).await?,
+            Self::Off => user.features().deactivate(flag).await?,
+        }
+        php_output::info(
+            console,
+            &format!("Feature '{name}' {} for user '{}'.", self.verb(), user.email),
+        );
+
+        Ok(0)
+    }
 }
 
 /// `resolveFeatureClass()`: the feature `App\Features\<name>`, the only kind the app defines (it
@@ -132,9 +147,9 @@ async fn user(email: &str, console: &mut Console) -> laravel::Result<Option<User
 /// `enableForPercentage()`: the feature on for that share of the current users, rounded up, drawn
 /// at random.
 async fn enable_for_percentage(
-    flag: AnyFlag,
+    flag: &AnyFlag,
     name: &str,
-    percentage: i64,
+    percentage: u64,
     console: &mut Console,
 ) -> laravel::Result<u8> {
     if !(1..=100).contains(&percentage) {
@@ -143,21 +158,18 @@ async fn enable_for_percentage(
     }
 
     let users = User::query().filter(User::not_deleted()).count().await?;
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_precision_loss,
-        reason = "PHP's (int) ceil() of a float"
-    )]
-    let count = (users as f64 * percentage as f64 / 100.0).ceil() as i64;
+    let count = (users * percentage).div_ceil(100);
 
+    // One random draw of exactly `count` users. PHP's `inRandomOrder()->take()->each()` pages by
+    // 1000 with a new random order each page, so past 1000 users it may pick some twice.
     let drawn = User::query()
         .filter(User::not_deleted())
         .order_by(db::random())
-        .limit(count.unsigned_abs())
+        .limit(count)
         .get()
         .await?;
     for user in &drawn {
-        user.features().activate_with(&flag, ON).await?;
+        user.features().activate_with(flag, ON).await?;
     }
 
     php_output::info(
