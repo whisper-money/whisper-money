@@ -33,6 +33,8 @@ fn kind(error: &BankingError) -> Value {
         BankingError::Http(error) => json!(["http", error.response().map(|response| response.status().as_u16())]),
         BankingError::Configuration(_) => json!("configuration"),
         BankingError::Malformed(_) => json!("malformed"),
+        BankingError::Raised { status, .. } => json!(["raised", status]),
+        BankingError::MissingPermission(_) => json!("missing_permission"),
     }
 }
 

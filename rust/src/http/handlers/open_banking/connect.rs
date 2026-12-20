@@ -15,8 +15,10 @@ use crate::actions::open_banking::{
 };
 use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger, CredentialRule};
 use crate::jobs::banking::SyncBankingConnectionJob;
+use crate::locale::translate;
 use crate::models::{BankingConnection, User};
 use crate::rules::{RawInput, filled};
+use crate::services::banking::BankingError;
 use crate::support::php_value;
 
 static COINBASE_KEY_NAME: LazyLock<Regex> = LazyLock::new(|| {
@@ -138,7 +140,8 @@ pub struct Provider<'a> {
     pub name: &'static str,
     pub logo: Option<&'static str>,
     pub country: &'a str,
-    /// What the user reads when the provider refuses the credentials.
+    /// What the user reads when the provider refuses the credentials, unless the refusal names a
+    /// permission the key lacks (`credentialErrorMessage()`).
     pub credential_error: &'static str,
 }
 
@@ -149,11 +152,11 @@ pub struct Provider<'a> {
 /// # Errors
 ///
 /// Building the pending accounts failing as PHP does (a warning turned error), or the database.
-pub async fn connect<E: std::fmt::Display>(
+pub async fn connect(
     user: &User,
     provider: &Provider<'_>,
     credentials: &HashMap<&'static str, String>,
-    fetched: impl Future<Output = Result<Value, E>>,
+    fetched: impl Future<Output = Result<Value, BankingError>>,
     pending_accounts: impl FnOnce(&Value) -> laravel::Result<Vec<Value>>,
 ) -> laravel::Result<Response> {
     if blocks_open_banking(user, provider.provider).await? {
@@ -164,11 +167,11 @@ pub async fn connect<E: std::fmt::Display>(
         Ok(data) => data,
         Err(error) => {
             tracing::warn!(provider = ?provider.provider, error = %error, "OpenBanking credential validation failed");
-            return Ok((
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Json(json!({ "message": provider.credential_error })),
-            )
-                .into_response());
+            let message = match error {
+                BankingError::MissingPermission(message) => message,
+                _ => translate(provider.credential_error),
+            };
+            return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "message": message }))).into_response());
         }
     };
 

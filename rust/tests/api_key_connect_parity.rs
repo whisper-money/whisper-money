@@ -15,7 +15,7 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, fake_replying, rows};
+use support::provider_replay::{compared, fake_replying, kraken_signed, rows, without_nonce};
 use support::replay;
 
 mod support;
@@ -23,6 +23,7 @@ mod support;
 const WISE: &str = include_str!("fixtures/wise-connect-by-php.json");
 const INDEXA_CAPITAL: &str = include_str!("fixtures/indexa-connect-by-php.json");
 const BITPANDA: &str = include_str!("fixtures/bitpanda-connect-by-php.json");
+const KRAKEN: &str = include_str!("fixtures/kraken-connect-by-php.json");
 
 fn app_with(subscriptions: bool) -> Application {
     app::testing::configure()
@@ -161,6 +162,8 @@ async fn replay_group(app: &Application, fixture: &str, index: usize) -> laravel
             steps += 1;
             let label = format!("group {index}, scenario {number}, step {step_number}");
             let fake = fake_replying(&step["answers"]);
+            // Kraken signs with the secret as the request trims it.
+            let secret = step["body"]["api_secret"].as_str().map_or("", str::trim);
             let pushed_before = queue.pushed::<SyncBankingConnectionJob>().len();
 
             let response = app
@@ -198,7 +201,11 @@ async fn replay_group(app: &Application, fixture: &str, index: usize) -> laravel
                 .map(|request| {
                     let mut sent = json!({ "method": request.method().as_str(), "url": request.url() });
                     for header in &headers {
-                        sent[header] = json!(request.header(header));
+                        sent[header] = match header.as_str() {
+                            "body" => json!(without_nonce(request.body())),
+                            "signed" => kraken_signed(request, secret),
+                            header => json!(request.header(header)),
+                        };
                     }
                     sent
                 })
@@ -259,4 +266,17 @@ async fn connecting_bitpanda_matches_php(app: Application) -> laravel::Result<()
 async fn connecting_bitpanda_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
     let _pauses = sleep::fake();
     replay_group(&app, BITPANDA, 1).await
+}
+
+#[laravel::test(app = without_subscriptions)]
+async fn connecting_kraken_matches_php(app: Application) -> laravel::Result<()> {
+    // Kraken's 429s, sent or listed in a 200, are retried after a backoff; PHP's fixture skips it.
+    let _pauses = sleep::fake();
+    replay_group(&app, KRAKEN, 0).await
+}
+
+#[laravel::test(app = with_subscriptions)]
+async fn connecting_kraken_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
+    let _pauses = sleep::fake();
+    replay_group(&app, KRAKEN, 1).await
 }

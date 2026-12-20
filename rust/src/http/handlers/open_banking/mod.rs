@@ -12,6 +12,7 @@ pub mod connection_accounts;
 pub mod connections;
 pub mod indexa_capital;
 pub mod institutions;
+pub mod kraken;
 pub mod wise;
 
 use laravel::db;

@@ -91,7 +91,7 @@ fn transient(provider: BankingProvider, message: String, response: Option<&Respo
 }
 
 /// The provider as `banking_connections.provider` stores it.
-fn provider_value(provider: BankingProvider) -> String {
+pub(crate) fn provider_value(provider: BankingProvider) -> String {
     serde_json::to_value(provider)
         .ok()
         .and_then(|value| value.as_str().map(ToOwned::to_owned))

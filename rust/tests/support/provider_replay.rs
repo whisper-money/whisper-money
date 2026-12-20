@@ -1,6 +1,8 @@
 //! What the open-banking cross-checks share: the provider's canned replies as the fake gives them,
-//! the page a response renders, the rows a query aggregates as JSON, and comparing a step.
+//! the page a response renders, the rows a query aggregates as JSON, comparing a step, and what
+//! Kraken's signed requests carry.
 
+use app::services::banking::kraken;
 use laravel::db;
 use laravel::http::client as http;
 use serde_json::{Value, json};
@@ -93,4 +95,34 @@ pub fn compared(label: &str, rust: &Value, php: &Value, mismatches: &mut Vec<Str
     if let Some(difference) = super::first_difference(label, rust, php) {
         mismatches.push(difference);
     }
+}
+
+/// A form body as the fixture records it: without the nonce, which is each run's own.
+pub fn without_nonce(body: &[u8]) -> String {
+    let body = String::from_utf8_lossy(body);
+    match body.strip_prefix("nonce=") {
+        Some(rest) => {
+            let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+            let rest = &rest[digits..];
+            rest.strip_prefix('&').unwrap_or(rest).to_owned()
+        }
+        None => body.into_owned(),
+    }
+}
+
+/// Whether a signed request's API-Sign signs its body and nonce with the secret; `null` for an
+/// unsigned GET.
+pub fn kraken_signed(request: &http::Request, secret: &str) -> Value {
+    if request.method().as_str() != "POST" {
+        return Value::Null;
+    }
+    let body = String::from_utf8_lossy(request.body());
+    let nonce = body
+        .strip_prefix("nonce=")
+        .map(|rest| rest.split('&').next().unwrap_or_default())
+        .unwrap_or_default();
+    let path = request.url().split("api.kraken.com").nth(1).unwrap_or_default();
+    let expected = kraken::sign(path, nonce.parse().unwrap_or_default(), &body, secret);
+
+    json!(request.header("API-Sign") == Some(expected.as_str()))
 }

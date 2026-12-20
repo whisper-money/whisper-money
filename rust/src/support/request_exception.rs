@@ -15,9 +15,13 @@ static NOT_PRINTABLE: LazyLock<Regex> =
 /// `RequestException::prepareMessage()` for `response`.
 #[must_use]
 pub fn message(response: &Response) -> String {
-    let status = response.status().as_u16();
+    message_for(response.status().as_u16(), response.bytes())
+}
 
-    match body_summary(response.bytes()) {
+/// `RequestException::prepareMessage()` for a response of `status` with `body`.
+#[must_use]
+pub fn message_for(status: u16, body: &[u8]) -> String {
+    match body_summary(body) {
         Some(summary) => format!("HTTP request returned status code {status}:\n{summary}\n"),
         None => format!("HTTP request returned status code {status}"),
     }
