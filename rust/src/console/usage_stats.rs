@@ -110,7 +110,7 @@ struct Report {
     surface: &'static Surface,
     days: i64,
     top: i64,
-    since: Date,
+    since: Option<Date>,
     shared_emails: Vec<String>,
 }
 
@@ -118,13 +118,14 @@ impl Report {
     /// `--days` and `--top` as PHP's `(int)` reads them, at least 1.
     async fn new(surface: &'static Surface, days: &str, top: &str) -> laravel::Result<Self> {
         let days = php_int_cast(days).max(1);
-        // Past jiff's range (-9999-01-01, some 4.4 million days back) the window opens at its first
-        // day: no row is older, so only the printed date can differ from Carbon's.
+        // Before year 0, MySQL can't compare a row with Carbon's date, so PHP finds no rows: the
+        // window opens nowhere.
         let today = dates::app_date(laravel::now().timestamp());
         let since = Span::new()
             .try_days(days - 1)
             .and_then(|span| today.checked_sub(span))
-            .unwrap_or(Date::MIN);
+            .ok()
+            .filter(|since| since.year() >= 0);
 
         Ok(Self {
             surface,
@@ -160,7 +161,8 @@ impl Report {
         console.markup(format!(
             "<options=bold>{} usage — last {window}</> (since {})",
             surface.name,
-            self.since.strftime("%Y-%m-%d")
+            self.since
+                .map_or_else(String::new, |since| since.strftime("%Y-%m-%d").to_string())
         ));
         console.markup(format!(
             "  {}: <fg=cyan>{total}</>   Users: <fg=cyan>{users}</>",
@@ -189,8 +191,11 @@ impl Report {
         let shared_ids = db::table("users")
             .select(["id"])
             .filter(col("email").is_in(self.shared_emails.clone()));
-        let mut filter: Condition = col(format!("{table}.created_at")).ge(dates::utc(self.since.at(0, 0, 0, 0)))
-            & col("user_id").is_not_in(shared_ids);
+        let opened = self.since.map_or_else(
+            || Condition::from(db::raw!("0 = 1")),
+            |since| col(format!("{table}.created_at")).ge(dates::utc(since.at(0, 0, 0, 0))),
+        );
+        let mut filter = opened & col("user_id").is_not_in(shared_ids);
         if let Some(credential) = self.surface.own_credential {
             filter &= col("credential").ne(credential);
         }

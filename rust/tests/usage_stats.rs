@@ -225,3 +225,21 @@ async fn marks_a_deleted_api_caller(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+/// Carbon's date for a window this long falls before year 0, which MySQL can't compare a row with,
+/// so PHP reports nothing.
+#[laravel::test]
+async fn a_window_opening_before_year_zero_finds_nothing_as_in_php(app: Application) -> laravel::Result<()> {
+    create!(McpToolCall::factory() { created_at: days_ago(1) }).await?;
+
+    app.command("stats:mcp-usage --days=3000000")
+        .await
+        .assert_successful()
+        .assert_output_contains("No MCP tool calls in the last 3000000 days.");
+    app.command("stats:mcp-usage --days=730000")
+        .await
+        .assert_successful()
+        .assert_output_contains("  Calls: 1   Users: 1");
+
+    Ok(())
+}
