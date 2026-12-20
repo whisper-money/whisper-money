@@ -7143,5 +7143,15 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "usage_stats::reports_no_mcp_usage_at_all_when_only_the_shared_accounts_called"
+    },
+    "tests/Feature/AdminTest.php::a partial reload of the chart computes nothing else": {
+        "class": "in-process",
+        "reason": "counts PHP's query log; ported to cargo test, which records the queries with db::listen",
+        "rust_port": "admin::a_partial_reload_of_the_chart_computes_nothing_else"
+    },
+    "tests/Feature/AdminTest.php::pages outside admin do not count integration requests": {
+        "class": "in-process",
+        "reason": "counts PHP's query log; ported to cargo test, which records the queries with db::listen",
+        "rust_port": "admin::pages_outside_admin_do_not_count_integration_requests"
     }
 }

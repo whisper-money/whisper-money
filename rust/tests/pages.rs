@@ -1,3 +1,5 @@
+mod support;
+
 #[path = "pages/admin.rs"]
 mod admin;
 

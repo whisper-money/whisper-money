@@ -5967,9 +5967,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test, which records the queries with db::listen"
         ],
-        "rust_port": null
+        "rust_port": "admin::a_partial_reload_of_the_chart_computes_nothing_else"
     },
     {
         "id": "tests/Feature/AdminTest.php::a run from the commands page goes back to it",
@@ -6073,9 +6074,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test, which records the queries with db::listen"
         ],
-        "rust_port": null
+        "rust_port": "admin::pages_outside_admin_do_not_count_integration_requests"
     },
     {
         "id": "tests/Feature/AdminTest.php::the admin account gets the page",
