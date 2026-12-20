@@ -13,9 +13,11 @@ pub mod features;
 pub mod forecast;
 pub mod forecast_backtest;
 pub mod integration_requests;
+pub mod monthly_balances;
 pub mod monthly_summary;
 pub mod newsletters;
 pub mod php_output;
+pub mod prune;
 pub mod savings_goals;
 pub mod stats;
 pub mod usage_stats;
@@ -34,6 +36,7 @@ fn schedule(schedule: &mut Schedule) {
     // Overlap locks need a store every `schedule:run` shares: PHP's `cache_locks` table.
     schedule.use_cache("database");
 
+    // @parity schedule:budgets:generate-periods
     schedule
         .command("budgets:generate-periods")
         .hourly()
@@ -87,6 +90,26 @@ fn schedule(schedule: &mut Schedule) {
         .command("newsletters:send-scheduled")
         .every_minute()
         .without_overlapping();
+
+    // @parity schedule:real-estate:apply-revaluation
+    schedule.command("real-estate:apply-revaluation").monthly_on(1, "00:00");
+
+    // @parity schedule:loans:generate-balances
+    schedule.command("loans:generate-balances").monthly_on(1, "00:00");
+
+    // @parity schedule:model:prune --model='App\Models\Import'
+    in_timezone(
+        schedule.command(r"model:prune --model='App\Models\Import'"),
+        "45 4 * * *",
+        MADRID,
+    );
+
+    // @parity schedule:model:prune --model='App\Models\ApiRequest'
+    in_timezone(
+        schedule.command(r"model:prune --model='App\Models\ApiRequest'"),
+        "50 4 * * *",
+        MADRID,
+    );
 }
 
 /// Runs `task` when `expression`, a five-field cron expression, matches the time in `timezone`, as

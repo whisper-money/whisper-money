@@ -27,6 +27,50 @@ pub fn bold(console: &mut Console, message: &str) {
     styled(console, "options=bold", message);
 }
 
+/// `$this->components`: Laravel's console components, which keep one blank line between blocks.
+/// A block's top margin is dropped when the output already ends in a blank line, as Laravel's
+/// output style counts the new lines written.
+#[derive(Default)]
+pub struct Components {
+    ends_blank: bool,
+}
+
+impl Components {
+    /// `$this->newLine()`.
+    pub fn new_line(&mut self, console: &mut Console) {
+        console.new_line();
+        self.ends_blank = true;
+    }
+
+    /// `$this->components->info()`: a blue `INFO` badge before the message, with a blank line
+    /// around it.
+    pub fn info(&mut self, console: &mut Console, message: &str) {
+        if !self.ends_blank {
+            console.new_line();
+        }
+        console.markup(format!("  <bg=blue;fg=white> INFO </> {}  ", escape_markup(message)));
+        self.new_line(console);
+    }
+
+    /// `$this->components->twoColumnDetail()`: `first` and `second` at either end of a dotted
+    /// line as wide as the terminal Symfony sees, the `COLUMNS` variable or 80, and at most 150.
+    pub fn two_column_detail(&mut self, console: &mut Console, first: &str, second: &str) {
+        let width = std::env::var("COLUMNS")
+            .ok()
+            .and_then(|columns| columns.trim().parse::<usize>().ok())
+            .unwrap_or(80)
+            .min(150);
+        let dots = width.saturating_sub(mb_strwidth(first) + mb_strwidth(second) + 6);
+        console.markup(format!(
+            "  {} <fg=gray>{}</> {}  ",
+            escape_markup(first),
+            ".".repeat(dots),
+            escape_markup(second)
+        ));
+        self.ends_blank = false;
+    }
+}
+
 fn styled(console: &mut Console, style: &str, message: &str) {
     console.markup(format!("<{style}>{}</>", escape_markup(message)));
 }
