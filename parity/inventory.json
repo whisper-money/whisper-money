@@ -6984,8 +6984,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/overview.rs:33"
         },
         {
             "id": "inertia:admin/integration-requests",
@@ -7063,8 +7063,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/users.rs:17"
         },
         {
             "id": "inertia:auth/confirm-password",
@@ -13847,8 +13847,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/overview.rs:33"
         },
         {
             "id": "route:GET /admin/commands",
@@ -13985,8 +13985,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/users.rs:17"
         },
         {
             "id": "route:GET /ai/categorization/{jobId}/status",

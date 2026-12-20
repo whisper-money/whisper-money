@@ -107,6 +107,19 @@ pub fn failed_login_message(language: &str) -> &'static str {
     }
 }
 
+/// `lang/<language>/pagination.php`'s `previous` or `next` line, the labels a paginator's first
+/// and last links carry. Copied here, as [`failed_login_message`]'s.
+pub fn pagination_line(key: &str, language: &str) -> &'static str {
+    match (language, key) {
+        ("es", "previous") => "&laquo; Anterior",
+        ("es", _) => "Siguiente &raquo;",
+        ("fr", "previous") => "&laquo; précèdent",
+        ("fr", _) => "Suivant &raquo;",
+        (_, "previous") => "&laquo; Previous",
+        _ => "Next &raquo;",
+    }
+}
+
 /// `lang/<language>/passwords.php`'s line for one of the password broker's statuses (`sent`,
 /// `reset`, `throttled`, `token`, `user`), which Fortify answers with `trans($status)`. Copied
 /// here, as [`failed_login_message`]'s.
@@ -349,6 +362,19 @@ mod tests {
             let line = format!("'failed' => '{}'", failed_login_message(language).replace('\'', "\\'"));
 
             assert!(translations.contains(&line), "{path} has no {line}");
+        }
+    }
+
+    #[test]
+    fn the_pagination_lines_are_the_php_translations() {
+        for language in LANGUAGES {
+            let path = format!("{}/../lang/{language}/pagination.php", env!("CARGO_MANIFEST_DIR"));
+            let translations = std::fs::read_to_string(&path).unwrap();
+
+            for key in ["previous", "next"] {
+                let line = format!("'{key}' => '{}'", pagination_line(key, language));
+                assert!(translations.contains(&line), "{path} has no {line}");
+            }
         }
     }
 
