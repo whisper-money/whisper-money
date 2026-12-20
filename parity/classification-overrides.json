@@ -6373,5 +6373,55 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "user_emails_report::command_fails_loudly_when_no_recipients_are_configured"
+    },
+    "tests/Feature/OpenBanking/WiseBalanceSyncTest.php::syncs the wise wallet balance for the matching currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "syncs_the_wise_wallet_balance_for_the_matching_currency"
+    },
+    "tests/Feature/OpenBanking/WiseBalanceSyncTest.php::updates the existing wise balance for today instead of duplicating": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "updates_the_existing_wise_balance_for_today_instead_of_duplicating"
+    },
+    "tests/Feature/OpenBanking/WisePaginationTest.php::the walk pages through the whole history instead of re-reading page one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_walk_pages_through_the_whole_history_instead_of_re_reading_page_one"
+    },
+    "tests/Feature/OpenBanking/WiseSyncBudgetTest.php::a history longer than the budget stops short instead of getting the job killed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_history_longer_than_the_budget_stops_short_instead_of_getting_the_job_killed"
+    },
+    "tests/Feature/OpenBanking/WiseSyncBudgetTest.php::a wallet whose balance request fails still gets its transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_wallet_whose_balance_request_fails_still_gets_its_transactions"
+    },
+    "tests/Feature/OpenBanking/WiseSyncBudgetTest.php::the budget covers the whole connection, not each wallet separately": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_budget_covers_the_whole_connection_not_each_wallet_separately"
+    },
+    "tests/Feature/OpenBanking/WiseTransientErrorTest.php::a wise 500 while paginating activities is reclassified as transient": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_wise_500_while_paginating_activities_is_reclassified_as_transient"
+    },
+    "tests/Feature/OpenBanking/WiseTransientErrorTest.php::a wise timeout is reclassified as transient": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_wise_timeout_is_reclassified_as_transient"
+    },
+    "tests/Feature/OpenBanking/WiseTransientErrorTest.php::an empty wise response body still degrades to an empty result": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_empty_wise_response_body_still_degrades_to_an_empty_result"
+    },
+    "tests/Feature/OpenBanking/WiseTransientErrorTest.php::wise auth and rate-limit responses stay raw so the sync job can act on them": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "wise_auth_and_rate_limit_responses_stay_raw_so_the_sync_job_can_act_on_them"
     }
 }

@@ -9,6 +9,7 @@ pub mod transaction_description;
 pub mod transaction_fingerprint;
 pub mod transaction_settlement;
 pub mod transaction_sync;
+pub mod wise;
 
 use std::fmt;
 
