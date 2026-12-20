@@ -20,6 +20,7 @@ pub mod connected_apps;
 pub mod credit_cards;
 pub mod currency_api;
 pub mod dashboards;
+pub mod demo;
 pub mod description_tokenizer;
 pub mod discord;
 pub mod documentation;
