@@ -1,3 +1,6 @@
+#[path = "pages/admin.rs"]
+mod admin;
+
 use laravel::testing::prelude::*;
 
 #[laravel::test]
