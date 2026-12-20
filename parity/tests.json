@@ -39338,19 +39338,21 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: mocks NewsletterService in the test process; ported to cargo test with a mailer that refuses every send"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::a_failing_mailer_on_a_test_send_comes_back_as_a_message"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a newsletter still going out has stats with no open rate before anything is sent",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::a_newsletter_still_going_out_has_stats_with_no_open_rate_before_anything_is_sent"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a refusal from the service on schedule becomes a field error",
@@ -39367,77 +39369,84 @@
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a schedule is read as Madrid time and stored in UTC",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::a_schedule_is_read_as_madrid_time_and_stored_in_utc"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a schedule must be in the future, in Madrid time",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::a_schedule_must_be_in_the_future_in_madrid_time"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a test send goes to the admin in both languages",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: its Mail::assertSent callback types the PHP mailable; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::a_test_send_goes_to_the_admin_in_both_languages"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a time skipped by the change to summer time is refused, not shifted",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::a_time_skipped_by_the_change_to_summer_time_is_refused_not_shifted"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::nothing goes out without the confirmation word",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::nothing_goes_out_without_the_confirmation_word"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::send now hands the draft to the service",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::send_now_hands_the_draft_to_the_service"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::sending something that is no longer a draft is refused with a message",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::sending_something_that_is_no_longer_a_draft_is_refused_with_a_message"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::stats add up per language and overall from one grouped query",
@@ -39446,180 +39455,198 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test (the stats themselves; one grouped query by construction)"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::stats_add_up_per_language_and_overall"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::the admin unschedules a scheduled newsletter back to draft",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::the_admin_unschedules_a_scheduled_newsletter_back_to_draft"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::the confirmation word follows the admin's language",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::the_confirmation_word_follows_the_admin_s_language"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::the preview refuses an unknown sender",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::the_preview_refuses_an_unknown_sender"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::the preview renders the unsaved draft in both languages with the real layout and no live unsubscribe link",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::the_preview_renders_the_unsaved_draft_in_both_languages_with_the_real_layout_and_no_live_unsubscribe_link"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::unscheduling one that is already going out is refused with a message",
         "file": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_delivery::unscheduling_one_that_is_already_going_out_is_refused_with_a_message"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a draft needs both subjects and bodies and a known sender",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::a_draft_needs_both_subjects_and_bodies_and_a_known_sender"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a draft opens in the editor and anything else read-only",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::a_draft_opens_in_the_editor_and_anything_else_read_only"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a non-admin gets a 404 on every newsletter route",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::a_non_admin_gets_a_404_on_every_newsletter_route"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a preheader is optional",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::a_preheader_is_optional"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a scheduled newsletter shows both rendered versions, with no live unsubscribe link, and no stats yet",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::a_scheduled_newsletter_shows_both_rendered_versions_with_no_live_unsubscribe_link_and_no_stats_yet"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::only a draft can be edited or deleted",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::only_a_draft_can_be_edited_or_deleted"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the admin creates a draft",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::the_admin_creates_a_draft"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the admin deletes a draft",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::the_admin_deletes_a_draft"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the admin edits a draft",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::the_admin_edits_a_draft"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the audience is counted per language only when asked for",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::the_audience_is_counted_per_language_only_when_asked_for"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the editor offers the configured senders, the default first",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::the_editor_offers_the_configured_senders_the_default_first"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the list shows every newsletter, newest first, with counts for the sent ones",
         "file": "tests/Feature/Newsletters/AdminNewsletterPagesTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "newsletters::admin_pages::the_list_shows_every_newsletter_newest_first_with_counts_for_the_sent_ones"
     },
     {
         "id": "tests/Feature/Newsletters/DraftNewsletterCommandTest.php::it creates a draft with the default sender, and sends nothing",

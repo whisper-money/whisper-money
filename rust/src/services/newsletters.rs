@@ -194,9 +194,7 @@ pub async fn send_scheduled(newsletter: &Newsletter) -> laravel::Result<bool> {
 /// Fails when `at` has passed or the newsletter isn't a draft.
 pub async fn schedule(newsletter: &Newsletter, at: Timestamp) -> laravel::Result<()> {
     if at <= laravel::now().timestamp() {
-        return Err(laravel::Error::msg(
-            "A newsletter can only be scheduled for a time in the future.",
-        ));
+        return Err(Refusal::PastTime.into());
     }
 
     transition_or_fail(
@@ -413,9 +411,35 @@ async fn transition_or_fail(
 }
 
 fn refusal(from: NewsletterStatus, to: NewsletterStatus) -> laravel::Error {
-    laravel::Error::msg(format!(
-        "Only a {} newsletter can become {}.",
-        from.as_str(),
-        to.as_str()
-    ))
+    Refusal::WrongStatus { from, to }.into()
 }
+
+/// Why the service turned a transition down: PHP's `LogicException` (the newsletter is no longer
+/// where the move starts) and `InvalidArgumentException` (a schedule for a time that has passed).
+/// The admin pages turn each into its own message.
+#[derive(Debug)]
+pub enum Refusal {
+    WrongStatus {
+        from: NewsletterStatus,
+        to: NewsletterStatus,
+    },
+    PastTime,
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::WrongStatus { from, to } => {
+                write!(
+                    formatter,
+                    "Only a {} newsletter can become {}.",
+                    from.as_str(),
+                    to.as_str()
+                )
+            }
+            Self::PastTime => formatter.write_str("A newsletter can only be scheduled for a time in the future."),
+        }
+    }
+}
+
+impl std::error::Error for Refusal {}

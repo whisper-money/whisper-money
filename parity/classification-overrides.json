@@ -6878,5 +6878,140 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "newsletters::commands::sends_only_the_scheduled_newsletters_that_are_due"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a non-admin gets a 404 on every newsletter route": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::a_non_admin_gets_a_404_on_every_newsletter_route"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the list shows every newsletter, newest first, with counts for the sent ones": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::the_list_shows_every_newsletter_newest_first_with_counts_for_the_sent_ones"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the editor offers the configured senders, the default first": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::the_editor_offers_the_configured_senders_the_default_first"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the audience is counted per language only when asked for": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::the_audience_is_counted_per_language_only_when_asked_for"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the admin creates a draft": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::the_admin_creates_a_draft"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a draft needs both subjects and bodies and a known sender": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::a_draft_needs_both_subjects_and_bodies_and_a_known_sender"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a preheader is optional": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::a_preheader_is_optional"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the admin edits a draft": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::the_admin_edits_a_draft"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::only a draft can be edited or deleted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::only_a_draft_can_be_edited_or_deleted"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::the admin deletes a draft": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::the_admin_deletes_a_draft"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a draft opens in the editor and anything else read-only": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::a_draft_opens_in_the_editor_and_anything_else_read_only"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterPagesTest.php::a scheduled newsletter shows both rendered versions, with no live unsubscribe link, and no stats yet": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_pages::a_scheduled_newsletter_shows_both_rendered_versions_with_no_live_unsubscribe_link_and_no_stats_yet"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::the preview renders the unsaved draft in both languages with the real layout and no live unsubscribe link": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::the_preview_renders_the_unsaved_draft_in_both_languages_with_the_real_layout_and_no_live_unsubscribe_link"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::the preview refuses an unknown sender": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::the_preview_refuses_an_unknown_sender"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a test send goes to the admin in both languages": {
+        "class": "in-process",
+        "reason": "its Mail::assertSent callback types the PHP mailable; ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::a_test_send_goes_to_the_admin_in_both_languages"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::send now hands the draft to the service": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::send_now_hands_the_draft_to_the_service"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::nothing goes out without the confirmation word": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::nothing_goes_out_without_the_confirmation_word"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::the confirmation word follows the admin's language": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::the_confirmation_word_follows_the_admin_s_language"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a schedule is read as Madrid time and stored in UTC": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::a_schedule_is_read_as_madrid_time_and_stored_in_utc"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a schedule must be in the future, in Madrid time": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::a_schedule_must_be_in_the_future_in_madrid_time"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a time skipped by the change to summer time is refused, not shifted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::a_time_skipped_by_the_change_to_summer_time_is_refused_not_shifted"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a failing mailer on a test send comes back as a message": {
+        "class": "in-process",
+        "reason": "mocks NewsletterService in the test process; ported to cargo test with a mailer that refuses every send",
+        "rust_port": "newsletters::admin_delivery::a_failing_mailer_on_a_test_send_comes_back_as_a_message"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::sending something that is no longer a draft is refused with a message": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::sending_something_that_is_no_longer_a_draft_is_refused_with_a_message"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::the admin unschedules a scheduled newsletter back to draft": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::the_admin_unschedules_a_scheduled_newsletter_back_to_draft"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::unscheduling one that is already going out is refused with a message": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::unscheduling_one_that_is_already_going_out_is_refused_with_a_message"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::stats add up per language and overall from one grouped query": {
+        "class": "in-process",
+        "reason": "counts PHP's query log; ported to cargo test (the stats themselves; one grouped query by construction)",
+        "rust_port": "newsletters::admin_delivery::stats_add_up_per_language_and_overall"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a newsletter still going out has stats with no open rate before anything is sent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::admin_delivery::a_newsletter_still_going_out_has_stats_with_no_open_rate_before_anything_is_sent"
     }
 }

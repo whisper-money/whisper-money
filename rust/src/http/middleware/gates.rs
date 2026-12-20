@@ -1,14 +1,18 @@
 //! The gates in front of the app's own pages: the onboarding (`onboarded`), the paywall
-//! (`subscribed`) and the flags behind which some pages wait (`EnsureFeaturesAreActive`).
+//! (`subscribed`), the admin panel (`admin`) and the flags behind which some pages wait
+//! (`EnsureFeaturesAreActive`).
 
 use laravel::http::header::{CONTENT_SECURITY_POLICY, HeaderValue, X_FRAME_OPTIONS};
 use laravel::http::{Next, middleware};
+use laravel::inertia;
 use laravel::prelude::*;
 
+use crate::config::accounts::Accounts;
 use crate::config::subscriptions::Subscriptions;
+use crate::enums::IntegrationRequestStatus;
 use crate::features;
 use crate::http::current_user;
-use crate::models::Subscription;
+use crate::models::{IntegrationRequest, Subscription};
 
 /// Sends a user who hasn't finished the onboarding to it, and one who has away from it:
 /// `EnsureOnboardingComplete`. The open-banking routes stay open during the onboarding, so a bank
@@ -76,6 +80,36 @@ pub async fn ensure_user_is_subscribed(request: Request, next: Next) -> laravel:
     if !user.has_seen_paywall() && !user.has_nothing_to_pay_for_yet().await? {
         return Ok(to_paywall());
     }
+
+    Ok(next.run(request).await)
+}
+
+/// Lets only the `ADMIN_EMAIL` accounts into the admin panel: `EnsureUserIsAdmin`. Anyone else
+/// gets a 404 rather than a 403, so `/admin` does not advertise itself.
+///
+/// Every admin page's navigation shows how many integration requests wait for review. It is
+/// shared here, behind the check, so no other request counts them; lazily, so a partial reload
+/// that doesn't ask for it skips the count too.
+// @parity middleware:alias:admin
+#[middleware]
+pub async fn ensure_user_is_admin(request: Request, next: Next) -> laravel::Result<Response> {
+    let accounts = Accounts::current().await?;
+    let is_admin = current_user(&request)
+        .await?
+        .is_some_and(|user| user.is_admin(&accounts));
+    if !is_admin {
+        return Err(laravel::abort(404));
+    }
+
+    inertia::share(
+        "pendingIntegrationRequestCount",
+        inertia::lazy(async || {
+            IntegrationRequest::query()
+                .filter(IntegrationRequest::status.eq(IntegrationRequestStatus::Pending))
+                .count()
+                .await
+        }),
+    )?;
 
     Ok(next.run(request).await)
 }

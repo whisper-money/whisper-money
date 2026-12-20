@@ -34,7 +34,40 @@ pub struct Newsletter {
     pub recipients: HasMany<NewsletterRecipient>,
 }
 
+/// What an admin writes of a newsletter: both versions' texts and who it comes from.
+pub struct NewsletterTexts {
+    pub subject_es: String,
+    pub subject_en: String,
+    pub preheader_es: Option<String>,
+    pub preheader_en: Option<String>,
+    pub body_es: String,
+    pub body_en: String,
+    pub sender: String,
+}
+
 impl Newsletter {
+    /// A draft that is never saved: the admin's live preview of what the editor holds.
+    #[must_use]
+    pub fn unsaved(texts: NewsletterTexts) -> Self {
+        Self {
+            id: Uuid::nil(),
+            subject_es: texts.subject_es,
+            subject_en: texts.subject_en,
+            preheader_es: texts.preheader_es,
+            preheader_en: texts.preheader_en,
+            body_es: texts.body_es,
+            body_en: texts.body_en,
+            sender: texts.sender,
+            status: NewsletterStatus::Draft,
+            scheduled_at: None,
+            sent_at: None,
+            created_at: None,
+            updated_at: None,
+            recipients: HasMany::default(),
+            __connection: Default::default(),
+        }
+    }
+
     /// The two languages a newsletter is written in.
     pub const LOCALES: [&'static str; 2] = ["es", "en"];
 
