@@ -528,6 +528,12 @@ pub fn routes(route: &mut Router) {
                 .get("/open-banking/institutions", open_banking::institutions::index)
                 .middleware(block_shared);
             route
+                .post(
+                    "/open-banking/indexa-capital/connect",
+                    open_banking::indexa_capital::store,
+                )
+                .middleware(block_shared);
+            route
                 .post("/open-banking/wise/connect", open_banking::wise::store)
                 .middleware(block_shared);
             route

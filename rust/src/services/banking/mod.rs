@@ -5,10 +5,12 @@ pub mod account_name;
 pub mod balance_sync;
 pub mod enable_banking;
 pub mod enable_banking_syncer;
+pub mod indexa_capital;
 pub mod transaction_description;
 pub mod transaction_fingerprint;
 pub mod transaction_settlement;
 pub mod transaction_sync;
+pub mod transport;
 pub mod wise;
 
 use std::fmt;

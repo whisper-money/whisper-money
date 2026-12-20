@@ -1,6 +1,7 @@
-//! Connecting Wise against PHP: the posts to `/open-banking/wise/connect`
-//! `fixtures/wise-connect-by-php.php` made for random users, made again here from the same rows
-//! with Wise giving the same replies, comparing each response, what was sent to Wise, the user's
+//! Connecting an API-key provider against PHP: the posts to `/open-banking/{provider}/connect`
+//! `fixtures/wise-connect-by-php.php` and `fixtures/indexa-connect-by-php.php` made for random
+//! users, made again here from the same rows with the provider giving the same replies, comparing
+//! each response, what was sent to the provider (with its credential header), the user's
 //! connections (credentials decrypted) and accounts, the public banks and the sync jobs queued. No
 //! provider is reached.
 
@@ -18,7 +19,8 @@ use support::replay;
 
 mod support;
 
-const FIXTURE: &str = include_str!("fixtures/wise-connect-by-php.json");
+const WISE: &str = include_str!("fixtures/wise-connect-by-php.json");
+const INDEXA_CAPITAL: &str = include_str!("fixtures/indexa-connect-by-php.json");
 
 fn app_with(subscriptions: bool) -> Application {
     app::testing::configure()
@@ -128,8 +130,12 @@ fn jobs_since(queue: &QueueFake, before: usize, labels: &mut Labels) -> Value {
         .collect()
 }
 
-async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
-    let fixture: Value = serde_json::from_str(FIXTURE)?;
+async fn replay_group(app: &Application, fixture: &str, index: usize) -> laravel::Result<()> {
+    let fixture: Value = serde_json::from_str(fixture)?;
+    let route = fixture["route"]
+        .as_str()
+        .unwrap_or("/open-banking/wise/connect")
+        .to_owned();
     let group = &fixture["groups"][index];
     app.travel_to("2026-12-01T10:00:00Z".parse::<Timestamp>()?);
     let queue = queue::fake();
@@ -156,7 +162,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
             let pushed_before = queue.pushed::<SyncBankingConnectionJob>().len();
 
             let response = app
-                .post("/open-banking/wise/connect")
+                .post(&route)
                 .header("Accept", "application/json")
                 .json(step["body"].clone())
                 .acting_as(&user)
@@ -176,6 +182,12 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
             }
             compared(&label, &seen, &step["response"], &mut mismatches);
 
+            // Wise's token travels as `Authorization`, Indexa's as `X-AUTH-TOKEN`.
+            let header = if route.contains("wise") {
+                "authorization"
+            } else {
+                "x-auth-token"
+            };
             let sent: Vec<Value> = fake
                 .sent()
                 .iter()
@@ -183,7 +195,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
                     json!({
                         "method": request.method().as_str(),
                         "url": request.url(),
-                        "authorization": request.header("authorization"),
+                        header: request.header(header),
                     })
                 })
                 .collect();
@@ -199,7 +211,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
     }
 
     eprintln!(
-        "group {index}: {} users, {steps} posts, statuses {statuses:?}, {requests} requests to Wise, {jobs} syncs queued, {} mismatches",
+        "group {index}: {} users, {steps} posts, statuses {statuses:?}, {requests} requests to the provider, {jobs} syncs queued, {} mismatches",
         group["scenarios"].as_array().map_or(0, Vec::len),
         mismatches.len()
     );
@@ -214,10 +226,20 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
 
 #[laravel::test(app = without_subscriptions)]
 async fn connecting_wise_matches_php(app: Application) -> laravel::Result<()> {
-    replay_group(&app, 0).await
+    replay_group(&app, WISE, 0).await
 }
 
 #[laravel::test(app = with_subscriptions)]
 async fn connecting_wise_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
-    replay_group(&app, 1).await
+    replay_group(&app, WISE, 1).await
+}
+
+#[laravel::test(app = without_subscriptions)]
+async fn connecting_indexa_capital_matches_php(app: Application) -> laravel::Result<()> {
+    replay_group(&app, INDEXA_CAPITAL, 0).await
+}
+
+#[laravel::test(app = with_subscriptions)]
+async fn connecting_indexa_capital_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
+    replay_group(&app, INDEXA_CAPITAL, 1).await
 }

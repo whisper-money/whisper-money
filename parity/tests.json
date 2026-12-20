@@ -42769,9 +42769,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_indexa_capital_404_on_performance_still_degrades_to_an_empty_result"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::auth and rate-limit responses stay raw so the sync job can act on them",
@@ -44501,9 +44502,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "falls_back_to_total_amount_minus_return_when_net_amounts_is_missing"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::full sync processes all entries regardless of existing balances",
@@ -44512,9 +44514,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "full_sync_processes_all_entries_regardless_of_existing_balances"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::handles empty portfolios array gracefully",
@@ -44523,9 +44526,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "handles_empty_portfolios_array_gracefully"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::handles missing portfolios gracefully",
@@ -44534,9 +44538,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "handles_missing_portfolios_gracefully"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::returns empty performance when indexa capital responds 404",
@@ -44545,9 +44550,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "returns_empty_performance_when_indexa_capital_responds_404"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::stores invested_amount from net_amounts data",
@@ -44556,9 +44562,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "stores_invested_amount_from_net_amounts_data"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::stores null invested_amount when net_amounts is missing",
@@ -44567,9 +44574,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "stores_null_invested_amount_when_net_amounts_is_missing"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::subsequent sync only processes entries since last balance date",
@@ -44578,9 +44586,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "subsequent_sync_only_processes_entries_since_last_balance_date"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::syncs all available historical data",
@@ -44589,9 +44598,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_all_available_historical_data"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::syncs historical balances from indexa capital portfolios",
@@ -44600,9 +44610,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_historical_balances_from_indexa_capital_portfolios"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::updates existing balance for same date",
@@ -44611,9 +44622,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates_existing_balance_for_same_date"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalControllerTest.php::api_token is required and must be at least 10 characters",
@@ -45910,9 +45922,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "indexa_capital_sync_only_syncs_balances_not_transactions"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::interactive brokers sync stores NAV balances through the real factory",
@@ -57972,9 +57985,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_with_sync_fails_for_auth_errors_instead_of_reporting_success"
     },
     {
         "id": "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync dispatches job for all connections when no filters provided",

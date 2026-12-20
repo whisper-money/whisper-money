@@ -33,7 +33,7 @@ pub use api_credential::ApiCredential;
 pub use api_token_expiry::ApiTokenExpiry;
 pub use automation::{RuleOrigin, RuleSuggestionStatus, SuggestionRunStatus};
 pub use banking::{
-    BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, BankingSyncTrigger, CredentialField,
+    BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, BankingSyncTrigger, CredentialField, CredentialRule,
 };
 pub use budget::{BudgetExpenseType, BudgetNotificationType, BudgetPeriodType, CashflowBlock, RolloverType};
 pub use card::{CardFormat, CardTheme};
