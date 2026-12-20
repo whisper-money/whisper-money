@@ -6738,8 +6738,8 @@
                     "status"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/integration_requests.rs:19"
         },
         {
             "id": "form-request:App\\Http\\Requests\\UpdateLoanDetailRequest",
@@ -6998,8 +6998,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/integration_requests.rs:62"
         },
         {
             "id": "inertia:admin/newsletters/edit",
@@ -13893,8 +13893,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/integration_requests.rs:62"
         },
         {
             "id": "route:GET /admin/newsletters",
@@ -17632,8 +17632,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/integration_requests.rs:72"
         },
         {
             "id": "route:PATCH /api/saved-filters/{savedFilter}",
