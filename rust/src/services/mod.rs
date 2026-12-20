@@ -40,6 +40,7 @@ pub mod onboarding_reveal;
 pub mod onboarding_summary;
 pub mod period;
 pub mod savings_goals;
+pub mod signup_chart;
 pub mod transaction_aggregator;
 pub mod transaction_currency;
 pub mod transaction_duplicates;

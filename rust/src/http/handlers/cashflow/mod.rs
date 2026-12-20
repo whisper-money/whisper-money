@@ -12,6 +12,7 @@ use crate::features;
 use crate::models::User;
 use crate::rules::{laravel_uuid, php_boolean, strict_day};
 use crate::services::forecast::rest_of_month;
+use crate::support::period_selection::PeriodSelection;
 
 /// A custom range longer than this is dropped: a typo like 0026 would scan two millennia.
 const MAX_CUSTOM_RANGE_YEARS: i16 = 10;
@@ -45,11 +46,12 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<
     let (period, period_type, from, to) = match custom {
         Some((from, to)) => (None, "custom".to_owned(), Some(from.to_string()), Some(to.to_string())),
         None => {
-            let period_type = non_blank(query.period_type.as_deref())
-                .filter(|kind| ["month", "quarter", "year"].contains(kind))
-                .unwrap_or("month");
-            let period = non_blank(query.period.as_deref()).filter(|period| valid_period(period, period_type));
-            (period.map(str::to_owned), period_type.to_owned(), None, None)
+            let selection = PeriodSelection::new(
+                non_blank(query.period_type.as_deref()),
+                non_blank(query.period.as_deref()),
+            );
+            let period = selection.start.map(|start| selection.param(start));
+            (period, selection.period_type.as_str().to_owned(), None, None)
         }
     };
 
@@ -76,22 +78,6 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<
 /// A query value as the controller reads it, after `TrimStrings` and `ConvertEmptyStringsToNull`.
 fn non_blank(value: Option<&str>) -> Option<&str> {
     value.map(str::trim).filter(|value| !value.is_empty())
-}
-
-/// `PeriodSelection::validPeriod`: `2026-11`, `2026-Q4` or `2026` for its type.
-fn valid_period(period: &str, period_type: &str) -> bool {
-    let bytes = period.as_bytes();
-    let year = |bytes: &[u8]| bytes.len() >= 4 && bytes[..4].iter().all(u8::is_ascii_digit);
-    match period_type {
-        "quarter" => bytes.len() == 7 && year(bytes) && &bytes[4..6] == b"-Q" && (b'1'..=b'4').contains(&bytes[6]),
-        "year" => bytes.len() == 4 && year(bytes),
-        _ => {
-            bytes.len() == 7
-                && year(bytes)
-                && bytes[4] == b'-'
-                && matches!(&bytes[5..], [b'0', b'1'..=b'9'] | [b'1', b'0'..=b'2'])
-        }
-    }
 }
 
 /// `CustomDateRange::fromRequest`: two real `Y-m-d` days, in order, at most ten years apart.
@@ -122,13 +108,13 @@ mod tests {
 
     #[test]
     fn a_period_matches_its_type() {
-        assert!(valid_period("2025-03", "month"));
-        assert!(!valid_period("2025-3", "month"));
-        assert!(!valid_period("2025-13", "month"));
-        assert!(valid_period("2025-Q3", "quarter"));
-        assert!(!valid_period("2025-Q5", "quarter"));
-        assert!(!valid_period("2025-03", "quarter"));
-        assert!(valid_period("2025", "year"));
+        assert!(PeriodSelection::new(Some("month"), Some("2025-03")).start.is_some());
+        assert!(PeriodSelection::new(Some("month"), Some("2025-3")).start.is_none());
+        assert!(PeriodSelection::new(Some("month"), Some("2025-13")).start.is_none());
+        assert!(PeriodSelection::new(Some("quarter"), Some("2025-Q3")).start.is_some());
+        assert!(PeriodSelection::new(Some("quarter"), Some("2025-Q5")).start.is_none());
+        assert!(PeriodSelection::new(Some("quarter"), Some("2025-03")).start.is_none());
+        assert!(PeriodSelection::new(Some("year"), Some("2025")).start.is_some());
     }
 
     #[test]

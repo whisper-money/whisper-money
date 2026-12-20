@@ -7218,7 +7218,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/cashflow/mod.rs:35"
+            "rust_ref": "rust/src/http/handlers/cashflow/mod.rs:36"
         },
         {
             "id": "inertia:comparison",
@@ -15271,7 +15271,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/cashflow/mod.rs:35"
+            "rust_ref": "rust/src/http/handlers/cashflow/mod.rs:36"
         },
         {
             "id": "route:GET /comparativa/{slug}",

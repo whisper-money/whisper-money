@@ -7013,5 +7013,65 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "newsletters::admin_delivery::a_newsletter_still_going_out_has_stats_with_no_open_rate_before_anything_is_sent"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::a bucket counts each user active in the 30 days up to it once": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::a_bucket_counts_each_user_active_in_the_30_days_up_to_it_once"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::a finished period is compared with the whole one before": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::a_finished_period_is_compared_with_the_whole_one_before"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::a longer previous period is cut to the selected one": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::a_longer_previous_period_is_cut_to_the_selected_one"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::a period that has not started draws nothing and runs no activity query": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::a_period_that_has_not_started_draws_nothing_and_runs_no_activity_query"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::a quarter is drawn by day, next to the quarter before": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::a_quarter_is_drawn_by_day_next_to_the_quarter_before"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::a shorter previous period leaves the last buckets without a previous side": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::a_shorter_previous_period_leaves_the_last_buckets_without_a_previous_side"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::a year in progress is compared day for day, not by whole weeks": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::a_year_in_progress_is_compared_day_for_day_not_by_whole_weeks"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::a year is drawn by ISO week, clipped to the year": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::a_year_is_drawn_by_iso_week_clipped_to_the_year"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::an in-progress period is compared with the same stretch of the one before": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::an_in_progress_period_is_compared_with_the_same_stretch_of_the_one_before"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::sign-ups are counted on the UTC day they happened": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::sign_ups_are_counted_on_the_utc_day_they_happened"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::the days after today are on the axis with nothing drawn": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::the_days_after_today_are_on_the_axis_with_nothing_drawn"
+    },
+    "tests/Feature/Admin/SignupChartTest.php::with no period it opens on the month in progress, by day, next to the month before": {
+        "class": "in-process",
+        "reason": "calls PHP's SignupChart in the test process; ported to cargo test",
+        "rust_port": "admin::signup_chart::with_no_period_it_opens_on_the_month_in_progress_by_day_next_to_the_month_before"
     }
 }
