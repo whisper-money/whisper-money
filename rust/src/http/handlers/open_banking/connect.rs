@@ -17,6 +17,7 @@ use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger,
 use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::models::{BankingConnection, User};
 use crate::rules::{RawInput, filled};
+use crate::services::banking::BankingError;
 use crate::support::php_value;
 
 static COINBASE_KEY_NAME: LazyLock<Regex> = LazyLock::new(|| {
@@ -98,23 +99,24 @@ pub struct Provider {
     pub name: &'static str,
     pub logo: Option<&'static str>,
     pub country: &'static str,
-    /// What the user reads when the provider refuses the credentials.
-    pub credential_error: &'static str,
+    /// What the user reads when checking the credentials failed (`credentialErrorMessage()`).
+    pub credential_error: fn(&BankingError) -> &'static str,
 }
 
 /// The shared connect flow: the plan gate, the credentials checked by `fetched` (the provider's
-/// answer, or why it failed), then the connection awaiting mapping with the pending accounts
+/// answer, or why it failed), a 422 when `empty_data_message` finds the answer unusable, then the connection awaiting mapping with the pending accounts
 /// `pending_accounts` builds from that answer.
 ///
 /// # Errors
 ///
 /// Building the pending accounts failing as PHP does (a warning turned error), or the database.
-pub async fn connect<E: std::fmt::Display>(
+pub async fn connect<T>(
     user: &User,
     provider: &Provider,
     credentials: &HashMap<&'static str, String>,
-    fetched: impl Future<Output = Result<Value, E>>,
-    pending_accounts: impl FnOnce(&Value) -> laravel::Result<Vec<Value>>,
+    fetched: impl Future<Output = Result<T, BankingError>>,
+    empty_data_message: impl FnOnce(&T) -> Option<&'static str>,
+    pending_accounts: impl FnOnce(&T) -> laravel::Result<Vec<Value>>,
 ) -> laravel::Result<Response> {
     if blocks_open_banking(user, provider.provider).await? {
         return subscribe_json(user).await;
@@ -126,11 +128,14 @@ pub async fn connect<E: std::fmt::Display>(
             tracing::warn!(provider = ?provider.provider, error = %error, "OpenBanking credential validation failed");
             return Ok((
                 StatusCode::UNPROCESSABLE_ENTITY,
-                Json(json!({ "message": provider.credential_error })),
+                Json(json!({ "message": (provider.credential_error)(&error) })),
             )
                 .into_response());
         }
     };
+    if let Some(message) = empty_data_message(&data) {
+        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "message": message }))).into_response());
+    }
 
     let bank = public_bank_named(provider.name, provider.logo.map(ToOwned::to_owned)).await?;
     let columns: HashMap<&str, String> = provider

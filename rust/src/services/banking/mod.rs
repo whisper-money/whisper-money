@@ -6,6 +6,7 @@ pub mod balance_sync;
 pub mod enable_banking;
 pub mod enable_banking_syncer;
 pub mod indexa_capital;
+pub mod interactive_brokers;
 pub mod transaction_description;
 pub mod transaction_fingerprint;
 pub mod transaction_settlement;
@@ -13,6 +14,7 @@ pub mod transaction_sync;
 pub mod transport;
 pub mod wise;
 
+use std::borrow::Cow;
 use std::fmt;
 
 use laravel::http::client::{self, Response};
@@ -49,6 +51,52 @@ pub enum BankingError {
     /// A reply PHP can't read into what it expects (a bank without a name, say): its type error, a
     /// 500.
     Malformed(String),
+    /// A `RequestException` a client raises over a response it makes up, with only a status and a
+    /// body: Interactive Brokers answers `200` with the failure inside its XML.
+    Raised { status: u16, body: String },
+}
+
+/// The failed response a `RequestException` carries: one the provider sent, or one a client made
+/// up from what the provider said ([`BankingError::Raised`]), which has no headers and no URL.
+#[derive(Clone, Copy, Debug)]
+pub enum FailedReply<'a> {
+    Sent(&'a Response),
+    MadeUp { status: u16, body: &'a str },
+}
+
+impl FailedReply<'_> {
+    #[must_use]
+    pub fn status(&self) -> u16 {
+        match self {
+            Self::Sent(response) => response.status().as_u16(),
+            Self::MadeUp { status, .. } => *status,
+        }
+    }
+
+    #[must_use]
+    pub fn text(&self) -> Cow<'_, str> {
+        match self {
+            Self::Sent(response) => response.text(),
+            Self::MadeUp { body, .. } => Cow::Borrowed(body),
+        }
+    }
+
+    #[must_use]
+    pub fn header(&self, name: &str) -> Option<&str> {
+        match self {
+            Self::Sent(response) => response.header(name),
+            Self::MadeUp { .. } => None,
+        }
+    }
+
+    /// The URL asked, empty for a made-up reply.
+    #[must_use]
+    pub fn url(&self) -> &str {
+        match self {
+            Self::Sent(response) => response.url(),
+            Self::MadeUp { .. } => "",
+        }
+    }
 }
 
 /// `TransientBankingProviderException`'s properties, and the failed response it wraps (its
@@ -91,13 +139,22 @@ impl BankingError {
         }
     }
 
-    /// The failed response behind the failure, whether it is the failure itself or the one a
+    /// The failed reply of a `RequestException`, sent or made up.
+    #[must_use]
+    pub fn failed_reply(&self) -> Option<FailedReply<'_>> {
+        match self {
+            Self::Raised { status, body } => Some(FailedReply::MadeUp { status: *status, body }),
+            _ => self.response().map(FailedReply::Sent),
+        }
+    }
+
+    /// The failed reply behind the failure, whether it is the failure itself or the one a
     /// transient failure wraps: the sync job's `requestFailure()`.
     #[must_use]
-    pub fn underlying_response(&self) -> Option<&Response> {
+    pub fn underlying_reply(&self) -> Option<FailedReply<'_>> {
         match self {
-            Self::Transient(failure) => failure.response.as_deref(),
-            _ => self.response(),
+            Self::Transient(failure) => failure.response.as_deref().map(FailedReply::Sent),
+            _ => self.failed_reply(),
         }
     }
 
@@ -123,6 +180,7 @@ impl BankingError {
             Self::Request { .. } => "App\\Exceptions\\Banking\\BankingRequestException",
             Self::Http(client::Error::Connection(_)) => "Illuminate\\Http\\Client\\ConnectionException",
             Self::Http(error) if error.response().is_some() => "Illuminate\\Http\\Client\\RequestException",
+            Self::Raised { .. } => "Illuminate\\Http\\Client\\RequestException",
             Self::Http(_) | Self::Malformed(_) => "TypeError",
             Self::Configuration(_) => "ErrorException",
         }
@@ -155,6 +213,9 @@ impl fmt::Display for BankingError {
             Self::Request { response, .. } => formatter.write_str(&request_exception::message(response)),
             Self::Http(client::Error::Status(response)) => formatter.write_str(&request_exception::message(response)),
             Self::Http(error) => write!(formatter, "{error}"),
+            Self::Raised { status, body } => {
+                formatter.write_str(&request_exception::message_for(*status, body.as_bytes()))
+            }
         }
     }
 }

@@ -1,6 +1,5 @@
 //! Connecting an API-key provider against PHP: the posts to `/open-banking/{provider}/connect`
-//! `fixtures/wise-connect-by-php.php` and `fixtures/indexa-connect-by-php.php` made for random
-//! users, made again here from the same rows with the provider giving the same replies, comparing
+//! `fixtures/{wise,indexa,ibkr}-connect-by-php.php` made for random users, made again here from the same rows with the provider giving the same replies, comparing
 //! each response, what was sent to the provider (with its credential header), the user's
 //! connections (credentials decrypted) and accounts, the public banks and the sync jobs queued. No
 //! provider is reached.
@@ -21,6 +20,7 @@ mod support;
 
 const WISE: &str = include_str!("fixtures/wise-connect-by-php.json");
 const INDEXA_CAPITAL: &str = include_str!("fixtures/indexa-connect-by-php.json");
+const INTERACTIVE_BROKERS: &str = include_str!("fixtures/ibkr-connect-by-php.json");
 
 fn app_with(subscriptions: bool) -> Application {
     app::testing::configure()
@@ -182,21 +182,24 @@ async fn replay_group(app: &Application, fixture: &str, index: usize) -> laravel
             }
             compared(&label, &seen, &step["response"], &mut mismatches);
 
-            // Wise's token travels as `Authorization`, Indexa's as `X-AUTH-TOKEN`.
-            let header = if route.contains("wise") {
-                "authorization"
-            } else {
-                "x-auth-token"
-            };
+            // The fixture records the header the token travels in (Wise's `Authorization`, Indexa's
+            // `X-AUTH-TOKEN`); Interactive Brokers' travels in the URL.
+            let headers: Vec<String> = step["sent"][0]
+                .as_object()
+                .into_iter()
+                .flat_map(|sent| sent.keys())
+                .filter(|key| !matches!(key.as_str(), "method" | "url"))
+                .cloned()
+                .collect();
             let sent: Vec<Value> = fake
                 .sent()
                 .iter()
                 .map(|request| {
-                    json!({
-                        "method": request.method().as_str(),
-                        "url": request.url(),
-                        header: request.header(header),
-                    })
+                    let mut sent = json!({ "method": request.method().as_str(), "url": request.url() });
+                    for header in &headers {
+                        sent[header] = json!(request.header(header));
+                    }
+                    sent
                 })
                 .collect();
             requests += sent.len();
@@ -242,4 +245,17 @@ async fn connecting_indexa_capital_matches_php(app: Application) -> laravel::Res
 #[laravel::test(app = with_subscriptions)]
 async fn connecting_indexa_capital_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
     replay_group(&app, INDEXA_CAPITAL, 1).await
+}
+
+#[laravel::test(app = without_subscriptions)]
+async fn connecting_interactive_brokers_matches_php(app: Application) -> laravel::Result<()> {
+    // PHP fakes `Sleep` too: IB's polls follow each other at once.
+    let _sleep = app::support::sleep::fake();
+    replay_group(&app, INTERACTIVE_BROKERS, 0).await
+}
+
+#[laravel::test(app = with_subscriptions)]
+async fn connecting_interactive_brokers_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
+    let _sleep = app::support::sleep::fake();
+    replay_group(&app, INTERACTIVE_BROKERS, 1).await
 }

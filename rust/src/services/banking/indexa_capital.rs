@@ -135,7 +135,12 @@ pub async fn sync_balances(
     is_first_sync: bool,
     rates: &mut CurrencyApi,
 ) -> laravel::Result<()> {
-    let Some(external_id) = account.external_account_id.as_deref().filter(|id| !id.is_empty()) else {
+    // PHP's `! $account->external_account_id`: "0" is as good as none.
+    let Some(external_id) = account
+        .external_account_id
+        .as_deref()
+        .filter(|id| !id.is_empty() && *id != "0")
+    else {
         return Ok(());
     };
     let performance = client.performance(external_id).await?;
@@ -187,7 +192,7 @@ pub async fn sync_balances(
 
 /// `BalanceSyncResumePoint::lastSyncedDate()`: the last balance date already recorded, or none on
 /// a first sync or with no balances yet.
-async fn last_synced_date(account: &Account, is_first_sync: bool) -> laravel::Result<Option<String>> {
+pub(super) async fn last_synced_date(account: &Account, is_first_sync: bool) -> laravel::Result<Option<String>> {
     if is_first_sync {
         return Ok(None);
     }
@@ -233,7 +238,12 @@ async fn invested_amount(
 }
 
 /// `updateOrCreate` of the day's balance, the invested amount only when there is one.
-async fn write_balance(account: &Account, date: &str, balance: i64, invested: Option<i64>) -> laravel::Result<()> {
+pub(super) async fn write_balance(
+    account: &Account,
+    date: &str,
+    balance: i64,
+    invested: Option<i64>,
+) -> laravel::Result<()> {
     let day: Date = date.parse()?;
     let existing = AccountBalance::query()
         .filter(AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(day))

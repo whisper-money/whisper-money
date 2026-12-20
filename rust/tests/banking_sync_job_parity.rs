@@ -1,6 +1,6 @@
-//! The sync job against PHP: the runs `fixtures/banking-sync-job-by-php.php` and
-//! `fixtures/banking-sync-wise-by-php.php` made of `SyncBankingConnectionJob` over random Enable
-//! Banking and Wise connections, made again here from the same rows with the provider giving the
+//! The sync job against PHP: the runs the `fixtures/banking-sync-*-by-php.php` scripts made of
+//! `SyncBankingConnectionJob` over random Enable Banking, Wise, Indexa Capital and Interactive
+//! Brokers connections, made again here from the same rows with the provider giving the
 //! same replies, comparing how each run ended, what it sent to the provider, and the connection,
 //! sync logs, accounts, mails and daily digests it left behind (for Wise, every transaction too). A
 //! run that ended the job is followed by its `failed()` hook, as the worker does. No provider is
@@ -33,6 +33,7 @@ mod support;
 const ENABLE_BANKING: &str = include_str!("fixtures/banking-sync-job-by-php.json");
 const WISE: &str = include_str!("fixtures/banking-sync-wise-by-php.json");
 const INDEXA_CAPITAL: &str = include_str!("fixtures/banking-sync-indexa-by-php.json");
+const INTERACTIVE_BROKERS: &str = include_str!("fixtures/banking-sync-ibkr-by-php.json");
 
 fn app_with_enable_banking() -> Application {
     support::with_enable_banking(app::testing::configure()).create()
@@ -180,11 +181,13 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
         sql.extend(scenario["sql"].as_array().expect("inserts").iter().cloned());
         replay(&json!(sql)).await?;
         // The fixture's ciphertext is under the APP_KEY it was made with, not this run's.
-        if let Some(token) = scenario["api_token"].as_str() {
-            let encrypted = laravel::crypt::encrypt_string(token)?;
-            let encrypted = encrypted.replace('\'', "''");
+        for column in ["api_token", "api_secret"] {
+            let Some(plaintext) = scenario[column].as_str() else {
+                continue;
+            };
+            let encrypted = laravel::crypt::encrypt_string(plaintext)?.replace('\'', "''");
             replay(&json!([format!(
-                "UPDATE banking_connections SET api_token = '{encrypted}' WHERE id = '{}'",
+                "UPDATE banking_connections SET {column} = '{encrypted}' WHERE id = '{}'",
                 scenario["connection"].as_str().unwrap_or_default()
             )]))
             .await?;
@@ -336,6 +339,15 @@ async fn running_the_sync_job_on_random_indexa_capital_connections_matches_php(
     app: Application,
 ) -> laravel::Result<()> {
     assert_matches_php(&app, INDEXA_CAPITAL).await
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn running_the_sync_job_on_random_interactive_brokers_connections_matches_php(
+    app: Application,
+) -> laravel::Result<()> {
+    // PHP fakes `Sleep` too: IB's polls follow each other at once.
+    let _sleep = app::support::sleep::fake();
+    assert_matches_php(&app, INTERACTIVE_BROKERS).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]

@@ -24,7 +24,9 @@ use crate::parity::PortOf;
 use crate::queue::EMAILS;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, release_unique_lock};
 use crate::services::banking::enable_banking::EnableBankingProvider;
-use crate::services::banking::{BankingError, balance_sync, enable_banking_syncer, indexa_capital, wise};
+use crate::services::banking::{
+    BankingError, FailedReply, balance_sync, enable_banking_syncer, indexa_capital, interactive_brokers, wise,
+};
 use crate::support::{php_str, php_value};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
@@ -69,7 +71,7 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
 /// scheduled retries), anything else fails the attempt and, on the last one, leaves the connection
 /// in Error, spending one of its scheduled retries unless the provider was only down.
 // @parity job:App\Jobs\SyncBankingConnectionJob partial
-// TODO(D3/D4): the syncers of Interactive Brokers and the crypto exchanges; their connections fail
+// TODO(D4): the syncers of the crypto exchanges; their connections fail
 // the job untouched.
 // TODO: the Sentry scope (connection tag and user) PHP sets for the run.
 #[derive(Queueable, Serialize)]
@@ -200,7 +202,10 @@ impl SyncRun {
         }
         if !matches!(
             self.connection.provider,
-            BankingProvider::EnableBanking | BankingProvider::Wise | BankingProvider::IndexaCapital
+            BankingProvider::EnableBanking
+                | BankingProvider::Wise
+                | BankingProvider::IndexaCapital
+                | BankingProvider::InteractiveBrokers
         ) {
             return Err(laravel::Error::msg(format!(
                 "the {:?} sync is not ported to Rust yet",
@@ -235,6 +240,7 @@ impl SyncRun {
         let synced = match self.connection.provider {
             BankingProvider::Wise => wise::sync(&self.connection, is_first_sync).await,
             BankingProvider::IndexaCapital => indexa_capital::sync(&self.connection, is_first_sync).await,
+            BankingProvider::InteractiveBrokers => interactive_brokers::sync(&self.connection, is_first_sync).await,
             _ => {
                 let provider = EnableBankingProvider::configured().await?;
                 enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await
@@ -308,9 +314,7 @@ impl SyncRun {
     /// Classifies a failed run, records it, and leaves the connection as the classification says.
     async fn handle_failure(&mut self, error: laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
         let failure = error.downcast_ref::<BankingError>();
-        let status = failure
-            .and_then(BankingError::response)
-            .map(|response| response.status().as_u16());
+        let status = failure.and_then(BankingError::failed_reply).map(|reply| reply.status());
         let is_auth_error = matches!(status, Some(401 | 403));
         let is_transient = failure.is_some_and(BankingError::is_transient);
         let context = self.failure_context(&error);
@@ -425,12 +429,11 @@ impl SyncRun {
         error: &laravel::Error,
         context: &Map<String, Value>,
     ) -> laravel::Result<()> {
-        let response = error.downcast_ref::<BankingError>().and_then(BankingError::response);
-        let (retry_after, message) = response.map_or((None, String::new()), |response| {
-            (
-                response.header("Retry-After").map(ToOwned::to_owned),
-                body_message(response),
-            )
+        let reply = error
+            .downcast_ref::<BankingError>()
+            .and_then(BankingError::failed_reply);
+        let (retry_after, message) = reply.map_or((None, String::new()), |reply| {
+            (reply.header("Retry-After").map(ToOwned::to_owned), body_message(&reply))
         });
         let until = backoff_until(retry_after.as_deref(), &message)?;
         let friendly = friendly_error_message(error);
@@ -485,14 +488,11 @@ impl SyncRun {
             context.insert("provider".into(), json!(transient.provider));
             context.insert("provider_code".into(), json!(transient.provider_code));
         }
-        if let Some(response) = failure.and_then(BankingError::underlying_response) {
-            context.insert("status_code".into(), json!(response.status().as_u16()));
-            context.insert(
-                "response_body".into(),
-                json!(php_str::limit(&response.text(), 500, "...")),
-            );
-            context.insert("rate_limit_headers".into(), rate_limit_headers(response));
-            context.insert("request_window".into(), request_window(response.url()));
+        if let Some(reply) = failure.and_then(BankingError::underlying_reply) {
+            context.insert("status_code".into(), json!(reply.status()));
+            context.insert("response_body".into(), json!(php_str::limit(&reply.text(), 500, "...")));
+            context.insert("rate_limit_headers".into(), rate_limit_headers(&reply));
+            context.insert("request_window".into(), request_window(reply.url()));
         }
 
         context
@@ -599,10 +599,7 @@ fn friendly_error_message(error: &laravel::Error) -> String {
     if failure.is_some_and(BankingError::is_transient) {
         return translate("The bank provider is temporarily unavailable. We will try syncing again later.");
     }
-    let Some(status) = failure
-        .and_then(BankingError::response)
-        .map(|response| response.status().as_u16())
-    else {
+    let Some(status) = failure.and_then(BankingError::failed_reply).map(|reply| reply.status()) else {
         return translate("An unexpected error occurred during sync. Please try again later.");
     };
 
@@ -648,8 +645,8 @@ fn is_exhausted_access_allowance(message: &str) -> bool {
 }
 
 /// The `message` of a JSON error body, or nothing.
-fn body_message(response: &laravel::http::client::Response) -> String {
-    match response.json::<Value>() {
+fn body_message(reply: &FailedReply<'_>) -> String {
+    match serde_json::from_str::<Value>(&reply.text()) {
         Ok(body @ (Value::Object(_) | Value::Array(_))) => php_value::string(&body["message"]).unwrap_or_default(),
         _ => String::new(),
     }
@@ -657,11 +654,11 @@ fn body_message(response: &laravel::http::client::Response) -> String {
 
 /// The provider's own account of the limit it enforces, allow-listed: headers are where a token
 /// could ride into a log.
-fn rate_limit_headers(response: &laravel::http::client::Response) -> Value {
+fn rate_limit_headers(reply: &FailedReply<'_>) -> Value {
     let headers: Map<String, Value> = RATE_LIMIT_HEADERS
         .iter()
         .filter_map(|name| {
-            let value = response.header(name).filter(|value| !value.is_empty())?;
+            let value = reply.header(name).filter(|value| !value.is_empty())?;
             Some(((*name).to_owned(), json!(value)))
         })
         .collect();

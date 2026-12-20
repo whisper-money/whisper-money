@@ -29,6 +29,7 @@ url = "2"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 regex = "1"
 regex-automata = "0.4"
+roxmltree = "0.21"  # reads Interactive Brokers' Flex statements, which arrive as XML
 ring = "0.17"  # RS256 for Enable Banking's JWT; already in the tree through rustls
 qrcode = { version = "0.15", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
