@@ -5917,8 +5917,8 @@
                     "api_token"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/wise.rs:19"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\DestroyConnectionRequest",
@@ -20233,8 +20233,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/wise.rs:54"
         },
         {
             "id": "route:POST /progress/uncategorized/snooze",

@@ -218,20 +218,23 @@ pub async fn link_account(
 ///
 /// Fails when the database can't be written.
 pub async fn public_bank(connection: &BankingConnection) -> laravel::Result<Bank> {
+    public_bank_named(&connection.aspsp_name, connection.aspsp_logo.clone()).await
+}
+
+/// The public bank of that name, created with `logo` when there is none: `Bank::firstOrCreate`.
+///
+/// # Errors
+///
+/// Fails when the database can't be written.
+pub async fn public_bank_named(name: &str, logo: Option<String>) -> laravel::Result<Bank> {
     let existing = Bank::query()
-        .filter(Bank::name.eq(&connection.aspsp_name) & Bank::user_id.is_null() & Bank::not_deleted())
+        .filter(Bank::name.eq(name) & Bank::user_id.is_null() & Bank::not_deleted())
         .first()
         .await?;
 
     match existing {
         Some(bank) => Ok(bank),
-        None => {
-            create!(Bank {
-                name: &connection.aspsp_name,
-                logo: connection.aspsp_logo.clone(),
-            })
-            .await
-        }
+        None => create!(Bank { name: name, logo: logo }).await,
     }
 }
 
