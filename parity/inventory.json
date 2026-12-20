@@ -6068,8 +6068,8 @@
                     "command"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/commands.rs:77"
         },
         {
             "id": "form-request:App\\Http\\Requests\\SaveNewsletterRequest",
@@ -6965,8 +6965,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/commands.rs:139"
         },
         {
             "id": "inertia:admin/index",
@@ -13870,8 +13870,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/admin/commands.rs:139"
         },
         {
             "id": "route:GET /admin/integration-requests",
@@ -18613,8 +18613,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/admin/commands.rs:165"
         },
         {
             "id": "route:POST /ai/consent",
