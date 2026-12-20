@@ -31,6 +31,7 @@ pub mod imports;
 pub mod label_spending;
 pub mod loan_amortization;
 pub mod manual_balance;
+pub mod marketing;
 pub mod monthly_summary;
 pub mod net_worth;
 pub mod notification_feed;

@@ -43,6 +43,11 @@ pub async fn set_locale(mut request: Request, next: Next) -> laravel::Result<Res
     Ok(next.run(request).await)
 }
 
+/// Translates the rest of the request into `language`.
+pub(super) fn set_current_language(language: &str) {
+    laravel::context::add_hidden(LANGUAGE, language.to_owned());
+}
+
 /// The language the request is translated into: two letters, one of [`locale::LANGUAGES`].
 pub fn current_language() -> String {
     laravel::context::get_hidden(LANGUAGE).unwrap_or_else(|| DEFAULT_LANGUAGE.to_owned())
