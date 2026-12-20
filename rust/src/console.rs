@@ -10,6 +10,7 @@ pub mod budgets;
 pub mod drip;
 pub mod forecast;
 pub mod forecast_backtest;
+pub mod integration_requests;
 pub mod monthly_summary;
 pub mod savings_goals;
 pub mod stats;
