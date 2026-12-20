@@ -17,6 +17,7 @@ mod import;
 mod import_config_type;
 mod integration_request_status;
 mod monthly_summary_card;
+mod newsletter;
 mod oauth_scope;
 mod plan_feature;
 mod property_type;
@@ -53,6 +54,7 @@ pub use import::{
 pub use import_config_type::{BrokerImportKind, ImportConfigType};
 pub use integration_request_status::IntegrationRequestStatus;
 pub use monthly_summary_card::MonthlySummaryCard;
+pub use newsletter::{NewsletterRecipientStatus, NewsletterStatus};
 pub use oauth_scope::OAuthScope;
 pub use plan_feature::PlanFeature;
 pub use property_type::PropertyType;

@@ -15,6 +15,7 @@ use pulldown_cmark::{Alignment, CowStr, Event, Options, Parser, Tag, TagEnd, htm
 
 use super::inline_css;
 use crate::locale::Translations;
+use crate::support::commonmark;
 
 const LAYOUT: &str = include_str!("../../resources/views/mail/markdown-layout.html");
 const THEME: &str = include_str!("../../../resources/views/vendor/mail/html/themes/default.css");
@@ -50,6 +51,9 @@ pub struct MarkdownMail {
     markdown: String,
     text: String,
     subcopy: Option<(String, String)>,
+    preheader: Option<String>,
+    /// The text part's body, when the view prints its slot through `strip_tags` itself.
+    text_slot: Option<String>,
 }
 
 impl MarkdownMail {
@@ -153,6 +157,23 @@ impl MarkdownMail {
         self.block(&div(&escape(text)), text)
     }
 
+    /// `<x-slot:preheader>`: the layout's own preview line, first in the body and padded so the
+    /// inbox shows nothing of the email's first lines after it. The text part leaves it out.
+    #[must_use]
+    pub fn preheader_slot(mut self, text: &str) -> Self {
+        self.preheader = Some(text.to_owned());
+        self
+    }
+
+    /// The text part's body as given, instead of the blocks' text: `strip_tags($slot)` of a slot
+    /// written in markdown and HTML, which Blade trims before the tags go, so a space a stripped
+    /// tag leaves at either end stays.
+    #[must_use]
+    pub fn text_slot(mut self, text: String) -> Self {
+        self.text_slot = Some(text);
+        self
+    }
+
     /// `<x-mail::panel>`: its content given as markdown (cells already escaped) and as text.
     #[must_use]
     pub fn panel(self, markdown: &str, text: &str) -> Self {
@@ -242,7 +263,15 @@ impl MarkdownMail {
             .as_ref()
             .map(|(markdown, _)| subcopy(markdown))
             .unwrap_or_default();
+        let preheader = self.preheader.as_deref().map_or_else(String::new, |text| {
+            format!(
+                "\n<div style=\"display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: transparent; opacity: 0;\">{}{}</div>\n",
+                escape(text),
+                "&#847;&zwnj;&nbsp;".repeat(60),
+            )
+        });
         let document = fill(&[
+            ("preheader", &preheader),
             ("app_name", &escape(&config.app.name)),
             ("app_url", &escape(&config.app.url)),
             ("body", &to_html(&self.markdown)),
@@ -266,7 +295,7 @@ impl MarkdownMail {
             "{}: {}\n\n{}\n{subcopy}\n\n{}\n",
             config.app.name,
             config.app.url,
-            self.text.trim(),
+            self.text_slot.as_deref().unwrap_or_else(|| self.text.trim()),
             footer(lines),
         );
 
@@ -301,9 +330,55 @@ fn to_html(markdown: &str) -> String {
     let mut out = String::new();
     html::push_html(
         &mut out,
-        as_league_tables(Parser::new_ext(markdown, Options::ENABLE_TABLES)),
+        as_league_tables(without_unsafe_links(Parser::new_ext(markdown, Options::ENABLE_TABLES))),
     );
     out
+}
+
+/// `allow_unsafe_links: false`, as Laravel configures CommonMark: a link to a `javascript:`,
+/// `vbscript:`, `file:` or `data:` URL keeps its text but loses its `href`, and such an image its
+/// `src`. A `data:` image in PNG, GIF, JPEG or WebP is safe.
+fn without_unsafe_links<'a>(events: impl Iterator<Item = Event<'a>>) -> impl Iterator<Item = Event<'a>> {
+    let mut unsafe_links: Vec<bool> = Vec::new();
+    events.map(move |event| match event {
+        Event::Start(Tag::Link {
+            link_type,
+            dest_url,
+            title,
+            id,
+        }) => {
+            let unsafe_link = commonmark::is_unsafe(&dest_url);
+            unsafe_links.push(unsafe_link);
+            if unsafe_link {
+                let title = if title.is_empty() {
+                    String::new()
+                } else {
+                    format!(" title=\"{}\"", commonmark::escape(&title))
+                };
+                Event::InlineHtml(CowStr::from(format!("<a{title}>")))
+            } else {
+                Event::Start(Tag::Link {
+                    link_type,
+                    dest_url,
+                    title,
+                    id,
+                })
+            }
+        }
+        Event::End(TagEnd::Link) if unsafe_links.pop() == Some(true) => Event::InlineHtml(CowStr::from("</a>")),
+        Event::Start(Tag::Image {
+            link_type,
+            dest_url,
+            title,
+            id,
+        }) if commonmark::is_unsafe(&dest_url) => Event::Start(Tag::Image {
+            link_type,
+            dest_url: CowStr::from(""),
+            title,
+            id,
+        }),
+        other => other,
+    })
 }
 
 /// The table tags as `league/commonmark` writes them, one per line with `align` attributes, where

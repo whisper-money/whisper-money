@@ -51,9 +51,7 @@ impl Transport for Guarded {
 
         wait_for_a_slot().await?;
 
-        mail::mailer(&self.mailer).send(resend_to(email, kept)).await?;
-
-        Ok(SentMessage::default())
+        mail::mailer(&self.mailer).send(resend_to(email, kept)).await
     }
 }
 

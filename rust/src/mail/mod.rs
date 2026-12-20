@@ -7,8 +7,11 @@ pub mod banking;
 pub mod drip;
 pub mod inline_css;
 pub mod markdown;
+mod newsletter;
 pub mod transport;
 pub mod views;
+
+pub use newsletter::NewsletterMail;
 
 use laravel::mail::{Mailable, Message};
 use laravel::str::Uuid;
@@ -314,6 +317,13 @@ impl MarketingUnsubscribe {
         Ok(Self {
             url: laravel::url::signed_route(email_unsubscribe::marketing, parameters)?,
         })
+    }
+
+    /// The footer's placeholder link, `#`, for a newsletter shown to nobody in particular (the
+    /// admin's preview, a test send to a bare address).
+    #[must_use]
+    pub fn placeholder() -> Self {
+        Self { url: "#".to_owned() }
     }
 
     #[must_use]
