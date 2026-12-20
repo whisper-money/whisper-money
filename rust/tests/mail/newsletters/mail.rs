@@ -4,6 +4,7 @@ use app::config::mail::NewsletterSenders;
 use app::locale::Translations;
 use app::mail::NewsletterMail;
 use app::models::{Newsletter, User};
+use app::services::newsletters::render_html;
 use laravel::mail::{self, Email};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -11,14 +12,6 @@ use regex::Regex;
 
 fn render(mail: NewsletterMail) -> laravel::Result<Email> {
     mail::render(mail)
-}
-
-/// `NewsletterService::renderHtml()`: the HTML part `user` would get, as the admin's preview shows it.
-fn render_html(newsletter: &Newsletter, locale: &str, user: Option<User>) -> laravel::Result<String> {
-    Ok(render(NewsletterMail::new(newsletter.clone(), locale, user, None))?
-        .html()
-        .unwrap_or_default()
-        .to_owned())
 }
 
 fn header<'a>(email: &'a Email, name: &str) -> Option<&'a str> {

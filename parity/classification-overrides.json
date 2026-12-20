@@ -6673,5 +6673,160 @@
         "class": "in-process",
         "reason": "ported to cargo test; UpdateEmail isn't ported yet, so only WelcomeEmail's header is checked",
         "rust_port": "newsletters::tracking::keeps_the_unsubscribe_link_of_every_other_marketing_email_unchanged"
+    },
+    "tests/Feature/Newsletters/NewsletterAudienceTest.php::it counts the audience per language version": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::audience::counts_the_audience_per_language_version"
+    },
+    "tests/Feature/Newsletters/NewsletterAudienceTest.php::it includes users who keep marketing on, with or without a settings row": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::audience::includes_users_who_keep_marketing_on_with_or_without_a_settings_row"
+    },
+    "tests/Feature/Newsletters/NewsletterAudienceTest.php::it leaves out deleted users": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::audience::leaves_out_deleted_users"
+    },
+    "tests/Feature/Newsletters/NewsletterAudienceTest.php::it leaves out suppressed addresses whatever their case": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::audience::leaves_out_suppressed_addresses_whatever_their_case"
+    },
+    "tests/Feature/Newsletters/NewsletterAudienceTest.php::it leaves out the demo, press and reviewer accounts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::audience::leaves_out_the_demo_press_and_reviewer_accounts"
+    },
+    "tests/Feature/Newsletters/NewsletterAudienceTest.php::it leaves out users who switched marketing off": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::audience::leaves_out_users_who_switched_marketing_off"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it exposes the audience count per language": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::exposes_the_audience_count_per_language"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it never sends the same newsletter twice": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::never_sends_the_same_newsletter_twice"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it only lets a draft be scheduled or sent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::only_lets_a_draft_be_scheduled_or_sent"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it only unschedules a scheduled newsletter": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::only_unschedules_a_scheduled_newsletter"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it queues one job per recipient on the emails queue": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::queues_one_job_per_recipient_on_the_emails_queue"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it refuses to schedule in the past": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::refuses_to_schedule_in_the_past"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it refuses to unschedule a draft": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::refuses_to_unschedule_a_draft"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it resumes a fan-out stalled in sending, and leaves a recent one alone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::resumes_a_fan_out_stalled_in_sending_and_leaves_a_recent_one_alone"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it schedules a draft in UTC and unschedules it back to draft": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::schedules_a_draft_in_utc_and_unschedules_it_back_to_draft"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it sends a draft to the audience in each reader's language and marks it sent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::sends_a_draft_to_the_audience_in_each_reader_s_language_and_marks_it_sent"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it sends a test of both versions without recipient rows or marketing checks": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::sends_a_test_of_both_versions_without_recipient_rows_or_marketing_checks"
+    },
+    "tests/Feature/Newsletters/NewsletterServiceTest.php::it undoes the claim when the fan-out cannot be queued": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::service::undoes_the_claim_when_the_fan_out_cannot_be_queued"
+    },
+    "tests/Feature/Newsletters/NewsletterTrackingTest.php::it leaves the pixel out of test sends and previews": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::tracking::leaves_the_pixel_out_of_test_sends_and_previews"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it does not send again a copy whose earlier run died mid-send": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::does_not_send_again_a_copy_whose_earlier_run_died_mid_send"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it does nothing for a row that no longer exists": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::does_nothing_for_a_row_that_no_longer_exists"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it gives the mailable the recipient it is tracked on": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::gives_the_mailable_the_recipient_it_is_tracked_on"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it goes out on the emails queue through the emails rate limiter": {
+        "class": "in-process",
+        "reason": "ported to cargo test; the rate limiter middleware isn't inspectable, only the queue is checked",
+        "rust_port": "newsletters::send_job::goes_out_on_the_emails_queue_through_the_emails_rate_limiter"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it keeps a sent copy sent when a stray failure comes in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::keeps_a_sent_copy_sent_when_a_stray_failure_comes_in"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it leaves the message id empty on a mailer that is not SES": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::leaves_the_message_id_empty_on_a_mailer_that_is_not_ses"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it marks the copy failed once it runs out of retries, from a fresh instance": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::marks_the_copy_failed_once_it_runs_out_of_retries_from_a_fresh_instance"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it puts the copy back in the queue when the mailer throws, so the retry sends it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::puts_the_copy_back_in_the_queue_when_the_mailer_throws_so_the_retry_sends_it"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it sends once when the job runs twice": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::sends_once_when_the_job_runs_twice"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it sends the copy and stores the SES message id": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::sends_the_copy_and_stores_the_ses_message_id"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it skips a reader who bounced or left after the fan-out": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::skips_a_reader_who_bounced_or_left_after_the_fan_out"
+    },
+    "tests/Feature/Newsletters/SendNewsletterJobTest.php::it skips a reader who opted out after the fan-out": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "newsletters::send_job::skips_a_reader_who_opted_out_after_the_fan_out"
     }
 }

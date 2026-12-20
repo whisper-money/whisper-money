@@ -11,6 +11,7 @@ use lettre::transport::smtp::client::{Tls, TlsParameters};
 use lettre::transport::smtp::extension::ClientId;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
 
+use crate::config::mail::SES;
 use crate::models::SuppressedEmailAddress;
 
 /// The mailer the app sends through: it checks each message as PHP's `MessageSending` listeners
@@ -51,7 +52,16 @@ impl Transport for Guarded {
 
         wait_for_a_slot().await?;
 
-        mail::mailer(&self.mailer).send(resend_to(email, kept)).await
+        let sent = mail::mailer(&self.mailer).send(resend_to(email, kept)).await?;
+
+        // PHP reads the message id off the `X-SES-Message-ID` header, which only its SES transport
+        // writes: what any other provider calls its id never reaches the app. (PHP's `roundrobin`
+        // mailer could pick SES too; this app has none, see `config::mail`.)
+        Ok(if self.mailer == SES {
+            sent
+        } else {
+            SentMessage::default()
+        })
     }
 }
 
