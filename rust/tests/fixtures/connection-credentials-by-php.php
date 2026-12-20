@@ -1,0 +1,241 @@
+<?php
+
+/*
+ * What PHP's `ConnectionController::updateCredentials` makes of random users, for
+ * `connection_credentials_parity.rs`: users on a plan or not (with subscriptions on and off), with
+ * Indexa Capital, Wise and Enable Banking connections in any status (some
+ * failing, backing off, deleted, or another user's), send `PATCH
+ * /settings/connections/{connection}/credentials` from the connections page as a form, with
+ * credentials that are fine, padded, too short, not strings, blank, missing or for another
+ * provider. The provider answers the check from canned replies: accepted, refused (401, 403),
+ * throttled, down, timing out, sending what it shouldn't.
+ *
+ * Recorded per step: the response (status, and for a redirect where to and the flashed message and
+ * errors), what was sent to the provider (method, URL and the header the token travels in), the
+ * connections afterwards (credentials decrypted) and the sync jobs queued. No provider is reached:
+ * every outbound request is answered by the fake, one past the replies with a 404.
+ *
+ * Regenerate from the repository root, against a migrated scratch database:
+ *
+ *     APP_ENV=testing DB_DATABASE=<scratch> php rust/tests/fixtures/connection-credentials-by-php.php \
+ *         > rust/tests/fixtures/connection-credentials-by-php.json
+ */
+
+use App\Enums\BankingConnectionStatus;
+use App\Enums\BankingProvider;
+use App\Jobs\SyncBankingConnectionJob;
+use App\Models\BankingConnection;
+use App\Models\User;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
+
+require __DIR__.'/forecast-scenarios.php';
+
+mt_srand(20261227);
+Carbon::setTestNow('2026-12-01 10:00:00');
+Queue::fake();
+Sleep::fake();
+config(['app.debug' => false, 'cache.default' => 'array', 'session.driver' => 'array']);
+
+/** The provider's canned replies for one step, consumed in order; a request past them is a 404. */
+$answers = [];
+/** What the step sent to the provider. */
+$sent = [];
+Http::swap(new HttpFactory(app('events')));
+Http::fake(function (ClientRequest $request) use (&$answers, &$sent) {
+    $sent[] = [
+        'method' => $request->method(),
+        'url' => $request->url(),
+        'authorization' => $request->header('Authorization')[0] ?? null,
+        'x-auth-token' => $request->header('X-AUTH-TOKEN')[0] ?? null,
+    ];
+    $answer = array_shift($answers) ?? ['kind' => 'status', 'status' => 404, 'json' => []];
+
+    return match ($answer['kind']) {
+        'timeout' => Http::failedConnection(),
+        'raw' => Http::response($answer['body'], $answer['status']),
+        default => Http::response($answer['json'], $answer['status']),
+    };
+});
+
+$failure = fn () => $pick([
+    ['kind' => 'status', 'status' => 401, 'json' => ['error' => 'invalid_token']],
+    ['kind' => 'status', 'status' => 403, 'json' => ['message' => 'Forbidden']],
+    ['kind' => 'status', 'status' => 429, 'json' => ['message' => 'Too many requests']],
+    ['kind' => 'status', 'status' => 500, 'json' => ['message' => 'Internal error']],
+    ['kind' => 'status', 'status' => 503, 'json' => []],
+    ['kind' => 'timeout'],
+    ['kind' => 'raw', 'status' => 200, 'body' => '<html>maintenance</html>'],
+    ['kind' => 'raw', 'status' => 200, 'body' => '5'],
+]);
+
+$flexSuccess = '<FlexStatementResponse><Status>Success</Status><ReferenceCode>999</ReferenceCode></FlexStatementResponse>';
+$flexStatement = '<FlexQueryResponse queryName="Whisper" type="AF"><FlexStatements count="1"><FlexStatement accountId="U1234567">'
+    .'<EquitySummaryInBase><EquitySummaryByReportDateInBase reportDate="20261130" cash="0" total="100" /></EquitySummaryInBase>'
+    .'</FlexStatement></FlexStatements></FlexQueryResponse>';
+$flexError = fn (string $code, string $message): string => "<FlexStatementResponse><Status>Fail</Status><ErrorCode>{$code}</ErrorCode><ErrorMessage>{$message}</ErrorMessage></FlexStatementResponse>";
+
+/** The provider's replies to the check of new credentials. */
+$answersFor = fn (BankingProvider $provider): array => match ($provider) {
+    BankingProvider::IndexaCapital => [$maybe(60) ? ['kind' => 'status', 'status' => 200, 'json' => $pick([['accounts' => []], ['email' => 'a@example.com'], []])] : $failure()],
+    BankingProvider::Wise => [$maybe(60) ? ['kind' => 'status', 'status' => 200, 'json' => $pick([[['id' => 1, 'type' => 'personal']], []])] : $failure()],
+    BankingProvider::InteractiveBrokers => $pick([
+        [['kind' => 'raw', 'status' => 200, 'body' => $flexSuccess], ['kind' => 'raw', 'status' => 200, 'body' => $flexStatement]],
+        [['kind' => 'raw', 'status' => 200, 'body' => $flexSuccess], ['kind' => 'raw', 'status' => 200, 'body' => '<FlexQueryResponse/>']],
+        [['kind' => 'raw', 'status' => 200, 'body' => $flexSuccess], ['kind' => 'raw', 'status' => 200, 'body' => $flexError('1019', 'Statement generation in progress.')], ['kind' => 'raw', 'status' => 200, 'body' => $flexStatement]],
+        [['kind' => 'raw', 'status' => 200, 'body' => $flexError('1015', 'Invalid token has been provided.')]],
+        [['kind' => 'raw', 'status' => 200, 'body' => $flexError('1018', 'Too many requests.')]],
+        [['kind' => 'raw', 'status' => 200, 'body' => 'not xml']],
+        [$failure()],
+    ]),
+    default => [],
+};
+
+/** A body for the provider's credentials, or for another's, in any shape. */
+$bodyFor = fn (BankingProvider $provider): array => match (true) {
+    $maybe(15) => $pick([[], ['api_token' => 'some-token-value-12345'], ['token' => 'flex-token-123456', 'query_id' => '123456'], ['api_key' => 'valid-key-12345678']]),
+    $provider === BankingProvider::InteractiveBrokers => $pick([
+        ['token' => 'flex-token-'.mt_rand(100000, 999999), 'query_id' => $pick(['123456', ' 987654 ', 'q id&=1'])],
+        ['token' => '  flex token+/~ü-1  ', 'query_id' => '123456'],
+        ['token' => 'short', 'query_id' => '12'],
+        ['token' => 12345678901, 'query_id' => ['x']],
+        ['token' => '', 'query_id' => null],
+    ]),
+    default => ['api_token' => $pick(['new-token-'.mt_rand(100000, 999999), '  padded-token-12345  ', 'short', '', '   ', 12345678901, true, ['x'], array_fill(0, 11, 'x'), null])],
+};
+
+$kernel = app(Kernel::class);
+/** One form submission through the HTTP kernel as `$user`, from the connections page. */
+$call = function (User $user, string $uri, array $body) use ($kernel): array {
+    app('auth')->forgetGuards();
+    app('auth')->guard('web')->setUser($user);
+    app('auth')->shouldUse('web');
+    app('session')->driver()->flush();
+    $request = Request::create($uri, 'PATCH', [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_ACCEPT' => 'text/html',
+        'HTTP_REFERER' => 'http://localhost/settings/connections',
+    ], json_encode($body));
+    $response = $kernel->handle($request);
+    $kernel->terminate($request, $response);
+    $seen = ['status' => $response->getStatusCode()];
+    if ($response->isRedirect()) {
+        $session = $request->hasSession() ? $request->session() : null;
+        $seen['location'] = $response->headers->get('Location');
+        $seen['flash'] = $session?->get('success');
+        $seen['errors'] = $session?->get('errors')?->getBag('default')->toArray() ?? [];
+    }
+
+    return $seen;
+};
+
+/** The connections of the step's users, credentials decrypted. */
+$effects = fn (array $connectionIds): array => BankingConnection::withTrashed()->whereIn('id', $connectionIds)->orderBy('id')->get()
+    ->map(fn (BankingConnection $connection): array => [
+        'id' => $connection->id,
+        'api_token' => $connection->api_token,
+        'api_secret' => $connection->api_secret,
+        'status' => $connection->status->value,
+        'error_message' => $connection->error_message,
+        'consecutive_sync_failures' => (int) $connection->consecutive_sync_failures,
+        'ledger_synced_until' => $connection->ledger_synced_until?->format('Y-m-d H:i:s'),
+    ])->all();
+
+// Interactive Brokers joins once its client is ported.
+$providers = [BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::EnableBanking];
+$groups = [
+    ['subscriptions' => false, 'users' => 150],
+    ['subscriptions' => true, 'users' => 60],
+];
+$fixture = ['groups' => []];
+foreach ($groups as $group) {
+    config(['subscriptions.enabled' => $group['subscriptions']]);
+    $scenarios = [];
+
+    for ($index = 0; $index < $group['users']; $index++) {
+        DB::beginTransaction();
+        $user = User::factory()->onboarded()->create();
+        $other = User::factory()->onboarded()->create();
+        if ($maybe(50)) {
+            $user->subscriptions()->create([
+                'type' => 'default',
+                'stripe_id' => 'sub_'.Str::random(10),
+                'stripe_status' => $pick(['active', 'active', 'past_due', 'canceled']),
+                'stripe_price' => 'price_test',
+            ]);
+        }
+        $connections = [];
+        $credentials = [];
+        foreach (range(1, $pick([1, 2, 3])) as $count) {
+            $provider = $pick($providers);
+            $owner = $maybe(12) ? $other : $user;
+            $token = $provider === BankingProvider::EnableBanking ? null : "old-token-{$index}-{$count}";
+            $secret = $provider === BankingProvider::InteractiveBrokers ? "old-query-{$count}" : null;
+            $connection = BankingConnection::factory()->create([
+                'user_id' => $owner->id,
+                'space_id' => $owner->activeSpace()->id,
+                'provider' => $provider,
+                'api_token' => $token,
+                'api_secret' => $secret,
+                'status' => $pick([...BankingConnectionStatus::cases(), BankingConnectionStatus::Error, BankingConnectionStatus::Error, BankingConnectionStatus::Active]),
+                'error_message' => $maybe(50) ? 'Authentication failed.' : null,
+                'consecutive_sync_failures' => $pick([0, 1, 3, 4]),
+                'ledger_synced_until' => $maybe(40) ? now()->subDays(3) : null,
+            ]);
+            if ($maybe(6)) {
+                $connection->delete();
+            }
+            $connections[] = $connection;
+            $credentials[$connection->id] = ['api_token' => $token, 'api_secret' => $secret];
+        }
+        $ids = array_map(fn (BankingConnection $connection): string => $connection->id, $connections);
+        $sql = array_values(array_filter([
+            $insert('users', 'id', [$user->id, $other->id]),
+            $insert('spaces', 'id', [$user->activeSpace()->id, $other->activeSpace()->id]),
+            $insert('space_user', 'user_id', [$user->id, $other->id]),
+            $insert('subscriptions', 'user_id', [$user->id]),
+            $insert('banking_connections', 'id', $ids),
+        ]));
+
+        $steps = [];
+        foreach (range(1, $pick([1, 1, 2, 3])) as $count) {
+            Cache::flush();
+            $sent = [];
+            $pushedBefore = count(Queue::pushed(SyncBankingConnectionJob::class));
+            $target = $pick($connections);
+            $body = $bodyFor($target->provider);
+            $answers = $planned = $answersFor($target->provider);
+            $response = $call($user, "/settings/connections/{$target->id}/credentials", $body);
+            $steps[] = [
+                'connection' => $target->id,
+                'body' => $body,
+                'answers' => $planned,
+                'response' => $response,
+                'sent' => $sent,
+                'jobs' => array_map(fn (SyncBankingConnectionJob $job): array => [
+                    $job->bankingConnection->id,
+                    $job->trigger->value,
+                    $job->fullSync,
+                ], array_slice(Queue::pushed(SyncBankingConnectionJob::class)->all(), $pushedBefore)),
+                'effects' => $effects($ids),
+            ];
+        }
+
+        // The rows carry the credentials encrypted with this run's APP_KEY: the replay encrypts them again with its own.
+        $scenarios[] = ['user' => $user->id, 'sql' => $sql, 'credentials' => $credentials, 'steps' => $steps];
+        DB::rollBack();
+    }
+
+    $fixture['groups'][] = ['subscriptions' => $group['subscriptions'], 'scenarios' => $scenarios];
+}
+
+echo json_encode($fixture, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";

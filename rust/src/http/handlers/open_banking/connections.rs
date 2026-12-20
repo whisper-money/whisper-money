@@ -1,23 +1,27 @@
-//! `ConnectionController`'s `index`, `sync` and `destroy`: the connections page in Settings, a
-//! sync on demand and disconnecting.
-//!
-//! TODO(D3): `updateCredentials` needs the API-key providers' clients to check new credentials.
+//! `ConnectionController`'s `index`, `sync`, `updateCredentials` and `destroy`: the connections
+//! page in Settings, a sync on demand, new credentials for an API-key connection and disconnecting.
+
+use std::collections::HashMap;
 
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::validation::InvalidInput;
 use serde_json::{Map, Value};
 
+use super::connect::validated_credentials;
 use super::{authorized_request, owned};
 use crate::actions::open_banking::{blocks_open_banking, disconnect_banking_connection, subscribe_redirect};
-use crate::enums::{BankingConnectionStatus, BankingSyncTrigger};
+use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use crate::http::redirects::back;
 use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::locale::translate;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection, User, php_date};
 use crate::rules::{RawInput, trimmed_object};
+use crate::services::banking::indexa_capital::IndexaCapitalClient;
+use crate::services::banking::wise::WiseClient;
 use crate::support::php_value;
 
 /// How often the scheduler runs `banking:sync` (`everySixHours()`), in hours.
@@ -115,6 +119,90 @@ pub async fn sync(Authenticated(user): Authenticated<User>, request: Request) ->
     Ok(back(&request)
         .with("success", "Sync started. Transactions will be updated shortly.")
         .into_response())
+}
+
+/// Replaces an API-key connection's credentials once the provider accepts them
+/// (`UpdateConnectionCredentialsRequest` checks them first: the owner only, the provider's rules),
+/// clears its failures and syncs it. New credentials may belong to another account at the
+/// provider, so its ledger is walked again from the start.
+// @parity route:PATCH /settings/connections/{connection}/credentials partial
+// @parity form-request:App\Http\Requests\OpenBanking\UpdateConnectionCredentialsRequest
+// TODO(D3/D4): the credentials of Interactive Brokers and the crypto exchanges, checked with their
+// clients once they are ported; until then updating them fails.
+pub async fn update_credentials(
+    Authenticated(user): Authenticated<User>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let mut connection: BankingConnection = request.model("connection").await?;
+    authorized_request(&user, &connection)?;
+    let credentials = validated_credentials(connection.provider, &trimmed_object(request.parse()?))?;
+    if blocks_open_banking(&user, connection.provider).await? {
+        return subscribe_redirect(&user).await;
+    }
+
+    if let Err(refusal) = provider_accepts(&connection, &credentials).await? {
+        return Ok(back(&request)
+            .with_errors(InvalidInput::new().with("credentials", refusal))
+            .into_response());
+    }
+
+    let column = |name: &str| {
+        connection
+            .provider
+            .credential_fields()
+            .iter()
+            .find(|field| field.column == name)
+            .and_then(|field| credentials.get(field.input).cloned())
+    };
+    let (api_token, api_secret) = (column("api_token"), column("api_secret"));
+    let mut changes = connection
+        .update()
+        .status(BankingConnectionStatus::Active)
+        .error_message(None::<String>)
+        .consecutive_sync_failures(0)
+        .ledger_synced_until(None::<Timestamp>);
+    if let Some(token) = api_token {
+        changes = changes.api_token(Some(token.as_str()));
+    }
+    if let Some(secret) = api_secret {
+        changes = changes.api_secret(Some(secret.as_str()));
+    }
+    changes.await?;
+    SyncBankingConnectionJob::queue_for(&connection, BankingSyncTrigger::CredentialsUpdated).await?;
+
+    Ok(back(&request)
+        .with("success", translate("Credentials updated. Sync started."))
+        .into_response())
+}
+
+/// One cheap authenticated call to the provider with the new credentials: `Ok(Err(why))` when they
+/// don't work, or the provider takes none.
+async fn provider_accepts(
+    connection: &BankingConnection,
+    credentials: &HashMap<&'static str, String>,
+) -> laravel::Result<Result<(), String>> {
+    let credential = |input: &str| credentials.get(input).cloned().unwrap_or_default();
+    let checked = match connection.provider {
+        BankingProvider::IndexaCapital => IndexaCapitalClient::new(credential("api_token")).user().await.map(drop),
+        BankingProvider::Wise => WiseClient::new(credential("api_token")).profiles().await.map(drop),
+        BankingProvider::EnableBanking => return Ok(Err("Unsupported provider for credential update.".to_owned())),
+        provider => {
+            return Err(laravel::Error::msg(format!(
+                "Checking {} credentials is not ported yet",
+                provider.label()
+            )));
+        }
+    };
+
+    Ok(checked.map_err(|error| {
+        tracing::warn!(
+            connection_id = %connection.id,
+            provider = ?connection.provider,
+            error = %error,
+            "Credential validation failed during update"
+        );
+        translate("Invalid credentials. Please check and try again.")
+    }))
 }
 
 /// `DestroyConnectionRequest`: `delete_accounts` `required|boolean`, and `confirmation`

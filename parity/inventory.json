@@ -5931,7 +5931,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:127"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:215"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ListInstitutionsRequest",
@@ -5998,8 +5998,8 @@
             "signature": {
                 "rules": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:132"
         },
         {
             "id": "form-request:App\\Http\\Requests\\PauseSubscriptionRequest",
@@ -7595,7 +7595,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:31"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:35"
         },
         {
             "id": "inertia:settings/delete-account",
@@ -13464,7 +13464,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:171"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:259"
         },
         {
             "id": "route:DELETE /settings/import/{import}",
@@ -16624,7 +16624,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:31"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:35"
         },
         {
             "id": "route:GET /settings/delete-account",
@@ -18214,8 +18214,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:132"
         },
         {
             "id": "route:PATCH /settings/labels/{label}",
@@ -20782,7 +20782,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:89"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:93"
         },
         {
             "id": "route:POST /settings/labels",
