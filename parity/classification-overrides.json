@@ -6523,5 +6523,25 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_missed_month_says_by_how_much"
+    },
+    "tests/Feature/Api/V1/ApiReferenceTest.php::it keeps the committed API reference in step with the code": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_committed_api_reference_is_what_the_spec_generates"
+    },
+    "tests/Feature/Api/V1/ApiReferenceTest.php::it writes the reference pages, replacing groups that no longer exist": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "api_docs_writes_the_pages_and_drops_a_group_that_no_longer_exists"
+    },
+    "tests/Feature/Api/V1/ApiReferenceTest.php::it shows only the required fields and those with an example of their own in an example request": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_example_request_shows_the_required_fields_and_those_with_an_example_of_their_own"
+    },
+    "tests/Feature/Api/V1/ApiReferenceTest.php::it reads a nullable reference as the object it points at, or null": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_nullable_reference_reads_as_the_object_it_points_at_or_null"
     }
 }

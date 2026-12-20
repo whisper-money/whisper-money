@@ -3,10 +3,7 @@
 use laravel::http::HeaderValue;
 use laravel::prelude::*;
 
-/// The spec Scramble generates for the PHP app, encoded as `OpenApiController` encodes it, with
-/// the app URL left as `{{APP_URL}}`. `tests/Feature/Api/V1/OpenApiRustSpecTest.php` keeps it in
-/// step with PHP and regenerates it.
-const SPEC: &str = include_str!("../../../../resources/api/openapi.json");
+use crate::services::documentation::api_reference::OPEN_API_SPEC as SPEC;
 
 const APP_URL: &str = "{{APP_URL}}";
 

@@ -636,8 +636,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/api_docs.rs:14"
         },
         {
             "id": "command:app:backfill-user-currency-code",
@@ -2414,7 +2414,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/documentation/mod.rs:22"
+            "rust_ref": "rust/src/services/documentation/mod.rs:23"
         },
         {
             "id": "config:documentation.fallback_locale",
@@ -2424,7 +2424,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/documentation/mod.rs:27"
+            "rust_ref": "rust/src/services/documentation/mod.rs:28"
         },
         {
             "id": "config:documentation.locales",
@@ -2434,7 +2434,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/documentation/mod.rs:31"
+            "rust_ref": "rust/src/services/documentation/mod.rs:32"
         },
         {
             "id": "config:documentation.root",
@@ -2444,7 +2444,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/documentation/mod.rs:55"
+            "rust_ref": "rust/src/services/documentation/mod.rs:56"
         },
         {
             "id": "config:documentation.toc.levels",
@@ -2454,7 +2454,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/documentation/mod.rs:65"
+            "rust_ref": "rust/src/services/documentation/mod.rs:66"
         },
         {
             "id": "config:documentation.toc.placeholder",
@@ -2464,7 +2464,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/documentation/mod.rs:36"
+            "rust_ref": "rust/src/services/documentation/mod.rs:37"
         },
         {
             "id": "config:format_locales.default",
@@ -15099,7 +15099,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/open_api.rs:15"
+            "rust_ref": "rust/src/http/handlers/api_v1/open_api.rs:12"
         },
         {
             "id": "route:GET /api/v1/savings-goals",
@@ -21511,7 +21511,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:71"
+            "rust_ref": "rust/src/console.rs:72"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",
@@ -21553,7 +21553,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:74"
+            "rust_ref": "rust/src/console.rs:75"
         },
         {
             "id": "schedule:banks:check-logos",
@@ -21623,7 +21623,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:62"
+            "rust_ref": "rust/src/console.rs:63"
         },
         {
             "id": "schedule:email:connection-expiring",
@@ -21637,7 +21637,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:56"
+            "rust_ref": "rust/src/console.rs:57"
         },
         {
             "id": "schedule:email:inactive-banked",
@@ -21651,7 +21651,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:53"
+            "rust_ref": "rust/src/console.rs:54"
         },
         {
             "id": "schedule:email:inactive-no-bank",
@@ -21665,7 +21665,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:50"
+            "rust_ref": "rust/src/console.rs:51"
         },
         {
             "id": "schedule:email:monthly-summary",
@@ -21679,7 +21679,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:78"
+            "rust_ref": "rust/src/console.rs:79"
         },
         {
             "id": "schedule:email:payment-failed-reminders",
@@ -21707,7 +21707,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:59"
+            "rust_ref": "rust/src/console.rs:60"
         },
         {
             "id": "schedule:email:subscription-resuming",
@@ -21763,7 +21763,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:68"
+            "rust_ref": "rust/src/console.rs:69"
         },
         {
             "id": "schedule:forecast:refresh",
@@ -21777,7 +21777,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:44"
+            "rust_ref": "rust/src/console.rs:45"
         },
         {
             "id": "schedule:loans:generate-balances",
@@ -21861,7 +21861,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:38"
+            "rust_ref": "rust/src/console.rs:39"
         },
         {
             "id": "schedule:stats:ai-cohort-report",
@@ -21875,7 +21875,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:65"
+            "rust_ref": "rust/src/console.rs:66"
         },
         {
             "id": "schedule:stats:daily-report",

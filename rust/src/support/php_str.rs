@@ -6,6 +6,20 @@ use regex::Regex;
 
 use super::transliterations::TRANSLITERATIONS;
 
+/// PHP's `urlencode()`, as `http_build_query()` writes a key or a value: a space is `+`, and
+/// everything but letters, digits and `-_.` is percent-encoded.
+#[must_use]
+pub fn urlencode(value: &str) -> String {
+    value
+        .bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' => char::from(byte).to_string(),
+            b' ' => "+".to_owned(),
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
+}
+
 /// PHP's `rawurlencode()`: everything but letters, digits and `-_.~` is percent-encoded.
 #[must_use]
 pub fn rawurlencode(value: &str) -> String {
