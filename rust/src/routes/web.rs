@@ -171,6 +171,10 @@ pub fn routes(route: &mut Router) {
                 "/settings/connections/{connection}/sync",
                 open_banking::connections::sync,
             );
+            route.patch(
+                "/settings/connections/{connection}/credentials",
+                open_banking::connections::update_credentials,
+            );
             route.delete("/settings/connections/{connection}", open_banking::connections::destroy);
         });
 
