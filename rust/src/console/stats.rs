@@ -7,10 +7,13 @@ use serde_json::{Value, json};
 
 use crate::config::services::Services;
 use crate::config::subscriptions::Subscriptions;
+use crate::console::php_output;
 use crate::services::ai::cohort_report::{self, Report, Week};
 use crate::services::ai::report_summarizer;
 use crate::services::discord;
+use crate::services::stuck_cohort_report;
 use crate::support::dates;
+use crate::support::money::number_format;
 
 /// Discord's blurple.
 const EMBED_COLOR: i64 = 0x0058_65F2;
@@ -48,15 +51,90 @@ pub async fn ai_cohort_report(
         return Ok(0);
     }
 
-    let services = Services::current().await?;
-    let webhook_url = services
-        .discord_ai_cohort_webhook_url
-        .filter(|url| !url.is_empty())
-        .or(services.discord_webhook_url);
-    discord::send(webhook_url.as_deref(), "", vec![embed]).await?;
+    discord::send(report_webhook_url().await?.as_deref(), "", vec![embed]).await?;
     console.info("AI cohort report sent to Discord.");
 
     Ok(0)
+}
+
+/// Post the weekly paywall stuck-cohort report (banked users without a valid subscription) to Discord
+// @parity command:stats:stuck-cohort-report
+#[command("stats:stuck-cohort-report")]
+pub async fn send_stuck_cohort_report(
+    /// Print the report to the console only, without posting to Discord
+    #[arg(long = "no-discord")]
+    no_discord: bool,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    let report = stuck_cohort_report::collect().await?;
+    let embed = stuck_cohort_embed(&report);
+
+    if no_discord {
+        print_embeds(console, &[embed]);
+        php_output::info(console, "Skipped Discord (--no-discord).");
+        return Ok(0);
+    }
+
+    discord::send(report_webhook_url().await?.as_deref(), "", vec![embed]).await?;
+    php_output::info(console, "Stuck cohort report sent to Discord.");
+
+    Ok(0)
+}
+
+/// The webhook the weekly reports post to: their own channel, or the admin one.
+async fn report_webhook_url() -> laravel::Result<Option<String>> {
+    let services = Services::current().await?;
+
+    Ok(services
+        .discord_ai_cohort_webhook_url
+        .filter(|url| !url.is_empty())
+        .or(services.discord_webhook_url))
+}
+
+/// `SendStuckCohortReportCommand::buildEmbed()`.
+fn stuck_cohort_embed(report: &stuck_cohort_report::Report) -> Value {
+    let snapshot = &report.snapshot;
+    let mut lines = vec![
+        format!("Stuck       {}", snapshot.stuck_count),
+        format!("Onboarded   {}", snapshot.onboarded_count),
+        format!("Stuck rate  {}%", short_pct(report.stuck_pct())),
+        String::new(),
+    ];
+    match (&report.previous, report.pct_delta, report.stuck_delta) {
+        (Some(previous), Some(pct_delta), Some(stuck_delta)) => lines.push(format!(
+            "vs {}: {}{} pp · {}{stuck_delta} stuck",
+            previous.date.strftime("%d %b"),
+            if pct_delta > 0.0 { "+" } else { "" },
+            short_pct(pct_delta),
+            if stuck_delta > 0 { "+" } else { "" },
+        )),
+        _ => lines.push("First snapshot — no previous week to compare.".to_owned()),
+    }
+
+    json!({
+        "title": "🪤 Paywall — Weekly Stuck Cohort",
+        "description": format!("```\n{}\n```", lines.join("\n")),
+        "color": 0x00ED_4245,
+        "fields": [
+            {
+                "name": "Definition",
+                "value": "Stuck = onboarded users with a non-deleted banking connection but no valid subscription (active/trialing/past_due, or canceled but still within the grace period).",
+                "inline": false,
+            },
+            {
+                "name": "Denominator",
+                "value": "Stuck rate = stuck / onboarded users (`onboarded_at` not null) — the population that has reached the paywall.",
+                "inline": false,
+            },
+        ],
+    })
+}
+
+/// `formatPct()`: two places, trailing zeros and point dropped.
+fn short_pct(value: f64) -> String {
+    // `number_format($value, 2, '.', '')`: no thousands separator.
+    let text = number_format(value, 2).replace(',', "");
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
 /// `summaryPayload()`: the figures the AI summary may talk about, the same ones the table shows.
