@@ -1701,8 +1701,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/console/users.rs:22"
         },
         {
             "id": "command:user:delete-manual-account-data",
@@ -1716,8 +1716,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/users.rs:137"
         },
         {
             "id": "command:user:setup-main",
@@ -1733,8 +1733,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/user_setup.rs:21"
         },
         {
             "id": "config:achievements.fallback_currency",
@@ -21511,7 +21511,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:81"
+            "rust_ref": "rust/src/console.rs:83"
         },
         {
             "id": "schedule:banking:cancel-free-enablebanking",
@@ -21553,7 +21553,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:84"
+            "rust_ref": "rust/src/console.rs:86"
         },
         {
             "id": "schedule:banks:check-logos",
@@ -21581,7 +21581,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:42"
+            "rust_ref": "rust/src/console.rs:44"
         },
         {
             "id": "schedule:demo:reset --press",
@@ -21623,7 +21623,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:72"
+            "rust_ref": "rust/src/console.rs:74"
         },
         {
             "id": "schedule:email:connection-expiring",
@@ -21637,7 +21637,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:66"
+            "rust_ref": "rust/src/console.rs:68"
         },
         {
             "id": "schedule:email:inactive-banked",
@@ -21651,7 +21651,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:63"
+            "rust_ref": "rust/src/console.rs:65"
         },
         {
             "id": "schedule:email:inactive-no-bank",
@@ -21665,7 +21665,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:60"
+            "rust_ref": "rust/src/console.rs:62"
         },
         {
             "id": "schedule:email:monthly-summary",
@@ -21679,7 +21679,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:88"
+            "rust_ref": "rust/src/console.rs:90"
         },
         {
             "id": "schedule:email:payment-failed-reminders",
@@ -21707,7 +21707,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:69"
+            "rust_ref": "rust/src/console.rs:71"
         },
         {
             "id": "schedule:email:subscription-resuming",
@@ -21763,7 +21763,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:78"
+            "rust_ref": "rust/src/console.rs:80"
         },
         {
             "id": "schedule:forecast:refresh",
@@ -21777,7 +21777,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:54"
+            "rust_ref": "rust/src/console.rs:56"
         },
         {
             "id": "schedule:loans:generate-balances",
@@ -21791,7 +21791,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:100"
+            "rust_ref": "rust/src/console.rs:102"
         },
         {
             "id": "schedule:model:prune --model='App\\Models\\ApiRequest'",
@@ -21805,7 +21805,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:110"
+            "rust_ref": "rust/src/console.rs:112"
         },
         {
             "id": "schedule:model:prune --model='App\\Models\\Import'",
@@ -21819,7 +21819,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:103"
+            "rust_ref": "rust/src/console.rs:105"
         },
         {
             "id": "schedule:newsletters:send-scheduled",
@@ -21833,7 +21833,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:91"
+            "rust_ref": "rust/src/console.rs:93"
         },
         {
             "id": "schedule:real-estate:apply-revaluation",
@@ -21847,7 +21847,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:97"
+            "rust_ref": "rust/src/console.rs:99"
         },
         {
             "id": "schedule:savings-goals:generate-periods",
@@ -21861,7 +21861,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:48"
+            "rust_ref": "rust/src/console.rs:50"
         },
         {
             "id": "schedule:stats:ai-cohort-report",
@@ -21875,7 +21875,7 @@
                 "on_one_server": false
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console.rs:75"
+            "rust_ref": "rust/src/console.rs:77"
         },
         {
             "id": "schedule:stats:daily-report",
