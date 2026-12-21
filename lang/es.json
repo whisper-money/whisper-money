@@ -4921,5 +4921,10 @@
     "Update the date, description, category and notes for this transaction.": "Actualiza la fecha, la descripción, la categoría y las notas de este movimiento.",
     "Rules match the original text from your bank or file, not the name you gave it (“:name”).": "Las reglas buscan el texto original de tu banco o del archivo, no el nombre que le diste («:name»).",
     "Restore the original description": "Restaurar la descripción original",
-    "Update the description, category and notes for this transaction.": "Actualiza la descripción, la categoría y las notas de este movimiento."
+    "Update the description, category and notes for this transaction.": "Actualiza la descripción, la categoría y las notas de este movimiento.",
+    "Not recurring": "No es recurrente",
+    ":name is no longer listed as a recurring charge.": "«:name» ya no aparece como cargo recurrente.",
+    "Dismissed (:count)": "Descartados (:count)",
+    "No recurring charges left": "No quedan cargos recurrentes",
+    "The ones you dismissed are listed below.": "Los que descartaste están más abajo."
 }

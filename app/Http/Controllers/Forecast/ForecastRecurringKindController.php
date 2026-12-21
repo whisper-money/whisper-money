@@ -9,9 +9,12 @@ use App\Models\ForecastRecurringKind;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * Moving a recurring charge to Subscriptions or Fixed: by hand for everyone,
- * and over the AI's classification for Pro users. The choice stands until the
- * user moves it again; the AI never overrides it.
+ * Moving a recurring charge to Subscriptions or Fixed, or dismissing it as
+ * not recurring: by hand for everyone, and over the AI's classification for
+ * Pro users. A null kind puts it back to unclassified (restoring a dismissed
+ * charge) without sending it to the AI again. Undoing a dismissal sends the
+ * kind back, which then counts as the user's even if the AI had given it.
+ * The choice stands until the user moves it again; the AI never overrides it.
  */
 class ForecastRecurringKindController extends Controller
 {

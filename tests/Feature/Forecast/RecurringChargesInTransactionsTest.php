@@ -163,6 +163,57 @@ it('lets the user move a charge to fixed and back, overriding the kind worked ou
     expect(ForecastRecurringKind::query()->sole()->kind)->toBe(RecurringChargeKind::Subscription);
 });
 
+it('takes a charge the user says is not recurring out of the list, the totals, the count and the marks, and lists it apart', function () {
+    $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
+
+    $this->actingAs($this->user)->from(route('transactions.index'))
+        ->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'not_recurring'])
+        ->assertRedirect(route('transactions.index'));
+
+    expect(ForecastRecurringKind::query()->sole())
+        ->kind->toBe(RecurringChargeKind::NotRecurring)
+        ->source->toBe(RecurringChargeKindSource::User);
+
+    $this->actingAs($this->user)->get(route('transactions.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
+                ->has('recurringCharges.charges', 2)
+                ->where('recurringCharges.charges', fn ($charges): bool => collect($charges)->doesntContain('key', $netflix->key))
+                ->where('recurringCharges.totals', [['currencyCode' => 'EUR', 'monthly' => 16099 - 1599, 'yearly' => 193188 - 19188]])
+                ->where('recurringCharges.unreviewedCount', 2)
+                ->where('recurringCharges.dismissed', [[
+                    'key' => $netflix->key,
+                    'name' => 'Netflix',
+                    'accountName' => $this->checking->name,
+                    'currencyCode' => 'EUR',
+                    'frequency' => 'monthly',
+                    'amount' => 1599,
+                ]])));
+});
+
+it('restores a dismissed charge as unclassified, without sending it to the AI again', function () {
+    Queue::fake();
+    $this->user->recordAiConsent();
+    $charges = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id);
+    foreach ($charges as $charge) {
+        ForecastRecurringKind::query()->create(['user_id' => $this->user->id, 'charge_key' => $charge->key, 'kind' => RecurringChargeKind::Fixed, 'source' => RecurringChargeKindSource::Ai]);
+    }
+    $netflix = $charges[2];
+
+    $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => 'not_recurring'])->assertRedirect();
+    $this->actingAs($this->user)->put(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key, 'kind' => null])->assertRedirect();
+
+    $this->actingAs($this->user)->get(route('transactions.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps('recurring-charges', fn (AssertableInertia $reload) => $reload
+                ->has('recurringCharges.charges', 3)
+                ->where('recurringCharges.charges.2.kind', null)
+                ->where('recurringCharges.charges.2.kindSource', 'user')
+                ->where('recurringCharges.dismissed', [])));
+
+    Queue::assertNotPushed(ClassifyRecurringChargesJob::class);
+});
+
 it('moves a charge outside the expense categories to subscriptions', function () {
     $refunds = forecastIncomeCategory($this->user, name: 'Refunds');
     foreach (['2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] as $month) {
@@ -191,6 +242,14 @@ it('refuses a kind it does not know, and a charge the user does not pay', functi
     'unknown kind' => [['kind' => 'loan'], 422],
     'unknown charge' => [['key' => str_repeat('a', 40)], 404],
 ]);
+
+it('refuses a classification without a kind', function () {
+    $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];
+
+    $this->actingAs($this->user)
+        ->putJson(route('forecast.recurring-charges.kinds.update'), ['key' => $netflix->key])
+        ->assertJsonValidationErrors('kind');
+});
 
 it('keeps one user\'s kinds away from another\'s', function () {
     $netflix = app(RecurringCharges::class)->for($this->user, $this->user->activeSpace()->id)[2];

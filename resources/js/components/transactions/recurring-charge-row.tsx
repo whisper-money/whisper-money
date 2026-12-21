@@ -20,7 +20,8 @@ import { type ComponentProps, useEffect, useState } from 'react';
 /*
  * A recurring charge as a row of the Transactions page's "Recurring charges"
  * panel: one control that opens it, and, while nobody has classified it,
- * "What is it?" with a pill for Subscription and one for Fixed.
+ * "What is it?" with a pill for Subscription, one for Fixed and a quieter
+ * one for "Not recurring".
  */
 
 type RouteDefinition = {
@@ -31,8 +32,12 @@ type RouteDefinition = {
 /** Sends one of a charge's actions; whoever lists it decides how. */
 export type RunRecurringAction = (
     route: RouteDefinition,
-    data?: Record<string, string>,
+    data?: Record<string, string | null>,
+    onSuccess?: () => void,
 ) => void;
+
+/** Dismisses a charge as not recurring, with a way to undo it. */
+export type DismissRecurringCharge = (charge: ForecastRecurringCharge) => void;
 
 export function frequencyLabel(
     frequency: ForecastRecurringCharge['frequency'],
@@ -178,6 +183,7 @@ interface RecurringChargeRowProps extends Omit<
     details: string;
     busy: boolean;
     run: RunRecurringAction;
+    dismiss: DismissRecurringCharge;
     /** Picked from somewhere else (a transaction's mark): drawn on a fill. */
     highlighted?: boolean;
     /** Says which tab it sits in: where all of them are listed. */
@@ -193,11 +199,16 @@ function ClassifyCharge({
     charge,
     busy,
     run,
+    dismiss,
 }: {
     charge: ForecastRecurringCharge;
     busy: boolean;
     run: RunRecurringAction;
+    dismiss: DismissRecurringCharge;
 }) {
+    const pillClassName =
+        'relative h-9 rounded-full px-3.5 text-[13px] font-normal after:absolute after:-inset-1.5 md:h-7 md:px-3 md:after:inset-0';
+
     const kinds = [
         { kind: 'subscription', label: __('Subscription (charge)') },
         { kind: 'fixed', label: __('Fixed (charge)') },
@@ -205,7 +216,7 @@ function ClassifyCharge({
 
     return (
         <div
-            className="flex items-center gap-2 px-6 pb-3 text-[13px]"
+            className="flex flex-wrap items-center gap-2 px-6 pb-3 text-[13px]"
             role="group"
             aria-label={__('What is :name?', { name: charge.name })}
             data-test="recurring-classify"
@@ -217,7 +228,7 @@ function ClassifyCharge({
                     variant="outline"
                     size="sm"
                     // 36px drawn, 46px to a fingertip on the phone (the inset counts from inside the border).
-                    className="relative h-9 rounded-full px-3.5 text-[13px] font-normal after:absolute after:-inset-1.5 md:h-7 md:px-3 md:after:inset-0"
+                    className={pillClassName}
                     disabled={busy}
                     onClick={() => run(moveKind(), { key: charge.key, kind })}
                     data-test={`recurring-classify-${kind}`}
@@ -225,6 +236,16 @@ function ClassifyCharge({
                     {label}
                 </Button>
             ))}
+            <Button
+                variant="ghost"
+                size="sm"
+                className={cn(pillClassName, 'text-muted-foreground')}
+                disabled={busy}
+                onClick={() => dismiss(charge)}
+                data-test="recurring-classify-not-recurring"
+            >
+                {__('Not recurring')}
+            </Button>
         </div>
     );
 }
@@ -282,6 +303,7 @@ export function RecurringChargeRow({
     details,
     busy,
     run,
+    dismiss,
     highlighted = false,
     showKind = false,
     onOpen,
@@ -327,21 +349,39 @@ export function RecurringChargeRow({
                 <div className={lineClassName}>{summary}</div>
             )}
             {charge.kind === null && (
-                <ClassifyCharge charge={charge} busy={busy} run={run} />
+                <ClassifyCharge
+                    charge={charge}
+                    busy={busy}
+                    run={run}
+                    dismiss={dismiss}
+                />
             )}
         </li>
     );
 }
 
-/** No charge repeats: what either list shows instead of its rows. */
-export function RecurringChargesEmpty() {
+/**
+ * No charge repeats: what either list shows instead of its rows. With
+ * `allDismissed`, every one it found was dismissed, and they are listed below.
+ */
+export function RecurringChargesEmpty({
+    allDismissed = false,
+}: {
+    allDismissed?: boolean;
+}) {
     return (
         <EmptyState size="inline">
-            <EmptyStateTitle>{__('Nothing repeats yet')}</EmptyStateTitle>
+            <EmptyStateTitle>
+                {allDismissed
+                    ? __('No recurring charges left')
+                    : __('Nothing repeats yet')}
+            </EmptyStateTitle>
             <EmptyStateDescription>
-                {__(
-                    'When a charge comes back every month, quarter or year, it shows up here.',
-                )}
+                {allDismissed
+                    ? __('The ones you dismissed are listed below.')
+                    : __(
+                          'When a charge comes back every month, quarter or year, it shows up here.',
+                      )}
             </EmptyStateDescription>
         </EmptyState>
     );

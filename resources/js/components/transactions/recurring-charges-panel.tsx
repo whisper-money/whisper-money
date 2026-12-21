@@ -1,3 +1,4 @@
+import { update as moveKind } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringKindController';
 import {
     RecurringChargeBack,
     RecurringChargeDetail,
@@ -5,6 +6,8 @@ import {
 } from '@/components/transactions/recurring-charge-detail';
 import {
     chargeDetails,
+    type DismissRecurringCharge,
+    frequencyLabel,
     RecurringChargeRow,
     RecurringChargesEmpty,
     RecurringChargesSkeleton,
@@ -12,6 +15,12 @@ import {
     useLastCharges,
 } from '@/components/transactions/recurring-charge-row';
 import { AmountDisplay } from '@/components/ui/amount-display';
+import { Button } from '@/components/ui/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
     Drawer,
     DrawerContent,
@@ -43,11 +52,13 @@ import {
 } from '@/lib/recurring-charges';
 import { cn } from '@/lib/utils';
 import {
+    type ForecastDismissedRecurringCharge,
     type ForecastRecurringCharge,
     type ForecastRecurringCharges,
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
 import { router } from '@inertiajs/react';
+import { ChevronDown, ChevronRight, Undo2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -55,14 +66,17 @@ import { toast } from 'sonner';
  * Classifying a charge from the panel: the request redirects back to the
  * Transactions page, which answers with the charges alone, so the panel and
  * the header's count move together while the rows stay as they are.
+ * Dismissing one as not recurring says so in a toast that can undo it,
+ * putting back the kind it had.
  */
 function useRecurringChargeActions(): {
     run: RunRecurringAction;
+    dismiss: DismissRecurringCharge;
     busy: boolean;
 } {
     const [busy, setBusy] = useState(false);
 
-    const run: RunRecurringAction = (route, data = {}) =>
+    const run: RunRecurringAction = (route, data = {}, onSuccess) =>
         router.visit(route.url, {
             method: route.method,
             data,
@@ -71,6 +85,7 @@ function useRecurringChargeActions(): {
             preserveState: true,
             onStart: () => setBusy(true),
             onFinish: () => setBusy(false),
+            onSuccess,
             onError: (errors) => {
                 toast.error(
                     Object.values(errors)[0] ??
@@ -79,7 +94,125 @@ function useRecurringChargeActions(): {
             },
         });
 
-    return { run, busy };
+    const dismiss: DismissRecurringCharge = (charge) =>
+        run(moveKind(), { key: charge.key, kind: 'not_recurring' }, () =>
+            toast.success(
+                __(':name is no longer listed as a recurring charge.', {
+                    name: charge.name,
+                }),
+                {
+                    closeButton: true,
+                    duration: 10000,
+                    // The open panel leaves the page without pointer events: the toast takes them back, so Undo can be clicked.
+                    className: 'pointer-events-auto',
+                    action: {
+                        label: __('Undo'),
+                        onClick: () =>
+                            run(moveKind(), {
+                                key: charge.key,
+                                kind: charge.kind,
+                            }),
+                    },
+                },
+            ),
+        );
+
+    return { run, dismiss, busy };
+}
+
+/** A click on a toast (its Undo) is not one outside the panel: it stays open. */
+function keepOpenOnToast(event: Event) {
+    if (
+        event.target instanceof Element &&
+        event.target.closest('[data-sonner-toast]')
+    ) {
+        event.preventDefault();
+    }
+}
+
+/**
+ * The charges the user dismissed as not recurring, collapsed at the bottom
+ * of the list, each with "Restore" to bring it back unclassified. Nothing
+ * while there are none.
+ */
+function DismissedCharges({
+    dismissed,
+    busy,
+    run,
+}: {
+    dismissed: ForecastDismissedRecurringCharge[];
+    busy: boolean;
+    run: RunRecurringAction;
+}) {
+    const [open, setOpen] = useState(false);
+
+    if (dismissed.length === 0) {
+        return null;
+    }
+
+    return (
+        <Collapsible
+            open={open}
+            onOpenChange={setOpen}
+            className="flex flex-col border-t"
+            data-test="recurring-dismissed"
+        >
+            <CollapsibleTrigger className="flex min-h-11 cursor-pointer items-center gap-2 px-6 py-3 text-left text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                {open ? (
+                    <ChevronDown className="size-4" aria-hidden />
+                ) : (
+                    <ChevronRight className="size-4" aria-hidden />
+                )}
+                {__('Dismissed (:count)', { count: dismissed.length })}
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+                <ul className="divide-y">
+                    {dismissed.map((charge) => (
+                        <li
+                            key={charge.key}
+                            className="flex items-center gap-3 px-6 py-3"
+                            data-test="recurring-dismissed-charge"
+                        >
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <span className="truncate text-[15px] font-medium text-muted-foreground">
+                                    {charge.name}
+                                </span>
+                                <span className="truncate text-xs text-muted-foreground">
+                                    {[
+                                        frequencyLabel(charge.frequency),
+                                        charge.accountName,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </span>
+                            </span>
+                            <AmountDisplay
+                                amountInCents={-charge.amount}
+                                currencyCode={charge.currencyCode}
+                                className="shrink-0 text-sm text-muted-foreground tabular-nums"
+                            />
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-11 shrink-0 md:h-8"
+                                disabled={busy}
+                                onClick={() =>
+                                    run(moveKind(), {
+                                        key: charge.key,
+                                        kind: null,
+                                    })
+                                }
+                                data-test="recurring-dismissed-restore"
+                            >
+                                <Undo2 aria-hidden />
+                                {__('Restore')}
+                            </Button>
+                        </li>
+                    ))}
+                </ul>
+            </CollapsibleContent>
+        </Collapsible>
+    );
 }
 
 /** What the charges cost a month and a year, one figure per currency. */
@@ -173,10 +306,10 @@ function PanelBody({
     const data = useLastCharges(recurringCharges);
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
-    const { run, busy } = useRecurringChargeActions();
+    const { run, dismiss, busy } = useRecurringChargeActions();
     const [tab, setTab] = useState<RecurringChargeTab>('all');
     const highlightedRow = useRef<HTMLLIElement>(null);
-    const list = useRef<HTMLUListElement>(null);
+    const list = useRef<HTMLDivElement>(null);
     const scrollTop = useRef(0);
     const opener = useRef<HTMLElement | null>(null);
     const hasData = data !== undefined;
@@ -221,10 +354,19 @@ function PanelBody({
         return <RecurringChargesSkeleton className="px-6" />;
     }
 
+    const dismissed = (
+        <DismissedCharges dismissed={data.dismissed} busy={busy} run={run} />
+    );
+
     if (data.charges.length === 0) {
         return (
-            <div className="px-6 py-4">
-                <RecurringChargesEmpty />
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <div className="px-6 py-4">
+                    <RecurringChargesEmpty
+                        allDismissed={data.dismissed.length > 0}
+                    />
+                </div>
+                {dismissed}
             </div>
         );
     }
@@ -240,34 +382,38 @@ function PanelBody({
                 />
             </div>
             {/* The room of about two more rows under the last, so it can scroll clear of the bottom edge. */}
-            <ul
+            <div
                 ref={list}
-                className="min-h-0 flex-1 divide-y overflow-y-auto border-t pb-[calc(env(safe-area-inset-bottom)+12rem)] md:pb-32"
+                className="min-h-0 flex-1 overflow-y-auto border-t pb-[calc(env(safe-area-inset-bottom)+12rem)] md:pb-32"
                 data-test="recurring-charges-list"
             >
-                {chargesOfTab(data.charges, tab).map((charge) => {
-                    const highlighted = charge.key === highlightedKey;
+                <ul className="divide-y">
+                    {chargesOfTab(data.charges, tab).map((charge) => {
+                        const highlighted = charge.key === highlightedKey;
 
-                    return (
-                        <RecurringChargeRow
-                            key={charge.key}
-                            ref={highlighted ? highlightedRow : undefined}
-                            charge={charge}
-                            details={chargeDetails(
-                                charge,
-                                nextChargeLabel(charge, locale),
-                                formatAmount,
-                            )}
-                            busy={busy}
-                            run={run}
-                            highlighted={highlighted}
-                            showKind={tab === 'all'}
-                            onOpen={openCharge}
-                            isNew={newKeys?.has(charge.key) ?? charge.isNew}
-                        />
-                    );
-                })}
-            </ul>
+                        return (
+                            <RecurringChargeRow
+                                key={charge.key}
+                                ref={highlighted ? highlightedRow : undefined}
+                                charge={charge}
+                                details={chargeDetails(
+                                    charge,
+                                    nextChargeLabel(charge, locale),
+                                    formatAmount,
+                                )}
+                                busy={busy}
+                                run={run}
+                                dismiss={dismiss}
+                                highlighted={highlighted}
+                                showKind={tab === 'all'}
+                                onOpen={openCharge}
+                                isNew={newKeys?.has(charge.key) ?? charge.isNew}
+                            />
+                        );
+                    })}
+                </ul>
+                {dismissed}
+            </div>
         </div>
     );
 }
@@ -308,6 +454,17 @@ function useOpenedCharge(
         }
     }, [open]);
 
+    // Dismissed as not recurring: back to the list, where it left.
+    const dismissedKey = latest?.dismissed.find(
+        (charge) => charge.key === opened?.key,
+    )?.key;
+
+    useEffect(() => {
+        if (dismissedKey !== undefined) {
+            setOpened(null);
+        }
+    }, [dismissedKey]);
+
     return {
         charge:
             opened === null
@@ -322,9 +479,16 @@ function useOpenedCharge(
 
 /** One opened charge, with the actions that move it to another kind. */
 function ChargeDetailBody({ charge }: { charge: ForecastRecurringCharge }) {
-    const { run, busy } = useRecurringChargeActions();
+    const { run, dismiss, busy } = useRecurringChargeActions();
 
-    return <RecurringChargeDetail charge={charge} busy={busy} run={run} />;
+    return (
+        <RecurringChargeDetail
+            charge={charge}
+            busy={busy}
+            run={run}
+            dismiss={dismiss}
+        />
+    );
 }
 
 /**
@@ -381,6 +545,7 @@ export function RecurringChargesPanel({
                 <DrawerContent
                     className="flex h-[90dvh] flex-col gap-0 data-[vaul-drawer-direction=bottom]:max-h-[90dvh]"
                     data-test="recurring-charges-panel"
+                    onInteractOutside={keepOpenOnToast}
                 >
                     {charge === null ? (
                         <DrawerHeader className="px-6 text-left">
@@ -419,6 +584,7 @@ export function RecurringChargesPanel({
                 side="right"
                 className="flex w-full flex-col gap-0 sm:max-w-[560px]"
                 data-test="recurring-charges-panel"
+                onInteractOutside={keepOpenOnToast}
             >
                 {charge === null ? (
                     <SheetHeader className="gap-1 px-6 pt-6 pb-4">
