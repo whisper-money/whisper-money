@@ -2,6 +2,7 @@
 
 use app::http::handlers::newsletter_opens;
 use app::mail::drip::WelcomeEmail;
+use app::mail::updates::UpdateEmail;
 use app::mail::{MarketingUnsubscribe, NewsletterMail};
 use app::models::{Newsletter, NewsletterRecipient, User};
 use app::services::newsletters::{self, TestRecipient};
@@ -284,9 +285,19 @@ async fn keeps_the_unsubscribe_link_of_every_other_marketing_email_unchanged(_ap
     let user = super::reader(None).await?;
     let expected = format!("<{}>", MarketingUnsubscribe::for_user(user.id, None)?.url());
 
-    let welcome = mail::render(WelcomeEmail::new(user)?)?;
+    let welcome = mail::render(WelcomeEmail::new(user.clone())?)?;
+    let update = mail::render(
+        UpdateEmail::new(
+            user,
+            "mcp-launch-aug-2026".to_owned(),
+            "Update from Whisper Money".to_owned(),
+            true,
+        )
+        .await?,
+    )?;
 
     assert_eq!(header(&welcome, "List-Unsubscribe"), Some(expected.as_str()));
+    assert_eq!(header(&update, "List-Unsubscribe"), Some(expected.as_str()));
 
     Ok(())
 }

@@ -2,8 +2,15 @@
 //! under `resources/views/mail/updates`, which `email:update` sends by the view's name. Each view
 //! is ported here as a function, block by block, under the name of its file.
 
+use laravel::mail::{Mailable, Message};
+use serde::Serialize;
+
+use super::MarketingUnsubscribe;
 use super::markdown::{ButtonColor, MarkdownMail, escape};
+use crate::config::mail::DripFrom;
 use crate::locale::Translations;
+use crate::models::User;
+use crate::parity::PortOf;
 
 /// Every view `email:update` can send, by the name of its Blade file.
 pub const VIEWS: [&str; 11] = [
@@ -60,6 +67,87 @@ pub fn body(view: &str, reader: &Reader<'_>) -> Option<MarkdownMail> {
     };
 
     Some(mail)
+}
+
+/// One of the views above, to one reader (`App\Mail\UpdateEmail`): a campaign, which carries the
+/// unsubscribe link and headers, or a notice, which doesn't. The subject doubles as a translation
+/// key, so it reads in the reader's language when the line exists, and as given when it doesn't.
+// @parity mailable:App\Mail\UpdateEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct UpdateEmail {
+    pub user: User,
+    #[serde(rename = "viewName")]
+    pub view_name: String,
+    #[serde(rename = "emailSubject")]
+    pub email_subject: String,
+    pub marketing: bool,
+    #[serde(skip)]
+    standing: Standing,
+    #[serde(skip)]
+    unsubscribe: Option<MarketingUnsubscribe>,
+}
+
+impl UpdateEmail {
+    /// # Errors
+    ///
+    /// Fails when the reader's subscription can't be read, or a campaign's unsubscribe link can't
+    /// be signed (no `APP_KEY`).
+    pub async fn new(user: User, view_name: String, email_subject: String, marketing: bool) -> laravel::Result<Self> {
+        let subscription = user.default_subscription().await?;
+        let standing = if subscription
+            .as_ref()
+            .is_some_and(|subscription| subscription.on_grace_period())
+        {
+            Standing::GracePeriod
+        } else if user.collectable_subscription().await?.is_some() {
+            Standing::Billed
+        } else {
+            Standing::Free
+        };
+        let unsubscribe = marketing
+            .then(|| MarketingUnsubscribe::for_user(user.id, None))
+            .transpose()?;
+
+        Ok(Self {
+            user,
+            view_name,
+            email_subject,
+            marketing,
+            standing,
+            unsubscribe,
+        })
+    }
+}
+
+impl Mailable for UpdateEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let locale = self.user.preferred_locale();
+        let lines = Translations::of(locale);
+        let reader = Reader {
+            lines: &lines,
+            locale,
+            name: &self.user.name,
+            standing: self.standing,
+        };
+        let body = body(&self.view_name, &reader)
+            .ok_or_else(|| laravel::Error::msg(format!("View [mail.updates.{}] not found.", self.view_name)))?;
+        // Replies go to the founders' inbox: update emails invite people to write back.
+        let mut message = Message::new()
+            .subject(lines.get(&self.email_subject))
+            .reply_to(vec![DripFrom::address()]);
+        if let Some(unsubscribe) = &self.unsubscribe {
+            message = unsubscribe.headers(message);
+        }
+
+        Ok(
+            with_footer(body, self.unsubscribe.as_ref().map(MarketingUnsubscribe::url), &lines)
+                .into_message(message, &lines),
+        )
+    }
+}
+
+impl PortOf for UpdateEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\UpdateEmail";
 }
 
 /// The `mail.partials.marketing-unsubscribe` subcopy: the link on a campaign; on a notice the slot

@@ -10,5 +10,6 @@ mod monthly_balances;
 mod prune;
 mod resend;
 mod stuck_cohort;
+mod updates;
 mod usage_stats;
 mod users;

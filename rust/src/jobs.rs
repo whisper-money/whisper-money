@@ -4,6 +4,7 @@ pub mod ai;
 pub mod banking;
 pub mod drip;
 pub mod newsletters;
+pub mod updates;
 
 use std::time::Duration;
 
