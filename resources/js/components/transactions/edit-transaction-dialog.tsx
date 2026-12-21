@@ -13,7 +13,13 @@ import { AmountDisplay } from '@/components/ui/amount-display';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
     Dialog,
     DialogContent,
@@ -37,11 +43,6 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { useSyncContext } from '@/contexts/sync-context';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
@@ -91,12 +92,16 @@ import {
     Landmark,
     Lock,
     MoreHorizontal,
-    Plus,
     Split,
-    Trash2,
 } from 'lucide-react';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import {
+    useEffect,
+    useEffectEvent,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
 import { toast } from 'sonner';
 
 export type TransactionCreateOrigin =
@@ -123,11 +128,10 @@ interface EditTransactionDialogProps {
         source: 'edit_transaction_modal',
     ) => void;
     onLabelCreated?: (label: Label) => void;
-    onDelete?: (transaction: ServerTransaction) => void;
     onSplit?: (transaction: ServerTransaction) => void;
     /**
-     * Edit mode: the row menu's actions, offered in the header on a phone,
-     * whose compact list has no row menu to reach them from.
+     * Edit mode: the row menu's actions (delete among them), offered in the
+     * header's More actions menu.
      */
     rowActions?: TransactionRowActionHandlers;
     mode: 'create' | 'edit';
@@ -158,6 +162,50 @@ const STORAGE_KEY_LAST_ACCOUNT = 'whisper_money_last_transaction_account';
  */
 const CHIP_CLASS =
     'flex h-[30px] w-fit items-center gap-1.5 rounded-full border border-input bg-muted px-2.5 text-xs font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-accent-foreground';
+
+/** A bordered group of `SettingsRow`s, one hairline between each. */
+function SettingsGroup({ children }: { children: ReactNode }) {
+    return (
+        <Card size="flush">
+            <div className="divide-y overflow-hidden rounded-[inherit]">
+                {children}
+            </div>
+        </Card>
+    );
+}
+
+/** A small text action sitting under a field: More options, Split, the details. */
+const INLINE_ACTION_CLASS = '-ml-2 w-fit px-2 text-muted-foreground';
+
+/**
+ * One line of a settings-style group: its name on the left, the control or
+ * value on the right. With `htmlFor` the name labels that control.
+ */
+function SettingsRow({
+    label,
+    htmlFor,
+    children,
+}: {
+    label: string;
+    htmlFor?: string;
+    children: ReactNode;
+}) {
+    return (
+        <div className="flex min-h-12 items-center justify-between gap-4 px-3 py-2 text-sm">
+            {htmlFor ? (
+                <FormLabel
+                    htmlFor={htmlFor}
+                    className="shrink-0 font-normal text-muted-foreground"
+                >
+                    {label}
+                </FormLabel>
+            ) : (
+                <span className="shrink-0 text-muted-foreground">{label}</span>
+            )}
+            {children}
+        </div>
+    );
+}
 
 /**
  * A transaction date as the dialog shows it in plain text: the year is dropped
@@ -243,7 +291,6 @@ export function EditTransactionDialog({
     onSuccess,
     onCategorized,
     onLabelCreated,
-    onDelete,
     onSplit,
     rowActions,
     mode,
@@ -264,7 +311,6 @@ export function EditTransactionDialog({
     const [transactionType, setTransactionType] = useState<
         'expense' | 'income'
     >('expense');
-    const [showNotes, setShowNotes] = useState(false);
     // Collapsed on every open, never remembered: how often the reader reaches
     // for "More options" is the measurement, and a sticky expansion would
     // answer it for them. `transaction_created.expanded` carries the answer.
@@ -283,6 +329,8 @@ export function EditTransactionDialog({
     const amountInputRef = useRef<HTMLInputElement>(null);
     const formRef = useRef<HTMLFormElement>(null);
     const notesRef = useRef<HTMLTextAreaElement>(null);
+    const titleRef = useRef<HTMLTextAreaElement>(null);
+    const sourceDetailsRef = useRef<HTMLDivElement>(null);
     const saveShortcut = useShortcutHint('transaction-dialog.save');
     const addNoteShortcut = useShortcutHint('transaction-dialog.add-note');
     const [focusAmountAfterSave, setFocusAmountAfterSave] = useState(false);
@@ -364,7 +412,6 @@ export function EditTransactionDialog({
             setCategoryId(source.category_id || 'null');
             setSelectedLabelIds(labelIds);
             setNotes(source.notes || '');
-            setShowNotes(!!source.notes);
         }
 
         if (mode === 'edit' && transaction) {
@@ -377,7 +424,6 @@ export function EditTransactionDialog({
             setDescription('');
             setUnsignedAmount(0);
             setTransactionType('expense');
-            setShowNotes(false);
             setExpanded(false);
             setShowDateField(false);
             defaultDate.current = today;
@@ -424,6 +470,18 @@ export function EditTransactionDialog({
         userCurrencyCode,
         duplicateFrom,
     ]);
+
+    // The title textarea grows with the description so a long bank concept
+    // shows whole; measured here rather than with CSS field-sizing, which
+    // Firefox lacks. It remounts when the share view closes.
+    useLayoutEffect(() => {
+        const textarea = titleRef.current;
+
+        if (textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = `${textarea.scrollHeight}px`;
+        }
+    }, [description, open, share.isViewOpen]);
 
     useEffect(() => {
         if (!focusAmountAfterSave || isSubmitting) {
@@ -582,14 +640,8 @@ export function EditTransactionDialog({
         });
     }
 
-    /**
-     * Reveals the notes if they are hidden and puts the caret at the end of
-     * what is already there. The textarea has to be in the DOM before it can
-     * take focus, hence the synchronous render.
-     */
+    /** Focuses the note with the caret at the end of what is already there. */
     function openNotes() {
-        flushSync(() => setShowNotes(true));
-
         const textarea = notesRef.current;
 
         if (textarea) {
@@ -765,7 +817,6 @@ export function EditTransactionDialog({
                     // The prose is about this transaction, not the next one;
                     // the category is a bucket a batch tends to share.
                     setNotes('');
-                    setShowNotes(false);
                     setFocusAmountAfterSave(true);
                 } else {
                     onOpenChange(false);
@@ -1033,10 +1084,6 @@ export function EditTransactionDialog({
               null)
             : null;
 
-    const formattedAmount = transaction
-        ? formatAmount(transaction.amount, transaction.currency_code)
-        : '';
-
     // The editable branch mirrors the input, which is unsigned - the toggle owns
     // the sign - while the read-only one mirrors the signed amount it prints.
     const convertedAmount = useConvertedAmount(
@@ -1058,15 +1105,6 @@ export function EditTransactionDialog({
               transaction.debtor_name
                   ? { label: __('Debtor'), value: transaction.debtor_name }
                   : null,
-              canEditDate
-                  ? null
-                  : {
-                        label: __('Date'),
-                        value: formatTransactionDate(
-                            transaction.transaction_date,
-                            locale,
-                        ),
-                    },
               accountName
                   ? {
                         label: __('Account'),
@@ -1084,44 +1122,55 @@ export function EditTransactionDialog({
           ].filter((row): row is { label: string; value: string } => !!row)
         : [];
 
-    const sourceLabel = isSplitPartTransaction
-        ? __('Part of a split transaction')
+    // What the row says about where it came from: a badge beside the meta
+    // line, the name of the disclosure that holds what it brought, and why
+    // that cannot be edited.
+    const sourceCopy = isSplitPartTransaction
+        ? {
+              label: __('Part of a split transaction'),
+              badge: __('Part of a split'),
+              details: __('Split details'),
+              locked: __(
+                  "These come from the original transaction and can't be changed.",
+              ),
+              icon: Split,
+          }
         : transaction?.source === 'imported'
-          ? __('Imported from a file')
-          : __('Imported from your bank');
-    const SourceIcon = isSplitPartTransaction
-        ? Split
-        : transaction?.source === 'imported'
-          ? FileText
-          : Landmark;
+          ? {
+                label: __('Imported from a file'),
+                badge: __('From a file'),
+                details: __('File details'),
+                locked: __("These come from the file and can't be changed."),
+                icon: FileText,
+            }
+          : {
+                label: __('Imported from your bank'),
+                badge: __('From your bank'),
+                details: __('Bank details'),
+                locked: __("These come from your bank and can't be changed."),
+                icon: Landmark,
+            };
+    const SourceIcon = sourceCopy.icon;
 
-    const splitRow = mode === 'edit' &&
+    const splitAction = mode === 'edit' &&
         onSplit &&
         transaction &&
         canSplit(transaction) && (
-            <button
+            <Button
                 type="button"
+                variant="ghost"
+                size="sm"
+                className={INLINE_ACTION_CLASS}
                 onClick={() => {
                     onOpenChange(false);
                     onSplit(transaction);
                 }}
                 disabled={isSubmitting}
                 data-testid="split-transaction"
-                className="flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left text-sm transition-colors outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-accent/50"
             >
-                <Split className="size-4 shrink-0" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-medium">
-                        {__('Split into parts')}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                        {__('Divide :amount across categories', {
-                            amount: formattedAmount,
-                        })}
-                    </span>
-                </span>
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-            </button>
+                <Split />
+                {__('Split across categories')}
+            </Button>
         );
 
     // Edit is where we already are; every other action leaves the dialog.
@@ -1138,7 +1187,12 @@ export function EditTransactionDialog({
                   }))
             : [];
 
-    const descriptionField = (
+    // On a bank or imported row the description is the dialog's title: it
+    // names the transaction, so it reads as one and wraps whole - bank
+    // descriptions are long and an ellipsis hid the useful half. It stays one
+    // line of text: Enter submits, as it does in an input. The dashed
+    // underline says it can be renamed where there is no hover to tell.
+    const descriptionField = canEditAllFields ? (
         <div className="space-y-2">
             <FormLabel htmlFor="description">{__('Description')}</FormLabel>
             <Input
@@ -1149,65 +1203,68 @@ export function EditTransactionDialog({
                 disabled={isSubmitting}
                 required
             />
-            {restorableSourceDescription !== null && (
-                <div
-                    className="flex items-start gap-2 text-xs text-muted-foreground"
-                    data-testid="original-transaction-description"
-                >
-                    <span className="min-w-0 flex-1 break-words">
-                        {__('Original: :description', {
-                            description: restorableSourceDescription,
-                        })}
-                    </span>
-                    <Button
-                        type="button"
-                        variant="link"
-                        className="h-auto shrink-0 p-0 text-xs"
-                        aria-label={__('Restore the original description')}
-                        onClick={() =>
-                            setDescription(restorableSourceDescription)
-                        }
-                        disabled={isSubmitting}
-                    >
-                        {__('Restore')}
-                    </Button>
-                </div>
-            )}
+        </div>
+    ) : (
+        <div>
+            <FormLabel htmlFor="description" className="sr-only">
+                {__('Description')}
+            </FormLabel>
+            <Textarea
+                id="description"
+                ref={titleRef}
+                rows={1}
+                value={description}
+                onChange={(e) =>
+                    setDescription(e.target.value.replace(/\s*\n\s*/g, ' '))
+                }
+                onKeyDown={(e) => {
+                    // ⌘/Ctrl+Enter is the save shortcut's, and an Enter that
+                    // confirms an IME composition is the keyboard's.
+                    if (
+                        e.key !== 'Enter' ||
+                        e.metaKey ||
+                        e.ctrlKey ||
+                        e.nativeEvent.isComposing
+                    ) {
+                        return;
+                    }
+
+                    e.preventDefault();
+
+                    if (!e.shiftKey) {
+                        formRef.current?.requestSubmit();
+                    }
+                }}
+                placeholder={__('Transaction description')}
+                disabled={isSubmitting}
+                required
+                data-testid="transaction-header-description"
+                className="-mx-2 min-h-0 w-[calc(100%+1rem)] resize-none border-dashed border-transparent border-b-input bg-transparent px-2 py-1 text-lg leading-snug font-semibold break-words shadow-none hover:border-solid hover:border-input focus-visible:border-solid md:text-lg"
+            />
         </div>
     );
 
+    // Without a max, Chromium lets the year take six digits, and the server
+    // reads "20266-10-01" as 2006-10-01.
+    const dateInput = (
+        <Input
+            id="date"
+            type="date"
+            max="9999-12-31"
+            value={transactionDate}
+            onChange={(e) => setTransactionDate(e.target.value)}
+            disabled={isSubmitting}
+            autoFocus={showDateField}
+            required
+            className={cn(!isMinimal && 'w-auto')}
+        />
+    );
+
+    // The collapsed create form's date, revealed from its chip.
     const dateField = (
         <div className="space-y-2">
             <FormLabel htmlFor="date">{__('Date')}</FormLabel>
-            {/* Without a max, Chromium lets the year take six digits, and the
-                server reads "20266-10-01" as 2006-10-01. */}
-            <Input
-                id="date"
-                type="date"
-                max="9999-12-31"
-                value={transactionDate}
-                onChange={(e) => setTransactionDate(e.target.value)}
-                disabled={isSubmitting}
-                autoFocus={showDateField}
-                required
-            />
-            {mode === 'edit' && (
-                <p className="text-xs text-muted-foreground">
-                    {__(
-                        'The date decides which month and budget this transaction counts towards.',
-                    )}
-                </p>
-            )}
-            {movedFromSourceDate && (
-                <p
-                    className="text-xs text-muted-foreground"
-                    data-testid="original-transaction-date"
-                >
-                    {__('Original date: :date', {
-                        date: movedFromSourceDate,
-                    })}
-                </p>
-            )}
+            {dateInput}
         </div>
     );
 
@@ -1216,22 +1273,6 @@ export function EditTransactionDialog({
             {`${account.name} · ${account.currency_code}`}
         </SelectItem>
     ));
-
-    const accountField = (
-        <div className="space-y-2">
-            <FormLabel htmlFor="account">{__('Account')}</FormLabel>
-            <Select
-                value={accountId}
-                onValueChange={handleAccountChange}
-                disabled={isSubmitting}
-            >
-                <SelectTrigger id="account" data-testid="account-select">
-                    <SelectValue placeholder={__('Select account')} />
-                </SelectTrigger>
-                <SelectContent>{accountSelectItems}</SelectContent>
-            </Select>
-        </div>
-    );
 
     // Empty until the open effect has run, and a date-fns format of that
     // throws rather than rendering.
@@ -1332,15 +1373,19 @@ export function EditTransactionDialog({
     );
 
     // The collapsed form says this with the balance chip instead.
-    const balanceControl = selectedAccount?.banking_connection_id ? (
-        <p className="text-sm text-muted-foreground">
+    const balanceRow = selectedAccount?.banking_connection_id ? (
+        <p key="balance" className="px-3 py-2.5 text-sm text-muted-foreground">
             {__(
                 "This account's balance comes from your bank, so it won't change.",
             )}
         </p>
     ) : (
         offersBalanceUpdate && (
-            <div className="flex items-center gap-2 pt-1">
+            <SettingsRow
+                key="balance"
+                label={__('Update account balance')}
+                htmlFor="update-balance"
+            >
                 <Checkbox
                     id="update-balance"
                     checked={updateAccountBalance}
@@ -1349,15 +1394,72 @@ export function EditTransactionDialog({
                     }
                     disabled={isSubmitting}
                 />
-
-                <FormLabel
-                    htmlFor="update-balance"
-                    className="cursor-pointer font-normal text-muted-foreground"
-                >
-                    {__('Update account balance')}
-                </FormLabel>
-            </div>
+            </SettingsRow>
         )
+    );
+
+    // What decides where the transaction counts: the month and budget (the
+    // date), the account, and how much of it is the user's (my share).
+    const countsRows = [
+        canEditDate && (
+            <SettingsRow key="date" label={__('Date')} htmlFor="date">
+                {dateInput}
+            </SettingsRow>
+        ),
+        canEditAllFields && (
+            <SettingsRow key="account" label={__('Account')} htmlFor="account">
+                <Select
+                    value={accountId}
+                    onValueChange={handleAccountChange}
+                    disabled={isSubmitting}
+                >
+                    <SelectTrigger
+                        id="account"
+                        data-testid="account-select"
+                        className="w-auto min-w-0"
+                    >
+                        <SelectValue placeholder={__('Select account')} />
+                    </SelectTrigger>
+                    <SelectContent>{accountSelectItems}</SelectContent>
+                </Select>
+            </SettingsRow>
+        ),
+        share.enabled && (
+            <TransactionShareRow
+                key="share"
+                percentage={share.percentage}
+                accountShare={share.accountShare}
+                disabled={isSubmitting}
+                onOpen={share.openView}
+            />
+        ),
+        canEditAllFields && balanceRow,
+    ].filter(Boolean);
+
+    const howItCounts = countsRows.length > 0 && (
+        <section className="space-y-2" aria-labelledby="how-it-counts">
+            <h3 id="how-it-counts" className="text-sm font-medium">
+                {__('How it counts')}
+            </h3>
+            <SettingsGroup>{countsRows}</SettingsGroup>
+            {canEditDate && share.enabled && (
+                <p className="text-xs text-muted-foreground">
+                    {__(
+                        'The date decides which month and budget it counts towards; my share, how much of the amount is yours.',
+                    )}
+                </p>
+            )}
+            {movedFromSourceDate && (
+                <p
+                    className="text-xs text-muted-foreground"
+                    data-testid="original-transaction-date"
+                >
+                    {__('Original date: :date', {
+                        date: movedFromSourceDate,
+                    })}
+                </p>
+            )}
+        </section>
     );
 
     const moreOptionsTrigger = (
@@ -1365,7 +1467,7 @@ export function EditTransactionDialog({
             type="button"
             variant="ghost"
             size="sm"
-            className="-ml-2 w-fit px-2 text-muted-foreground"
+            className={INLINE_ACTION_CLASS}
             aria-expanded={expanded}
             onClick={() => setExpanded((current) => !current)}
             disabled={isSubmitting}
@@ -1377,7 +1479,7 @@ export function EditTransactionDialog({
     );
 
     const organizeFields = (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-4">
             <div className="space-y-2">
                 <FormLabel htmlFor="category">{__('Category')}</FormLabel>
                 <CategorySelect
@@ -1390,6 +1492,7 @@ export function EditTransactionDialog({
                     showUncategorized={true}
                     data-testid="category-select"
                 />
+                {splitAction}
             </div>
             <div className="space-y-2">
                 <FormLabel>{__('Labels')}</FormLabel>
@@ -1406,43 +1509,161 @@ export function EditTransactionDialog({
         </div>
     );
 
-    const notesField = showNotes ? (
+    const notesField = (
         <div className="space-y-2">
-            <FormLabel htmlFor="notes">{__('Notes')}</FormLabel>
+            <div className="flex items-center justify-between gap-2">
+                <FormLabel htmlFor="notes">{__('Note')}</FormLabel>
+                <ShortcutKbd id="transaction-dialog.add-note" />
+            </div>
             <Textarea
                 id="notes"
                 ref={notesRef}
                 placeholder={__('Add notes...')}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                rows={3}
+                rows={2}
                 disabled={isSubmitting}
+                aria-keyshortcuts={addNoteShortcut?.ariaKeyShortcuts}
             />
         </div>
-    ) : (
-        <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="-ml-2 w-fit px-2 text-muted-foreground"
-            onClick={openNotes}
-            disabled={isSubmitting}
-            aria-keyshortcuts={addNoteShortcut?.ariaKeyShortcuts}
+    );
+
+    // A bank or imported row: what it is (amount, name, where and when it
+    // came from), the way the list shows it.
+    const transactionHeader = transaction && (
+        <div className="space-y-1">
+            <div className="flex items-center gap-3">
+                {headerCategory ? (
+                    <CategoryIcon category={headerCategory} className="p-1.5" />
+                ) : (
+                    <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted">
+                        <HelpCircle className="size-3.5 text-muted-foreground" />
+                    </div>
+                )}
+                <AmountDisplay
+                    amountInCents={transaction.amount}
+                    currencyCode={transaction.currency_code}
+                    className="tabular-nums"
+                    size="2xl"
+                    weight="semibold"
+                />
+            </div>
+            {descriptionField}
+            <div
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
+                data-testid="transaction-header-meta"
+            >
+                <span className="min-w-0 break-words">
+                    {[
+                        formatTransactionDate(
+                            transactionDate || transaction.transaction_date,
+                            locale,
+                        ),
+                        accountName,
+                        transaction.bank?.name,
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                </span>
+                <Badge variant="secondary">{sourceCopy.badge}</Badge>
+            </div>
+        </div>
+    );
+
+    // What the bank or the file brought, which stays as it came: out of the
+    // way until asked for.
+    const sourceDetails = transaction && (
+        <Collapsible
+            // It sits at the bottom of the form: bring what it opens into
+            // view, or on a phone it unfolds below the fold, unseen.
+            onOpenChange={(isOpen) => {
+                if (isOpen) {
+                    requestAnimationFrame(() =>
+                        sourceDetailsRef.current?.scrollIntoView({
+                            block: 'nearest',
+                            behavior: 'smooth',
+                        }),
+                    );
+                }
+            }}
         >
-            <Plus />
-            {__('Add note')}
-            <ShortcutKbd id="transaction-dialog.add-note" />
-        </Button>
+            <CollapsibleTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className={cn('group', INLINE_ACTION_CLASS)}
+                    data-testid="transaction-source-details"
+                >
+                    <ChevronRight className="transition-transform group-data-[state=open]:rotate-90" />
+                    {sourceCopy.details}
+                </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent
+                ref={sourceDetailsRef}
+                // Clear of the sticky footer when scrolled into view.
+                className="scroll-mb-20 space-y-2 pt-2"
+            >
+                <SettingsGroup>
+                    {detailRows.map((row) => (
+                        <SettingsRow key={row.label} label={row.label}>
+                            <span className="truncate text-right">
+                                {row.value}
+                            </span>
+                        </SettingsRow>
+                    ))}
+                    <SettingsRow label={__('Source')}>
+                        <Badge variant="secondary">
+                            <SourceIcon />
+                            {sourceCopy.label}
+                        </Badge>
+                    </SettingsRow>
+                </SettingsGroup>
+                {restorableSourceDescription !== null && (
+                    <div
+                        className="flex items-start gap-2 text-xs text-muted-foreground"
+                        data-testid="original-transaction-description"
+                    >
+                        <span className="min-w-0 flex-1 break-words">
+                            {__('Original: :description', {
+                                description: restorableSourceDescription,
+                            })}
+                        </span>
+                        <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto shrink-0 p-0 text-xs"
+                            aria-label={__('Restore the original description')}
+                            onClick={() =>
+                                setDescription(restorableSourceDescription)
+                            }
+                            disabled={isSubmitting}
+                        >
+                            {__('Restore')}
+                        </Button>
+                    </div>
+                )}
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Lock className="size-3" />
+                    {sourceCopy.locked}
+                </p>
+            </CollapsibleContent>
+        </Collapsible>
     );
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
-                className="focus:outline-none sm:max-w-[525px]"
-                // On a read-only transaction the split row is the first
-                // tabbable element, and landing on it opened the dialog with
-                // it ringed as if selected. Focus the dialog itself instead;
-                // Tab still reaches the row.
+                className={cn(
+                    'focus:outline-none sm:max-w-[525px]',
+                    // The form's sticky footer carries the bottom padding on
+                    // a phone, so the last field scrolls clear of it.
+                    !share.isViewOpen && 'max-sm:pb-0',
+                )}
+                // On a bank or imported row the first tabbable element is the
+                // description, and focusing it would open the phone's keyboard
+                // over the transaction. Focus the dialog itself instead; Tab
+                // still reaches the field.
                 // Esc steps back from the share view to the form, as its
                 // Back does, rather than dropping the whole edit.
                 onEscapeKeyDown={(event) => {
@@ -1452,7 +1673,7 @@ export function EditTransactionDialog({
                     }
                 }}
                 onOpenAutoFocus={(event) => {
-                    if (splitRow && !canEditAllFields) {
+                    if (mode === 'edit' && !canEditAllFields) {
                         event.preventDefault();
                         (event.currentTarget as HTMLElement).focus();
                     }
@@ -1469,13 +1690,22 @@ export function EditTransactionDialog({
                     />
                 ) : (
                     <>
+                        {/* Editing, the transaction itself is the header: the
+                            title only says what the dialog is for. */}
                         <DialogHeader>
-                            <DialogTitle>
+                            <DialogTitle
+                                className={cn(
+                                    mode === 'edit' &&
+                                        'text-sm font-medium text-muted-foreground',
+                                )}
+                            >
                                 {mode === 'create'
                                     ? __('Add Transaction')
                                     : __('Edit Transaction')}
                             </DialogTitle>
-                            <DialogDescription>
+                            <DialogDescription
+                                className={cn(mode === 'edit' && 'sr-only')}
+                            >
                                 {mode === 'create'
                                     ? __('Create a new transaction.')
                                     : editDescription}
@@ -1496,7 +1726,7 @@ export function EditTransactionDialog({
                         />
 
                         <form ref={formRef} onSubmit={handleSubmit}>
-                            <div className="space-y-4 py-4">
+                            <div className="space-y-5 pb-4">
                                 {canEditAllFields ? (
                                     <>
                                         <div className="space-y-2">
@@ -1577,163 +1807,41 @@ export function EditTransactionDialog({
                                                     )}
                                                 </p>
                                             )}
-                                            {!isMinimal && balanceControl}
                                         </div>
-
-                                        {splitRow}
 
                                         {descriptionField}
 
-                                        {isMinimal ? (
+                                        {isMinimal && (
                                             <>
                                                 {chipsRow}
                                                 {showDateField && dateField}
                                             </>
-                                        ) : (
-                                            <div className="grid gap-4 sm:grid-cols-2">
-                                                {dateField}
-                                                {accountField}
-                                            </div>
                                         )}
                                     </>
                                 ) : (
-                                    transaction && (
-                                        <>
-                                            <div className="space-y-2">
-                                                {/* The concept is the one thing that
-                                            identifies the transaction, so it
-                                            gets the full width and wraps -
-                                            bank descriptions are long and an
-                                            ellipsis hid the useful half. */}
-                                                <div
-                                                    className="font-medium break-words"
-                                                    data-testid="transaction-header-description"
-                                                >
-                                                    {description}
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    {headerCategory ? (
-                                                        <CategoryIcon
-                                                            category={
-                                                                headerCategory
-                                                            }
-                                                            className="p-1.5"
-                                                        />
-                                                    ) : (
-                                                        <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                                            <HelpCircle className="size-3.5 text-zinc-500" />
-                                                        </div>
-                                                    )}
-                                                    <div className="min-w-0 flex-1 text-sm text-muted-foreground">
-                                                        {formatTransactionDate(
-                                                            transaction.transaction_date,
-                                                            locale,
-                                                        )}
-                                                        {accountName
-                                                            ? ` · ${accountName}`
-                                                            : ''}
-                                                    </div>
-                                                    <AmountDisplay
-                                                        amountInCents={
-                                                            transaction.amount
-                                                        }
-                                                        currencyCode={
-                                                            transaction.currency_code
-                                                        }
-                                                        className="shrink-0 tabular-nums"
-                                                        size="2xl"
-                                                        weight="semibold"
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div className="space-y-2">
-                                                <div className="rounded-md border">
-                                                    {detailRows.map((row) => (
-                                                        <div
-                                                            key={row.label}
-                                                            className="flex items-center justify-between gap-4 border-b px-3 py-2.5 text-sm"
-                                                        >
-                                                            <span className="text-muted-foreground">
-                                                                {row.label}
-                                                            </span>
-                                                            <span className="truncate text-right">
-                                                                {row.value}
-                                                            </span>
-                                                        </div>
-                                                    ))}
-                                                    <div className="flex items-center justify-between gap-4 px-3 py-2.5 text-sm">
-                                                        <span className="text-muted-foreground">
-                                                            {__('Source')}
-                                                        </span>
-                                                        <Badge variant="secondary">
-                                                            <SourceIcon />
-                                                            {sourceLabel}
-                                                        </Badge>
-                                                    </div>
-                                                </div>
-                                                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                                    <Lock className="size-3" />
-                                                    {__(
-                                                        'These details cannot be edited.',
-                                                    )}
-                                                </p>
-                                            </div>
-
-                                            {splitRow}
-
-                                            {canEditDate && dateField}
-
-                                            {descriptionField}
-                                        </>
-                                    )
+                                    transactionHeader
                                 )}
 
-                                {!isMinimal && organizeFields}
-
-                                {share.enabled && (
-                                    <TransactionShareRow
-                                        percentage={share.percentage}
-                                        accountShare={share.accountShare}
-                                        disabled={isSubmitting}
-                                        onOpen={share.openView}
-                                    />
+                                {!isMinimal && (
+                                    <>
+                                        {organizeFields}
+                                        {notesField}
+                                        {howItCounts}
+                                    </>
                                 )}
 
-                                {!isMinimal && notesField}
+                                {!canEditAllFields && sourceDetails}
 
                                 {mode === 'create' && moreOptionsTrigger}
                             </div>
 
-                            {/* One row on every width in edit mode: the dialog's X,
-                        Esc and tapping outside already close it, so there is
-                        no Cancel to stack. */}
-                            <DialogFooter
-                                className={cn(mode === 'edit' && 'flex-row')}
-                            >
-                                {mode === 'edit' && onDelete && transaction && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="icon"
-                                                onClick={() => {
-                                                    onOpenChange(false);
-                                                    onDelete(transaction);
-                                                }}
-                                                disabled={isSubmitting}
-                                                aria-label={__('Delete')}
-                                                className="shrink-0"
-                                            >
-                                                <Trash2 className="text-destructive" />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            {__('Delete')}
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
+                            {/* Stuck to the bottom on a phone, so Save is in
+                                reach without scrolling the whole form; the
+                                -mx-6 bleed undoes DialogContent's p-6 so it
+                                spans the dialog's edges. The dialog's X, Esc
+                                and tapping outside close it, so there is no
+                                Cancel; Delete lives in the More actions menu. */}
+                            <DialogFooter className="sticky bottom-0 -mx-6 border-t bg-background px-6 pt-3 pb-4 sm:static sm:m-0 sm:border-0 sm:p-0">
                                 {mode === 'create' && (
                                     <Button
                                         type="button"
@@ -1749,10 +1857,7 @@ export function EditTransactionDialog({
                                     type="submit"
                                     disabled={isSubmitting}
                                     data-testid="submit-transaction"
-                                    className={cn(
-                                        mode === 'edit' &&
-                                            'flex-1 sm:flex-none',
-                                    )}
+                                    className="w-full sm:w-auto"
                                     aria-keyshortcuts={
                                         saveShortcut?.ariaKeyShortcuts
                                     }
@@ -1770,8 +1875,8 @@ export function EditTransactionDialog({
                         </form>
                         {rowMenuActions.length > 0 && (
                             // Beside the dialog's X, and last in the DOM so it never
-                            // takes the focus the dialog opens with. The table's row
-                            // menu already offers all this from md up.
+                            // takes the focus the dialog opens with. Delete,
+                            // duplicate and the rest of the row menu live here.
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button
@@ -1781,7 +1886,7 @@ export function EditTransactionDialog({
                                         disabled={isSubmitting}
                                         aria-label={__('More actions')}
                                         data-testid="transaction-more-actions"
-                                        className="absolute top-2.5 right-11 size-7 opacity-70 hover:opacity-100 md:hidden"
+                                        className="absolute top-1.5 right-10 size-9 opacity-70 hover:opacity-100 sm:top-2.5 sm:right-11 sm:size-7"
                                     >
                                         <MoreHorizontal />
                                     </Button>

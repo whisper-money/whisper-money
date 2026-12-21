@@ -176,6 +176,11 @@ vi.mock('@/components/ui/dialog', () => ({
     ),
 }));
 
+/** Opens the collapsed disclosure holding what the bank or file brought. */
+function openSourceDetails() {
+    fireEvent.click(screen.getByTestId('transaction-source-details'));
+}
+
 function openMoreActions() {
     fireEvent.pointerDown(
         screen.getByRole('button', { name: 'More actions' }),
@@ -233,6 +238,10 @@ describe('EditTransactionDialog', () => {
             />,
         );
 
+        expect(screen.queryByText('Creditor')).not.toBeInTheDocument();
+
+        openSourceDetails();
+
         expect(screen.getByText('Creditor')).toBeInTheDocument();
         expect(screen.getByText('Amazon EU')).toBeInTheDocument();
         expect(screen.getByText('Debtor')).toBeInTheDocument();
@@ -273,8 +282,11 @@ describe('EditTransactionDialog', () => {
 
         const header = screen.getByTestId('transaction-header-description');
 
-        expect(header).toHaveTextContent(longDescription);
+        // The name is the editable field itself, a textarea that wraps.
+        expect(header.tagName).toBe('TEXTAREA');
+        expect(header).toHaveValue(longDescription);
         expect(header.className).not.toContain('truncate');
+        expect(screen.getAllByText(longDescription)).toHaveLength(1);
     });
 
     const checkingAccount = {
@@ -532,17 +544,22 @@ describe('EditTransactionDialog', () => {
         );
         expect(
             screen.getByText(
-                'The date decides which month and budget this transaction counts towards.',
+                'The date decides which month and budget it counts towards; my share, how much of the amount is yours.',
             ),
         ).toBeInTheDocument();
 
-        // The locked data shows up as a read-only details card instead.
         expect(
             screen.getByTestId('transaction-header-description'),
-        ).toHaveTextContent('Card payment');
+        ).toHaveValue('Card payment');
+        expect(screen.getByTestId('transaction-header-meta')).toHaveTextContent(
+            'May 27 · CheckingFrom a file',
+        );
+
+        // The locked data waits in a collapsed details card.
+        openSourceDetails();
         expect(screen.getByText('Imported from a file')).toBeInTheDocument();
         expect(
-            screen.getByText('These details cannot be edited.'),
+            screen.getByText("These come from the file and can't be changed."),
         ).toBeInTheDocument();
     });
 
@@ -621,6 +638,11 @@ describe('EditTransactionDialog', () => {
                     mode="edit"
                 />,
             );
+
+            // A manual row has no details to open.
+            if (transaction.source !== 'manually_created') {
+                openSourceDetails();
+            }
         }
 
         it('shows the original text under a renamed description', () => {
@@ -966,29 +988,24 @@ describe('EditTransactionDialog', () => {
         });
     });
 
-    it('closes the dialog and asks the parent to delete when Delete is clicked', () => {
-        const onDelete = vi.fn();
+    it('closes the dialog and asks the parent to delete from More actions', async () => {
+        const rowActions = rowActionHandlers();
         const onOpenChange = vi.fn();
 
-        render(
-            <EditTransactionDialog
-                transaction={manualTransaction}
-                categories={[]}
-                accounts={[checkingAccount]}
-                banks={[]}
-                labels={[]}
-                open
-                onOpenChange={onOpenChange}
-                onSuccess={vi.fn()}
-                onDelete={onDelete}
-                mode="edit"
-            />,
+        renderWithRowActions(manualTransaction, rowActions, onOpenChange);
+
+        // The footer holds Save alone; Delete lives in the menu.
+        expect(
+            screen.queryByRole('button', { name: 'Delete' }),
+        ).not.toBeInTheDocument();
+
+        openMoreActions();
+        fireEvent.click(
+            await screen.findByRole('menuitem', { name: 'Delete' }),
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-
         expect(onOpenChange).toHaveBeenCalledWith(false);
-        expect(onDelete).toHaveBeenCalledWith(manualTransaction);
+        expect(rowActions.onDelete).toHaveBeenCalledWith(manualTransaction);
     });
 
     it('closes the dialog and asks the parent to split when the split row is clicked', () => {
@@ -1132,7 +1149,7 @@ describe('EditTransactionDialog', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('hides the Delete button when no onDelete handler is provided', () => {
+    it('offers no Delete without row actions', () => {
         render(
             <EditTransactionDialog
                 transaction={manualTransaction}
@@ -1178,8 +1195,11 @@ describe('EditTransactionDialog', () => {
         expect(
             document.querySelector('input[type="date"]'),
         ).not.toBeInTheDocument();
-        // The locked date shows up in the header and the details card instead.
-        expect(screen.getAllByText('May 27').length).toBeGreaterThan(0);
+        // The locked date shows up in the header's meta line instead.
+        expect(screen.getByTestId('transaction-header-meta')).toHaveTextContent(
+            'May 27',
+        );
+        openSourceDetails();
         expect(
             screen.getByText('Part of a split transaction'),
         ).toBeInTheDocument();
@@ -1662,6 +1682,7 @@ describe('EditTransactionDialog', () => {
                 mode="edit"
             />,
         );
+        openSourceDetails();
 
         expect(
             await screen.findByText('In account currency'),
@@ -1682,7 +1703,6 @@ describe('EditTransactionDialog', () => {
                 open
                 onOpenChange={vi.fn()}
                 onSuccess={vi.fn()}
-                onDelete={vi.fn()}
                 mode="create"
             />,
         );
@@ -1698,9 +1718,7 @@ describe('EditTransactionDialog', () => {
         expect(screen.queryByText('Category')).not.toBeInTheDocument();
         expect(screen.queryByText('Labels')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Date')).not.toBeInTheDocument();
-        expect(
-            screen.queryByRole('button', { name: /Add note/ }),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/Note/)).not.toBeInTheDocument();
         expect(screen.getByTestId('date-chip')).toBeInTheDocument();
         expect(screen.getByTestId('balance-chip')).toBeInTheDocument();
 
@@ -2225,22 +2243,19 @@ describe('EditTransactionDialog', () => {
             );
         });
 
-        it('opens the notes with N, focused and without typing the n', () => {
+        it('focuses the note with N, without typing the n', () => {
             renderEditDialog();
-            const addNote = screen.getByRole('button', { name: /Add note/ });
+            const note = screen.getByLabelText(/Note/);
 
-            expect(addNote).toHaveTextContent('Add noteN');
-            expect(addNote).toHaveAttribute('aria-keyshortcuts', 'N');
+            expect(note).toHaveAttribute('aria-keyshortcuts', 'N');
 
             const notPrevented = fireEvent.keyDown(document.body, {
                 key: 'n',
             });
 
             expect(notPrevented).toBe(false);
-            expect(screen.getByPlaceholderText('Add notes...')).toHaveFocus();
-            expect(
-                screen.queryByRole('button', { name: /Add note/ }),
-            ).not.toBeInTheDocument();
+            expect(note).toHaveFocus();
+            expect(note).toHaveValue('');
         });
 
         it('focuses notes already open with N, the caret after the text', () => {
@@ -2267,9 +2282,7 @@ describe('EditTransactionDialog', () => {
             const notPrevented = fireEvent.keyDown(description, { key: 'n' });
 
             expect(notPrevented).toBe(true);
-            expect(
-                screen.queryByPlaceholderText('Add notes...'),
-            ).not.toBeInTheDocument();
+            expect(description).toHaveFocus();
         });
 
         it('has no N while the collapsed create form hides the notes', () => {
@@ -2278,19 +2291,17 @@ describe('EditTransactionDialog', () => {
             expect(fireEvent.keyDown(document.body, { key: 'n' })).toBe(true);
 
             fireEvent.click(screen.getByTestId('toggle-more-options'));
-            expect(
-                screen.getByRole('button', { name: /Add note/ }),
-            ).toBeInTheDocument();
             fireEvent.keyDown(document.body, { key: 'n' });
             expect(screen.getByPlaceholderText('Add notes...')).toHaveFocus();
         });
 
-        it('focuses the notes when Add note is clicked', () => {
+        it('shows the note always, with no Add note step', () => {
             renderEditDialog();
 
-            fireEvent.click(screen.getByRole('button', { name: /Add note/ }));
-
-            expect(screen.getByPlaceholderText('Add notes...')).toHaveFocus();
+            expect(screen.getByPlaceholderText('Add notes...')).toBeVisible();
+            expect(
+                screen.queryByRole('button', { name: /Add note/ }),
+            ).not.toBeInTheDocument();
         });
     });
 });

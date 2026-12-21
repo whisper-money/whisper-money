@@ -239,13 +239,15 @@ it('keeps the visit when the notifications drawer closes and navigates', functio
 });
 
 it('closes the delete confirmation the transaction dialog hands over to', function () {
-    // Delete closes the dialog and opens the confirmation in one go: the
-    // confirmation's entry waits for the dialog's to be popped.
+    // Delete, in the dialog's More actions menu, closes the dialog and opens
+    // the confirmation in one go: the confirmation's entry waits for the
+    // dialog's to be popped.
     $page = transactionsFromDashboard(390, 844)
         ->click('MAPFRE HOGAR')
         ->assertVisible('[role="dialog"]');
     tagPage($page)
-        ->click('[role="dialog"] button[aria-label="Delete"]')
+        ->click('[role="dialog"] [data-testid="transaction-more-actions"]')
+        ->click('[role="menuitem"]:has-text("Delete")')
         ->assertVisible('[role="alertdialog"]');
 
     assertNotRemounted(goBack($page))
