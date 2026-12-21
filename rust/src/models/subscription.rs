@@ -149,6 +149,13 @@ impl Subscription {
         self.stripe_status == stripe_status::PAST_DUE
     }
 
+    /// Whether Stripe can still collect on it, whatever its payment state: not cancelled, in one
+    /// of [`COLLECTABLE_STATUSES`]. What `collectableSubscription()` keeps.
+    #[must_use]
+    pub fn is_collectable(&self) -> bool {
+        !self.is_canceled() && COLLECTABLE_STATUSES.contains(&self.stripe_status.as_str())
+    }
+
     /// `canceled()`: an end is set, whether it has come or not.
     #[must_use]
     pub const fn is_canceled(&self) -> bool {

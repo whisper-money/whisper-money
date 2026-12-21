@@ -1,8 +1,11 @@
 //! `email:update`: queues one of the update emails (`resources/views/mail/updates`) for every user
 //! of an audience, spread over days when there are more of them than `--per-day`.
 
+use std::collections::HashMap;
+
 use laravel::console::{Console, command};
-use laravel::db::{self, col};
+use laravel::db::{self, Condition, col};
+use laravel::str::Uuid;
 use laravel::time::ToSpan;
 
 use crate::config::accounts::Accounts;
@@ -53,7 +56,7 @@ pub async fn send_update_email(
         identifier = format!("{identifier}_force_{}", laravel::now().timestamp().as_second());
     }
 
-    if !updates::VIEWS.contains(&view.as_str()) {
+    if !updates::exists(&view) {
         php_output::error(console, &format!("View not found: mail.updates.{view}"));
         php_output::info(
             console,
@@ -146,49 +149,17 @@ async fn queue(
 async fn audience_of(console: &mut Console, audience: &str, exclude_demo: bool) -> laravel::Result<Option<Vec<User>>> {
     let users = match audience {
         "all" => User::query().filter(User::not_deleted()).get().await?,
-        "unsubscribed" => {
-            if !Subscriptions::current().await?.enabled {
+        "unsubscribed" | "active-low-price" | "cancelling-low-price" => {
+            if audience == "unsubscribed" && !Subscriptions::current().await?.enabled {
                 return refuse(
                     console,
                     "Subscriptions are disabled, so every user reads as unsubscribed. Refusing to send.",
                 );
             }
-            let Some(users) = never_on_the_high_price(console).await? else {
+            let Some(never_on_the_high_price) = never_on_the_high_price(console).await? else {
                 return Ok(None);
             };
-            without_subscription_or_trial(users).await?
-        }
-        "active-low-price" => {
-            let Some(users) = never_on_the_high_price(console).await? else {
-                return Ok(None);
-            };
-            let mut subscribed = Vec::new();
-            for user in users {
-                if user.collectable_subscription().await?.is_some() {
-                    subscribed.push(user);
-                }
-            }
-            subscribed
-        }
-        "cancelling-low-price" => {
-            let Some(users) = never_on_the_high_price(console).await? else {
-                return Ok(None);
-            };
-            let mut cancelling = Vec::new();
-            for user in users {
-                let running_out = Subscription::query()
-                    .filter(
-                        Subscription::user_id.eq(user.id)
-                            & Subscription::ends_at.is_not_null()
-                            & Subscription::ends_at.gt(laravel::now().timestamp()),
-                    )
-                    .exists()
-                    .await?;
-                if running_out {
-                    cancelling.push(user);
-                }
-            }
-            cancelling
+            price_increase_audience(audience, never_on_the_high_price).await?
         }
         other => {
             return refuse(
@@ -210,27 +181,65 @@ async fn audience_of(console: &mut Console, audience: &str, exclude_demo: bool) 
     ))
 }
 
-/// Everyone with nothing Stripe can still collect on and no trial running, nor a cancelled
-/// subscription still running: those are the `cancelling-low-price` audience, and the subscribe
-/// page sends them back to the dashboard.
-async fn without_subscription_or_trial(users: Vec<User>) -> laravel::Result<Vec<User>> {
-    let mut free = Vec::new();
-    for user in users {
-        let subscribed = user
-            .default_subscription()
-            .await?
-            .is_some_and(|subscription| subscription.is_valid());
-        if !user.has_active_subscription_or_trial().await? && !subscribed {
-            free.push(user);
-        }
+/// The users of one of the price increase audiences, among those `never_on_the_high_price` lets in:
+/// - `unsubscribed`: nothing Stripe can still collect on, no trial running, and no cancelled
+///   subscription still running either (`subscribed()`): the subscribe page sends those back to
+///   the dashboard, and the `cancelling-low-price` email is the one that fits them.
+/// - `active-low-price`: a subscription Stripe still collects on (`collectableSubscription()`).
+/// - `cancelling-low-price`: a subscription cancelled but still running.
+async fn price_increase_audience(audience: &str, never_on_the_high_price: Condition) -> laravel::Result<Vec<User>> {
+    if audience == "cancelling-low-price" {
+        let still_running = db::exists(Subscription::query().filter(
+            col("subscriptions.user_id").eq(col("users.id"))
+                & Subscription::ends_at.is_not_null()
+                & Subscription::ends_at.gt(laravel::now().timestamp()),
+        ));
+        return User::query()
+            .filter(never_on_the_high_price & still_running)
+            .get()
+            .await;
     }
 
-    Ok(free)
+    let users = User::query().filter(never_on_the_high_price).get().await?;
+    let subscriptions = default_subscriptions(&users).await?;
+
+    Ok(users
+        .into_iter()
+        .filter(|user| {
+            let subscription = subscriptions.get(&user.id);
+            let collectable = subscription.is_some_and(Subscription::is_collectable);
+            if audience == "active-low-price" {
+                return collectable;
+            }
+            let running = subscription.is_some_and(Subscription::is_valid);
+            !(user.on_generic_trial() || collectable || running)
+        })
+        .collect())
 }
 
-/// Users with no subscription on a high-tier or a latam price, ever, or none when the high-tier
+/// Each user's `default` subscription, the latest one, as `subscription('default')` picks it: read
+/// in one query rather than one per user.
+async fn default_subscriptions(users: &[User]) -> laravel::Result<HashMap<Uuid, Subscription>> {
+    let ids: Vec<Uuid> = users.iter().map(|user| user.id).collect();
+    let mut latest = HashMap::new();
+    if ids.is_empty() {
+        return Ok(latest);
+    }
+    let subscriptions = Subscription::query()
+        .filter(Subscription::user_id.is_in(ids) & Subscription::r#type.eq("default"))
+        .order_by(Subscription::created_at.desc())
+        .get()
+        .await?;
+    for subscription in subscriptions {
+        latest.entry(subscription.user_id).or_insert(subscription);
+    }
+
+    Ok(latest)
+}
+
+/// Who has had no subscription on a high-tier or a latam price, ever, or none when the high-tier
 /// prices can't all be resolved: a short list would let that cohort through.
-async fn never_on_the_high_price(console: &mut Console) -> laravel::Result<Option<Vec<User>>> {
+async fn never_on_the_high_price(console: &mut Console) -> laravel::Result<Option<Condition>> {
     let high_keys = pricing::lookup_keys(pricing::DEFAULT_TIER);
     let high = resolve(&high_keys).await?;
     if high.len() != high_keys.len() {
@@ -251,12 +260,7 @@ async fn never_on_the_high_price(console: &mut Console) -> laravel::Result<Optio
             .filter(col("subscriptions.user_id").eq(col("users.id")) & Subscription::stripe_price.is_in(excluded)),
     );
 
-    Ok(Some(
-        User::query()
-            .filter(User::not_deleted() & !on_an_excluded_price)
-            .get()
-            .await?,
-    ))
+    Ok(Some(User::not_deleted() & !on_an_excluded_price))
 }
 
 /// The price ids behind `keys`, leaving out a key Stripe has no price for.

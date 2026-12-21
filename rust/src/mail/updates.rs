@@ -12,20 +12,41 @@ use crate::locale::Translations;
 use crate::models::User;
 use crate::parity::PortOf;
 
+/// A view: the body it writes for a reader.
+type View = fn(&Reader<'_>) -> MarkdownMail;
+
 /// Every view `email:update` can send, by the name of its Blade file.
-pub const VIEWS: [&str; 11] = [
-    "black-friday-2026",
-    "black-friday-last-day-2026",
-    "first-update-jan-2026",
-    "mcp-launch-aug-2026",
-    "price-increase-cancelling-oct-2026",
-    "price-increase-extension-oct-2026",
-    "price-increase-last-days-cancelling-oct-2026",
-    "price-increase-last-days-oct-2026",
-    "price-increase-last-days-subscribers-oct-2026",
-    "price-increase-oct-2026",
-    "price-increase-subscribers-oct-2026",
+pub const VIEWS: [(&str, View); 11] = [
+    ("black-friday-2026", black_friday),
+    ("black-friday-last-day-2026", black_friday_last_day),
+    ("first-update-jan-2026", |reader| first_update(reader.name)),
+    ("mcp-launch-aug-2026", mcp_launch),
+    ("price-increase-cancelling-oct-2026", |reader| {
+        price_increase_cancelling(reader.lines, reader.name)
+    }),
+    ("price-increase-extension-oct-2026", price_increase_extension),
+    ("price-increase-last-days-cancelling-oct-2026", |reader| {
+        price_increase_last_days_cancelling(reader.lines, reader.name)
+    }),
+    ("price-increase-last-days-oct-2026", |reader| {
+        price_increase_last_days(reader.lines, reader.name)
+    }),
+    ("price-increase-last-days-subscribers-oct-2026", |reader| {
+        price_increase_last_days_subscribers(reader.lines, reader.name)
+    }),
+    ("price-increase-oct-2026", |reader| {
+        price_increase(reader.lines, reader.name)
+    }),
+    ("price-increase-subscribers-oct-2026", |reader| {
+        price_increase_subscribers(reader.lines, reader.name)
+    }),
 ];
+
+/// Whether `view` names one of the views: `View::exists("mail.updates.{$view}")`.
+#[must_use]
+pub fn exists(view: &str) -> bool {
+    VIEWS.iter().any(|(name, _)| *name == view)
+}
 
 /// Where the reader's `default` subscription stands, which one view tells apart.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -50,23 +71,10 @@ pub struct Reader<'a> {
 /// The body of `view`, or none when there is no such view.
 #[must_use]
 pub fn body(view: &str, reader: &Reader<'_>) -> Option<MarkdownMail> {
-    let lines = reader.lines;
-    let mail = match view {
-        "black-friday-2026" => black_friday(reader),
-        "black-friday-last-day-2026" => black_friday_last_day(reader),
-        "first-update-jan-2026" => first_update(reader.name),
-        "mcp-launch-aug-2026" => mcp_launch(reader),
-        "price-increase-cancelling-oct-2026" => price_increase_cancelling(lines, reader.name),
-        "price-increase-extension-oct-2026" => price_increase_extension(reader),
-        "price-increase-last-days-cancelling-oct-2026" => price_increase_last_days_cancelling(lines, reader.name),
-        "price-increase-last-days-oct-2026" => price_increase_last_days(lines, reader.name),
-        "price-increase-last-days-subscribers-oct-2026" => price_increase_last_days_subscribers(lines, reader.name),
-        "price-increase-oct-2026" => price_increase(lines, reader.name),
-        "price-increase-subscribers-oct-2026" => price_increase_subscribers(lines, reader.name),
-        _ => return None,
-    };
-
-    Some(mail)
+    VIEWS
+        .iter()
+        .find(|(name, _)| *name == view)
+        .map(|(_, write)| write(reader))
 }
 
 /// One of the views above, to one reader (`App\Mail\UpdateEmail`): a campaign, which carries the
@@ -93,16 +101,10 @@ impl UpdateEmail {
     /// Fails when the reader's subscription can't be read, or a campaign's unsubscribe link can't
     /// be signed (no `APP_KEY`).
     pub async fn new(user: User, view_name: String, email_subject: String, marketing: bool) -> laravel::Result<Self> {
-        let subscription = user.default_subscription().await?;
-        let standing = if subscription
-            .as_ref()
-            .is_some_and(|subscription| subscription.on_grace_period())
-        {
-            Standing::GracePeriod
-        } else if user.collectable_subscription().await?.is_some() {
-            Standing::Billed
-        } else {
-            Standing::Free
+        let standing = match user.default_subscription().await? {
+            Some(subscription) if subscription.on_grace_period() => Standing::GracePeriod,
+            Some(subscription) if subscription.is_collectable() => Standing::Billed,
+            _ => Standing::Free,
         };
         let unsubscribe = marketing
             .then(|| MarketingUnsubscribe::for_user(user.id, None))
