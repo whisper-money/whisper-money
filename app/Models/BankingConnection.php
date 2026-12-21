@@ -57,6 +57,15 @@ class BankingConnection extends Model
      */
     public const EXPIRY_WARNING_DAYS = 7;
 
+    /**
+     * How long a broken connection the user started reconnecting may stay
+     * Pending before it counts as broken again: long enough to finish at the
+     * bank, short enough that leaving halfway does not pass for reconnected.
+     * Nothing else writes a Pending connection, so `updated_at` is when the
+     * reconnect started.
+     */
+    public const ABANDONED_RECONNECT_GRACE_MINUTES = 5;
+
     protected $fillable = [
         'user_id',
         'space_id',
@@ -261,6 +270,13 @@ class BankingConnection extends Model
      * itself. Any other errored connection still inside the budget is one our
      * retries are working on, and the user hears nothing about it.
      *
+     * A broken connection the user started reconnecting (Pending, still
+     * carrying its `broken_at`) and has not finished within
+     * {@see ABANDONED_RECONNECT_GRACE_MINUTES} was left at the bank: no
+     * callback ever comes for it and no sync picks it up, so it needs them as
+     * much as before they clicked. A first connection is Pending too, but it
+     * never broke, so it has no `broken_at` and stays out.
+     *
      * @param  Builder<BankingConnection>  $query
      * @return Builder<BankingConnection>
      */
@@ -268,6 +284,11 @@ class BankingConnection extends Model
     {
         return $query->where(function (Builder $query) {
             $query->where('status', BankingConnectionStatus::Expired)
+                ->orWhere(function (Builder $query) {
+                    $query->where('status', BankingConnectionStatus::Pending)
+                        ->whereNotNull('broken_at')
+                        ->where('updated_at', '<=', now()->subMinutes(self::ABANDONED_RECONNECT_GRACE_MINUTES));
+                })
                 ->orWhere(function (Builder $query) {
                     $query->where('provider', BankingProvider::EnableBanking)
                         ->whereIn('status', [BankingConnectionStatus::Active, BankingConnectionStatus::Error])
@@ -294,6 +315,7 @@ class BankingConnection extends Model
             BankingConnectionStatus::Expired => true,
             BankingConnectionStatus::Error => $this->retryBudgetSpent() || $this->consentRanOut() || $this->flaggedWhileRetrying(),
             BankingConnectionStatus::Active => $this->consentRanOut(),
+            BankingConnectionStatus::Pending => $this->reconnectAbandoned(),
             default => false,
         };
     }
@@ -339,6 +361,16 @@ class BankingConnection extends Model
     private function flaggedWhileRetrying(): bool
     {
         return in_array($this->action_required_reason, BankingConnectionActionReason::stayingInScheduledRotation(), true);
+    }
+
+    /**
+     * A reconnect of a broken connection left unfinished at the bank past its
+     * grace (see {@see scopeRequiringUserAction()}).
+     */
+    private function reconnectAbandoned(): bool
+    {
+        return $this->broken_at !== null
+            && $this->updated_at?->lte(now()->subMinutes(self::ABANDONED_RECONNECT_GRACE_MINUTES)) === true;
     }
 
     private function retryBudgetSpent(): bool

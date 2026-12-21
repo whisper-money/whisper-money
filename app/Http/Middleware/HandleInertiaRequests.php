@@ -414,7 +414,7 @@ class HandleInertiaRequests extends Middleware
             )))
             ->orderBy('aspsp_name')
             ->limit(self::BANK_CONNECTION_ISSUES_LIMIT)
-            ->get(['id', 'aspsp_name', 'provider', 'status', 'valid_until', 'consecutive_sync_failures', 'action_required_reason'])
+            ->get(['id', 'aspsp_name', 'provider', 'status', 'valid_until', 'consecutive_sync_failures', 'action_required_reason', 'broken_at', 'updated_at'])
             ->map(fn (BankingConnection $connection): array => [
                 'id' => $connection->id,
                 'aspsp_name' => $connection->aspsp_name,

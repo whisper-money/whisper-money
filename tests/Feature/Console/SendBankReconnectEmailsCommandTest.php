@@ -88,6 +88,21 @@ describe('email:bank-reconnect', function () {
         Bus::assertNotDispatched(SendBankReconnectEmailJob::class);
     })->with([2, 17, 60]);
 
+    it('keeps reminding about a connection whose reconnect was left at the bank', function () {
+        Bus::fake();
+
+        $connection = brokenConnection(daysAgo: 3);
+        $connection->update(['status' => BankingConnectionStatus::Pending]);
+        $this->travel(BankingConnection::ABANDONED_RECONNECT_GRACE_MINUTES)->minutes();
+
+        $this->artisan('email:bank-reconnect')->assertSuccessful();
+
+        Bus::assertDispatched(
+            SendBankReconnectEmailJob::class,
+            fn (SendBankReconnectEmailJob $job): bool => $job->stepsByConnection === [$connection->id => 3],
+        );
+    });
+
     it('leaves alone an errored connection the scheduled sync is still retrying', function () {
         Bus::fake();
 

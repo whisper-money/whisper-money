@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
 use App\Features\Forecast;
 use App\Jobs\SyncBankingConnectionJob;
@@ -210,6 +211,31 @@ test('bank connection issues list expired and stuck connections with a way to re
         ->where('bankConnectionIssues.3.aspsp_name', 'Santander')
         ->where('bankConnectionIssues.3.reason', 'consent_expired')
         ->where('bankConnectionIssues.3.reconnect_url', route('open-banking.reconnect', $consentLapsed))
+    );
+});
+
+test('bank connection issues bring back a broken connection whose reconnect was left at the bank', function () {
+    $user = User::factory()->onboarded()->create();
+    $connection = BankingConnection::factory()->expired()->create([
+        'user_id' => $user->id,
+        'aspsp_name' => 'N26',
+        'action_required_reason' => BankingConnectionActionReason::ConsentExpired,
+    ]);
+    // What starting the reconnect does before sending the user to the bank.
+    $connection->update(['status' => BankingConnectionStatus::Pending]);
+
+    actingAs($user)->withoutVite()->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->has('bankConnectionIssues', 0));
+
+    $this->travel(BankingConnection::ABANDONED_RECONNECT_GRACE_MINUTES)->minutes();
+
+    $response = actingAs($user)->withoutVite()->get(route('dashboard'));
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->has('bankConnectionIssues', 1)
+        ->where('bankConnectionIssues.0.id', $connection->id)
+        ->where('bankConnectionIssues.0.reason', 'consent_expired')
+        ->where('bankConnectionIssues.0.reconnect_url', route('open-banking.reconnect', $connection))
     );
 });
 
