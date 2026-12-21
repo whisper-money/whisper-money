@@ -7,6 +7,7 @@
 
 mod demo_templates;
 mod press;
+pub mod seeder;
 #[cfg(test)]
 mod tests;
 pub mod transactions;
@@ -15,7 +16,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use self::transactions::{Frequency, Template, template};
-use crate::enums::{AccountType, BudgetPeriodType, CategoryType, RolloverType};
+use crate::enums::{AccountType, BudgetPeriodType, CategoryType, PropertyType, RolloverType};
 
 /// One account to seed, with the range its balance today is drawn from and how far a month's
 /// balance may wander.
@@ -66,7 +67,7 @@ pub struct SeedLoan {
 /// The flat behind a real-estate account: its balances follow the revaluation.
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct SeedProperty {
-    pub property_type: &'static str,
+    pub property_type: PropertyType,
     pub address: &'static str,
     pub purchase_price: i64,
     pub purchase_years_ago: i64,

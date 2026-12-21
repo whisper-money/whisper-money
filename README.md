@@ -34,7 +34,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Measure | Progress | What it counts |
 | --- | --- | --- |
 | Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░` 66.2 % | 3,934 of the 5,946 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░` 74.9 % | 852 done, 45 partial and 271 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░` 75.1 % | 855 done, 45 partial and 268 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -42,7 +42,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Kind | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | api-resource | 27 | 27 | 0 | 0 | 100.0 % |
-| command | 75 | 38 | 2 | 35 | 52.0 % |
+| command | 75 | 39 | 2 | 34 | 53.3 % |
 | config | 137 | 90 | 0 | 47 | 65.7 % |
 | enum | 83 | 76 | 1 | 6 | 92.2 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
@@ -58,7 +58,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | observer | 5 | 2 | 1 | 2 | 50.0 % |
 | policy | 21 | 21 | 0 | 0 | 100.0 % |
 | route | 386 | 315 | 22 | 49 | 84.5 % |
-| schedule | 28 | 18 | 0 | 10 | 64.3 % |
+| schedule | 28 | 20 | 0 | 8 | 71.4 % |
 
 </details>
 
@@ -67,9 +67,9 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
-| Console/Commands | 98 | 53 | 2 | 43 | 55.1 % |
+| Console/Commands | 98 | 54 | 2 | 42 | 56.1 % |
 | Http/Controllers | 156 | 120 | 5 | 31 | 78.5 % |
-| routes | 44 | 27 | 0 | 17 | 61.4 % |
+| routes | 44 | 29 | 0 | 15 | 65.9 % |
 | Listeners | 20 | 9 | 0 | 11 | 45.0 % |
 | vendor/laravel/mcp | 11 | 0 | 0 | 11 | 0.0 % |
 | Mail/Drip | 22 | 13 | 0 | 9 | 59.1 % |

@@ -8,7 +8,7 @@ use super::{
     Dataset, SeedAccount, SeedBudget, SeedLabel, SeedLoan, SeedProperty, SeedRule, account, description_has,
     description_has_any, income_described_as, label, rule,
 };
-use crate::enums::{AccountType, BudgetPeriodType, RolloverType};
+use crate::enums::{AccountType, BudgetPeriodType, PropertyType, RolloverType};
 
 /// A nómina account, a shared one, savings, a card, two investment accounts, the flat and the
 /// mortgage against it: enough for net worth to mean something and for the mortgage to show up as
@@ -58,7 +58,7 @@ const ACCOUNTS: [SeedAccount; 8] = [
     ),
     SeedAccount {
         real_estate: Some(SeedProperty {
-            property_type: "residential",
+            property_type: PropertyType::Residential,
             address: "Calle de Antonio López, Madrid",
             purchase_price: 21_000_000,
             purchase_years_ago: 6,
