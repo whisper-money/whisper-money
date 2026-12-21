@@ -330,6 +330,7 @@ export function EditTransactionDialog({
     const formRef = useRef<HTMLFormElement>(null);
     const notesRef = useRef<HTMLTextAreaElement>(null);
     const titleRef = useRef<HTMLTextAreaElement>(null);
+    const sourceDetailsRef = useRef<HTMLDivElement>(null);
     const saveShortcut = useShortcutHint('transaction-dialog.save');
     const addNoteShortcut = useShortcutHint('transaction-dialog.add-note');
     const [focusAmountAfterSave, setFocusAmountAfterSave] = useState(false);
@@ -1189,7 +1190,8 @@ export function EditTransactionDialog({
     // On a bank or imported row the description is the dialog's title: it
     // names the transaction, so it reads as one and wraps whole - bank
     // descriptions are long and an ellipsis hid the useful half. It stays one
-    // line of text: Enter submits, as it does in an input.
+    // line of text: Enter submits, as it does in an input. The dashed
+    // underline says it can be renamed where there is no hover to tell.
     const descriptionField = canEditAllFields ? (
         <div className="space-y-2">
             <FormLabel htmlFor="description">{__('Description')}</FormLabel>
@@ -1237,7 +1239,7 @@ export function EditTransactionDialog({
                 disabled={isSubmitting}
                 required
                 data-testid="transaction-header-description"
-                className="-mx-2 min-h-0 w-[calc(100%+1rem)] resize-none border-transparent bg-transparent px-2 py-1 text-lg leading-snug font-semibold break-words shadow-none hover:border-input md:text-lg"
+                className="-mx-2 min-h-0 w-[calc(100%+1rem)] resize-none border-dashed border-transparent border-b-input bg-transparent px-2 py-1 text-lg leading-snug font-semibold break-words shadow-none hover:border-solid hover:border-input focus-visible:border-solid md:text-lg"
             />
         </div>
     );
@@ -1571,7 +1573,20 @@ export function EditTransactionDialog({
     // What the bank or the file brought, which stays as it came: out of the
     // way until asked for.
     const sourceDetails = transaction && (
-        <Collapsible>
+        <Collapsible
+            // It sits at the bottom of the form: bring what it opens into
+            // view, or on a phone it unfolds below the fold, unseen.
+            onOpenChange={(isOpen) => {
+                if (isOpen) {
+                    requestAnimationFrame(() =>
+                        sourceDetailsRef.current?.scrollIntoView({
+                            block: 'nearest',
+                            behavior: 'smooth',
+                        }),
+                    );
+                }
+            }}
+        >
             <CollapsibleTrigger asChild>
                 <Button
                     type="button"
@@ -1584,7 +1599,11 @@ export function EditTransactionDialog({
                     {sourceCopy.details}
                 </Button>
             </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-2 pt-2">
+            <CollapsibleContent
+                ref={sourceDetailsRef}
+                // Clear of the sticky footer when scrolled into view.
+                className="scroll-mb-20 space-y-2 pt-2"
+            >
                 <SettingsGroup>
                     {detailRows.map((row) => (
                         <SettingsRow key={row.label} label={row.label}>
@@ -1867,7 +1886,7 @@ export function EditTransactionDialog({
                                         disabled={isSubmitting}
                                         aria-label={__('More actions')}
                                         data-testid="transaction-more-actions"
-                                        className="absolute top-2.5 right-11 size-7 opacity-70 hover:opacity-100"
+                                        className="absolute top-1.5 right-10 size-9 opacity-70 hover:opacity-100 sm:top-2.5 sm:right-11 sm:size-7"
                                     >
                                         <MoreHorizontal />
                                     </Button>
