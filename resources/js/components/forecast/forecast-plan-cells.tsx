@@ -155,15 +155,26 @@ export function LineHeader({
             <span className="text-[13px]">{name ?? lineName(line)}</span>
             <span className="flex flex-wrap items-center gap-1.5">
                 <KindBadge kind={line.kind} />
+                {line.simulated && (
+                    <Badge
+                        variant="outline"
+                        className="rounded-full border-foreground px-2 py-0 text-[11px]"
+                        data-test="forecast-simulated-line"
+                    >
+                        {__('Simulation')}
+                    </Badge>
+                )}
                 <span className="text-[11px] text-muted-foreground">
                     {withAccount(
-                        lineOrigin(
-                            line.kind,
-                            line.source,
-                            line.anchorDate,
-                            locale,
-                            line.definition.frequency,
-                        ),
+                        line.simulated
+                            ? __('Not saved yet')
+                            : lineOrigin(
+                                  line.kind,
+                                  line.source,
+                                  line.anchorDate,
+                                  locale,
+                                  line.definition.frequency,
+                              ),
                         accountName,
                     )}
                 </span>

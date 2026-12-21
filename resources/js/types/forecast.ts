@@ -1,5 +1,6 @@
 import {
     type ExpandableForecastItem,
+    type ForecastFrequency,
     type ProjectedMonth,
     type ProjectionInput,
 } from '@/lib/forecast/types';
@@ -141,6 +142,8 @@ export interface ForecastLine {
     name: string;
     kind: ForecastLineKind;
     source: ForecastLineSource;
+    /** The line the user is simulating: never stored, so it cannot be edited from the plan. */
+    simulated: boolean;
     anchorDate: string;
     direction: 'in' | 'out' | null;
     counterpartyName: string | null;
@@ -402,9 +405,50 @@ export interface ForecastAllData extends ForecastBase {
     plan: ForecastAllPlan;
 }
 
+/** The fields of the "add" sheet, as the server validated them. */
+export interface ForecastSimulationFields {
+    type: 'expense' | 'income' | 'transfer';
+    name?: string | null;
+    account_id: string;
+    destination_account_id?: string | null;
+    category_id?: string | null;
+    amount: number;
+    date: string;
+    frequency: ForecastFrequency;
+    ends_on?: string | null;
+}
+
+/** One month of an account the simulated line moves, without it and with it. */
+export interface ForecastSimulationMonth {
+    month: string;
+    before: number;
+    after: number;
+    beforeMin: number;
+    afterMin: number;
+}
+
+export interface ForecastSimulationAccount {
+    id: string;
+    name: string;
+    currencyCode: string;
+    /** The account the money leaves, or the one it reaches. */
+    role: 'from' | 'to';
+    /** The balance the account warns under; null when it never warns. */
+    threshold: number | null;
+    months: ForecastSimulationMonth[];
+}
+
+/** The line the user is simulating, and what it does to each account it moves. */
+export interface ForecastSimulation {
+    fields: ForecastSimulationFields;
+    accounts: ForecastSimulationAccount[];
+}
+
 export interface ForecastPageProps {
     forecast: ForecastData | ForecastAllData | ForecastEmpty;
     projectionInput: ProjectionInput | null;
+    /** Null unless the user is simulating a line. */
+    simulation: ForecastSimulation | null;
     reviewPrompt: ForecastReviewPrompt;
     /** Suggestions not answered yet; deferred, so undefined at first. */
     newSuggestionCount?: number;

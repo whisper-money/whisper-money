@@ -1,4 +1,5 @@
 import { store } from '@/actions/App/Http/Controllers/Forecast/ForecastItemController';
+import { store as simulateLine } from '@/actions/App/Http/Controllers/Forecast/ForecastSimulationController';
 import { type ForecastSheetProps } from '@/components/forecast/forecast-editor';
 import {
     BeforeAfter,
@@ -27,6 +28,7 @@ import { horizonEnd, monthKey } from '@/lib/forecast/calendar';
 import { alertThreshold, withLine } from '@/lib/forecast/edits';
 import { monthLongName } from '@/lib/forecast/format';
 import { projectForecast } from '@/lib/forecast/project';
+import { withoutSimulation } from '@/lib/forecast/simulation';
 import {
     type ExpandableForecastItem,
     type ForecastFrequency,
@@ -51,6 +53,8 @@ export interface AddPrefill {
     amount?: number;
     date?: string;
     frequency?: ForecastFrequency;
+    name?: string;
+    endsOn?: string;
 }
 
 const OUTSIDE = 'outside';
@@ -120,7 +124,7 @@ function initialDraft(
 
     return {
         type,
-        name: '',
+        name: prefill?.name ?? '',
         accountId: source,
         destination:
             prefill?.destinationAccountId ??
@@ -131,7 +135,7 @@ function initialDraft(
         amount: prefill?.amount ?? 0,
         date: prefill?.date ?? today,
         frequency: keptFrequency(type, prefill?.frequency ?? 'once'),
-        endsOn: '',
+        endsOn: prefill?.endsOn ?? '',
     };
 }
 
@@ -283,13 +287,20 @@ function AccountSelect({
  * the app), and the sheet shows what it does to both before it is added:
  * the receiving account's lowest point, the sending one's close, and the
  * total, which a transfer between two accounts leaves as it was.
+ *
+ * With `simulate` it is "Simular": the same line is only shown in the
+ * forecast, which the user then keeps or discards (see ForecastSimulation).
+ * It compares against the forecast without the line already being
+ * simulated, which this one replaces.
  */
 export function ForecastAddSheet({
     forecast,
-    projectionInput,
+    projectionInput: pageInput,
     onClose,
     prefill,
-}: ForecastSheetProps & { prefill?: AddPrefill }) {
+    simulate = false,
+}: ForecastSheetProps & { prefill?: AddPrefill; simulate?: boolean }) {
+    const projectionInput = simulate ? withoutSimulation(pageInput) : pageInput;
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
     const { save, processing, errors } = useForecastSave();
@@ -349,7 +360,7 @@ export function ForecastAddSheet({
 
     const submit = () =>
         save(
-            store(),
+            simulate ? simulateLine() : store(),
             {
                 type: draft.type,
                 name: draft.name,
@@ -375,7 +386,7 @@ export function ForecastAddSheet({
         <ForecastSheet
             open
             onOpenChange={(open) => !open && onClose()}
-            title={__('Add to the forecast')}
+            title={simulate ? __('Simulate') : __('Add to the forecast')}
             testId="forecast-add-sheet"
             footer={
                 <div className="ml-auto flex gap-2">
@@ -387,9 +398,11 @@ export function ForecastAddSheet({
                         disabled={processing || draft.amount <= 0}
                         data-test="forecast-add-submit"
                     >
-                        {isTransfer
-                            ? __('Add transfer')
-                            : __('Add to the forecast')}
+                        {simulate
+                            ? __('See it in the forecast')
+                            : isTransfer
+                              ? __('Add transfer')
+                              : __('Add to the forecast')}
                     </Button>
                 </div>
             }
@@ -612,6 +625,14 @@ export function ForecastAddSheet({
                             : undefined
                     }
                 />
+            )}
+
+            {simulate && (
+                <Note>
+                    {__(
+                        'Nothing is saved yet: you will see your whole forecast with it, and then keep it in your plan or discard it.',
+                    )}
+                </Note>
             )}
 
             {!isTransfer && (

@@ -4926,5 +4926,22 @@
     ":name is no longer listed as a recurring charge.": "«:name» ya no aparece como cargo recurrente.",
     "Dismissed (:count)": "Descartados (:count)",
     "No recurring charges left": "No quedan cargos recurrentes",
-    "The ones you dismissed are listed below.": "Los que descartaste están más abajo."
+    "The ones you dismissed are listed below.": "Los que descartaste están más abajo.",
+    "Simulate": "Simular",
+    "See it in the forecast": "Ver en la previsión",
+    "Nothing is saved yet: you will see your whole forecast with it, and then keep it in your plan or discard it.": "Todavía no se guarda nada: verás toda tu previsión con esto y después decides si lo guardas en tu plan o lo descartas.",
+    "Simulation not saved": "Simulación sin guardar",
+    "Discard": "Descartar",
+    "Keep it in my plan": "Guardar en mi plan",
+    "in :month": "en :month",
+    "from :month": "desde :month",
+    "The money leaves it": "Sale el dinero",
+    "The money arrives here": "Recibe el dinero",
+    ":change against not simulating it": ":change frente a no simularlo",
+    "It falls under :amount in :month and reaches :lowest": "Baja de :amount en :month y llega a :lowest",
+    "It never falls under :amount": "Nunca baja de :amount",
+    "Without the simulation: :amount": "Sin la simulación: :amount",
+    "How each account changes": "Cómo cambia cada cuenta",
+    "Simulation": "Simulación",
+    "Not saved yet": "Sin guardar"
 }

@@ -480,6 +480,7 @@ function editTarget(
 
     if (row.type === 'line') {
         const editable =
+            !row.line.simulated &&
             row.line.occurrenceDates[column.month] !== undefined &&
             (column.status !== 'current' ||
                 row.line.current.status === 'pending');

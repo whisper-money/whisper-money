@@ -359,7 +359,8 @@ function editTarget(
 
     switch (row.type) {
         case 'line':
-            return row.line.occurrenceDates[column.month] &&
+            return !row.line.simulated &&
+                row.line.occurrenceDates[column.month] &&
                 (!current || row.line.current.status === 'pending')
                 ? { kind: 'line', line: row.line, month: column.month }
                 : null;

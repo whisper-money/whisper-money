@@ -4,6 +4,7 @@ import {
     type ForecastAllData,
     type ForecastData,
     type ForecastReviewPrompt,
+    type ForecastSimulation,
 } from '@/types/forecast';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { type ReactNode } from 'react';
@@ -95,6 +96,7 @@ function renderPage(
         <ForecastPage
             forecast={data}
             projectionInput={projectionInput}
+            simulation={null}
             reviewPrompt={reviewPrompt}
             newSuggestionCount={newSuggestionCount}
         />,
@@ -133,6 +135,7 @@ describe('the forecast page with no account in it', () => {
                     ],
                 }}
                 projectionInput={null}
+                simulation={null}
                 reviewPrompt={{ hasLines: false, reviewed: false }}
             />,
         );
@@ -326,7 +329,7 @@ describe('the forecast page', () => {
         ).toHaveTextContent('Your minimum (€10000)');
     });
 
-    it('simulates an expense from the chart', () => {
+    it('simulates a line from the chart', () => {
         renderPage(forecast());
 
         expect(
@@ -334,7 +337,7 @@ describe('the forecast page', () => {
                 document.querySelector<HTMLElement>(
                     '[data-test="forecast-chart"]',
                 )!,
-            ).getByRole('button', { name: 'Simulate an expense' }),
+            ).getByRole('button', { name: 'Simulate' }),
         ).toBeInTheDocument();
     });
 
@@ -627,7 +630,11 @@ describe('editing the forecast', () => {
         const [url, options] = lastVisit();
         expect(url).toBe('/forecast/items/rent');
         expect(options.method).toBe('patch');
-        expect(options.only).toEqual(['forecast', 'projectionInput']);
+        expect(options.only).toEqual([
+            'forecast',
+            'projectionInput',
+            'simulation',
+        ]);
         expect(options.data).toMatchObject({
             scope: 'from_here',
             occurrence_date: '2027-03-05',
@@ -1881,5 +1888,226 @@ describe('the forecast page on a phone', () => {
         expect(within(home).getByText('Cleaning')).toBeInTheDocument();
         expect(within(home).getAllByText('Savings')).toHaveLength(2);
         expect(group('transfers')).toHaveTextContent('← Checking');
+    });
+});
+
+describe('simulating a line', () => {
+    const input: ProjectionInput = {
+        accounts: [
+            { id: 'checking', openingBalance: 100000 },
+            { id: 'savings', openingBalance: 900000 },
+        ],
+        occurrences: [],
+        estimates: [],
+        startDate: '2026-11-26',
+        horizonMonths: 7,
+    };
+
+    const simulation: ForecastSimulation = {
+        fields: {
+            type: 'transfer',
+            account_id: 'checking',
+            destination_account_id: 'savings',
+            amount: 100000,
+            date: '2026-12-01',
+            frequency: 'monthly',
+        },
+        accounts: [
+            {
+                id: 'checking',
+                name: 'Checking',
+                currencyCode: 'EUR',
+                role: 'from',
+                threshold: 0,
+                months: [
+                    {
+                        month: '2026-11',
+                        before: 100000,
+                        after: 100000,
+                        beforeMin: 100000,
+                        afterMin: 100000,
+                    },
+                    {
+                        month: '2026-12',
+                        before: 100000,
+                        after: 0,
+                        beforeMin: 100000,
+                        afterMin: 0,
+                    },
+                    {
+                        month: '2027-01',
+                        before: 100000,
+                        after: -100000,
+                        beforeMin: 100000,
+                        afterMin: -100000,
+                    },
+                ],
+            },
+            {
+                id: 'savings',
+                name: 'Savings',
+                currencyCode: 'EUR',
+                role: 'to',
+                threshold: null,
+                months: [
+                    {
+                        month: '2026-11',
+                        before: 900000,
+                        after: 900000,
+                        beforeMin: 900000,
+                        afterMin: 900000,
+                    },
+                    {
+                        month: '2026-12',
+                        before: 900000,
+                        after: 1000000,
+                        beforeMin: 900000,
+                        afterMin: 1000000,
+                    },
+                    {
+                        month: '2027-01',
+                        before: 900000,
+                        after: 1100000,
+                        beforeMin: 900000,
+                        afterMin: 1100000,
+                    },
+                ],
+            },
+        ],
+    };
+
+    function renderSimulating(data: ForecastData | ForecastAllData) {
+        return render(
+            <ForecastPage
+                forecast={data}
+                projectionInput={input}
+                simulation={simulation}
+                reviewPrompt={{ hasLines: true, reviewed: false }}
+                newSuggestionCount={0}
+            />,
+        );
+    }
+
+    function lastVisit() {
+        return visit.mock.calls.at(-1) as [
+            string,
+            { method: string; data: Record<string, unknown>; only: string[] },
+        ];
+    }
+
+    function bar(): HTMLElement {
+        return document.querySelector(
+            '[data-test="forecast-simulation-bar"]',
+        ) as HTMLElement;
+    }
+
+    it('shows what is simulated and what it does to each account it moves', () => {
+        renderSimulating(allForecast());
+
+        expect(bar()).toHaveTextContent('Simulation not saved');
+        expect(bar()).toHaveTextContent(
+            'Transfer · €1000 · Monthly · Checking → Savings · from December',
+        );
+
+        const cards = document.querySelectorAll(
+            '[data-test="forecast-simulation-account"]',
+        );
+        expect(cards).toHaveLength(2);
+        expect(cards[0]).toHaveTextContent('The money leaves it');
+        expect(cards[0]).toHaveTextContent('€-2000 against not simulating it');
+        expect(cards[0]).toHaveTextContent(
+            'It falls under €0 in January and reaches €-1000',
+        );
+        expect(cards[1]).toHaveTextContent('The money arrives here');
+        expect(cards[1]).toHaveTextContent('+€2000 against not simulating it');
+        expect(cards[1]).toHaveTextContent('Without the simulation: €9000');
+    });
+
+    it('discards the simulation or keeps it in the plan', () => {
+        renderSimulating(allForecast());
+
+        visit.mockClear();
+        fireEvent.click(within(bar()).getByRole('button', { name: 'Discard' }));
+        expect(lastVisit()[0]).toBe('/forecast/simulation');
+        expect(lastVisit()[1].method).toBe('delete');
+
+        fireEvent.click(
+            within(bar()).getByRole('button', { name: 'Keep it in my plan' }),
+        );
+        expect(lastVisit()[0]).toBe('/forecast/simulation/apply');
+        expect(lastVisit()[1].method).toBe('post');
+        expect(lastVisit()[1].only).toEqual([
+            'forecast',
+            'projectionInput',
+            'simulation',
+        ]);
+    });
+
+    it('opens the sheet on the simulated line and simulates it again', () => {
+        renderSimulating(forecast());
+
+        fireEvent.click(within(bar()).getByRole('button', { name: 'Edit' }));
+        const sheet = document.querySelector(
+            '[data-test="forecast-add-sheet"]',
+        ) as HTMLElement;
+        expect(sheet).toHaveTextContent('Simulate');
+        expect(sheet).toHaveTextContent('Nothing is saved yet');
+        expect(
+            (within(sheet).getByLabelText('Amount') as HTMLInputElement).value,
+        ).toMatch(/^1[,.]?000([.,]00)?$/);
+
+        visit.mockClear();
+        fireEvent.click(
+            within(sheet).getByRole('button', {
+                name: 'See it in the forecast',
+            }),
+        );
+        expect(lastVisit()[0]).toBe('/forecast/simulation');
+        expect(lastVisit()[1].method).toBe('post');
+        expect(lastVisit()[1].data).toMatchObject({
+            type: 'transfer',
+            account_id: 'checking',
+            destination_account_id: 'savings',
+            amount: 100000,
+            date: '2026-12-01',
+            frequency: 'monthly',
+        });
+    });
+
+    it('simulates a new line from the chart without storing it', () => {
+        render(
+            <ForecastPage
+                forecast={forecast()}
+                projectionInput={input}
+                simulation={null}
+                reviewPrompt={{ hasLines: true, reviewed: false }}
+                newSuggestionCount={0}
+            />,
+        );
+
+        expect(bar()).toBeNull();
+        fireEvent.click(document.querySelector('[data-test="forecast-add"]')!);
+        const sheet = document.querySelector(
+            '[data-test="forecast-add-sheet"]',
+        ) as HTMLElement;
+        fireEvent.change(within(sheet).getByLabelText('Name'), {
+            target: { value: 'New laptop' },
+        });
+        fireEvent.change(within(sheet).getByLabelText('Amount'), {
+            target: { value: '1500' },
+        });
+
+        visit.mockClear();
+        fireEvent.click(
+            within(sheet).getByRole('button', {
+                name: 'See it in the forecast',
+            }),
+        );
+        expect(lastVisit()[0]).toBe('/forecast/simulation');
+        expect(lastVisit()[1].data).toMatchObject({
+            type: 'expense',
+            name: 'New laptop',
+            amount: 150000,
+        });
     });
 });

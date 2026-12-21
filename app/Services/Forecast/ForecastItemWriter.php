@@ -8,9 +8,11 @@ use App\Enums\ForecastItemKind;
 use App\Enums\ForecastItemSource;
 use App\Models\ForecastItem;
 use App\Models\ForecastItemOverride;
+use App\Models\ForecastItemVersion;
 use App\Models\User;
 use App\Services\Forecast\Data\ExpandableItem;
 use App\Services\Forecast\Data\NewForecastLine;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -42,28 +44,50 @@ class ForecastItemWriter
     public function create(User $user, string $spaceId, NewForecastLine $line): ForecastItem
     {
         return DB::transaction(function () use ($user, $spaceId, $line): ForecastItem {
-            $item = ForecastItem::query()->create([
-                'user_id' => $user->id,
-                'space_id' => $spaceId,
-                'account_id' => $line->accountId,
-                'destination_account_id' => $line->destinationAccountId,
-                'destination_external' => $line->destinationAccountId === null && $line->destinationExternal,
-                'category_id' => $line->categoryId,
-                'name' => $line->name,
-                'kind' => $line->frequency === ForecastFrequency::Once ? ForecastItemKind::OneOff : ForecastItemKind::Recurring,
-                'frequency' => $line->frequency,
-                'anchor_date' => $line->anchorDate,
-                'ends_on' => $line->endsOn,
-                'source' => $line->source,
-                'confidence' => ForecastConfidence::High,
-                'match_rules_json' => $line->matchRules ?? ($line->isTransfer() ? null : ForecastMatchRules::forName($line->name)),
-                'amount_tolerance' => $line->amountTolerance ?? (int) round(abs($line->amount) * self::DEFAULT_TOLERANCE),
-                'fingerprint' => $line->fingerprint,
-            ]);
+            $item = ForecastItem::query()->create($this->attributes($user, $spaceId, $line));
             $item->versions()->create(['effective_from' => $line->anchorDate, 'amount' => $line->amount]);
 
             return $item;
         });
+    }
+
+    /**
+     * The line as it would be stored, without storing it: what the forecast
+     * is worked out with while the user simulates it.
+     */
+    public function draft(User $user, string $spaceId, NewForecastLine $line): ForecastItem
+    {
+        $item = new ForecastItem($this->attributes($user, $spaceId, $line));
+        $item->id = ForecastItem::SIMULATED_ID;
+        $item->setRelation('versions', new Collection([new ForecastItemVersion(['effective_from' => $line->anchorDate, 'amount' => $line->amount])]));
+        $item->setRelation('overrides', new Collection);
+
+        return $item;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function attributes(User $user, string $spaceId, NewForecastLine $line): array
+    {
+        return [
+            'user_id' => $user->id,
+            'space_id' => $spaceId,
+            'account_id' => $line->accountId,
+            'destination_account_id' => $line->destinationAccountId,
+            'destination_external' => $line->destinationAccountId === null && $line->destinationExternal,
+            'category_id' => $line->categoryId,
+            'name' => $line->name,
+            'kind' => $line->frequency === ForecastFrequency::Once ? ForecastItemKind::OneOff : ForecastItemKind::Recurring,
+            'frequency' => $line->frequency,
+            'anchor_date' => $line->anchorDate,
+            'ends_on' => $line->endsOn,
+            'source' => $line->source,
+            'confidence' => ForecastConfidence::High,
+            'match_rules_json' => $line->matchRules ?? ($line->isTransfer() ? null : ForecastMatchRules::forName($line->name)),
+            'amount_tolerance' => $line->amountTolerance ?? (int) round(abs($line->amount) * self::DEFAULT_TOLERANCE),
+            'fingerprint' => $line->fingerprint,
+        ];
     }
 
     /**

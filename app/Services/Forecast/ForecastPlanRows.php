@@ -355,6 +355,7 @@ class ForecastPlanRows
             'name' => $item->name,
             'kind' => $isTransfer ? 'transfer' : $item->frequency->value,
             'source' => $item->source->value,
+            'simulated' => $item->isSimulated(),
             'anchorDate' => $item->anchor_date->toDateString(),
             'direction' => $isTransfer ? ($incoming ? 'in' : 'out') : null,
             'counterpartyName' => $isTransfer ? ($counterparts[$incoming ? $item->account_id : (string) $item->destination_account_id] ?? null) : null,
