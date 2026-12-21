@@ -29,7 +29,7 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, reply, replying, rows, signed, unsigned_url, without_nonce};
+use support::provider_replay::{compared, jwt_of, reply, replying, rows, signed, unsigned_url, without_nonce};
 use support::replay;
 
 mod support;
@@ -40,20 +40,27 @@ const INDEXA_CAPITAL: &str = include_str!("fixtures/banking-sync-indexa-by-php.j
 const BITPANDA: &str = include_str!("fixtures/banking-sync-bitpanda-by-php.json");
 const KRAKEN: &str = include_str!("fixtures/banking-sync-kraken-by-php.json");
 const BINANCE: &str = include_str!("fixtures/banking-sync-binance-by-php.json");
+const COINBASE: &str = include_str!("fixtures/banking-sync-coinbase-by-php.json");
 
-/// The Binance endpoint each of the fixture's reply lists answers.
-const BINANCE_ENDPOINTS: [(&str, &str); 3] = [
+/// The Binance and Coinbase endpoint each of the fixture's reply lists answers.
+const ENDPOINTS: [(&str, &str); 6] = [
     ("account", "*/api/v3/account*"),
     ("ticker", "*/api/v3/ticker/price*"),
     ("snapshots", "*/sapi/v1/accountSnapshot*"),
+    ("accounts", "*/api/v3/brokerage/accounts*"),
+    ("books", "*/api/v3/brokerage/best_bid_ask*"),
+    ("candles", "*/api/v3/brokerage/products/*/candles*"),
 ];
 
-/// The provider answering a step: in one order, or (Binance) each endpoint in its own.
+/// The provider answering a step: in one order, or (Binance, Coinbase) each endpoint in its own.
 fn answering(mut fake: http::HttpFake, answers: &Value) -> http::HttpFake {
     if !answers.is_object() {
         return replying(fake, answers);
     }
-    for (endpoint, pattern) in BINANCE_ENDPOINTS {
+    for (endpoint, pattern) in ENDPOINTS {
+        if answers.get(endpoint).is_none() {
+            continue;
+        }
         let replies = answers[endpoint]
             .as_array()
             .into_iter()
@@ -336,6 +343,7 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
                         sent[header] = match header.as_str() {
                             "body" => json!(without_nonce(request.body())),
                             "signed" => signed(request, scenario["api_secret"].as_str().unwrap_or_default()),
+                            "jwt" => jwt_of(request, &scenario["public_key"]),
                             header => json!(request.header(header)),
                         };
                     }
@@ -458,6 +466,13 @@ async fn running_the_sync_job_on_random_binance_connections_matches_php(app: App
     // calls; PHP's fixture skips them too.
     let _pauses = sleep::fake();
     assert_matches_php(&app, BINANCE).await
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn running_the_sync_job_on_random_coinbase_connections_matches_php(app: Application) -> laravel::Result<()> {
+    // Coinbase's 429s are retried after 10, 30 and 60 seconds; PHP's fixture skips them too.
+    let _pauses = sleep::fake();
+    assert_matches_php(&app, COINBASE).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]

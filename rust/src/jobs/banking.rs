@@ -25,7 +25,8 @@ use crate::queue::EMAILS;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, dispatch_unique_pending, release_unique_lock};
 use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::services::banking::{
-    BankingError, FailedReply, balance_sync, binance, bitpanda, enable_banking_syncer, indexa_capital, kraken, wise,
+    BankingError, FailedReply, balance_sync, binance, bitpanda, coinbase, enable_banking_syncer, indexa_capital,
+    kraken, wise,
 };
 use crate::services::currency_api::CurrencyApi;
 use crate::support::{php_str, php_value};
@@ -72,7 +73,7 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
 /// scheduled retries), anything else fails the attempt and, on the last one, leaves the connection
 /// in Error, spending one of its scheduled retries unless the provider was only down.
 // @parity job:App\Jobs\SyncBankingConnectionJob partial
-// TODO(D3/D4): the syncers of Interactive Brokers and Coinbase; their connections
+// TODO(D3/D4): the syncer of Interactive Brokers; its connections
 // fail the job untouched.
 // TODO: the Sentry scope (connection tag and user) PHP sets for the run.
 #[derive(Queueable, Serialize)]
@@ -209,6 +210,7 @@ impl SyncRun {
                 | BankingProvider::Bitpanda
                 | BankingProvider::Kraken
                 | BankingProvider::Binance
+                | BankingProvider::Coinbase
         ) {
             return Err(laravel::Error::msg(format!(
                 "the {:?} sync is not ported to Rust yet",
@@ -246,6 +248,7 @@ impl SyncRun {
             BankingProvider::Bitpanda => bitpanda::sync(&self.connection, is_first_sync).await,
             BankingProvider::Kraken => kraken::sync(&self.connection, is_first_sync).await,
             BankingProvider::Binance => binance::sync(&self.connection, is_first_sync).await,
+            BankingProvider::Coinbase => coinbase::sync(&self.connection, is_first_sync).await,
             _ => {
                 let provider = EnableBankingProvider::configured().await?;
                 enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await

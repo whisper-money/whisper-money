@@ -3,19 +3,20 @@
 /*
  * What PHP's `ConnectionController::updateCredentials` makes of random users, for
  * `connection_credentials_parity.rs`: users on a plan or not (with subscriptions on and off), with
- * Indexa Capital, Wise, Bitpanda, Kraken, Binance and Enable Banking connections in any status (some
+ * Indexa Capital, Wise, Bitpanda, Kraken, Binance, Coinbase and Enable Banking connections in any status (some
  * failing, backing off, deleted, or another user's), send `PATCH
  * /settings/connections/{connection}/credentials` from the connections page as a form, with
  * credentials that are fine, padded, too short, not strings, blank, missing or for another
  * provider. The provider answers the check from canned replies: accepted, refused (401, 403),
- * throttled (Bitpanda, Kraken and Binance retrying after a backoff `Sleep::fake()` skips), down, timing
+ * throttled (Bitpanda, Kraken, Binance and Coinbase retrying after a backoff `Sleep::fake()` skips), down, timing
  * out, sending what it shouldn't; Kraken also listing errors inside a 200, a missing permission
  * among them, which the user is told by name.
  *
  * Recorded per step: the response (status, and for a redirect where to and the flashed message and
  * errors), what was sent to the provider (method, URL, the header the token travels in, and for
  * Kraken the form body without its nonce and whether API-Sign signs it, for Binance whether the
- * query's signature signs the rest of it, whose timestamp is the wall clock's and reads `T`), the
+ * query's signature signs the rest of it, whose timestamp is the wall clock's and reads `T`, for
+ * Coinbase its JWT as `coinbase-keys.php` records it, in place of the Authorization header), the
  * connections afterwards (credentials decrypted) and the sync jobs queued. No provider is reached:
  * every outbound request is answered by the fake, one past the replies with a 404.
  *
@@ -43,6 +44,7 @@ use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
 require __DIR__.'/forecast-scenarios.php';
+require __DIR__.'/coinbase-keys.php';
 
 mt_srand(20261227);
 Carbon::setTestNow('2026-12-01 10:00:00');
@@ -56,8 +58,10 @@ $answers = [];
 $sent = [];
 /** The secret Kraken's and Binance's requests are signed with. */
 $secret = '';
+/** The key Coinbase's requests are signed with. */
+$key = null;
 Http::swap(new HttpFactory(app('events')));
-Http::fake(function (ClientRequest $request) use (&$answers, &$sent, &$secret) {
+Http::fake(function (ClientRequest $request) use (&$answers, &$sent, &$secret, &$key) {
     $body = $request->body();
     $signed = null;
     if ($request->hasHeader('API-Sign')) {
@@ -70,7 +74,8 @@ Http::fake(function (ClientRequest $request) use (&$answers, &$sent, &$secret) {
     $sent[] = [
         'method' => $request->method(),
         'url' => preg_replace(['/timestamp=\d+/', '/&signature=[0-9a-f]*$/'], ['timestamp=T', ''], $request->url()),
-        'authorization' => $request->header('Authorization')[0] ?? null,
+        'authorization' => str_contains($request->url(), 'api.coinbase.com') ? null : ($request->header('Authorization')[0] ?? null),
+        'jwt' => str_contains($request->url(), 'api.coinbase.com') ? jwtOf($request, $key) : null,
         'x-auth-token' => $request->header('X-AUTH-TOKEN')[0] ?? null,
         'x-api-key' => $request->header('X-Api-Key')[0] ?? null,
         'api-key' => $request->header('API-Key')[0] ?? null,
@@ -137,6 +142,15 @@ $answersFor = fn (BankingProvider $provider): array => match ($provider) {
             $failure(),
         ]),
     ],
+    BankingProvider::Coinbase => [
+        ...($maybe(12) ? array_fill(0, $pick([1, 4]), ['kind' => 'status', 'status' => 429, 'json' => ['error' => 'rate limit']]) : []),
+        $maybe(60) ? ['kind' => 'status', 'status' => 200, 'json' => $pick([['accounts' => [], 'has_next' => false], ['accounts' => [['currency' => 'BTC']]], []])] : $pick([
+            ['kind' => 'status', 'status' => 401, 'json' => ['error' => 'unauthorized']],
+            ['kind' => 'status', 'status' => 400, 'json' => ['error' => 'INVALID_ARGUMENT']],
+            ['kind' => 'raw', 'status' => 200, 'body' => 'null'],
+            $failure(),
+        ]),
+    ],
     BankingProvider::InteractiveBrokers => $pick([
         [['kind' => 'raw', 'status' => 200, 'body' => $flexSuccess], ['kind' => 'raw', 'status' => 200, 'body' => $flexStatement]],
         [['kind' => 'raw', 'status' => 200, 'body' => $flexSuccess], ['kind' => 'raw', 'status' => 200, 'body' => '<FlexQueryResponse/>']],
@@ -150,7 +164,7 @@ $answersFor = fn (BankingProvider $provider): array => match ($provider) {
 };
 
 /** A body for the provider's credentials, or for another's, in any shape. */
-$bodyFor = fn (BankingProvider $provider): array => match (true) {
+$bodyFor = fn (BankingProvider $provider, array $key): array => match (true) {
     $maybe(15) => $pick([[], ['api_token' => 'some-token-value-12345'], ['token' => 'flex-token-123456', 'query_id' => '123456'], ['api_key' => 'valid-key-12345678']]),
     $provider === BankingProvider::InteractiveBrokers => $pick([
         ['token' => 'flex-token-'.mt_rand(100000, 999999), 'query_id' => $pick(['123456', ' 987654 ', 'q id&=1'])],
@@ -162,6 +176,10 @@ $bodyFor = fn (BankingProvider $provider): array => match (true) {
     $provider === BankingProvider::Binance => [
         'api_key' => $maybe(85) ? $pick(['new-binance-key-'.mt_rand(100000, 999999), '  padded-key-12345  ']) : $pick(['short', '', 12345678901, null]),
         'api_secret' => $maybe(85) ? $pick(['new-binance-secret-'.mt_rand(100000, 999999), '  padded secret ü+&=  ']) : $pick(['short', '', ['x']]),
+    ],
+    $provider === BankingProvider::Coinbase => [
+        'api_key_name' => $maybe(85) ? $pick([$key['name'], "  {$key['name']}  "]) : $pick(['not-a-valid-format', '', 12345678901, null]),
+        'private_key' => $maybe(85) ? $key['secret'] : $pick(['short', '', ['x']]),
     ],
     $provider === BankingProvider::Kraken => [
         'api_key' => $maybe(85) ? $pick(['new-kraken-key-'.mt_rand(100000, 999999), '  padded-key-12345  ']) : $pick(['short', '', 12345678901, null]),
@@ -208,8 +226,8 @@ $effects = fn (array $connectionIds): array => BankingConnection::withTrashed()-
         'ledger_synced_until' => $connection->ledger_synced_until?->format('Y-m-d H:i:s'),
     ])->all();
 
-// Interactive Brokers and the other exchanges join once their clients are ported.
-$providers = [BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::Bitpanda, BankingProvider::Kraken, BankingProvider::Kraken, BankingProvider::Binance, BankingProvider::Binance, BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::EnableBanking];
+// Interactive Brokers joins once its client is ported.
+$providers = [BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::Bitpanda, BankingProvider::Kraken, BankingProvider::Kraken, BankingProvider::Binance, BankingProvider::Binance, BankingProvider::Coinbase, BankingProvider::Coinbase, BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::EnableBanking];
 $groups = [
     ['subscriptions' => false, 'users' => 150],
     ['subscriptions' => true, 'users' => 60],
@@ -241,6 +259,7 @@ foreach ($groups as $group) {
                 BankingProvider::InteractiveBrokers => "old-query-{$count}",
                 BankingProvider::Kraken => base64_encode("old-secret-{$count}"),
                 BankingProvider::Binance => "old-binance-secret-{$count}",
+                BankingProvider::Coinbase => "old-coinbase-private-key-{$count}",
                 default => null,
             };
             $connection = BankingConnection::factory()->create([
@@ -275,13 +294,15 @@ foreach ($groups as $group) {
             $sent = [];
             $pushedBefore = count(Queue::pushed(SyncBankingConnectionJob::class));
             $target = $pick($connections);
-            $body = $bodyFor($target->provider);
+            $key = coinbaseKey($pick, $index * 10 + $count);
+            $body = $bodyFor($target->provider, $key);
             $secret = is_string($body['api_secret'] ?? null) ? trim($body['api_secret']) : '';
             $answers = $planned = $answersFor($target->provider);
             $response = $call($user, "/settings/connections/{$target->id}/credentials", $body);
             $steps[] = [
                 'connection' => $target->id,
                 'body' => $body,
+                'public_key' => $key['public'],
                 'answers' => $planned,
                 'response' => $response,
                 'sent' => $sent,

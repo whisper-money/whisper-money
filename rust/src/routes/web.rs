@@ -590,6 +590,9 @@ pub fn routes(route: &mut Router) {
                 .post("/open-banking/kraken/connect", open_banking::kraken::store)
                 .middleware(block_shared);
             route
+                .post("/open-banking/coinbase/connect", open_banking::coinbase::store)
+                .middleware(block_shared);
+            route
                 .post("/open-banking/wise/connect", open_banking::wise::store)
                 .middleware(block_shared);
             route

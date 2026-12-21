@@ -5866,8 +5866,8 @@
                     "private_key"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/coinbase.rs:29"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ConnectIndexaCapitalRequest",
@@ -5931,7 +5931,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:236"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:241"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ListInstitutionsRequest",
@@ -5999,7 +5999,7 @@
                 "rules": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:136"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:137"
         },
         {
             "id": "form-request:App\\Http\\Requests\\PauseSubscriptionRequest",
@@ -7595,7 +7595,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:39"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:40"
         },
         {
             "id": "inertia:settings/delete-account",
@@ -8458,7 +8458,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:999"
+            "rust_ref": "rust/src/jobs/banking.rs:1002"
         },
         {
             "id": "job:App\\Jobs\\RetryTransientAiCategorizationJob",
@@ -8491,7 +8491,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:827"
+            "rust_ref": "rust/src/jobs/banking.rs:830"
         },
         {
             "id": "job:App\\Jobs\\SendNewsletterJob",
@@ -8540,7 +8540,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:697"
+            "rust_ref": "rust/src/jobs/banking.rs:700"
         },
         {
             "id": "job:App\\Jobs\\SyncBankingConnectionJob",
@@ -8558,7 +8558,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:78"
+            "rust_ref": "rust/src/jobs/banking.rs:79"
         },
         {
             "id": "job:App\\Jobs\\SyncBinanceHistoricalBalancesJob",
@@ -8574,7 +8574,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:756"
+            "rust_ref": "rust/src/jobs/banking.rs:759"
         },
         {
             "id": "job:App\\Jobs\\UndoImportJob",
@@ -13464,7 +13464,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:280"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:285"
         },
         {
             "id": "route:DELETE /settings/import/{import}",
@@ -16624,7 +16624,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:39"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:40"
         },
         {
             "id": "route:GET /settings/delete-account",
@@ -18215,7 +18215,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:136"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:137"
         },
         {
             "id": "route:PATCH /settings/labels/{label}",
@@ -20048,8 +20048,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/coinbase.rs:29"
         },
         {
             "id": "route:POST /open-banking/connections/{connection}/accounts/map",
@@ -20782,7 +20782,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:97"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:98"
         },
         {
             "id": "route:POST /settings/labels",

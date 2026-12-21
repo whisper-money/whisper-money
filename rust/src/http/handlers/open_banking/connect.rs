@@ -40,7 +40,7 @@ pub fn validated_credentials(
 ) -> laravel::Result<HashMap<&'static str, String>> {
     let mut checks = RawInput::default();
     let mut credentials = HashMap::new();
-    check_credentials(provider, input, &mut checks, &mut credentials);
+    check_credentials(provider, input, &[], &mut checks, &mut credentials);
 
     Ok(checks.validated(Some(credentials))?)
 }
@@ -55,9 +55,23 @@ pub fn validated_exchange_credentials(
     provider: BankingProvider,
     input: &Map<String, Value>,
 ) -> laravel::Result<HashMap<&'static str, String>> {
+    validated_exchange_credentials_with(provider, input, &[])
+}
+
+/// [`validated_exchange_credentials`] with the request's own `messages()`, keyed `field.rule`
+/// (`regex`, `min`).
+///
+/// # Errors
+///
+/// A `422` naming every failed rule.
+pub fn validated_exchange_credentials_with(
+    provider: BankingProvider,
+    input: &Map<String, Value>,
+    messages: &[(&str, &str)],
+) -> laravel::Result<HashMap<&'static str, String>> {
     let mut checks = RawInput::default();
     let mut credentials = HashMap::new();
-    check_credentials(provider, input, &mut checks, &mut credentials);
+    check_credentials(provider, input, messages, &mut checks, &mut credentials);
 
     match input.get("country").filter(|value| filled(Some(value))) {
         None => checks.reject("country", "The country field is required."),
@@ -80,11 +94,19 @@ pub fn validated_exchange_credentials(
 fn check_credentials(
     provider: BankingProvider,
     input: &Map<String, Value>,
+    messages: &[(&str, &str)],
     checks: &mut RawInput,
     credentials: &mut HashMap<&'static str, String>,
 ) {
     for field in provider.credential_fields() {
         let attribute = field.input.replace('_', " ");
+        let message = |rule: &str, default: String| {
+            let key = format!("{}.{rule}", field.input);
+            messages
+                .iter()
+                .find(|(name, _)| *name == key)
+                .map_or(default, |(_, message)| (*message).to_owned())
+        };
         let Some(value) = input.get(field.input).filter(|value| filled(Some(value))) else {
             checks.reject(field.input, &format!("The {attribute} field is required."));
             continue;
@@ -100,11 +122,17 @@ fn check_credentials(
             CredentialRule::Min(min) if laravel_size(value) < min => {
                 checks.reject(
                     field.input,
-                    &format!("The {attribute} field must be at least {min} characters."),
+                    &message(
+                        "min",
+                        format!("The {attribute} field must be at least {min} characters."),
+                    ),
                 );
             }
             CredentialRule::CoinbaseKeyName if !matches_coinbase_key_name(value) => {
-                checks.reject(field.input, &format!("The {attribute} field format is invalid."));
+                checks.reject(
+                    field.input,
+                    &message("regex", format!("The {attribute} field format is invalid.")),
+                );
             }
             _ => {}
         }

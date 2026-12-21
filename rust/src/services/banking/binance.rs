@@ -161,9 +161,19 @@ impl BinanceClient {
 
 /// A request with the 429 backoff, decoded as `$response->json()` does: null when it isn't JSON.
 async fn retrying(send: impl Fn() -> PendingRequest, log: Option<fn(&Response)>) -> Result<Value, BankingError> {
+    retrying_for(PROVIDER, || Ok(send()), log).await
+}
+
+/// `retry([10_000, 30_000, 60_000], ..., when: a 429)` around a request built afresh on each
+/// attempt, decoded as `$response->json()` does: null when it isn't JSON.
+pub(super) async fn retrying_for(
+    provider: BankingProvider,
+    send: impl Fn() -> Result<PendingRequest, BankingError>,
+    log: Option<fn(&Response)>,
+) -> Result<Value, BankingError> {
     let mut pauses = RETRY_BACKOFF_SECONDS.iter();
     loop {
-        match transport::send(PROVIDER, send(), log).await {
+        match transport::send(provider, send()?, log).await {
             Ok(response) => return Ok(response.json::<Value>().unwrap_or(Value::Null)),
             Err(error) if is_rate_limited(&error) => match pauses.next() {
                 Some(seconds) => sleep::seconds(*seconds).await,
@@ -624,12 +634,12 @@ fn key<'a>(array: &'a Value, key: &str) -> laravel::Result<&'a Value> {
 }
 
 /// `$array[$key] ?? null`: the value, unless it is missing or null.
-fn present<'a>(array: &'a Value, key: &str) -> Option<&'a Value> {
+pub(super) fn present<'a>(array: &'a Value, key: &str) -> Option<&'a Value> {
     array.get(key).filter(|value| !value.is_null())
 }
 
 /// The values `foreach` walks, or PHP's warning for what it can't walk.
-fn each(value: &Value) -> laravel::Result<Vec<Value>> {
+pub(super) fn each(value: &Value) -> laravel::Result<Vec<Value>> {
     match value {
         Value::Array(values) => Ok(values.clone()),
         Value::Object(fields) => Ok(fields.values().cloned().collect()),
@@ -653,11 +663,11 @@ fn date_of_millis(time: &Value) -> laravel::Result<Date> {
     Ok(date_of(Timestamp::from_microsecond(micros)?))
 }
 
-fn date_of(time: Timestamp) -> Date {
+pub(super) fn date_of(time: Timestamp) -> Date {
     time.to_zoned_datetime(TimeZone::UTC).date()
 }
 
-fn start_of_day(date: Date) -> laravel::Result<Timestamp> {
+pub(super) fn start_of_day(date: Date) -> laravel::Result<Timestamp> {
     Ok(date
         .to_datetime(laravel::time::civil::time(0, 0, 0, 0))
         .to_zoned_datetime(TimeZone::UTC)?

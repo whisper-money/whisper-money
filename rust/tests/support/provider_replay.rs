@@ -1,6 +1,6 @@
 //! What the open-banking cross-checks share: the provider's canned replies as the fake gives them,
 //! the page a response renders, the rows a query aggregates as JSON, comparing a step, and what
-//! Kraken's and Binance's signed requests carry.
+//! Kraken's, Binance's and Coinbase's signed requests carry.
 
 use app::services::banking::{binance, kraken};
 use laravel::db;
@@ -149,4 +149,70 @@ fn kraken_signed(request: &http::Request, secret: &str) -> Value {
     let expected = kraken::sign(path, nonce.parse().unwrap_or_default(), &body, secret);
 
     json!(request.header("API-Sign") == Some(expected.as_str()))
+}
+
+/// What a Coinbase request's JWT says, as `coinbase-keys.php` records it: its header and claims
+/// (the nonce and the times only by their shape), and whether its signature verifies with the
+/// key's public half, `public_key` in hex (a P-256 point or an Ed25519 key). `null` without one.
+pub fn jwt_of(request: &http::Request, public_key: &Value) -> Value {
+    use base64::Engine as _;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use ring::signature::{ECDSA_P256_SHA256_FIXED, ED25519, UnparsedPublicKey};
+
+    let token = request
+        .header("Authorization")
+        .and_then(|header| header.strip_prefix("Bearer "))
+        .unwrap_or_default();
+    let parts: Vec<&str> = token.split('.').collect();
+    if parts.len() != 3 {
+        return Value::Null;
+    }
+    let decoded = |part: &str| -> Value {
+        URL_SAFE_NO_PAD
+            .decode(part)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or(Value::Null)
+    };
+    let (header, claims) = (decoded(parts[0]), decoded(parts[1]));
+    let signature = URL_SAFE_NO_PAD.decode(parts[2]).unwrap_or_default();
+    let message = format!("{}.{}", parts[0], parts[1]);
+    let public = public_key.as_str().and_then(|key| hex::decode(key).ok());
+    let verified = match (header["alg"].as_str(), public) {
+        (Some("ES256"), Some(public)) if public.len() == 65 => UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, public)
+            .verify(message.as_bytes(), &signature)
+            .is_ok(),
+        (Some("EdDSA"), Some(public)) if public.len() == 32 => UnparsedPublicKey::new(&ED25519, public)
+            .verify(message.as_bytes(), &signature)
+            .is_ok(),
+        _ => false,
+    };
+    let keys = |value: &Value| -> Vec<String> {
+        value
+            .as_object()
+            .map(|object| object.keys().cloned().collect())
+            .unwrap_or_default()
+    };
+    let nonce = header["nonce"]
+        .as_str()
+        .is_some_and(|nonce| nonce.len() == 32 && nonce.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')));
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| i64::try_from(elapsed.as_secs()).unwrap_or_default());
+    let nbf = claims["nbf"].as_i64().unwrap_or_default();
+
+    json!({
+        "header": keys(&header),
+        "typ": header["typ"],
+        "alg": header["alg"],
+        "kid": header["kid"],
+        "nonce": nonce,
+        "claims": keys(&claims),
+        "sub": claims["sub"],
+        "iss": claims["iss"],
+        "uri": claims["uri"],
+        "ttl": claims["exp"].as_i64().unwrap_or_default() - nbf,
+        "fresh": (nbf - now).abs() <= 30,
+        "verified": verified,
+    })
 }

@@ -35,6 +35,7 @@ fn kind(error: &BankingError) -> Value {
         BankingError::Malformed(_) => json!("malformed"),
         BankingError::Raised { status, .. } => json!(["raised", status]),
         BankingError::MissingPermission(_) => json!("missing_permission"),
+        BankingError::Domain(_) => json!("domain"),
     }
 }
 

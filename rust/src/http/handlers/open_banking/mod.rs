@@ -8,6 +8,7 @@ pub mod authorization;
 pub mod binance;
 pub mod bitpanda;
 pub mod callback;
+pub mod coinbase;
 pub mod connect;
 pub mod connection_accounts;
 pub mod connections;
