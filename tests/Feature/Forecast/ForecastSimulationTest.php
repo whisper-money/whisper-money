@@ -5,9 +5,11 @@ use App\Enums\ForecastFrequency;
 use App\Features\Forecast;
 use App\Models\Account;
 use App\Models\AccountBalance;
+use App\Models\ForecastAccountSetting;
 use App\Models\ForecastItem;
 use App\Models\Space;
 use App\Models\User;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Pennant\Feature;
 
@@ -150,3 +152,128 @@ it('has no simulation endpoint without the Forecast flag', function (string $met
     'keep' => ['POST', 'forecast.simulation.apply'],
     'discard' => ['DELETE', 'forecast.simulation.destroy'],
 ]);
+
+/**
+ * Simulates the line and reads the page of all accounts.
+ *
+ * @param  array<string, mixed>  $line
+ */
+function simulatedPage(User $user, array $line, string $account = 'all'): TestResponse
+{
+    test()->actingAs($user)->post(route('forecast.simulation.store'), $line)->assertSessionHasNoErrors();
+
+    return test()->actingAs($user)->get(route('forecast.index', ['account' => $account]));
+}
+
+it('says an expense worsens the situation by lowering the net worth', function () {
+    $expense = ['type' => 'expense', 'name' => 'Sofa', 'account_id' => $this->checking->id, 'amount' => 50000, 'date' => '2026-12-10', 'frequency' => 'once'];
+
+    simulatedPage($this->user, $expense)->assertInertia(fn (Assert $page) => $page
+        ->where('simulation.verdict.level', 'worsens')
+        ->where('simulation.verdict.reason', 'netWorth')
+        ->where('simulation.verdict.alert.effect', 'none')
+        ->where('simulation.verdict.lowest.after', 300000 - 50000)
+        ->where('simulation.verdict.lowest.before', 300000)
+        ->where('simulation.verdict.netWorth.currencyCode', 'EUR')
+        ->etc());
+
+    $this->actingAs($this->user)->get($this->from)->assertInertia(function (Assert $page) {
+        $netWorth = $page->toArray()['props']['simulation']['verdict']['netWorth'];
+
+        expect($netWorth['after'] - $netWorth['before'])->toBe(-50000);
+    });
+});
+
+it('says a line that takes an account under its minimum worsens the situation', function () {
+    $expense = ['type' => 'expense', 'name' => 'Car', 'account_id' => $this->checking->id, 'amount' => 400000, 'date' => '2026-12-10', 'frequency' => 'once'];
+
+    simulatedPage($this->user, $expense)->assertInertia(fn (Assert $page) => $page
+        ->where('simulation.verdict.level', 'worsens')
+        ->where('simulation.verdict.reason', 'alert')
+        ->where('simulation.verdict.alert.effect', 'creates')
+        ->where('simulation.verdict.alert.accountId', $this->checking->id)
+        ->where('simulation.verdict.alert.accountName', 'Payroll')
+        ->where('simulation.verdict.alert.month', '2026-12')
+        ->where('simulation.verdict.lowest.monthsBelowBefore', 0)
+        ->where('simulation.verdict.lowest.monthsBelowAfter', 12));
+});
+
+it('says a line that lifts an account out of its warning improves the situation', function () {
+    $this->actingAs($this->user)->post(route('forecast.items.store'), [
+        'type' => 'expense', 'name' => 'Car', 'account_id' => $this->checking->id, 'amount' => 400000, 'date' => '2026-12-10', 'frequency' => 'once',
+    ])->assertSessionHasNoErrors();
+    $inflow = ['type' => 'transfer', 'account_id' => $this->fund->id, 'destination_account_id' => $this->checking->id, 'amount' => 200000, 'date' => '2026-12-01', 'frequency' => 'once'];
+
+    simulatedPage($this->user, $inflow)->assertInertia(fn (Assert $page) => $page
+        ->where('simulation.verdict.level', 'improves')
+        ->where('simulation.verdict.reason', 'alert')
+        ->where('simulation.verdict.alert.effect', 'fixes')
+        ->where('simulation.verdict.alert.accountId', $this->checking->id)
+        ->where('simulation.verdict.alert.month', '2026-12'));
+});
+
+it('says a transfer between accounts that bring no growth is neutral and what to watch', function () {
+    $savings = simulationAccount($this->user, 'Savings', AccountType::Savings, 100000);
+    $transfer = ['type' => 'transfer', 'account_id' => $this->checking->id, 'destination_account_id' => $savings->id, 'amount' => 100000, 'date' => '2026-12-01', 'frequency' => 'once'];
+
+    simulatedPage($this->user, $transfer)->assertInertia(fn (Assert $page) => $page
+        ->where('simulation.verdict.level', 'neutral')
+        ->where('simulation.verdict.reason', 'lowest')
+        ->where('simulation.verdict.alert.effect', 'none')
+        ->where('simulation.verdict.lowest.accountId', $this->checking->id)
+        ->where('simulation.verdict.lowest.after', 200000));
+});
+
+it('says a transfer into an account that grows improves the situation', function () {
+    ForecastAccountSetting::factory()->create(['account_id' => $this->fund->id, 'annual_rate_bps' => 1200]);
+    $transfer = [...$this->transfer, 'frequency' => 'once'];
+
+    simulatedPage($this->user, $transfer)->assertInertia(function (Assert $page) {
+        $verdict = $page->toArray()['props']['simulation']['verdict'];
+
+        expect($verdict['level'])->toBe('improves')
+            ->and($verdict['reason'])->toBe('growth')
+            ->and($verdict['alert']['effect'])->toBe('none')
+            ->and($verdict['netWorth']['after'] - $verdict['netWorth']['before'])->toBeGreaterThan(0);
+    });
+});
+
+it('says a transfer that takes the account it leaves under its minimum worsens the situation, whatever the growth', function () {
+    ForecastAccountSetting::factory()->create(['account_id' => $this->fund->id, 'annual_rate_bps' => 1200]);
+
+    simulatedPage($this->user, $this->transfer)->assertInertia(fn (Assert $page) => $page
+        ->where('simulation.verdict.level', 'worsens')
+        ->where('simulation.verdict.alert.effect', 'creates')
+        ->where('simulation.verdict.alert.accountId', $this->checking->id)
+        ->where('simulation.verdict.alert.month', '2027-03'));
+});
+
+it('draws the view without the simulation only when the simulation moves it', function () {
+    $savings = simulationAccount($this->user, 'Savings', AccountType::Savings, 100000);
+
+    simulatedPage($this->user, $this->transfer, $this->checking->id)->assertInertia(fn (Assert $page) => $page
+        ->where('simulation.baseline.12.close', 300000)
+        ->where('simulation.baseline.12.month', '2027-11'));
+
+    $this->actingAs($this->user)->get(route('forecast.index', ['account' => $savings->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('simulation.baseline', null)->has('simulation.verdict'));
+
+    $this->actingAs($this->user)->get($this->from)
+        ->assertInertia(fn (Assert $page) => $page->where('simulation.baseline.12.close', 300000 + 5000000 + 100000));
+});
+
+it('keeps the line as the add sheet changed it, in place of the simulated one', function () {
+    $this->actingAs($this->user)->post(route('forecast.simulation.store'), $this->transfer);
+
+    $this->actingAs($this->user)->from($this->from)
+        ->post(route('forecast.simulation.apply'), [...$this->transfer, 'amount' => 50000, 'frequency' => 'once'])
+        ->assertRedirect($this->from)
+        ->assertSessionHasNoErrors();
+
+    $item = ForecastItem::query()->sole();
+
+    expect($item->frequency)->toBe(ForecastFrequency::Once)
+        ->and($item->versions()->sole()->amount)->toBe(-50000);
+
+    $this->actingAs($this->user)->get($this->from)->assertInertia(fn (Assert $page) => $page->where('simulation', null));
+});

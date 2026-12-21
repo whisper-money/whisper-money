@@ -115,12 +115,15 @@ export function MonthHeader({
     selected,
     locale,
     warning,
+    warningLabel,
 }: {
     column: ForecastMonthColumn;
     selected: boolean;
     locale: string;
-    /** What a future month that runs short says, or null. */
+    /** What a future month that runs short says under its name (empty for the colour alone), or null. */
     warning: string | null;
+    /** What the colour alone means, for a pointer and a screen reader. */
+    warningLabel?: string;
 }) {
     const short = warning !== null && column.status === 'future';
     let tag = '';
@@ -145,10 +148,14 @@ export function MonthHeader({
             )}
             data-test={`forecast-column-${column.month}`}
             data-selected={selected || undefined}
+            title={short ? warningLabel : undefined}
         >
             <span className="flex flex-col items-end gap-px">
                 <span>{monthColumnLabel(column.month, locale)}</span>
                 <span className="text-[10px] font-semibold">{tag}</span>
+                {short && warningLabel && (
+                    <span className="sr-only">{warningLabel}</span>
+                )}
             </span>
         </th>
     );

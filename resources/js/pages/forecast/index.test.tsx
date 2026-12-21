@@ -329,18 +329,17 @@ describe('the forecast page', () => {
         ).toHaveTextContent('Your minimum (€10000)');
     });
 
-    it('simulates a line from the page header, not the chart', () => {
+    it('adds to the plan from the page header, not the chart', () => {
         renderPage(forecast());
 
-        expect(
-            screen.getByRole('button', { name: 'Simulate a transaction' }),
-        ).toBeInTheDocument();
+        const add = screen.getByRole('button', { name: 'Add to the plan' });
+        expect(add).toHaveAttribute('data-variant', 'outline');
         expect(
             within(
                 document.querySelector<HTMLElement>(
                     '[data-test="forecast-chart"]',
                 )!,
-            ).queryByRole('button', { name: 'Simulate a transaction' }),
+            ).queryByRole('button', { name: 'Add to the plan' }),
         ).not.toBeInTheDocument();
     });
 
@@ -1327,12 +1326,16 @@ describe('the "All accounts" view', () => {
                 '[data-test="forecast-chart-month-2027-04"]',
             ),
         ).toHaveTextContent('● 1 account');
+        // One signal per month in the plan: the month's colour, named for a screen reader.
         expect(
             document.querySelector('[data-test="forecast-column-2027-04"]'),
-        ).toHaveTextContent('⚠ 1 account');
+        ).toHaveTextContent('1 account below its minimum');
+        expect(
+            document.querySelector('[data-test="forecast-column-2027-04"]'),
+        ).toHaveClass('text-destructive');
         expect(
             document.querySelector('[data-test="forecast-column-2027-03"]'),
-        ).not.toHaveTextContent('⚠');
+        ).not.toHaveTextContent('below its minimum');
     });
 
     it('sums the categories across accounts, lines saying their account', () => {
@@ -1411,7 +1414,8 @@ describe('the "All accounts" view', () => {
         expect(row('growth')).toHaveTextContent('+90');
         expect(row('line:to-savings')).toHaveTextContent('Checking → Savings');
         expect(row('line:to-savings')).toHaveTextContent('500');
-        expect(row('effect')).toHaveTextContent('Effect on the total');
+        // A transfer between the accounts counted never moves the total.
+        expect(row('effect')).toBeNull();
         expect(row('account:checking')).toHaveTextContent(
             'Wanted minimum €300',
         );
@@ -1570,8 +1574,8 @@ describe('the forecast page on a phone', () => {
             document.querySelector('[data-test="forecast-plan"]'),
         ).not.toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: 'Simulate a transaction' }),
-        ).toBeInTheDocument();
+            screen.getByRole('button', { name: 'Add to the plan' }),
+        ).toHaveAttribute('data-variant', 'outline');
         expect(
             screen.queryByText(/How you are going to be/),
         ).not.toBeInTheDocument();
@@ -1977,14 +1981,47 @@ describe('simulating a line', () => {
                 ],
             },
         ],
+        verdict: {
+            level: 'worsens',
+            reason: 'alert',
+            alert: {
+                effect: 'creates',
+                accountId: 'checking',
+                accountName: 'Checking',
+                month: '2027-01',
+            },
+            lowest: {
+                accountId: 'checking',
+                accountName: 'Checking',
+                currencyCode: 'EUR',
+                before: 100000,
+                after: -100000,
+                monthsBelowBefore: 0,
+                monthsBelowAfter: 1,
+            },
+            netWorth: {
+                month: '2027-01',
+                before: 1000000,
+                after: 1000000,
+                currencyCode: 'EUR',
+            },
+        },
+        baseline: [
+            { month: '2026-11', close: 100000 },
+            { month: '2026-12', close: 100000 },
+            { month: '2027-01', close: 100000 },
+        ],
     };
 
-    function renderSimulating(data: ForecastData | ForecastAllData) {
+    function renderSimulating(
+        data: ForecastData | ForecastAllData,
+        simulated: ForecastSimulation = simulation,
+    ) {
         return render(
             <ForecastPage
                 forecast={data}
                 projectionInput={input}
-                simulation={simulation}
+                simulation={simulated}
                 reviewPrompt={{ hasLines: true, reviewed: false }}
                 newSuggestionCount={0}
             />,
@@ -2011,6 +2048,24 @@ describe('simulating a line', () => {
         expect(bar()).toHaveTextContent(
             'Transfer · €1000 · Monthly · Checking → Savings · from December',
         );
+        expect(bar()).toHaveClass('sticky');
+        expect(
+            document.querySelector('[data-test="forecast-simulation-verdict"]'),
+        ).toHaveTextContent('Worsens your situation');
+        expect(
+            document.querySelector('[data-test="forecast-simulation-verdict"]'),
+        ).toHaveClass('text-warning');
+        expect(bar()).toHaveTextContent(
+            'Checking goes below its minimum in January',
+        );
+        expect(
+            document.querySelectorAll('[data-test="forecast-kpi-simulated"]'),
+        ).toHaveLength(3);
+        expect(
+            document.querySelector(
+                '[data-test="forecast-chart-baseline-legend"]',
+            ),
+        ).toHaveTextContent('Without the simulation');
 
         const cards = document.querySelectorAll(
             '[data-test="forecast-simulation-account"]',
@@ -2046,6 +2101,112 @@ describe('simulating a line', () => {
         ]);
     });
 
+    it.each([
+        [
+            'fixes the warning',
+            {
+                level: 'improves',
+                reason: 'alert',
+                alert: { effect: 'fixes', accountName: 'Checking' },
+            },
+            'Improves your situation',
+            'text-success',
+            'It fixes the warning: Checking no longer goes below its minimum',
+        ],
+        [
+            'moves money into an account that grows',
+            {
+                level: 'improves',
+                reason: 'growth',
+                alert: { effect: 'none' },
+                netWorth: {
+                    month: '2027-01',
+                    before: 1000000,
+                    after: 1004500,
+                    currencyCode: 'EUR',
+                },
+            },
+            'Improves your situation',
+            'text-success',
+            '+€45 of estimated growth by January',
+        ],
+        [
+            'lowers the net worth',
+            {
+                level: 'worsens',
+                reason: 'netWorth',
+                alert: { effect: 'unchanged' },
+                netWorth: {
+                    month: '2027-01',
+                    before: 1000000,
+                    after: 950000,
+                    currencyCode: 'EUR',
+                },
+            },
+            'Worsens your situation',
+            'text-muted-foreground',
+            '€500 less in your accounts by the end of January · the warning stays as it is',
+        ],
+        [
+            'moves money with no growth',
+            { level: 'neutral', reason: 'lowest', alert: { effect: 'none' } },
+            'Neutral, but watch Checking',
+            'text-foreground',
+            "Checking's lowest point drops to €-1000",
+        ],
+    ] as const)(
+        'says the simulation %s',
+        (_, verdict, headline, tone, detail) => {
+            renderSimulating(allForecast(), {
+                ...simulation,
+                verdict: {
+                    ...simulation.verdict,
+                    ...verdict,
+                    alert: {
+                        ...simulation.verdict.alert,
+                        ...verdict.alert,
+                    },
+                },
+            });
+
+            const line = document.querySelector(
+                '[data-test="forecast-simulation-verdict"]',
+            );
+            expect(line).toHaveTextContent(headline);
+            expect(line).toHaveClass(tone);
+            expect(bar()).toHaveTextContent(detail);
+        },
+    );
+
+    it('shows only a compact bar on an account the simulation does not move', () => {
+        renderSimulating(forecast(), { ...simulation, baseline: null });
+
+        expect(bar()).toBeNull();
+        expect(
+            document.querySelector('[data-test="forecast-simulation-account"]'),
+        ).toBeNull();
+        expect(
+            document.querySelector('[data-test="forecast-kpi-simulated"]'),
+        ).toBeNull();
+        const elsewhere = document.querySelector(
+            '[data-test="forecast-simulation-elsewhere"]',
+        ) as HTMLElement;
+        expect(elsewhere).toHaveTextContent(
+            "There is an unsaved simulation · it doesn't affect this account",
+        );
+        expect(
+            within(elsewhere).getByRole('link', { name: 'See it' }),
+        ).toHaveAttribute('href', expect.stringContaining('account=checking'));
+
+        visit.mockClear();
+        fireEvent.click(
+            within(elsewhere).getByRole('button', {
+                name: 'Keep it in my plan',
+            }),
+        );
+        expect(lastVisit()[0]).toBe('/forecast/simulation/apply');
+    });
+
     it('opens the sheet on the simulated line and simulates it again', () => {
         renderSimulating(forecast());
 
@@ -2053,8 +2214,15 @@ describe('simulating a line', () => {
         const sheet = document.querySelector(
             '[data-test="forecast-add-sheet"]',
         ) as HTMLElement;
-        expect(sheet).toHaveTextContent('Simulate');
-        expect(sheet).toHaveTextContent('Nothing is saved yet');
+        expect(sheet).toHaveTextContent('Add to the plan');
+        expect(
+            within(sheet).getByRole('button', {
+                name: 'See it first in the forecast',
+            }),
+        ).toHaveAttribute('data-variant', 'default');
+        expect(
+            within(sheet).getByRole('button', { name: 'Keep it in my plan' }),
+        ).toHaveAttribute('data-variant', 'outline');
         expect(
             (within(sheet).getByLabelText('Amount') as HTMLInputElement).value,
         ).toMatch(/^1[,.]?000([.,]00)?$/);
@@ -2062,7 +2230,7 @@ describe('simulating a line', () => {
         visit.mockClear();
         fireEvent.click(
             within(sheet).getByRole('button', {
-                name: 'See it in the forecast',
+                name: 'See it first in the forecast',
             }),
         );
         expect(lastVisit()[0]).toBe('/forecast/simulation');
@@ -2095,6 +2263,8 @@ describe('simulating a line', () => {
                             ),
                         },
                     ],
+                    verdict: simulation.verdict,
+                    baseline: simulation.baseline,
                 }}
                 reviewPrompt={{ hasLines: true, reviewed: false }}
                 newSuggestionCount={0}
@@ -2114,7 +2284,7 @@ describe('simulating a line', () => {
                 document.querySelector(
                     '[data-test="forecast-add-sheet"]',
                 ) as HTMLElement,
-            ).getByRole('button', { name: 'See it in the forecast' }),
+            ).getByRole('button', { name: 'See it first in the forecast' }),
         );
         expect(lastVisit()[1].data).toMatchObject({
             type: 'transfer',
@@ -2123,7 +2293,29 @@ describe('simulating a line', () => {
         });
     });
 
-    it('simulates a new line from the chart without storing it', () => {
+    it('keeps the line as changed in the sheet opened from the bar', () => {
+        renderSimulating(forecast());
+
+        fireEvent.click(within(bar()).getByRole('button', { name: 'Edit' }));
+        const sheet = document.querySelector(
+            '[data-test="forecast-add-sheet"]',
+        ) as HTMLElement;
+        fireEvent.change(within(sheet).getByLabelText('Amount'), {
+            target: { value: '500' },
+        });
+
+        visit.mockClear();
+        fireEvent.click(
+            within(sheet).getByRole('button', { name: 'Keep it in my plan' }),
+        );
+        expect(lastVisit()[0]).toBe('/forecast/simulation/apply');
+        expect(lastVisit()[1].data).toMatchObject({
+            type: 'transfer',
+            amount: 50000,
+        });
+    });
+
+    it('adds a line directly, or shows it in the forecast first without storing it', () => {
         render(
             <ForecastPage
                 forecast={forecast()}
@@ -2139,17 +2331,45 @@ describe('simulating a line', () => {
         const sheet = document.querySelector(
             '[data-test="forecast-add-sheet"]',
         ) as HTMLElement;
+        // One note, and no preview until there is an amount.
+        expect(sheet.querySelectorAll('svg.lucide-info')).toHaveLength(1);
+        expect(
+            sheet.querySelector('[data-test="forecast-before-after"]'),
+        ).toBeNull();
+        expect(sheet).not.toHaveTextContent('Nothing is saved yet');
         fireEvent.change(within(sheet).getByLabelText('Name'), {
             target: { value: 'New laptop' },
         });
         fireEvent.change(within(sheet).getByLabelText('Amount'), {
             target: { value: '1500' },
         });
+        expect(
+            sheet.querySelector('[data-test="forecast-before-after"]'),
+        ).not.toBeNull();
+        expect(
+            within(sheet).getByRole('button', { name: 'Add to the plan' }),
+        ).toHaveAttribute('data-variant', 'default');
 
         visit.mockClear();
         fireEvent.click(
-            within(sheet).getByRole('button', {
-                name: 'See it in the forecast',
+            within(sheet).getByRole('button', { name: 'Add to the plan' }),
+        );
+        expect(lastVisit()[0]).toBe('/forecast/items');
+
+        fireEvent.click(document.querySelector('[data-test="forecast-add"]')!);
+        const again = document.querySelector(
+            '[data-test="forecast-add-sheet"]',
+        ) as HTMLElement;
+        fireEvent.change(within(again).getByLabelText('Name'), {
+            target: { value: 'New laptop' },
+        });
+        fireEvent.change(within(again).getByLabelText('Amount'), {
+            target: { value: '1500' },
+        });
+        visit.mockClear();
+        fireEvent.click(
+            within(again).getByRole('button', {
+                name: 'See it first in the forecast',
             }),
         );
         expect(lastVisit()[0]).toBe('/forecast/simulation');

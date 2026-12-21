@@ -2,6 +2,7 @@ import {
     apply,
     destroy,
 } from '@/actions/App/Http/Controllers/Forecast/ForecastSimulationController';
+import { index as forecastIndex } from '@/actions/App/Http/Controllers/ForecastController';
 import { useForecastEditor } from '@/components/forecast/forecast-editor';
 import { frequencyLabel } from '@/components/forecast/forecast-sheet-parts';
 import { AmountDisplay } from '@/components/ui/amount-display';
@@ -23,12 +24,14 @@ import { simulationEnd, simulationPrefill } from '@/lib/forecast/simulation';
 import { cn } from '@/lib/utils';
 import {
     type ForecastAccountTab,
+    type ForecastHorizon,
     type ForecastSimulation,
     type ForecastSimulationAccount,
     type ForecastSimulationFields,
+    type ForecastSimulationVerdict,
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
-import { ArrowLeftRightIcon } from 'lucide-react';
+import { Link } from '@inertiajs/react';
 
 function typeLabel(type: ForecastSimulationFields['type']): string {
     switch (type) {
@@ -73,11 +76,136 @@ function useSummary(
     ].join(' · ');
 }
 
+/** The headline, the supporting line and the headline's tone of the verdict. */
+function useVerdictText(verdict: ForecastSimulationVerdict) {
+    const locale = useLocale();
+    const { formatAmount } = useFormatAmount();
+    const { alert, lowest, netWorth } = verdict;
+    const format = (amount: number, currencyCode: string) =>
+        formatAmount(amount, currencyCode, { fractionDigits: 0 });
+    const change = netWorth.after - netWorth.before;
+    const end = monthLongName(netWorth.month, locale);
+    let detail: string;
+
+    if (verdict.reason === 'alert' && alert.effect === 'fixes') {
+        detail = __(
+            'It fixes the warning: :account no longer goes below its minimum',
+            { account: alert.accountName ?? '' },
+        );
+    } else if (verdict.reason === 'alert' && alert.effect === 'creates') {
+        detail = __(':account goes below its minimum in :month', {
+            account: alert.accountName ?? '',
+            month: monthLongName(alert.month ?? netWorth.month, locale),
+        });
+    } else if (verdict.reason === 'alert') {
+        detail = __('It worsens the warning on :account', {
+            account: alert.accountName ?? '',
+        });
+    } else if (verdict.reason === 'lowest' && lowest !== null) {
+        detail = __(
+            lowest.after < lowest.before
+                ? ":account's lowest point drops to :amount"
+                : ":account's lowest point rises to :amount",
+            {
+                account: lowest.accountName,
+                amount: format(lowest.after, lowest.currencyCode),
+            },
+        );
+    } else if (verdict.reason === 'growth') {
+        detail = __(
+            change > 0
+                ? '+:amount of estimated growth by :month'
+                : ':amount less estimated growth by :month',
+            {
+                amount: format(Math.abs(change), netWorth.currencyCode),
+                month: end,
+            },
+        );
+    } else if (verdict.reason === 'netWorth') {
+        detail = __(
+            change > 0
+                ? ':amount more in your accounts by the end of :month'
+                : ':amount less in your accounts by the end of :month',
+            {
+                amount: format(Math.abs(change), netWorth.currencyCode),
+                month: end,
+            },
+        );
+    } else {
+        detail = __('It does not change your accounts in the months shown');
+    }
+
+    if (verdict.reason !== 'alert' && alert.effect === 'unchanged') {
+        detail = `${detail} · ${__('the warning stays as it is')}`;
+    }
+
+    switch (verdict.level) {
+        case 'improves':
+            return {
+                headline: __('Improves your situation'),
+                detail,
+                tone: 'text-success',
+            };
+        case 'worsens':
+            return {
+                headline: __('Worsens your situation'),
+                detail,
+                // Running short is a risk; anything else is only unfavourable.
+                tone:
+                    verdict.reason === 'alert'
+                        ? 'text-warning'
+                        : 'text-muted-foreground',
+            };
+        case 'neutral':
+            return {
+                headline:
+                    verdict.reason === 'lowest' && lowest !== null
+                        ? __('Neutral, but watch :account', {
+                              account: lowest.accountName,
+                          })
+                        : __('Neutral'),
+                detail,
+                tone: 'text-foreground',
+            };
+    }
+}
+
+/** Keeping the simulation in the plan, or discarding it. */
+function SimulationActions({ size }: { size?: 'sm' }) {
+    const { save, processing } = useForecastSave();
+
+    return (
+        <>
+            <Button
+                variant="outline"
+                size={size}
+                disabled={processing}
+                onClick={() => save(destroy(), {}, null)}
+                data-test="forecast-simulation-discard"
+            >
+                {__('Discard')}
+            </Button>
+            <Button
+                size={size}
+                disabled={processing}
+                onClick={() => save(apply(), {}, null)}
+                data-test="forecast-simulation-apply"
+            >
+                {__('Keep it in my plan')}
+            </Button>
+        </>
+    );
+}
+
+/** Stays at the top of the content while the page scrolls, over the cards. */
+const STICKY = 'sticky top-2 z-20 shadow-md';
+
 /**
- * The bar over a forecast worked out with a line that is not stored: what
- * is being simulated, and the three ways out of it. Editing opens the sheet
- * on the same line; keeping it adds it to the plan; discarding it puts the
- * forecast back as it was.
+ * The bar over a forecast worked out with a line that is not stored: whether
+ * it improves or worsens the user's money and why, what is being simulated,
+ * and the three ways out of it. Editing opens the sheet on the same line;
+ * keeping it adds it to the plan; discarding it puts the forecast back as
+ * it was.
  */
 export function ForecastSimulationBar({
     simulation,
@@ -87,35 +215,39 @@ export function ForecastSimulationBar({
     accounts: ForecastAccountTab[];
 }) {
     const editor = useForecastEditor();
-    const { save, processing } = useForecastSave();
     const summary = useSummary(simulation.fields, accounts);
+    const verdict = useVerdictText(simulation.verdict);
 
     return (
         <Card
             role="status"
-            className="border-foreground bg-foreground py-3 text-background"
+            className={cn(STICKY, 'py-3')}
             data-test="forecast-simulation-bar"
+            data-verdict={simulation.verdict.level}
         >
             <CardContent className="flex flex-wrap items-center gap-3 px-4">
-                <ArrowLeftRightIcon
-                    aria-hidden="true"
-                    className="size-5 shrink-0"
-                />
                 <div className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-                    <span className="text-sm font-semibold">
-                        {__('Simulation not saved')}
+                    <span className="truncate text-xs text-muted-foreground">
+                        {__('Simulation not saved')} · {summary}
                     </span>
-                    <span className="text-sm opacity-80">{summary}</span>
+                    <span
+                        className={cn('text-sm font-semibold', verdict.tone)}
+                        data-test="forecast-simulation-verdict"
+                    >
+                        {verdict.headline}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                        {verdict.detail}
+                    </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <Button
                         variant="outline"
-                        className="border-background/30 bg-transparent text-background hover:bg-background/10 hover:text-background"
                         disabled={editor === null}
                         onClick={() =>
                             editor?.open({
                                 kind: 'add',
-                                simulate: true,
+                                fromSimulation: true,
                                 prefill: simulationPrefill(simulation.fields),
                             })
                         }
@@ -123,23 +255,55 @@ export function ForecastSimulationBar({
                     >
                         {__('Edit')}
                     </Button>
-                    <Button
-                        variant="outline"
-                        className="border-background/30 bg-transparent text-background hover:bg-background/10 hover:text-background"
-                        disabled={processing}
-                        onClick={() => save(destroy(), {}, null)}
-                        data-test="forecast-simulation-discard"
+                    <SimulationActions />
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
+/**
+ * The bar on an account the simulation does not move: only that there is
+ * one, the ways out of it, and a link to where it shows (the account it
+ * moves, else every account).
+ */
+export function ForecastSimulationElsewhereBar({
+    simulation,
+    horizon,
+}: {
+    simulation: ForecastSimulation;
+    horizon: ForecastHorizon;
+}) {
+    return (
+        <Card
+            role="status"
+            size="sm"
+            className={cn(STICKY, 'py-2')}
+            data-test="forecast-simulation-elsewhere"
+        >
+            <CardContent className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3">
+                <span className="min-w-0 flex-1 basis-56 text-sm">
+                    {__(
+                        "There is an unsaved simulation · it doesn't affect this account",
+                    )}{' '}
+                    <Link
+                        href={
+                            forecastIndex({
+                                query: {
+                                    account:
+                                        simulation.accounts[0]?.id ?? 'all',
+                                    horizon,
+                                },
+                            }).url
+                        }
+                        className="font-medium whitespace-nowrap underline underline-offset-4"
+                        data-test="forecast-simulation-see"
                     >
-                        {__('Discard')}
-                    </Button>
-                    <Button
-                        className="bg-background text-foreground hover:bg-background/90"
-                        disabled={processing}
-                        onClick={() => save(apply(), {}, null)}
-                        data-test="forecast-simulation-apply"
-                    >
-                        {__('Keep it in my plan')}
-                    </Button>
+                        {__('See it')}
+                    </Link>
+                </span>
+                <div className="flex gap-2">
+                    <SimulationActions size="sm" />
                 </div>
             </CardContent>
         </Card>

@@ -28,8 +28,8 @@ export type ForecastEditTarget =
     | {
           kind: 'add';
           prefill?: AddPrefill;
-          /** Shows the line in the forecast without storing it (see ForecastSimulation). */
-          simulate?: boolean;
+          /** Opened from the simulation bar to change the line being simulated (see ForecastSimulation). */
+          fromSimulation?: boolean;
       }
     | { kind: 'account' }
     | { kind: 'accounts' };
@@ -130,7 +130,7 @@ export function ForecastEditorProvider({
                     key={sequence}
                     {...sheet}
                     prefill={target.prefill}
-                    simulate={target.simulate}
+                    fromSimulation={target.fromSimulation}
                 />
             )}
             {sheet && target?.kind === 'account' && (

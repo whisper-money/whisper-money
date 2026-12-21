@@ -26,6 +26,7 @@ import {
 } from '@/components/forecast/forecast-review-dialog';
 import {
     ForecastSimulationBar,
+    ForecastSimulationElsewhereBar,
     ForecastSimulationImpact,
 } from '@/components/forecast/forecast-simulation';
 import { ForecastStartOverMenu } from '@/components/forecast/forecast-start-over';
@@ -69,30 +70,31 @@ function defaultMonth(forecast: ForecastData | ForecastAllData): string | null {
 }
 
 /**
- * The header's "Simulate a transaction" ("Simulate" on a phone, where the
- * title needs the room): the add sheet, once there is an account, in its
- * simulating mode, which shows the line in the forecast before the user
- * decides whether to keep it.
+ * The header's "Add to the plan": the add sheet, once there is an account,
+ * which adds the line or shows it in the forecast first.
  */
-function SimulateButton({ mobile = false }: { mobile?: boolean }) {
+function AddButton({ mobile = false }: { mobile?: boolean }) {
     const editor = useForecastEditor();
 
     return (
         <Button
-            variant={mobile ? 'default' : 'outline'}
+            variant="outline"
             className={mobile ? 'h-10 rounded-full' : undefined}
-            aria-label={__('Simulate a transaction')}
             disabled={editor === null}
-            onClick={() => editor?.open({ kind: 'add', simulate: true })}
+            onClick={() => editor?.open({ kind: 'add' })}
             data-test="forecast-add"
         >
             <PlusIcon />
-            {mobile ? __('Simulate') : __('Simulate a transaction')}
+            {__('Add to the plan')}
         </Button>
     );
 }
 
-/** The bar of the line being simulated and, unless compact, what it does to each account. */
+/**
+ * The bar of the line being simulated and, unless compact, what it does to
+ * each account. On an account the simulation does not move, only a compact
+ * bar saying there is one, with a link to where it shows.
+ */
 function Simulation({
     simulation,
     forecast,
@@ -104,6 +106,15 @@ function Simulation({
 }) {
     if (simulation === null) {
         return null;
+    }
+
+    if (forecast.scope === 'account' && simulation.baseline === null) {
+        return (
+            <ForecastSimulationElsewhereBar
+                simulation={simulation}
+                horizon={forecast.horizon}
+            />
+        );
     }
 
     return (
@@ -350,11 +361,13 @@ function ForecastContent({
             <ForecastKpis
                 forecast={forecast}
                 onAddYearly={() => onOpenReview(2)}
+                simulated={simulation?.baseline != null}
             />
             <ForecastChart
                 forecast={forecast}
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
+                baseline={simulation?.baseline ?? null}
             />
             <div ref={planRef}>
                 <ForecastPlanTable
@@ -402,6 +415,7 @@ function MobileForecastContent({
             />
             <ForecastMobileView
                 forecast={forecast}
+                simulated={review.simulation?.baseline != null}
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
                 reviewAction={<ReviewLink {...review} />}
@@ -440,11 +454,15 @@ function ForecastAllContent({
             </div>
             <Simulation simulation={review.simulation} forecast={forecast} />
             <ForecastAllAlerts forecast={forecast} />
-            <ForecastAllKpis forecast={forecast} />
+            <ForecastAllKpis
+                forecast={forecast}
+                simulated={review.simulation?.baseline != null}
+            />
             <ForecastChart
                 forecast={forecast}
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
+                baseline={review.simulation?.baseline ?? null}
             />
             <ForecastAllPlanTable
                 forecast={forecast}
@@ -537,11 +555,11 @@ export default function ForecastPage({
                                             }
                                         />
                                     )}
-                                    <SimulateButton mobile />
+                                    <AddButton mobile />
                                 </div>
                             ) : (
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <SimulateButton />
+                                    <AddButton />
                                     <ForecastHorizonPicker
                                         horizon={forecast.horizon}
                                         accountId={

@@ -55,14 +55,8 @@ class ForecastAllAccountsPresenter
      */
     public function present(ForecastContext $context): array
     {
-        $unconverted = $context->included->pluck('currency_code')->unique()
-            ->filter(fn (string $currency): bool => $this->rates->convertOrNull($currency, $context->user->currency_code, 1, $context->today) === null)
-            ->values()
-            ->all();
-        $currencies = $context->included
-            ->reject(fn (Account $account): bool => in_array($account->currency_code, $unconverted, true))
-            ->pluck('currency_code', 'id')
-            ->all();
+        $unconverted = $this->unconverted($context);
+        $currencies = $this->countedCurrencies($context, $unconverted);
         $converted = $this->converted($context->plan->input, $currencies, $context);
         $total = array_slice($this->projector->project($converted)['total'], 0, $context->visibleCount);
         $months = array_column($total, 'month');
@@ -91,6 +85,46 @@ class ForecastAllAccountsPresenter
                 'transferEffect' => array_column($total, 'transfers', 'month'),
             ],
         ];
+    }
+
+    /**
+     * The total of the context's accounts over the months shown, in the
+     * user's currency, as the view's line draws it.
+     *
+     * @return list<array<string, int|string|null>>
+     */
+    public function total(ForecastContext $context): array
+    {
+        $converted = $this->converted($context->plan->input, $this->countedCurrencies($context, $this->unconverted($context)), $context);
+
+        return array_slice($this->projector->project($converted)['total'], 0, $context->visibleCount);
+    }
+
+    /**
+     * The currencies of the accounts that have no rate to the user's today.
+     *
+     * @return list<string>
+     */
+    private function unconverted(ForecastContext $context): array
+    {
+        return $context->included->pluck('currency_code')->unique()
+            ->filter(fn (string $currency): bool => $this->rates->convertOrNull($currency, $context->user->currency_code, 1, $context->today) === null)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The accounts counted in the total: their currency by id.
+     *
+     * @param  list<string>  $unconverted
+     * @return array<string, string>
+     */
+    private function countedCurrencies(ForecastContext $context, array $unconverted): array
+    {
+        return $context->included
+            ->reject(fn (Account $account): bool => in_array($account->currency_code, $unconverted, true))
+            ->pluck('currency_code', 'id')
+            ->all();
     }
 
     /**

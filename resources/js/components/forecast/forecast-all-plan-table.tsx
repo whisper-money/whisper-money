@@ -651,12 +651,13 @@ export function ForecastAllPlanTable({
                         column={column}
                         selected={column.month === selectedMonth}
                         locale={locale}
-                        warning={
-                            short === 0
-                                ? null
-                                : short === 1
-                                  ? __('⚠ 1 account')
-                                  : __('⚠ :count accounts', { count: short })
+                        warning={short === 0 ? null : ''}
+                        warningLabel={
+                            short === 1
+                                ? __('1 account below its minimum')
+                                : __(':count accounts below their minimum', {
+                                      count: short,
+                                  })
                         }
                     />
                 );

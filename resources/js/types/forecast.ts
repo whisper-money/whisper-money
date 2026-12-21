@@ -438,10 +438,47 @@ export interface ForecastSimulationAccount {
     months: ForecastSimulationMonth[];
 }
 
+/**
+ * Whether the simulation improves or worsens the user's money, worked out
+ * server-side (ForecastSimulationVerdict) over the months shown.
+ */
+export interface ForecastSimulationVerdict {
+    level: 'improves' | 'worsens' | 'neutral';
+    /** The signal the level comes from, which the supporting line tells. */
+    reason: 'alert' | 'lowest' | 'growth' | 'netWorth' | 'none';
+    /** What it does to the warnings: the worst it does to an account it moves. */
+    alert: {
+        effect: 'fixes' | 'creates' | 'worsens' | 'unchanged' | 'none';
+        accountId: string | null;
+        accountName: string | null;
+        month: string | null;
+    };
+    /** The lowest point of the account with a minimum it lowers the most. */
+    lowest: {
+        accountId: string;
+        accountName: string;
+        currencyCode: string;
+        before: number;
+        after: number;
+        monthsBelowBefore: number;
+        monthsBelowAfter: number;
+    } | null;
+    /** The total of every account at the end of the months shown, in the user's currency. */
+    netWorth: {
+        month: string;
+        before: number;
+        after: number;
+        currencyCode: string;
+    };
+}
+
 /** The line the user is simulating, and what it does to each account it moves. */
 export interface ForecastSimulation {
     fields: ForecastSimulationFields;
     accounts: ForecastSimulationAccount[];
+    verdict: ForecastSimulationVerdict;
+    /** The view's balance line without the simulation; null when it does not move the view. */
+    baseline: { month: string; close: number }[] | null;
 }
 
 export interface ForecastPageProps {

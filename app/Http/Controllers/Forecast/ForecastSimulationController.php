@@ -10,8 +10,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * "Simulate" on the forecast page: the user describes a line the way they
- * would add it, and the page shows the forecast with it before they decide.
+ * "See it first in the forecast" on the forecast page's add sheet: the user
+ * describes a line the way they would add it, and the page shows the
+ * forecast with it before they decide.
  * Simulating stores nothing (see ForecastSimulation); keeping it adds the
  * line to their plan, and discarding it leaves the forecast as it was. Each
  * answers with the page the user came from.
@@ -30,15 +31,16 @@ class ForecastSimulationController extends Controller
     }
 
     /**
-     * Keeps the simulated line as a line of the plan. Its fields are checked
-     * again as if the user added it now: the session may outlive an account,
-     * a category or the date it was simulated with.
+     * Keeps the simulated line as a line of the plan, or the line the add
+     * sheet sends when the user changed it there before keeping it. Its
+     * fields are checked again as if the user added it now: the session may
+     * outlive an account, a category or the date it was simulated with.
      */
     public function apply(Request $request, ForecastItemWriter $writer): RedirectResponse
     {
         $user = $request->user();
         $spaceId = $user->activeSpace()->id;
-        $fields = $this->simulation->fields($user, $spaceId);
+        $fields = $request->has('type') ? $request->all() : $this->simulation->fields($user, $spaceId);
 
         if ($fields !== null) {
             $request->merge($fields);

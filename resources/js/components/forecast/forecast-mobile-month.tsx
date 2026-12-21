@@ -234,20 +234,23 @@ function GroupSummary({ group }: { group: MobileMonthGroup }) {
                     </span>
                 )}
             </span>
-            <span
-                className={cn(
-                    'text-sm font-semibold tabular-nums',
-                    figure.className,
-                )}
-                title={
-                    group.estimate === null
-                        ? undefined
-                        : band(group.estimate.kind, group.total)
-                }
-            >
-                {group.approximate && '≈ '}
-                {figure.text}
-            </span>
+            {/* Transfers between the accounts counted leave the total as it was: no "0" to read. */}
+            {(group.section !== 'transfers' || group.total !== 0) && (
+                <span
+                    className={cn(
+                        'text-sm font-semibold tabular-nums',
+                        figure.className,
+                    )}
+                    title={
+                        group.estimate === null
+                            ? undefined
+                            : band(group.estimate.kind, group.total)
+                    }
+                >
+                    {group.approximate && '≈ '}
+                    {figure.text}
+                </span>
+            )}
         </>
     );
 }

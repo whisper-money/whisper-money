@@ -5,7 +5,7 @@ import {
 } from '@/components/forecast/forecast-account-tabs';
 import { ForecastAlerts } from '@/components/forecast/forecast-alerts';
 import { ForecastAllAlerts } from '@/components/forecast/forecast-all-alerts';
-import { WantedMinimum } from '@/components/forecast/forecast-kpis';
+import { KpiLabel, WantedMinimum } from '@/components/forecast/forecast-kpis';
 import { ForecastMobileChart } from '@/components/forecast/forecast-mobile-chart';
 import {
     ForecastMonthCard,
@@ -94,8 +94,10 @@ function MobileControls({
 /** Today's balance, and where the horizon ends with its likely range. */
 function MobileKpis({
     forecast,
+    simulated,
 }: {
     forecast: ForecastData | ForecastAllData;
+    simulated: boolean;
 }) {
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
@@ -131,9 +133,12 @@ function MobileKpis({
             <Card size="sm" className="py-3">
                 <CardContent className="px-3">
                     <StatTile size="md">
-                        <StatTileLabel className="first-letter:uppercase">
+                        <KpiLabel
+                            simulated={simulated}
+                            className="first-letter:uppercase"
+                        >
                             {monthWithYear(kpis.end.month, locale)}
-                        </StatTileLabel>
+                        </KpiLabel>
                         <StatTileValue>{amount(kpis.end.close)}</StatTileValue>
                         <StatTileDescription className="text-[11px]">
                             {__('likely between :low and :high', {
@@ -155,6 +160,8 @@ function thresholdOf(forecast: ForecastData | ForecastAllData): number | null {
 
 interface ForecastMobileViewProps {
     forecast: ForecastData | ForecastAllData;
+    /** Whether the figures are worked out with the line being simulated. */
+    simulated?: boolean;
     selectedMonth: string | null;
     onSelectMonth: (month: string) => void;
     /** Under the month chips: the review's link, when there is something new. */
@@ -168,6 +175,7 @@ interface ForecastMobileViewProps {
  */
 export function ForecastMobileView({
     forecast,
+    simulated = false,
     selectedMonth,
     onSelectMonth,
     reviewAction,
@@ -220,7 +228,7 @@ export function ForecastMobileView({
                     compact
                 />
             )}
-            <MobileKpis forecast={forecast} />
+            <MobileKpis forecast={forecast} simulated={simulated} />
             <ForecastMobileChart
                 forecast={forecast}
                 threshold={threshold}

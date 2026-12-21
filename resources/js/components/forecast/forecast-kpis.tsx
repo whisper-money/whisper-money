@@ -1,9 +1,11 @@
 import { useForecastEditor } from '@/components/forecast/forecast-editor';
 import { AmountDisplay } from '@/components/ui/amount-display';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     StatTile,
     StatTileDescription,
+    StatTileHeader,
     StatTileLabel,
     StatTileValue,
 } from '@/components/ui/stat-tile';
@@ -31,6 +33,37 @@ function KpiCard({ children }: { children: React.ReactNode }) {
                 <StatTile size="lg">{children}</StatTile>
             </CardContent>
         </Card>
+    );
+}
+
+/**
+ * A figure's label and, when the figure is worked out with the line being
+ * simulated, a marker saying so.
+ */
+export function KpiLabel({
+    simulated = false,
+    className,
+    children,
+}: {
+    simulated?: boolean;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    if (!simulated) {
+        return <StatTileLabel className={className}>{children}</StatTileLabel>;
+    }
+
+    return (
+        <StatTileHeader>
+            <StatTileLabel className={className}>{children}</StatTileLabel>
+            <Badge
+                variant="secondary"
+                className="px-1.5 text-[10px]"
+                data-test="forecast-kpi-simulated"
+            >
+                {__('with simulation')}
+            </Badge>
+        </StatTileHeader>
     );
 }
 
@@ -95,9 +128,11 @@ export function WantedMinimum({ forecast }: { forecast: ForecastData }) {
 function EndKpi({
     end,
     currencyCode,
+    simulated,
 }: {
     end: ForecastKpisData['end'];
     currencyCode: string;
+    simulated: boolean;
 }) {
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
@@ -106,11 +141,11 @@ function EndKpi({
 
     return (
         <KpiCard>
-            <StatTileLabel>
+            <KpiLabel simulated={simulated}>
                 {__('At the end of :month', {
                     month: monthWithYear(end.month, locale),
                 })}
-            </StatTileLabel>
+            </KpiLabel>
             <StatTileValue>
                 <WholeAmount amount={end.close} currencyCode={currencyCode} />
             </StatTileValue>
@@ -127,15 +162,18 @@ function EndKpi({
 /**
  * The four figures of the forecast: today's balance, where the horizon ends
  * and its likely range, the lowest point, and how much of the spend is
- * concrete rather than estimated.
+ * concrete rather than estimated. With `simulated`, the figures worked out
+ * with the line being simulated say so.
  */
 export function ForecastKpis({
     forecast,
     onAddYearly,
+    simulated = false,
 }: {
     forecast: ForecastData;
     /** Opens the review on its yearly payments. */
     onAddYearly?: () => void;
+    simulated?: boolean;
 }) {
     const locale = useLocale();
     const { kpis, currencyCode, account } = forecast;
@@ -160,9 +198,13 @@ export function ForecastKpis({
                     <WantedMinimum forecast={forecast} />
                 </StatTileDescription>
             </KpiCard>
-            <EndKpi end={kpis.end} currencyCode={currencyCode} />
+            <EndKpi
+                end={kpis.end}
+                currencyCode={currencyCode}
+                simulated={simulated}
+            />
             <KpiCard>
-                <StatTileLabel>{__('Lowest point')}</StatTileLabel>
+                <KpiLabel simulated={simulated}>{__('Lowest point')}</KpiLabel>
                 <StatTileValue
                     className={balanceTone(
                         kpis.lowest.min,
@@ -243,7 +285,13 @@ function WholeAmount({
  * from (what is saved and what the investments grow), and what moves
  * between the accounts without changing the total.
  */
-export function ForecastAllKpis({ forecast }: { forecast: ForecastAllData }) {
+export function ForecastAllKpis({
+    forecast,
+    simulated = false,
+}: {
+    forecast: ForecastAllData;
+    simulated?: boolean;
+}) {
     const { formatAmount } = useFormatAmount();
     const { kpis, currencyCode } = forecast;
     const format = (amount: number, sign = false) =>
@@ -272,13 +320,17 @@ export function ForecastAllKpis({ forecast }: { forecast: ForecastAllData }) {
                     {__('The last known balance of each one')}
                 </StatTileDescription>
             </KpiCard>
-            <EndKpi end={kpis.end} currencyCode={currencyCode} />
+            <EndKpi
+                end={kpis.end}
+                currencyCode={currencyCode}
+                simulated={simulated}
+            />
             <KpiCard>
-                <StatTileLabel>
+                <KpiLabel simulated={simulated}>
                     {kpis.saved + kpis.growth < 0
                         ? __('Where the drop comes from')
                         : __('Where the rise comes from')}
-                </StatTileLabel>
+                </KpiLabel>
                 <StatTileValue
                     className={kpis.saved > 0 ? 'text-success' : undefined}
                 >
@@ -291,9 +343,9 @@ export function ForecastAllKpis({ forecast }: { forecast: ForecastAllData }) {
                 </StatTileDescription>
             </KpiCard>
             <KpiCard>
-                <StatTileLabel>
+                <KpiLabel simulated={simulated}>
                     {__('Moved between your accounts')}
-                </StatTileLabel>
+                </KpiLabel>
                 <StatTileValue>
                     <WholeAmount
                         amount={kpis.moved}

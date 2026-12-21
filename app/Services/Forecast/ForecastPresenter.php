@@ -60,16 +60,19 @@ class ForecastPresenter
         private readonly ForecastTransferSuggester $transfers,
         private readonly ForecastAllAccountsPresenter $allAccounts,
         private readonly ForecastAlertCauses $causes,
+        private readonly ForecastSimulationVerdict $verdict,
     ) {}
 
     /**
      * With a line being simulated (see ForecastSimulation) the whole page is
      * worked out with it, and `simulation` compares each account it moves
-     * with and without it.
+     * with and without it, says whether it improves or worsens the user's
+     * money (see ForecastSimulationVerdict) and, when the view shows it,
+     * gives the line the chart draws without it (`baseline`).
      *
      * @param  string|null  $accountId  Null opens the day-to-day money (see scopeOf()); ALL_ACCOUNTS and MY_ACCOUNTS show several accounts together.
      * @param  ForecastItem|null  $simulated  The line being simulated, never stored.
-     * @return array{forecast: array<string, mixed>, projectionInput: array<string, mixed>|null, simulation: array{accounts: list<array<string, mixed>>}|null}
+     * @return array{forecast: array<string, mixed>, projectionInput: array<string, mixed>|null, simulation: array<string, mixed>|null}
      *
      * @throws NotFoundHttpException When the account is not one the forecast includes.
      */
@@ -95,7 +98,8 @@ class ForecastPresenter
         }
 
         $context = $this->context($user, $spaceId, $today, $included, $horizon, $isPro, $simulated);
-        $simulation = $simulated === null ? null : $this->simulation($this->context($user, $spaceId, $today, $included, $horizon, $isPro), $context, $simulated);
+        $without = $simulated === null ? null : $this->context($user, $spaceId, $today, $included, $horizon, $isPro);
+        $simulation = $this->simulation($without, $context, $simulated);
 
         if ($scope !== self::ONE_ACCOUNT) {
             $shown = $scope === self::MY_ACCOUNTS ? $context->narrowedTo($spending) : $context;
@@ -110,7 +114,7 @@ class ForecastPresenter
                     ...$this->allAccounts->present($shown),
                 ],
                 'projectionInput' => $this->projectionInput($context->plan, null, $today, $context->visibleCount),
-                'simulation' => $simulation,
+                'simulation' => $this->withBaseline($simulation, $this->totalBaseline($simulation, $without, $shown)),
             ];
         }
 
@@ -137,7 +141,7 @@ class ForecastPresenter
                 'plan' => $this->rows->build($user, $context->plan, $account, array_column($visible, 'month')),
             ],
             'projectionInput' => $this->projectionInput($context->plan, $account->id, $today, $context->visibleCount),
-            'simulation' => $simulation,
+            'simulation' => $this->withBaseline($simulation, $this->accountBaseline($simulation, $without, $account->id)),
         ];
     }
 
@@ -148,10 +152,15 @@ class ForecastPresenter
      * lowest point without it and with it, and the balance the account
      * warns under.
      *
-     * @return array{accounts: list<array{id: string, name: string, currencyCode: string, role: 'from'|'to', threshold: int|null, months: list<array{month: string, before: int, after: int, beforeMin: int, afterMin: int}>}>}
+     * @param  ForecastContext|null  $without  The forecast without the line; null when nothing is simulated.
+     * @return array{accounts: list<array{id: string, name: string, currencyCode: string, role: 'from'|'to', threshold: int|null, months: list<array{month: string, before: int, after: int, beforeMin: int, afterMin: int}>}>, verdict: array<string, mixed>}|null
      */
-    private function simulation(ForecastContext $without, ForecastContext $with, ForecastItem $simulated): array
+    private function simulation(?ForecastContext $without, ForecastContext $with, ?ForecastItem $simulated): ?array
     {
+        if ($without === null || $simulated === null) {
+            return null;
+        }
+
         $roles = array_filter([$simulated->account_id => 'from', (string) $simulated->destination_account_id => 'to'], fn (string $role, string $id): bool => $id !== '' && isset($with->projected[$id]), ARRAY_FILTER_USE_BOTH);
         $accounts = [];
 
@@ -175,7 +184,58 @@ class ForecastPresenter
             ];
         }
 
-        return ['accounts' => $accounts];
+        return ['accounts' => $accounts, 'verdict' => $this->verdict->judge($without, $with, $simulated)];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $simulation
+     * @param  list<array{month: string, close: int}>|null  $baseline
+     * @return array<string, mixed>|null
+     */
+    private function withBaseline(?array $simulation, ?array $baseline): ?array
+    {
+        return $simulation === null ? null : [...$simulation, 'baseline' => $baseline];
+    }
+
+    /**
+     * The close of the account shown, month by month, without the line being
+     * simulated; null when the line does not move it.
+     *
+     * @param  array{accounts: list<array{id: string}>}|null  $simulation
+     * @return list<array{month: string, close: int}>|null
+     */
+    private function accountBaseline(?array $simulation, ?ForecastContext $without, string $accountId): ?array
+    {
+        if ($simulation === null || $without === null || ! in_array($accountId, array_column($simulation['accounts'], 'id'), true)) {
+            return null;
+        }
+
+        return $this->baselineOf($without->visibleMonths($accountId));
+    }
+
+    /**
+     * The total of the accounts the view counts, month by month, without the
+     * line being simulated; null when the line moves none of them.
+     *
+     * @param  array{accounts: list<array{id: string}>}|null  $simulation
+     * @return list<array{month: string, close: int}>|null
+     */
+    private function totalBaseline(?array $simulation, ?ForecastContext $without, ForecastContext $shown): ?array
+    {
+        if ($simulation === null || $without === null || array_intersect(array_column($simulation['accounts'], 'id'), $shown->included->modelKeys()) === []) {
+            return null;
+        }
+
+        return $this->baselineOf($this->allAccounts->total($without->narrowedTo($shown->included)));
+    }
+
+    /**
+     * @param  list<array<string, int|string|null>>  $months
+     * @return list<array{month: string, close: int}>
+     */
+    private function baselineOf(array $months): array
+    {
+        return array_map(fn (array $month): array => ['month' => (string) $month['month'], 'close' => (int) $month['close']], $months);
     }
 
     /**
