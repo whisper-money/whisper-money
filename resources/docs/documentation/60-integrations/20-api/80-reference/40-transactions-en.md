@@ -47,7 +47,7 @@ Your transactions in a space, the most recent day first, narrowed by any of the 
 | `data[].account.name` | string |  |
 | `data[].transaction_date` | string (date) | The day the transaction happened. |
 | `data[].description` | string | What the transaction was for. |
-| `data[].source_description` | string | The description exactly as it arrived from the bank or the import file, kept when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
+| `data[].source_description` | string | The description the bank sync or the import file stored, kept as it was when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
 | `data[].amount` | integer | The signed amount, in the minor units of `currency`: negative for an expense, positive for income. |
 | `data[].currency` | string | The ISO 4217 currency the amount is in. |
 | `data[].category` | object or null | The category, if one is set: its id and name. |
@@ -167,7 +167,7 @@ Records a transaction by hand on one of your accounts in the space, bank-connect
 | `data.account.name` | string |  |
 | `data.transaction_date` | string (date) | The day the transaction happened. |
 | `data.description` | string | What the transaction was for. |
-| `data.source_description` | string | The description exactly as it arrived from the bank or the import file, kept when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
+| `data.source_description` | string | The description the bank sync or the import file stored, kept as it was when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
 | `data.amount` | integer | The signed amount, in the minor units of `currency`: negative for an expense, positive for income. |
 | `data.currency` | string | The ISO 4217 currency the amount is in. |
 | `data.category` | object or null | The category, if one is set: its id and name. |
@@ -277,7 +277,7 @@ curl -X POST https://whisper.money/api/v1/transactions \
 | `data.account.name` | string |  |
 | `data.transaction_date` | string (date) | The day the transaction happened. |
 | `data.description` | string | What the transaction was for. |
-| `data.source_description` | string | The description exactly as it arrived from the bank or the import file, kept when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
+| `data.source_description` | string | The description the bank sync or the import file stored, kept as it was when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
 | `data.amount` | integer | The signed amount, in the minor units of `currency`: negative for an expense, positive for income. |
 | `data.currency` | string | The ISO 4217 currency the amount is in. |
 | `data.category` | object or null | The category, if one is set: its id and name. |
@@ -392,7 +392,7 @@ Changes only the fields you send, and also sets or clears the category. The labe
 | `data.account.name` | string |  |
 | `data.transaction_date` | string (date) | The day the transaction happened. |
 | `data.description` | string | What the transaction was for. |
-| `data.source_description` | string | The description exactly as it arrived from the bank or the import file, kept when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
+| `data.source_description` | string | The description the bank sync or the import file stored, kept as it was when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
 | `data.amount` | integer | The signed amount, in the minor units of `currency`: negative for an expense, positive for income. |
 | `data.currency` | string | The ISO 4217 currency the amount is in. |
 | `data.category` | object or null | The category, if one is set: its id and name. |
@@ -562,7 +562,7 @@ Sets the transaction's labels to exactly `label_ids`: a label it had that is not
 | `data.account.name` | string |  |
 | `data.transaction_date` | string (date) | The day the transaction happened. |
 | `data.description` | string | What the transaction was for. |
-| `data.source_description` | string | The description exactly as it arrived from the bank or the import file, kept when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
+| `data.source_description` | string | The description the bank sync or the import file stored, kept as it was when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
 | `data.amount` | integer | The signed amount, in the minor units of `currency`: negative for an expense, positive for income. |
 | `data.currency` | string | The ISO 4217 currency the amount is in. |
 | `data.category` | object or null | The category, if one is set: its id and name. |
@@ -678,7 +678,7 @@ Replaces a transaction that covered several things with 2 to 20 parts, each with
 | `data[].account.name` | string |  |
 | `data[].transaction_date` | string (date) | The day the transaction happened. |
 | `data[].description` | string | What the transaction was for. |
-| `data[].source_description` | string | The description exactly as it arrived from the bank or the import file, kept when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
+| `data[].source_description` | string | The description the bank sync or the import file stored, kept as it was when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
 | `data[].amount` | integer | The signed amount, in the minor units of `currency`: negative for an expense, positive for income. |
 | `data[].currency` | string | The ISO 4217 currency the amount is in. |
 | `data[].category` | object or null | The category, if one is set: its id and name. |
@@ -798,7 +798,7 @@ Puts back the transaction a split came from, with the category it had before, an
 | `data.account.name` | string |  |
 | `data.transaction_date` | string (date) | The day the transaction happened. |
 | `data.description` | string | What the transaction was for. |
-| `data.source_description` | string | The description exactly as it arrived from the bank or the import file, kept when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
+| `data.source_description` | string | The description the bank sync or the import file stored, kept as it was when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
 | `data.amount` | integer | The signed amount, in the minor units of `currency`: negative for an expense, positive for income. |
 | `data.currency` | string | The ISO 4217 currency the amount is in. |
 | `data.category` | object or null | The category, if one is set: its id and name. |

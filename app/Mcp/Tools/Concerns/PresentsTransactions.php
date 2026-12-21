@@ -22,8 +22,8 @@ trait PresentsTransactions
             'id' => $transaction->id,
             'date' => $transaction->transaction_date->toDateString(),
             'description' => $transaction->description,
-            // Read-only: the description as the bank or the import file sent
-            // it, kept when description is renamed.
+            // Read-only: the description the bank sync or the import stored,
+            // kept as it was when description is renamed.
             'source_description' => $transaction->sourceDescriptionOrDescription(),
             'amount' => $transaction->amount,
             'currency' => $transaction->currency_code,

@@ -127,24 +127,25 @@ class Transaction extends Model
     }
 
     /**
-     * Keep the date the source gave a row once the user moves it onto another
-     * day, so the sync watermark and the derived balance history stay on the
-     * source's timeline instead of following the edit.
+     * Keep what the source gave a row once the user edits it, so whatever
+     * matches on the source's own data keeps doing so.
      *
-     * Only the first move records it - the point is where the source put the row,
-     * not where the user last had it. Manual rows have no source timeline to
-     * preserve, so they keep the column null.
+     * The date: only the first move records it - the point is where the source
+     * put the row, not where the user last had it - so the sync watermark and
+     * the derived balance history stay on the source's timeline. Manual rows
+     * have no source timeline to preserve, so they keep the column null.
+     *
+     * The description: every insert path (imports, bank syncs, manual
+     * creation, splits, demo data) records what it stored, unless it set the
+     * source description itself. A manual row has no source text of its own,
+     * so renaming it renames its source too and it never reads as edited.
      */
     protected static function booted(): void
     {
-        // Every insert path (imports, bank syncs, manual creation, splits, demo
-        // data) records what the description arrived as, unless it set it itself.
         static::creating(function (Transaction $transaction): void {
             $transaction->source_description ??= $transaction->description;
         });
 
-        // A manual row has no source text of its own: renaming it renames its
-        // source too, so it never reads as edited.
         static::updating(function (Transaction $transaction): void {
             if ($transaction->source === TransactionSource::ManuallyCreated && $transaction->isDirty('description')) {
                 $transaction->source_description = $transaction->description;

@@ -129,3 +129,16 @@ it('exposes source_description through the public API and the MCP server', funct
         ->assertOk()
         ->assertSee('SPOTIFY P1234ABCD');
 });
+
+it('treats the text the legacy bulk endpoint writes as the source description', function () {
+    $user = User::factory()->create();
+    $transaction = Transaction::factory()->imported()->create(['user_id' => $user->id, 'description' => 'encrypted-blob']);
+
+    actingAs($user)->patchJson(route('api.transactions.bulk-update'), [
+        'transactions' => [['id' => $transaction->id, 'description' => 'MERCADONA 1234']],
+    ])->assertOk();
+
+    expect($transaction->fresh())
+        ->description->toBe('MERCADONA 1234')
+        ->source_description->toBe('MERCADONA 1234');
+});

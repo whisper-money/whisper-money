@@ -77,6 +77,7 @@ describe('list', function () {
                 'account' => ['id' => $account->id, 'name' => 'Main checking'],
                 'transaction_date' => '2026-01-20',
                 'description' => 'Market',
+                'source_description' => 'Market',
                 'amount' => -4250,
                 'currency' => 'EUR',
                 'category' => ['id' => $category->id, 'name' => 'Groceries'],

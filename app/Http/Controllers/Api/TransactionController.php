@@ -146,6 +146,11 @@ class TransactionController extends Controller
         foreach ($validated['transactions'] as $data) {
             $updateData = collect($data)->except('id')->toArray();
 
+            // The decrypted text is what the row arrived as, not a rename.
+            if (array_key_exists('description', $updateData)) {
+                $updateData['source_description'] = $updateData['description'];
+            }
+
             Transaction::query()
                 ->where('id', $data['id'])
                 ->where('user_id', $userId)

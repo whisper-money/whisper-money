@@ -32,7 +32,7 @@ export interface Transaction {
     category_id: UUID | null;
     description: string;
     /**
-     * The description exactly as it arrived (bank sync or import), kept when
+     * The description the bank sync or the import stored, kept as it was when
      * `description` is renamed. Null until the backfill reaches the row: fall
      * back to `description`. Absent on payloads the app sends.
      */
