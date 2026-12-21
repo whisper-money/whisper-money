@@ -98,10 +98,10 @@ class UncategorizedTransactionMatcher implements TransactionMatcher
         $token = mb_strtolower(trim($token));
 
         if ($operator === 'equals') {
-            return $query->whereRaw("LOWER({$field}) = ?", [$token]);
+            return $query->whereRaw("LOWER({$this->column($field)}) = ?", [$token]);
         }
 
-        return $query->whereRaw("LOWER({$field}) LIKE ?", ['%'.$this->escapeLike($token).'%']);
+        return $query->whereRaw("LOWER({$this->column($field)}) LIKE ?", ['%'.$this->escapeLike($token).'%']);
     }
 
     /**
@@ -130,12 +130,12 @@ class UncategorizedTransactionMatcher implements TransactionMatcher
                 $token = mb_strtolower(trim($condition['token']));
 
                 if ($condition['operator'] === 'equals') {
-                    $builder->orWhereRaw("LOWER({$field}) = ?", [$token]);
+                    $builder->orWhereRaw("LOWER({$this->column($field)}) = ?", [$token]);
 
                     continue;
                 }
 
-                $builder->orWhereRaw("LOWER({$field}) LIKE ?", ['%'.$this->escapeLike($token).'%']);
+                $builder->orWhereRaw("LOWER({$this->column($field)}) LIKE ?", ['%'.$this->escapeLike($token).'%']);
             }
         });
     }
@@ -167,15 +167,25 @@ class UncategorizedTransactionMatcher implements TransactionMatcher
             $token = mb_strtolower(trim($condition['token']));
 
             if ($condition['operator'] === 'equals') {
-                $query->whereRaw("LOWER({$field}) = ?", [$token]);
+                $query->whereRaw("LOWER({$this->column($field)}) = ?", [$token]);
 
                 continue;
             }
 
-            $query->whereRaw("LOWER({$field}) LIKE ?", ['%'.$this->escapeLike($token).'%']);
+            $query->whereRaw("LOWER({$this->column($field)}) LIKE ?", ['%'.$this->escapeLike($token).'%']);
         }
 
         return $query;
+    }
+
+    /**
+     * The SQL a field is matched on. A rule's `description` matches the text the
+     * transaction arrived with, not the user's rename, so a suggestion is counted
+     * and sampled against what its rule would actually match.
+     */
+    private function column(string $field): string
+    {
+        return $field === 'description' ? 'COALESCE(source_description, description)' : $field;
     }
 
     private function escapeLike(string $value): string
