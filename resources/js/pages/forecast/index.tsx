@@ -18,15 +18,17 @@ import {
     ForecastAllKpis,
     ForecastKpis,
 } from '@/components/forecast/forecast-kpis';
-import {
-    ForecastMobileAddButton,
-    ForecastMobileView,
-} from '@/components/forecast/forecast-mobile';
+import { ForecastMobileView } from '@/components/forecast/forecast-mobile';
 import { ForecastPlanTable } from '@/components/forecast/forecast-plan-table';
 import {
     ForecastReviewDialog,
     type ForecastReviewStep,
 } from '@/components/forecast/forecast-review-dialog';
+import {
+    ForecastSimulationBar,
+    ForecastSimulationElsewhereBar,
+    ForecastSimulationImpact,
+} from '@/components/forecast/forecast-simulation';
 import { ForecastStartOverMenu } from '@/components/forecast/forecast-start-over';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -47,6 +49,7 @@ import {
     type ForecastEmpty,
     type ForecastPageProps,
     type ForecastReviewPrompt,
+    type ForecastSimulation,
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
 import { Head, Link, usePage } from '@inertiajs/react';
@@ -66,20 +69,62 @@ function defaultMonth(forecast: ForecastData | ForecastAllData): string | null {
     );
 }
 
-/** The chart's "Simulate an expense", which opens the add sheet once there is an account. */
-function SimulateButton() {
+/**
+ * The header's "Add to the plan": the add sheet, once there is an account,
+ * which adds the line or shows it in the forecast first.
+ */
+function AddButton({ mobile = false }: { mobile?: boolean }) {
     const editor = useForecastEditor();
 
     return (
         <Button
             variant="outline"
+            className={mobile ? 'h-10 rounded-full' : undefined}
             disabled={editor === null}
             onClick={() => editor?.open({ kind: 'add' })}
             data-test="forecast-add"
         >
             <PlusIcon />
-            {__('Simulate an expense')}
+            {__('Add to the plan')}
         </Button>
+    );
+}
+
+/**
+ * The bar of the line being simulated and, unless compact, what it does to
+ * each account. On an account the simulation does not move, only a compact
+ * bar saying there is one, with a link to where it shows.
+ */
+function Simulation({
+    simulation,
+    forecast,
+    compact = false,
+}: {
+    simulation: ForecastSimulation | null;
+    forecast: ForecastData | ForecastAllData;
+    compact?: boolean;
+}) {
+    if (simulation === null) {
+        return null;
+    }
+
+    if (forecast.scope === 'account' && simulation.baseline === null) {
+        return (
+            <ForecastSimulationElsewhereBar
+                simulation={simulation}
+                horizon={forecast.horizon}
+            />
+        );
+    }
+
+    return (
+        <>
+            <ForecastSimulationBar
+                simulation={simulation}
+                accounts={forecast.accounts}
+            />
+            {!compact && <ForecastSimulationImpact simulation={simulation} />}
+        </>
     );
 }
 
@@ -166,6 +211,7 @@ function useReview(reviewPrompt: ForecastReviewPrompt) {
 }
 
 interface ReviewProps {
+    simulation: ForecastSimulation | null;
     reviewPrompt: ForecastReviewPrompt;
     invitation: { show: boolean; onDismiss: () => void };
     newSuggestionCount: number | undefined;
@@ -177,7 +223,7 @@ function ReviewLink({
     reviewPrompt,
     newSuggestionCount,
     onOpenReview,
-}: Omit<ReviewProps, 'invitation'>) {
+}: Omit<ReviewProps, 'invitation' | 'simulation'>) {
     if (!newSuggestionCount || !reviewPrompt.hasLines) {
         return null;
     }
@@ -281,8 +327,13 @@ function ForecastContent({
     forecast,
     ...review
 }: ReviewProps & { forecast: ForecastData }) {
-    const { reviewPrompt, newSuggestionCount, onOpenReview, invitation } =
-        review;
+    const {
+        reviewPrompt,
+        newSuggestionCount,
+        onOpenReview,
+        invitation,
+        simulation,
+    } = review;
     const [selectedMonth, setSelectedMonth] = useState(() =>
         defaultMonth(forecast),
     );
@@ -299,6 +350,7 @@ function ForecastContent({
                 selectedId={forecast.account.id}
                 horizon={forecast.horizon}
             />
+            <Simulation simulation={simulation} forecast={forecast} />
             <ForecastAlerts
                 forecast={forecast}
                 onShowMonth={(month) => {
@@ -309,12 +361,13 @@ function ForecastContent({
             <ForecastKpis
                 forecast={forecast}
                 onAddYearly={() => onOpenReview(2)}
+                simulated={simulation?.baseline != null}
             />
             <ForecastChart
                 forecast={forecast}
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
-                action={<SimulateButton />}
+                baseline={simulation?.baseline ?? null}
             />
             <div ref={planRef}>
                 <ForecastPlanTable
@@ -355,8 +408,14 @@ function MobileForecastContent({
     return (
         <>
             <ReviewInvitation {...review} compact />
+            <Simulation
+                simulation={review.simulation}
+                forecast={forecast}
+                compact
+            />
             <ForecastMobileView
                 forecast={forecast}
+                simulated={review.simulation?.baseline != null}
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
                 reviewAction={<ReviewLink {...review} />}
@@ -393,13 +452,17 @@ function ForecastAllContent({
                     />
                 )}
             </div>
+            <Simulation simulation={review.simulation} forecast={forecast} />
             <ForecastAllAlerts forecast={forecast} />
-            <ForecastAllKpis forecast={forecast} />
+            <ForecastAllKpis
+                forecast={forecast}
+                simulated={review.simulation?.baseline != null}
+            />
             <ForecastChart
                 forecast={forecast}
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
-                action={<SimulateButton />}
+                baseline={review.simulation?.baseline ?? null}
             />
             <ForecastAllPlanTable
                 forecast={forecast}
@@ -448,6 +511,7 @@ function EditorBoundary({
 export default function ForecastPage({
     forecast,
     projectionInput,
+    simulation,
     reviewPrompt,
     newSuggestionCount,
     review,
@@ -464,6 +528,7 @@ export default function ForecastPage({
             <EditorBoundary
                 forecast={forecast}
                 projectionInput={projectionInput}
+                simulation={simulation}
                 reviewPrompt={reviewPrompt}
             >
                 <div className="mx-auto flex w-full max-w-page flex-col gap-5 p-4">
@@ -490,10 +555,11 @@ export default function ForecastPage({
                                             }
                                         />
                                     )}
-                                    <ForecastMobileAddButton />
+                                    <AddButton mobile />
                                 </div>
                             ) : (
                                 <div className="flex flex-wrap items-center gap-2">
+                                    <AddButton />
                                     <ForecastHorizonPicker
                                         horizon={forecast.horizon}
                                         accountId={
@@ -547,6 +613,7 @@ export default function ForecastPage({
                         <MobileForecastContent
                             key={`${forecastView(forecast)}:${forecast.horizon}`}
                             forecast={forecast}
+                            simulation={simulation}
                             reviewPrompt={reviewState.prompt}
                             invitation={reviewState.invitation}
                             newSuggestionCount={newSuggestionCount}
@@ -556,6 +623,7 @@ export default function ForecastPage({
                         <ForecastAllContent
                             key={`${forecast.scope}:${forecast.horizon}`}
                             forecast={forecast}
+                            simulation={simulation}
                             reviewPrompt={reviewState.prompt}
                             invitation={reviewState.invitation}
                             newSuggestionCount={newSuggestionCount}
@@ -565,6 +633,7 @@ export default function ForecastPage({
                         <ForecastContent
                             key={`${forecast.account.id}:${forecast.horizon}`}
                             forecast={forecast}
+                            simulation={simulation}
                             reviewPrompt={reviewState.prompt}
                             invitation={reviewState.invitation}
                             newSuggestionCount={newSuggestionCount}

@@ -137,7 +137,14 @@ export function buildAllPlanRows(
                 line,
             })),
         );
-        rows.push({ type: 'effect', id: 'effect' });
+        // Transfers between the accounts counted leave the total as it was: only one out of them shows an effect.
+        if (
+            Object.values(forecast.plan.transferEffect).some(
+                (effect) => effect !== 0,
+            )
+        ) {
+            rows.push({ type: 'effect', id: 'effect' });
+        }
     }
 
     rows.push({ type: 'section', id: 'section:closes', section: 'closes' });
@@ -226,8 +233,8 @@ export function accountEstimateGroup(
 /**
  * The forecast of one account as the edit sheets read it, out of the "All
  * accounts" view: its own projection, currency and threshold. With no
- * account named (the header's "Add"), the one with the warning, else the
- * main checking account. The sheets
+ * account named (the header's "Add to the plan"), the one the warning
+ * points at, else the first that is not projection only. The sheets
  * only read those; the rest is left empty, and the page waits for the
  * server's answer rather than recompute the total.
  */
@@ -243,7 +250,7 @@ export function accountSheetForecast(
             (candidate) => candidate.id === forecast.alert.accountId,
         ) ??
         forecast.accountForecasts.find(
-            (candidate) => candidate.type === 'checking',
+            (candidate) => !candidate.projectionOnly,
         ) ??
         forecast.accountForecasts[0];
     const { projection, ...summary } = account;

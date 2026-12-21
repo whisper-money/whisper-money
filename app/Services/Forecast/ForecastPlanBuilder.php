@@ -52,13 +52,19 @@ class ForecastPlanBuilder
     /**
      * @param  list<string>|null  $accountIds  Null projects every included account.
      * @param  string|null  $startDate  `Y-m-d`; the user's today when null.
+     * @param  ForecastItem|null  $simulated  A line the user is simulating (see ForecastSimulation): worked out as if it were stored, while its account is still in the forecast.
      */
-    public function build(User $user, string $spaceId, ?array $accountIds = null, int $horizonMonths = 12, ?string $startDate = null): ForecastPlan
+    public function build(User $user, string $spaceId, ?array $accountIds = null, int $horizonMonths = 12, ?string $startDate = null, ?ForecastItem $simulated = null): ForecastPlan
     {
         $startDate ??= $user->localToday()->toDateString();
         $settings = $this->accounts->settings($user, $spaceId);
         $included = $this->accounts->included($user, $spaceId, $settings);
         $items = $this->items($user, $spaceId, $included->modelKeys());
+
+        if ($simulated !== null && in_array($simulated->account_id, $included->modelKeys(), true)) {
+            $items->push($simulated);
+        }
+
         $occurrences = $this->expander->expand($items->map(ExpandableItem::fromModel(...)), $startDate, ForecastCalendar::horizonEnd($startDate, $horizonMonths));
         $categoryEstimates = $this->estimates->estimate($user, $spaceId, $included, $startDate, $horizonMonths, $occurrences, $items->pluck('category_id', 'id')->all());
         $selected = $accountIds === null ? $included : $included->filter(fn (Account $account): bool => in_array($account->id, $accountIds, true))->values();

@@ -19,9 +19,10 @@ export default function AppSidebarLayout({
     return (
         <AppShell variant="sidebar">
             <AppSidebar />
+            {/* overflow-x-clip, not hidden: hidden makes <main> a scroll container that never scrolls, and a sticky child (the forecast's simulation bar) then never sticks; min-w-0 keeps the width hidden used to give it. */}
             <AppContent
                 variant="sidebar"
-                className="pt-safe overflow-x-hidden pb-[90px] md:pb-0"
+                className="pt-safe min-w-0 overflow-x-clip pb-[90px] md:pb-0"
             >
                 <AppSidebarHeader
                     breadcrumbs={breadcrumbs}

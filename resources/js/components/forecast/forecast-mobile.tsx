@@ -5,8 +5,7 @@ import {
 } from '@/components/forecast/forecast-account-tabs';
 import { ForecastAlerts } from '@/components/forecast/forecast-alerts';
 import { ForecastAllAlerts } from '@/components/forecast/forecast-all-alerts';
-import { useForecastEditor } from '@/components/forecast/forecast-editor';
-import { WantedMinimum } from '@/components/forecast/forecast-kpis';
+import { KpiLabel, WantedMinimum } from '@/components/forecast/forecast-kpis';
 import { ForecastMobileChart } from '@/components/forecast/forecast-mobile-chart';
 import {
     ForecastMonthCard,
@@ -14,7 +13,6 @@ import {
     LockedMonthCard,
 } from '@/components/forecast/forecast-mobile-month';
 import { AmountDisplay } from '@/components/ui/amount-display';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     StatTile,
@@ -40,30 +38,12 @@ import {
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
 import { router } from '@inertiajs/react';
-import { PlusIcon } from 'lucide-react';
 import { useId, useMemo, type ReactNode } from 'react';
 
 const HORIZONS: ForecastHorizon[] = [12, 6, 3];
 
 const SELECT =
     'min-h-10 rounded-md border border-input bg-background px-2.5 text-sm text-foreground shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
-
-/** The header's "Simulate expense", which opens the add sheet once there is an account. */
-export function ForecastMobileAddButton() {
-    const editor = useForecastEditor();
-
-    return (
-        <Button
-            className="h-10 rounded-full"
-            disabled={editor === null}
-            onClick={() => editor?.open({ kind: 'add' })}
-            data-test="forecast-add"
-        >
-            <PlusIcon className="size-4" strokeWidth={2.5} />
-            {__('Simulate expense')}
-        </Button>
-    );
-}
 
 /** The phone's account filter, the same menu as on a computer with the way to choose the accounts, and the horizon picker. */
 function MobileControls({
@@ -114,8 +94,10 @@ function MobileControls({
 /** Today's balance, and where the horizon ends with its likely range. */
 function MobileKpis({
     forecast,
+    simulated,
 }: {
     forecast: ForecastData | ForecastAllData;
+    simulated: boolean;
 }) {
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
@@ -151,9 +133,12 @@ function MobileKpis({
             <Card size="sm" className="py-3">
                 <CardContent className="px-3">
                     <StatTile size="md">
-                        <StatTileLabel className="first-letter:uppercase">
+                        <KpiLabel
+                            simulated={simulated}
+                            className="first-letter:uppercase"
+                        >
                             {monthWithYear(kpis.end.month, locale)}
-                        </StatTileLabel>
+                        </KpiLabel>
                         <StatTileValue>{amount(kpis.end.close)}</StatTileValue>
                         <StatTileDescription className="text-[11px]">
                             {__('likely between :low and :high', {
@@ -175,6 +160,8 @@ function thresholdOf(forecast: ForecastData | ForecastAllData): number | null {
 
 interface ForecastMobileViewProps {
     forecast: ForecastData | ForecastAllData;
+    /** Whether the figures are worked out with the line being simulated. */
+    simulated?: boolean;
     selectedMonth: string | null;
     onSelectMonth: (month: string) => void;
     /** Under the month chips: the review's link, when there is something new. */
@@ -188,6 +175,7 @@ interface ForecastMobileViewProps {
  */
 export function ForecastMobileView({
     forecast,
+    simulated = false,
     selectedMonth,
     onSelectMonth,
     reviewAction,
@@ -240,7 +228,7 @@ export function ForecastMobileView({
                     compact
                 />
             )}
-            <MobileKpis forecast={forecast} />
+            <MobileKpis forecast={forecast} simulated={simulated} />
             <ForecastMobileChart
                 forecast={forecast}
                 threshold={threshold}

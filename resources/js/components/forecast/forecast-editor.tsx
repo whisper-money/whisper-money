@@ -25,7 +25,12 @@ export type ForecastEditTarget =
           /** The account of the category's estimate, out of the "All accounts" view. */
           accountId?: string;
       }
-    | { kind: 'add'; prefill?: AddPrefill }
+    | {
+          kind: 'add';
+          prefill?: AddPrefill;
+          /** Opened from the simulation bar to change the line being simulated (see ForecastSimulation). */
+          fromSimulation?: boolean;
+      }
     | { kind: 'account' }
     | { kind: 'accounts' };
 
@@ -125,6 +130,7 @@ export function ForecastEditorProvider({
                     key={sequence}
                     {...sheet}
                     prefill={target.prefill}
+                    fromSimulation={target.fromSimulation}
                 />
             )}
             {sheet && target?.kind === 'account' && (
