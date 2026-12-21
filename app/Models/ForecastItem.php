@@ -58,6 +58,13 @@ class ForecastItem extends Model
      */
     public const SIMULATED_ID = '00000000-0000-0000-0000-000000000000';
 
+    /**
+     * Whether the line is worked out as the user is simulating it: a new
+     * line, or one of theirs as a change they are simulating would leave
+     * it. Never stored.
+     */
+    public bool $simulated = false;
+
     protected $fillable = [
         'user_id',
         'space_id',
@@ -180,11 +187,11 @@ class ForecastItem extends Model
     }
 
     /**
-     * Whether the line is the simulation the user is looking at, not a stored one.
+     * Whether the line is the simulation the user is looking at, not as it is stored.
      */
     public function isSimulated(): bool
     {
-        return $this->id === self::SIMULATED_ID;
+        return $this->simulated;
     }
 
     /**

@@ -3,7 +3,10 @@ import {
     destroy,
 } from '@/actions/App/Http/Controllers/Forecast/ForecastSimulationController';
 import { index as forecastIndex } from '@/actions/App/Http/Controllers/ForecastController';
-import { useForecastEditor } from '@/components/forecast/forecast-editor';
+import {
+    type ForecastEditTarget,
+    useForecastEditor,
+} from '@/components/forecast/forecast-editor';
 import { frequencyLabel } from '@/components/forecast/forecast-sheet-parts';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Button } from '@/components/ui/button';
@@ -21,13 +24,20 @@ import { useLocale } from '@/hooks/use-locale';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { chartRoleColors } from '@/lib/chart-colors';
 import { monthLongName, monthWithYear } from '@/lib/forecast/format';
-import { simulationEnd, simulationPrefill } from '@/lib/forecast/simulation';
+import {
+    planLine,
+    simulationEnd,
+    simulationPrefill,
+} from '@/lib/forecast/simulation';
 import { cn } from '@/lib/utils';
 import {
     type ForecastAccountTab,
+    type ForecastAllPlan,
     type ForecastHorizon,
+    type ForecastPlan,
     type ForecastSimulation,
     type ForecastSimulationAccount,
+    type ForecastSimulationChange,
     type ForecastSimulationFields,
     type ForecastSimulationVerdict,
 } from '@/types/forecast';
@@ -49,12 +59,12 @@ function typeLabel(type: ForecastSimulationFields['type']): string {
  * "Transferencia · 1.000 € · Mensual · Payroll → Index funds · desde
  * diciembre": the line being simulated, in one line.
  */
-function useSummary(
+function lineSummary(
     fields: ForecastSimulationFields,
     accounts: ForecastAccountTab[],
+    locale: string,
+    formatAmount: ReturnType<typeof useFormatAmount>['formatAmount'],
 ): string {
-    const locale = useLocale();
-    const { formatAmount } = useFormatAmount();
     const nameOf = (id: string | null | undefined) =>
         accounts.find((account) => account.id === id)?.name ?? '';
     const source = accounts.find((account) => account.id === fields.account_id);
@@ -75,6 +85,92 @@ function useSummary(
             ? __('in :month', { month })
             : __('from :month', { month }),
     ].join(' · ');
+}
+
+/**
+ * "Index funds contribution · 500 € → 1.000 € · Mensual · desde enero": the
+ * change being simulated, in one line. Only what it changes moves.
+ */
+function changeSummary(
+    change: ForecastSimulationChange,
+    accounts: ForecastAccountTab[],
+    locale: string,
+    formatAmount: ReturnType<typeof useFormatAmount>['formatAmount'],
+): string {
+    const { fields, definition } = change;
+    const currencyCode =
+        accounts.find((account) => account.id === change.accountId)
+            ?.currencyCode ?? 'EUR';
+    const format = (amount: number) =>
+        formatAmount(amount, currencyCode, { fractionDigits: 0 });
+    const after = fields.amount ?? change.before;
+    const frequency = fields.frequency ?? definition.frequency;
+    const month = monthLongName(fields.occurrence_date.slice(0, 7), locale);
+
+    return [
+        change.name,
+        after === change.before
+            ? format(after)
+            : `${format(change.before)} → ${format(after)}`,
+        frequency === definition.frequency
+            ? frequencyLabel(frequency)
+            : `${frequencyLabel(definition.frequency)} → ${frequencyLabel(frequency)}`,
+        fields.day ? __('day :day', { day: fields.day }) : null,
+        fields.scope === 'occurrence'
+            ? __('only in :month', { month })
+            : __('from :month', { month }),
+    ]
+        .filter((part) => part !== null)
+        .join(' · ');
+}
+
+/** What is being simulated, in one line: a new line or a change to one. */
+function useSummary(
+    simulation: ForecastSimulation,
+    accounts: ForecastAccountTab[],
+): string {
+    const locale = useLocale();
+    const { formatAmount } = useFormatAmount();
+
+    if (simulation.change !== null) {
+        return changeSummary(simulation.change, accounts, locale, formatAmount);
+    }
+
+    return simulation.fields === null
+        ? ''
+        : lineSummary(simulation.fields, accounts, locale, formatAmount);
+}
+
+/**
+ * What "Edit" opens: the line sheet on the change being simulated, when
+ * the plan shows its line, or the add sheet on the new line.
+ */
+function editTarget(
+    simulation: ForecastSimulation,
+    plan: ForecastPlan | ForecastAllPlan,
+): ForecastEditTarget | null {
+    const { change, fields } = simulation;
+
+    if (change === null) {
+        return fields === null
+            ? null
+            : {
+                  kind: 'add',
+                  fromSimulation: true,
+                  prefill: simulationPrefill(fields),
+              };
+    }
+
+    const line = planLine(plan, change.itemId);
+
+    return line === undefined
+        ? null
+        : {
+              kind: 'line',
+              line,
+              month: change.fields.occurrence_date.slice(0, 7),
+              change,
+          };
 }
 
 /** The headline, the supporting line and the headline's tone of the verdict. */
@@ -215,12 +311,15 @@ const STICKY = 'sticky top-2 z-20 shadow-md';
 export function ForecastSimulationBar({
     simulation,
     accounts,
+    plan,
 }: {
     simulation: ForecastSimulation;
     accounts: ForecastAccountTab[];
+    plan: ForecastPlan | ForecastAllPlan;
 }) {
     const editor = useForecastEditor();
-    const summary = useSummary(simulation.fields, accounts);
+    const summary = useSummary(simulation, accounts);
+    const target = editTarget(simulation, plan);
     const verdict = useVerdictText(simulation.verdict);
     // Pinned while the page scrolls: on a phone its buttons stay on one row.
     const size = useIsMobile() ? 'sm' : undefined;
@@ -251,14 +350,8 @@ export function ForecastSimulationBar({
                     <Button
                         variant="outline"
                         size={size}
-                        disabled={editor === null}
-                        onClick={() =>
-                            editor?.open({
-                                kind: 'add',
-                                fromSimulation: true,
-                                prefill: simulationPrefill(simulation.fields),
-                            })
-                        }
+                        disabled={editor === null || target === null}
+                        onClick={() => target && editor?.open(target)}
                         data-test="forecast-simulation-edit"
                     >
                         {__('Edit')}

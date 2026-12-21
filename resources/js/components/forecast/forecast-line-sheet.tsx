@@ -2,6 +2,10 @@ import {
     destroy,
     update,
 } from '@/actions/App/Http/Controllers/Forecast/ForecastItemController';
+import {
+    keepChange,
+    storeChange,
+} from '@/actions/App/Http/Controllers/Forecast/ForecastSimulationController';
 import { type ForecastSheetProps } from '@/components/forecast/forecast-editor';
 import {
     Field,
@@ -43,18 +47,28 @@ import {
     monthLongName,
     monthWithYear,
 } from '@/lib/forecast/format';
-import { type ForecastFrequency } from '@/lib/forecast/types';
-import { type ForecastLine } from '@/types/forecast';
+import { withoutChange } from '@/lib/forecast/simulation';
+import {
+    type ExpandableForecastItem,
+    type ForecastFrequency,
+} from '@/lib/forecast/types';
+import {
+    type ForecastLine,
+    type ForecastSimulationChange,
+} from '@/types/forecast';
 import { __ } from '@/utils/i18n';
 import { useState } from 'react';
 
 /** The signed amount the line's occurrence on `date` has today. */
-function occurrenceAmount(line: ForecastLine, date: string): number {
-    const override = line.definition.overrides?.find(
+function occurrenceAmount(
+    definition: ExpandableForecastItem,
+    date: string,
+): number {
+    const override = definition.overrides?.find(
         (candidate) => candidate.occurrenceDate === date,
     );
 
-    return override?.amount ?? amountOn(line.definition.versions, date) ?? 0;
+    return override?.amount ?? amountOn(definition.versions, date) ?? 0;
 }
 
 function PaymentsList({
@@ -183,32 +197,55 @@ function StopForecasting({
  * months it affects (only this one, or from it on), the repetition and the
  * day; what was paid before and how it is recognised; what the change does
  * to the lowest balance, worked out on the client before saving.
+ *
+ * "See it first in the forecast" only shows the change in the forecast,
+ * which the user then keeps or discards (see ForecastSimulation); "Save"
+ * stores it. Opened from the simulation bar (`change`), the sheet opens on
+ * the change being simulated and on the line as it is stored, compares
+ * against the forecast without the change, and seeing it again is the main
+ * action.
  */
 export function ForecastLineSheet({
     forecast,
-    projectionInput,
+    projectionInput: pageInput,
     onClose,
     line,
     month,
-}: ForecastSheetProps & { line: ForecastLine; month: string }) {
+    change,
+}: ForecastSheetProps & {
+    line: ForecastLine;
+    month: string;
+    change?: ForecastSimulationChange;
+}) {
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
     const { save, processing, errors } = useForecastSave();
+    const projectionInput = change
+        ? withoutChange(pageInput, change)
+        : pageInput;
+    const definition = change?.definition ?? line.definition;
     const occurrenceDate =
-        line.occurrenceDates[month] ?? line.current.date ?? `${month}-01`;
-    const original = occurrenceAmount(line, occurrenceDate);
+        change?.fields.occurrence_date ??
+        line.occurrenceDates[month] ??
+        line.current.date ??
+        `${month}-01`;
+    const original = occurrenceAmount(definition, occurrenceDate);
     const sign = original < 0 ? -1 : 1;
-    const isOnce = line.definition.frequency === 'once';
-    const [amount, setAmount] = useState(Math.abs(original));
-    const [scope, setScope] = useState<LineEditScope>('from_here');
-    const [frequency, setFrequency] = useState<ForecastFrequency>(
-        line.definition.frequency,
+    const isOnce = definition.frequency === 'once';
+    const [amount, setAmount] = useState(
+        change?.fields.amount ?? Math.abs(original),
     );
-    const movedTo = line.definition.overrides?.find(
+    const [scope, setScope] = useState<LineEditScope>(
+        change?.fields.scope ?? 'from_here',
+    );
+    const [frequency, setFrequency] = useState<ForecastFrequency>(
+        change?.fields.frequency ?? definition.frequency,
+    );
+    const movedTo = definition.overrides?.find(
         (override) => override.occurrenceDate === occurrenceDate,
     )?.movedTo;
     const initialDay = dayOf(movedTo ?? occurrenceDate);
-    const [day, setDay] = useState(String(initialDay));
+    const [day, setDay] = useState(String(change?.fields.day ?? initialDay));
     const currencyCode = forecast.currencyCode;
     const format = (value: number) =>
         formatAmount(Math.abs(value), currencyCode, { fractionDigits: 0 });
@@ -220,7 +257,7 @@ export function ForecastLineSheet({
         occurrenceDate,
         amount: amount === Math.abs(original) ? null : sign * amount,
         frequency:
-            scope === 'from_here' && frequency !== line.definition.frequency
+            scope === 'from_here' && frequency !== definition.frequency
                 ? frequency
                 : null,
         day:
@@ -235,7 +272,7 @@ export function ForecastLineSheet({
         projectionInput,
         line.id,
         editedDefinitions(
-            line.definition,
+            definition,
             edit,
             forecast.today,
             line.payments.some(
@@ -244,15 +281,17 @@ export function ForecastLineSheet({
         ),
     );
     const impact = impactOn(
-        forecast.projection,
+        change
+            ? accountMonths(projectionInput, forecast.account.id)
+            : forecast.projection,
         accountMonths(edited, forecast.account.id),
     );
     const unchanged =
         edit.amount === null && edit.frequency === null && edit.day === null;
 
-    const submit = () =>
+    const submit = (route: Parameters<typeof save>[0]) =>
         save(
-            update(line.id),
+            route,
             {
                 scope: edit.scope,
                 occurrence_date: occurrenceDate,
@@ -275,6 +314,20 @@ export function ForecastLineSheet({
             onClose,
         );
 
+    const disabled = processing || unchanged || amount <= 0;
+
+    /** Shows the change in the forecast without saving it: the main action when changing a simulation. */
+    const seeItFirst = (
+        <Button
+            variant={change ? 'default' : 'outline'}
+            onClick={() => submit(storeChange(line.id))}
+            disabled={disabled}
+            data-test="forecast-line-simulate"
+        >
+            {__('See it first in the forecast')}
+        </Button>
+    );
+
     return (
         <ForecastSheet
             open
@@ -283,24 +336,32 @@ export function ForecastLineSheet({
             title={`${line.name} · ${monthLabel}`}
             testId="forecast-line-sheet"
             footer={
-                <>
-                    <StopForecasting
-                        name={line.name}
-                        onConfirm={stop}
-                        disabled={processing}
-                    />
-                    <div className="flex gap-2">
-                        <Button variant="outline" onClick={onClose}>
-                            {__('Cancel')}
-                        </Button>
-                        <Button
-                            onClick={submit}
-                            disabled={processing || unchanged || amount <= 0}
-                        >
-                            {__('Save')}
-                        </Button>
-                    </div>
-                </>
+                <div className="flex w-full flex-col gap-2">
+                    {change && seeItFirst}
+                    <Button
+                        variant={change ? 'outline' : 'default'}
+                        onClick={() =>
+                            submit(
+                                change ? keepChange(line.id) : update(line.id),
+                            )
+                        }
+                        disabled={disabled}
+                        data-test="forecast-line-submit"
+                    >
+                        {change ? __('Keep it in my plan') : __('Save')}
+                    </Button>
+                    {!change && seeItFirst}
+                    <Button variant="ghost" onClick={onClose}>
+                        {__('Cancel')}
+                    </Button>
+                    {!change && (
+                        <StopForecasting
+                            name={line.name}
+                            onConfirm={stop}
+                            disabled={processing}
+                        />
+                    )}
+                </div>
             }
         >
             <Field

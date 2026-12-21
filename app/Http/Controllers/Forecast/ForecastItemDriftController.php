@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Forecast;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Forecast\ForecastItemActionRequest;
 use App\Models\ForecastItem;
+use App\Services\Forecast\Data\ForecastItemEdit;
 use App\Services\Forecast\ForecastCalendar;
 use App\Services\Forecast\ForecastDrift;
 use App\Services\Forecast\ForecastEditWindow;
@@ -28,7 +29,7 @@ class ForecastItemDriftController extends Controller
             throw ValidationException::withMessages(['drift' => __('There is nothing to update on this line.')]);
         }
 
-        $writer->changeFromHere($request->user(), $item, $from, $suggestion->amount, null, null);
+        $writer->change($request->user(), $item, new ForecastItemEdit(fromHere: true, occurrenceDate: $from, amount: $suggestion->amount));
 
         return back();
     }

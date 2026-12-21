@@ -122,6 +122,7 @@ function Simulation({
             <ForecastSimulationBar
                 simulation={simulation}
                 accounts={forecast.accounts}
+                plan={forecast.plan}
             />
             {!compact && <ForecastSimulationImpact simulation={simulation} />}
         </>

@@ -29,11 +29,7 @@ class ForecastItemController extends Controller
 
     public function update(UpdateForecastItemRequest $request, ForecastItem $item): RedirectResponse
     {
-        if ($request->isFromHere()) {
-            $this->writer->changeFromHere($request->user(), $item, $request->occurrenceDate(), $request->signedAmount(), $request->frequency(), $request->day());
-        } else {
-            $this->writer->changeOccurrence($item, $request->occurrenceDate(), $request->signedAmount(), $request->movedTo());
-        }
+        $this->writer->change($request->user(), $item, $request->edit());
 
         return back();
     }

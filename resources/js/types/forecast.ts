@@ -473,9 +473,34 @@ export interface ForecastSimulationVerdict {
     };
 }
 
-/** The line the user is simulating, and what it does to each account it moves. */
+/** The fields of the line sheet, as the server validated them (UpdateForecastItemRequest). */
+export interface ForecastSimulationChangeFields {
+    scope: 'occurrence' | 'from_here';
+    occurrence_date: string;
+    amount?: number | null;
+    frequency?: ForecastFrequency | null;
+    day?: number | null;
+}
+
+/** A change to one of the user's lines, being simulated. */
+export interface ForecastSimulationChange {
+    itemId: string;
+    name: string;
+    accountId: string;
+    /** The positive amount the occurrence changed has without the change. */
+    before: number;
+    /** The line as it is stored, without the change. */
+    definition: ExpandableForecastItem;
+    fields: ForecastSimulationChangeFields;
+}
+
+/**
+ * What the user is simulating (a new line, `fields`, or a change to one of
+ * theirs, `change`), and what it does to each account it moves.
+ */
 export interface ForecastSimulation {
-    fields: ForecastSimulationFields;
+    fields: ForecastSimulationFields | null;
+    change: ForecastSimulationChange | null;
     accounts: ForecastSimulationAccount[];
     verdict: ForecastSimulationVerdict;
     /** The view's balance line without the simulation; null when it does not move the view. */

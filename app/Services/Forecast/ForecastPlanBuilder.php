@@ -52,18 +52,14 @@ class ForecastPlanBuilder
     /**
      * @param  list<string>|null  $accountIds  Null projects every included account.
      * @param  string|null  $startDate  `Y-m-d`; the user's today when null.
-     * @param  ForecastItem|null  $simulated  A line the user is simulating (see ForecastSimulation): worked out as if it were stored, while its account is still in the forecast.
+     * @param  list<ForecastItem>  $simulated  The lines as what the user is simulating leaves them (see ForecastSimulation): worked out as if they were stored, in place of the stored ones with the same id, while their account is still in the forecast.
      */
-    public function build(User $user, string $spaceId, ?array $accountIds = null, int $horizonMonths = 12, ?string $startDate = null, ?ForecastItem $simulated = null): ForecastPlan
+    public function build(User $user, string $spaceId, ?array $accountIds = null, int $horizonMonths = 12, ?string $startDate = null, array $simulated = []): ForecastPlan
     {
         $startDate ??= $user->localToday()->toDateString();
         $settings = $this->accounts->settings($user, $spaceId);
         $included = $this->accounts->included($user, $spaceId, $settings);
-        $items = $this->items($user, $spaceId, $included->modelKeys());
-
-        if ($simulated !== null && in_array($simulated->account_id, $included->modelKeys(), true)) {
-            $items->push($simulated);
-        }
+        $items = $this->withSimulated($this->items($user, $spaceId, $included->modelKeys()), $simulated, $included->modelKeys());
 
         $occurrences = $this->expander->expand($items->map(ExpandableItem::fromModel(...)), $startDate, ForecastCalendar::horizonEnd($startDate, $horizonMonths));
         $categoryEstimates = $this->estimates->estimate($user, $spaceId, $included, $startDate, $horizonMonths, $occurrences, $items->pluck('category_id', 'id')->all());
@@ -117,6 +113,22 @@ class ForecastPlanBuilder
      * @param  list<string>  $accountIds
      * @return Collection<int, ForecastItem>
      */
+    /**
+     * @param  Collection<int, ForecastItem>  $items
+     * @param  list<ForecastItem>  $simulated
+     * @param  list<string>  $accountIds
+     * @return Collection<int, ForecastItem>
+     */
+    private function withSimulated(Collection $items, array $simulated, array $accountIds): Collection
+    {
+        $replaced = array_map(fn (ForecastItem $item): string => $item->id, $simulated);
+
+        return $items
+            ->reject(fn (ForecastItem $item): bool => in_array($item->id, $replaced, true))
+            ->concat(array_filter($simulated, fn (ForecastItem $item): bool => in_array($item->account_id, $accountIds, true)))
+            ->values();
+    }
+
     private function items(User $user, string $spaceId, array $accountIds): Collection
     {
         return ForecastItem::query()
