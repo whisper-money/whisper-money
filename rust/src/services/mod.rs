@@ -40,6 +40,7 @@ pub mod notification_feed;
 pub mod onboarding_reveal;
 pub mod onboarding_summary;
 pub mod period;
+pub mod resend;
 pub mod savings_goals;
 pub mod signup_chart;
 pub mod transaction_aggregator;

@@ -21,6 +21,7 @@ pub mod monthly_summary;
 pub mod newsletters;
 pub mod php_output;
 pub mod prune;
+pub mod resend;
 pub mod savings_goals;
 pub mod stats;
 pub mod usage_stats;

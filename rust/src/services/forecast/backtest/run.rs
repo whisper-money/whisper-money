@@ -51,51 +51,92 @@ where
     F: Fn(User, Uuid, Cutoffs, laravel::time::civil::Date) -> Fut,
     Fut: Future<Output = laravel::Result<Vec<Observation>>>,
 {
-    let today = laravel::now().date();
-    let actuals_end = month_start(today, 0).yesterday().unwrap_or(today);
-    let cutoffs = observer::cutoffs(today, options.cutoffs.max(1));
-    let first = cutoffs.keys().next().copied().unwrap_or(today);
-    let cohort = Cohort::select(today, options.min_categorised / 100.0, first).await?;
+    Run::start(options).await?.observe_each(observe, || {}).await
+}
 
-    let mut outcome = Outcome {
-        eligible: format!(
-            "Eligible users: {} ({} active and well kept; left out: {} who already set up a forecast, {} with a budget created after the first cut-off)",
-            cohort.users.len(),
-            cohort.active,
-            cohort.with_forecast,
-            cohort.with_later_budgets
-        ),
-        cutoffs: format!(
-            "Cut-offs: {}, from {} to {}; actuals up to {}",
-            cutoffs.len(),
-            first,
-            cutoffs.keys().next_back().copied().unwrap_or(first),
-            actuals_end
-        ),
-        too_few: cohort.users.len() < options.min_users.max(1),
-        report: Report::default(),
-        spaces: 0,
-        failures: BTreeMap::new(),
-    };
-    if outcome.too_few {
-        return Ok(outcome);
+/// A run whose cohort is chosen, with its users still to observe.
+pub struct Run {
+    pub outcome: Outcome,
+    pub users: Vec<User>,
+    cutoffs: Cutoffs,
+    actuals_end: laravel::time::civil::Date,
+}
+
+impl Run {
+    /// Builds the cohort and the counts printed before anything is measured.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the cohort can't be read.
+    pub async fn start(options: &Options) -> laravel::Result<Self> {
+        let today = laravel::now().date();
+        let actuals_end = month_start(today, 0).yesterday().unwrap_or(today);
+        let cutoffs = observer::cutoffs(today, options.cutoffs.max(1));
+        let first = cutoffs.keys().next().copied().unwrap_or(today);
+        let cohort = Cohort::select(today, options.min_categorised / 100.0, first).await?;
+
+        let outcome = Outcome {
+            eligible: format!(
+                "Eligible users: {} ({} active and well kept; left out: {} who already set up a forecast, {} with a budget created after the first cut-off)",
+                cohort.users.len(),
+                cohort.active,
+                cohort.with_forecast,
+                cohort.with_later_budgets
+            ),
+            cutoffs: format!(
+                "Cut-offs: {}, from {} to {}; actuals up to {}",
+                cutoffs.len(),
+                first,
+                cutoffs.keys().next_back().copied().unwrap_or(first),
+                actuals_end
+            ),
+            too_few: cohort.users.len() < options.min_users.max(1),
+            report: Report::default(),
+            spaces: 0,
+            failures: BTreeMap::new(),
+        };
+
+        Ok(Self {
+            outcome,
+            users: cohort.users,
+            cutoffs,
+            actuals_end,
+        })
     }
 
-    for user in cohort.users {
-        for space_id in space_ids(user.id).await? {
-            outcome.spaces += 1;
-            match observe(user.clone(), space_id, cutoffs.clone(), actuals_end).await {
-                Ok(observations) => outcome.report.add(observations),
-                Err(error) if error.is::<WriteRefused>() => return Err(error),
-                Err(error) => {
-                    let class = error.type_name().rsplit("::").next().unwrap_or_default().to_owned();
-                    *outcome.failures.entry(class).or_default() += 1;
+    /// Observes each space of each user with `observe`, calling `advanced` after each user. Nothing
+    /// is observed when the cohort is too small.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a statement that is not a read was stopped.
+    pub async fn observe_each<F, Fut>(self, observe: F, mut advanced: impl FnMut()) -> laravel::Result<Outcome>
+    where
+        F: Fn(User, Uuid, Cutoffs, laravel::time::civil::Date) -> Fut,
+        Fut: Future<Output = laravel::Result<Vec<Observation>>>,
+    {
+        let mut outcome = self.outcome;
+        if outcome.too_few {
+            return Ok(outcome);
+        }
+
+        for user in self.users {
+            for space_id in space_ids(user.id).await? {
+                outcome.spaces += 1;
+                match observe(user.clone(), space_id, self.cutoffs.clone(), self.actuals_end).await {
+                    Ok(observations) => outcome.report.add(observations),
+                    Err(error) if error.is::<WriteRefused>() => return Err(error),
+                    Err(error) => {
+                        let class = error.type_name().rsplit("::").next().unwrap_or_default().to_owned();
+                        *outcome.failures.entry(class).or_default() += 1;
+                    }
                 }
             }
+            advanced();
         }
-    }
 
-    Ok(outcome)
+        Ok(outcome)
+    }
 }
 
 /// What the run keeps in memory: the queue and the mail are faked for as long as it is held, so

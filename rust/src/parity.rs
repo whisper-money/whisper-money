@@ -73,6 +73,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "services.enablebanking.enabled",
     "services.enablebanking.private_key_path",
     "services.enablebanking.redirect_url",
+    "services.resend.key",
     "services.ses.topic_arn",
     "services.typesafe.enabled",
     "services.typesafe.key",

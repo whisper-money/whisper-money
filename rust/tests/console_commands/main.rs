@@ -8,5 +8,6 @@ mod demo_reset;
 mod maintenance;
 mod monthly_balances;
 mod prune;
+mod resend;
 mod usage_stats;
 mod users;

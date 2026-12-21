@@ -34,11 +34,9 @@ impl PortOf for Registered {
     const PHP_CLASS: &'static str = "Illuminate\\Auth\\Events\\Registered";
 }
 
-/// A user verified their email address: `Illuminate\Auth\Events\Verified`.
-///
-/// TODO: the PHP app's `SyncUserToResendListener` (adds the user to the Resend audience) isn't
-/// ported yet: it needs `ResendService`.
-#[derive(Clone, Debug, Event, Serialize)]
+/// A user verified their email address: `Illuminate\Auth\Events\Verified`, which
+/// [`crate::listeners::sync_user_to_resend`] listens to.
+#[derive(Clone, Debug, Event, Queueable, Serialize)]
 pub struct Verified {
     pub user: User,
 }
