@@ -60,7 +60,6 @@ export function TransactionRowDialogs({
                 onSuccess={editing.updateTransaction}
                 onCategorized={editing.handleCategorized}
                 onLabelCreated={editing.handleLabelCreated}
-                onDelete={editing.setDeleteTransaction}
                 onSplit={editing.setSplitTransaction}
                 rowActions={editing.dialogRowActions}
                 mode="edit"
