@@ -336,8 +336,9 @@ export function EditTransactionDialog({
             ? (transaction?.source_description ?? null)
             : null;
     const restorableSourceDescription =
-        sourceDescription !== null && description.trim() !== sourceDescription
-            ? sourceDescription
+        sourceDescription !== null &&
+        description.trim() !== sourceDescription.trim()
+            ? sourceDescription.trim()
             : null;
 
     const signedAmount =
@@ -1017,7 +1018,9 @@ export function EditTransactionDialog({
           ? __(
                 'Update the date, description, category and notes for this transaction.',
             )
-          : __('Update the category and notes for this transaction.');
+          : __(
+                'Update the description, category and notes for this transaction.',
+            );
 
     const accountName = transaction
         ? accounts.find((account) => account.id === transaction.account_id)
@@ -1160,6 +1163,7 @@ export function EditTransactionDialog({
                         type="button"
                         variant="link"
                         className="h-auto shrink-0 p-0 text-xs"
+                        aria-label={__('Restore the original description')}
                         onClick={() =>
                             setDescription(restorableSourceDescription)
                         }

@@ -1510,7 +1510,6 @@
     "Update payment": "Mettre à jour le paiement",
     "Update the account information.": "Mettez à jour les informations du compte.",
     "Update the balance record.": "Met à jour le bilan.",
-    "Update the category and notes for this transaction.": "Mettez à jour la catégorie et les notes pour cette transaction.",
     "Update the category information.": "Mettre à jour les informations sur la catégorie.",
     "Update the current balance of the affected manual accounts to reflect this change.": "Met à jour le solde actuel des comptes manuels concernés pour refléter ce changement.",
     "Update the current balance of the manual account to reflect this change.": "Met à jour le solde manuel actuel du compte pour refléter ce changement.",
@@ -3622,5 +3621,7 @@
     "Original: :description": "Original : :description",
     "Restore": "Restaurer",
     "Update the date, description, category and notes for this transaction.": "Modifiez la date, la description, la catégorie et les notes de cette transaction.",
-    "Rules match the original text from your bank or file, not the name you gave it (“:name”).": "Les règles se basent sur le texte d'origine de votre banque ou du fichier, pas sur le nom que vous lui avez donné (« :name »)."
+    "Rules match the original text from your bank or file, not the name you gave it (“:name”).": "Les règles se basent sur le texte d'origine de votre banque ou du fichier, pas sur le nom que vous lui avez donné (« :name »).",
+    "Restore the original description": "Restaurer la description d'origine",
+    "Update the description, category and notes for this transaction.": "Modifiez la description, la catégorie et les notes de cette transaction."
 }

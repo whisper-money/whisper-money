@@ -140,7 +140,7 @@ export function AutomateCategorizationDialog({
                     </div>
                     {isRenamed && (
                         <p
-                            className="mt-2 text-xs text-muted-foreground"
+                            className="mt-2 text-xs break-words text-muted-foreground"
                             data-testid="rule-matches-original-description"
                         >
                             {__(

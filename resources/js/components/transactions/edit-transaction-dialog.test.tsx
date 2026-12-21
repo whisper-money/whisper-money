@@ -675,7 +675,11 @@ describe('EditTransactionDialog', () => {
             );
             renderBankTransaction(bankTransaction);
 
-            fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: 'Restore the original description',
+                }),
+            );
 
             expect(
                 screen.getByPlaceholderText('Transaction description'),
