@@ -51,14 +51,7 @@ class RecurringChargesPresenter
         return [
             'charges' => $presented,
             'totals' => $this->totals($charges),
-            'dismissed' => array_map(fn (RecurringCharge $charge): array => [
-                'key' => $charge->key,
-                'name' => $charge->name,
-                'accountName' => $accounts->get($charge->accountId),
-                'currencyCode' => $charge->currencyCode,
-                'frequency' => $charge->frequency->value,
-                'amount' => $charge->amount,
-            ], $dismissed),
+            'dismissed' => array_map(fn (RecurringCharge $charge): array => $this->dismissedOf($charge, $accounts->get($charge->accountId)), $dismissed),
             'unreviewedCount' => count(array_filter($presented, fn (array $charge): bool => $charge['kind'] === null || $charge['isNew'])),
         ];
     }
@@ -84,6 +77,21 @@ class RecurringChargesPresenter
             'kind' => $kind?->kind?->value,
             'kindSource' => $kind?->source->value,
             'isNew' => $isNew,
+        ];
+    }
+
+    /**
+     * @return array{key: string, name: string, accountName: ?string, currencyCode: string, frequency: string, amount: int}
+     */
+    private function dismissedOf(RecurringCharge $charge, ?string $accountName): array
+    {
+        return [
+            'key' => $charge->key,
+            'name' => $charge->name,
+            'accountName' => $accountName,
+            'currencyCode' => $charge->currencyCode,
+            'frequency' => $charge->frequency->value,
+            'amount' => $charge->amount,
         ];
     }
 

@@ -24,6 +24,6 @@ class UpdateRecurringChargeKindRequest extends RecurringChargeRequest
 
     public function kind(): ?RecurringChargeKind
     {
-        return RecurringChargeKind::tryFrom((string) $this->validated('kind'));
+        return $this->enum('kind', RecurringChargeKind::class);
     }
 }

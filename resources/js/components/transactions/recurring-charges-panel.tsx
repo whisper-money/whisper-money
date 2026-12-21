@@ -76,11 +76,7 @@ function useRecurringChargeActions(): {
 } {
     const [busy, setBusy] = useState(false);
 
-    const visit = (
-        route: Parameters<RunRecurringAction>[0],
-        data: Parameters<RunRecurringAction>[1] = {},
-        onSuccess?: () => void,
-    ) =>
+    const run: RunRecurringAction = (route, data = {}, onSuccess) =>
         router.visit(route.url, {
             method: route.method,
             data,
@@ -98,10 +94,8 @@ function useRecurringChargeActions(): {
             },
         });
 
-    const run: RunRecurringAction = (route, data) => visit(route, data);
-
     const dismiss: DismissRecurringCharge = (charge) =>
-        visit(moveKind(), { key: charge.key, kind: 'not_recurring' }, () =>
+        run(moveKind(), { key: charge.key, kind: 'not_recurring' }, () =>
             toast.success(
                 __(':name is no longer listed as a recurring charge.', {
                     name: charge.name,
@@ -112,7 +106,7 @@ function useRecurringChargeActions(): {
                     action: {
                         label: __('Undo'),
                         onClick: () =>
-                            visit(moveKind(), {
+                            run(moveKind(), {
                                 key: charge.key,
                                 kind: charge.kind,
                             }),
@@ -356,7 +350,9 @@ function PanelBody({
         return (
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                 <div className="px-6 py-4">
-                    <RecurringChargesEmpty />
+                    <RecurringChargesEmpty
+                        allDismissed={data.dismissed.length > 0}
+                    />
                 </div>
                 {dismissed}
             </div>

@@ -77,7 +77,9 @@ function succeedLastVisit(): Record<string, unknown> {
 /** Clicks "Undo" on the toast the last dismissal showed. */
 function undoLastToast() {
     const [, toastOptions] = vi.mocked(toast.success).mock.calls.at(-1)!;
-    (toastOptions as { action: { onClick: () => void } }).action.onClick();
+    (
+        toastOptions as unknown as { action: { onClick: () => void } }
+    ).action.onClick();
 }
 
 function rows(): HTMLElement[] {
@@ -408,7 +410,7 @@ describe('RecurringChargesPanel', () => {
             ),
         );
 
-        expect(screen.getByText('Nothing repeats yet')).toBeTruthy();
+        expect(screen.getByText('No recurring charges left')).toBeTruthy();
         expect(
             screen.getByRole('button', { name: 'Dismissed (1)' }),
         ).toBeTruthy();

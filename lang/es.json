@@ -4924,5 +4924,7 @@
     "Update the description, category and notes for this transaction.": "Actualiza la descripción, la categoría y las notas de este movimiento.",
     "Not recurring": "No es recurrente",
     ":name is no longer listed as a recurring charge.": "«:name» ya no aparece como cargo recurrente.",
-    "Dismissed (:count)": "Descartados (:count)"
+    "Dismissed (:count)": "Descartados (:count)",
+    "No recurring charges left": "No quedan cargos recurrentes",
+    "The ones you dismissed are listed below.": "Los que descartaste están más abajo."
 }

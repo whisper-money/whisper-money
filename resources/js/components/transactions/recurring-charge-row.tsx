@@ -33,6 +33,7 @@ type RouteDefinition = {
 export type RunRecurringAction = (
     route: RouteDefinition,
     data?: Record<string, string | null>,
+    onSuccess?: () => void,
 ) => void;
 
 /** Dismisses a charge as not recurring, with a way to undo it. */
@@ -359,15 +360,28 @@ export function RecurringChargeRow({
     );
 }
 
-/** No charge repeats: what either list shows instead of its rows. */
-export function RecurringChargesEmpty() {
+/**
+ * No charge repeats: what either list shows instead of its rows. With
+ * `allDismissed`, every one it found was dismissed, and they are listed below.
+ */
+export function RecurringChargesEmpty({
+    allDismissed = false,
+}: {
+    allDismissed?: boolean;
+}) {
     return (
         <EmptyState size="inline">
-            <EmptyStateTitle>{__('Nothing repeats yet')}</EmptyStateTitle>
+            <EmptyStateTitle>
+                {allDismissed
+                    ? __('No recurring charges left')
+                    : __('Nothing repeats yet')}
+            </EmptyStateTitle>
             <EmptyStateDescription>
-                {__(
-                    'When a charge comes back every month, quarter or year, it shows up here.',
-                )}
+                {allDismissed
+                    ? __('The ones you dismissed are listed below.')
+                    : __(
+                          'When a charge comes back every month, quarter or year, it shows up here.',
+                      )}
             </EmptyStateDescription>
         </EmptyState>
     );
