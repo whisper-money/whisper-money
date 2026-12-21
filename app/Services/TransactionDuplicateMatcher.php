@@ -14,8 +14,9 @@ use Illuminate\Database\Eloquent\Builder;
  * A row matches on the same day, the exact amount (both in integer minor
  * units) and the description compared case-insensitively with collapsed
  * whitespace. A held row is compared by the text it arrived with, so a row
- * the user renamed still matches the file line it came from. A row that carries the id its own app gave it also matches when
- * the account already holds that id, whatever its day, amount or description.
+ * the user renamed still matches the file line it came from. A row that
+ * carries the id its own app gave it also matches when the account already
+ * holds that id, whatever its day, amount or description.
  */
 class TransactionDuplicateMatcher
 {
