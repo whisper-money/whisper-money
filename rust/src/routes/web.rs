@@ -581,6 +581,9 @@ pub fn routes(route: &mut Router) {
                 )
                 .middleware(block_shared);
             route
+                .post("/open-banking/binance/connect", open_banking::binance::store)
+                .middleware(block_shared);
+            route
                 .post("/open-banking/bitpanda/connect", open_banking::bitpanda::store)
                 .middleware(block_shared);
             route

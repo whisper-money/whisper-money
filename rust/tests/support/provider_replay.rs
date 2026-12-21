@@ -1,8 +1,8 @@
 //! What the open-banking cross-checks share: the provider's canned replies as the fake gives them,
 //! the page a response renders, the rows a query aggregates as JSON, comparing a step, and what
-//! Kraken's signed requests carry.
+//! Kraken's and Binance's signed requests carry.
 
-use app::services::banking::kraken;
+use app::services::banking::{binance, kraken};
 use laravel::db;
 use laravel::http::client as http;
 use serde_json::{Value, json};
@@ -110,12 +110,36 @@ pub fn without_nonce(body: &[u8]) -> String {
     }
 }
 
-/// Whether a signed request's API-Sign signs its body and nonce with the secret; `null` for an
-/// unsigned GET.
-pub fn kraken_signed(request: &http::Request, secret: &str) -> Value {
-    if request.method().as_str() != "POST" {
-        return Value::Null;
+/// A URL as the fixtures record it: a Binance query's timestamp (the wall clock) and the signature
+/// over it are each run's own, so the time reads `T` and the signature is left out.
+pub fn unsigned_url(url: &str) -> String {
+    let timestamp = regex::Regex::new(r"timestamp=\d+").expect("a pattern");
+    let signature = regex::Regex::new(r"&signature=[0-9a-f]*$").expect("a pattern");
+
+    signature
+        .replace(&timestamp.replace(url, "timestamp=T"), "")
+        .into_owned()
+}
+
+/// Whether a signed request signs what it carries with the secret: Kraken's API-Sign over a POST's
+/// body and nonce, Binance's `signature` over the rest of a GET's query. `null` for an unsigned
+/// request.
+pub fn signed(request: &http::Request, secret: &str) -> Value {
+    if request.method().as_str() == "POST" {
+        return kraken_signed(request, secret);
     }
+    let Some((query, signature)) = request
+        .url()
+        .split_once('?')
+        .and_then(|(_, query)| query.rsplit_once("&signature="))
+    else {
+        return Value::Null;
+    };
+
+    json!(binance::sign(query, secret) == signature)
+}
+
+fn kraken_signed(request: &http::Request, secret: &str) -> Value {
     let body = String::from_utf8_lossy(request.body());
     let nonce = body
         .strip_prefix("nonce=")

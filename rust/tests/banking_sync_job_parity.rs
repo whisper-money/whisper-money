@@ -1,6 +1,7 @@
 //! The sync job against PHP: the runs the `fixtures/banking-sync-*-by-php.php` scripts made of
-//! `SyncBankingConnectionJob` over random Enable Banking, Wise, Indexa Capital, Bitpanda and
-//! Kraken connections, made again here from the same rows with the provider giving the
+//! `SyncBankingConnectionJob` over random Enable Banking, Wise, Indexa Capital, Bitpanda, Kraken
+//! and Binance connections (and, for Binance, of the historical job its first sync queues), made
+//! again here from the same rows with the provider giving the
 //! same replies, comparing how each run ended, what it sent to the provider, and the connection,
 //! sync logs, accounts, mails and daily digests it left behind (for Wise, every transaction too). A
 //! run that ended the job is followed by its `failed()` hook, as the worker does. No provider is
@@ -13,9 +14,11 @@
 use std::collections::HashMap;
 
 use app::enums::BankingSyncTrigger;
-use app::jobs::banking::{SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob};
+use app::jobs::banking::{
+    SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob, SyncBinanceHistoricalBalancesJob,
+};
 use app::mail::banking::{BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail};
-use app::models::BankingConnection;
+use app::models::{Account, BankingConnection};
 use app::services::banking::{BankingError, kraken};
 use app::support::sleep;
 use laravel::event;
@@ -26,7 +29,7 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, kraken_signed, replying, rows, without_nonce};
+use support::provider_replay::{compared, reply, replying, rows, signed, unsigned_url, without_nonce};
 use support::replay;
 
 mod support;
@@ -36,6 +39,34 @@ const WISE: &str = include_str!("fixtures/banking-sync-wise-by-php.json");
 const INDEXA_CAPITAL: &str = include_str!("fixtures/banking-sync-indexa-by-php.json");
 const BITPANDA: &str = include_str!("fixtures/banking-sync-bitpanda-by-php.json");
 const KRAKEN: &str = include_str!("fixtures/banking-sync-kraken-by-php.json");
+const BINANCE: &str = include_str!("fixtures/banking-sync-binance-by-php.json");
+
+/// The Binance endpoint each of the fixture's reply lists answers.
+const BINANCE_ENDPOINTS: [(&str, &str); 3] = [
+    ("account", "*/api/v3/account*"),
+    ("ticker", "*/api/v3/ticker/price*"),
+    ("snapshots", "*/sapi/v1/accountSnapshot*"),
+];
+
+/// The provider answering a step: in one order, or (Binance) each endpoint in its own.
+fn answering(mut fake: http::HttpFake, answers: &Value) -> http::HttpFake {
+    if !answers.is_object() {
+        return replying(fake, answers);
+    }
+    for (endpoint, pattern) in BINANCE_ENDPOINTS {
+        let replies = answers[endpoint]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .fold(http::sequence(), |replies, answer| replies.push(reply(answer)));
+        fake = fake.with(
+            pattern,
+            replies.when_empty(http::response().status(404).json(json!([]))),
+        );
+    }
+
+    replying(fake, &json!([]))
+}
 
 fn app_with_enable_banking() -> Application {
     support::with_enable_banking(app::testing::configure()).create()
@@ -226,7 +257,7 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
             if !fixture["rates"].is_null() {
                 fake = fake.with("*currency-api*", fixture["rates"].clone());
             }
-            let fake = replying(fake, &step["answers"]);
+            let fake = answering(fake, &step["answers"]);
             let connection = BankingConnection::query()
                 .filter(BankingConnection::id.eq(connection_id))
                 .first()
@@ -239,7 +270,30 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
                 trigger: serde_json::from_value::<BankingSyncTrigger>(run["trigger"].clone()).expect("a trigger"),
             };
 
-            let outcome = if run["kind"] == "death" {
+            let outcome = if run["kind"] == "historical" {
+                let account_id: Uuid = run["account"].as_str().expect("an account").parse()?;
+                let account = Account::query()
+                    .filter(Account::id.eq(account_id))
+                    .first()
+                    .await?
+                    .expect("the account");
+                let job = || SyncBinanceHistoricalBalancesJob {
+                    account: account.clone(),
+                };
+                let result = app.job(job()).attempt(attempt).await;
+                let error = result.error();
+                if let Some(error) = error
+                    && attempt >= 3
+                {
+                    job().died(error).await?;
+                }
+                json!({
+                    "threw": error.map(class_of),
+                    "message": error.map(|error| error
+                        .downcast_ref::<BankingError>()
+                        .map_or_else(|| error.to_string(), ToString::to_string)),
+                })
+            } else if run["kind"] == "death" {
                 job().died(&laravel::Error::msg("the job timed out"), attempt).await?;
                 json!({ "threw": null, "failed_itself": false })
             } else {
@@ -277,11 +331,11 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
                 .iter()
                 .filter(|request| !request.url().contains("currency-api"))
                 .map(|request| {
-                    let mut sent = json!({ "method": request.method().as_str(), "url": request.url() });
+                    let mut sent = json!({ "method": request.method().as_str(), "url": unsigned_url(request.url()) });
                     for header in &headers {
                         sent[header] = match header.as_str() {
                             "body" => json!(without_nonce(request.body())),
-                            "signed" => kraken_signed(request, scenario["api_secret"].as_str().unwrap_or_default()),
+                            "signed" => signed(request, scenario["api_secret"].as_str().unwrap_or_default()),
                             header => json!(request.header(header)),
                         };
                     }
@@ -332,6 +386,20 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
                 .filter(|(id, ..)| *id == connection_id)
                 .map(|(_, class, to, status)| json!([class, to, status]))
                 .collect();
+            if step["effects"].get("historical_jobs").is_some() {
+                let accounts: Vec<&str> = effects["accounts"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|account| account["id"].as_str())
+                    .collect();
+                effects["historical_jobs"] = queued
+                    .pushed::<SyncBinanceHistoricalBalancesJob>()
+                    .iter()
+                    .filter(|job| accounts.contains(&job.account.id.to_string().as_str()))
+                    .map(|job| json!([job.account.id, job.delay().as_secs()]))
+                    .collect();
+            }
             effects["digests"] = queued
                 .pushed::<SendDailyBankTransactionsSyncedEmailJob>()
                 .iter()
@@ -382,6 +450,14 @@ async fn running_the_sync_job_on_random_kraken_connections_matches_php(app: Appl
     // fixture skips them too.
     let _pauses = sleep::fake();
     assert_matches_php(&app, KRAKEN).await
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn running_the_sync_job_on_random_binance_connections_matches_php(app: Application) -> laravel::Result<()> {
+    // Binance's 429s are retried after 10, 30 and 60 seconds, and its sync pauses a second between
+    // calls; PHP's fixture skips them too.
+    let _pauses = sleep::fake();
+    assert_matches_php(&app, BINANCE).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]

@@ -5839,8 +5839,8 @@
                     "country"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/binance.rs:17"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ConnectBitpandaRequest",
@@ -5931,7 +5931,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:231"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:236"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ListInstitutionsRequest",
@@ -5999,7 +5999,7 @@
                 "rules": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:135"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:136"
         },
         {
             "id": "form-request:App\\Http\\Requests\\PauseSubscriptionRequest",
@@ -7595,7 +7595,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:38"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:39"
         },
         {
             "id": "inertia:settings/delete-account",
@@ -8458,7 +8458,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:924"
+            "rust_ref": "rust/src/jobs/banking.rs:999"
         },
         {
             "id": "job:App\\Jobs\\RetryTransientAiCategorizationJob",
@@ -8491,7 +8491,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:752"
+            "rust_ref": "rust/src/jobs/banking.rs:827"
         },
         {
             "id": "job:App\\Jobs\\SendNewsletterJob",
@@ -8540,7 +8540,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:694"
+            "rust_ref": "rust/src/jobs/banking.rs:697"
         },
         {
             "id": "job:App\\Jobs\\SyncBankingConnectionJob",
@@ -8558,7 +8558,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:77"
+            "rust_ref": "rust/src/jobs/banking.rs:78"
         },
         {
             "id": "job:App\\Jobs\\SyncBinanceHistoricalBalancesJob",
@@ -8573,8 +8573,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/banking.rs:756"
         },
         {
             "id": "job:App\\Jobs\\UndoImportJob",
@@ -13464,7 +13464,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:275"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:280"
         },
         {
             "id": "route:DELETE /settings/import/{import}",
@@ -16624,7 +16624,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:38"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:39"
         },
         {
             "id": "route:GET /settings/delete-account",
@@ -18215,7 +18215,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:135"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:136"
         },
         {
             "id": "route:PATCH /settings/labels/{label}",
@@ -20002,8 +20002,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/open_banking/binance.rs:17"
         },
         {
             "id": "route:POST /open-banking/bitpanda/connect",
@@ -20782,7 +20782,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:96"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:97"
         },
         {
             "id": "route:POST /settings/labels",

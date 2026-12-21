@@ -5,6 +5,7 @@
 
 pub mod account_mapping;
 pub mod authorization;
+pub mod binance;
 pub mod bitpanda;
 pub mod callback;
 pub mod connect;

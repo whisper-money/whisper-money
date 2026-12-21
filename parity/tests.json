@@ -43137,9 +43137,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "calculates_invested_amount_from_deposit_and_withdrawal_history"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::converts stablecoin deposits to fiat for invested_amount",
@@ -43149,9 +43150,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "converts_stablecoin_deposits_to_fiat_for_invested_amount"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::excludes internal transfers from invested_amount calculation",
@@ -43161,9 +43163,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "excludes_internal_transfers_from_invested_amount_calculation"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::fetches deposits from older windows when recent window is empty",
@@ -43173,9 +43176,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "fetches_deposits_from_older_windows_when_recent_window_is_empty"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::filters deposits by status 1 and withdrawals by status 6",
@@ -43185,9 +43189,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "filters_deposits_by_status_1_and_withdrawals_by_status_6"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::first sync fetches historical snapshots and converts using currency API",
@@ -43197,9 +43202,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "first_sync_fetches_historical_snapshots_and_converts_using_currency_api"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::handles USD stablecoins as 1:1 when target is USD",
@@ -43209,9 +43215,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "handles_usd_stablecoins_as_1_1_when_target_is_usd"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::handles empty balances gracefully",
@@ -43221,9 +43228,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "handles_empty_balances_gracefully"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::historical sync values a holding the rate provider cannot price",
@@ -43233,9 +43241,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "historical_sync_values_a_holding_the_rate_provider_cannot_price"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::includes locked balances in total",
@@ -43245,9 +43254,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "includes_locked_balances_in_total"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::paginates within a window when deposit history hits the 1000-record limit",
@@ -43257,9 +43267,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "paginates_within_a_window_when_deposit_history_hits_the_1000_record_limit"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::returns null invested_amount when no deposit or withdrawal history",
@@ -43269,9 +43280,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "returns_null_invested_amount_when_no_deposit_or_withdrawal_history"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::subsequent sync only fetches snapshots since last balance date",
@@ -43281,9 +43293,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "subsequent_sync_only_fetches_snapshots_since_last_balance_date"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::subsequent sync reuses last invested_amount instead of recalculating",
@@ -43293,9 +43306,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "subsequent_sync_reuses_last_invested_amount_instead_of_recalculating"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::syncs binance balance for unsupported quote currencies via usd conversion",
@@ -43305,9 +43319,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_binance_balance_for_unsupported_quote_currencies_via_usd_conversion"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::syncs binance balance using USDT fallback conversion",
@@ -43317,9 +43332,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_binance_balance_using_usdt_fallback_conversion"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::syncs binance balance using direct EUR pair",
@@ -43329,9 +43345,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_binance_balance_using_direct_eur_pair"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceBalanceSyncTest.php::updates existing balance for same date",
@@ -43341,9 +43358,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates_existing_balance_for_same_date"
     },
     {
         "id": "tests/Feature/OpenBanking/BinanceControllerTest.php::binance api_key and api_secret are required and must be at least 10 characters",
@@ -45841,9 +45859,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "binance_first_sync_gets_current_balance_immediately_and_dispatches_historical_job"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::binance subsequent sync does not dispatch historical job",
@@ -45855,9 +45874,10 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "binance_subsequent_sync_does_not_dispatch_historical_job"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::bitpanda sync calls balance sync service and updates last_synced_at",
@@ -46307,9 +46327,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "failed_method_logs_error_but_does_not_update_connection_status"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBinanceHistoricalBalancesJobTest.php::job does nothing if account has no banking connection",
@@ -46319,9 +46340,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "job_does_nothing_if_account_has_no_banking_connection"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBinanceHistoricalBalancesJobTest.php::job does nothing if connection is not binance",
@@ -46331,9 +46353,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "job_does_nothing_if_connection_is_not_binance"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBinanceHistoricalBalancesJobTest.php::job syncs historical balances via the service",
@@ -46343,9 +46366,10 @@
         "reasons": [
             "mocks",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "job_syncs_historical_balances_via_the_service"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a failure handle() already recorded is not logged twice as a job death",

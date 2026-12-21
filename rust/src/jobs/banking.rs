@@ -22,11 +22,12 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection, BankingSyncLog, MAX_SCHEDULED_RETRIES, User, UserMailLog, php_date};
 use crate::parity::PortOf;
 use crate::queue::EMAILS;
-use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, release_unique_lock};
+use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, dispatch_unique_pending, release_unique_lock};
 use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::services::banking::{
-    BankingError, FailedReply, balance_sync, bitpanda, enable_banking_syncer, indexa_capital, kraken, wise,
+    BankingError, FailedReply, balance_sync, binance, bitpanda, enable_banking_syncer, indexa_capital, kraken, wise,
 };
+use crate::services::currency_api::CurrencyApi;
 use crate::support::{php_str, php_value};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
@@ -71,7 +72,7 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
 /// scheduled retries), anything else fails the attempt and, on the last one, leaves the connection
 /// in Error, spending one of its scheduled retries unless the provider was only down.
 // @parity job:App\Jobs\SyncBankingConnectionJob partial
-// TODO(D3/D4): the syncers of Interactive Brokers, Binance and Coinbase; their connections
+// TODO(D3/D4): the syncers of Interactive Brokers and Coinbase; their connections
 // fail the job untouched.
 // TODO: the Sentry scope (connection tag and user) PHP sets for the run.
 #[derive(Queueable, Serialize)]
@@ -207,6 +208,7 @@ impl SyncRun {
                 | BankingProvider::IndexaCapital
                 | BankingProvider::Bitpanda
                 | BankingProvider::Kraken
+                | BankingProvider::Binance
         ) {
             return Err(laravel::Error::msg(format!(
                 "the {:?} sync is not ported to Rust yet",
@@ -243,6 +245,7 @@ impl SyncRun {
             BankingProvider::IndexaCapital => indexa_capital::sync(&self.connection, is_first_sync).await,
             BankingProvider::Bitpanda => bitpanda::sync(&self.connection, is_first_sync).await,
             BankingProvider::Kraken => kraken::sync(&self.connection, is_first_sync).await,
+            BankingProvider::Binance => binance::sync(&self.connection, is_first_sync).await,
             _ => {
                 let provider = EnableBankingProvider::configured().await?;
                 enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await
@@ -744,6 +747,78 @@ impl SyncAllBankingConnectionsJob {
 
 impl PortOf for SyncAllBankingConnectionsJob {
     const PHP_CLASS: &'static str = "App\\Jobs\\SyncAllBankingConnectionsJob";
+}
+
+/// Rebuilds a Binance account's past balances from its daily snapshots, half a minute after its
+/// connection's first sync recorded today's. Unique per account until it ends; a failure is only
+/// logged, the connection is left as it is.
+// @parity job:App\Jobs\SyncBinanceHistoricalBalancesJob
+#[derive(Queueable, Serialize)]
+pub struct SyncBinanceHistoricalBalancesJob {
+    pub account: Account,
+}
+
+#[job(tries = 3, backoff = [30.seconds(), 120.seconds(), 300.seconds()], timeout = 600.seconds())]
+impl SyncBinanceHistoricalBalancesJob {
+    fn middleware(&self) -> impl IntoMiddleware {
+        ReleaseUniqueLock::new::<Self>(self.unique_id())
+    }
+
+    async fn handle(self) -> laravel::Result<()> {
+        let Some(connection_id) = self.account.banking_connection_id else {
+            return Ok(());
+        };
+        let connection = BankingConnection::query()
+            .filter(BankingConnection::id.eq(connection_id) & BankingConnection::not_deleted())
+            .first()
+            .await?;
+        let Some(connection) = connection.filter(|connection| connection.provider == BankingProvider::Binance) else {
+            return Ok(());
+        };
+        let client = binance::client_of(&connection);
+
+        binance::sync_historical_balances(&self.account, &client, &mut CurrencyApi::default(), true)
+            .await
+            .map(drop)
+    }
+
+    async fn failed(self, error: &laravel::Error) -> laravel::Result<()> {
+        self.died(error).await
+    }
+}
+
+impl SyncBinanceHistoricalBalancesJob {
+    /// Queues the job for `account`, 30 seconds out, unless one for it is already waiting.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lock or the queue can't be reached.
+    pub async fn queue(account: Account) -> laravel::Result<()> {
+        let job = Self { account };
+        let unique_id = job.unique_id();
+        dispatch_unique_pending(job.dispatch().delay(30.seconds()), unique_id, Duration::ZERO).await?;
+
+        Ok(())
+    }
+
+    /// `failed()`: the failure is logged and the lock freed; the connection is left as it is.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lock can't be released.
+    pub async fn died(self, error: &laravel::Error) -> laravel::Result<()> {
+        tracing::error!(account_id = %self.account.id, error = %error, "Binance historical balance sync failed");
+
+        release_unique_lock::<Self>(self.unique_id()).await
+    }
+
+    fn unique_id(&self) -> String {
+        format!("binance-historical-{}", self.account.id)
+    }
+}
+
+impl PortOf for SyncBinanceHistoricalBalancesJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\SyncBinanceHistoricalBalancesJob";
 }
 
 /// The day's digest of the transactions the banks sent the user since the last one, once a day per
