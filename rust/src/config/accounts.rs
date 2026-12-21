@@ -72,16 +72,20 @@ impl Accounts {
 
         Ok(Self {
             demo_enabled: parity::config("app.demo.enabled", || env.demo_enabled).await?,
-            demo_email: parity::config("app.demo.email", || env.demo_email.clone()).await?,
-            demo_password: parity::config("app.demo.password", || env.demo_password.clone()).await?,
-            press_email: parity::config("app.press.email", || env.press_email.clone()).await?,
-            // A PHP test may null it, which reads as an unset password.
-            press_password: parity::config("app.press.password", || Some(env.press_password.clone()))
-                .await?
-                .unwrap_or_default(),
-            review_email: parity::config("app.review.email", || env.review_email.clone()).await?,
+            demo_email: text("app.demo.email", &env.demo_email).await?,
+            demo_password: text("app.demo.password", &env.demo_password).await?,
+            press_email: text("app.press.email", &env.press_email).await?,
+            press_password: text("app.press.password", &env.press_password).await?,
+            review_email: text("app.review.email", &env.review_email).await?,
             review_password: parity::config("app.review.password", || env.review_password.clone()).await?,
             admin_emails: parse_admin_emails(admin_emails.as_deref().unwrap_or_default()),
         })
     }
+}
+
+/// A string setting, which a PHP test may null: PHP reads it through `(string)`, so null is empty.
+async fn text(key: &'static str, default: &str) -> laravel::Result<String> {
+    Ok(parity::config(key, || Some(default.to_owned()))
+        .await?
+        .unwrap_or_default())
 }

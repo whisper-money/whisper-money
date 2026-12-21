@@ -316,3 +316,496 @@ async fn a_reseed_keeps_the_user_row(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+// PHP's `ResetDemoAccountCommandTest`, `ResetPressAccountCommandTest` and
+// `ResetReviewAccountCommandTest`, which run the command in process, so they can't reach this one.
+
+/// Sets PHP config keys as the PHP tests' `config([...])` does.
+#[cfg(feature = "test-hooks")]
+async fn set_config(values: Value) -> laravel::Result<()> {
+    let values: BTreeMap<String, Value> = serde_json::from_value(values)?;
+    let change = laravel::resolve::<app::test_hooks::TestState>()
+        .await?
+        .set_config(values);
+    assert!(change.ignored.is_empty(), "unread config {:?}", change.ignored);
+
+    Ok(())
+}
+
+/// The first column of the first row `sql` reads, with `email` bound to every `?`.
+async fn number(sql: &str, email: &str) -> laravel::Result<i64> {
+    let mut statement = query(sql.to_owned());
+    for _ in 0..sql.matches('?').count() {
+        statement = statement.bind(email.to_owned());
+    }
+
+    Ok(statement.scalar::<i64>().await?.unwrap_or_default())
+}
+
+async fn user_exists(email: &str) -> laravel::Result<bool> {
+    Ok(number("select count(*) from users where email = ?", email).await? > 0)
+}
+
+/// `count(*)` of the user's rows in `table`, narrowed by `condition`.
+async fn owned(table: &str, condition: &str, email: &str) -> laravel::Result<i64> {
+    number(
+        &format!(
+            "select count(*) from {table} where user_id = (select id from users where email = ?) and ({condition})"
+        ),
+        email,
+    )
+    .await
+}
+
+const DEMO: &str = "demo@whisper.money";
+const PRESS: &str = "prensa@whisper.money";
+const REVIEWER: &str = "openai-review@whisper.money";
+
+#[cfg(feature = "test-hooks")]
+async fn demo_config() -> laravel::Result<()> {
+    set_config(serde_json::json!({
+        "app.demo.enabled": true,
+        "app.demo.email": DEMO,
+        "app.demo.password": "demo",
+        "app.press.email": PRESS,
+        "app.press.password": "123456789",
+        "app.review.email": REVIEWER,
+        "app.review.password": "secret-review-password",
+    }))
+    .await
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn a_disabled_demo_creates_no_account(app: Application) -> laravel::Result<()> {
+    demo_config().await?;
+    set_config(serde_json::json!({ "app.demo.enabled": false })).await?;
+
+    app.command("demo:reset").await.assert_successful();
+
+    assert!(!user_exists(DEMO).await?);
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn an_unconfigured_demo_email_fails(app: Application) -> laravel::Result<()> {
+    demo_config().await?;
+    set_config(serde_json::json!({ "app.demo.email": null })).await?;
+
+    app.command("demo:reset").await.assert_failed();
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn the_demo_account_gets_its_accounts_transactions_and_categories(app: Application) -> laravel::Result<()> {
+    demo_config().await?;
+    let _queue = queue::fake();
+
+    app.command("demo:reset").await.assert_successful();
+
+    assert_eq!(
+        number(
+            "select count(*) from users where email = ? and email_verified_at is not null",
+            DEMO
+        )
+        .await?,
+        1
+    );
+    assert_eq!(owned("accounts", "true", DEMO).await?, 6);
+    assert!(owned("transactions", "true", DEMO).await? > 2000);
+    assert_eq!(owned("categories", "true", DEMO).await?, 65);
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn an_unverified_demo_user_is_verified(app: Application) -> laravel::Result<()> {
+    demo_config().await?;
+    let _queue = queue::fake();
+    create!(User::factory() { email: DEMO, email_verified_at: None }).await?;
+
+    app.command("demo:reset").await.assert_successful();
+
+    assert_eq!(
+        number(
+            "select count(*) from users where email = ? and email_verified_at is not null",
+            DEMO
+        )
+        .await?,
+        1
+    );
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn an_email_without_a_password_fails(app: Application) -> laravel::Result<()> {
+    demo_config().await?;
+
+    app.command(&format!("demo:reset --email={REVIEWER}"))
+        .await
+        .assert_failed();
+
+    assert!(!user_exists(REVIEWER).await?);
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn a_named_account_is_subscribed_and_partly_imported(app: Application) -> laravel::Result<()> {
+    demo_config().await?;
+    let _queue = queue::fake();
+
+    app.command(&format!(
+        "demo:reset --email={REVIEWER} --password=secret-review-password --imported"
+    ))
+    .await
+    .assert_successful();
+
+    assert_eq!(
+        owned("subscriptions", "stripe_id like 'sub_demo_%'", REVIEWER).await?,
+        1
+    );
+    assert!(owned("transactions", "source = 'manually_created'", REVIEWER).await? > 0);
+    assert!(owned("transactions", "source <> 'manually_created'", REVIEWER).await? > 0);
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn a_named_account_gets_its_own_subscription_beside_the_demo(app: Application) -> laravel::Result<()> {
+    demo_config().await?;
+    let _queue = queue::fake();
+
+    app.command("demo:reset").await.assert_successful();
+    app.command(&format!(
+        "demo:reset --email={REVIEWER} --password=secret-review-password"
+    ))
+    .await
+    .assert_successful();
+
+    assert_eq!(owned("subscriptions", "true", DEMO).await?, 1);
+    assert_eq!(owned("subscriptions", "true", REVIEWER).await?, 1);
+    // Each its own, not the demo's reused.
+    let distinct = query(
+        "select count(distinct stripe_id) from subscriptions where user_id in (select id from users where email in (?, ?))"
+            .to_owned(),
+    )
+    .bind(DEMO.to_owned())
+    .bind(REVIEWER.to_owned())
+    .scalar::<i64>()
+    .await?;
+    assert_eq!(distinct, Some(2));
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn an_unconfigured_press_account_fails_whatever_the_demo_switch(app: Application) -> laravel::Result<()> {
+    for demo_enabled in [true, false] {
+        demo_config().await?;
+        set_config(serde_json::json!({ "app.press.email": null, "app.demo.enabled": demo_enabled })).await?;
+
+        app.command("demo:reset --press").await.assert_failed();
+
+        assert!(!user_exists(PRESS).await?);
+    }
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn the_press_account_is_spanish_complete_and_survives_a_reseed(app: Application) -> laravel::Result<()> {
+    demo_config().await?;
+    let _queue = queue::fake();
+    // The 1st, before any generated time of day: the worst case for "this month isn't empty".
+    let today = laravel::now()
+        .timestamp()
+        .to_zoned_datetime(laravel::time::tz::TimeZone::UTC)
+        .date();
+    app.travel_to(format!("{}T03:00:00Z", today.first_of_month()).parse::<Timestamp>()?);
+
+    app.command("demo:reset --press").await.assert_successful();
+
+    let user = User::query()
+        .filter(User::email.eq(PRESS))
+        .first()
+        .await?
+        .expect("the press account");
+    assert_eq!(user.name, "Marta Ruiz Ferrer");
+    assert_eq!(
+        number(
+            "select count(*) from users where email = ? and locale = 'es' and currency_code = 'EUR' \
+             and email_verified_at is not null and onboarded_at is not null",
+            PRESS,
+        )
+        .await?,
+        1
+    );
+    assert_eq!(owned("subscriptions", "stripe_id like 'sub_press_%'", PRESS).await?, 1);
+    assert_eq!(owned("categories", "name = 'Supermercado'", PRESS).await?, 1);
+
+    let transactions = owned("transactions", "true", PRESS).await?;
+    assert!(transactions > 800);
+    assert!(owned("transactions", "description = 'Mercadona'", PRESS).await? > 0);
+    assert_eq!(
+        owned("transactions", "currency_code = 'EUR'", PRESS).await?,
+        transactions
+    );
+    assert!(
+        owned(
+            "transactions",
+            "transaction_date >= date_format(utc_date(), '%Y-%m-01')",
+            PRESS
+        )
+        .await?
+            > 0
+    );
+
+    for account_type in ["loan", "real_estate", "credit_card"] {
+        assert!(
+            owned("accounts", &format!("type = '{account_type}'"), PRESS).await? > 0,
+            "{account_type}"
+        );
+    }
+    for (account_type, detail) in [("loan", "loan_details"), ("real_estate", "real_estate_details")] {
+        let mine = format!(
+            "account_id in (select id from accounts where type = '{account_type}' and user_id = (select id from users where email = ?))"
+        );
+        assert_eq!(
+            number(&format!("select count(*) from {detail} where {mine}"), PRESS).await?,
+            1,
+            "{detail}"
+        );
+        assert!(
+            number(&format!("select count(*) from account_balances where {mine}"), PRESS).await? > 0,
+            "{account_type} balances"
+        );
+    }
+
+    let budget = "budget_id = (select id from budgets where name = 'Compra del mes' and user_id = (select id from users where email = ?))";
+    assert_eq!(
+        number(&format!("select count(*) from budget_category where {budget}"), PRESS).await?,
+        1
+    );
+    assert_eq!(
+        number(
+            &format!(
+                "select count(*) from budget_periods where {budget} and utc_date() between start_date and end_date"
+            ),
+            PRESS
+        )
+        .await?,
+        1
+    );
+    assert!(
+        number(
+            &format!("select count(*) from budget_transactions where budget_period_id in (select id from budget_periods where {budget})"),
+            PRESS
+        )
+        .await?
+            > 0
+    );
+    assert_eq!(
+        owned("budgets", "name = 'Compra del mes' and notify_on_over_limit = 0", PRESS).await?,
+        1
+    );
+    assert_eq!(
+        owned(
+            "user_settings",
+            "notify_on_inactive_no_bank = 0 and notify_on_bank_transactions_synced = 0 \
+             and include_loans_in_net_worth_chart = 1 and include_real_estate_in_net_worth_chart = 1",
+            PRESS
+        )
+        .await?,
+        1
+    );
+
+    app.command("demo:reset --press").await.assert_successful();
+
+    let reseeded = User::query().filter(User::email.eq(PRESS)).get().await?;
+    assert_eq!(reseeded.len(), 1);
+    assert_eq!(reseeded[0].id, user.id);
+    assert_eq!(owned("subscriptions", "true", PRESS).await?, 1);
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn the_press_history_is_matched_by_a_rule_on_its_savings_account(app: Application) -> laravel::Result<()> {
+    use app::models::{Account, AutomationRule};
+    use app::services::automation_rules::{Rule, applier};
+
+    demo_config().await?;
+    let _queue = queue::fake();
+
+    app.command("demo:reset --press").await.assert_successful();
+
+    let user = User::query()
+        .filter(User::email.eq(PRESS))
+        .first()
+        .await?
+        .expect("the press account");
+    let savings = Account::query()
+        .filter(Account::user_id.eq(user.id) & Account::r#type.eq(app::enums::AccountType::Savings))
+        .first()
+        .await?
+        .expect("a savings account");
+    let on_savings = query(format!(
+        "select count(*) from transactions where account_id = '{}'",
+        savings.id
+    ))
+    .scalar::<i64>()
+    .await?
+    .unwrap_or_default();
+    assert!(on_savings > 0);
+
+    let rule = create!(AutomationRule::factory() {
+        user_id: user.id,
+        title: "Todo el ahorro",
+        priority: 0,
+        rules_json: serde_json::json!({ "==": [{ "var": "account_name" }, savings.name] }),
+        action_category_id: None,
+    })
+    .await?;
+    let matches = applier::matching_ids(&Rule::new(rule), false, None).await?;
+    assert_eq!(i64::try_from(matches.len())?, on_savings);
+
+    // No seeded bank may point at a third-party CDN that can go dark.
+    assert_eq!(
+        number(
+            "select count(*) from banks where logo is not null and logo not like '/images/banks/logos/%' \
+             and id in (select bank_id from accounts where user_id = (select id from users where email = ?))",
+            PRESS
+        )
+        .await?,
+        0
+    );
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn a_reseed_leaves_no_orphaned_savings_goal(app: Application) -> laravel::Result<()> {
+    use app::models::Label;
+
+    demo_config().await?;
+    let _queue = queue::fake();
+    app.command("demo:reset --press").await.assert_successful();
+    let user = User::query()
+        .filter(User::email.eq(PRESS))
+        .first()
+        .await?
+        .expect("the press account");
+    let label = create!(Label::factory() { user_id: user.id, name: "Moto" }).await?;
+    query(format!(
+        "insert into savings_goals (id, user_id, label_id, name, kind, target_amount, initial_amount, created_at, updated_at) \
+         values (uuid(), '{}', '{}', 'Moto', 'one_off', 1700000, 0, now(), now())",
+        user.id, label.id
+    ))
+    .unprepared()
+    .await?;
+
+    app.command("demo:reset --press").await.assert_successful();
+
+    assert_eq!(owned("savings_goals", "true", PRESS).await?, 0);
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn an_unconfigured_reviewer_password_fails_whatever_the_demo_switch(app: Application) -> laravel::Result<()> {
+    for demo_enabled in [true, false] {
+        demo_config().await?;
+        set_config(serde_json::json!({ "app.review.password": null, "app.demo.enabled": demo_enabled })).await?;
+
+        app.command("demo:reset --review").await.assert_failed();
+
+        assert!(!user_exists(REVIEWER).await?);
+    }
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn the_reviewer_account_has_what_the_stored_cases_ask_about(app: Application) -> laravel::Result<()> {
+    demo_config().await?;
+    let _queue = queue::fake();
+    // The production reviewer account is on the Spanish locale.
+    let existing = create!(User::factory() { email: REVIEWER, locale: Some("es".to_owned()) }).await?;
+
+    app.command("demo:reset --review").await.assert_successful();
+
+    let users = User::query().filter(User::email.eq(REVIEWER)).get().await?;
+    assert_eq!(users.len(), 1);
+    assert_eq!(users[0].id, existing.id);
+    assert_eq!(
+        number(
+            "select count(*) from users where email = ? and locale = 'en' and currency_code = 'EUR'",
+            REVIEWER
+        )
+        .await?,
+        1
+    );
+    assert_eq!(
+        owned("subscriptions", "stripe_id like 'sub_demo_%'", REVIEWER).await?,
+        1
+    );
+    assert_eq!(owned("transactions", "currency_code <> 'EUR'", REVIEWER).await?, 0);
+
+    assert_eq!(owned("categories", "name = 'Groceries'", REVIEWER).await?, 1);
+    assert!(
+        owned(
+            "transactions",
+            "transaction_date >= date_format(utc_date(), '%Y-%m-01')",
+            REVIEWER
+        )
+        .await?
+            > 0
+    );
+    assert!(
+        owned(
+            "transactions",
+            "transaction_date >= date_format(utc_date() - interval 1 month, '%Y-%m-01') \
+             and transaction_date < date_format(utc_date(), '%Y-%m-01')",
+            REVIEWER
+        )
+        .await?
+            > 0
+    );
+
+    let misfiled = owned(
+        "transactions",
+        "description = 'Uber Ride' and category_id = (select id from categories where name = 'Shopping' \
+         and user_id = transactions.user_id)",
+        REVIEWER,
+    )
+    .await?;
+    assert!((1..=6).contains(&misfiled), "{misfiled} misfiled rides");
+    assert_eq!(owned("accounts", "name = 'Cash'", REVIEWER).await?, 1);
+    assert!(owned("transactions", "description = 'Amazon.com Purchase'", REVIEWER).await? > 0);
+    assert_eq!(owned("transactions", "source <> 'enablebanking'", REVIEWER).await?, 0);
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn the_reviewer_account_is_reset_daily_once_its_password_is_set(app: Application) -> laravel::Result<()> {
+    let output = app
+        .command("schedule:list")
+        .await
+        .assert_successful()
+        .output()
+        .to_owned();
+    // The list shows the UTC minute it wakes at; a filter checks 04:10 in Madrid.
+    let entry = output.lines().find(|line| line.starts_with("demo:reset --review"));
+    assert!(entry.is_some_and(|line| line.contains("10 * * * *")), "{output}");
+
+    demo_config().await?;
+    assert!(app::console::demo::review_account_configured().await?);
+    set_config(serde_json::json!({ "app.review.password": null })).await?;
+    assert!(!app::console::demo::review_account_configured().await?);
+    Ok(())
+}

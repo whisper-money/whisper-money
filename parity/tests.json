@@ -19283,9 +19283,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::the_demo_account_gets_its_accounts_transactions_and_categories"
     },
     {
         "id": "tests/Feature/Console/ResetDemoAccountCommandTest.php::demo:reset does nothing when the demo account is disabled",
@@ -19295,9 +19296,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::a_disabled_demo_creates_no_account"
     },
     {
         "id": "tests/Feature/Console/ResetDemoAccountCommandTest.php::demo:reset fails if a password is not passed alongside an explicit email",
@@ -19307,9 +19309,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::an_email_without_a_password_fails"
     },
     {
         "id": "tests/Feature/Console/ResetDemoAccountCommandTest.php::demo:reset fails if demo email is not configured",
@@ -19319,9 +19322,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::an_unconfigured_demo_email_fails"
     },
     {
         "id": "tests/Feature/Console/ResetDemoAccountCommandTest.php::demo:reset seeds a named reviewer account on the Standard plan with imported transactions",
@@ -19331,9 +19335,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::a_named_account_is_subscribed_and_partly_imported"
     },
     {
         "id": "tests/Feature/Console/ResetDemoAccountCommandTest.php::demo:reset subscribes a named account even when the public demo account already exists",
@@ -19343,9 +19348,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::a_named_account_gets_its_own_subscription_beside_the_demo"
     },
     {
         "id": "tests/Feature/Console/ResetDemoAccountCommandTest.php::demo:reset verifies existing unverified demo user",
@@ -19355,9 +19361,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::an_unverified_demo_user_is_verified"
     },
     {
         "id": "tests/Feature/Console/ResetPressAccountCommandTest.php::demo:reset --press fails when the press account is not configured",
@@ -19367,9 +19374,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::an_unconfigured_press_account_fails_whatever_the_demo_switch"
     },
     {
         "id": "tests/Feature/Console/ResetPressAccountCommandTest.php::demo:reset --press leaves no orphaned savings goal behind",
@@ -19379,9 +19387,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::a_reseed_leaves_no_orphaned_savings_goal"
     },
     {
         "id": "tests/Feature/Console/ResetPressAccountCommandTest.php::demo:reset --press seeds a Spanish account that survives a re-run",
@@ -19392,9 +19401,10 @@
             "artisan",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::the_press_account_is_spanish_complete_and_survives_a_reseed"
     },
     {
         "id": "tests/Feature/Console/ResetPressAccountCommandTest.php::demo:reset --press seeds a history that automation rules can actually match",
@@ -19404,9 +19414,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::the_press_history_is_matched_by_a_rule_on_its_savings_account"
     },
     {
         "id": "tests/Feature/Console/ResetReviewAccountCommandTest.php::demo:reset --review fails when the reviewer password is not configured",
@@ -19416,9 +19427,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::an_unconfigured_reviewer_password_fails_whatever_the_demo_switch"
     },
     {
         "id": "tests/Feature/Console/ResetReviewAccountCommandTest.php::demo:reset --review seeds the data the stored test cases ask about, ending today",
@@ -19428,9 +19440,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::the_reviewer_account_has_what_the_stored_cases_ask_about"
     },
     {
         "id": "tests/Feature/Console/ResetReviewAccountCommandTest.php::the reviewer account is reset daily once its password is configured",
@@ -19439,9 +19452,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::the_reviewer_account_is_reset_daily_once_its_password_is_set"
     },
     {
         "id": "tests/Feature/Console/ResetUserCategoriesCommandTest.php::command fails when the user is not found",
