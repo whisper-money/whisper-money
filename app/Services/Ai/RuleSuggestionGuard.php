@@ -214,7 +214,7 @@ class RuleSuggestionGuard
     private function samplesFor(Collection $matches, string $field): array
     {
         return $matches
-            ->map(fn (Transaction $transaction): string => trim((string) ($transaction->description ?: $transaction->{$field})))
+            ->map(fn (Transaction $transaction): string => trim($transaction->sourceDescriptionOrDescription() ?: (string) $transaction->{$field}))
             ->filter()
             ->unique()
             ->take(self::SAMPLE_LIMIT)

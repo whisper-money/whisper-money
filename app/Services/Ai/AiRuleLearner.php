@@ -193,13 +193,14 @@ class AiRuleLearner
         $corpus = $this->descriptionCorpus($transaction->user_id);
         $threshold = $corpus['count'] * (float) config('ai_suggestions.noise_token_fraction');
 
-        return $this->tokenizer->distinctiveTokens((string) $transaction->description, $corpus['frequency'], $threshold);
+        return $this->tokenizer->distinctiveTokens($transaction->sourceDescriptionOrDescription(), $corpus['frequency'], $threshold);
     }
 
     /**
      * The user's description document-frequency map and corpus size, loaded once
-     * per instance. Safe to memoize: descriptions are never mutated by a
-     * categorization change, so the corpus is stable across a bulk correction.
+     * per instance. Built from the text each transaction arrived with, which is
+     * what rules match on and which never changes (a rename only touches the
+     * shown description), so the corpus is stable across a bulk correction.
      *
      * @return array{frequency: array<string, int>, count: int}
      */
@@ -208,7 +209,8 @@ class AiRuleLearner
         return $this->descriptionCorpus[$userId] ??= (function () use ($userId): array {
             $descriptions = Transaction::query()
                 ->where('user_id', $userId)
-                ->pluck('description')
+                ->selectRaw('COALESCE(source_description, description) as source_text')
+                ->pluck('source_text')
                 ->all();
 
             return [

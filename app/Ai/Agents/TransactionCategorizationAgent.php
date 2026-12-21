@@ -27,7 +27,9 @@ class TransactionCategorizationAgent implements Agent, HasStructuredOutput
           - "transactions": the transactions to categorize. Each has a "ref" (echo it back
             verbatim), a "text" (the bank description), an "amount", a "direction"
             (outflow = money spent, inflow = money received) and optional "creditor_name"
-            / "debtor_name" counterparties.
+            / "debtor_name" counterparties. When the user renamed the transaction, it also
+            has a "user_description": the user's own name for it, a strong hint of what the
+            transaction is.
           - "categories": the user's existing LEAF categories. Each has an "index", a "path"
             (parent > child), a "type" and a "direction". You may ONLY choose from these.
 
