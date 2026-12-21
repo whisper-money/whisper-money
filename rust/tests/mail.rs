@@ -7,6 +7,8 @@ mod support;
 
 #[path = "mail/newsletters.rs"]
 mod newsletters;
+#[path = "mail/updates.rs"]
+mod updates;
 #[path = "mail/user_emails_report.rs"]
 mod user_emails_report;
 

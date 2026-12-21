@@ -9,6 +9,7 @@ pub mod inline_css;
 pub mod markdown;
 mod newsletter;
 pub mod transport;
+pub mod updates;
 pub mod views;
 
 pub use newsletter::NewsletterMail;
