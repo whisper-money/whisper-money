@@ -50,6 +50,7 @@ use LogicException;
  * @property ?Carbon $ai_suggested_category_at
  * @property ?string $ai_model
  * @property ?string $import_id
+ * @property ?string $source_description
  */
 class Transaction extends Model
 {
@@ -76,6 +77,7 @@ class Transaction extends Model
         'ai_suggested_category_at',
         'ai_model',
         'description',
+        'source_description',
         'original_description',
         'transaction_date',
         'amount',
@@ -125,16 +127,31 @@ class Transaction extends Model
     }
 
     /**
-     * Keep the date the source gave a row once the user moves it onto another
-     * day, so the sync watermark and the derived balance history stay on the
-     * source's timeline instead of following the edit.
+     * Keep what the source gave a row once the user edits it, so whatever
+     * matches on the source's own data keeps doing so.
      *
-     * Only the first move records it - the point is where the source put the row,
-     * not where the user last had it. Manual rows have no source timeline to
-     * preserve, so they keep the column null.
+     * The date: only the first move records it - the point is where the source
+     * put the row, not where the user last had it - so the sync watermark and
+     * the derived balance history stay on the source's timeline. Manual rows
+     * have no source timeline to preserve, so they keep the column null.
+     *
+     * The description: every insert path (imports, bank syncs, manual
+     * creation, splits, demo data) records what it stored, unless it set the
+     * source description itself. A manual row has no source text of its own,
+     * so renaming it renames its source too and it never reads as edited.
      */
     protected static function booted(): void
     {
+        static::creating(function (Transaction $transaction): void {
+            $transaction->source_description ??= $transaction->description;
+        });
+
+        static::updating(function (Transaction $transaction): void {
+            if ($transaction->source === TransactionSource::ManuallyCreated && $transaction->isDirty('description')) {
+                $transaction->source_description = $transaction->description;
+            }
+        });
+
         static::updating(function (Transaction $transaction): void {
             if ($transaction->source === TransactionSource::ManuallyCreated) {
                 return;
@@ -190,6 +207,23 @@ class Transaction extends Model
     public function splits(): HasMany
     {
         return $this->hasMany(self::class, 'split_parent_id');
+    }
+
+    /**
+     * The description as it arrived, falling back to the current one for rows
+     * the source_description backfill has not reached yet.
+     */
+    public function sourceDescriptionOrDescription(): string
+    {
+        return (string) ($this->source_description ?? $this->description);
+    }
+
+    /**
+     * Whether the user renamed this row away from the text it arrived with.
+     */
+    public function isDescriptionEdited(): bool
+    {
+        return $this->source_description !== null && $this->source_description !== $this->description;
     }
 
     /**

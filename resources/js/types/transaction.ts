@@ -31,6 +31,12 @@ export interface Transaction {
     split_siblings?: TransactionSplitSibling[];
     category_id: UUID | null;
     description: string;
+    /**
+     * The description the bank sync or the import stored, kept as it was when
+     * `description` is renamed. Null until the backfill reaches the row: fall
+     * back to `description`. Absent on payloads the app sends.
+     */
+    source_description?: string | null;
     transaction_date: string;
     /** Where the bank or the import file dated this row, kept once the user moved it. Null when never moved. */
     source_date?: string | null;

@@ -81,6 +81,11 @@ class BackfillTransactionDescriptions extends Command
                     // of which this touches.
                     $transaction->updateQuietly([
                         'description' => $formatted['description'],
+                        // The formatted text is what a sync would store today,
+                        // so the source follows unless the user renamed the row.
+                        'source_description' => $transaction->isDescriptionEdited()
+                            ? $transaction->source_description
+                            : $formatted['description'],
                         'original_description' => $transaction->original_description ?? $formatted['original_description'],
                     ]);
                 }

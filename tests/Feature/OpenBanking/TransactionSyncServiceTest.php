@@ -409,6 +409,8 @@ test('sync formats BBVA transaction descriptions and stores original', function 
     $transaction = $account->transactions()->first();
     expect($transaction->description)->toBe('Adeudo de Endesa / Pago de Adeudo Directo SEPA');
     expect($transaction->original_description)->toBe('ADEUDO DE ENDESA // PAGO DE ADEUDO DIRECTO SEPA');
+    // The source description is the formatted text, what landed in description.
+    expect($transaction->source_description)->toBe('Adeudo de Endesa / Pago de Adeudo Directo SEPA');
 });
 
 test('sync does not format descriptions for non-BBVA banks', function () {

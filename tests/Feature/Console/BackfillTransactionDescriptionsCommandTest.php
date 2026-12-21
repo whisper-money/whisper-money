@@ -27,6 +27,7 @@ test('reformats already-imported descriptions that still carry the remittance ta
 
     expect($transaction->description)->toBe('BAR CONO');
     expect($transaction->original_description)->toBe('/TXT/D|BAR CONO');
+    expect($transaction->source_description)->toBe('BAR CONO');
 });
 
 test('leaves untagged descriptions alone', function () {
