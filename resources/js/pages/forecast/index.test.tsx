@@ -707,6 +707,28 @@ describe('editing the forecast', () => {
         }
     });
 
+    it('marks a simulated line on the phone and does not open it', () => {
+        viewport.isMobile = true;
+
+        try {
+            const data = editable();
+            data.plan.expenses[0].items[1].simulated = true;
+            renderPage(data, editingInput());
+
+            const entry = document.querySelector(
+                '[data-test="forecast-entry-line:insurance"]',
+            ) as HTMLElement;
+            expect(
+                entry.querySelector('[data-test="forecast-simulated-line"]'),
+            ).toHaveTextContent('Simulation');
+
+            fireEvent.click(entry);
+            expect(sheet('forecast-line-sheet')).toBeNull();
+        } finally {
+            viewport.isMobile = false;
+        }
+    });
+
     it('stops forecasting a line', () => {
         visit.mockClear();
         renderPage(editable(), editingInput());

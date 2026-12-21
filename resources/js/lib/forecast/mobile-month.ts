@@ -38,6 +38,8 @@ export interface MobileMonthEntry {
     status: 'paid' | 'pending' | null;
     /** What tapping it opens, or null when the month cannot change. */
     target: ForecastEditTarget | null;
+    /** A line worked out as the user is simulating it (see ForecastSimulation). */
+    simulated?: boolean;
 }
 
 export interface MobileMonthGroup {
@@ -126,6 +128,7 @@ function lineEntries(
                 date: line.occurrenceDates[scope.column.month] ?? null,
                 status,
                 target: lineTarget(line, scope.column),
+                simulated: line.simulated,
             },
         ];
     });
