@@ -172,7 +172,10 @@ class AuthorizationController extends Controller
             // current consent still works, so syncing carries on while the user
             // is at the bank, and abandoning the flow there leaves a working
             // connection working. Only an unusable one has nothing to lose by
-            // going Pending.
+            // going Pending. This write's `updated_at` is when the reconnect
+            // started: past BankingConnection::ABANDONED_RECONNECT_GRACE_MINUTES
+            // the Pending connection counts as broken again, so leave a Pending
+            // row unwritten until the callback lands.
             'status' => $connection->isActive()
                 ? BankingConnectionStatus::Active
                 : BankingConnectionStatus::Pending,
