@@ -81,6 +81,19 @@ export const EMPTY_CELL = (
     <PlanCell className="text-muted-foreground">—</PlanCell>
 );
 
+/** Marks a line worked out as the user is simulating it: never stored. */
+export function SimulatedBadge() {
+    return (
+        <Badge
+            variant="outline"
+            className="rounded-full border-foreground px-2 py-0 text-[11px]"
+            data-test="forecast-simulated-line"
+        >
+            {__('Simulation')}
+        </Badge>
+    );
+}
+
 /** A month the free plan does not show: a blurred placeholder, no figure. */
 export function LockedCell() {
     return (
@@ -155,15 +168,7 @@ export function LineHeader({
             <span className="text-[13px]">{name ?? lineName(line)}</span>
             <span className="flex flex-wrap items-center gap-1.5">
                 <KindBadge kind={line.kind} />
-                {line.simulated && (
-                    <Badge
-                        variant="outline"
-                        className="rounded-full border-foreground px-2 py-0 text-[11px]"
-                        data-test="forecast-simulated-line"
-                    >
-                        {__('Simulation')}
-                    </Badge>
-                )}
+                {line.simulated && <SimulatedBadge />}
                 <span className="text-[11px] text-muted-foreground">
                     {withAccount(
                         line.simulated

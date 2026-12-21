@@ -13,11 +13,18 @@ import {
     type ForecastData,
     type ForecastGroup,
     type ForecastLine,
+    type ForecastSimulationChange,
 } from '@/types/forecast';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 export type ForecastEditTarget =
-    | { kind: 'line'; line: ForecastLine; month: string }
+    | {
+          kind: 'line';
+          line: ForecastLine;
+          month: string;
+          /** Opened from the simulation bar to rework the change being simulated (see ForecastSimulation). */
+          change?: ForecastSimulationChange;
+      }
     | {
           kind: 'estimate';
           group: ForecastGroup;
@@ -115,6 +122,7 @@ export function ForecastEditorProvider({
                     {...sheet}
                     line={target.line}
                     month={target.month}
+                    change={target.change}
                 />
             )}
             {sheet && target?.kind === 'estimate' && (

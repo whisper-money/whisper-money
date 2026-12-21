@@ -64,19 +64,19 @@ class ForecastPresenter
     ) {}
 
     /**
-     * With a line being simulated (see ForecastSimulation) the whole page is
-     * worked out with it, and `simulation` compares each account it moves
+     * With a simulation (see ForecastSimulation) the whole page is worked out
+     * with the lines as it leaves them, and `simulation` compares each account it moves
      * with and without it, says whether it improves or worsens the user's
      * money (see ForecastSimulationVerdict) and, when the view shows it,
      * gives the line the chart draws without it (`baseline`).
      *
      * @param  string|null  $accountId  Null opens the day-to-day money (see scopeOf()); ALL_ACCOUNTS and MY_ACCOUNTS show several accounts together.
-     * @param  ForecastItem|null  $simulated  The line being simulated, never stored.
+     * @param  list<ForecastItem>  $simulated  The lines as the simulation leaves them, never stored: the new line, or the line changed first.
      * @return array{forecast: array<string, mixed>, projectionInput: array<string, mixed>|null, simulation: array<string, mixed>|null}
      *
      * @throws NotFoundHttpException When the account is not one the forecast includes.
      */
-    public function present(User $user, string $spaceId, ?string $accountId, int $horizon, ?ForecastItem $simulated = null): array
+    public function present(User $user, string $spaceId, ?string $accountId, int $horizon, array $simulated = []): array
     {
         $today = $user->localToday()->toDateString();
         $isPro = $user->hasProPlan();
@@ -98,8 +98,8 @@ class ForecastPresenter
         }
 
         $context = $this->context($user, $spaceId, $today, $included, $horizon, $isPro, $simulated);
-        $without = $simulated === null ? null : $this->context($user, $spaceId, $today, $included, $horizon, $isPro);
-        $simulation = $this->simulation($without, $context, $simulated);
+        $without = $simulated === [] ? null : $this->context($user, $spaceId, $today, $included, $horizon, $isPro);
+        $simulation = $this->simulation($without, $context, $simulated[0] ?? null);
 
         if ($scope !== self::ONE_ACCOUNT) {
             $shown = $scope === self::MY_ACCOUNTS ? $context->narrowedTo($spending) : $context;
@@ -345,8 +345,9 @@ class ForecastPresenter
      * or without Pro only the next month.
      *
      * @param  Collection<int, Account>  $included
+     * @param  list<ForecastItem>  $simulated
      */
-    private function context(User $user, string $spaceId, string $today, Collection $included, int $horizon, bool $isPro, ?ForecastItem $simulated = null): ForecastContext
+    private function context(User $user, string $spaceId, string $today, Collection $included, int $horizon, bool $isPro, array $simulated = []): ForecastContext
     {
         $plan = $this->builder->build($user, $spaceId, null, $horizon + 1, $today, $simulated);
         $projected = collect($this->projector->project($plan->input)['accounts'])->keyBy('accountId')->all();

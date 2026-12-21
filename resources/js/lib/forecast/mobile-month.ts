@@ -38,6 +38,8 @@ export interface MobileMonthEntry {
     status: 'paid' | 'pending' | null;
     /** What tapping it opens, or null when the month cannot change. */
     target: ForecastEditTarget | null;
+    /** A line worked out as the user is simulating it (see ForecastSimulation). */
+    simulated?: boolean;
 }
 
 export interface MobileMonthGroup {
@@ -66,12 +68,16 @@ interface Scope {
     accountNameOf: (accountId: string) => string | undefined;
 }
 
-/** A line can be changed in a month it lands in, and in the month in progress only while it is still to come. */
+/**
+ * A line can be changed in a month it lands in, and in the month in progress
+ * only while it is still to come; never while it is simulated.
+ */
 function lineTarget(
     line: ForecastLine,
     column: ForecastMonthColumn,
 ): ForecastEditTarget | null {
     const editable =
+        !line.simulated &&
         line.occurrenceDates[column.month] !== undefined &&
         (column.status !== 'current' || line.current.status === 'pending');
 
@@ -122,6 +128,7 @@ function lineEntries(
                 date: line.occurrenceDates[scope.column.month] ?? null,
                 status,
                 target: lineTarget(line, scope.column),
+                simulated: line.simulated,
             },
         ];
     });

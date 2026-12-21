@@ -3637,6 +3637,7 @@
     "Keep it in my plan": "Garder dans mon plan",
     "in :month": "en :month",
     "from :month": "à partir de :month",
+    "only in :month": "seulement en :month",
     "The money leaves it": "L’argent en sort",
     "The money arrives here": "L’argent y arrive",
     ":change against not simulating it": ":change par rapport à sans simulation",

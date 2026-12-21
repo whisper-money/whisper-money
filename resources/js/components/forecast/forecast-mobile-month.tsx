@@ -2,6 +2,7 @@ import { useForecastEditor } from '@/components/forecast/forecast-editor';
 import {
     KindBadge,
     signedFigure,
+    SimulatedBadge,
     useBandHint,
     useEstimateBasis,
 } from '@/components/forecast/forecast-plan-cells';
@@ -151,6 +152,7 @@ function EntryRow({
                 <span className="truncate text-[13px]">{entry.name}</span>
                 <span className="flex flex-wrap items-center gap-1.5">
                     <KindBadge kind={entry.kind} />
+                    {entry.simulated && <SimulatedBadge />}
                     {entry.accountName && (
                         <span className="text-[11px] text-muted-foreground">
                             {entry.accountName}

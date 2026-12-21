@@ -1,6 +1,11 @@
+import { withLine } from '@/lib/forecast/edits';
 import { type ProjectionInput } from '@/lib/forecast/types';
 import {
+    type ForecastAllPlan,
+    type ForecastLine,
+    type ForecastPlan,
     type ForecastSimulationAccount,
+    type ForecastSimulationChange,
     type ForecastSimulationFields,
 } from '@/types/forecast';
 
@@ -22,6 +27,30 @@ export function withoutSimulation(input: ProjectionInput): ProjectionInput {
             (occurrence) => occurrence.itemId !== SIMULATED_LINE_ID,
         ),
     };
+}
+
+/**
+ * The projection input without a simulated change: the line back as it is
+ * stored, and without the line the change may carry it on as.
+ */
+export function withoutChange(
+    input: ProjectionInput,
+    change: ForecastSimulationChange,
+): ProjectionInput {
+    return withLine(withoutSimulation(input), change.itemId, [
+        change.definition,
+    ]);
+}
+
+/** The row of the plan that shows a line, if the plan shows it. */
+export function planLine(
+    plan: ForecastPlan | ForecastAllPlan,
+    itemId: string,
+): ForecastLine | undefined {
+    return [...plan.income, ...plan.expenses]
+        .flatMap((group) => group.items)
+        .concat(plan.transfers)
+        .find((line) => line.id === itemId);
 }
 
 /** What the "add" sheet opens on to change the simulation. */

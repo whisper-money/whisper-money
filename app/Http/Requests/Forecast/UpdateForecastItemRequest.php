@@ -4,8 +4,8 @@ namespace App\Http\Requests\Forecast;
 
 use App\Enums\ForecastFrequency;
 use App\Services\Forecast\Data\ExpandableItem;
+use App\Services\Forecast\Data\ForecastItemEdit;
 use App\Services\Forecast\ForecastCalendar;
-use App\Services\Forecast\ForecastItemWriter;
 use App\Services\Forecast\OccurrenceExpander;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -55,46 +55,32 @@ class UpdateForecastItemRequest extends ForecastItemActionRequest
         ];
     }
 
-    public function isFromHere(): bool
+    /**
+     * The change as the writer applies it (see ForecastItemWriter::change()).
+     */
+    public function edit(): ForecastItemEdit
     {
-        return $this->input('scope') === 'from_here';
+        return ForecastItemEdit::fromInput($this->item(), $this->editFields());
     }
 
-    public function occurrenceDate(): string
+    /**
+     * The fields that describe the change, as validated.
+     *
+     * @return array<string, mixed>
+     */
+    public function editFields(): array
+    {
+        return $this->safe()->only(['scope', 'occurrence_date', 'amount', 'frequency', 'day']);
+    }
+
+    private function occurrenceDate(): string
     {
         return (string) $this->input('occurrence_date');
     }
 
-    public function day(): ?int
+    private function day(): ?int
     {
         return $this->filled('day') ? (int) $this->input('day') : null;
-    }
-
-    public function frequency(): ?ForecastFrequency
-    {
-        return $this->filled('frequency') ? ForecastFrequency::from((string) $this->input('frequency')) : null;
-    }
-
-    /**
-     * The new amount with the line's sign, or null when it stays.
-     */
-    public function signedAmount(): ?int
-    {
-        if (! $this->filled('amount')) {
-            return null;
-        }
-
-        $isIncome = (ForecastItemWriter::amountOn($this->item(), $this->occurrenceDate()) ?? 0) > 0;
-
-        return $isIncome ? (int) $this->input('amount') : -(int) $this->input('amount');
-    }
-
-    /**
-     * The day picked for this occurrence alone, as the date it moves to.
-     */
-    public function movedTo(): ?string
-    {
-        return $this->day() === null ? null : ForecastCalendar::onDay($this->occurrenceDate(), $this->day());
     }
 
     /**

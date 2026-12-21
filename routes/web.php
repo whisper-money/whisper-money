@@ -373,6 +373,8 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
         Route::post('forecast/simulation', [ForecastSimulationController::class, 'store'])->name('forecast.simulation.store');
         Route::post('forecast/simulation/apply', [ForecastSimulationController::class, 'apply'])->name('forecast.simulation.apply');
         Route::post('forecast/simulation/keep', [ForecastSimulationController::class, 'keep'])->name('forecast.simulation.keep');
+        Route::post('forecast/simulation/items/{item}', [ForecastSimulationController::class, 'storeChange'])->name('forecast.simulation.items.store');
+        Route::post('forecast/simulation/items/{item}/keep', [ForecastSimulationController::class, 'keepChange'])->name('forecast.simulation.items.keep');
         Route::delete('forecast/simulation', [ForecastSimulationController::class, 'destroy'])->name('forecast.simulation.destroy');
         Route::post('forecast/spikes/{transaction}', [ForecastSpikeController::class, 'store'])->name('forecast.spikes.store');
         Route::patch('forecast/accounts/{account}', [ForecastAccountSettingController::class, 'update'])->name('forecast.accounts.update');

@@ -657,6 +657,35 @@ describe('editing the forecast', () => {
         ).toMatchObject({ '2027-02': -190000, '2027-03': -200000 });
     });
 
+    it('shows a change to a line in the forecast first, without saving it', () => {
+        visit.mockClear();
+        renderPage(editable(), editingInput());
+
+        fireEvent.click(
+            document.querySelector(
+                '[data-test="forecast-cell-line:rent-2027-03"]',
+            )!,
+        );
+        const edit = sheet('forecast-line-sheet');
+        fireEvent.change(within(edit).getByLabelText('Amount'), {
+            target: { value: '2000' },
+        });
+        fireEvent.click(
+            within(edit).getByRole('button', {
+                name: 'See it first in the forecast',
+            }),
+        );
+
+        const [url, options] = lastVisit();
+        expect(url).toBe('/forecast/simulation/items/rent');
+        expect(options.method).toBe('post');
+        expect(options.data).toMatchObject({
+            scope: 'from_here',
+            occurrence_date: '2027-03-05',
+            amount: 200000,
+        });
+    });
+
     it('opens a line tapped on the phone as a full-height bottom sheet', () => {
         viewport.isMobile = true;
 
@@ -673,6 +702,28 @@ describe('editing the forecast', () => {
             expect(edit).toHaveTextContent('Car insurance · April 2027');
             expect(edit.className).toContain('h-[calc(100dvh');
             expect(edit.className).toContain('bottom-0');
+        } finally {
+            viewport.isMobile = false;
+        }
+    });
+
+    it('marks a simulated line on the phone and does not open it', () => {
+        viewport.isMobile = true;
+
+        try {
+            const data = editable();
+            data.plan.expenses[0].items[1].simulated = true;
+            renderPage(data, editingInput());
+
+            const entry = document.querySelector(
+                '[data-test="forecast-entry-line:insurance"]',
+            ) as HTMLElement;
+            expect(
+                entry.querySelector('[data-test="forecast-simulated-line"]'),
+            ).toHaveTextContent('Simulation');
+
+            fireEvent.click(entry);
+            expect(sheet('forecast-line-sheet')).toBeNull();
         } finally {
             viewport.isMobile = false;
         }
@@ -1919,6 +1970,7 @@ describe('simulating a line', () => {
             date: '2026-12-01',
             frequency: 'monthly',
         },
+        change: null,
         accounts: [
             {
                 id: 'checking',
@@ -2267,9 +2319,10 @@ describe('simulating a line', () => {
                 projectionInput={input}
                 simulation={{
                     fields: {
-                        ...simulation.fields,
+                        ...simulation.fields!,
                         destination_account_id: null,
                     },
+                    change: null,
                     accounts: [
                         {
                             ...simulation.accounts[0],
@@ -2327,6 +2380,54 @@ describe('simulating a line', () => {
         expect(lastVisit()[1].data).toMatchObject({
             type: 'transfer',
             amount: 50000,
+        });
+    });
+
+    it('tells a simulated change and reopens the line sheet on it', () => {
+        const rent = line({ simulated: true });
+        renderSimulating(forecast(), {
+            ...simulation,
+            fields: null,
+            change: {
+                itemId: 'rent',
+                name: 'Rent',
+                accountId: 'checking',
+                before: 190000,
+                definition: rent.definition,
+                fields: {
+                    scope: 'from_here',
+                    occurrence_date: '2027-01-05',
+                    amount: 250000,
+                },
+            },
+        });
+
+        expect(bar()).toHaveTextContent(
+            'Rent · €1900 → €2500 · Monthly · from January',
+        );
+
+        fireEvent.click(within(bar()).getByRole('button', { name: 'Edit' }));
+        const sheet = document.querySelector(
+            '[data-test="forecast-line-sheet"]',
+        ) as HTMLElement;
+        expect(sheet).toHaveTextContent('Rent · January 2027');
+        expect(sheet).toHaveTextContent('Before: €1900');
+        expect(within(sheet).getByLabelText('Amount')).toHaveValue('2500.00');
+        expect(
+            within(sheet).queryByRole('button', {
+                name: 'Stop forecasting it',
+            }),
+        ).toBeNull();
+
+        visit.mockClear();
+        fireEvent.click(
+            within(sheet).getByRole('button', { name: 'Keep it in my plan' }),
+        );
+        expect(lastVisit()[0]).toBe('/forecast/simulation/items/rent/keep');
+        expect(lastVisit()[1].data).toMatchObject({
+            scope: 'from_here',
+            occurrence_date: '2027-01-05',
+            amount: 250000,
         });
     });
 
