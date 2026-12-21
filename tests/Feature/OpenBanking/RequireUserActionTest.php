@@ -201,6 +201,8 @@ test('the predicate and the query agree on which connections need the user', fun
     'error, bank keeps rejecting, out of retries' => [['status' => BankingConnectionStatus::Error, 'consecutive_sync_failures' => SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES, 'action_required_reason' => BankingConnectionActionReason::BankKeepsRejecting, 'valid_until' => now()->addMonth()], true],
     'active, bank rejecting reason left over' => [['status' => BankingConnectionStatus::Active, 'action_required_reason' => BankingConnectionActionReason::BankKeepsRejecting, 'valid_until' => now()->addMonth()], false],
     'error, consent ran out' => [['status' => BankingConnectionStatus::Error, 'valid_until' => now()->subDay()], true],
+    'pending, a reconnect of a broken connection left at the bank' => [['status' => BankingConnectionStatus::Pending, 'broken_at' => now()->subDays(7), 'updated_at' => now()->subMinutes(BankingConnection::ABANDONED_RECONNECT_GRACE_MINUTES), 'action_required_reason' => BankingConnectionActionReason::ConsentExpired, 'valid_until' => now()->subDays(7)], true],
+    'pending, a reconnect of a broken connection still at the bank' => [['status' => BankingConnectionStatus::Pending, 'broken_at' => now()->subDays(7), 'updated_at' => now()->subMinutes(BankingConnection::ABANDONED_RECONNECT_GRACE_MINUTES - 1), 'action_required_reason' => BankingConnectionActionReason::ConsentExpired, 'valid_until' => now()->subDays(7)], false],
     'pending, reason left over' => [['status' => BankingConnectionStatus::Pending, 'action_required_reason' => BankingConnectionActionReason::ConsentExpired, 'valid_until' => now()->subDay()], false],
     'revoked' => [['status' => BankingConnectionStatus::Revoked, 'valid_until' => now()->subDay()], false],
 ]);
