@@ -37,7 +37,7 @@ vi.mock('@/components/ui/amount-display', () => ({
 
 vi.mock('@/hooks/use-locale', () => ({ useLocale: () => 'en' }));
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 /** A €11.99 monthly subscription, due well in the future. */
 function charge(
@@ -54,12 +54,30 @@ function charge(
 
 const fixed = { kind: 'fixed' } as const;
 
-function data(charges: ForecastRecurringCharge[]): ForecastRecurringCharges {
+function data(
+    charges: ForecastRecurringCharge[],
+    dismissed: ForecastRecurringCharges['dismissed'] = [],
+): ForecastRecurringCharges {
     return {
         charges,
         totals: [{ currencyCode: 'EUR', monthly: 104710, yearly: 1256520 }],
         unreviewedCount: charges.length,
+        dismissed,
     };
+}
+
+/** The visit's options, after its `onSuccess` ran. */
+function succeedLastVisit(): Record<string, unknown> {
+    const [, options] = router.visit.mock.calls.at(-1)!;
+    options.onSuccess?.();
+
+    return options;
+}
+
+/** Clicks "Undo" on the toast the last dismissal showed. */
+function undoLastToast() {
+    const [, toastOptions] = vi.mocked(toast.success).mock.calls.at(-1)!;
+    (toastOptions as { action: { onClick: () => void } }).action.onClick();
 }
 
 function rows(): HTMLElement[] {
@@ -179,6 +197,7 @@ const charges = [
 beforeEach(() => {
     router.visit.mockReset();
     vi.mocked(toast.error).mockReset();
+    vi.mocked(toast.success).mockReset();
     vi.unstubAllGlobals();
     mobile.value = false;
 });
@@ -309,6 +328,92 @@ describe('RecurringChargesPanel', () => {
         }
     });
 
+    it('dismisses an unclassified charge from its row, with a toast that undoes it', () => {
+        renderPanel(
+            data([charge({ key: 'Bazar', kind: null, kindSource: null })]),
+        );
+
+        fireEvent.click(
+            within(rowOf('Bazar')).getByRole('button', {
+                name: 'Not recurring',
+            }),
+        );
+
+        expect(succeedLastVisit()).toMatchObject({
+            method: 'put',
+            data: { key: 'Bazar', kind: 'not_recurring' },
+            only: ['recurringCharges'],
+        });
+        expect(vi.mocked(toast.success).mock.calls[0][1]).toMatchObject({
+            action: { label: 'Undo' },
+        });
+
+        undoLastToast();
+
+        expect(router.visit.mock.calls.at(-1)![1]).toMatchObject({
+            method: 'put',
+            data: { key: 'Bazar', kind: null },
+        });
+    });
+
+    it('lists dismissed charges collapsed at the bottom, and restores one unclassified', () => {
+        renderPanel(
+            data(charges, [
+                {
+                    key: 'Bazar',
+                    name: 'Bazar La Naval',
+                    accountName: 'Checking',
+                    currencyCode: 'EUR',
+                    frequency: 'quarterly',
+                    amount: 510,
+                },
+            ]),
+        );
+
+        expect(rows()).toHaveLength(charges.length);
+        expect(screen.queryByText('Bazar La Naval')).toBe(null);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Dismissed (1)' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+
+        expect(router.visit.mock.calls.at(-1)![1]).toMatchObject({
+            method: 'put',
+            data: { key: 'Bazar', kind: null },
+            only: ['recurringCharges'],
+        });
+    });
+
+    it('shows no dismissed section while nothing was dismissed', () => {
+        renderPanel(data(charges));
+
+        expect(
+            document.querySelector('[data-test="recurring-dismissed"]'),
+        ).toBe(null);
+    });
+
+    it('keeps the dismissed charges in reach when nothing else repeats', () => {
+        renderPanel(
+            data(
+                [],
+                [
+                    {
+                        key: 'Bazar',
+                        name: 'Bazar La Naval',
+                        accountName: null,
+                        currencyCode: 'EUR',
+                        frequency: 'quarterly',
+                        amount: 510,
+                    },
+                ],
+            ),
+        );
+
+        expect(screen.getByText('Nothing repeats yet')).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Dismissed (1)' }),
+        ).toBeTruthy();
+    });
+
     it("classifies from a row's pills without opening the charge", () => {
         answerHistory(gymHistory);
         renderPanel(
@@ -423,6 +528,53 @@ describe('RecurringChargesPanel', () => {
             only: ['recurringCharges'],
         });
         await screen.findAllByText('GYM BASIC FIT');
+    });
+
+    it('dismisses an opened charge, goes back to the list, and undoes back to its kind', async () => {
+        answerHistory(gymHistory);
+        const gym = charge({ key: 'Gym', ...fixed, kindSource: 'user' });
+        const { rerender } = renderPanel(data([gym]));
+        openRow('Gym');
+        await screen.findAllByText('GYM BASIC FIT');
+
+        fireEvent.click(
+            document.querySelector<HTMLElement>(
+                '[data-test="recurring-detail-not-recurring"]',
+            )!,
+        );
+
+        expect(succeedLastVisit()).toMatchObject({
+            data: { key: 'Gym', kind: 'not_recurring' },
+        });
+
+        rerender(
+            <RecurringChargesPanel
+                open
+                onOpenChange={() => {}}
+                recurringCharges={data(
+                    [],
+                    [
+                        {
+                            key: 'Gym',
+                            name: 'Gym',
+                            accountName: null,
+                            currencyCode: 'EUR',
+                            frequency: 'monthly',
+                            amount: 1199,
+                        },
+                    ],
+                )}
+                highlightedKey={null}
+            />,
+        );
+
+        await waitFor(() => expect(detail()).toBe(null));
+
+        undoLastToast();
+
+        expect(router.visit.mock.calls.at(-1)![1]).toMatchObject({
+            data: { key: 'Gym', kind: 'fixed' },
+        });
     });
 
     it("moves a classified charge to the other kind, and shows the AI's mark", async () => {

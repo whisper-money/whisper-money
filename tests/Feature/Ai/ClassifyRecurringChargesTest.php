@@ -94,6 +94,30 @@ it('never asks again about a charge the user or the AI already classified', func
     ]);
 });
 
+it('never stores a charge as not recurring, whatever the AI answers', function () {
+    fakeJevKinds([
+        'Mapfre' => ['not_recurring', 0.99],
+        'Netflix' => ['subscription', 0.97],
+        'Basic Fit' => ['fixed', 0.9],
+    ]);
+
+    app(RecurringChargeKindClassifier::class)->classify($this->user, $this->spaceId);
+
+    expect(storedKinds($this->user)['Mapfre'])->toBe(['kind' => null, 'source' => 'ai']);
+    Http::assertSent(fn (Request $request): bool => ! array_key_exists('not_recurring', $request['questions']['kind']['criteria']));
+});
+
+it('never overwrites a charge the user dismissed as not recurring', function () {
+    $netflix = collect(app(RecurringCharges::class)->for($this->user, $this->spaceId))->firstWhere('name', 'Netflix');
+    ForecastRecurringKind::query()->create(['user_id' => $this->user->id, 'charge_key' => $netflix->key, 'kind' => RecurringChargeKind::NotRecurring, 'source' => RecurringChargeKindSource::User]);
+    fakeJevKinds(['Mapfre' => ['fixed', 0.9], 'Basic Fit' => ['subscription', 0.9]]);
+
+    app(RecurringChargeKindClassifier::class)->classify($this->user, $this->spaceId);
+
+    Http::assertSentCount(2);
+    expect(storedKinds($this->user)['Netflix'])->toBe(['kind' => 'not_recurring', 'source' => 'user']);
+});
+
 it('stores nothing for a charge whose request failed, so the next visit tries it again', function () {
     fakeJevKinds(['Mapfre' => 422, 'Netflix' => ['subscription', 0.9], 'Basic Fit' => ['subscription', 0.9]]);
 

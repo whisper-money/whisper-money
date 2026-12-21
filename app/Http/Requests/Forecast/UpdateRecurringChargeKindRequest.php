@@ -6,7 +6,8 @@ use App\Enums\RecurringChargeKind;
 use Illuminate\Validation\Rule;
 
 /**
- * Moving one of the user's recurring charges to Subscriptions or Fixed.
+ * Moving one of the user's recurring charges to Subscriptions or Fixed,
+ * dismissing it as not recurring, or (`kind` null) back to unclassified.
  */
 class UpdateRecurringChargeKindRequest extends RecurringChargeRequest
 {
@@ -17,12 +18,12 @@ class UpdateRecurringChargeKindRequest extends RecurringChargeRequest
     {
         return [
             ...parent::rules(),
-            'kind' => ['required', Rule::enum(RecurringChargeKind::class)],
+            'kind' => ['present', 'nullable', Rule::enum(RecurringChargeKind::class)],
         ];
     }
 
-    public function kind(): RecurringChargeKind
+    public function kind(): ?RecurringChargeKind
     {
-        return RecurringChargeKind::from((string) $this->validated('kind'));
+        return RecurringChargeKind::tryFrom((string) $this->validated('kind'));
     }
 }

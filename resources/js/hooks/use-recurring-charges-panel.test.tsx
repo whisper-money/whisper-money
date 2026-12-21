@@ -54,7 +54,9 @@ function renderMarks(
 
     function Rows() {
         const panel = useRecurringChargesPanel(
-            charges ? { charges, totals: [], unreviewedCount: 1 } : undefined,
+            charges
+                ? { charges, totals: [], unreviewedCount: 1, dismissed: [] }
+                : undefined,
         );
 
         return (
@@ -100,7 +102,9 @@ describe('useRecurringChargesPanel', () => {
         const props = (
             charges: ForecastRecurringCharge[] | undefined,
         ): ForecastRecurringCharges | undefined =>
-            charges ? { charges, totals: [], unreviewedCount: 0 } : undefined;
+            charges
+                ? { charges, totals: [], unreviewedCount: 0, dismissed: [] }
+                : undefined;
         const marks: unknown[] = [];
 
         function Probe({
@@ -214,7 +218,12 @@ describe('useRecurringChargesPanel', () => {
         function charges(
             list: ForecastRecurringCharge[],
         ): ForecastRecurringCharges {
-            return { charges: list, totals: [], unreviewedCount: 0 };
+            return {
+                charges: list,
+                totals: [],
+                unreviewedCount: 0,
+                dismissed: [],
+            };
         }
 
         function Probe({

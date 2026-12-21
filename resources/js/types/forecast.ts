@@ -465,7 +465,18 @@ export interface ForecastRecurringCharges {
      * (`isNew`), each counted once: what the header button shows.
      */
     unreviewedCount: number;
+    /**
+     * The charges the user said are not recurring: out of `charges`, the
+     * totals and the count, listed apart so they can be restored.
+     */
+    dismissed: ForecastDismissedRecurringCharge[];
 }
+
+/** A charge the user dismissed as not recurring. */
+export type ForecastDismissedRecurringCharge = Pick<
+    ForecastRecurringCharge,
+    'key' | 'name' | 'accountName' | 'currencyCode' | 'frequency' | 'amount'
+>;
 
 /** One calendar month of a charge's history: what it took, and how many times. */
 export interface RecurringChargeMonth {
