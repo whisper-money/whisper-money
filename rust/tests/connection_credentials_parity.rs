@@ -12,7 +12,9 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, fake_replying, kraken_signed, missing_model_message, rows, without_nonce};
+use support::provider_replay::{
+    compared, fake_replying, missing_model_message, rows, signed, unsigned_url, without_nonce,
+};
 use support::replay;
 
 mod support;
@@ -143,17 +145,14 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
                 .map(|request| {
                     json!({
                         "method": request.method().as_str(),
-                        "url": request.url(),
+                        "url": unsigned_url(request.url()),
                         "authorization": request.header("authorization"),
                         "x-auth-token": request.header("x-auth-token"),
                         "x-api-key": request.header("x-api-key"),
                         "api-key": request.header("api-key"),
+                        "x-mbx-apikey": request.header("x-mbx-apikey"),
                         "body": without_nonce(request.body()),
-                        "signed": if request.header("api-sign").is_some() {
-                            kraken_signed(request, secret)
-                        } else {
-                            Value::Null
-                        },
+                        "signed": signed(request, secret),
                     })
                 })
                 .collect();

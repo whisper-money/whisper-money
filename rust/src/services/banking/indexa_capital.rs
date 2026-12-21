@@ -4,10 +4,9 @@
 //! transactions.
 
 use laravel::http::client::{PendingRequest, Response};
-use laravel::model::create;
-use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
+use super::bitpanda::write_balance_on;
 use super::wise::php_type;
 use super::{BankingError, transport};
 use crate::enums::BankingProvider;
@@ -187,7 +186,7 @@ pub async fn sync_balances(
 
 /// `BalanceSyncResumePoint::lastSyncedDate()`: the last balance date already recorded, or none on
 /// a first sync or with no balances yet.
-async fn last_synced_date(account: &Account, is_first_sync: bool) -> laravel::Result<Option<String>> {
+pub(super) async fn last_synced_date(account: &Account, is_first_sync: bool) -> laravel::Result<Option<String>> {
     if is_first_sync {
         return Ok(None);
     }
@@ -234,32 +233,7 @@ async fn invested_amount(
 
 /// `updateOrCreate` of the day's balance, the invested amount only when there is one.
 async fn write_balance(account: &Account, date: &str, balance: i64, invested: Option<i64>) -> laravel::Result<()> {
-    let day: Date = date.parse()?;
-    let existing = AccountBalance::query()
-        .filter(AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(day))
-        .first()
-        .await?;
-    match existing {
-        Some(mut existing) => {
-            let mut changes = existing.update().balance(balance);
-            if let Some(invested) = invested {
-                changes = changes.invested_amount(Some(invested));
-            }
-            changes.await?;
-        }
-        None => {
-            create!(AccountBalance {
-                account_id: account.id,
-                balance_date: day,
-                balance: balance,
-                invested_amount: invested,
-                ..
-            })
-            .await?;
-        }
-    }
-
-    Ok(())
+    write_balance_on(account, date.parse()?, balance, invested).await
 }
 
 /// `$entry[...] ?? null`: the value, unless it is missing or null.

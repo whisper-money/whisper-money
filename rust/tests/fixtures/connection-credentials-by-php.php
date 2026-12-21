@@ -3,18 +3,19 @@
 /*
  * What PHP's `ConnectionController::updateCredentials` makes of random users, for
  * `connection_credentials_parity.rs`: users on a plan or not (with subscriptions on and off), with
- * Indexa Capital, Wise, Bitpanda, Kraken and Enable Banking connections in any status (some
+ * Indexa Capital, Wise, Bitpanda, Kraken, Binance and Enable Banking connections in any status (some
  * failing, backing off, deleted, or another user's), send `PATCH
  * /settings/connections/{connection}/credentials` from the connections page as a form, with
  * credentials that are fine, padded, too short, not strings, blank, missing or for another
  * provider. The provider answers the check from canned replies: accepted, refused (401, 403),
- * throttled (Bitpanda and Kraken retrying after a backoff `Sleep::fake()` skips), down, timing
+ * throttled (Bitpanda, Kraken and Binance retrying after a backoff `Sleep::fake()` skips), down, timing
  * out, sending what it shouldn't; Kraken also listing errors inside a 200, a missing permission
  * among them, which the user is told by name.
  *
  * Recorded per step: the response (status, and for a redirect where to and the flashed message and
  * errors), what was sent to the provider (method, URL, the header the token travels in, and for
- * Kraken the form body without its nonce and whether API-Sign signs it), the
+ * Kraken the form body without its nonce and whether API-Sign signs it, for Binance whether the
+ * query's signature signs the rest of it, whose timestamp is the wall clock's and reads `T`), the
  * connections afterwards (credentials decrypted) and the sync jobs queued. No provider is reached:
  * every outbound request is answered by the fake, one past the replies with a 404.
  *
@@ -53,7 +54,7 @@ config(['app.debug' => false, 'cache.default' => 'array', 'session.driver' => 'a
 $answers = [];
 /** What the step sent to the provider. */
 $sent = [];
-/** The secret Kraken's requests are signed with. */
+/** The secret Kraken's and Binance's requests are signed with. */
 $secret = '';
 Http::swap(new HttpFactory(app('events')));
 Http::fake(function (ClientRequest $request) use (&$answers, &$sent, &$secret) {
@@ -63,14 +64,17 @@ Http::fake(function (ClientRequest $request) use (&$answers, &$sent, &$secret) {
         parse_str($body, $fields);
         $path = parse_url($request->url(), PHP_URL_PATH);
         $signed = $request->header('API-Sign')[0] === base64_encode(hash_hmac('sha512', $path.hash('sha256', ($fields['nonce'] ?? '').$body, true), base64_decode($secret), true));
+    } elseif (preg_match('/\?(.*)&signature=([0-9a-f]*)$/', $request->url(), $query)) {
+        $signed = hash_hmac('sha256', $query[1], $secret) === $query[2];
     }
     $sent[] = [
         'method' => $request->method(),
-        'url' => $request->url(),
+        'url' => preg_replace(['/timestamp=\d+/', '/&signature=[0-9a-f]*$/'], ['timestamp=T', ''], $request->url()),
         'authorization' => $request->header('Authorization')[0] ?? null,
         'x-auth-token' => $request->header('X-AUTH-TOKEN')[0] ?? null,
         'x-api-key' => $request->header('X-Api-Key')[0] ?? null,
         'api-key' => $request->header('API-Key')[0] ?? null,
+        'x-mbx-apikey' => $request->header('X-MBX-APIKEY')[0] ?? null,
         'body' => preg_replace('/^nonce=\d+&?/', '', $body),
         'signed' => $signed,
     ];
@@ -123,6 +127,16 @@ $answersFor = fn (BankingProvider $provider): array => match ($provider) {
         $maybe(75) ? ['kind' => 'status', 'status' => 200, 'json' => ['error' => [], 'result' => ['ZEUR' => '1']]] : $krakenFailure(),
         $maybe(75) ? ['kind' => 'status', 'status' => 200, 'json' => ['error' => [], 'result' => ['ledger' => [], 'count' => 0]]] : $krakenFailure(),
     ],
+    BankingProvider::Binance => [
+        ...($maybe(12) ? array_fill(0, $pick([1, 4]), ['kind' => 'status', 'status' => 429, 'json' => ['code' => -1003, 'msg' => 'Too many requests.']]) : []),
+        $maybe(60) ? ['kind' => 'status', 'status' => 200, 'json' => $pick([['balances' => []], ['balances' => [['asset' => 'BTC', 'free' => '1', 'locked' => '0']]], []])] : $pick([
+            ['kind' => 'status', 'status' => 401, 'json' => ['code' => -2015, 'msg' => 'Invalid API-key, IP, or permissions for action.']],
+            ['kind' => 'status', 'status' => 400, 'json' => ['code' => -2014, 'msg' => 'API-key format invalid.']],
+            ['kind' => 'status', 'status' => 418, 'json' => ['code' => -1003, 'msg' => 'Way too many requests; IP banned.']],
+            ['kind' => 'raw', 'status' => 200, 'body' => 'null'],
+            $failure(),
+        ]),
+    ],
     BankingProvider::InteractiveBrokers => $pick([
         [['kind' => 'raw', 'status' => 200, 'body' => $flexSuccess], ['kind' => 'raw', 'status' => 200, 'body' => $flexStatement]],
         [['kind' => 'raw', 'status' => 200, 'body' => $flexSuccess], ['kind' => 'raw', 'status' => 200, 'body' => '<FlexQueryResponse/>']],
@@ -145,6 +159,10 @@ $bodyFor = fn (BankingProvider $provider): array => match (true) {
         ['token' => 12345678901, 'query_id' => ['x']],
         ['token' => '', 'query_id' => null],
     ]),
+    $provider === BankingProvider::Binance => [
+        'api_key' => $maybe(85) ? $pick(['new-binance-key-'.mt_rand(100000, 999999), '  padded-key-12345  ']) : $pick(['short', '', 12345678901, null]),
+        'api_secret' => $maybe(85) ? $pick(['new-binance-secret-'.mt_rand(100000, 999999), '  padded secret ü+&=  ']) : $pick(['short', '', ['x']]),
+    ],
     $provider === BankingProvider::Kraken => [
         'api_key' => $maybe(85) ? $pick(['new-kraken-key-'.mt_rand(100000, 999999), '  padded-key-12345  ']) : $pick(['short', '', 12345678901, null]),
         'api_secret' => $maybe(85) ? $pick([base64_encode('new-secret-'.mt_rand(100000, 999999)), '  '.base64_encode('padded-secret').'  ', 'not base64! secret']) : $pick(['short', '', ['x']]),
@@ -191,7 +209,7 @@ $effects = fn (array $connectionIds): array => BankingConnection::withTrashed()-
     ])->all();
 
 // Interactive Brokers and the other exchanges join once their clients are ported.
-$providers = [BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::Bitpanda, BankingProvider::Kraken, BankingProvider::Kraken, BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::EnableBanking];
+$providers = [BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::Bitpanda, BankingProvider::Kraken, BankingProvider::Kraken, BankingProvider::Binance, BankingProvider::Binance, BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::EnableBanking];
 $groups = [
     ['subscriptions' => false, 'users' => 150],
     ['subscriptions' => true, 'users' => 60],
@@ -222,6 +240,7 @@ foreach ($groups as $group) {
             $secret = match ($provider) {
                 BankingProvider::InteractiveBrokers => "old-query-{$count}",
                 BankingProvider::Kraken => base64_encode("old-secret-{$count}"),
+                BankingProvider::Binance => "old-binance-secret-{$count}",
                 default => null,
             };
             $connection = BankingConnection::factory()->create([

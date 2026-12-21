@@ -282,7 +282,7 @@ fn throw_for_errors(errors: &Value) -> Result<(), BankingError> {
 }
 
 /// A `RequestException` over a 429, sent or made up: what `retry(..., when:)` waits out.
-fn is_rate_limited(error: &BankingError) -> bool {
+pub(super) fn is_rate_limited(error: &BankingError) -> bool {
     !error.is_transient() && error.failed_reply().is_some_and(|reply| reply.status() == 429)
 }
 
@@ -382,7 +382,7 @@ fn php_base64_decode(encoded: &str) -> Vec<u8> {
 }
 
 /// `http_build_query()`'s encoding of a value: RFC 1738, spaces as `+`.
-fn urlencode(value: &str) -> String {
+pub(super) fn urlencode(value: &str) -> String {
     value
         .bytes()
         .map(|byte| match byte {
@@ -624,7 +624,7 @@ fn entry_field<'a>(entry: &'a Value, key: &str) -> laravel::Result<&'a Value> {
 }
 
 /// The latest invested amount recorded for the account.
-async fn last_invested_amount(account: &Account) -> laravel::Result<Option<i64>> {
+pub(super) async fn last_invested_amount(account: &Account) -> laravel::Result<Option<i64>> {
     Ok(AccountBalance::query()
         .filter(AccountBalance::account_id.eq(account.id) & AccountBalance::invested_amount.is_not_null())
         .order_by(AccountBalance::balance_date.desc())

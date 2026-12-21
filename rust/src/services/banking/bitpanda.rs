@@ -5,6 +5,7 @@
 
 use laravel::http::client::{PendingRequest, Response};
 use laravel::model::create;
+use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use super::wise::php_type;
@@ -376,9 +377,18 @@ fn field<'a>(attributes: &'a Value, key: &str) -> laravel::Result<&'a Value> {
 
 /// `updateOrCreate` of today's balance, the invested amount only when there is one.
 pub(super) async fn write_balance(account: &Account, balance: i64, invested: Option<i64>) -> laravel::Result<()> {
-    let today = laravel::now().date();
+    write_balance_on(account, laravel::now().date(), balance, invested).await
+}
+
+/// `updateOrCreate` of the day's balance, the invested amount only when there is one.
+pub(super) async fn write_balance_on(
+    account: &Account,
+    day: Date,
+    balance: i64,
+    invested: Option<i64>,
+) -> laravel::Result<()> {
     let existing = AccountBalance::query()
-        .filter(AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(today))
+        .filter(AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(day))
         .first()
         .await?;
     match existing {
@@ -392,7 +402,7 @@ pub(super) async fn write_balance(account: &Account, balance: i64, invested: Opt
         None => {
             create!(AccountBalance {
                 account_id: account.id,
-                balance_date: today,
+                balance_date: day,
                 balance: balance,
                 invested_amount: invested,
                 ..

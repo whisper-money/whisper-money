@@ -29,7 +29,7 @@ use crate::jobs::ai::{
 };
 use crate::jobs::banking::{
     RecalculateHistoricalBalancesJob, SendDailyBankTransactionsSyncedEmailJob, SyncAllBankingConnectionsJob,
-    SyncBankingConnectionJob,
+    SyncBankingConnectionJob, SyncBinanceHistoricalBalancesJob,
 };
 use crate::jobs::drip::{
     SendAchievementsEmailJob, SendAiConsentFollowUpEmailJob, SendConnectionExpiringEmailJob, SendFeedbackEmailJob,
@@ -175,6 +175,7 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<WarmMonthlySummaryCardsJob>(fake),
         jobs_of::<SyncAllBankingConnectionsJob>(fake),
         jobs_of::<SyncBankingConnectionJob>(fake),
+        jobs_of::<SyncBinanceHistoricalBalancesJob>(fake),
         jobs_of::<SendDailyBankTransactionsSyncedEmailJob>(fake),
         jobs_of::<RecalculateHistoricalBalancesJob>(fake),
         jobs_of::<DispatchNewsletterJob>(fake),

@@ -3,6 +3,7 @@
 
 pub mod account_name;
 pub mod balance_sync;
+pub mod binance;
 pub mod bitpanda;
 pub mod enable_banking;
 pub mod enable_banking_syncer;

@@ -1,5 +1,5 @@
 //! Connecting an API-key provider against PHP: the posts to `/open-banking/{provider}/connect`
-//! the `fixtures/{wise,indexa,bitpanda}-connect-by-php.php` scripts made for random
+//! the `fixtures/{wise,indexa,bitpanda,kraken,binance}-connect-by-php.php` scripts made for random
 //! users, made again here from the same rows with the provider giving the same replies, comparing
 //! each response, what was sent to the provider (with its credential header), the user's
 //! connections (credentials decrypted) and accounts, the public banks and the sync jobs queued. No
@@ -15,7 +15,7 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, fake_replying, kraken_signed, rows, without_nonce};
+use support::provider_replay::{compared, fake_replying, rows, signed, unsigned_url, without_nonce};
 use support::replay;
 
 mod support;
@@ -24,6 +24,7 @@ const WISE: &str = include_str!("fixtures/wise-connect-by-php.json");
 const INDEXA_CAPITAL: &str = include_str!("fixtures/indexa-connect-by-php.json");
 const BITPANDA: &str = include_str!("fixtures/bitpanda-connect-by-php.json");
 const KRAKEN: &str = include_str!("fixtures/kraken-connect-by-php.json");
+const BINANCE: &str = include_str!("fixtures/binance-connect-by-php.json");
 
 fn app_with(subscriptions: bool) -> Application {
     app::testing::configure()
@@ -162,7 +163,7 @@ async fn replay_group(app: &Application, fixture: &str, index: usize) -> laravel
             steps += 1;
             let label = format!("group {index}, scenario {number}, step {step_number}");
             let fake = fake_replying(&step["answers"]);
-            // Kraken signs with the secret as the request trims it.
+            // Kraken and Binance sign with the secret as the request trims it.
             let secret = step["body"]["api_secret"].as_str().map_or("", str::trim);
             let pushed_before = queue.pushed::<SyncBankingConnectionJob>().len();
 
@@ -199,11 +200,11 @@ async fn replay_group(app: &Application, fixture: &str, index: usize) -> laravel
                 .sent()
                 .iter()
                 .map(|request| {
-                    let mut sent = json!({ "method": request.method().as_str(), "url": request.url() });
+                    let mut sent = json!({ "method": request.method().as_str(), "url": unsigned_url(request.url()) });
                     for header in &headers {
                         sent[header] = match header.as_str() {
                             "body" => json!(without_nonce(request.body())),
-                            "signed" => kraken_signed(request, secret),
+                            "signed" => signed(request, secret),
                             header => json!(request.header(header)),
                         };
                     }
@@ -279,4 +280,17 @@ async fn connecting_kraken_matches_php(app: Application) -> laravel::Result<()> 
 async fn connecting_kraken_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
     let _pauses = sleep::fake();
     replay_group(&app, KRAKEN, 1).await
+}
+
+#[laravel::test(app = without_subscriptions)]
+async fn connecting_binance_matches_php(app: Application) -> laravel::Result<()> {
+    // Binance's 429s are retried after a backoff; PHP's fixture skips it.
+    let _pauses = sleep::fake();
+    replay_group(&app, BINANCE, 0).await
+}
+
+#[laravel::test(app = with_subscriptions)]
+async fn connecting_binance_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
+    let _pauses = sleep::fake();
+    replay_group(&app, BINANCE, 1).await
 }
