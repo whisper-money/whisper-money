@@ -127,7 +127,10 @@ function matchesFilters(
     return true;
 }
 
-/** The ids of the rows whose description or notes hold the search text. */
+/**
+ * The ids of the rows whose description, the text it arrived with, or notes
+ * hold the search text.
+ */
 function searchMatches(
     transactions: ServerTransaction[],
     searchText: string,
@@ -141,9 +144,14 @@ function searchMatches(
 
     for (const tx of transactions) {
         const description = (tx.description ?? '').toLowerCase();
+        const sourceDescription = (tx.source_description ?? '').toLowerCase();
         const notes = (tx.notes ?? '').toLowerCase();
 
-        if (description.includes(searchLower) || notes.includes(searchLower)) {
+        if (
+            description.includes(searchLower) ||
+            sourceDescription.includes(searchLower) ||
+            notes.includes(searchLower)
+        ) {
             matchedIds.add(tx.id);
         }
     }

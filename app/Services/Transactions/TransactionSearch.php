@@ -33,11 +33,11 @@ class TransactionSearch
 
     /**
      * $user's own transactions of $space matching $filters, as the app only
-     * ever shows a user their own: `query` (matched against the description
-     * and the counterparty names), `account_id`, `category_id`, `account_ids`
-     * and `category_ids` (any of them), `label_ids` (any of them, already
-     * checked to be the user's own in the space),
-     * `from`, `to`, `min_amount` and `max_amount`.
+     * ever shows a user their own: `query` (matched against the description,
+     * the text it arrived with and the counterparty names), `account_id`,
+     * `category_id`, `account_ids` and `category_ids` (any of them),
+     * `label_ids` (any of them, already checked to be the user's own in the
+     * space), `from`, `to`, `min_amount` and `max_amount`.
      *
      * @param  array<string, mixed>  $filters
      * @return Builder<Transaction>
@@ -54,6 +54,7 @@ class TransactionSearch
                 $term = '%'.$filters->string('query')->toString().'%';
                 $query->where(function (Builder $q) use ($term): void {
                     $q->where('transactions.description', 'like', $term)
+                        ->orWhere('transactions.source_description', 'like', $term)
                         ->orWhere('transactions.creditor_name', 'like', $term)
                         ->orWhere('transactions.debtor_name', 'like', $term);
                 });

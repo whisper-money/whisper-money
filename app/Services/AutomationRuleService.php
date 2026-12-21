@@ -303,7 +303,8 @@ class AutomationRuleService
         $accountName = $account ? trim($account->name) : '';
 
         return [
-            'description' => $this->normalizeWhitespace(mb_strtolower($transaction->description ?? '')),
+            // Rules match the text the transaction arrived with, so renaming it does not change which rules apply.
+            'description' => $this->normalizeWhitespace(mb_strtolower($transaction->sourceDescriptionOrDescription())),
             'amount' => Money::toMajor($transaction->amount, $transaction->currency_code),
             'transaction_date' => $transaction->transaction_date->format('Y-m-d'),
             'bank_name' => mb_strtolower($bank->name ?? ''),
