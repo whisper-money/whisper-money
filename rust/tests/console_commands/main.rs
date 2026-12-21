@@ -4,6 +4,7 @@
 #[path = "../support/mod.rs"]
 mod support;
 
+mod demo_reset;
 mod maintenance;
 mod monthly_balances;
 mod prune;

@@ -50,6 +50,22 @@ pub fn default_categories(locale: &str) -> &'static [DefaultCategory] {
     }
 }
 
+/// The name the default category called `name` in English is seeded under in `locale`:
+/// `localizedCategoryName()`. Seeders name categories in English so one dataset works in both
+/// languages; a name that isn't a default category's is kept.
+#[must_use]
+pub fn localized_category_name<'a>(name: &'a str, locale: &str) -> &'a str {
+    if locale != "es" {
+        return name;
+    }
+    DEFAULT_CATEGORIES
+        .en
+        .iter()
+        .zip(&DEFAULT_CATEGORIES.es)
+        .find(|(english, _)| english.name == name)
+        .map_or(name, |(_, spanish)| spanish.name.as_str())
+}
+
 /// Seeds the user's active space with the default categories of their language (`language`
 /// when they have none), skipping those the space already has by name. A child whose parent
 /// the space already had nests under that one.

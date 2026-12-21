@@ -4,6 +4,39 @@
 //! seeded the same way writes the same rows as PHP's: that is what the cross-check against PHP
 //! replays.
 
+/// PHP's global generator as a service. Unseeded, as in production, a command draws from fresh
+/// randomness, as PHP's first `rand()` does; a test swaps in [`PhpRandom::seeded`] to draw what PHP
+/// drew after `mt_srand($seed)`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PhpRandom {
+    seed: Option<u32>,
+}
+
+impl PhpRandom {
+    /// What `mt_srand($seed)` leaves.
+    #[must_use]
+    pub const fn seeded(seed: u32) -> Self {
+        Self { seed: Some(seed) }
+    }
+
+    /// A generator to draw a command's numbers from.
+    ///
+    /// # Errors
+    ///
+    /// When the system has no randomness to seed it with.
+    pub fn generator(self) -> laravel::Result<MtRand> {
+        match self.seed {
+            Some(seed) => Ok(MtRand::seeded(seed)),
+            None => MtRand::from_entropy(),
+        }
+    }
+}
+
+#[laravel::container::singleton]
+async fn php_random() -> laravel::Result<PhpRandom> {
+    Ok(PhpRandom::default())
+}
+
 /// The generator's state: `ext/random`'s `php_random_status_state_mt19937` in `MT_RAND_MT19937`
 /// mode, which is the reference MT19937.
 pub struct MtRand {

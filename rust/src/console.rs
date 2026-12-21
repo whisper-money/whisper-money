@@ -10,6 +10,7 @@ pub mod backfills;
 pub mod banking;
 pub mod budgets;
 pub mod categories;
+pub mod demo;
 pub mod drip;
 pub mod features;
 pub mod forecast;
@@ -78,6 +79,15 @@ fn schedule(schedule: &mut Schedule) {
 
     // @parity schedule:email:user-emails-report
     in_timezone(schedule.command("email:user-emails-report"), "5 9 1 * *", MADRID);
+
+    // The press account keeps itself alive: every reset re-derives its year of data from today,
+    // and provisions it on the first run.
+    // @parity schedule:demo:reset --press
+    in_timezone(schedule.command("demo:reset --press"), "0 4 * * *", MADRID);
+
+    // The reviewer account needs the same refresh, once its password is set.
+    // @parity schedule:demo:reset --review
+    in_timezone(schedule.command("demo:reset --review"), "10 4 * * *", MADRID).when(demo::review_account_configured);
 
     // @parity schedule:achievements:sweep
     in_timezone(schedule.command("achievements:sweep"), "30 4 * * *", MADRID);
