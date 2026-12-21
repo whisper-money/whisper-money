@@ -7792,5 +7792,30 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "demo_reset::the_reviewer_account_is_reset_daily_once_its_password_is_set"
+    },
+    "tests/Feature/Listeners/SyncUserToResendListenerTest.php::listener skips sync when api key is not configured": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "resend::listener_skips_sync_when_api_key_is_not_configured"
+    },
+    "tests/Feature/Listeners/SyncUserToResendListenerTest.php::user is synced to resend contacts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "resend::user_is_synced_to_resend_contacts"
+    },
+    "tests/Feature/ResendSyncCommandTest.php::resend:sync fails when api key is not configured": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "resend::resend_sync_fails_when_api_key_is_not_configured"
+    },
+    "tests/Feature/ResendSyncCommandTest.php::resend:sync handles empty users": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "resend::resend_sync_handles_empty_users"
+    },
+    "tests/Feature/ResendSyncCommandTest.php::resend:sync syncs all users to resend": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "resend::resend_sync_syncs_all_users_to_resend"
     }
 }
