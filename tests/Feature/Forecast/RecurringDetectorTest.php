@@ -108,6 +108,32 @@ it('needs at least three charges', function () {
     expect(recurringCandidates($this->user))->toBe([]);
 });
 
+it('ignores three purchases that fall a quarter apart by chance', function () {
+    forecastCharge($this->account, '2026-04-17', -1190, 'BAZAR LA NAVAL');
+    forecastCharge($this->account, '2026-07-11', -510, 'BAZAR LA NAVAL');
+    forecastCharge($this->account, '2026-10-14', -160, 'BAZAR LA NAVAL');
+
+    expect(recurringCandidates($this->user))->toBe([]);
+});
+
+it('finds a bill with only three charges whose amount moves less than half', function () {
+    forecastMonthlyCharges($this->account, '2026-04-17', 3, [-1190, -1000, -600], 'SEGURO HOGAR MAPFRE', stepMonths: 3);
+
+    expect(candidateNamed($this->user, 'seguro hogar mapfre'))
+        ->not->toBeNull()
+        ->frequency->toBe(ForecastFrequency::Quarterly)
+        ->confidence->toBe(ForecastConfidence::Review);
+});
+
+it('finds a bill of four charges or more however much its amount moves', function () {
+    forecastMonthlyCharges($this->account, '2026-06-05', 6, [-45000, -3200, -120000, -900, -61000, -15000], 'PAGO TARJETA CREDITO');
+
+    expect(candidateNamed($this->user, 'pago tarjeta credito'))
+        ->not->toBeNull()
+        ->frequency->toBe(ForecastFrequency::Monthly)
+        ->confidence->toBe(ForecastConfidence::Review);
+});
+
 it('falls back to amount and day when a description says nothing stable', function () {
     forecastMonthlyCharges($this->account, '2026-04-01', 8, [-80000, -80000, -80000, -80000, -81000, -80000, -80000, -80000], fn (int $index): string => (string) (88412 + $index).' / 01-'.($index + 4));
 

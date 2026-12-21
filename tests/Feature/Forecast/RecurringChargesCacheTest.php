@@ -88,7 +88,7 @@ it('reads back the same charges from a store that serializes them', function () 
     $fresh = app(RecurringCharges::class)->for($this->user, $this->spaceId);
     $kept = app(RecurringCharges::class)->for($this->user, $this->spaceId);
 
-    expect(Cache::store('file')->get("forecast:recurring-charges:v1:{$this->user->id}:{$this->spaceId}"))->toBeArray()->toHaveCount(3)
+    expect(Cache::store('file')->get("forecast:recurring-charges:v2:{$this->user->id}:{$this->spaceId}"))->toBeArray()->toHaveCount(3)
         ->and($kept)->toEqual($fresh)
         ->and($kept[2]->frequency)->toBe(ForecastFrequency::Monthly);
 
