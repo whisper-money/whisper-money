@@ -1,12 +1,13 @@
 //! The Stripe price behind a lookup key, which is all the config knows a price by: a read-only
-//! `GET /v1/prices`, cached for an hour under `stripe_price_id:{key}` as PHP's `StripePriceIds`
-//! and `email:update` cache it. The two backends don't share the cached value (PHP stores it
-//! `serialize()`d), so each asks Stripe once an hour.
+//! `GET /v1/prices`, as `Cashier::stripe()->prices->all(['lookup_keys' => [$key], 'limit' => 1])`.
+//!
+//! PHP caches the answer for an hour under `stripe_price_id:{key}`, which checkout reads too. Rust
+//! asks Stripe every time instead: its cache values are JSON where PHP's are `serialize()`d, and a
+//! JSON value under that key would make PHP's `unserialize()` warn, which Laravel turns into an
+//! exception at checkout. A send asks for four prices at most.
 
-use laravel::cache;
 use laravel::config::Section;
 use laravel::http::client;
-use laravel::time::ToSpan;
 use serde_json::Value;
 
 /// `cashier.secret`, and where Stripe's API is: `STRIPE_API_BASE` points the Rust app at a
@@ -26,20 +27,6 @@ pub struct Stripe {
 /// Fails without a secret key, when Stripe can't be reached or refuses the request, as the Stripe
 /// SDK throws.
 pub async fn price_id(lookup_key: &str) -> laravel::Result<Option<String>> {
-    let cache_key = format!("stripe_price_id:{lookup_key}");
-    if let Some(id) = cache::get::<String>(&cache_key).await? {
-        return Ok(Some(id));
-    }
-
-    let id = fetch(lookup_key).await?;
-    if let Some(id) = &id {
-        cache::put(&cache_key, id, 1.hours()).await?;
-    }
-
-    Ok(id)
-}
-
-async fn fetch(lookup_key: &str) -> laravel::Result<Option<String>> {
     let config = laravel::config().section::<Stripe>().clone();
     let Some(secret) = config.secret.filter(|secret| !secret.is_empty()) else {
         return Err(laravel::Error::msg(

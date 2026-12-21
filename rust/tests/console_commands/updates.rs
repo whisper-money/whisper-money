@@ -2,7 +2,8 @@
 //! `tests/Feature/Console/SendUpdateEmailCommandTest.php`, the update half of
 //! `tests/Feature/MarketingEmailOptOutTest.php` and the schedule half of
 //! `tests/Feature/BlackFriday2026CampaignTest.php`. PHP's tests mail a `test-update` fixture view;
-//! here a real one stands in. Stripe is always faked, and refuses any request no test expects.
+//! here a real one stands in. Stripe is always faked, and refuses any request no test expects: where PHP's tests seed the price
+//! ids into the cache, Rust's ask the stand-in, since Rust never caches them.
 
 use app::console::{BLACK_FRIDAY_SENDS, MADRID, in_black_friday_year, local_time_matches};
 use app::enums::DripEmailType;
@@ -11,22 +12,17 @@ use app::mail::updates::UpdateEmail;
 use app::models::{Subscription, User, UserMailLog, UserSetting};
 use app::pricing;
 use laravel::http::client as http;
+use laravel::http::client::{HttpFake, Request};
+use laravel::mail;
 use laravel::model::create;
 use laravel::queue::{self, QueueFake};
 use laravel::testing::prelude::*;
 use laravel::time::civil::DateTime;
 use laravel::time::tz::TimeZone;
 use laravel::time::{Timestamp, ToSpan};
-use laravel::{cache, mail};
 use serde_json::json;
 
 const VIEW: &str = "mcp-launch-aug-2026";
-
-fn with_subscriptions() -> Application {
-    app::testing::configure()
-        .with_env("SUBSCRIPTIONS_ENABLED", "true")
-        .create()
-}
 
 fn with_stripe() -> Application {
     app::testing::configure()
@@ -57,22 +53,32 @@ async fn subscriber(price: &str, status: &str, ends_at: Option<Timestamp>) -> la
     Ok(user)
 }
 
-/// `cacheTierPriceIds()`: the tier's price ids, seeded where the command looks them up.
-async fn cache_tier_price_ids(tier: &str) -> laravel::Result<Vec<String>> {
-    let mut ids = Vec::new();
-    for key in pricing::lookup_keys(tier) {
-        let id = format!("price_{key}");
-        cache::put(&format!("stripe_price_id:{key}"), &id, 1.hours()).await?;
-        ids.push(id);
-    }
-
-    Ok(ids)
+/// The id the Stripe stand-in gives the price `lookup_key` names.
+fn price_id(lookup_key: &str) -> String {
+    format!("price_{lookup_key}")
 }
 
-/// `cacheHighTierPriceIds()`, with the latam tier's seeded alongside.
-async fn cache_high_tier_price_ids() -> laravel::Result<Vec<String>> {
-    cache_tier_price_ids(pricing::LATAM_TIER).await?;
-    cache_tier_price_ids(pricing::DEFAULT_TIER).await
+/// Stripe, knowing the prices of `tiers` and none other: where PHP's tests seed the price ids into
+/// the cache (`cacheTierPriceIds()`), Rust's ask Stripe, which this stands in for.
+fn stripe_knowing(tiers: &[&str]) -> HttpFake {
+    let known: Vec<&str> = tiers.iter().flat_map(|tier| pricing::lookup_keys(tier)).collect();
+
+    http::fake()
+        .prevent_stray_requests()
+        .with("https://api.stripe.com/v1/prices*", move |request: &Request| {
+            let data: Vec<_> = known
+                .iter()
+                .filter(|key| request.url().contains(&format!("lookup_keys%5B0%5D={key}&")))
+                .map(|key| json!({ "id": price_id(key) }))
+                .collect();
+            json!({ "object": "list", "has_more": false, "data": data })
+        })
+}
+
+/// `cacheHighTierPriceIds()`: the high tier's prices, and the latam tier's the audiences leave
+/// out too.
+fn stripe_knowing_every_price() -> HttpFake {
+    stripe_knowing(&[pricing::DEFAULT_TIER, pricing::LATAM_TIER])
 }
 
 fn pushed_to(queue: &QueueFake, user: &User) -> bool {
@@ -345,10 +351,10 @@ async fn per_day_option_decides_how_many_emails_go_out_each_day(app: Application
     Ok(())
 }
 
-#[laravel::test(app = with_subscriptions)]
+#[laravel::test(app = with_stripe)]
 async fn audience_unsubscribed_leaves_out_subscribers_and_users_on_a_trial(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
-    cache_high_tier_price_ids().await?;
+    let _stripe = stripe_knowing_every_price();
     let unsubscribed = User::factory().create().await?;
     let ended = subscriber("price_low", "canceled", yesterday()).await?;
     let on_trial = create!(User::factory() { trial_ends_at: in_week() }).await?;
@@ -391,12 +397,13 @@ async fn audience_unsubscribed_refuses_to_send_while_subscriptions_are_disabled(
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = with_stripe)]
 async fn audience_cancelling_low_price_only_mails_cancelling_users_still_on_the_old_price(
     app: Application,
 ) -> laravel::Result<()> {
     let queue = queue::fake();
-    let high_monthly = cache_high_tier_price_ids().await?.remove(0);
+    let _stripe = stripe_knowing_every_price();
+    let high_monthly = price_id("whisper_pro_monthly_high");
     let cancelling_on_low_price = subscriber("price_low", "active", in_week()).await?;
     let cancelling_on_trial =
         subscriber("price_low", "trialing", Some(laravel::now().timestamp() + 72.hours())).await?;
@@ -457,12 +464,13 @@ async fn an_audience_refuses_to_send_when_a_high_tier_price_cannot_be_resolved(
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = with_stripe)]
 async fn audience_active_low_price_only_mails_live_subscriptions_on_the_old_price(
     app: Application,
 ) -> laravel::Result<()> {
     let queue = queue::fake();
-    let high_monthly = cache_high_tier_price_ids().await?.remove(0);
+    let _stripe = stripe_knowing_every_price();
+    let high_monthly = price_id("whisper_pro_monthly_high");
     let monthly = subscriber("price_low", "active", None).await?;
     let on_trial = subscriber("price_low", "trialing", None).await?;
     let past_due = subscriber("price_low", "past_due", None).await?;
@@ -488,11 +496,12 @@ async fn audience_active_low_price_only_mails_live_subscriptions_on_the_old_pric
     Ok(())
 }
 
-#[laravel::test(app = with_subscriptions)]
+#[laravel::test(app = with_stripe)]
 async fn nobody_who_has_been_on_the_high_price_is_in_any_price_increase_audience(
     app: Application,
 ) -> laravel::Result<()> {
-    let high_monthly = cache_high_tier_price_ids().await?.remove(0);
+    let _stripe = stripe_knowing_every_price();
+    let high_monthly = price_id("whisper_pro_monthly_high");
     let live = subscriber(&high_monthly, "active", None).await?;
     let cancelling = subscriber(&high_monthly, "active", in_week()).await?;
     let ended = subscriber(&high_monthly, "canceled", yesterday()).await?;
@@ -510,12 +519,12 @@ async fn nobody_who_has_been_on_the_high_price_is_in_any_price_increase_audience
     Ok(())
 }
 
-#[laravel::test(app = with_subscriptions)]
+#[laravel::test(app = with_stripe)]
 async fn nobody_paying_the_regional_latam_price_is_in_any_price_increase_audience(
     app: Application,
 ) -> laravel::Result<()> {
-    cache_high_tier_price_ids().await?;
-    let latam_monthly = cache_tier_price_ids(pricing::LATAM_TIER).await?.remove(0);
+    let _stripe = stripe_knowing_every_price();
+    let latam_monthly = price_id("whisper_pro_latam_monthly");
     let live = subscriber(&latam_monthly, "active", None).await?;
     let cancelling = subscriber(&latam_monthly, "active", in_week()).await?;
     let ended = subscriber(&latam_monthly, "canceled", yesterday()).await?;
@@ -536,12 +545,8 @@ async fn nobody_paying_the_regional_latam_price_is_in_any_price_increase_audienc
 #[laravel::test(app = with_stripe)]
 async fn latam_prices_not_yet_created_in_stripe_do_not_stop_a_send(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
-    cache_tier_price_ids(pricing::DEFAULT_TIER).await?;
     // Nobody can be subscribed to a price that doesn't exist yet.
-    let stripe = http::fake().prevent_stray_requests().with(
-        "https://api.stripe.com/v1/prices*",
-        json!({ "object": "list", "data": [] }),
-    );
+    let stripe = stripe_knowing(&[pricing::DEFAULT_TIER]);
     let on_low_price = subscriber("price_low", "active", None).await?;
 
     app.command(&format!(
@@ -551,18 +556,15 @@ async fn latam_prices_not_yet_created_in_stripe_do_not_stop_a_send(app: Applicat
     .assert_successful();
 
     assert!(pushed_to(&queue, &on_low_price));
-    stripe.assert_sent_count(2);
+    stripe.assert_sent_count(4);
 
     Ok(())
 }
 
 #[laravel::test(app = with_stripe)]
-async fn a_price_stripe_resolves_is_cached_for_the_next_send(app: Application) -> laravel::Result<()> {
-    let stripe = http::fake().prevent_stray_requests().with(
-        "https://api.stripe.com/v1/prices*",
-        json!({ "object": "list", "data": [{ "id": "price_resolved" }] }),
-    );
-    let on_high_price = subscriber("price_resolved", "active", None).await?;
+async fn every_send_asks_stripe_and_leaves_phps_price_cache_alone(app: Application) -> laravel::Result<()> {
+    let stripe = stripe_knowing_every_price();
+    let on_high_price = subscriber(&price_id("whisper_pro_yearly_high"), "active", None).await?;
 
     for _ in 0..2 {
         let queue = queue::fake();
@@ -574,14 +576,13 @@ async fn a_price_stripe_resolves_is_cached_for_the_next_send(app: Application) -
         .assert_output_contains("No users found in the database.");
         assert!(!pushed_to(&queue, &on_high_price));
     }
-    // Four lookup keys, each asked for once: the second send reads them from the cache.
-    stripe.assert_sent_count(4);
-    assert!(
-        stripe
-            .sent()
-            .iter()
-            .any(|request| request.url().contains("lookup_keys%5B0%5D=whisper_pro_monthly_high"))
-    );
+    // The high tier's two keys and the latam tier's two, on each send, with the secret key.
+    stripe.assert_sent_count(8);
+    assert!(stripe.sent().iter().all(|request| {
+        request.has_header("Authorization", "Bearer sk_test_fake") && request.url().ends_with("&limit=1")
+    }));
+    // PHP's checkout reads `stripe_price_id:*` and can't decode a value Rust would write there.
+    assert!(!laravel::cache::has("stripe_price_id:whisper_pro_monthly_high").await?);
 
     Ok(())
 }
@@ -736,7 +737,7 @@ fn it_is_scheduled_once_at_09_00_madrid_on_its_own_day_of_2026() {
 /// as a retried schedule would.
 async fn mails_free_users_who_kept_offers_on_and_nobody_else(app: &Application, line: &str) -> laravel::Result<()> {
     let fake = mail::fake();
-    cache_high_tier_price_ids().await?;
+    let _stripe = stripe_knowing_every_price();
     let free = create!(User::factory() { locale: Some("es".to_owned()) }).await?;
     let opted_out = user_without_marketing().await?;
     let demo = create!(User::factory() { email: "demo@whisper.money" }).await?;
@@ -761,22 +762,22 @@ async fn mails_free_users_who_kept_offers_on_and_nobody_else(app: &Application, 
     Ok(())
 }
 
-#[laravel::test(app = with_subscriptions)]
+#[laravel::test(app = with_stripe)]
 async fn the_launch_mails_free_users_who_kept_offers_on_and_nobody_else(app: Application) -> laravel::Result<()> {
     mails_free_users_who_kept_offers_on_and_nobody_else(&app, BLACK_FRIDAY_SENDS[0].0).await
 }
 
-#[laravel::test(app = with_subscriptions)]
+#[laravel::test(app = with_stripe)]
 async fn the_last_day_mails_free_users_who_kept_offers_on_and_nobody_else(app: Application) -> laravel::Result<()> {
     mails_free_users_who_kept_offers_on_and_nobody_else(&app, BLACK_FRIDAY_SENDS[1].0).await
 }
 
-#[laravel::test(app = with_subscriptions)]
+#[laravel::test(app = with_stripe)]
 async fn it_leaves_out_of_the_last_day_email_whoever_subscribed_after_the_launch_email(
     app: Application,
 ) -> laravel::Result<()> {
     let fake = mail::fake();
-    cache_high_tier_price_ids().await?;
+    let _stripe = stripe_knowing_every_price();
     let [(launch, _), (last_day, _)] = BLACK_FRIDAY_SENDS;
     let converted = User::factory().create().await?;
     let still_free = User::factory().create().await?;
