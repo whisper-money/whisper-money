@@ -13,7 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * A row matches on the same day, the exact amount (both in integer minor
  * units) and the description compared case-insensitively with collapsed
- * whitespace. A row that carries the id its own app gave it also matches when
+ * whitespace. A held row is compared by the text it arrived with, so a row
+ * the user renamed still matches the file line it came from. A row that carries the id its own app gave it also matches when
  * the account already holds that id, whatever its day, amount or description.
  */
 class TransactionDuplicateMatcher
@@ -59,7 +60,7 @@ class TransactionDuplicateMatcher
     {
         $existing = $this->heldTransactions($account, $exceptImportId)
             ->when($from !== null && $to !== null, fn (Builder $query) => $query->whereBetween('transaction_date', [$from, $to]))
-            ->get(['transaction_date', 'amount', 'description']);
+            ->get(['transaction_date', 'amount', 'description', 'source_description']);
 
         $seen = [];
 
@@ -67,7 +68,7 @@ class TransactionDuplicateMatcher
             $seen[$this->key(
                 $transaction->transaction_date->format('Y-m-d'),
                 (int) $transaction->amount,
-                $transaction->description,
+                $transaction->sourceDescriptionOrDescription(),
             )] = true;
         }
 

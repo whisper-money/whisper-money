@@ -205,6 +205,32 @@ describe('useInMemoryTransactionSource', () => {
         expect(result.current.pagination.displayedCount).toBe(1);
     });
 
+    it('finds a renamed row by the text it arrived with too', async () => {
+        const renamed = [
+            transaction('a', {
+                description: 'Weekly groceries',
+                source_description: 'TPV COMPRA MERCADONA 1234',
+            }),
+            transaction('b', { description: 'Gas station' }),
+        ];
+        const { result } = renderHook(() =>
+            useInMemoryTransactionSource({
+                categories: NO_CATEGORIES,
+                transactions: renamed,
+            }),
+        );
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+        const count = (searchText: string) =>
+            result.current.countMatching(
+                { ...result.current.filters, searchText },
+                new AbortController().signal,
+            );
+
+        await expect(count('mercadona')).resolves.toBe(1);
+        await expect(count('groceries')).resolves.toBe(1);
+    });
+
     it('counts each day over every row the filters keep, drawn or not', async () => {
         const sameDay = [transaction('a'), transaction('b'), transaction('c')];
         const { result } = renderHook(() =>

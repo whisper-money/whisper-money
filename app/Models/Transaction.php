@@ -689,6 +689,7 @@ class Transaction extends Model
             ->when(! empty($filters['search']), fn (Builder $q) => $q->where(
                 fn (Builder $inner) => $inner
                     ->where('description', 'LIKE', '%'.$filters['search'].'%')
+                    ->orWhere('source_description', 'LIKE', '%'.$filters['search'].'%')
                     ->orWhere('notes', 'LIKE', '%'.$filters['search'].'%')
                     ->orWhere('creditor_name', 'LIKE', '%'.$filters['search'].'%')
                     ->orWhere('debtor_name', 'LIKE', '%'.$filters['search'].'%')
