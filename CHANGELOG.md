@@ -1,16 +1,40 @@
 # Changelog
 
+## [0.2.16](https://github.com/whisper-money/whisper-money/compare/v0.2.15...v0.2.16) (2026-12-21)
+
+### Bug Fixes
+
+* **banking:** an unclassified Enable Banking 401/403 is our failure, not the user's ([#1660](https://github.com/whisper-money/whisper-money/issues/1660)) ([9f73ce2](https://github.com/whisper-money/whisper-money/commit/9f73ce20ca417af5b86fa86468ac48861e7dbc0c))
+* **banking:** hand a connection the bank keeps rejecting to the user ([#1659](https://github.com/whisper-money/whisper-money/issues/1659)) ([1246e91](https://github.com/whisper-money/whisper-money/commit/1246e9187d412890b8c15a1b582200864f17c87e))
+* **billing:** quote the discounted charge in the subscription-resuming email ([#1654](https://github.com/whisper-money/whisper-money/issues/1654)) ([29877a3](https://github.com/whisper-money/whisper-money/commit/29877a357c1209e951884ecd9fe39823194aa4a1))
+* **billing:** quote the discounted first charge in the trial-ending email ([#1653](https://github.com/whisper-money/whisper-money/issues/1653)) ([461e65b](https://github.com/whisper-money/whisper-money/commit/461e65b26ae3706e02ff707b5fe5369d42646de0))
+* **budgets:** budget hint follows each transaction's own share + My share e2e test ([#1667](https://github.com/whisper-money/whisper-money/issues/1667)) ([1f2cc6f](https://github.com/whisper-money/whisper-money/commit/1f2cc6f09ae8e986582dc0c5978b368ca977507b))
+* **budgets:** retry the queued budget unassignment when its delete deadlocks ([#1671](https://github.com/whisper-money/whisper-money/issues/1671)) ([597eba7](https://github.com/whisper-money/whisper-money/commit/597eba7b80e126f15c6e7133d294f816b04edc60))
+* **history:** don't crash an open overlay when Safari refuses its history entry ([#1657](https://github.com/whisper-money/whisper-money/issues/1657)) ([ef6e847](https://github.com/whisper-money/whisper-money/commit/ef6e84712349013849ceb225b4b50621330c24b1))
+* **settings:** show SectionNav section headers as group captions, not options ([#1672](https://github.com/whisper-money/whisper-money/issues/1672)) ([90c3fc8](https://github.com/whisper-money/whisper-money/commit/90c3fc82c04c9db4c030a52715d833ecb323fd21))
+* **transactions:** summary card and day headers add up the user's share ([#1670](https://github.com/whisper-money/whisper-money/issues/1670)) ([c3c1f38](https://github.com/whisper-money/whisper-money/commit/c3c1f38fbc85684bc7d955b9985fb04c0a19e3da))
+* **transactions:** the table reflects a split, merge back or duplicate as soon as its modal closes ([#1687](https://github.com/whisper-money/whisper-money/issues/1687)) ([e51f3f0](https://github.com/whisper-money/whisper-money/commit/e51f3f0aff6c2260ca9c56024febad2bfb5bfdfb))
+
+### Features
+
+* **transactions:** bulk action to set the note of many transactions ([#1689](https://github.com/whisper-money/whisper-money/issues/1689)) ([b09d6e4](https://github.com/whisper-money/whisper-money/commit/b09d6e4cf2edf3e15f40f8e2801c789715d9baf6))
+* **transactions:** every figure honours a transaction's own share ([#1663](https://github.com/whisper-money/whisper-money/issues/1663)) ([2596f7f](https://github.com/whisper-money/whisper-money/commit/2596f7f010d520f0842c6453c04cef69d72d0cbe))
+* **transactions:** launch My share to every user, removing the TransactionShare flag ([#1669](https://github.com/whisper-money/whisper-money/issues/1669)) ([b92fbc8](https://github.com/whisper-money/whisper-money/commit/b92fbc8077296adab160f4f18c6f1c9471fe1176))
+* **transactions:** per-transaction share contract behind the TransactionShare flag ([#1661](https://github.com/whisper-money/whisper-money/issues/1661)) ([1163121](https://github.com/whisper-money/whisper-money/commit/116312117738c2cb05b8b98e9083307cf863f5f8))
+* **transactions:** set my share from the phone and for a whole selection ([#1664](https://github.com/whisper-money/whisper-money/issues/1664)) ([3660540](https://github.com/whisper-money/whisper-money/commit/366054045d851853d0e60de88c9c9f80fde07e54))
+* **transactions:** set my share of a transaction from the desktop table ([#1662](https://github.com/whisper-money/whisper-money/issues/1662)) ([eebadbd](https://github.com/whisper-money/whisper-money/commit/eebadbdbefff12779851982c67d932210351b720))
+
 ## [0.2.15](https://github.com/whisper-money/whisper-money/compare/v0.2.14...v0.2.15) (2026-12-14)
 
 ### Bug Fixes
 
-* **banking:** surface Enable Banking consents that silently stopped serving data ([#1604](https://github.com/whisper-money/whisper-money/issues/1604)) ([479c2f8](https://github.com/whisper-money/whisper-money/commit/479c2f854ef65fff6d49ad8609654b119c93daea))
-* **import:** pick the MyInvestor account by the account number in the file ([#1603](https://github.com/whisper-money/whisper-money/issues/1603)) ([a1cf27b](https://github.com/whisper-money/whisper-money/commit/a1cf27b437509bff21d43c33a331e7a64ecf3104))
+* **banking:** surface Enable Banking consents that silently stopped serving data ([#1604](https://github.com/whisper-money/whisper-money/issues/1604)) ([479c2f8](https://github.com/whisper-money/whisper-money/commit/479c2f854ef65fff6d49ad8609654b119c93daea)) by [@victor-falcon](https://github.com/victor-falcon)
+* **import:** pick the MyInvestor account by the account number in the file ([#1603](https://github.com/whisper-money/whisper-money/issues/1603)) ([a1cf27b](https://github.com/whisper-money/whisper-money/commit/a1cf27b437509bff21d43c33a331e7a64ecf3104)) by [@victor-falcon](https://github.com/victor-falcon)
 
 ### Features
 
-* **import:** import a MyInvestor fund's gains and losses CSV ([#1607](https://github.com/whisper-money/whisper-money/issues/1607)) ([d1f13f2](https://github.com/whisper-money/whisper-money/commit/d1f13f27bee3b4620123efc75562a688e0c1e6a8))
-* **import:** import Criptan CSV exports as a crypto investment account ([#1602](https://github.com/whisper-money/whisper-money/issues/1602)) ([d3f0954](https://github.com/whisper-money/whisper-money/commit/d3f0954315527c7de00fbbb6a4b839da9b47bef2))
+* **import:** import a MyInvestor fund's gains and losses CSV ([#1607](https://github.com/whisper-money/whisper-money/issues/1607)) ([d1f13f2](https://github.com/whisper-money/whisper-money/commit/d1f13f27bee3b4620123efc75562a688e0c1e6a8)) by [@victor-falcon](https://github.com/victor-falcon)
+* **import:** import Criptan CSV exports as a crypto investment account ([#1602](https://github.com/whisper-money/whisper-money/issues/1602)) ([d3f0954](https://github.com/whisper-money/whisper-money/commit/d3f0954315527c7de00fbbb6a4b839da9b47bef2)) by [@victor-falcon](https://github.com/victor-falcon)
 
 ## [0.2.14](https://github.com/whisper-money/whisper-money/compare/v0.2.13...v0.2.14) (2026-12-11)
 
