@@ -11,7 +11,7 @@ use crate::services::banking::indexa_capital::IndexaCapitalClient;
 use crate::services::banking::wise::php_type;
 use crate::support::php_value;
 
-const INDEXA_CAPITAL: Provider = Provider {
+const INDEXA_CAPITAL: Provider<'static> = Provider {
     provider: BankingProvider::IndexaCapital,
     name: "Indexa Capital",
     logo: Some("/images/banks/logos/indexa-capital.jpg"),

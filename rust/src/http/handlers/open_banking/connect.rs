@@ -38,7 +38,49 @@ pub fn validated_credentials(
 ) -> laravel::Result<HashMap<&'static str, String>> {
     let mut checks = RawInput::default();
     let mut credentials = HashMap::new();
+    check_credentials(provider, input, &mut checks, &mut credentials);
 
+    Ok(checks.validated(Some(credentials))?)
+}
+
+/// A crypto exchange's credentials, as [`validated_credentials`] checks them, and the country the
+/// user connects from (`required|string|size:2`), under `country`.
+///
+/// # Errors
+///
+/// A `422` naming every failed rule.
+pub fn validated_exchange_credentials(
+    provider: BankingProvider,
+    input: &Map<String, Value>,
+) -> laravel::Result<HashMap<&'static str, String>> {
+    let mut checks = RawInput::default();
+    let mut credentials = HashMap::new();
+    check_credentials(provider, input, &mut checks, &mut credentials);
+
+    match input.get("country").filter(|value| filled(Some(value))) {
+        None => checks.reject("country", "The country field is required."),
+        Some(value) => {
+            if value.as_str().is_none() {
+                checks.reject("country", "The country field must be a string.");
+            }
+            if laravel_size(value) != 2 {
+                checks.reject("country", "The country field must be 2 characters.");
+            }
+            if let Some(country) = value.as_str() {
+                credentials.insert("country", country.to_owned());
+            }
+        }
+    }
+
+    Ok(checks.validated(Some(credentials))?)
+}
+
+fn check_credentials(
+    provider: BankingProvider,
+    input: &Map<String, Value>,
+    checks: &mut RawInput,
+    credentials: &mut HashMap<&'static str, String>,
+) {
     for field in provider.credential_fields() {
         let attribute = field.input.replace('_', " ");
         let Some(value) = input.get(field.input).filter(|value| filled(Some(value))) else {
@@ -68,8 +110,6 @@ pub fn validated_credentials(
             credentials.insert(field.input, text.to_owned());
         }
     }
-
-    Ok(checks.validated(Some(credentials))?)
 }
 
 /// The size `min` compares for a field without a numeric rule: a list's items, anything else's
@@ -92,12 +132,12 @@ fn matches_coinbase_key_name(value: &Value) -> bool {
 }
 
 /// How one provider connects, as each `OpenBankingConnectController` subclass declares it.
-pub struct Provider {
+pub struct Provider<'a> {
     pub provider: BankingProvider,
     /// The bank's and the connection's name.
     pub name: &'static str,
     pub logo: Option<&'static str>,
-    pub country: &'static str,
+    pub country: &'a str,
     /// What the user reads when the provider refuses the credentials.
     pub credential_error: &'static str,
 }
@@ -111,7 +151,7 @@ pub struct Provider {
 /// Building the pending accounts failing as PHP does (a warning turned error), or the database.
 pub async fn connect<E: std::fmt::Display>(
     user: &User,
-    provider: &Provider,
+    provider: &Provider<'_>,
     credentials: &HashMap<&'static str, String>,
     fetched: impl Future<Output = Result<Value, E>>,
     pending_accounts: impl FnOnce(&Value) -> laravel::Result<Vec<Value>>,
@@ -179,4 +219,19 @@ async fn response(user: &User, connection: &mut BankingConnection) -> laravel::R
         "connection_id": connection.id,
     }))
     .into_response())
+}
+
+/// `CryptoPortfolioConnectController::buildPendingAccounts()`: the exchange's whole portfolio as
+/// one account in the user's currency.
+pub fn crypto_portfolio(user: &User, provider: BankingProvider) -> Vec<Value> {
+    let provider = serde_json::to_value(provider)
+        .ok()
+        .and_then(|value| value.as_str().map(ToOwned::to_owned))
+        .unwrap_or_default();
+
+    vec![json!({
+        "uid": format!("{provider}-portfolio"),
+        "currency": user.currency_code,
+        "name": "Crypto Portfolio",
+    })]
 }

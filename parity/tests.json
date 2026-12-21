@@ -43366,9 +43366,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "calculates_invested_amount_from_fiat_deposit_and_withdrawal_history"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::converts bitpanda fiat transactions that do not match the target currency for invested_amount",
@@ -43377,9 +43378,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "converts_bitpanda_fiat_transactions_that_do_not_match_the_target_currency_for_invested_amount"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::converts bitpanda fiat transactions to newly allowed primary currency for invested amount",
@@ -43388,9 +43390,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "converts_bitpanda_fiat_transactions_to_newly_allowed_primary_currency_for_invested_amount"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::handles empty wallets gracefully",
@@ -43399,9 +43402,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "handles_empty_wallets_gracefully"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::only counts finished fiat transactions for invested_amount",
@@ -43410,9 +43414,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_counts_finished_fiat_transactions_for_invested_amount"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::prices a wallet Bitpanda does not quote in the user currency via USD",
@@ -43421,9 +43426,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "prices_a_wallet_bitpanda_does_not_quote_in_the_user_currency_via_usd"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::returns null invested_amount when no fiat transactions exist",
@@ -43432,9 +43438,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "returns_null_invested_amount_when_no_fiat_transactions_exist"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::skips deleted crypto wallets",
@@ -43443,9 +43450,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "skips_deleted_crypto_wallets"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::skips zero balance fiat wallets",
@@ -43454,9 +43462,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "skips_zero_balance_fiat_wallets"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::syncs bitpanda balance by converting fiat wallets to newly allowed primary currency",
@@ -43465,9 +43474,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_bitpanda_balance_by_converting_fiat_wallets_to_newly_allowed_primary_currency"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::syncs bitpanda balance including bitpanda-specific indices",
@@ -43476,9 +43486,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_bitpanda_balance_including_bitpanda_specific_indices"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::syncs bitpanda balance with crypto and fiat wallets",
@@ -43487,9 +43498,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_bitpanda_balance_with_crypto_and_fiat_wallets"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::syncs bitpanda balance with crypto only",
@@ -43498,9 +43510,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_bitpanda_balance_with_crypto_only"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::updates existing balance for same date",
@@ -43509,9 +43522,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bitpanda_updates_existing_balance_for_same_date"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaBalanceSyncTest.php::uses correct currency from ticker when account is USD",
@@ -43520,9 +43534,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "uses_correct_currency_from_ticker_when_account_is_usd"
     },
     {
         "id": "tests/Feature/OpenBanking/BitpandaControllerTest.php::bitpanda api_key is required and must be at least 10 characters",
@@ -45809,9 +45824,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "bitpanda_sync_calls_balance_sync_service_and_updates_last_synced_at"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::clamps the fetch window to today when the last transaction is in the future",

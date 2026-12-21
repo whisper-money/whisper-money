@@ -6,6 +6,7 @@
 
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::User;
+use app::support::sleep;
 use laravel::queue;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -76,6 +77,8 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
     let group = &fixture["groups"][index];
     app.travel_to("2026-12-01T10:00:00Z".parse::<Timestamp>()?);
     let queue = queue::fake();
+    // Bitpanda's 429s are retried after a backoff; PHP's fixture skips it too.
+    let _pauses = sleep::fake();
     let mut mismatches = Vec::new();
     let (mut steps, mut requests, mut jobs, mut missing) = (0, 0, 0, 0);
     let mut statuses = std::collections::BTreeMap::<u64, usize>::new();
@@ -141,6 +144,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
                         "url": request.url(),
                         "authorization": request.header("authorization"),
                         "x-auth-token": request.header("x-auth-token"),
+                        "x-api-key": request.header("x-api-key"),
                     })
                 })
                 .collect();

@@ -24,7 +24,7 @@ use crate::parity::PortOf;
 use crate::queue::EMAILS;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, release_unique_lock};
 use crate::services::banking::enable_banking::EnableBankingProvider;
-use crate::services::banking::{BankingError, balance_sync, enable_banking_syncer, indexa_capital, wise};
+use crate::services::banking::{BankingError, balance_sync, bitpanda, enable_banking_syncer, indexa_capital, wise};
 use crate::support::{php_str, php_value};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
@@ -69,8 +69,8 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
 /// scheduled retries), anything else fails the attempt and, on the last one, leaves the connection
 /// in Error, spending one of its scheduled retries unless the provider was only down.
 // @parity job:App\Jobs\SyncBankingConnectionJob partial
-// TODO(D3/D4): the syncers of Interactive Brokers and the crypto exchanges; their connections fail
-// the job untouched.
+// TODO(D3/D4): the syncers of Interactive Brokers, Binance, Kraken and Coinbase; their connections
+// fail the job untouched.
 // TODO: the Sentry scope (connection tag and user) PHP sets for the run.
 #[derive(Queueable, Serialize)]
 pub struct SyncBankingConnectionJob {
@@ -200,7 +200,10 @@ impl SyncRun {
         }
         if !matches!(
             self.connection.provider,
-            BankingProvider::EnableBanking | BankingProvider::Wise | BankingProvider::IndexaCapital
+            BankingProvider::EnableBanking
+                | BankingProvider::Wise
+                | BankingProvider::IndexaCapital
+                | BankingProvider::Bitpanda
         ) {
             return Err(laravel::Error::msg(format!(
                 "the {:?} sync is not ported to Rust yet",
@@ -235,6 +238,7 @@ impl SyncRun {
         let synced = match self.connection.provider {
             BankingProvider::Wise => wise::sync(&self.connection, is_first_sync).await,
             BankingProvider::IndexaCapital => indexa_capital::sync(&self.connection, is_first_sync).await,
+            BankingProvider::Bitpanda => bitpanda::sync(&self.connection, is_first_sync).await,
             _ => {
                 let provider = EnableBankingProvider::configured().await?;
                 enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await

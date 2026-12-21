@@ -3,12 +3,13 @@
 /*
  * What PHP's `ConnectionController::updateCredentials` makes of random users, for
  * `connection_credentials_parity.rs`: users on a plan or not (with subscriptions on and off), with
- * Indexa Capital, Wise and Enable Banking connections in any status (some
+ * Indexa Capital, Wise, Bitpanda and Enable Banking connections in any status (some
  * failing, backing off, deleted, or another user's), send `PATCH
  * /settings/connections/{connection}/credentials` from the connections page as a form, with
  * credentials that are fine, padded, too short, not strings, blank, missing or for another
  * provider. The provider answers the check from canned replies: accepted, refused (401, 403),
- * throttled, down, timing out, sending what it shouldn't.
+ * throttled (Bitpanda retrying after a backoff `Sleep::fake()` skips), down, timing out, sending
+ * what it shouldn't.
  *
  * Recorded per step: the response (status, and for a redirect where to and the flashed message and
  * errors), what was sent to the provider (method, URL and the header the token travels in), the
@@ -57,6 +58,7 @@ Http::fake(function (ClientRequest $request) use (&$answers, &$sent) {
         'url' => $request->url(),
         'authorization' => $request->header('Authorization')[0] ?? null,
         'x-auth-token' => $request->header('X-AUTH-TOKEN')[0] ?? null,
+        'x-api-key' => $request->header('X-Api-Key')[0] ?? null,
     ];
     $answer = array_shift($answers) ?? ['kind' => 'status', 'status' => 404, 'json' => []];
 
@@ -88,6 +90,10 @@ $flexError = fn (string $code, string $message): string => "<FlexStatementRespon
 $answersFor = fn (BankingProvider $provider): array => match ($provider) {
     BankingProvider::IndexaCapital => [$maybe(60) ? ['kind' => 'status', 'status' => 200, 'json' => $pick([['accounts' => []], ['email' => 'a@example.com'], []])] : $failure()],
     BankingProvider::Wise => [$maybe(60) ? ['kind' => 'status', 'status' => 200, 'json' => $pick([[['id' => 1, 'type' => 'personal']], []])] : $failure()],
+    BankingProvider::Bitpanda => [
+        ...($maybe(15) ? array_fill(0, $pick([1, 4]), ['kind' => 'status', 'status' => 429, 'json' => ['message' => 'Too many requests']]) : []),
+        $maybe(60) ? ['kind' => 'status', 'status' => 200, 'json' => $pick([['data' => []], ['data' => [['id' => 'w-1']]]])] : $failure(),
+    ],
     BankingProvider::InteractiveBrokers => $pick([
         [['kind' => 'raw', 'status' => 200, 'body' => $flexSuccess], ['kind' => 'raw', 'status' => 200, 'body' => $flexStatement]],
         [['kind' => 'raw', 'status' => 200, 'body' => $flexSuccess], ['kind' => 'raw', 'status' => 200, 'body' => '<FlexQueryResponse/>']],
@@ -110,6 +116,7 @@ $bodyFor = fn (BankingProvider $provider): array => match (true) {
         ['token' => 12345678901, 'query_id' => ['x']],
         ['token' => '', 'query_id' => null],
     ]),
+    $provider === BankingProvider::Bitpanda => ['api_key' => $pick(['new-key-'.mt_rand(100000, 999999), '  padded-key-12345  ', 'short', '', 12345678901, ['x'], null])],
     default => ['api_token' => $pick(['new-token-'.mt_rand(100000, 999999), '  padded-token-12345  ', 'short', '', '   ', 12345678901, true, ['x'], array_fill(0, 11, 'x'), null])],
 };
 
@@ -150,8 +157,8 @@ $effects = fn (array $connectionIds): array => BankingConnection::withTrashed()-
         'ledger_synced_until' => $connection->ledger_synced_until?->format('Y-m-d H:i:s'),
     ])->all();
 
-// Interactive Brokers joins once its client is ported.
-$providers = [BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::EnableBanking];
+// Interactive Brokers and the other exchanges join once their clients are ported.
+$providers = [BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::Bitpanda, BankingProvider::Bitpanda, BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::EnableBanking];
 $groups = [
     ['subscriptions' => false, 'users' => 150],
     ['subscriptions' => true, 'users' => 60],
