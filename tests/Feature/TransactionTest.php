@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\AccountType;
+use App\Http\Controllers\Api\ImportDataController;
 use App\Models\Account;
 use App\Models\AutomationRule;
+use App\Models\Bank;
 use App\Models\Budget;
 use App\Models\BudgetPeriod;
 use App\Models\Category;
@@ -35,6 +37,33 @@ test('authenticated users can access transactions page', function () {
         ->has('accounts')
         ->has('banks')
     );
+});
+
+test('transactions and categorize pages ship only the banks behind the user\'s accounts', function (string $route) {
+    $user = User::factory()->onboarded()->create();
+    $usedBank = Bank::factory()->create(['name' => 'Used Bank']);
+    $ownBank = Bank::factory()->create(['name' => 'Own Bank', 'user_id' => $user->id]);
+    Bank::factory()->count(5)->create();
+    Account::factory()->create(['user_id' => $user->id, 'bank_id' => $usedBank->id]);
+    Account::factory()->create(['user_id' => $user->id, 'bank_id' => $ownBank->id]);
+    Account::factory()->create(['user_id' => $user->id, 'bank_id' => $usedBank->id]);
+
+    actingAs($user)->get(route($route))
+        ->assertSuccessful()
+        ->assertInertia(fn ($page) => $page
+            ->has('banks', 2)
+            ->where('banks.0.id', $ownBank->id)
+            ->where('banks.1.id', $usedBank->id)
+        );
+})->with(['transactions.index', 'transactions.categorize']);
+
+test('the import data endpoint still serves the banks the import flows look up', function () {
+    $user = User::factory()->onboarded()->create();
+    $ownBank = Bank::factory()->create(['user_id' => $user->id]);
+
+    actingAs($user)->getJson(action([ImportDataController::class, 'index']))
+        ->assertSuccessful()
+        ->assertJsonPath('banks.0.id', $ownBank->id);
 });
 
 test('transactions page includes automation rules with labels', function () {

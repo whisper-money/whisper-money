@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection as SupportCollection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -94,11 +95,6 @@ class TransactionController extends Controller
             ->orderBy('name')
             ->get();
 
-        $banks = Bank::query()
-            ->availableForUser($user)
-            ->orderBy('name')
-            ->get();
-
         $labels = Label::query()
             ->where('user_id', $user->id)
             ->orderBy('name')
@@ -127,7 +123,7 @@ class TransactionController extends Controller
             'appliedFilters' => $appliedFilters,
             'categories' => $categories,
             'accounts' => $accounts,
-            'banks' => $banks,
+            'banks' => $this->banksOf($accounts),
             'labels' => $labels,
             'automationRules' => $automationRules,
             'hasAiConsent' => $user->hasActiveAiConsent(),
@@ -156,11 +152,6 @@ class TransactionController extends Controller
             ->orderBy('name')
             ->get();
 
-        $banks = Bank::query()
-            ->availableForUser($user)
-            ->orderBy('name')
-            ->get();
-
         $labels = Label::query()
             ->where('user_id', $user->id)
             ->orderBy('name')
@@ -177,10 +168,24 @@ class TransactionController extends Controller
         return Inertia::render('transactions/categorize', [
             'categories' => $categories,
             'accounts' => $accounts,
-            'banks' => $banks,
+            'banks' => $this->banksOf($accounts),
             'labels' => $labels,
             'transactions' => $transactions,
         ]);
+    }
+
+    /**
+     * The banks behind the user's accounts, the only ones these pages look up
+     * (a row's bank is its account's). The full list of public banks runs to
+     * thousands of rows and made the page payload huge; the pickers that need
+     * it search `settings/banks` instead.
+     *
+     * @param  Collection<int, Account>  $accounts
+     * @return SupportCollection<int, Bank>
+     */
+    private function banksOf(Collection $accounts): SupportCollection
+    {
+        return $accounts->pluck('bank')->filter()->unique('id')->sortBy('name')->values();
     }
 
     public function store(StoreTransactionRequest $request, ManualBalanceAdjuster $balanceAdjuster, RecurringCharges $recurringCharges): JsonResponse
