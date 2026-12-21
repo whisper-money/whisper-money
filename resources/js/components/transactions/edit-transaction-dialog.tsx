@@ -323,10 +323,22 @@ export function EditTransactionDialog({
     // landing on the same day as the original.
     const canEditDate = !isSplitPartTransaction;
 
-    // A part is our row rather than something the bank sent, so its description
-    // can be renamed to say which part it is even when the original is a bank
-    // transaction.
-    const canEditDescription = canEditAllFields || isSplitPartTransaction;
+    // The description is editable on every row: a bank's or a file's concept
+    // can be renamed to something readable, and a part of a split can say which
+    // part it is. The server keeps the text the row arrived with in
+    // source_description, which import dedup and rules keep matching on.
+    // Only a bank or file row (not one of its parts, which are named on purpose)
+    // offers to go back to that text once the field moves off it.
+    const sourceDescription =
+        mode === 'edit' &&
+        transaction?.source !== 'manually_created' &&
+        !isSplitPartTransaction
+            ? (transaction?.source_description ?? null)
+            : null;
+    const restorableSourceDescription =
+        sourceDescription !== null && description.trim() !== sourceDescription
+            ? sourceDescription
+            : null;
 
     const signedAmount =
         transactionType === 'income' ? unsignedAmount : -unsignedAmount;
@@ -598,7 +610,7 @@ export function EditTransactionDialog({
      * and type carry over, the amount and the prose do not.
      */
     async function save(addAnother: boolean) {
-        if (canEditDescription && !description.trim()) {
+        if (!description.trim()) {
             toast.error(__('Description is required'));
             return;
         }
@@ -773,7 +785,7 @@ export function EditTransactionDialog({
                 const updateData: {
                     category_id: string | null;
                     notes: string | null;
-                    description?: string;
+                    description: string;
                     label_ids?: string[];
                     amount?: number;
                     transaction_date?: string;
@@ -783,6 +795,7 @@ export function EditTransactionDialog({
                 } = {
                     category_id: selectedCategoryId,
                     notes: trimmedNotes || null,
+                    description: trimmedDescription,
                     label_ids: selectedLabelIds,
                     ...share.changes(),
                 };
@@ -793,10 +806,6 @@ export function EditTransactionDialog({
 
                 if (canEditDate) {
                     updateData.transaction_date = transactionDate;
-                }
-
-                if (canEditDescription) {
-                    updateData.description = trimmedDescription;
                 }
 
                 if (canEditAllFields) {
@@ -840,8 +849,7 @@ export function EditTransactionDialog({
                     ...share.applyTo(transaction),
                     category_id: selectedCategoryId,
                     category: updatedCategory,
-                    description:
-                        updateData.description ?? transaction.description,
+                    description: trimmedDescription,
                     notes: trimmedNotes || null,
                     label_ids: selectedLabelIds,
                     labels: selectedLabels,
@@ -1006,7 +1014,9 @@ export function EditTransactionDialog({
     const editDescription = canEditAllFields
         ? __('Update this transaction.')
         : canEditDate
-          ? __('Update the date, category and notes for this transaction.')
+          ? __(
+                'Update the date, description, category and notes for this transaction.',
+            )
           : __('Update the category and notes for this transaction.');
 
     const accountName = transaction
@@ -1136,6 +1146,29 @@ export function EditTransactionDialog({
                 disabled={isSubmitting}
                 required
             />
+            {restorableSourceDescription !== null && (
+                <div
+                    className="flex items-start gap-2 text-xs text-muted-foreground"
+                    data-testid="original-transaction-description"
+                >
+                    <span className="min-w-0 flex-1 break-words">
+                        {__('Original: :description', {
+                            description: restorableSourceDescription,
+                        })}
+                    </span>
+                    <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto shrink-0 p-0 text-xs"
+                        onClick={() =>
+                            setDescription(restorableSourceDescription)
+                        }
+                        disabled={isSubmitting}
+                    >
+                        {__('Restore')}
+                    </Button>
+                </div>
+            )}
         </div>
     );
 
@@ -1647,8 +1680,7 @@ export function EditTransactionDialog({
 
                                             {canEditDate && dateField}
 
-                                            {canEditDescription &&
-                                                descriptionField}
+                                            {descriptionField}
                                         </>
                                     )
                                 )}

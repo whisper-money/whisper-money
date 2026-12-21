@@ -490,7 +490,7 @@ describe('EditTransactionDialog', () => {
         ).toBeInTheDocument();
     });
 
-    it('keeps amount and description read-only for an imported transaction but lets the date move', () => {
+    it('keeps the amount read-only for an imported transaction but lets the date and description move', () => {
         render(
             <EditTransactionDialog
                 transaction={{
@@ -523,8 +523,8 @@ describe('EditTransactionDialog', () => {
 
         expect(screen.queryByPlaceholderText('0.00')).not.toBeInTheDocument();
         expect(
-            screen.queryByPlaceholderText('Transaction description'),
-        ).not.toBeInTheDocument();
+            screen.getByPlaceholderText('Transaction description'),
+        ).toHaveValue('Card payment');
 
         // The date still moves — it decides which month the row counts towards.
         expect(document.querySelector('input[type="date"]')).toHaveValue(
@@ -537,7 +537,9 @@ describe('EditTransactionDialog', () => {
         ).toBeInTheDocument();
 
         // The locked data shows up as a read-only details card instead.
-        expect(screen.getByText('Card payment')).toBeInTheDocument();
+        expect(
+            screen.getByTestId('transaction-header-description'),
+        ).toHaveTextContent('Card payment');
         expect(screen.getByText('Imported from a file')).toBeInTheDocument();
         expect(
             screen.getByText('These details cannot be edited.'),
@@ -595,6 +597,159 @@ describe('EditTransactionDialog', () => {
         updated_at: '2026-05-27T00:00:00Z',
         label_ids: [],
     };
+
+    describe('renaming a bank or imported transaction', () => {
+        const bankTransaction: ServerTransaction = {
+            ...manualTransaction,
+            id: 'tx-bank',
+            source: 'enablebanking',
+            description: 'Mercadona weekly shop',
+            source_description: 'COMPRA TARJ 4512 MERCADONA SA',
+        };
+
+        function renderBankTransaction(transaction: ServerTransaction) {
+            render(
+                <EditTransactionDialog
+                    transaction={transaction}
+                    categories={[]}
+                    accounts={[checkingAccount]}
+                    banks={[]}
+                    labels={[]}
+                    open
+                    onOpenChange={vi.fn()}
+                    onSuccess={vi.fn()}
+                    mode="edit"
+                />,
+            );
+        }
+
+        it('shows the original text under a renamed description', () => {
+            renderBankTransaction(bankTransaction);
+
+            expect(
+                screen.getByTestId('original-transaction-description'),
+            ).toHaveTextContent('Original: COMPRA TARJ 4512 MERCADONA SA');
+        });
+
+        it('shows nothing while the description is still the original', () => {
+            renderBankTransaction({
+                ...bankTransaction,
+                description: 'COMPRA TARJ 4512 MERCADONA SA',
+            });
+
+            expect(
+                screen.queryByTestId('original-transaction-description'),
+            ).not.toBeInTheDocument();
+        });
+
+        it('shows nothing until the backfill fills the original in', () => {
+            renderBankTransaction({
+                ...bankTransaction,
+                source_description: null,
+            });
+
+            expect(
+                screen.queryByTestId('original-transaction-description'),
+            ).not.toBeInTheDocument();
+        });
+
+        it('offers the original as soon as the field moves off it', () => {
+            renderBankTransaction({
+                ...bankTransaction,
+                description: 'COMPRA TARJ 4512 MERCADONA SA',
+            });
+
+            fireEvent.change(
+                screen.getByPlaceholderText('Transaction description'),
+                { target: { value: 'Groceries' } },
+            );
+
+            expect(
+                screen.getByTestId('original-transaction-description'),
+            ).toBeInTheDocument();
+        });
+
+        it('restores the original and saves it like any edit', async () => {
+            vi.mocked(transactionSyncService.update).mockResolvedValue(
+                {} as never,
+            );
+            renderBankTransaction(bankTransaction);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+
+            expect(
+                screen.getByPlaceholderText('Transaction description'),
+            ).toHaveValue('COMPRA TARJ 4512 MERCADONA SA');
+            expect(
+                screen.queryByTestId('original-transaction-description'),
+            ).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByTestId('submit-transaction'));
+
+            await waitFor(() => {
+                expect(transactionSyncService.update).toHaveBeenCalledWith(
+                    'tx-bank',
+                    expect.objectContaining({
+                        description: 'COMPRA TARJ 4512 MERCADONA SA',
+                    }),
+                    expect.anything(),
+                );
+            });
+        });
+
+        it('saves a new name for the description', async () => {
+            vi.mocked(transactionSyncService.update).mockResolvedValue(
+                {} as never,
+            );
+            renderBankTransaction(bankTransaction);
+
+            fireEvent.change(
+                screen.getByPlaceholderText('Transaction description'),
+                { target: { value: 'Groceries' } },
+            );
+            fireEvent.click(screen.getByTestId('submit-transaction'));
+
+            await waitFor(() => {
+                expect(transactionSyncService.update).toHaveBeenCalledWith(
+                    'tx-bank',
+                    expect.objectContaining({ description: 'Groceries' }),
+                    expect.anything(),
+                );
+            });
+            expect(transactionSyncService.update).toHaveBeenCalledWith(
+                'tx-bank',
+                expect.not.objectContaining({ amount: expect.anything() }),
+                expect.anything(),
+            );
+        });
+
+        it('never offers an original on a manually created transaction', () => {
+            renderBankTransaction({
+                ...manualTransaction,
+                source_description: manualTransaction.description,
+            });
+
+            fireEvent.change(
+                screen.getByPlaceholderText('Transaction description'),
+                { target: { value: 'Something else' } },
+            );
+
+            expect(
+                screen.queryByTestId('original-transaction-description'),
+            ).not.toBeInTheDocument();
+        });
+
+        it('never offers an original on a part of a split', () => {
+            renderBankTransaction({
+                ...bankTransaction,
+                split_parent_id: 'tx-original',
+            });
+
+            expect(
+                screen.queryByTestId('original-transaction-description'),
+            ).not.toBeInTheDocument();
+        });
+    });
 
     describe('my share', () => {
         const jointAccount = {

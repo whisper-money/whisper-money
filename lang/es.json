@@ -2276,7 +2276,6 @@
     "Import :count transaction": "Importar :count movimiento",
     ":count row is already in this account": ":count fila ya está en esta cuenta",
     ":count of :total rows ready": ":count de :total filas listas",
-    "Update the date, category and notes for this transaction.": "Actualiza la fecha, la categoría y las notas de este movimiento.",
     "The date decides which month and budget this transaction counts towards.": "La fecha decide en qué mes y presupuesto cuenta este movimiento.",
     "Original date: :date": "Fecha original: :date",
     "of what came in during :month <strong>never left.</strong>": "de lo que entró en :month <strong>no salió de casa.</strong>",
@@ -4917,5 +4916,9 @@
     "The note could not be saved.": "No se ha podido guardar la nota.",
     "Remove the notes of every matching transaction": "Borrar las notas de todos los movimientos que coinciden",
     "Remove the note of 1 transaction": "Borrar la nota de 1 movimiento",
-    "Remove the notes of :count transactions": "Borrar las notas de :count movimientos"
+    "Remove the notes of :count transactions": "Borrar las notas de :count movimientos",
+    "Original: :description": "Original: :description",
+    "Restore": "Restaurar",
+    "Update the date, description, category and notes for this transaction.": "Actualiza la fecha, la descripción, la categoría y las notas de este movimiento.",
+    "Rules match the original text from your bank or file, not the name you gave it (“:name”).": "Las reglas buscan el texto original de tu banco o del archivo, no el nombre que le diste («:name»)."
 }

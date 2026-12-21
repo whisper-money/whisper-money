@@ -1878,7 +1878,6 @@
     "Import :count transaction": "Importer :count transaction",
     ":count row is already in this account": ":count ligne est déjà sur ce compte",
     ":count of :total rows ready": ":count ligne(s) prête(s) sur :total",
-    "Update the date, category and notes for this transaction.": "Mettez à jour la date, la catégorie et les notes pour cette transaction.",
     "The date decides which month and budget this transaction counts towards.": "La date détermine dans quel mois et quel budget cette transaction est comptée.",
     "Original date: :date": "Date d'origine : :date",
     "of what came in during :month <strong>never left.</strong>": "de ce qui est entré en :month <strong>n'est jamais sorti.</strong>",
@@ -3619,5 +3618,9 @@
     "The note could not be saved.": "La note n'a pas pu être enregistrée.",
     "Remove the notes of every matching transaction": "Supprimer les notes de toutes les transactions correspondantes",
     "Remove the note of 1 transaction": "Supprimer la note de 1 transaction",
-    "Remove the notes of :count transactions": "Supprimer les notes de :count transactions"
+    "Remove the notes of :count transactions": "Supprimer les notes de :count transactions",
+    "Original: :description": "Original : :description",
+    "Restore": "Restaurer",
+    "Update the date, description, category and notes for this transaction.": "Modifiez la date, la description, la catégorie et les notes de cette transaction.",
+    "Rules match the original text from your bank or file, not the name you gave it (“:name”).": "Les règles se basent sur le texte d'origine de votre banque ou du fichier, pas sur le nom que vous lui avez donné (« :name »)."
 }

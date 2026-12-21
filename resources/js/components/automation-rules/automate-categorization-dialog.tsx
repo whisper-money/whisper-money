@@ -90,8 +90,11 @@ export function AutomateCategorizationDialog({
         return null;
     }
 
-    const description =
-        candidate.transaction.description || candidate.transaction.description;
+    // Rules match the text the bank or the file sent, not the name the user
+    // gave the row, so the rule starts from that text.
+    const renamedTo = candidate.transaction.description;
+    const description = candidate.transaction.source_description || renamedTo;
+    const isRenamed = description !== renamedTo;
     const createInitialStructure = descriptionRuleStructure(description);
     const editInitialStructure = selectedRule
         ? addDescriptionMatchToRuleStructure(
@@ -135,6 +138,17 @@ export function AutomateCategorizationDialog({
                     <div className="mt-1 line-clamp-2 text-muted-foreground">
                         {description}
                     </div>
+                    {isRenamed && (
+                        <p
+                            className="mt-2 text-xs text-muted-foreground"
+                            data-testid="rule-matches-original-description"
+                        >
+                            {__(
+                                'Rules match the original text from your bank or file, not the name you gave it (“:name”).',
+                                { name: renamedTo },
+                            )}
+                        </p>
+                    )}
                 </div>
 
                 {step === 'choose' && (
