@@ -7,13 +7,18 @@
 //!
 //! Values don't carry over between the backends: PHP stores `serialize()`d values, Rust JSON, so
 //! each reads the other's as missing or undecodable. Locks do: a lock row is a key, an owner and an
-//! expiry in both.
+//! expiry in both. A key both backends read and write goes through [`PhpValues`] instead, which keeps
+//! PHP's serialization.
 
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 use laravel::cache::Store;
+use laravel::config::DriverSettings;
+use laravel::config::cache::{Cache, StoreConfig};
 use laravel::db::{self, Builder, Values, col, values};
+
+use crate::support::php_serialize::{serialize_string, unserialize_string};
 
 /// The latest expiry PHP's signed `int` column holds (2038), where a longer lifetime is cut.
 const MAX_EXPIRATION: i64 = i32::MAX as i64;
@@ -55,6 +60,69 @@ impl PhpDatabaseCache {
         Ok(connection
             .outside_transaction()
             .table(self.settings.lock_table.as_str()))
+    }
+}
+
+/// PHP's `database` store read and written in PHP's own format, for the keys both backends share
+/// a value under (a Stripe price id checkout reads), where a JSON value would make PHP's
+/// `unserialize()` warn.
+pub struct PhpValues {
+    store: PhpDatabaseCache,
+    prefix: String,
+}
+
+impl PhpValues {
+    /// The `database` store of `config/cache.php`, with the cache's prefix.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the config has no `database` store of this driver.
+    ///
+    /// # Panics
+    ///
+    /// Panics outside an application context.
+    pub fn database() -> laravel::Result<Self> {
+        let cache = laravel::config().section::<Cache>().clone();
+        let Some(StoreConfig::Custom(store)) = cache.stores.get("database") else {
+            return Err(laravel::Error::msg("the cache config has no `database` store"));
+        };
+        let settings = DriverSettings::downcast::<Settings>(store.settings.as_ref(), "the `database` cache store")?;
+
+        Ok(Self {
+            store: PhpDatabaseCache {
+                settings: settings.clone(),
+            },
+            prefix: cache.prefix,
+        })
+    }
+
+    /// `Cache::get($key)` of a string: none when the key is missing, expired, or holds anything
+    /// but a string (PHP's `remember()` stores a `null` it computed as `N;`, which reads as a miss).
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be read.
+    pub async fn string(&self, key: &str) -> laravel::Result<Option<String>> {
+        Ok(self
+            .store
+            .get(&self.key(key))
+            .await?
+            .as_deref()
+            .and_then(unserialize_string))
+    }
+
+    /// `Cache::put($key, $value, $ttl)`, storing `null` as PHP does.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be written.
+    pub async fn put_string(&self, key: &str, value: Option<&str>, ttl: Duration) -> laravel::Result<()> {
+        let serialized = value.map_or_else(|| "N;".to_owned(), serialize_string);
+        self.store.put(&self.key(key), serialized, ttl).await
+    }
+
+    fn key(&self, key: &str) -> String {
+        format!("{}{key}", self.prefix)
     }
 }
 

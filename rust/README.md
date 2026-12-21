@@ -211,6 +211,8 @@ the other without a migration:
   `cache_locks` with PHP's `int` expirations. Every lock the queue and scheduler take lives there:
   overlap locks, unique-job locks, rate limits and `queue:restart` signals, shared by every process.
   Values don't carry over between the backends (PHP `serialize()`s them, Rust writes JSON); locks do.
+  A string value both backends share goes through `PhpValues`, which keeps PHP's serialization: the
+  Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour.
 - **Job middleware** (`src/queue/middleware.rs`), with PHP's lock keys: `RateLimited`
   (`rate_limited_emails()` is the `emails` limiter, 10 a second, `releaseAfter(1)`),
   `WithoutOverlapping` (`laravel-queue-overlap:<class>:<key>`, `release_after`, `expire_after`) and

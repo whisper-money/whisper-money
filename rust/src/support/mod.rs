@@ -15,6 +15,7 @@ pub mod period_selection;
 pub mod php_cache;
 pub mod php_json;
 pub mod php_random;
+pub mod php_serialize;
 pub mod php_str;
 pub mod php_time;
 pub mod php_value;

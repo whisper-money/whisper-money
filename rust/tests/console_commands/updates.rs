@@ -3,14 +3,14 @@
 //! `tests/Feature/MarketingEmailOptOutTest.php` and the schedule half of
 //! `tests/Feature/BlackFriday2026CampaignTest.php`. PHP's tests mail a `test-update` fixture view;
 //! here a real one stands in. Stripe is always faked, and refuses any request no test expects: where PHP's tests seed the price
-//! ids into the cache, Rust's ask the stand-in, since Rust never caches them.
+//! ids into the cache, Rust's let the stand-in answer the first lookup, which fills the same cache.
 
 use app::console::{BLACK_FRIDAY_SENDS, MADRID, in_black_friday_year, local_time_matches};
 use app::enums::DripEmailType;
 use app::jobs::updates::SendUpdateEmailJob;
 use app::mail::updates::UpdateEmail;
 use app::models::{Subscription, User, UserMailLog, UserSetting};
-use app::pricing;
+use app::pricing::{self, LATAM_TIER};
 use laravel::http::client as http;
 use laravel::http::client::{HttpFake, Request};
 use laravel::mail;
@@ -59,7 +59,7 @@ fn price_id(lookup_key: &str) -> String {
 }
 
 /// Stripe, knowing the prices of `tiers` and none other: where PHP's tests seed the price ids into
-/// the cache (`cacheTierPriceIds()`), Rust's ask Stripe, which this stands in for.
+/// the cache (`cacheTierPriceIds()`), Rust's let Stripe answer, as a cold cache does.
 fn stripe_knowing(tiers: &[&str]) -> HttpFake {
     let known: Vec<&str> = tiers.iter().flat_map(|tier| pricing::lookup_keys(tier)).collect();
 
@@ -561,8 +561,38 @@ async fn latam_prices_not_yet_created_in_stripe_do_not_stop_a_send(app: Applicat
     Ok(())
 }
 
+/// The row PHP's `database` cache store keeps for `key`: its value and expiry.
+async fn cached_row(key: &str) -> laravel::Result<Option<(String, i64)>> {
+    let prefix = laravel::config()
+        .section::<laravel::config::cache::Cache>()
+        .prefix
+        .clone();
+    laravel::db::table("cache")
+        .filter(laravel::db::col("key").eq(format!("{prefix}{key}")))
+        .select(["value", "expiration"])
+        .first()
+        .await
+}
+
+/// `Cache::put()` as PHP's `database` store writes it: the value `serialize()`d.
+async fn cache_as_php(key: &str, serialized: &str) -> laravel::Result<()> {
+    let prefix = laravel::config()
+        .section::<laravel::config::cache::Cache>()
+        .prefix
+        .clone();
+    laravel::db::table("cache")
+        .insert(laravel::db::values! {
+            key: format!("{prefix}{key}"),
+            value: serialized,
+            expiration: laravel::now().timestamp().as_second() + 3600,
+        })
+        .await?;
+
+    Ok(())
+}
+
 #[laravel::test(app = with_stripe)]
-async fn every_send_asks_stripe_and_leaves_phps_price_cache_alone(app: Application) -> laravel::Result<()> {
+async fn it_caches_the_price_ids_for_an_hour_as_php_serializes_them(app: Application) -> laravel::Result<()> {
     let stripe = stripe_knowing_every_price();
     let on_high_price = subscriber(&price_id("whisper_pro_yearly_high"), "active", None).await?;
 
@@ -576,13 +606,69 @@ async fn every_send_asks_stripe_and_leaves_phps_price_cache_alone(app: Applicati
         .assert_output_contains("No users found in the database.");
         assert!(!pushed_to(&queue, &on_high_price));
     }
-    // The high tier's two keys and the latam tier's two, on each send, with the secret key.
-    stripe.assert_sent_count(8);
+    // The high tier's two keys and the latam tier's two, once: the second send reads the cache.
+    stripe.assert_sent_count(4);
     assert!(stripe.sent().iter().all(|request| {
         request.has_header("Authorization", "Bearer sk_test_fake") && request.url().ends_with("&limit=1")
     }));
-    // PHP's checkout reads `stripe_price_id:*` and can't decode a value Rust would write there.
-    assert!(!laravel::cache::has("stripe_price_id:whisper_pro_monthly_high").await?);
+    let (value, expiration) = cached_row("stripe_price_id:whisper_pro_monthly_high")
+        .await?
+        .expect("the price id is cached");
+    assert_eq!(value, r#"s:30:"price_whisper_pro_monthly_high";"#);
+    assert!((expiration - laravel::now().timestamp().as_second() - 3600).abs() <= 5);
+
+    Ok(())
+}
+
+#[laravel::test(app = with_stripe)]
+async fn it_reads_the_price_ids_php_cached_without_asking_stripe(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let stripe = stripe_knowing(&[]);
+    for tier in [pricing::DEFAULT_TIER, LATAM_TIER] {
+        for key in pricing::lookup_keys(tier) {
+            let id = price_id(key);
+            cache_as_php(&format!("stripe_price_id:{key}"), &format!("s:{}:\"{id}\";", id.len())).await?;
+        }
+    }
+    let on_high_price = subscriber(&price_id("whisper_pro_monthly_high"), "active", None).await?;
+    let on_low_price = subscriber("price_low", "active", None).await?;
+
+    app.command(&format!(
+        "email:update {VIEW} test-2026 --audience=active-low-price --force"
+    ))
+    .await
+    .assert_successful();
+
+    stripe.assert_sent_count(0);
+    assert!(pushed_to(&queue, &on_low_price));
+    assert!(!pushed_to(&queue, &on_high_price));
+
+    Ok(())
+}
+
+#[laravel::test(app = with_stripe)]
+async fn a_price_stripe_lacks_is_cached_as_null_and_asked_for_again(app: Application) -> laravel::Result<()> {
+    let stripe = stripe_knowing(&[pricing::DEFAULT_TIER]);
+    subscriber("price_low", "active", None).await?;
+
+    for _ in 0..2 {
+        let _queue = queue::fake();
+        app.command(&format!(
+            "email:update {VIEW} test-2026 --audience=active-low-price --force"
+        ))
+        .await
+        .assert_successful();
+    }
+    // Four lookups on the first send; on the second, only the latam keys PHP's `null` left a miss.
+    stripe.assert_sent_count(6);
+    let latam = pricing::lookup_keys(LATAM_TIER)[0];
+    assert_eq!(
+        cached_row(&format!("stripe_price_id:{latam}"))
+            .await?
+            .map(|(value, _)| value)
+            .as_deref(),
+        Some("N;")
+    );
 
     Ok(())
 }
