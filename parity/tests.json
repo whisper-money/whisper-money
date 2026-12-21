@@ -43652,9 +43652,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "first_sync_creates_twelve_monthly_coinbase_historical_balances"
     },
     {
         "id": "tests/Feature/OpenBanking/CoinbaseBalanceSyncTest.php::gives up on a rate-limited price batch rather than retrying every asset",
@@ -43665,9 +43666,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "gives_up_on_a_rate_limited_price_batch_rather_than_retrying_every_asset"
     },
     {
         "id": "tests/Feature/OpenBanking/CoinbaseBalanceSyncTest.php::historical sync falls back to usd coinbase candles when target pair is unavailable",
@@ -43678,9 +43680,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "historical_sync_falls_back_to_usd_coinbase_candles_when_target_pair_is_unavailable"
     },
     {
         "id": "tests/Feature/OpenBanking/CoinbaseBalanceSyncTest.php::mixes fiat-quoted and USD-only assets in one balance",
@@ -43691,9 +43694,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "mixes_fiat_quoted_and_usd_only_assets_in_one_balance"
     },
     {
         "id": "tests/Feature/OpenBanking/CoinbaseBalanceSyncTest.php::prices an asset Coinbase only quotes in USD instead of dropping it from the balance",
@@ -43704,9 +43708,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "prices_an_asset_coinbase_only_quotes_in_usd_instead_of_dropping_it_from_the_balance"
     },
     {
         "id": "tests/Feature/OpenBanking/CoinbaseBalanceSyncTest.php::prices the rest of the portfolio when Coinbase rejects one product id",
@@ -43717,9 +43722,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "prices_the_rest_of_the_portfolio_when_coinbase_rejects_one_product_id"
     },
     {
         "id": "tests/Feature/OpenBanking/CoinbaseBalanceSyncTest.php::settles EURC at its euro peg instead of asking Coinbase to quote it",
@@ -43730,9 +43736,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "settles_eurc_at_its_euro_peg_instead_of_asking_coinbase_to_quote_it"
     },
     {
         "id": "tests/Feature/OpenBanking/CoinbaseBalanceSyncTest.php::subsequent sync backfills coinbase monthly history when missing",
@@ -43743,9 +43750,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "subsequent_sync_backfills_coinbase_monthly_history_when_missing"
     },
     {
         "id": "tests/Feature/OpenBanking/CoinbaseBalanceSyncTest.php::syncs coinbase balance with crypto and fiat wallets",
@@ -43756,9 +43764,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_coinbase_balance_with_crypto_and_fiat_wallets"
     },
     {
         "id": "tests/Feature/OpenBanking/CoinbaseBalanceSyncTest.php::treats usd stablecoins as usd when valuing",
@@ -43769,9 +43778,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "treats_usd_stablecoins_as_usd_when_valuing"
     },
     {
         "id": "tests/Feature/OpenBanking/CoinbaseControllerTest.php::coinbase request validates api_key_name format",

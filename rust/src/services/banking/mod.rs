@@ -5,6 +5,7 @@ pub mod account_name;
 pub mod balance_sync;
 pub mod binance;
 pub mod bitpanda;
+pub mod coinbase;
 pub mod enable_banking;
 pub mod enable_banking_syncer;
 pub mod indexa_capital;
@@ -59,6 +60,8 @@ pub enum BankingError {
     /// The credentials authenticate, but the key lacks a permission the sync needs; the message
     /// names it for the user: `MissingProviderPermissionException`.
     MissingPermission(String),
+    /// The JWT library refusing the key it was given to sign with: `DomainException`.
+    Domain(String),
 }
 
 /// The failed response a `RequestException` carries: one the provider sent, or one a client made
@@ -188,6 +191,7 @@ impl BankingError {
             Self::Raised { .. } => "Illuminate\\Http\\Client\\RequestException",
             Self::Http(_) | Self::Malformed(_) => "TypeError",
             Self::Configuration(_) => "ErrorException",
+            Self::Domain(_) => "DomainException",
             Self::MissingPermission(_) => "App\\Exceptions\\Banking\\MissingProviderPermissionException",
         }
     }
@@ -215,6 +219,7 @@ impl fmt::Display for BankingError {
             | Self::InaccessibleAccount(message)
             | Self::WrongPeriod(message)
             | Self::Configuration(message)
+            | Self::Domain(message)
             | Self::MissingPermission(message)
             | Self::Malformed(message) => formatter.write_str(message),
             Self::Request { response, .. } => formatter.write_str(&request_exception::message(response)),

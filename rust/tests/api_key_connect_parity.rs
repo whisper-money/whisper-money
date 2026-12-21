@@ -1,7 +1,7 @@
 //! Connecting an API-key provider against PHP: the posts to `/open-banking/{provider}/connect`
-//! the `fixtures/{wise,indexa,bitpanda,kraken,binance}-connect-by-php.php` scripts made for random
+//! the `fixtures/{wise,indexa,bitpanda,kraken,binance,coinbase}-connect-by-php.php` scripts made for random
 //! users, made again here from the same rows with the provider giving the same replies, comparing
-//! each response, what was sent to the provider (with its credential header), the user's
+//! each response, what was sent to the provider (with its credential header or JWT), the user's
 //! connections (credentials decrypted) and accounts, the public banks and the sync jobs queued. No
 //! provider is reached.
 
@@ -15,7 +15,7 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, fake_replying, rows, signed, unsigned_url, without_nonce};
+use support::provider_replay::{compared, fake_replying, jwt_of, rows, signed, unsigned_url, without_nonce};
 use support::replay;
 
 mod support;
@@ -25,6 +25,7 @@ const INDEXA_CAPITAL: &str = include_str!("fixtures/indexa-connect-by-php.json")
 const BITPANDA: &str = include_str!("fixtures/bitpanda-connect-by-php.json");
 const KRAKEN: &str = include_str!("fixtures/kraken-connect-by-php.json");
 const BINANCE: &str = include_str!("fixtures/binance-connect-by-php.json");
+const COINBASE: &str = include_str!("fixtures/coinbase-connect-by-php.json");
 
 fn app_with(subscriptions: bool) -> Application {
     app::testing::configure()
@@ -205,6 +206,7 @@ async fn replay_group(app: &Application, fixture: &str, index: usize) -> laravel
                         sent[header] = match header.as_str() {
                             "body" => json!(without_nonce(request.body())),
                             "signed" => signed(request, secret),
+                            "jwt" => jwt_of(request, &step["public_key"]),
                             header => json!(request.header(header)),
                         };
                     }
@@ -293,4 +295,17 @@ async fn connecting_binance_matches_php(app: Application) -> laravel::Result<()>
 async fn connecting_binance_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
     let _pauses = sleep::fake();
     replay_group(&app, BINANCE, 1).await
+}
+
+#[laravel::test(app = without_subscriptions)]
+async fn connecting_coinbase_matches_php(app: Application) -> laravel::Result<()> {
+    // Coinbase's 429s are retried after a backoff; PHP's fixture skips it.
+    let _pauses = sleep::fake();
+    replay_group(&app, COINBASE, 0).await
+}
+
+#[laravel::test(app = with_subscriptions)]
+async fn connecting_coinbase_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
+    let _pauses = sleep::fake();
+    replay_group(&app, COINBASE, 1).await
 }

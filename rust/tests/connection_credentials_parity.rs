@@ -13,7 +13,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 use support::provider_replay::{
-    compared, fake_replying, missing_model_message, rows, signed, unsigned_url, without_nonce,
+    compared, fake_replying, jwt_of, missing_model_message, rows, signed, unsigned_url, without_nonce,
 };
 use support::replay;
 
@@ -143,10 +143,12 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
                 .sent()
                 .iter()
                 .map(|request| {
+                    let coinbase = request.url().contains("api.coinbase.com");
                     json!({
                         "method": request.method().as_str(),
                         "url": unsigned_url(request.url()),
-                        "authorization": request.header("authorization"),
+                        "authorization": if coinbase { None } else { request.header("authorization") },
+                        "jwt": if coinbase { jwt_of(request, &step["public_key"]) } else { Value::Null },
                         "x-auth-token": request.header("x-auth-token"),
                         "x-api-key": request.header("x-api-key"),
                         "api-key": request.header("api-key"),
