@@ -18,10 +18,7 @@ import {
     ForecastAllKpis,
     ForecastKpis,
 } from '@/components/forecast/forecast-kpis';
-import {
-    ForecastMobileAddButton,
-    ForecastMobileView,
-} from '@/components/forecast/forecast-mobile';
+import { ForecastMobileView } from '@/components/forecast/forecast-mobile';
 import { ForecastPlanTable } from '@/components/forecast/forecast-plan-table';
 import {
     ForecastReviewDialog,
@@ -72,22 +69,23 @@ function defaultMonth(forecast: ForecastData | ForecastAllData): string | null {
 }
 
 /**
- * The chart's "Simulate": the add sheet, once there is an account, in its
- * simulating mode, which shows the line in the forecast before the user
- * decides whether to keep it.
+ * The header's "Simulate a transaction": the add sheet, once there is an
+ * account, in its simulating mode, which shows the line in the forecast
+ * before the user decides whether to keep it.
  */
-function SimulateButton() {
+function SimulateButton({ mobile = false }: { mobile?: boolean }) {
     const editor = useForecastEditor();
 
     return (
         <Button
-            variant="outline"
+            variant={mobile ? 'default' : 'outline'}
+            className={mobile ? 'h-10 rounded-full' : undefined}
             disabled={editor === null}
             onClick={() => editor?.open({ kind: 'add', simulate: true })}
             data-test="forecast-add"
         >
             <PlusIcon />
-            {__('Simulate')}
+            {__('Simulate a transaction')}
         </Button>
     );
 }
@@ -355,7 +353,6 @@ function ForecastContent({
                 forecast={forecast}
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
-                action={<SimulateButton />}
             />
             <div ref={planRef}>
                 <ForecastPlanTable
@@ -446,7 +443,6 @@ function ForecastAllContent({
                 forecast={forecast}
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
-                action={<SimulateButton />}
             />
             <ForecastAllPlanTable
                 forecast={forecast}
@@ -539,10 +535,11 @@ export default function ForecastPage({
                                             }
                                         />
                                     )}
-                                    <ForecastMobileAddButton />
+                                    <SimulateButton mobile />
                                 </div>
                             ) : (
                                 <div className="flex flex-wrap items-center gap-2">
+                                    <SimulateButton />
                                     <ForecastHorizonPicker
                                         horizon={forecast.horizon}
                                         accountId={

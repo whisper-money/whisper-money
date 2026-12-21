@@ -5,7 +5,6 @@ import {
 } from '@/components/forecast/forecast-account-tabs';
 import { ForecastAlerts } from '@/components/forecast/forecast-alerts';
 import { ForecastAllAlerts } from '@/components/forecast/forecast-all-alerts';
-import { useForecastEditor } from '@/components/forecast/forecast-editor';
 import { WantedMinimum } from '@/components/forecast/forecast-kpis';
 import { ForecastMobileChart } from '@/components/forecast/forecast-mobile-chart';
 import {
@@ -14,7 +13,6 @@ import {
     LockedMonthCard,
 } from '@/components/forecast/forecast-mobile-month';
 import { AmountDisplay } from '@/components/ui/amount-display';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     StatTile,
@@ -40,30 +38,12 @@ import {
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
 import { router } from '@inertiajs/react';
-import { PlusIcon } from 'lucide-react';
 import { useId, useMemo, type ReactNode } from 'react';
 
 const HORIZONS: ForecastHorizon[] = [12, 6, 3];
 
 const SELECT =
     'min-h-10 rounded-md border border-input bg-background px-2.5 text-sm text-foreground shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
-
-/** The header's "Simulate expense", which opens the add sheet once there is an account. */
-export function ForecastMobileAddButton() {
-    const editor = useForecastEditor();
-
-    return (
-        <Button
-            className="h-10 rounded-full"
-            disabled={editor === null}
-            onClick={() => editor?.open({ kind: 'add' })}
-            data-test="forecast-add"
-        >
-            <PlusIcon className="size-4" strokeWidth={2.5} />
-            {__('Simulate expense')}
-        </Button>
-    );
-}
 
 /** The phone's account filter, the same menu as on a computer with the way to choose the accounts, and the horizon picker. */
 function MobileControls({

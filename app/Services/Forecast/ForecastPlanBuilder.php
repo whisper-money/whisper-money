@@ -52,7 +52,7 @@ class ForecastPlanBuilder
     /**
      * @param  list<string>|null  $accountIds  Null projects every included account.
      * @param  string|null  $startDate  `Y-m-d`; the user's today when null.
-     * @param  ForecastItem|null  $simulated  A line the user is simulating (see ForecastSimulation): worked out as if it were stored.
+     * @param  ForecastItem|null  $simulated  A line the user is simulating (see ForecastSimulation): worked out as if it were stored, while its account is still in the forecast.
      */
     public function build(User $user, string $spaceId, ?array $accountIds = null, int $horizonMonths = 12, ?string $startDate = null, ?ForecastItem $simulated = null): ForecastPlan
     {
@@ -61,7 +61,7 @@ class ForecastPlanBuilder
         $included = $this->accounts->included($user, $spaceId, $settings);
         $items = $this->items($user, $spaceId, $included->modelKeys());
 
-        if ($simulated !== null) {
+        if ($simulated !== null && in_array($simulated->account_id, $included->modelKeys(), true)) {
             $items->push($simulated);
         }
 

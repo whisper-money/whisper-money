@@ -29,7 +29,7 @@ import {
 import { cn } from '@/lib/utils';
 import { type ForecastAllData, type ForecastData } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
-import { type ReactNode, useMemo } from 'react';
+import { useMemo } from 'react';
 import {
     Area,
     Bar,
@@ -65,8 +65,6 @@ interface ForecastChartProps {
     forecast: ForecastData | ForecastAllData;
     selectedMonth: string | null;
     onSelectMonth: (month: string) => void;
-    /** In the header, next to the legend: the way to simulate an expense. */
-    action?: ReactNode;
 }
 
 /**
@@ -314,7 +312,6 @@ export function ForecastChart({
     forecast,
     selectedMonth,
     onSelectMonth,
-    action,
 }: ForecastChartProps) {
     const locale = useLocale();
     const { formatCompactAmount } = useFormatAmount();
@@ -377,7 +374,6 @@ export function ForecastChart({
                         minimum={minimum}
                         currencyCode={forecast.currencyCode}
                     />
-                    {action}
                 </div>
             </CardHeader>
             <CardContent className="flex flex-col">

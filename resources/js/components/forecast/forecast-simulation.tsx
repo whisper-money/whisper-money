@@ -268,13 +268,22 @@ function ImpactCard({ account }: { account: ForecastSimulationAccount }) {
                                   lowest: format(end.lowest),
                               },
                           )
-                        : account.threshold !== null
-                          ? __('It never falls under :amount', {
-                                amount: format(account.threshold),
-                            })
-                          : __('Without the simulation: :amount', {
-                                amount: format(end.before),
-                            })}
+                        : account.threshold !== null &&
+                            end.lowest < account.threshold
+                          ? __(
+                                'It already falls under :amount without it; with it, it reaches :lowest',
+                                {
+                                    amount: format(account.threshold),
+                                    lowest: format(end.lowest),
+                                },
+                            )
+                          : account.threshold !== null
+                            ? __('It never falls under :amount', {
+                                  amount: format(account.threshold),
+                              })
+                            : __('Without the simulation: :amount', {
+                                  amount: format(end.before),
+                              })}
                 </StatTileDescription>
             </CardContent>
         </Card>

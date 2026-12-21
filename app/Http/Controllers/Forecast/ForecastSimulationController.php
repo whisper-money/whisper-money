@@ -30,16 +30,19 @@ class ForecastSimulationController extends Controller
     }
 
     /**
-     * Keeps the simulated line as a line of the plan.
+     * Keeps the simulated line as a line of the plan. Its fields are checked
+     * again as if the user added it now: the session may outlive an account,
+     * a category or the date it was simulated with.
      */
     public function apply(Request $request, ForecastItemWriter $writer): RedirectResponse
     {
         $user = $request->user();
         $spaceId = $user->activeSpace()->id;
-        $line = $this->simulation->line($user, $spaceId);
+        $fields = $this->simulation->fields($user, $spaceId);
 
-        if ($line !== null) {
-            $writer->create($user, $spaceId, $line);
+        if ($fields !== null) {
+            $request->merge($fields);
+            $writer->create($user, $spaceId, app(StoreForecastItemRequest::class)->line());
             $this->simulation->forget($user, $spaceId);
         }
 

@@ -126,11 +126,15 @@ function initialDraft(
         type,
         name: prefill?.name ?? '',
         accountId: source,
+        // An explicit null is a transfer out of the app.
         destination:
-            prefill?.destinationAccountId ??
-            accounts.find((account) => canReceive(accounts, source, account.id))
-                ?.id ??
-            OUTSIDE,
+            prefill?.destinationAccountId === null
+                ? OUTSIDE
+                : (prefill?.destinationAccountId ??
+                  accounts.find((account) =>
+                      canReceive(accounts, source, account.id),
+                  )?.id ??
+                  OUTSIDE),
         categoryId: prefill?.categoryId ?? null,
         amount: prefill?.amount ?? 0,
         date: prefill?.date ?? today,

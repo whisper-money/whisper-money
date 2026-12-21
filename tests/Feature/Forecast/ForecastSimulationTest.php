@@ -126,6 +126,21 @@ it('keeps each user and space to their own simulation', function () {
     $this->actingAs($this->user->fresh())->get(route('forecast.index'))->assertInertia(fn (Assert $page) => $page->where('simulation', null));
 });
 
+it('leaves out a simulation whose account left the forecast and refuses to keep it', function () {
+    $this->actingAs($this->user)->post(route('forecast.simulation.store'), $this->transfer);
+    $this->checking->forceFill(['archived_at' => now()])->save();
+
+    $this->actingAs($this->user)->get(route('forecast.index', ['account' => $this->fund->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('forecast.plan.transfers', []));
+
+    $this->actingAs($this->user)->from($this->from)
+        ->post(route('forecast.simulation.apply'))
+        ->assertRedirect($this->from)
+        ->assertSessionHasErrors('account_id');
+
+    expect(ForecastItem::query()->count())->toBe(0);
+});
+
 it('has no simulation endpoint without the Forecast flag', function (string $method, string $route) {
     Feature::for($this->user)->deactivate(Forecast::class);
 

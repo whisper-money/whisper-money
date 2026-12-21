@@ -329,16 +329,19 @@ describe('the forecast page', () => {
         ).toHaveTextContent('Your minimum (€10000)');
     });
 
-    it('simulates a line from the chart', () => {
+    it('simulates a line from the page header, not the chart', () => {
         renderPage(forecast());
 
+        expect(
+            screen.getByRole('button', { name: 'Simulate a transaction' }),
+        ).toBeInTheDocument();
         expect(
             within(
                 document.querySelector<HTMLElement>(
                     '[data-test="forecast-chart"]',
                 )!,
-            ).getByRole('button', { name: 'Simulate' }),
-        ).toBeInTheDocument();
+            ).queryByRole('button', { name: 'Simulate a transaction' }),
+        ).not.toBeInTheDocument();
     });
 
     it('marks the account with a problem and says it in a strong alert', () => {
@@ -1567,7 +1570,7 @@ describe('the forecast page on a phone', () => {
             document.querySelector('[data-test="forecast-plan"]'),
         ).not.toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: 'Simulate expense' }),
+            screen.getByRole('button', { name: 'Simulate a transaction' }),
         ).toBeInTheDocument();
         expect(
             screen.queryByText(/How you are going to be/),
@@ -2071,6 +2074,52 @@ describe('simulating a line', () => {
             amount: 100000,
             date: '2026-12-01',
             frequency: 'monthly',
+        });
+    });
+
+    it('says when an account is already short and edits a transfer out of the app as one', () => {
+        render(
+            <ForecastPage
+                forecast={forecast()}
+                projectionInput={input}
+                simulation={{
+                    fields: {
+                        ...simulation.fields,
+                        destination_account_id: null,
+                    },
+                    accounts: [
+                        {
+                            ...simulation.accounts[0],
+                            months: simulation.accounts[0].months.map(
+                                (month) => ({ ...month, beforeMin: -5000 }),
+                            ),
+                        },
+                    ],
+                }}
+                reviewPrompt={{ hasLines: true, reviewed: false }}
+                newSuggestionCount={0}
+            />,
+        );
+
+        expect(
+            document.querySelector('[data-test="forecast-simulation-account"]'),
+        ).toHaveTextContent(
+            'It already falls under €0 without it; with it, it reaches €-1000',
+        );
+
+        fireEvent.click(within(bar()).getByRole('button', { name: 'Edit' }));
+        visit.mockClear();
+        fireEvent.click(
+            within(
+                document.querySelector(
+                    '[data-test="forecast-add-sheet"]',
+                ) as HTMLElement,
+            ).getByRole('button', { name: 'See it in the forecast' }),
+        );
+        expect(lastVisit()[1].data).toMatchObject({
+            type: 'transfer',
+            destination_account_id: null,
+            destination_external: true,
         });
     });
 
