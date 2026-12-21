@@ -7867,5 +7867,45 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "treats_usd_stablecoins_as_usd_when_valuing"
+    },
+    "tests/Feature/SendStuckCohortReportCommandTest.php::it counts onboarded banked users without a valid subscription as stuck": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stuck_cohort::onboarded_banked_users_without_a_valid_subscription_are_stuck"
+    },
+    "tests/Feature/SendStuckCohortReportCommandTest.php::it falls back to the default discord webhook when no dedicated one is set": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stuck_cohort::without_a_cohort_webhook_the_default_one_is_used"
+    },
+    "tests/Feature/SendStuckCohortReportCommandTest.php::it persists the snapshot and reports no delta on the first run": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stuck_cohort::the_first_snapshot_is_saved_with_no_delta"
+    },
+    "tests/Feature/SendStuckCohortReportCommandTest.php::it posts the stuck cohort embed to the configured discord webhook": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stuck_cohort::the_embed_is_posted_to_the_cohort_webhook"
+    },
+    "tests/Feature/SendStuckCohortReportCommandTest.php::it prints to the console without posting when --no-discord is set": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stuck_cohort::no_discord_prints_without_posting"
+    },
+    "tests/Feature/SendStuckCohortReportCommandTest.php::it reports the delta against the most recent previous snapshot": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stuck_cohort::the_delta_is_against_the_latest_earlier_snapshot"
+    },
+    "tests/Feature/SendStuckCohortReportCommandTest.php::it reports the week-over-week delta in the discord embed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stuck_cohort::the_embed_reports_the_week_over_week_delta"
+    },
+    "tests/Feature/SendStuckCohortReportCommandTest.php::it upserts a single snapshot per day across runs": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "stuck_cohort::one_snapshot_is_kept_per_day_across_runs"
     }
 }

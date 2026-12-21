@@ -1547,7 +1547,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/stats.rs:20"
+            "rust_ref": "rust/src/console/stats.rs:23"
         },
         {
             "id": "command:stats:api-usage",
@@ -1608,8 +1608,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/stats.rs:62"
         },
         {
             "id": "command:stats:subscription-funnel",
