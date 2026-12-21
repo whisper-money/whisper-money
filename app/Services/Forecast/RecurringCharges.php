@@ -114,8 +114,8 @@ class RecurringCharges
 
     private function key(User $user, string $spaceId): string
     {
-        // "v1": bump it when RecurringCharge's fields change, so arrays kept in the old shape are never read back.
-        return "forecast:recurring-charges:v1:{$user->id}:{$spaceId}";
+        // "v2": bump it when RecurringCharge's fields or the detection change, so charges kept from before are never read back.
+        return "forecast:recurring-charges:v2:{$user->id}:{$spaceId}";
     }
 
     /**
