@@ -103,6 +103,8 @@ function useRecurringChargeActions(): {
                 {
                     closeButton: true,
                     duration: 10000,
+                    // The open panel leaves the page without pointer events: the toast takes them back, so Undo can be clicked.
+                    className: 'pointer-events-auto',
                     action: {
                         label: __('Undo'),
                         onClick: () =>
@@ -116,6 +118,16 @@ function useRecurringChargeActions(): {
         );
 
     return { run, dismiss, busy };
+}
+
+/** A click on a toast (its Undo) is not one outside the panel: it stays open. */
+function keepOpenOnToast(event: Event) {
+    if (
+        event.target instanceof Element &&
+        event.target.closest('[data-sonner-toast]')
+    ) {
+        event.preventDefault();
+    }
 }
 
 /**
@@ -533,6 +545,7 @@ export function RecurringChargesPanel({
                 <DrawerContent
                     className="flex h-[90dvh] flex-col gap-0 data-[vaul-drawer-direction=bottom]:max-h-[90dvh]"
                     data-test="recurring-charges-panel"
+                    onInteractOutside={keepOpenOnToast}
                 >
                     {charge === null ? (
                         <DrawerHeader className="px-6 text-left">
@@ -571,6 +584,7 @@ export function RecurringChargesPanel({
                 side="right"
                 className="flex w-full flex-col gap-0 sm:max-w-[560px]"
                 data-test="recurring-charges-panel"
+                onInteractOutside={keepOpenOnToast}
             >
                 {charge === null ? (
                     <SheetHeader className="gap-1 px-6 pt-6 pb-4">
