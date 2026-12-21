@@ -228,6 +228,7 @@ class TransactionSplitter
 
         $created->fill([
             'split_parent_id' => $original->id,
+            'source_description' => $original->sourceDescriptionOrDescription(),
             'amount' => (int) $part['amount'],
             'category_id' => $categoryId,
             'category_source' => $categoryId === null ? null : CategorySource::Manual->value,

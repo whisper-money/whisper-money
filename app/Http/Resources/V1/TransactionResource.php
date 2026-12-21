@@ -69,6 +69,12 @@ class TransactionResource extends JsonResource
              */
             'description' => $this->description,
             /**
+             * The description exactly as it arrived from the bank or the import file, kept when `description` is renamed. Read-only; on a manually-created transaction it follows `description`.
+             *
+             * @example MERCADONA VALENCIA 1234
+             */
+            'source_description' => $this->resource->sourceDescriptionOrDescription(),
+            /**
              * The signed amount, in the minor units of `currency`: negative for an expense, positive for income.
              *
              * @example -4250
