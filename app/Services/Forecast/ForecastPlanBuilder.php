@@ -110,10 +110,6 @@ class ForecastPlanBuilder
     }
 
     /**
-     * @param  list<string>  $accountIds
-     * @return Collection<int, ForecastItem>
-     */
-    /**
      * @param  Collection<int, ForecastItem>  $items
      * @param  list<ForecastItem>  $simulated
      * @param  list<string>  $accountIds
@@ -129,6 +125,10 @@ class ForecastPlanBuilder
             ->values();
     }
 
+    /**
+     * @param  list<string>  $accountIds
+     * @return Collection<int, ForecastItem>
+     */
     private function items(User $user, string $spaceId, array $accountIds): Collection
     {
         return ForecastItem::query()

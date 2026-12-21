@@ -355,11 +355,13 @@ export function ForecastLineSheet({
                         {__('Cancel')}
                     </Button>
                     {!change && (
-                        <StopForecasting
-                            name={line.name}
-                            onConfirm={stop}
-                            disabled={processing}
-                        />
+                        <div className="flex flex-col border-t pt-2">
+                            <StopForecasting
+                                name={line.name}
+                                onConfirm={stop}
+                                disabled={processing}
+                            />
+                        </div>
                     )}
                 </div>
             }

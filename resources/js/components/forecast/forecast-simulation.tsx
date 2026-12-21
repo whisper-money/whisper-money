@@ -289,7 +289,10 @@ function SimulationActions({ size }: { size?: 'sm' }) {
             <Button
                 size={size}
                 disabled={processing}
-                onClick={() => save(apply(), {}, null)}
+                // Kept, it is checked again: say why when it no longer can be.
+                onClick={() =>
+                    save(apply(), {}, null, undefined, { toastErrors: true })
+                }
                 data-test="forecast-simulation-apply"
             >
                 {__('Keep it in my plan')}

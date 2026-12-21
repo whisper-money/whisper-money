@@ -108,6 +108,7 @@ class ForecastSimulation
             ->forSpace($spaceId)
             ->notArchived()
             ->whereIn('account_id', $this->accounts->included($user, $spaceId)->modelKeys())
+            ->with(['versions', 'overrides'])
             ->find($id);
 
         if ($item === null) {
