@@ -415,9 +415,9 @@ describe('update', function () {
             ->assertJsonValidationErrors(['amount' => 'Only manually-created transactions can change amount.']);
 
         withHeaders($headers)
-            ->patchJson('/api/v1/transactions/'.$part->id, ['transaction_date' => '2026-01-01'])
+            ->patchJson('/api/v1/transactions/'.$part->id, ['transaction_date' => '2026-01-01', 'description' => 'Renamed part'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['transaction_date' => 'one part of a split']);
+            ->assertJsonValidationErrors(['transaction_date' => 'one part of a split', 'description' => 'one part of a split']);
 
         expect($imported->fresh()->amount)->toBe(-500)
             ->and($imported->fresh()->notes)->not->toBe('Edited');
@@ -461,6 +461,26 @@ describe('update', function () {
         expect($imported->fresh()->transaction_date->toDateString())->toBe('2026-02-01')
             ->and($imported->fresh()->amount)->toBe(-500);
     });
+
+    it('renames an imported and a bank-synced transaction, keeping its amount locked', function (string $state) {
+        $user = User::factory()->create();
+        $account = Account::factory()->create(['user_id' => $user->id]);
+        $transaction = Transaction::factory()->{$state}()->create(['user_id' => $user->id, 'account_id' => $account->id, 'description' => 'COMPRA TARJ 1234 MERCADONA', 'amount' => -500]);
+        $headers = transactionsWriter($user);
+
+        withHeaders($headers)
+            ->patchJson('/api/v1/transactions/'.$transaction->id, ['description' => 'Mercadona', 'amount' => -700])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['amount'])
+            ->assertJsonMissingValidationErrors('description');
+
+        withHeaders($headers)
+            ->patchJson('/api/v1/transactions/'.$transaction->id, ['description' => 'Mercadona'])
+            ->assertOk()
+            ->assertJsonPath('data.description', 'Mercadona');
+
+        expect($transaction->fresh())->description->toBe('Mercadona')->amount->toBe(-500);
+    })->with(['imported', 'enableBanking']);
 
     it('refuses a field it does not take sent in the query string', function () {
         $user = User::factory()->create();

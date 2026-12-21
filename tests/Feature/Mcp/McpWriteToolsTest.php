@@ -161,12 +161,31 @@ it('refuses to edit a core field of an imported transaction, naming the field', 
 
     callWriteTool($user, UpdateTransaction::class, [
         'transaction_id' => $transaction->id,
-        'description' => 'Hacked',
+        'description' => 'Renamed',
         'amount' => -1,
-    ])->assertHasErrors(['manually-created'])->assertSee('description, amount');
+        'currency_code' => 'USD',
+    ])->assertHasErrors(['Only manually-created transactions can change amount, currency_code.']);
 
     expect($transaction->fresh()->description)->toBe('Untouched');
 });
+
+it('renames an imported and a bank-synced transaction', function (string $state) {
+    $user = User::factory()->create();
+    $account = Account::factory()->create(['user_id' => $user->id]);
+    $transaction = Transaction::factory()->{$state}()->create([
+        'user_id' => $user->id,
+        'account_id' => $account->id,
+        'description' => 'COMPRA TARJ 1234 MERCADONA',
+        'amount' => -500,
+    ]);
+
+    callWriteTool($user, UpdateTransaction::class, [
+        'transaction_id' => $transaction->id,
+        'description' => 'Mercadona',
+    ])->assertOk()->assertSee('Mercadona');
+
+    expect($transaction->fresh())->description->toBe('Mercadona')->amount->toBe(-500);
+})->with(['imported', 'enableBanking']);
 
 it('writes notes on a bank-synced transaction and returns them', function () {
     $user = User::factory()->create();
@@ -515,7 +534,13 @@ it('refuses to edit one part of a split', function () {
         'amount' => -1,
     ])->assertHasErrors(['split']);
 
-    expect($part->fresh()->amount)->toBe(-3000);
+    callWriteTool($user, UpdateTransaction::class, [
+        'transaction_id' => $part->id,
+        'description' => 'Renamed part',
+    ])->assertHasErrors(['split']);
+
+    expect($part->fresh()->amount)->toBe(-3000)
+        ->and($part->fresh()->description)->not->toBe('Renamed part');
 });
 
 it('categorizes an imported transaction', function () {
