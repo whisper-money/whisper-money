@@ -12,6 +12,7 @@ use crate::console::php_output;
 use crate::enums::CategoryType;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{AutomationRule, Category, User};
+use crate::support::php_json;
 
 /// The JSON files `user:setup-main` imports, in the order they depend on each other.
 const IMPORT_ORDER: [&str; 2] = ["categories.json", "automated_rules.json"];
@@ -149,7 +150,10 @@ fn read_json_file(console: &mut Console, path: &Path, file: &str) -> laravel::Re
         Err(error) => {
             php_output::error(
                 console,
-                &format!("  ✗ Failed to parse {file}: {}", json_last_error_msg(&bytes, &error)),
+                &format!(
+                    "  ✗ Failed to parse {file}: {}",
+                    php_json::last_error_msg(&bytes, &error)
+                ),
             );
             return Ok(None);
         }
@@ -161,17 +165,6 @@ fn read_json_file(console: &mut Console, path: &Path, file: &str) -> laravel::Re
     }
 
     Ok(Some(data))
-}
-
-/// PHP's `json_last_error_msg()` for the failures a hand-edited export runs into.
-pub(crate) fn json_last_error_msg(bytes: &[u8], error: &serde_json::Error) -> &'static str {
-    if std::str::from_utf8(bytes).is_err() {
-        "Malformed UTF-8 characters, possibly incorrectly encoded"
-    } else if error.to_string().starts_with("control character") {
-        "Control character error, possibly incorrectly encoded"
-    } else {
-        "Syntax error"
-    }
 }
 
 /// The entries of a decoded JSON array, or the values of a JSON object, as PHP's `foreach` walks

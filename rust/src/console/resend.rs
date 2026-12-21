@@ -2,21 +2,21 @@
 
 use laravel::console::{Console, command};
 
-use crate::config::services::Resend;
 use crate::console::php_output;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
-use crate::services::resend::{NotAnArray, create_contact};
+use crate::services::resend::{ContactError, ResendService};
 
 /// Sync all users to Resend contacts
 // @parity command:resend:sync
 #[command("resend:sync")]
 pub async fn sync_resend_contacts(console: &mut Console) -> laravel::Result<u8> {
-    let Some(api_key) = Resend::key().await? else {
+    let Some(resend) = ResendService::configured().await? else {
         php_output::error(console, "Resend API key not configured.");
         return Ok(1);
     };
 
+    // `User::all()`, which leaves out the soft-deleted ones.
     let users = User::query().filter(User::not_deleted()).get().await?;
     if users.is_empty() {
         php_output::info(console, "No users to sync.");
@@ -29,13 +29,13 @@ pub async fn sync_resend_contacts(console: &mut Console) -> laravel::Result<u8> 
     let mut failures = Vec::new();
     let mut aborted = None;
     for user in &users {
-        match create_contact(&api_key, user).await {
+        match resend.create_contact(user).await {
             Ok(()) => {}
-            Err(error) if error.is::<NotAnArray>() => {
+            Err(ContactError::Exception(message)) => failures.push(format!("Failed to sync {}: {message}", user.email)),
+            Err(error @ ContactError::NotAnArray(_)) => {
                 aborted = Some(error);
                 break;
             }
-            Err(error) => failures.push(format!("Failed to sync {}: {error}", user.email)),
         }
         progress.advance(1);
     }
@@ -45,7 +45,7 @@ pub async fn sync_resend_contacts(console: &mut Console) -> laravel::Result<u8> 
         php_output::warn(console, failure);
     }
     if let Some(error) = aborted {
-        return Err(error);
+        return Err(error.into());
     }
     let failed = failures.len();
     console.new_line();

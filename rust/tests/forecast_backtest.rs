@@ -1,7 +1,5 @@
 //! `forecast:backtest`, ported from `tests/Feature/Forecast/ForecastBacktestCommandTest.php`.
 //!
-//! (The command prints its notices with `info`/`warn`, which this framework writes to stderr.)
-//!
 //! A user as steady as a clock: 2,000 of salary on the 25th and 500 of groceries every month since
 //! January 2026, with the balance noted at each month end (1,000 at the end of 2025, 1,500 more
 //! every month). Today is 15 Nov 2026, so the last complete month is October. The forecast knows
@@ -115,7 +113,7 @@ fn rows(output: &str) -> HashMap<String, Vec<String>> {
         .lines()
         .filter_map(|line| {
             let cells: Vec<String> = line
-                .split(['│', '┆', '|'])
+                .split('|')
                 .map(|cell| cell.trim().to_owned())
                 .filter(|cell| !cell.is_empty())
                 .collect();
@@ -165,9 +163,9 @@ async fn it_measures_the_forecast_against_what_happened_next_to_a_flat_balance_a
     let row = |series: &str, months: u8| rows[&format!("{series} @ {months}")].clone();
 
     result
-        .assert_error_output_contains("Eligible users: 1 (1 active and well kept; left out: 0 who already set up a forecast, 0 with a budget created after the first cut-off)")
-        .assert_error_output_contains("Cut-offs: 3, from 2026-05-01 to 2026-10-01; actuals up to 2026-10-31")
-        .assert_error_output_contains("Baselines: a flat balance and the 3-month average net flow");
+        .assert_output_contains("Eligible users: 1 (1 active and well kept; left out: 0 who already set up a forecast, 0 with a budget created after the first cut-off)")
+        .assert_output_contains("Cut-offs: 3, from 2026-05-01 to 2026-10-01; actuals up to 2026-10-31")
+        .assert_output_contains("Baselines: a flat balance and the 3-month average net flow");
     // One cut-off per horizon: 1 Oct, 1 Aug and 1 May.
     // N, median |error|, p10 and p90 of actual / forecast, actual above the forecast, inside the band.
     assert_eq!(
@@ -231,7 +229,7 @@ async fn it_leaves_out_users_with_too_little_history_who_set_up_a_forecast_or_wh
     })
     .await?;
 
-    app.command(FAST).await.assert_error_output_contains(
+    app.command(FAST).await.assert_output_contains(
         "Eligible users: 1 (3 active and well kept; left out: 1 who already set up a forecast, 1 with a budget created after the first cut-off)",
     );
 
@@ -321,7 +319,7 @@ async fn it_prints_only_counts_for_a_small_cohort_leaves_out_rows_with_few_obser
 
     app.command("forecast:backtest --cutoffs 1")
         .await
-        .assert_error_output_contains("Too few eligible users")
+        .assert_output_contains("Too few eligible users")
         .assert_output_missing(series::ACCOUNT);
 
     let result = app

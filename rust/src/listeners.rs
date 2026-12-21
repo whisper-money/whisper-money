@@ -6,7 +6,6 @@ use laravel::time::ToSpan;
 
 use crate::actions::default_categories::create_default_categories;
 use crate::config::mail::DripEmails;
-use crate::config::services::Resend;
 use crate::enums::CategorySource;
 use crate::events::{Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated, Verified};
 use crate::http::middleware::current_language;
@@ -15,13 +14,13 @@ use crate::jobs::ai::{CategorizeTransactionWithAi, should_categorize};
 use crate::jobs::drip::{
     SendFeedbackEmailJob, SendImportHelpEmailJob, SendOnboardingReminderEmailJob, SendWelcomeEmailJob,
 };
-use crate::models::Transaction;
 use crate::models::concerns::SoftDeletes;
+use crate::models::{Transaction, User};
 use crate::notifications::VerifyEmailNotification;
 use crate::services::automation_rules::AutomationRuleService;
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::forecast::{audience, matcher};
-use crate::services::resend::create_contact;
+use crate::services::resend::ResendService;
 
 /// Records when the user last signed in, without firing model events:
 /// `App\Listeners\UpdateLastLoggedInAt`.
@@ -92,16 +91,26 @@ pub async fn schedule_drip_emails(event: Event<Registered>) -> laravel::Result<(
 }
 
 /// Adds a user who verified their email address to the Resend contacts, on the queue:
-/// `App\Listeners\SyncUserToResendListener`.
+/// `App\Listeners\SyncUserToResendListener`. The user is read afresh, as PHP's
+/// `SerializesModels` restores them: one who has since left is not added (PHP's job fails
+/// on the missing model instead).
 // @parity listener:App\Listeners\SyncUserToResendListener@handle
 #[listener(queued)]
 pub async fn sync_user_to_resend(event: Event<Verified>) -> laravel::Result<()> {
-    let Some(api_key) = Resend::key().await? else {
+    let Some(resend) = ResendService::configured().await? else {
         tracing::warn!("Resend API key not configured, skipping contact sync");
         return Ok(());
     };
 
-    create_contact(&api_key, &event.user).await
+    let Some(user) = User::query()
+        .filter(User::id.eq(event.user.id) & User::not_deleted())
+        .first()
+        .await?
+    else {
+        return Ok(());
+    };
+
+    Ok(resend.create_contact(&user).await?)
 }
 
 /// Assigns a created or edited transaction to the budgets that track it, on the queue, with the

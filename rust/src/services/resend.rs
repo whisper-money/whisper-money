@@ -5,12 +5,12 @@ use laravel::http::client::{self, Response};
 use serde_json::{Value, json};
 
 use crate::config::services::Resend;
-use crate::console::user_setup::json_last_error_msg;
 use crate::models::User;
+use crate::support::php_json;
 
 /// The `name` of an error the Resend API answers with, which the SDK raises even without an
 /// `error` key.
-const ERROR_NAMES: [&str; 21] = [
+const ERROR_NAMES: &[&str] = &[
     "application_error",
     "concurrent_idempotent_requests",
     "daily_quota_exceeded",
@@ -34,50 +34,80 @@ const ERROR_NAMES: [&str; 21] = [
     "validation_error",
 ];
 
-/// `createContact()`: the user's email, and their name split at its first space into a first and
-/// a last name.
-///
-/// # Errors
-///
-/// Fails when Resend can't be reached or refuses the contact, with the message the SDK's exception
-/// carries; with [`NotAnArray`] when it answers with a JSON scalar.
-pub async fn create_contact(api_key: &str, user: &User) -> laravel::Result<()> {
-    let (first_name, last_name) = user.name.split_once(' ').unwrap_or((&user.name, ""));
-    let response = client::post(format!("{}contacts", base_url()))
-        .token(api_key)
-        .user_agent("resend-php/1.19.0")
-        .json(json!({
-            "email": user.email,
-            "first_name": first_name,
-            "last_name": last_name,
-            "unsubscribed": false,
-        }))
-        .send()
-        .await?;
+/// The SDK's own user agent, as `resend/resend-php` 1.19.0 (the version in `composer.lock`) sends
+/// it.
+const USER_AGENT: &str = "resend-php/1.19.0";
 
-    match decoded(&response) {
-        Ok(Value::Object(_) | Value::Array(_)) => Ok(()),
-        Ok(scalar) => Err(NotAnArray(php_type(&scalar)).into()),
-        Err(message) => Err(laravel::Error::msg(message)),
+/// `App\Services\ResendService`, with the key its client signs requests with.
+pub struct ResendService {
+    api_key: String,
+}
+
+impl ResendService {
+    /// The service, or none when `services.resend.key` is not set, which PHP's callers check
+    /// first.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a PHP test's override of the key doesn't deserialize.
+    pub async fn configured() -> laravel::Result<Option<Self>> {
+        Ok(Resend::key().await?.map(|api_key| Self { api_key }))
+    }
+
+    /// `createContact()`: the user's email, and their name split at its first space into a first
+    /// and a last name.
+    ///
+    /// # Errors
+    ///
+    /// [`ContactError::Exception`] when Resend can't be reached or refuses the contact, with the
+    /// message of the SDK's exception; [`ContactError::NotAnArray`] when it answers with a JSON
+    /// scalar.
+    pub async fn create_contact(&self, user: &User) -> Result<(), ContactError> {
+        let (first_name, last_name) = user.name.split_once(' ').unwrap_or((&user.name, ""));
+        let response = client::post(format!("{}contacts", base_url()))
+            .token(&self.api_key)
+            .user_agent(USER_AGENT)
+            .json(json!({
+                "email": user.email,
+                "first_name": first_name,
+                "last_name": last_name,
+                "unsubscribed": false,
+            }))
+            .send()
+            .await
+            .map_err(|error| ContactError::Exception(error.to_string()))?;
+
+        match decoded(&response).map_err(ContactError::Exception)? {
+            Value::Object(_) | Value::Array(_) => Ok(()),
+            scalar => Err(ContactError::NotAnArray(php_type(&scalar))),
+        }
     }
 }
 
-/// The `TypeError` the SDK hits when the API answers with a JSON scalar: an `Error`, not an
-/// `Exception`, so no `catch (\Exception)` stops it.
+/// What the SDK throws: an `Exception`, which a `catch (\Exception)` stops, or the `TypeError`
+/// it hits when the API answers with a JSON scalar, an `Error` nothing in the app catches.
 #[derive(Debug)]
-pub struct NotAnArray(&'static str);
+pub enum ContactError {
+    /// The message of the exception. A transport failure's is worded by this HTTP client, not
+    /// Guzzle.
+    Exception(String),
+    /// The PHP type of the scalar returned.
+    NotAnArray(&'static str),
+}
 
-impl std::fmt::Display for NotAnArray {
+impl std::fmt::Display for ContactError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "Resend\\Transporters\\HttpTransporter::request(): Return value must be of type array, {} returned",
-            self.0
-        )
+        match self {
+            Self::Exception(message) => f.write_str(message),
+            Self::NotAnArray(returned) => write!(
+                f,
+                "Resend\\Transporters\\HttpTransporter::request(): Return value must be of type array, {returned} returned"
+            ),
+        }
     }
 }
 
-impl std::error::Error for NotAnArray {}
+impl std::error::Error for ContactError {}
 
 /// `BaseUri::toString()`: `RESEND_BASE_URL`, or the API's own host, as a URL ending in a slash.
 fn base_url() -> String {
@@ -105,7 +135,7 @@ fn decoded(response: &Response) -> Result<Value, String> {
 
     if response.status().as_u16() >= 400 && json {
         let error: Value =
-            serde_json::from_slice(body).map_err(|error| json_last_error_msg(body, &error).to_owned())?;
+            serde_json::from_slice(body).map_err(|error| php_json::last_error_msg(body, &error).to_owned())?;
         let named = error["name"].as_str().is_some_and(|name| ERROR_NAMES.contains(&name));
         if error.get("error").is_some_and(|error| !error.is_null()) || named {
             return Err(error_message(
@@ -124,7 +154,7 @@ fn decoded(response: &Response) -> Result<Value, String> {
     if String::from_utf8_lossy(body).trim().is_empty() {
         return Err("Empty response body".to_owned());
     }
-    serde_json::from_slice(body).map_err(|error| json_last_error_msg(body, &error).to_owned())
+    serde_json::from_slice(body).map_err(|error| php_json::last_error_msg(body, &error).to_owned())
 }
 
 /// `ErrorException`'s message: the error's `message`, or the error itself when it isn't an array.

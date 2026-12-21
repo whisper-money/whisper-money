@@ -161,3 +161,15 @@ async fn listener_skips_sync_when_api_key_is_not_configured(_app: Application) -
 
     Ok(())
 }
+
+#[laravel::test(app = with_resend_key)]
+async fn a_user_who_left_before_the_listener_ran_is_not_synced(_app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { deleted_at: Some(laravel::now().timestamp()) }).await?;
+    let provider = http::fake().prevent_stray_requests();
+
+    Verified { user }.dispatch().await?;
+
+    provider.assert_nothing_sent();
+
+    Ok(())
+}

@@ -72,8 +72,10 @@ pub async fn backtest_forecast(
             },
             || progress.advance(1),
         )
-        .await?;
+        .await;
+    // A refused write stops the run: the bar is closed first, as PHP's is left at its last step.
     progress.finish("")?;
+    let outcome = outcome?;
     console.new_line();
 
     php_output::info(
