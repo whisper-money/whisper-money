@@ -448,7 +448,8 @@ export interface ForecastSimulationVerdict {
     reason: 'alert' | 'lowest' | 'growth' | 'netWorth' | 'none';
     /** What it does to the warnings: the worst it does to an account it moves. */
     alert: {
-        effect: 'fixes' | 'creates' | 'worsens' | 'unchanged' | 'none';
+        effect:
+            'fixes' | 'creates' | 'worsens' | 'eases' | 'unchanged' | 'none';
         accountId: string | null;
         accountName: string | null;
         month: string | null;

@@ -150,6 +150,7 @@ it('has no simulation endpoint without the Forecast flag', function (string $met
 })->with([
     'simulate' => ['POST', 'forecast.simulation.store'],
     'keep' => ['POST', 'forecast.simulation.apply'],
+    'keep as changed' => ['POST', 'forecast.simulation.keep'],
     'discard' => ['DELETE', 'forecast.simulation.destroy'],
 ]);
 
@@ -266,7 +267,7 @@ it('keeps the line as the add sheet changed it, in place of the simulated one', 
     $this->actingAs($this->user)->post(route('forecast.simulation.store'), $this->transfer);
 
     $this->actingAs($this->user)->from($this->from)
-        ->post(route('forecast.simulation.apply'), [...$this->transfer, 'amount' => 50000, 'frequency' => 'once'])
+        ->post(route('forecast.simulation.keep'), [...$this->transfer, 'amount' => 50000, 'frequency' => 'once'])
         ->assertRedirect($this->from)
         ->assertSessionHasNoErrors();
 
@@ -276,4 +277,17 @@ it('keeps the line as the add sheet changed it, in place of the simulated one', 
         ->and($item->versions()->sole()->amount)->toBe(-50000);
 
     $this->actingAs($this->user)->get($this->from)->assertInertia(fn (Assert $page) => $page->where('simulation', null));
+});
+
+it('says a line that eases a warning without fixing it improves the situation', function () {
+    $this->actingAs($this->user)->post(route('forecast.items.store'), [
+        'type' => 'expense', 'name' => 'Car', 'account_id' => $this->checking->id, 'amount' => 400000, 'date' => '2026-12-10', 'frequency' => 'once',
+    ])->assertSessionHasNoErrors();
+    $inflow = ['type' => 'transfer', 'account_id' => $this->fund->id, 'destination_account_id' => $this->checking->id, 'amount' => 50000, 'date' => '2026-12-01', 'frequency' => 'once'];
+
+    simulatedPage($this->user, $inflow)->assertInertia(fn (Assert $page) => $page
+        ->where('simulation.verdict.level', 'improves')
+        ->where('simulation.verdict.reason', 'alert')
+        ->where('simulation.verdict.alert.effect', 'eases')
+        ->where('simulation.verdict.alert.accountId', $this->checking->id));
 });

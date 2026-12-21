@@ -2114,6 +2114,17 @@ describe('simulating a line', () => {
             'It fixes the warning: Checking no longer goes below its minimum',
         ],
         [
+            'eases the warning',
+            {
+                level: 'improves',
+                reason: 'alert',
+                alert: { effect: 'eases', accountName: 'Checking' },
+            },
+            'Improves your situation',
+            'text-success',
+            "It eases the warning on Checking, but doesn't fix it",
+        ],
+        [
             'moves money into an account that grows',
             {
                 level: 'improves',
@@ -2179,7 +2190,11 @@ describe('simulating a line', () => {
     );
 
     it('shows only a compact bar on an account the simulation does not move', () => {
-        renderSimulating(forecast(), { ...simulation, baseline: null });
+        renderSimulating(forecast(), {
+            ...simulation,
+            accounts: [simulation.accounts[1]],
+            baseline: null,
+        });
 
         expect(bar()).toBeNull();
         expect(
@@ -2196,7 +2211,7 @@ describe('simulating a line', () => {
         );
         expect(
             within(elsewhere).getByRole('link', { name: 'See it' }),
-        ).toHaveAttribute('href', expect.stringContaining('account=checking'));
+        ).toHaveAttribute('href', expect.stringContaining('account=savings'));
 
         visit.mockClear();
         fireEvent.click(
@@ -2308,7 +2323,7 @@ describe('simulating a line', () => {
         fireEvent.click(
             within(sheet).getByRole('button', { name: 'Keep it in my plan' }),
         );
-        expect(lastVisit()[0]).toBe('/forecast/simulation/apply');
+        expect(lastVisit()[0]).toBe('/forecast/simulation/keep');
         expect(lastVisit()[1].data).toMatchObject({
             type: 'transfer',
             amount: 50000,

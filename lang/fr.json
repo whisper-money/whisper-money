@@ -3623,10 +3623,6 @@
     "Dismissed (:count)": "Écartés (:count)",
     "No recurring charges left": "Plus aucun paiement récurrent",
     "The ones you dismissed are listed below.": "Ceux que vous avez écartés sont listés plus bas.",
-    "Simulate a transaction": "Simuler une opération",
-    "Simulate": "Simuler",
-    "See it in the forecast": "Voir dans la prévision",
-    "Nothing is saved yet: you will see your whole forecast with it, and then keep it in your plan or discard it.": "Rien n’est encore enregistré : vous verrez toute votre prévision avec, puis vous déciderez de la garder dans votre plan ou de l’abandonner.",
 
     "Simulation not saved": "Simulation non enregistrée",
     "Discard": "Abandonner",
@@ -3644,7 +3640,7 @@
     "Simulation": "Simulation",
     "Not saved yet": "Pas encore enregistré",
     "Add to the plan": "Ajouter au plan",
-    "See it first in the forecast": "Voir d'abord dans la prévision",
+    "See it first in the forecast": "Voir d’abord dans la prévision",
     "with simulation": "avec simulation",
     "Without the simulation": "Sans la simulation",
     "There is an unsaved simulation · it doesn't affect this account": "Il y a une simulation non enregistrée · elle n’affecte pas ce compte",
@@ -3664,5 +3660,6 @@
     "It does not change your accounts in the months shown": "Elle ne change pas tes comptes sur les mois affichés",
     "the warning stays as it is": "l’alerte reste la même",
     "1 account below its minimum": "1 compte sous son minimum",
-    ":count accounts below their minimum": ":count comptes sous leur minimum"
+    ":count accounts below their minimum": ":count comptes sous leur minimum",
+    "It eases the warning on :account, but doesn't fix it": "Elle allège l’alerte de :account, sans la régler"
 }

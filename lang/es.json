@@ -4921,10 +4921,6 @@
     "Dismissed (:count)": "Descartados (:count)",
     "No recurring charges left": "No quedan cargos recurrentes",
     "The ones you dismissed are listed below.": "Los que descartaste están más abajo.",
-    "Simulate a transaction": "Simular un movimiento",
-    "Simulate": "Simular",
-    "See it in the forecast": "Ver en la previsión",
-    "Nothing is saved yet: you will see your whole forecast with it, and then keep it in your plan or discard it.": "Todavía no se guarda nada: verás toda tu previsión con esto y después decides si lo guardas en tu plan o lo descartas.",
 
     "Simulation not saved": "Simulación sin guardar",
     "Discard": "Descartar",
@@ -4961,5 +4957,6 @@
     "It does not change your accounts in the months shown": "No cambia tus cuentas en los meses mostrados",
     "the warning stays as it is": "el aviso sigue igual",
     "1 account below its minimum": "1 cuenta por debajo de su mínimo",
-    ":count accounts below their minimum": ":count cuentas por debajo de su mínimo"
+    ":count accounts below their minimum": ":count cuentas por debajo de su mínimo",
+    "It eases the warning on :account, but doesn't fix it": "Alivia el aviso de :account, pero no lo soluciona"
 }

@@ -54,11 +54,11 @@ export function KpiLabel({
     }
 
     return (
-        <StatTileHeader>
+        <StatTileHeader className="flex-wrap gap-y-1">
             <StatTileLabel className={className}>{children}</StatTileLabel>
             <Badge
                 variant="secondary"
-                className="px-1.5 text-[10px]"
+                className="px-1.5"
                 data-test="forecast-kpi-simulated"
             >
                 {__('with simulation')}

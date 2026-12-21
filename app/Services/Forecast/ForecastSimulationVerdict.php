@@ -29,7 +29,7 @@ class ForecastSimulationVerdict
     ) {}
 
     /**
-     * @return array{level: 'improves'|'worsens'|'neutral', reason: 'alert'|'lowest'|'growth'|'netWorth'|'none', alert: array{effect: 'fixes'|'creates'|'worsens'|'unchanged'|'none', accountId: string|null, accountName: string|null, month: string|null}, lowest: array{accountId: string, accountName: string, currencyCode: string, before: int, after: int, monthsBelowBefore: int, monthsBelowAfter: int}|null, netWorth: array{month: string, before: int, after: int, currencyCode: string}}
+     * @return array{level: 'improves'|'worsens'|'neutral', reason: 'alert'|'lowest'|'growth'|'netWorth'|'none', alert: array{effect: 'fixes'|'creates'|'worsens'|'eases'|'unchanged'|'none', accountId: string|null, accountName: string|null, month: string|null}, lowest: array{accountId: string, accountName: string, currencyCode: string, before: int, after: int, monthsBelowBefore: int, monthsBelowAfter: int}|null, netWorth: array{month: string, before: int, after: int, currencyCode: string}}
      */
     public function judge(ForecastContext $without, ForecastContext $with, ForecastItem $simulated): array
     {
@@ -56,7 +56,7 @@ class ForecastSimulationVerdict
      */
     private function verdict(string $alertEffect, ?array $lowest, int $netWorthChange, bool $isInternal): array
     {
-        $byAlert = ['creates' => 'worsens', 'worsens' => 'worsens', 'fixes' => 'improves'];
+        $byAlert = ['creates' => 'worsens', 'worsens' => 'worsens', 'fixes' => 'improves', 'eases' => 'improves'];
 
         if (isset($byAlert[$alertEffect])) {
             return ['level' => $byAlert[$alertEffect], 'reason' => 'alert'];
@@ -78,7 +78,7 @@ class ForecastSimulationVerdict
      * it moves, else whether a warning stays somewhere on the forecast.
      *
      * @param  list<string>  $moved
-     * @return array{effect: 'fixes'|'creates'|'worsens'|'unchanged'|'none', accountId: string|null, accountName: string|null, month: string|null}
+     * @return array{effect: 'fixes'|'creates'|'worsens'|'eases'|'unchanged'|'none', accountId: string|null, accountName: string|null, month: string|null}
      */
     private function alertEffect(ForecastContext $without, ForecastContext $with, array $moved): array
     {
@@ -99,15 +99,16 @@ class ForecastSimulationVerdict
 
         $hasWarning = collect($with->alerts)->contains(fn (array $alert): bool => $this->isStrong($alert));
 
-        return $found['creates'] ?? $found['worsens'] ?? $found['fixes']
+        return $found['creates'] ?? $found['worsens'] ?? $found['fixes'] ?? $found['eases']
             ?? ['effect' => $hasWarning ? 'unchanged' : 'none', 'accountId' => null, 'accountName' => null, 'month' => null];
     }
 
     /**
      * What the line does to one account's warning: takes it under its
-     * minimum, further under it, out of it, or nothing worth saying.
+     * minimum, further under it, out of it, less far under it (fewer months,
+     * or a higher lowest point), or nothing worth saying.
      *
-     * @return 'creates'|'worsens'|'fixes'|null
+     * @return 'creates'|'worsens'|'fixes'|'eases'|null
      */
     private function effectOn(ForecastContext $without, ForecastContext $with, string $id): ?string
     {
@@ -123,7 +124,13 @@ class ForecastSimulationVerdict
             return 'creates';
         }
 
-        return $this->monthsBelow($with, $id) > $this->monthsBelow($without, $id) || $after['min'] < $before['min'] ? 'worsens' : null;
+        $monthsChange = $this->monthsBelow($with, $id) - $this->monthsBelow($without, $id);
+
+        if ($monthsChange > 0 || $after['min'] < $before['min']) {
+            return 'worsens';
+        }
+
+        return $monthsChange < 0 || $after['min'] > $before['min'] ? 'eases' : null;
     }
 
     /**
@@ -165,8 +172,9 @@ class ForecastSimulationVerdict
      */
     private function netWorth(ForecastContext $without, ForecastContext $with): array
     {
-        $before = $this->allAccounts->total($without);
-        $after = $this->allAccounts->total($with);
+        // Empty when no account's currency has a rate today: nothing to compare.
+        $before = $this->allAccounts->total($without) ?: [['month' => '', 'close' => 0]];
+        $after = $this->allAccounts->total($with) ?: [['month' => '', 'close' => 0]];
 
         return [
             'month' => (string) end($after)['month'],

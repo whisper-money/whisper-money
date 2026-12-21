@@ -18,6 +18,7 @@ import {
 import { useForecastSave } from '@/hooks/use-forecast-save';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { chartRoleColors } from '@/lib/chart-colors';
 import { monthLongName, monthWithYear } from '@/lib/forecast/format';
 import { simulationEnd, simulationPrefill } from '@/lib/forecast/simulation';
@@ -96,6 +97,10 @@ function useVerdictText(verdict: ForecastSimulationVerdict) {
         detail = __(':account goes below its minimum in :month', {
             account: alert.accountName ?? '',
             month: monthLongName(alert.month ?? netWorth.month, locale),
+        });
+    } else if (verdict.reason === 'alert' && alert.effect === 'eases') {
+        detail = __("It eases the warning on :account, but doesn't fix it", {
+            account: alert.accountName ?? '',
         });
     } else if (verdict.reason === 'alert') {
         detail = __('It worsens the warning on :account', {
@@ -217,6 +222,8 @@ export function ForecastSimulationBar({
     const editor = useForecastEditor();
     const summary = useSummary(simulation.fields, accounts);
     const verdict = useVerdictText(simulation.verdict);
+    // Pinned while the page scrolls: on a phone its buttons stay on one row.
+    const size = useIsMobile() ? 'sm' : undefined;
 
     return (
         <Card
@@ -243,6 +250,7 @@ export function ForecastSimulationBar({
                 <div className="flex flex-wrap gap-2">
                     <Button
                         variant="outline"
+                        size={size}
                         disabled={editor === null}
                         onClick={() =>
                             editor?.open({
@@ -255,7 +263,7 @@ export function ForecastSimulationBar({
                     >
                         {__('Edit')}
                     </Button>
-                    <SimulationActions />
+                    <SimulationActions size={size} />
                 </div>
             </CardContent>
         </Card>
@@ -265,7 +273,7 @@ export function ForecastSimulationBar({
 /**
  * The bar on an account the simulation does not move: only that there is
  * one, the ways out of it, and a link to where it shows (the account it
- * moves, else every account).
+ * moves, or every account for a transfer between two of them).
  */
 export function ForecastSimulationElsewhereBar({
     simulation,
@@ -290,8 +298,11 @@ export function ForecastSimulationElsewhereBar({
                         href={
                             forecastIndex({
                                 query: {
+                                    // A transfer between two accounts shows whole on "All accounts".
                                     account:
-                                        simulation.accounts[0]?.id ?? 'all',
+                                        simulation.accounts.length === 1
+                                            ? simulation.accounts[0].id
+                                            : 'all',
                                     horizon,
                                 },
                             }).url

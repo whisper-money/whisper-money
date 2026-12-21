@@ -31,22 +31,36 @@ class ForecastSimulationController extends Controller
     }
 
     /**
-     * Keeps the simulated line as a line of the plan, or the line the add
-     * sheet sends when the user changed it there before keeping it. Its
-     * fields are checked again as if the user added it now: the session may
-     * outlive an account, a category or the date it was simulated with.
+     * Keeps the simulated line as a line of the plan. Its fields are checked
+     * again as if the user added it now: the session may outlive an account,
+     * a category or the date it was simulated with.
      */
     public function apply(Request $request, ForecastItemWriter $writer): RedirectResponse
     {
         $user = $request->user();
         $spaceId = $user->activeSpace()->id;
-        $fields = $request->has('type') ? $request->all() : $this->simulation->fields($user, $spaceId);
+        $fields = $this->simulation->fields($user, $spaceId);
 
         if ($fields !== null) {
             $request->merge($fields);
             $writer->create($user, $spaceId, app(StoreForecastItemRequest::class)->line());
             $this->simulation->forget($user, $spaceId);
         }
+
+        return back();
+    }
+
+    /**
+     * Keeps the line as the user changed it in the add sheet opened from the
+     * simulation, in place of the one simulated.
+     */
+    public function keep(StoreForecastItemRequest $request, ForecastItemWriter $writer): RedirectResponse
+    {
+        $user = $request->user();
+        $spaceId = $user->activeSpace()->id;
+
+        $writer->create($user, $spaceId, $request->line());
+        $this->simulation->forget($user, $spaceId);
 
         return back();
     }

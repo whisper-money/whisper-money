@@ -1,6 +1,6 @@
 import { store } from '@/actions/App/Http/Controllers/Forecast/ForecastItemController';
 import {
-    apply as keepSimulation,
+    keep as keepSimulation,
     store as simulateLine,
 } from '@/actions/App/Http/Controllers/Forecast/ForecastSimulationController';
 import { type ForecastSheetProps } from '@/components/forecast/forecast-editor';
@@ -393,6 +393,18 @@ export function ForecastAddSheet({
             onClose,
         );
 
+    /** Shows the line in the forecast without storing it: the main action when changing a simulation. */
+    const seeItFirst = (
+        <Button
+            variant={fromSimulation ? 'default' : 'outline'}
+            onClick={() => submit(simulateLine())}
+            disabled={processing || draft.amount <= 0}
+            data-test="forecast-add-simulate"
+        >
+            {__('See it first in the forecast')}
+        </Button>
+    );
+
     return (
         <ForecastSheet
             open
@@ -400,18 +412,8 @@ export function ForecastAddSheet({
             title={__('Add to the plan')}
             testId="forecast-add-sheet"
             footer={
-                <div className="ml-auto flex flex-wrap justify-end gap-2">
-                    <Button variant="ghost" onClick={onClose}>
-                        {__('Cancel')}
-                    </Button>
-                    <Button
-                        variant={fromSimulation ? 'default' : 'outline'}
-                        onClick={() => submit(simulateLine())}
-                        disabled={processing || draft.amount <= 0}
-                        data-test="forecast-add-simulate"
-                    >
-                        {__('See it first in the forecast')}
-                    </Button>
+                <div className="flex w-full flex-col gap-2">
+                    {fromSimulation && seeItFirst}
                     <Button
                         variant={fromSimulation ? 'outline' : 'default'}
                         onClick={() =>
@@ -425,6 +427,10 @@ export function ForecastAddSheet({
                             : isTransfer
                               ? __('Add transfer')
                               : __('Add to the plan')}
+                    </Button>
+                    {!fromSimulation && seeItFirst}
+                    <Button variant="ghost" onClick={onClose}>
+                        {__('Cancel')}
                     </Button>
                 </div>
             }
