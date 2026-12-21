@@ -69,9 +69,10 @@ function defaultMonth(forecast: ForecastData | ForecastAllData): string | null {
 }
 
 /**
- * The header's "Simulate a transaction": the add sheet, once there is an
- * account, in its simulating mode, which shows the line in the forecast
- * before the user decides whether to keep it.
+ * The header's "Simulate a transaction" ("Simulate" on a phone, where the
+ * title needs the room): the add sheet, once there is an account, in its
+ * simulating mode, which shows the line in the forecast before the user
+ * decides whether to keep it.
  */
 function SimulateButton({ mobile = false }: { mobile?: boolean }) {
     const editor = useForecastEditor();
@@ -80,12 +81,13 @@ function SimulateButton({ mobile = false }: { mobile?: boolean }) {
         <Button
             variant={mobile ? 'default' : 'outline'}
             className={mobile ? 'h-10 rounded-full' : undefined}
+            aria-label={__('Simulate a transaction')}
             disabled={editor === null}
             onClick={() => editor?.open({ kind: 'add', simulate: true })}
             data-test="forecast-add"
         >
             <PlusIcon />
-            {__('Simulate a transaction')}
+            {mobile ? __('Simulate') : __('Simulate a transaction')}
         </Button>
     );
 }
