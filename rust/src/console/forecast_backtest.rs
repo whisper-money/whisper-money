@@ -3,9 +3,10 @@
 use laravel::console::{Console, command};
 use laravel::db;
 
+use crate::console::php_output;
 use crate::services::forecast::backtest::observer;
 use crate::services::forecast::backtest::report::Report;
-use crate::services::forecast::backtest::run::{self, Options};
+use crate::services::forecast::backtest::run::{self, Options, Run};
 use crate::services::forecast::backtest::{percent, ratio, series};
 
 /// Measures how good the forecast is: for the most active, well-kept users, it builds the forecast
@@ -15,7 +16,7 @@ use crate::services::forecast::backtest::{percent, ratio, series};
 /// figures only: a row with fewer than `--min-count` observations is left out.
 // @parity command:forecast:backtest partial
 // Missing: the cache stays on the configured store (the framework can't swap it at runtime: the
-// queue and mail are faked in memory); no progress bar; the tables are drawn with Unicode borders.
+// queue and mail are faked in memory). The progress bar is drawn on stderr.
 #[command("forecast:backtest")]
 pub async fn backtest_forecast(
     /// The database connection to read; the default one when left out
@@ -51,29 +52,46 @@ pub async fn backtest_forecast(
         min_categorised: min_categorised.unwrap_or(90.0),
         min_users: min_users.unwrap_or(20),
     };
-    let outcome = run::measure(&options, |user, space_id, cutoffs, actuals_end| async move {
-        Box::pin(observer::observe(&user, space_id, &cutoffs, actuals_end)).await
-    })
-    .await?;
-
-    console.info(&outcome.eligible);
-    console.info(&outcome.cutoffs);
-    if outcome.too_few {
-        console.warn("Too few eligible users to report figures that stand for no one.");
+    let run = Run::start(&options).await?;
+    php_output::info(console, &run.outcome.eligible);
+    php_output::info(console, &run.outcome.cutoffs);
+    if run.outcome.too_few {
+        php_output::warn(
+            console,
+            "Too few eligible users to report figures that stand for no one.",
+        );
 
         return Ok(0);
     }
 
-    console.info(format!(
-        "Spaces measured: {} of {}",
-        outcome.spaces - outcome.failures.values().sum::<usize>(),
-        outcome.spaces
-    ));
+    let mut progress = console.progress(run.users.len() as u64, "")?;
+    let outcome = run
+        .observe_each(
+            |user, space_id, cutoffs, actuals_end| async move {
+                Box::pin(observer::observe(&user, space_id, &cutoffs, actuals_end)).await
+            },
+            || progress.advance(1),
+        )
+        .await;
+    // A refused write stops the run: the bar is closed first, as PHP's is left at its last step.
+    progress.finish("")?;
+    let outcome = outcome?;
+    console.new_line();
+
+    php_output::info(
+        console,
+        &format!(
+            "Spaces measured: {} of {}",
+            outcome.spaces - outcome.failures.values().sum::<usize>(),
+            outcome.spaces
+        ),
+    );
     print_report(&outcome.report, min_count.unwrap_or(10).max(1), console);
     for (class, count) in &outcome.failures {
-        console.warn(format!(
-            "{count} space(s) failed with {class}: the figures above leave them out"
-        ));
+        php_output::warn(
+            console,
+            &format!("{count} space(s) failed with {class}: the figures above leave them out"),
+        );
     }
 
     Ok(u8::from(!outcome.failures.is_empty()))
@@ -81,11 +99,16 @@ pub async fn backtest_forecast(
 
 fn print_report(report: &Report, min_count: usize, console: &mut Console) {
     console.new_line();
-    console.info("Baselines: a flat balance and the 3-month average net flow (the v1 forecast cannot be rebuilt as of a cut-off).");
-    console.info(
+    php_output::info(
+        console,
+        "Baselines: a flat balance and the 3-month average net flow (the v1 forecast cannot be rebuilt as of a cut-off).",
+    );
+    php_output::info(
+        console,
         "The all-accounts total adds the accounts in the user's own currency only; its band is the sum of theirs.",
     );
-    console.table(
+    php_output::table(
+        console,
         [
             "Closing balance",
             "Months",
@@ -96,20 +119,25 @@ fn print_report(report: &Report, min_count: usize, console: &mut Console) {
             "Actual above",
             "Inside band",
         ],
-        report.rows(&series::BALANCES, min_count).into_iter().map(|row| {
-            [
-                row.series.to_owned(),
-                row.horizon.to_string(),
-                row.count.to_string(),
-                percent(row.median_error),
-                ratio(row.p10),
-                ratio(row.p90),
-                percent(Some(row.above)),
-                percent(row.inside_band),
-            ]
-        }),
+        &report
+            .rows(&series::BALANCES, min_count)
+            .into_iter()
+            .map(|row| {
+                [
+                    row.series.to_owned(),
+                    row.horizon.to_string(),
+                    row.count.to_string(),
+                    percent(row.median_error),
+                    ratio(row.p10),
+                    ratio(row.p90),
+                    percent(Some(row.above)),
+                    percent(row.inside_band),
+                ]
+            })
+            .collect::<Vec<_>>(),
     );
-    console.table(
+    php_output::table(
+        console,
         [
             "Income and spend",
             "Month",
@@ -122,20 +150,24 @@ fn print_report(report: &Report, min_count: usize, console: &mut Console) {
             "Inside band",
             "Band for 80 %",
         ],
-        report.rows(&series::FLOWS, min_count).into_iter().map(|row| {
-            [
-                row.series.to_owned(),
-                row.horizon.to_string(),
-                row.count.to_string(),
-                percent(row.median_error),
-                percent(row.weighted_error),
-                ratio(row.p10),
-                ratio(row.p90),
-                percent(Some(row.above)),
-                percent(row.inside_band),
-                row.band_for_80
-                    .map_or_else(|| "–".to_owned(), |band| format!("±{}", percent(Some(band)))),
-            ]
-        }),
+        &report
+            .rows(&series::FLOWS, min_count)
+            .into_iter()
+            .map(|row| {
+                [
+                    row.series.to_owned(),
+                    row.horizon.to_string(),
+                    row.count.to_string(),
+                    percent(row.median_error),
+                    percent(row.weighted_error),
+                    ratio(row.p10),
+                    ratio(row.p90),
+                    percent(Some(row.above)),
+                    percent(row.inside_band),
+                    row.band_for_80
+                        .map_or_else(|| "–".to_owned(), |band| format!("±{}", percent(Some(band)))),
+                ]
+            })
+            .collect::<Vec<_>>(),
     );
 }

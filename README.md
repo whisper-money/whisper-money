@@ -33,8 +33,8 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░` 66.2 % | 3,934 of the 5,946 tests in `parity/tests.json` are in the baseline: they pass against Rust |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░` 75.4 % | 858 done, 45 partial and 265 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
+| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░` 66.2 % | 3,939 of the 5,946 tests in `parity/tests.json` are in the baseline: they pass against Rust |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░` 75.6 % | 861 done, 45 partial and 262 missing of the 1,168 items in `parity/inventory.json` (partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 
 <details><summary>Inventory by kind</summary>
@@ -42,15 +42,15 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Kind | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | api-resource | 27 | 27 | 0 | 0 | 100.0 % |
-| command | 75 | 39 | 2 | 34 | 53.3 % |
-| config | 137 | 90 | 0 | 47 | 65.7 % |
+| command | 75 | 40 | 2 | 33 | 54.7 % |
+| config | 137 | 91 | 0 | 46 | 66.4 % |
 | enum | 83 | 76 | 1 | 6 | 92.2 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
 | feature | 3 | 3 | 0 | 0 | 100.0 % |
 | form-request | 151 | 128 | 10 | 13 | 88.1 % |
 | inertia | 59 | 50 | 1 | 8 | 85.6 % |
 | job | 45 | 34 | 3 | 8 | 78.9 % |
-| listener | 24 | 12 | 0 | 12 | 50.0 % |
+| listener | 24 | 13 | 0 | 11 | 54.2 % |
 | mailable | 38 | 20 | 2 | 16 | 55.3 % |
 | mcp | 53 | 0 | 0 | 53 | 0.0 % |
 | middleware | 24 | 11 | 3 | 10 | 52.1 % |
@@ -67,11 +67,11 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | Mcp/Tools | 52 | 0 | 0 | 52 | 0.0 % |
-| Console/Commands | 98 | 54 | 2 | 42 | 56.1 % |
+| Console/Commands | 98 | 56 | 2 | 40 | 58.2 % |
 | Http/Controllers | 156 | 120 | 5 | 31 | 78.5 % |
 | routes | 44 | 29 | 0 | 15 | 65.9 % |
-| Listeners | 20 | 9 | 0 | 11 | 45.0 % |
 | vendor/laravel/mcp | 11 | 0 | 0 | 11 | 0.0 % |
+| Listeners | 20 | 10 | 0 | 10 | 50.0 % |
 | Mail/Drip | 22 | 13 | 0 | 9 | 59.1 % |
 | Http/Requests | 42 | 28 | 6 | 8 | 73.8 % |
 | Mail | 20 | 11 | 2 | 7 | 60.0 % |

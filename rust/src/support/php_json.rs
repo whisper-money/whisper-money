@@ -162,6 +162,17 @@ fn write_string(out: &mut String, text: &str, flags: Flags) {
     out.push('"');
 }
 
+/// PHP's `json_last_error_msg()` for the failures a hand-edited file or a broken answer runs into.
+pub fn last_error_msg(bytes: &[u8], error: &serde_json::Error) -> &'static str {
+    if std::str::from_utf8(bytes).is_err() {
+        "Malformed UTF-8 characters, possibly incorrectly encoded"
+    } else if error.to_string().starts_with("control character") {
+        "Control character error, possibly incorrectly encoded"
+    } else {
+        "Syntax error"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;

@@ -101,3 +101,31 @@ impl EnableBanking {
         })
     }
 }
+
+/// `services.resend`: the key the Resend API knows us by, and the address of that API, which the
+/// Resend SDK reads from `RESEND_BASE_URL` and which points at a stand-in when one is set.
+#[derive(Clone, Debug, Section)]
+pub struct Resend {
+    // @parity config:services.resend.key
+    #[env("RESEND_API_KEY")]
+    pub key: Option<String>,
+    #[env("RESEND_BASE_URL")]
+    pub base_url: Option<String>,
+}
+
+impl Resend {
+    /// The key, with a PHP test's override when the test hooks are on; none when it is empty, as
+    /// PHP's `! config('services.resend.key')` reads an empty one.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn key() -> laravel::Result<Option<String>> {
+        let key: Option<String> = parity::config("services.resend.key", || {
+            laravel::config().section::<Self>().key.clone()
+        })
+        .await?;
+
+        Ok(key.filter(|key| !key.is_empty() && key != "0"))
+    }
+}

@@ -33205,9 +33205,10 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "resend::listener_skips_sync_when_api_key_is_not_configured"
     },
     {
         "id": "tests/Feature/Listeners/SyncUserToResendListenerTest.php::user is synced to resend contacts",
@@ -33217,9 +33218,10 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "resend::user_is_synced_to_resend_contacts"
     },
     {
         "id": "tests/Feature/LoanTest.php::it calculates balance at a specific date from loan details",
@@ -50840,9 +50842,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "resend::resend_sync_fails_when_api_key_is_not_configured"
     },
     {
         "id": "tests/Feature/ResendSyncCommandTest.php::resend:sync handles empty users",
@@ -50852,9 +50855,10 @@
         "reasons": [
             "artisan",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "resend::resend_sync_handles_empty_users"
     },
     {
         "id": "tests/Feature/ResendSyncCommandTest.php::resend:sync syncs all users to resend",
@@ -50865,9 +50869,10 @@
             "artisan",
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "resend::resend_sync_syncs_all_users_to_resend"
     },
     {
         "id": "tests/Feature/ReshapeTransactionsBudgetLookupIndexMigrationTest.php::it does nothing when the index already has its final shape",
