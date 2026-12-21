@@ -57,7 +57,7 @@ Your transactions in a space, the most recent day first, narrowed by any of the 
 | `data[].labels` | array of object | The labels the transaction is tagged with: their ids and names. |
 | `data[].labels[].id` | string |  |
 | `data[].labels[].name` | string |  |
-| `data[].source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its description, amount, currency, account or counterparty names; notes and the category can be changed on any, the date on any but one part of a split, and any but one part of a split can be deleted. |
+| `data[].source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its amount, currency, account or counterparty names; notes and the category can be changed on any, the date and description on any but one part of a split, and any but one part of a split can be deleted. |
 | `data[].creditor_name` | string or null | Who was paid, or `null`. |
 | `data[].debtor_name` | string or null | Who paid, or `null`. |
 | `data[].notes` | string or null | Free-text notes, or `null`. |
@@ -177,7 +177,7 @@ Records a transaction by hand on one of your accounts in the space, bank-connect
 | `data.labels` | array of object | The labels the transaction is tagged with: their ids and names. |
 | `data.labels[].id` | string |  |
 | `data.labels[].name` | string |  |
-| `data.source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its description, amount, currency, account or counterparty names; notes and the category can be changed on any, the date on any but one part of a split, and any but one part of a split can be deleted. |
+| `data.source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its amount, currency, account or counterparty names; notes and the category can be changed on any, the date and description on any but one part of a split, and any but one part of a split can be deleted. |
 | `data.creditor_name` | string or null | Who was paid, or `null`. |
 | `data.debtor_name` | string or null | Who paid, or `null`. |
 | `data.notes` | string or null | Free-text notes, or `null`. |
@@ -287,7 +287,7 @@ curl -X POST https://whisper.money/api/v1/transactions \
 | `data.labels` | array of object | The labels the transaction is tagged with: their ids and names. |
 | `data.labels[].id` | string |  |
 | `data.labels[].name` | string |  |
-| `data.source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its description, amount, currency, account or counterparty names; notes and the category can be changed on any, the date on any but one part of a split, and any but one part of a split can be deleted. |
+| `data.source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its amount, currency, account or counterparty names; notes and the category can be changed on any, the date and description on any but one part of a split, and any but one part of a split can be deleted. |
 | `data.creditor_name` | string or null | Who was paid, or `null`. |
 | `data.debtor_name` | string or null | Who paid, or `null`. |
 | `data.notes` | string or null | Free-text notes, or `null`. |
@@ -402,7 +402,7 @@ Changes only the fields you send, and also sets or clears the category. The labe
 | `data.labels` | array of object | The labels the transaction is tagged with: their ids and names. |
 | `data.labels[].id` | string |  |
 | `data.labels[].name` | string |  |
-| `data.source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its description, amount, currency, account or counterparty names; notes and the category can be changed on any, the date on any but one part of a split, and any but one part of a split can be deleted. |
+| `data.source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its amount, currency, account or counterparty names; notes and the category can be changed on any, the date and description on any but one part of a split, and any but one part of a split can be deleted. |
 | `data.creditor_name` | string or null | Who was paid, or `null`. |
 | `data.debtor_name` | string or null | Who paid, or `null`. |
 | `data.notes` | string or null | Free-text notes, or `null`. |
@@ -572,7 +572,7 @@ Sets the transaction's labels to exactly `label_ids`: a label it had that is not
 | `data.labels` | array of object | The labels the transaction is tagged with: their ids and names. |
 | `data.labels[].id` | string |  |
 | `data.labels[].name` | string |  |
-| `data.source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its description, amount, currency, account or counterparty names; notes and the category can be changed on any, the date on any but one part of a split, and any but one part of a split can be deleted. |
+| `data.source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its amount, currency, account or counterparty names; notes and the category can be changed on any, the date and description on any but one part of a split, and any but one part of a split can be deleted. |
 | `data.creditor_name` | string or null | Who was paid, or `null`. |
 | `data.debtor_name` | string or null | Who paid, or `null`. |
 | `data.notes` | string or null | Free-text notes, or `null`. |
@@ -688,7 +688,7 @@ Replaces a transaction that covered several things with 2 to 20 parts, each with
 | `data[].labels` | array of object | The labels the transaction is tagged with: their ids and names. |
 | `data[].labels[].id` | string |  |
 | `data[].labels[].name` | string |  |
-| `data[].source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its description, amount, currency, account or counterparty names; notes and the category can be changed on any, the date on any but one part of a split, and any but one part of a split can be deleted. |
+| `data[].source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its amount, currency, account or counterparty names; notes and the category can be changed on any, the date and description on any but one part of a split, and any but one part of a split can be deleted. |
 | `data[].creditor_name` | string or null | Who was paid, or `null`. |
 | `data[].debtor_name` | string or null | Who paid, or `null`. |
 | `data[].notes` | string or null | Free-text notes, or `null`. |
@@ -808,7 +808,7 @@ Puts back the transaction a split came from, with the category it had before, an
 | `data.labels` | array of object | The labels the transaction is tagged with: their ids and names. |
 | `data.labels[].id` | string |  |
 | `data.labels[].name` | string |  |
-| `data.source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its description, amount, currency, account or counterparty names; notes and the category can be changed on any, the date on any but one part of a split, and any but one part of a split can be deleted. |
+| `data.source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its amount, currency, account or counterparty names; notes and the category can be changed on any, the date and description on any but one part of a split, and any but one part of a split can be deleted. |
 | `data.creditor_name` | string or null | Who was paid, or `null`. |
 | `data.debtor_name` | string or null | Who paid, or `null`. |
 | `data.notes` | string or null | Free-text notes, or `null`. |

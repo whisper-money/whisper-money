@@ -22,8 +22,8 @@ class UpdateTransactionRequest extends FormRequest
 
     /**
      * Refuse unknown fields, and the core fields a transaction locks: all of
-     * them on a split part, all but the date on one that came from a bank or
-     * import.
+     * them on a split part, all but the date and the description on one that
+     * came from a bank or import.
      *
      * @return array<int, callable(Validator): void>
      */
