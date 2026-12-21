@@ -472,10 +472,7 @@ impl User {
     ///
     /// Fails when the subscription can't be read.
     pub async fn collectable_subscription(&self) -> laravel::Result<Option<Subscription>> {
-        Ok(self.default_subscription().await?.filter(|subscription| {
-            !subscription.is_canceled()
-                && subscription::COLLECTABLE_STATUSES.contains(&subscription.stripe_status.as_str())
-        }))
+        Ok(self.default_subscription().await?.filter(Subscription::is_collectable))
     }
 
     /// The collectable subscription whose last charge failed, which deleting the account cancels on

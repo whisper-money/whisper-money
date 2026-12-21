@@ -24,12 +24,14 @@ pub mod prune;
 pub mod resend;
 pub mod savings_goals;
 pub mod stats;
+pub mod update_emails;
 pub mod usage_stats;
 pub mod user_emails_report;
 pub mod user_setup;
 pub mod users;
 
 use laravel::schedule::{self, Schedule, Task};
+use laravel::time::Timestamp;
 use laravel::time::ToSpan;
 use laravel::time::civil::DateTime;
 use laravel::time::tz::TimeZone;
@@ -125,6 +127,33 @@ fn schedule(schedule: &mut Schedule) {
         "50 4 * * *",
         MADRID,
     );
+
+    for (command, expression) in BLACK_FRIDAY_SENDS {
+        in_timezone(schedule.command(command), expression, MADRID)
+            .when(|| async { in_black_friday_year(laravel::now().timestamp()) });
+    }
+}
+
+/// The Black Friday campaign: the offer the morning it opens, and a reminder on its last day, each
+/// a command line and the cron expression it runs at in Madrid.
+pub const BLACK_FRIDAY_SENDS: [(&str, &str); 2] = [
+    (
+        // @parity schedule:email:update 'black-friday-2026' --audience='unsubscribed' --subject='40% off Whisper Money until 1 December' --exclude-demo --no-interaction
+        "email:update 'black-friday-2026' --audience='unsubscribed' --subject='40% off Whisper Money until 1 December' --exclude-demo --no-interaction",
+        "0 9 27 11 *",
+    ),
+    (
+        // @parity schedule:email:update 'black-friday-last-day-2026' --audience='unsubscribed' --subject='Last day: 40% off ends tonight' --exclude-demo --no-interaction
+        "email:update 'black-friday-last-day-2026' --audience='unsubscribed' --subject='Last day: 40% off ends tonight' --exclude-demo --no-interaction",
+        "0 9 1 12 *",
+    ),
+];
+
+/// Whether `now` falls in 2026 in Madrid: the campaign's copy is dated, so a cron left in place
+/// mustn't mail it again a year later.
+#[must_use]
+pub fn in_black_friday_year(now: Timestamp) -> bool {
+    TimeZone::get(MADRID).is_ok_and(|zone| now.to_zoned_datetime(zone).year() == 2026)
 }
 
 /// Runs `task` when `expression`, a five-field cron expression, matches the time in `timezone`, as

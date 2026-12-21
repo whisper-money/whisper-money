@@ -200,6 +200,13 @@ pub fn second_offer_discount(subscriptions: &Subscriptions) -> Option<Value> {
     (!subscriptions.second_offer_coupon.trim().is_empty()).then(|| json!({ "percentOff": 30, "months": 3 }))
 }
 
+/// The lookup keys of `tier`'s plans, monthly then yearly: `array_column(PriceTiers::plansFor($tier),
+/// 'stripe_lookup_key')`.
+#[must_use]
+pub fn lookup_keys(tier: &str) -> [&'static str; 2] {
+    ["monthly", "yearly"].map(|plan| tier_price(plan, tier).stripe_lookup_key)
+}
+
 fn plan_at(plan: &str, tier: &str) -> Value {
     let (name, billing_period, trial_days) = match plan {
         "monthly" => ("Standard Monthly", "month", 7),

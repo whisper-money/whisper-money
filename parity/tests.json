@@ -14047,7 +14047,8 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: checks the Blade view and lang/*.json, which both backends share; the Rust views are held to PHP's rendering in every language by update_mails_render_as_php_renders_them"
         ],
         "rust_port": null
     },
@@ -14058,9 +14059,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_is_scheduled_once_at_09_00_madrid_on_its_own_day_of_2026"
     },
     {
         "id": "tests/Feature/BlackFriday2026CampaignTest.php::it leaves out of the last-day email whoever subscribed after the launch email",
@@ -14072,9 +14074,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_leaves_out_of_the_last_day_email_whoever_subscribed_after_the_launch_email"
     },
     {
         "id": "tests/Feature/BlackFriday2026CampaignTest.php::it mails free users who kept offers on, and nobody else, when the schedule runs it",
@@ -14086,9 +14089,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (one test per send of the dataset)"
         ],
-        "rust_port": null
+        "rust_port": "updates::the_launch_mails_free_users_who_kept_offers_on_and_nobody_else"
     },
     {
         "id": "tests/Feature/BlackFriday2026CampaignTest.php::it quotes the prices checkout charges, with the 40% the code takes off",
@@ -14097,9 +14101,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_quotes_the_prices_checkout_charges_with_the_40_percent_the_code_takes_off"
     },
     {
         "id": "tests/Feature/BlackFriday2026CampaignTest.php::it renders the code, the prices and the unsubscribe link in each language",
@@ -14108,9 +14113,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_renders_the_code_the_prices_and_the_unsubscribe_link_in_each_language"
     },
     {
         "id": "tests/Feature/BlackFriday2026CampaignTest.php::it sends the subject in the reader's language",
@@ -14119,9 +14125,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_sends_the_subject_in_the_readers_language"
     },
     {
         "id": "tests/Feature/BrokerImportsFlagCleanupTest.php::the migration deletes the stored BrokerImports assignments, guest scope included, and nothing else",
@@ -20574,9 +20581,10 @@
             "mocks",
             "needs-hook:Queue::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::an_audience_refuses_to_send_when_a_high_tier_price_cannot_be_resolved"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::audience active-low-price only mails live subscriptions on the old price",
@@ -20586,9 +20594,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::audience_active_low_price_only_mails_live_subscriptions_on_the_old_price"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::audience cancelling-low-price only mails cancelling users still on the old price",
@@ -20598,9 +20607,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::audience_cancelling_low_price_only_mails_cancelling_users_still_on_the_old_price"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::audience unsubscribed leaves out subscribers and users on a trial",
@@ -20611,9 +20621,10 @@
             "artisan",
             "needs-hook:Queue::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::audience_unsubscribed_leaves_out_subscribers_and_users_on_a_trial"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::audience unsubscribed refuses to send while subscriptions are disabled",
@@ -20624,9 +20635,10 @@
             "artisan",
             "needs-hook:Queue::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::audience_unsubscribed_refuses_to_send_while_subscriptions_are_disabled"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::command dispatches jobs for all users",
@@ -20636,9 +20648,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::command_dispatches_jobs_for_all_users"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::command excludes demo account when flag is set",
@@ -20648,9 +20661,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::command_excludes_demo_account_when_flag_is_set"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::command fails on an unknown audience",
@@ -20660,9 +20674,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::command_fails_on_an_unknown_audience"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::command fails when view does not exist",
@@ -20672,9 +20687,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::command_fails_when_view_does_not_exist"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::command handles empty user database gracefully",
@@ -20684,9 +20700,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::command_handles_empty_user_database_gracefully"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::command queues a large batch for today by default",
@@ -20696,9 +20713,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::command_queues_a_large_batch_for_today_by_default"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::command requires confirmation by default",
@@ -20708,9 +20726,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::command_requires_confirmation_by_default"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::command skips confirmation with force flag",
@@ -20720,9 +20739,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::command_skips_confirmation_with_force_flag"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::command skips deleted users",
@@ -20732,9 +20752,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::command_skips_deleted_users"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::command uses custom subject when provided",
@@ -20744,9 +20765,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::command_uses_custom_subject_when_provided"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::job creates mail log entry after sending",
@@ -20755,9 +20777,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::job_creates_mail_log_entry_after_sending"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::job sends email with correct view and user data",
@@ -20767,9 +20790,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::job_sends_email_with_correct_view_and_user_data"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::job skips users who already received the update",
@@ -20778,9 +20802,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::job_skips_users_who_already_received_the_update"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::latam prices not yet created in Stripe do not stop a send",
@@ -20792,9 +20817,10 @@
             "mocks",
             "needs-hook:Queue::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::latam_prices_not_yet_created_in_stripe_do_not_stop_a_send"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::nobody paying the regional latam price is in any price increase audience",
@@ -20805,9 +20831,10 @@
             "artisan",
             "needs-hook:Queue::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::nobody_paying_the_regional_latam_price_is_in_any_price_increase_audience"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::nobody who has been on the high price is in any price increase audience",
@@ -20818,9 +20845,10 @@
             "artisan",
             "needs-hook:Queue::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::nobody_who_has_been_on_the_high_price_is_in_any_price_increase_audience"
     },
     {
         "id": "tests/Feature/Console/SendUpdateEmailCommandTest.php::per-day option decides how many emails go out each day",
@@ -20830,9 +20858,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test (a real view stands in for the test-update fixture; Stripe is faked over HTTP instead of a mocked StripeClient)"
         ],
-        "rust_port": null
+        "rust_port": "updates::per_day_option_decides_how_many_emails_go_out_each_day"
     },
     {
         "id": "tests/Feature/Console/SendUserEmailsReportCommandTest.php::command emails a csv with every non-deleted user email",
@@ -33930,9 +33959,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::update_email_translates_its_subject_and_leaves_untranslated_ones_verbatim"
     },
     {
         "id": "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::ignores a subscription unknown locally",
@@ -34020,9 +34050,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_carries_the_same_link_on_an_update_campaign"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it leaves an unsent marketing drip unlogged, so it still goes out if the reader changes their mind",
@@ -34042,9 +34073,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_offers_no_unsubscribe_on_an_operational_update"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it queues a campaign as marketing unless told it is operational",
@@ -34054,9 +34086,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_queues_a_campaign_as_marketing_unless_told_it_is_operational"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it refuses an unsigned unsubscribe link",
@@ -34097,9 +34130,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_sends_no_update_campaign_once_the_category_is_off"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it still sends an operational update once the category is off",
@@ -34108,9 +34142,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_still_sends_an_operational_update_once_the_category_is_off"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it still sends billing mail once the category is off",
@@ -34160,7 +34195,8 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: about PHP's serialized job payloads (SerializesModels::__unserialize); Rust never reads them, and its own payloads always carry `marketing`"
         ],
         "rust_port": null
     },
@@ -37001,9 +37037,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_renders_the_launch_email_in_english"
     },
     {
         "id": "tests/Feature/McpLaunchEmailTest.php::it renders the launch email in Spanish without the video language note",
@@ -37012,9 +37049,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "updates::it_renders_the_launch_email_in_spanish_without_the_video_language_note"
     },
     {
         "id": "tests/Feature/MonthlyBudgetStartDayTest.php::a monthly budget still starts on the day it was given",
@@ -40152,7 +40190,7 @@
         "class": "in-process",
         "reasons": [
             "no-http-call",
-            "override: ported to cargo test; UpdateEmail isn't ported yet, so only WelcomeEmail's header is checked"
+            "override: ported to cargo test"
         ],
         "rust_port": "newsletters::tracking::keeps_the_unsubscribe_link_of_every_other_marketing_email_unchanged"
     },
