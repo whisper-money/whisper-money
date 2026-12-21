@@ -1,6 +1,6 @@
 //! The sync job against PHP: the runs the `fixtures/banking-sync-*-by-php.php` scripts made of
-//! `SyncBankingConnectionJob` over random Enable Banking, Wise, Indexa Capital and Bitpanda
-//! connections, made again here from the same rows with the provider giving the
+//! `SyncBankingConnectionJob` over random Enable Banking, Wise, Indexa Capital, Bitpanda and
+//! Kraken connections, made again here from the same rows with the provider giving the
 //! same replies, comparing how each run ended, what it sent to the provider, and the connection,
 //! sync logs, accounts, mails and daily digests it left behind (for Wise, every transaction too). A
 //! run that ended the job is followed by its `failed()` hook, as the worker does. No provider is
@@ -16,7 +16,7 @@ use app::enums::BankingSyncTrigger;
 use app::jobs::banking::{SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob};
 use app::mail::banking::{BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail};
 use app::models::BankingConnection;
-use app::services::banking::BankingError;
+use app::services::banking::{BankingError, kraken};
 use app::support::sleep;
 use laravel::event;
 use laravel::http::client as http;
@@ -26,7 +26,7 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, replying, rows};
+use support::provider_replay::{compared, kraken_signed, replying, rows, without_nonce};
 use support::replay;
 
 mod support;
@@ -35,6 +35,7 @@ const ENABLE_BANKING: &str = include_str!("fixtures/banking-sync-job-by-php.json
 const WISE: &str = include_str!("fixtures/banking-sync-wise-by-php.json");
 const INDEXA_CAPITAL: &str = include_str!("fixtures/banking-sync-indexa-by-php.json");
 const BITPANDA: &str = include_str!("fixtures/banking-sync-bitpanda-by-php.json");
+const KRAKEN: &str = include_str!("fixtures/banking-sync-kraken-by-php.json");
 
 fn app_with_enable_banking() -> Application {
     support::with_enable_banking(app::testing::configure()).create()
@@ -157,6 +158,16 @@ async fn transactions_of(connection_id: Uuid) -> laravel::Result<Vec<Value>> {
 
 /// The invested amount of every balance of a connection's accounts, by account and day, as the
 /// Indexa fixture's `$effects` lists them.
+async fn ledger_cursor_of(connection_id: Uuid) -> laravel::Result<Option<String>> {
+    let cursor = rows(format!(
+        "SELECT CAST(JSON_ARRAYAGG(DATE_FORMAT(ledger_synced_until, '%Y-%m-%d %H:%i:%s')) AS CHAR) \
+         FROM banking_connections WHERE id = '{connection_id}'"
+    ))
+    .await?;
+
+    Ok(cursor.first().and_then(Value::as_str).map(ToOwned::to_owned))
+}
+
 async fn invested_of(connection_id: Uuid) -> laravel::Result<Vec<Value>> {
     let mut balances = rows(format!(
         "SELECT COALESCE(CAST(JSON_ARRAYAGG(JSON_ARRAY(account_id, DATE_FORMAT(balance_date, '%Y-%m-%d'), invested_amount)) AS CHAR), '[]') \
@@ -181,17 +192,28 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
         let mut sql = vec![json!("DELETE FROM banks")];
         sql.extend(scenario["sql"].as_array().expect("inserts").iter().cloned());
         replay(&json!(sql)).await?;
-        // The fixture's ciphertext is under the APP_KEY it was made with, not this run's.
-        if let Some(token) = scenario["api_token"].as_str() {
-            let encrypted = laravel::crypt::encrypt_string(token)?;
-            let encrypted = encrypted.replace('\'', "''");
-            replay(&json!([format!(
-                "UPDATE banking_connections SET api_token = '{encrypted}' WHERE id = '{}'",
-                scenario["connection"].as_str().unwrap_or_default()
-            )]))
-            .await?;
+        // The fixture's ciphertexts are under the APP_KEY it was made with, not this run's.
+        for column in ["api_token", "api_secret"] {
+            if let Some(plain) = scenario[column].as_str() {
+                let encrypted = laravel::crypt::encrypt_string(plain)?;
+                let encrypted = encrypted.replace('\'', "''");
+                replay(&json!([format!(
+                    "UPDATE banking_connections SET {column} = '{encrypted}' WHERE id = '{}'",
+                    scenario["connection"].as_str().unwrap_or_default()
+                )]))
+                .await?;
+            }
         }
         tally.connections += 1;
+        if let Some(signature) = scenario["signature"].as_str() {
+            let secret = scenario["api_secret"].as_str().unwrap_or_default();
+            compared(
+                &format!("scenario {number} signature"),
+                &json!(kraken::sign("/0/private/Balance", 1, "nonce=1", secret)),
+                &json!(signature),
+                &mut tally.mismatches,
+            );
+        }
         let connection_id: Uuid = scenario["connection"].as_str().expect("a connection").parse()?;
         let user_id: Uuid = scenario["user"].as_str().expect("a user").parse()?;
 
@@ -257,7 +279,11 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
                 .map(|request| {
                     let mut sent = json!({ "method": request.method().as_str(), "url": request.url() });
                     for header in &headers {
-                        sent[header] = json!(request.header(header));
+                        sent[header] = match header.as_str() {
+                            "body" => json!(without_nonce(request.body())),
+                            "signed" => kraken_signed(request, scenario["api_secret"].as_str().unwrap_or_default()),
+                            header => json!(request.header(header)),
+                        };
                     }
                     sent
                 })
@@ -273,6 +299,9 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
             let mut effects = rows_of(connection_id).await?;
             if step["effects"].get("transactions").is_some() {
                 effects["transactions"] = json!(transactions_of(connection_id).await?);
+            }
+            if step["effects"]["connection"].get("ledger_synced_until").is_some() {
+                effects["connection"]["ledger_synced_until"] = json!(ledger_cursor_of(connection_id).await?);
             }
             if step["effects"].get("invested").is_some() {
                 effects["invested"] = json!(invested_of(connection_id).await?);
@@ -345,6 +374,14 @@ async fn running_the_sync_job_on_random_bitpanda_connections_matches_php(app: Ap
     // Bitpanda's 429s are retried after 10, 30 and 60 seconds; PHP's fixture skips them too.
     let _pauses = sleep::fake();
     assert_matches_php(&app, BITPANDA).await
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn running_the_sync_job_on_random_kraken_connections_matches_php(app: Application) -> laravel::Result<()> {
+    // Kraken's 429s, sent or listed in a 200, are retried after 10, 30 and 60 seconds; PHP's
+    // fixture skips them too.
+    let _pauses = sleep::fake();
+    assert_matches_php(&app, KRAKEN).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]

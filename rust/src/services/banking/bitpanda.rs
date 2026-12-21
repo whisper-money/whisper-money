@@ -375,7 +375,7 @@ fn field<'a>(attributes: &'a Value, key: &str) -> laravel::Result<&'a Value> {
 }
 
 /// `updateOrCreate` of today's balance, the invested amount only when there is one.
-async fn write_balance(account: &Account, balance: i64, invested: Option<i64>) -> laravel::Result<()> {
+pub(super) async fn write_balance(account: &Account, balance: i64, invested: Option<i64>) -> laravel::Result<()> {
     let today = laravel::now().date();
     let existing = AccountBalance::query()
         .filter(AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(today))

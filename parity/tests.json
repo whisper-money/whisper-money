@@ -45140,9 +45140,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_forced_full_sync_walks_the_whole_ledger_again"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::a kraken rate limit is retried with backoff",
@@ -45152,9 +45153,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_kraken_rate_limit_is_retried_with_backoff"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::a kraken service outage is transient",
@@ -45164,9 +45166,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_kraken_service_outage_is_transient"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::a staking move booked as withdrawal plus a staked deposit cancels out",
@@ -45177,9 +45180,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_staking_move_booked_as_withdrawal_plus_a_staked_deposit_cancels_out"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::an incremental sync only fetches entries after the cursor and adds them to the last invested amount",
@@ -45189,9 +45193,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_incremental_sync_only_fetches_entries_after_the_cursor_and_adds_them_to_the_last_invested_amount"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::an incremental sync with no new entries carries the last invested amount forward",
@@ -45201,9 +45206,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_incremental_sync_with_no_new_entries_carries_the_last_invested_amount_forward"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::collapses staked and legacy codes onto one asset priced with kraken pairs",
@@ -45213,9 +45219,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "collapses_staked_and_legacy_codes_onto_one_asset_priced_with_kraken_pairs"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::counts fiat and crypto deposits minus withdrawals at their date as invested amount",
@@ -45226,9 +45233,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "counts_fiat_and_crypto_deposits_minus_withdrawals_at_their_date_as_invested_amount"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::falls back to the rate provider under its own code for an asset kraken does not quote",
@@ -45239,9 +45247,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "falls_back_to_the_rate_provider_under_its_own_code_for_an_asset_kraken_does_not_quote"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::kraken errors returned with a 200 map onto the statuses the sync job acts on",
@@ -45251,9 +45260,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "kraken_errors_returned_with_a_200_map_onto_the_statuses_the_sync_job_acts_on"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::prices a deposit the rate provider cannot value on its date at todays kraken price",
@@ -45264,9 +45274,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "prices_a_deposit_the_rate_provider_cannot_value_on_its_date_at_todays_kraken_price"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::prices an asset without a pair in the account currency through its usd pair",
@@ -45277,9 +45288,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "prices_an_asset_without_a_pair_in_the_account_currency_through_its_usd_pair"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::records the balance even when the portfolio is empty",
@@ -45289,9 +45301,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "records_the_balance_even_when_the_portfolio_is_empty"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::signs private requests with kraken api-sign and a strictly increasing nonce",
@@ -45301,9 +45314,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "signs_private_requests_with_kraken_api_sign_and_a_strictly_increasing_nonce"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::walks every ledger page",
@@ -45313,9 +45327,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "walks_every_ledger_page"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenControllerTest.php::a kraken key without a required permission is rejected naming it",
@@ -46155,9 +46170,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "kraken_sync_stores_the_portfolio_and_invested_amount_and_advances_the_ledger_cursor"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::linked accounts sync from the transaction watermark and skip historical balances",
