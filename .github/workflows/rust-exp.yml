@@ -1,0 +1,56 @@
+name: Rust Profile Experiment (TEMPORARY)
+on:
+  pull_request:
+jobs:
+  exp:
+    name: exp ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: opt1, app: '1', debug: line-tables-only }
+          - { name: opt0, app: '0', debug: line-tables-only }
+          - { name: opt0-nodebug, app: '0', debug: none }
+    services:
+      mysql:
+        image: mysql:8.0
+        env: { MYSQL_ROOT_PASSWORD: password, MYSQL_DATABASE: testing }
+        ports: ['3306:3306']
+        options: --tmpfs /var/lib/mysql --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    defaults: { run: { working-directory: rust } }
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_OPT_LEVEL: ${{ matrix.app }}
+      CARGO_PROFILE_DEV_DEBUG: ${{ matrix.debug }}
+      RUST_MIN_STACK: 16777216
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+      - name: Dependencies + server
+        run: |
+          printf '\n[profile.dev.package."*"]\nopt-level = 1\ndebug = false\n' > /tmp/p; python3 - <<'PY'
+          s=open('Cargo.toml').read(); s=s.replace('[profile.dev.package."*"]\n','[profile.dev.package."*"]\nopt-level = 1\n'); open('Cargo.toml','w').write(s)
+          PY
+          /usr/bin/time -v cargo build --features test-hooks 2>&1 | tail -30
+      - name: Tests build
+        run: |
+          touch src/lib.rs
+          free -g; (while sleep 2; do free -m | awk '/Mem/{m=$3}/Swap/{print m, $3}'; done > /tmp/mem) & 
+          time cargo test --features test-hooks --no-run --timings 2>&1 | tail -5
+          sort -n /tmp/mem | tail -1; sort -k2 -n /tmp/mem | tail -1
+          python3 - <<'PY'
+          import re,json,glob
+          h=open(glob.glob('target/cargo-timings/cargo-timing*.html')[0]).read()
+          for u in json.loads(re.search(r'UNIT_DATA = (\[.*?\]);',h,re.S)[1]):
+              if u['duration']>5: print(u['name'],u.get('target'),u['mode'],'start',u['start'],'dur',u['duration'],'rmeta',u.get('rmeta_time'))
+          PY
+          ls -l target/debug/whisper-money
+      - name: Run
+        run: time cargo test --features test-hooks --no-fail-fast 2>&1 | grep -vE '\.\.\. ok$' | tail -60
