@@ -5,7 +5,6 @@
         "tests/Feature/BackfillLatamPriceArmCommandTest.php": "one-off; run in PHP before cutover if still needed",
         "tests/Feature/Console/BackfillTransactionDescriptionsCommandTest.php": "one-off; run in PHP before cutover if still needed",
         "tests/Feature/Console/E2eBankingFixtureCommandTest.php": "dev tooling: seeds the PHP end-to-end banking fixture, goes away with PHP at the cutover",
-        "tests/Feature/Console/EnsureLaunchCouponsCommandTest.php": "one-off; run in PHP before cutover if still needed",
         "tests/Feature/CrapCommandTest.php": "PHP dev tooling (complexity check of PHP code): goes away with PHP at the cutover",
         "tests/Feature/GenerateStripePromotionCodesCommandTest.php": "one-off; run in PHP before cutover if still needed",
         "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
@@ -42,7 +41,6 @@
         "command:parity:schema": "PHP-only parity tooling: goes away with PHP at the cutover",
         "command:parity:score": "PHP-only parity tooling: goes away with PHP at the cutover",
         "command:pricing:backfill-latam-price-arm": "one-off; run in PHP before cutover if still needed",
-        "command:stripe:ensure-launch-coupons": "one-off; run in PHP before cutover if still needed",
         "command:stripe:generate-promotion-codes": "one-off; run in PHP before cutover if still needed"
     }
 }

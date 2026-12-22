@@ -191,6 +191,7 @@ it('refuses overrides that are not an object of valid classes and reasons', func
     'empty rust port' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'in-process', 'reason' => 'x', 'rust_port' => '']], 'names its rust_port as a Rust test name'],
     'empty covered_by' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'in-process', 'reason' => 'x', 'covered_by' => '']], 'names in covered_by the test that covers it'],
     'covered_by next to a rust port' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'in-process', 'reason' => 'x', 'rust_port' => 'a', 'covered_by' => 'b']], 'for in-process tests without a rust_port'],
+    'covered_by moving a portable test in process' => [['tests/Feature/AccountsTest.php::it lists accounts' => ['class' => 'in-process', 'reason' => 'x', 'covered_by' => 'b']], 'the test is portable, so it has to pass against Rust itself'],
     'covered_by on a portable test' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'portable', 'reason' => 'x', 'covered_by' => 'b']], 'for in-process tests without a rust_port'],
 ]);
 

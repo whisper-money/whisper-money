@@ -80,6 +80,8 @@ final readonly class ClassificationOverrides
     /**
      * @param  array{class: string, reasons: list<string>}  $classification
      * @return array{class: string, reasons: list<string>}
+     *
+     * @throws InvalidArgumentException when a test that can run against Rust itself is said to be covered by another
      */
     public function apply(string $id, array $classification): array
     {
@@ -87,6 +89,10 @@ final readonly class ClassificationOverrides
 
         if ($override === null) {
             return $classification;
+        }
+
+        if (isset($override['covered_by']) && $classification['class'] === Portability::Portable->value) {
+            throw new InvalidArgumentException("Override for \"{$id}\" can't have covered_by: the test is portable, so it has to pass against Rust itself.");
         }
 
         return [

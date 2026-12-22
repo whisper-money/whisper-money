@@ -8095,5 +8095,640 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "updates::it_renders_the_launch_email_in_spanish_without_the_video_language_note"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt stays silent before a balance it cannot walk back to": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/balance_lookup.rs; 02-28 reads 0",
+        "covered_by": "balance_lookup_stays_silent_without_movements_to_walk_back"
+    },
+    "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt carries forward from before range": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/balance_lookup.rs; carries invested amount from before the range",
+        "covered_by": "balance_lookup_seeds_the_invested_amount_with_the_latest_one_before_the_range"
+    },
+    "tests/Feature/BalanceLookupTest.php::hasHistoryOn covers the whole range for an account that moved before it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/balance_lookup.rs; same data",
+        "covered_by": "balance_lookup_history_covers_the_range_for_an_account_known_before_it"
+    },
+    "tests/Feature/BudgetHistoricalAssignmentTest.php::duplicate assignments are prevented": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/budget_transactions.rs; out-of-range excluded, second backfill returns 0",
+        "covered_by": "a_backfill_records_the_owners_live_transactions_in_its_dates"
+    },
+    "tests/Feature/BudgetHistoricalAssignmentTest.php::historical transactions matching by category are assigned": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/budget_service.rs; runs by category and by label",
+        "covered_by": "creating_a_budget_takes_its_expenses_out_of_the_catch_all"
+    },
+    "tests/Feature/BudgetHistoricalAssignmentTest.php::historical transactions matching by label are assigned": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/budget_service.rs; runs by category and by label",
+        "covered_by": "creating_a_budget_takes_its_expenses_out_of_the_catch_all"
+    },
+    "tests/Feature/BudgetHistoricalAssignmentTest.php::transactions outside the period date range are not assigned": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/budget_transactions.rs; out-of-range excluded, second backfill returns 0",
+        "covered_by": "a_backfill_records_the_owners_live_transactions_in_its_dates"
+    },
+    "tests/Feature/BudgetSnapshotCurrencyTest.php::resnapshot rewrites only the rows whose amount is off and reports how many changed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/budget_commands.rs; only the off row rewritten, count reported",
+        "covered_by": "force_converts_the_foreign_currency_row_and_leaves_the_same_currency_one_alone"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction matches a budget tracking multiple categories": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/budget_service.rs; live assign on the second tracked category",
+        "covered_by": "budgets_of_different_periods_tracking_the_same_categories_each_count_the_expense"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction survives pre-existing duplicate row (regression for PHP-LARAVEL-A/B race)": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/budget_transactions.rs; assign over an existing stale row converges it",
+        "covered_by": "assigning_follows_the_transaction_to_its_budgets_and_converges_the_amount"
+    },
+    "tests/Feature/Cards/CardBrowserTest.php::it stores each page on the disk it was drawn for": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/monthly_summary_cards.rs fake browser writes PNGs, assert_exists on the card disk",
+        "covered_by": "every_card_the_month_can_show_is_drawn_in_one_browser_run"
+    },
+    "tests/Feature/IntegrationsPageTest.php::a four figure count is written the way each language writes it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/src/services/marketing/integrations_page.rs asserts 2,223 and 2.223",
+        "covered_by": "services::marketing::integrations_page::tests::a_count_takes_the_thousands_separator_of_its_language"
+    },
+    "tests/Feature/MonthlySavingsGoalTest.php::a goal created before the last days of a month is judged on that month": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goals.rs; generator rust/tests/fixtures/monthly-savings-by-php.php; goals created 5+ days before month end judged missed/partial-amount months",
+        "covered_by": "monthly_savings_goals_match_the_ones_php_plays_out"
+    },
+    "tests/Feature/MonthlySavingsGoalTest.php::a target of zero counts as met": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; income_rate goals closing at target 0 met (scenarios 30, 93)",
+        "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/MonthlySavingsGoalTest.php::a target of zero is met even when withdrawals leave the month below zero": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; scenario 172: target 0, saved -9979, met",
+        "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/MonthlySavingsGoalTest.php::an archived goal has no month in progress and its archive month reads archived, with no verdict": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goals.rs; generator rust/tests/fixtures/monthly-savings-by-php.php; 'archive' action, 30 archived scenarios",
+        "covered_by": "monthly_savings_goals_match_the_ones_php_plays_out"
+    },
+    "tests/Feature/MonthlySavingsGoalTest.php::months are judged against their own target, with difference, cumulative and streak": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goals.rs; generator rust/tests/fixtures/monthly-savings-by-php.php; compares periods and full stats",
+        "covered_by": "monthly_savings_goals_match_the_ones_php_plays_out"
+    },
+    "tests/Feature/MonthlySavingsGoalTest.php::the daily command leaves archived and one-off goals alone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; archived and one-off goals get no periods",
+        "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/MonthlySavingsGoalTest.php::the daily command opens the current month, closes the past ones and is idempotent": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; command run repeatedly, periods and closed_at compared",
+        "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a code the provider rejects leaves a deleted connection deleted": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.15.2 (trashed connection, session refused: stays trashed, state cleared)",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a same-bank sibling the new session does not cover is left untouched": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.63.2 (connection 1760 unchanged)",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a sibling without stored ibans is never repointed by position": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.36.3 (IBAN-less same-bank connection unchanged)",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a subscriber can start bank authorization during onboarding": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 1.17.3",
+        "covered_by": "the_authorization_flow_behind_the_paywall_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a valid code completes a reconnect a cancelled callback marked as failed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.27.1 (error callback, then code)",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::an early renewal pushes the consent window out without the connection ever breaking": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.33.3",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback resolves the connection owner from the state token regardless of who is authenticated": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.33.2 (signed in as one user, state of the other's connection)",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reauthorize restarts a re-authorization the user abandoned at the bank": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.0.2 (pending with account)",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reauthorize starts new authorization for expired connections": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.21.1",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::subscribed users can start bank authorization when subscriptions are enabled": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 1.2.2",
+        "covered_by": "the_authorization_flow_behind_the_paywall_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/BalanceSyncResumePointTest.php::a first sync has nothing to resume from": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/indexa_capital.rs (existing balance ignored on full sync)",
+        "covered_by": "full_sync_processes_all_entries_regardless_of_existing_balances"
+    },
+    "tests/Feature/OpenBanking/BalanceSyncResumePointTest.php::a later sync on an account with no balances has nothing to resume from": {
+        "class": "in-process",
+        "reason": "covered by another test: binance fixture 66.0: later sync, no balances, fallback startTime",
+        "covered_by": "running_the_sync_job_on_random_binance_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/BalanceSyncResumePointTest.php::a later sync resumes at the last recorded balance date": {
+        "class": "in-process",
+        "reason": "covered by another test: binance fixture 9.0: balances 11-20 and 11-29, snapshot startTime = 11-30 (latest)",
+        "covered_by": "running_the_sync_job_on_random_binance_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/BalanceSyncResumePointTest.php::a windowed fetch falls back when there is nothing to resume from": {
+        "class": "in-process",
+        "reason": "covered by another test: binance fixture 66.0 (later, none) and historical first runs; sent startTime compared",
+        "covered_by": "running_the_sync_job_on_random_binance_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/BalanceSyncResumePointTest.php::a windowed fetch starts the day after the last recorded balance": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/binance.rs (startTime asserted)",
+        "covered_by": "subsequent_sync_only_fetches_snapshots_since_last_balance_date"
+    },
+    "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::the failed sync log row carries the same context as the warning": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 14.1 (operation, status_code, aspsp_name in metadata)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a bank with no budget configured paginates to the end as before": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_parity.rs; banking-sync-by-php.php; json group.scenario.step 0.17.0 (page_budget null, 3+ pages)",
+        "covered_by": "syncing_random_accounts_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a full resync re-pulls the whole history instead of resuming a leftover marker": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 37.0",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a rate limit on the transactions call no longer costs the account its balance": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 14.1",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a run that paginates to the end owes nothing and leaves no marker": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_parity.rs; banking-sync-by-php.php; json group.scenario.step 0.6.4 (existing marker cleared after multi-page run)",
+        "covered_by": "syncing_random_accounts_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a run the page budget cuts short records the date the next run resumes from": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_parity.rs; banking-sync-by-php.php; json group.scenario.step 0.21.1 (cut short, marker = oldest date; requests compared)",
+        "covered_by": "syncing_random_accounts_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::the balance request is made before the pagination that used to starve it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 9.0 (sent order compared)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::the next run resumes the history at the marker instead of the watermark": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 16.0 (year back .. marker, bank row newer than marker)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPartialAccountFailureTest.php::a balance rate limit does not make a failed run blame the balances": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 38.1",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPartialAccountFailureTest.php::a partially failing run is still recorded as failed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 67.0",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPartialAccountFailureTest.php::a provider that never answered stops the run instead of retrying every account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 17.1",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPartialAccountFailureTest.php::a rate limit still reaches the job instead of being swallowed per account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 94.1",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPartialAccountFailureTest.php::an account the bank cannot serve no longer starves the accounts behind it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 67.0 (500 on first of 3, all balances and transactions requested)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a wrapped failure names the endpoint it came from": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/enable_banking_provider.rs (ASPSP_ERROR on balances and transactions: transient with operation)",
+        "covered_by": "account_failures_are_classified_as_the_sync_expects"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::getBalances is unaffected by the wide-window rule": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/enable_banking_provider.rs (ASPSP_ERROR on balances and transactions: transient with operation)",
+        "covered_by": "account_failures_are_classified_as_the_sync_expects"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a bank transaction the user moved forward does not shrink the next window": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 17.0 (source_date older than transaction_date)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a failing balance call does not fail the whole sync": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 33.0 (balance non-429 failure on first sync: success, balance_failed, cutoff)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a first sync that could not read balances is still owed its history": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 29.0 (later sync, account without balances backfills)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a manual transaction does not move the sync window": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.0 (manual row newer than bank watermark; sent URL)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a rate limited balance call keeps the transactions and still backs off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 345.1",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a rate limited balance call stops asking for the remaining accounts": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 33.1 (fewer balance than transaction requests)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::aggregates multiple accounts under same bank": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 9.0 (multi-account digest pushed; PHP asserts only the push)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an account with bank transactions syncs from the watermark instead of a year back": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 9.0 (sent URL, no strategy) + 4.2 (backfill)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an account without bank transactions still pulls a year with the longest strategy": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 26.0 (sent URL)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an expired session during the balance call is not swallowed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 60.0 (status expired, no transactions request)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::clamps the fetch window to today when the last transaction is in the future": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 8.0 (watermark 12-05; sent URL)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not send auth failed email for enablebanking connections": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 26.0 (401 rejection, mails empty)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not send auth failed email for non-auth errors": {
+        "class": "in-process",
+        "reason": "covered by another test: banking_sync_job_parity.rs; indexa fixture: 500 on final attempt, mails empty",
+        "covered_by": "running_the_sync_job_on_random_indexa_capital_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not send email on first sync": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 33.0 (digests empty, cutoff set)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::failed sync job marks active connection as error so onboarding can continue": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 15.2 (death on never-synced active; message and counter compared)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::first sync calculates historical balances": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.2 (derived balances written)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::fullSync flag forces first-sync behavior on already-synced connection": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 37.0 (year+longest URL, cutoff moves)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::linked accounts sync from the transaction watermark and skip historical balances": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.0/37.0 (linked: date_from in sent URL, no derived rows)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::lists different banks separately in email": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 9.0 (PHP asserts only that the digest job is pushed)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::mixed linked and new accounts in same connection": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 33.0 (derived only for the unlinked account)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::rate limit backoff honours Retry-After header": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 176.1 (Retry-After 120, rate_limited_until compared)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::rate limit error sets backoff window without erroring connection": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 14.1",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::rate limited connection is skipped without calling provider": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 11.0",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::schedules daily bank sync email check when subsequent sync imports zero new transactions": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 12.0",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::sends email when new transactions are synced on subsequent sync": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 9.0 (digest with report date)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::subsequent syncs do not calculate historical balances": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 8.2 (imports, no derived rows)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::successful sync clears rate_limited_until": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.2",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a failure handle() already recorded is not logged twice as a job death": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 156.0 (final attempt then died(): one row)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a job death on a later attempt is still recorded after an earlier failure": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 21.1",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a non-transient error on final attempt still spends a scheduled retry": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 21.2 (attempt 2, counter 2->3)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::a reconnect that left a stale count is not pushed over the ceiling by a job death": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 90.0 (death on active with counter 2 stays 2)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::an inaccessible account is skipped and the rest of the connection still syncs": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 238.0 (first account inaccessible on transactions, later one still requested, success)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::auth error sets consecutive failures beyond the cap": {
+        "class": "in-process",
+        "reason": "covered by another test: banking_sync_job_parity.rs; indexa fixture: 401 on attempt 1 -> counter 4",
+        "covered_by": "running_the_sync_job_on_random_indexa_capital_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::connection in error status can be synced": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.2",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::consecutive sync failures accumulate across dispatch cycles": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 21.2 (2->3 on final attempt)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::expired session marks the connection expired and emails the user instead of reporting an error": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 6.2 (expired on transactions: mail, skipped log, no throw)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::failed sync creates a failed log entry": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.0 and other failed runs (class, message, attempt compared)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::rate limit error creates a failed log entry": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 14.1",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::skipped sync creates a skipped log entry and emails user for newly expired connection": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 22.0",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::skipped sync creates a skipped log entry for non-syncable status": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 2.0 (pending)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::successful sync creates a success log entry": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.2 (all log columns compared)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::successful sync resets consecutive failures": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.2",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::sync log records attempt number": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 3.0 (attempt 2)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::the second attempt is the last one a failing sync gets": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 38.1 (attempt 2 transient: error, counter unchanged)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::transient banking provider error on final attempt uses retry later message": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 156.0 (counter 3 kept, message compared)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/SavingsGoalOwnerTimezoneTest.php::savings-goals:generate-periods > it closes October at the same instant for a UTC owner": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; UTC owners closing in the first hours of the 1st (scenario 61)",
+        "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/SavingsGoalOwnerTimezoneTest.php::savings-goals:generate-periods > it closes October for a Tokyo owner while it is still October in UTC": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; east-of-UTC owners closing early (scenario 2)",
+        "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/SavingsGoalOwnerTimezoneTest.php::savings-goals:generate-periods > it keeps the 07:00 UTC reminder for a user without a timezone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; null timezone held before 07:00 UTC (scenarios 74, 106)",
+        "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/SavingsGoalOwnerTimezoneTest.php::savings-goals:generate-periods > it sends the month-end reminder at 07:00 on the owner's clock, once": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; held before 07:00 local, sent once (scenario 5)",
+        "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/SavingsGoalOwnerTimezoneTest.php::savings-goals:generate-periods > it sends the reminder on the owner's first day of the window, even if UTC has not reached it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; Auckland mails before UTC window (scenarios 102, 113)",
+        "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/SesFeedbackTest.php::it leaves a drip email pending rather than logging it as sent": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/drip_parity.rs compares mails and logs per step; drip-by-php.php suppresses 10% of users, fixture scenario 31 welcome: no mail, no log",
+        "covered_by": "the_drip_campaign_runs_as_php_runs_it"
+    },
+    "tests/Feature/SharedAccountOwnershipTest.php::a fully owned account still counts in full towards a budget": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/budget_transactions.rs; fully owned account stores the full amount",
+        "covered_by": "assigning_follows_the_transaction_to_its_budgets_and_converges_the_amount"
+    },
+    "tests/Feature/Spaces/SpaceFoundationTest.php::it inherits a transaction's space from its account, not the acting user": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/transactions.rs; account in a space other than the user current one",
+        "covered_by": "transactions_live_in_their_accounts_space"
+    },
+    "tests/Feature/Spaces/SpaceFoundationTest.php::it seeds default categories into the given space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/settings_categories.rs; all 65 categories in the current space",
+        "covered_by": "default_categories_are_created_when_user_registers"
+    },
+    "tests/Feature/Spaces/SpaceFoundationTest.php::it stamps owned rows with the owner's current space by default": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/accounts.rs",
+        "covered_by": "accounts_take_their_owners_current_space"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it accepts a frame of card or none, or none at all": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php frame branch; fixture valid cases: card 8, none 12, absent 84",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it needs the ids in the endpoint's path": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php drops path params 10%; 'needs params.<id>' errors in fixture",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses an endpoint that is not a method and a path": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php endpoint pick includes 'accounts'; error in fixture",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses an endpoint that is not registered": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php picks 'GET /nothing'; full endpoint list in message",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses parameters the endpoint does not take": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php random extra params; monthly-savings 'takes none' and budgets 'space' occur",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses unknown keys in a call": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php adds 'cache' key; 52 errors in fixture",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it takes lazy calls, checked like the others": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php lazy true/false; valid lazy calls and param errors on lazy calls in fixture",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it takes only true or false as lazy": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php lazy junk (7, 1.5, text, [], ...); 27 errors in fixture",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::name and size > it caps the number of calls": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php 21 calls 5%; 21 cases in fixture",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::name and size > it needs a name, a size and at least one call": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php omits name/size/data; fixture has the five keys together in order",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::name and size > it takes only the fixed sizes": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php 1/4, xl, allowed ['1/4']; width, height, allowed_widths.N errors in fixture",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::name and size > it takes the auto height, by default or among the allowed ones": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php heights m,l,a; valid fixtures with height a (34) and m + allowed a (5)",
+        "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it goes back to an earlier revision by saving its content as a new one": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_revisions_parity.rs compares revision, name, source md5, restored_from, created_via; widget-revisions-by-php.php random reverts, 43 restored rows",
+        "covered_by": "reverting_a_widget_answers_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it tells which revisions exist when asked for one that does not": {
+        "class": "in-process",
+        "reason": "covered by another test: widget-revisions-by-php.php reverts to 99/5000000000; fixture has 'Its revisions kept are: ...' errors, compared",
+        "covered_by": "reverting_a_widget_answers_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::runtime errors > it keeps the error with the revision it happened in, and drops one from an older revision": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/widget_writes_parity.rs compares last_error/last_error_at rows; widget-writes-by-php.php random revisions, 11 stale reports in fixture",
+        "covered_by": "widget_error_reports_and_state_writes_answer_as_php_does"
+    },
+    "tests/Unit/AccountNameFormatterTest.php::it falls back to the caller last of all": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/src/services/banking/account_name.rs; product/holder/iban/fallback and casing",
+        "covered_by": "services::banking::account_name::tests::names_an_account_as_the_bank_does"
+    },
+    "tests/Unit/AccountNameFormatterTest.php::it falls back to the holder name when the bank sends no product": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/src/services/banking/account_name.rs; product/holder/iban/fallback and casing",
+        "covered_by": "services::banking::account_name::tests::names_an_account_as_the_bank_does"
+    },
+    "tests/Unit/AccountNameFormatterTest.php::it falls back to the iban, uppercase intact, when the bank names nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/src/services/banking/account_name.rs; product/holder/iban/fallback and casing",
+        "covered_by": "services::banking::account_name::tests::names_an_account_as_the_bank_does"
+    },
+    "tests/Unit/AccountNameFormatterTest.php::it leaves a name the bank already cased alone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/src/services/banking/account_name.rs; product/holder/iban/fallback and casing",
+        "covered_by": "services::banking::account_name::tests::names_an_account_as_the_bank_does"
+    },
+    "tests/Unit/AccountNameFormatterTest.php::it names the account after the product rather than the holder": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/src/services/banking/account_name.rs; product/holder/iban/fallback and casing",
+        "covered_by": "services::banking::account_name::tests::names_an_account_as_the_bank_does"
+    },
+    "tests/Unit/Support/MoneyTest.php::it converts stored integers back to major units": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/exchange_rates.rs; generator rust/tests/fixtures/conversions-by-php.php (0/2/3/8-decimal currencies through to_major/to_minor)",
+        "covered_by": "conversions_match_the_ones_php_computes"
+    },
+    "tests/Unit/Support/MoneyTest.php::it formats minor units at the currency's own scale": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/budget_notifications.rs; generator budget-mails-by-php.php calls Money::format over EUR/USD/GBP/BRL/JPY/COP/KWD/BTC/MXN",
+        "covered_by": "budget_mails_render_as_php_renders_them"
+    },
+    "tests/Unit/Support/MoneyTest.php::it scales one major unit into the right number of minor units": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/exchange_rates.rs; generator rust/tests/fixtures/conversions-by-php.php (0/2/3/8-decimal currencies through to_major/to_minor)",
+        "covered_by": "conversions_match_the_ones_php_computes"
     }
 }

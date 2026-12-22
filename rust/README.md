@@ -683,6 +683,8 @@ The name is a Rust test's, as for `rust_port`, or a portable test's ID. It count
 test exists and passes in the run being scored, so deleting or breaking it fails the check for every
 baseline test it covers. The scorecard and the README count these apart from the ported ones. Use it
 only when every assertion of the PHP test would fail there if Rust got it wrong; when in doubt, port.
+A portable test can't have one: it has to pass against Rust itself. Names missing from the run or not
+passing in it are listed in the scorecard.
 
 **Out of scope.** `parity/out-of-scope.json` lists what Rust will never do, each entry with a reason
 reviewed in the PR that adds it: PHP dev tooling that goes away at the cutover (the `parity:*`

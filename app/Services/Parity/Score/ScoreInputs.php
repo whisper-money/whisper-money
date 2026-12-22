@@ -10,8 +10,8 @@ final readonly class ScoreInputs
     /**
      * @param  list<array{id: string, file: string, suite: string, class: string, rust_port: string|null, covered_by?: string}>  $tests  `parity/tests.json`, without the tests out of scope
      * @param  list<array{id: string, kind: string, source: string, rust_status: string}>  $inventory  the items of `parity/inventory.json`, without the ones out of scope
-     * @param  array<string, list<string>|null>  $coverage  `parity/coverage.json`
-     * @param  array<string, list<string>>  $gaps  by kind, from `parity/gaps.json`
+     * @param  array<string, list<string>|null>  $coverage  `parity/coverage.json`, without the items out of scope
+     * @param  array<string, list<string>>  $gaps  by kind, from `parity/gaps.json`, without the items out of scope
      * @param  array{tables: int, identical: int, identical_percent: float}  $schema  the summary of `parity/schema-diff.json`
      * @param  TestResults  $php  the Pest run against PHP (the oracle)
      * @param  TestResults  $rust  the Pest run(s) against Rust (`PARITY_TARGET=rust`)
@@ -67,8 +67,11 @@ final readonly class ScoreInputs
         return new self(
             tests: $tests,
             inventory: $inventory,
-            coverage: self::json($paths['coverage']),
-            gaps: self::json($paths['gaps'], 'gaps'),
+            coverage: array_diff_key(self::json($paths['coverage']), $scope->inventory),
+            gaps: array_filter(array_map(
+                fn (array $ids): array => array_values(array_diff($ids, array_keys($scope->inventory))),
+                self::json($paths['gaps'], 'gaps'),
+            )),
             schema: [
                 'tables' => (int) ($schema['tables'] ?? 0),
                 'identical' => (int) ($schema['identical'] ?? 0),

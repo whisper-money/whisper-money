@@ -49,6 +49,7 @@ final class ScorecardCalculator
             'php_failures' => $phpFailures,
             'not_run_on_php' => count($inputs->tests) - count($onPhp) - count($phpFailures),
             'in_process_without_port' => $this->byFile($this->withoutPort($inputs)),
+            'failing_proofs' => (object) $this->failingProofs($inputs, $passing),
             'unknown_tests' => $this->unknownTests($inputs),
         ], array_values(array_filter(array_keys($passing), $inputs->php->passed(...))));
     }
@@ -215,6 +216,28 @@ final class ScorecardCalculator
             $inputs->tests,
             fn (array $test): bool => Proof::of($test) === null,
         ));
+    }
+
+    /**
+     * In-process tests whose port or covering test didn't pass, or isn't in the run at all (deleted,
+     * renamed, misspelt), with the name they give: otherwise they would only be missing from the count.
+     *
+     * @param  array<string, true>  $passing
+     * @return array<string, string> the name by test ID
+     */
+    private function failingProofs(ScoreInputs $inputs, array $passing): array
+    {
+        $failing = [];
+
+        foreach ($inputs->tests as $test) {
+            $name = $test['rust_port'] ?? $test['covered_by'] ?? null;
+
+            if ($name !== null && $test['class'] === Portability::InProcess->value && ! isset($passing[$test['id']])) {
+                $failing[$test['id']] = $name;
+            }
+        }
+
+        return $failing;
     }
 
     /**

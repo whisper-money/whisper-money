@@ -58,6 +58,11 @@ final class ScorecardMarkdown
                 $data['in_process_without_port'],
                 'They don\'t run against Rust: port them to `cargo test` (`rust_port`) or name the test that already covers them (`covered_by`) in `parity/classification-overrides.json`. The files with the most of them first.',
             ),
+            ...$this->listSection('In-process tests not counted: the test their `rust_port` or `covered_by` names is missing from the run or did not pass', array_map(
+                fn (string $id, string $name): string => self::code($id).': '.self::code($name),
+                array_keys((array) $data['failing_proofs']),
+                (array) $data['failing_proofs'],
+            )),
             ...$this->listSection('Tests the runs report but `parity/tests.json` lacks (run `php artisan parity:classify`)', array_map(self::code(...), $data['unknown_tests'])),
         ])."\n";
     }

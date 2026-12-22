@@ -443,7 +443,9 @@ describe('covered_by', function () {
         $this->artisan('parity:score', coveredByFixture($coveredBy))->assertSuccessful();
 
         expect(scorecard()['behaviour'])->toMatchArray(['passing' => 4, 'by_proof' => ['portable' => 3, 'ported' => 1, 'covered_by' => 0]])
-            ->and(scorecard()['baseline']['newly_passing'])->not->toContain(SCORE_NOT_PORTED);
+            ->and(scorecard()['baseline']['newly_passing'])->not->toContain(SCORE_NOT_PORTED)
+            ->and(scorecard()['failing_proofs'])->toMatchArray([SCORE_NOT_PORTED => $coveredBy])
+            ->and(scorecardMarkdown())->toContain('- `'.SCORE_NOT_PORTED."`: `{$coveredBy}`");
     })->with([
         'no such Rust test' => 'money::tests::it_was_deleted',
         'a failing Rust test' => 'money::tests::it_rounds',
@@ -479,20 +481,21 @@ describe('out of scope', function () {
     test('tests (by file or ID) and items leave the figures, and show apart with their reasons', function () {
         $this->artisan('parity:score', outOfScopeFixture(
             ['tests/Unit/AUnitTest.php' => 'PHP tooling', SCORE_BROWSER => 'one-off'],
-            ['command:demo:run' => 'one-off'],
+            ['command:demo:run' => 'one-off', 'route:GET /fixture-b' => 'PHP tooling'],
         ))->assertSuccessful();
 
         expect(scorecard()['behaviour'])->toMatchArray(['passing' => 2, 'php_passing' => 6])
-            ->and(scorecard()['inventory'])->toMatchArray(['items' => 3, 'done' => 1, 'partial' => 1])
+            ->and(scorecard()['inventory'])->toMatchArray(['items' => 2, 'done' => 1, 'partial' => 0])
+            ->and(scorecard()['coverage'])->toMatchArray(['items' => 2, 'covered' => 1, 'gaps' => 0, 'gaps_by_kind' => []])
             ->and(scorecard()['out_of_scope'])->toBe([
                 'tests' => 4,
-                'items' => 1,
-                'reasons' => ['tests/Unit/AUnitTest.php' => 'PHP tooling', SCORE_BROWSER => 'one-off', 'command:demo:run' => 'one-off'],
+                'items' => 2,
+                'reasons' => ['tests/Unit/AUnitTest.php' => 'PHP tooling', SCORE_BROWSER => 'one-off', 'command:demo:run' => 'one-off', 'route:GET /fixture-b' => 'PHP tooling'],
             ])
             ->and(scorecard()['baseline']['newly_passing'])->toBe([])
             ->and(scorecard()['unknown_tests'])->toBe(['tests/Feature/GoneTest.php::it was removed'])
             ->and(scorecardMarkdown())
-            ->toContain('| Out of scope | 4 tests, 1 items |')
+            ->toContain('| Out of scope | 4 tests, 2 items |')
             ->toContain('- `tests/Unit/AUnitTest.php`: PHP tooling');
     });
 

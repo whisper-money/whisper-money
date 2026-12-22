@@ -27,13 +27,12 @@ class ParityClassifyCommand extends Command
 
         try {
             $overrides = ClassificationOverrides::fromFile($this->path($root, $this->option('overrides')));
+            $result = $catalog->build($root, $overrides);
         } catch (InvalidArgumentException $exception) {
             $this->components->error($exception->getMessage());
 
             return static::INVALID;
         }
-
-        $result = $catalog->build($root, $overrides);
 
         $output = $this->path($root, $this->option('output'));
         $json = JsonFile::encode($result['tests']);
